@@ -3163,6 +3163,17 @@
         "title": "CarriedOutput",
         "type": "object"
       },
+      "CarriedSettings": {
+        "additionalProperties": false,
+        "description": "The new host's complete settings and bindings, stored in the host change itself.",
+        "properties": {
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "settings": {"$ref": "#/components/schemas/ThreadSettings"}
+        },
+        "required": ["settings", "bindings"],
+        "title": "CarriedSettings",
+        "type": "object"
+      },
       "CarryCopiesBody": {
         "additionalProperties": false,
         "description": "A Workflow's edit with the copies made while editing it: each takes every placement of\nits source inside the Workflow's tree, and each Workflow on the way is replaced or copied\n(WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;\nagents derive within a Workflow instead, so their tool doesn't offer it.",
@@ -9019,9 +9030,21 @@
         "additionalProperties": false,
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
+          "format": {
+            "default": 1,
+            "enum": [1, 2],
+            "title": "Format",
+            "type": "integer"
+          },
           "from_user": {"title": "From User", "type": "string"},
           "kind": {"const": "host_changed", "title": "Kind", "type": "string"},
           "offer_id": {"title": "Offer Id", "type": "string"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CarriedSettings"},
+              {"type": "null"}
+            ]
+          },
           "to_user": {"title": "To User", "type": "string"}
         },
         "required": ["kind", "from_user", "to_user", "connector_id", "offer_id"],
@@ -9135,7 +9158,7 @@
       },
       "HostingChangedPayload": {
         "additionalProperties": false,
-        "description": "Live, saved, closed or reopened (T-8).",
+        "description": "Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.",
         "properties": {
           "change": {"$ref": "#/components/schemas/HostingChange"},
           "connector_id": {
@@ -9145,8 +9168,20 @@
             ],
             "title": "Connector Id"
           },
+          "format": {
+            "default": 1,
+            "enum": [1, 2],
+            "title": "Format",
+            "type": "integer"
+          },
           "kind": {"const": "hosting_changed", "title": "Kind", "type": "string"},
-          "reason": {"$ref": "#/components/schemas/HostingReason"}
+          "reason": {"$ref": "#/components/schemas/HostingReason"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CarriedSettings"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["kind", "change", "connector_id", "reason"],
         "title": "HostingChangedPayload",

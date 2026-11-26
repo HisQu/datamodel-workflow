@@ -20,6 +20,7 @@ from dmw.threads import (
     RequirementOutcome,
     RouteUnavailability,
 )
+from dmw.threads.domain.entries import HostChangedPayload
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from dmw.threads.persistence.last_hosts import LastHost
 from tests.content.mongo_support import mongo_test_settings
@@ -286,7 +287,7 @@ async def test_an_approved_request_sets_the_askers_settings_before_anything_runs
     world: World,
 ) -> None:
     """F55: a saved Thread with a message waiting for the agent; once its host approves the
-    request, the asker's settings follow `host_changed` before any turn is requested, so the
+    request, the asker's settings are stored in `host_changed` itself, before any turn, so the
     first turn runs on the asker's route and profile, never the old host's."""
     offers = world.threads.offers
     loaded = await world.threads.starts.start(
@@ -319,9 +320,10 @@ async def test_an_approved_request_sets_the_askers_settings_before_anything_runs
             _key(request), expected_last_entry=overview.loaded.view.last_number, actor=world.host
         )
         entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
-    kinds = [entry.kind.value for entry in entries]
-    handed_over = kinds.index("host_changed")
-    assert kinds[handed_over + 1] == "settings_changed", kinds
+    (handed_over,) = [entry.payload for entry in entries if entry.kind.value == "host_changed"]
+    assert isinstance(handed_over, HostChangedPayload)
+    assert handed_over.settings is not None, "one stored event (Johannes, 26 Nov)"
+    assert handed_over.settings.settings.permission_profile == "asker-profile"
 
 
 def _report_with_unlisted_agent() -> CapabilityReport:

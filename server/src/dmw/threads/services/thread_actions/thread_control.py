@@ -18,6 +18,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
+    CarriedSettings,
     HostingChange,
     HostingChangedPayload,
     HostingReason,
@@ -95,9 +96,9 @@ class Hosting:
         the one it is live on (TR-B1b-02), with `settings` when the host chose them, written
         conditional on `expected_last_entry`; without a route, the automatic choice on that
         connector (`AutomaticHosting`), as the host's own settings change (F55). A move first
-        checks no turn is open on the PC it leaves, before anything is written; then the
-        settings, which retire the Thread's sessions, the go-live conditional on them, and the
-        closing of the sessions the PC it leaves opened meanwhile; nothing runs in between."""
+        checks no turn is open on the PC it leaves, before anything is written. Settings go
+        live in the go-live entry itself (format 2, "One stored event", 26 Nov), so no crash
+        or woken turn comes between them; then the Thread's sessions close."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         leaves = _live_on(loaded.view)
@@ -110,14 +111,24 @@ class Hosting:
                 "Attach one of your connectors while it is online.",
                 details={"connector_id": str(connector_id)},
             )
-        if leaves != connector_id:
-            # Checked before anything is written (W's finding on 6b1e86b78).
-            _require_attachable(loaded.view, leaves)
+        expected = loaded.view.last_number if expected_last_entry is None else expected_last_entry
         if settings is not None:
             stored = await connector_report(self._context.storage, str(connector_id))
             require_offered_efforts(
                 loaded.view.settings, settings, None if stored is None else stored.report
             )
+        if leaves == connector_id and settings is not None:  # live there already: settings only
+            await self.change_settings(
+                thread_id,
+                expected_last_entry=expected,
+                settings=settings,
+                bindings=loaded.view.bindings,
+                actor=actor,
+                efforts_checked=True,
+            )
+            return await self._context.runner.load(thread_id)
+        # Checked before anything is written (W's finding on 6b1e86b78).
+        _require_attachable(loaded.view, leaves)
         chosen = (
             settings
             if settings is not None
@@ -125,40 +136,39 @@ class Hosting:
             if loaded.view.settings.route is None
             else None
         )
-        written: ThreadEntry | None = None
-        expected = loaded.view.last_number if expected_last_entry is None else expected_last_entry
+        carried = (
+            None
+            if chosen is None
+            else CarriedSettings(settings=chosen, bindings=loaded.view.bindings)
+        )
+        if carried is not None:
+            await self._check_settings(loaded, carried.settings, carried.bindings)
 
         def goes_live(view: PathView) -> HostingChangedPayload | None:
-            # One decision (Sol S3): any entry after the settings, a close too, voids it.
-            if written is not None and view.last_number != written.number:
-                raise log_conflict(view.last_number)
-            # Without settings, the host's choice holds only on the log they saw (Sol r1 on
-            # e4e54e4ba, R6): another tab's attach or change meanwhile refuses it.
-            if written is None and expected_last_entry not in {None, view.last_number}:
+            # With settings, one decision on the log they were chosen on (Sol S3); without,
+            # on the log the host saw when they named it (Sol r1 on e4e54e4ba, R6).
+            if (carried is not None or expected_last_entry is not None) and (
+                view.last_number != expected
+            ):
                 raise log_conflict(view.last_number)
             require_host(view, actor)
             if _live_on(view) == connector_id:
                 return None
             _require_attachable(view, _live_on(view))
-            return _hosting_change(HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id)
+            return _hosting_change(
+                HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id, carried
+            )
 
-        # With settings, held, so no woken advance decides before the go-live (Sol r2 R2-1).
+        # With settings, held, so no woken advance decides before their sessions close.
         locks = self._context.runner.locks
-        async with locks.held(thread_id) if chosen is not None else contextlib.nullcontext():
-            if chosen is not None:
-                written = await self._append_settings(
-                    loaded,
-                    expected_last_entry=expected,
-                    settings=chosen,
-                    bindings=loaded.view.bindings,
-                    actor=actor,
-                )
-                # Written settings retire their sessions (T-5), whatever the move does (R3 S4).
+        async with locks.held(thread_id) if carried is not None else contextlib.nullcontext():
+            decided_on = await self._hosting_entry(thread_id, actor, goes_live)
+            if decided_on is not None and carried is not None:
+                # Written settings retire every session of the Thread (T-5), the left PC's too.
                 await self._context.require_hub().close_thread_sessions(
                     thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
                 )
-            decided_on = await self._hosting_entry(thread_id, actor, goes_live)
-        left = _live_on(decided_on) if decided_on is not None else None
+        left = _live_on(decided_on) if decided_on is not None and carried is None else None
         if left is not None:
             # For the PC it leaves, the Thread is saved; sessions on its new PC stay.
             await self._context.require_hub().close_thread_sessions(
@@ -260,12 +270,7 @@ class Hosting:
         actor: UserId,
     ) -> ThreadEntry:
         """The checked `settings_changed` entry, nothing run after it."""
-        if loaded.view.state is ThreadState.CLOSED:
-            raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
-        check_preamble_method(settings.history_preamble)
-        await self._starts.check_references(loaded.thread.project_id, settings=settings)
-        if bindings != loaded.view.bindings:
-            await self._starts.check_bindings(loaded.thread.project_id, bindings)
+        await self._check_settings(loaded, settings, bindings)
         appended = await self._context.log.append(
             loaded.thread,
             EntryDraft(
@@ -280,6 +285,17 @@ class Hosting:
             expected_last=expected_last_entry,
         )
         return appended.entry
+
+    async def _check_settings(
+        self, loaded: LoadedThread, settings: ThreadSettings, bindings: ThreadBindings
+    ) -> None:
+        """What a host's settings and bindings must pass before they are stored."""
+        if loaded.view.state is ThreadState.CLOSED:
+            raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
+        check_preamble_method(settings.history_preamble)
+        await self._starts.check_references(loaded.thread.project_id, settings=settings)
+        if bindings != loaded.view.bindings:
+            await self._starts.check_bindings(loaded.thread.project_id, bindings)
 
     async def rename(
         self, thread_id: ThreadId, *, title: str, expected_last_entry: int, actor: UserId
@@ -480,11 +496,20 @@ def _event(
 
 
 def _hosting_change(
-    change: HostingChange, reason: HostingReason, connector_id: ConnectorId | None = None
+    change: HostingChange,
+    reason: HostingReason,
+    connector_id: ConnectorId | None = None,
+    settings: CarriedSettings | None = None,
 ) -> HostingChangedPayload:
+    """`settings`: the host's own, stored in the same entry (format 2)."""
     connector = str(connector_id) if connector_id is not None else None
     return HostingChangedPayload(
-        kind="hosting_changed", change=change, connector_id=connector, reason=reason
+        kind="hosting_changed",
+        change=change,
+        connector_id=connector,
+        reason=reason,
+        format=1 if settings is None else 2,
+        settings=settings,
     )
 
 

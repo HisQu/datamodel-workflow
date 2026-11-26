@@ -7393,6 +7393,14 @@ export interface components {
             part: string;
         };
         /**
+         * CarriedSettings
+         * @description The new host's complete settings and bindings, stored in the host change itself.
+         */
+        CarriedSettings: {
+            bindings: components["schemas"]["ThreadBindings"];
+            settings: components["schemas"]["ThreadSettings"];
+        };
+        /**
          * CarryCopiesBody
          * @description A Workflow's edit with the copies made while editing it: each takes every placement of
          *     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
@@ -11096,6 +11104,12 @@ export interface components {
         HostChangedPayload: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Format
+             * @default 1
+             * @enum {integer}
+             */
+            format: 1 | 2;
             /** From User */
             from_user: string;
             /**
@@ -11105,6 +11119,7 @@ export interface components {
             kind: "host_changed";
             /** Offer Id */
             offer_id: string;
+            settings?: components["schemas"]["CarriedSettings"] | null;
             /** To User */
             to_user: string;
         };
@@ -11190,18 +11205,25 @@ export interface components {
         HostingChange: "went_live" | "saved" | "closed" | "reopened";
         /**
          * HostingChangedPayload
-         * @description Live, saved, closed or reopened (T-8).
+         * @description Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.
          */
         HostingChangedPayload: {
             change: components["schemas"]["HostingChange"];
             /** Connector Id */
             connector_id: string | null;
             /**
+             * Format
+             * @default 1
+             * @enum {integer}
+             */
+            format: 1 | 2;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "hosting_changed";
             reason: components["schemas"]["HostingReason"];
+            settings?: components["schemas"]["CarriedSettings"] | null;
         };
         /**
          * HostingReason

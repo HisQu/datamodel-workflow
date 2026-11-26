@@ -23,6 +23,7 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
+    CarriesSettings,
     ForkOriginPayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
@@ -65,6 +66,8 @@ def current_content_version(entries: Sequence[ThreadEntry]) -> str | None:
         payload = entry.payload
         if isinstance(payload, ThreadStartedPayload | ForkOriginPayload | SettingsChangedPayload):
             version = payload.bindings.content_version
+        elif isinstance(payload, CarriesSettings) and payload.settings is not None:
+            version = payload.settings.bindings.content_version
     return version
 
 

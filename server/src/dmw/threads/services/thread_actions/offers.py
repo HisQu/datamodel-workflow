@@ -20,7 +20,6 @@ they ask, and again at every hand-off, an offer's acceptance or a request's appr
 
 from __future__ import annotations
 
-import contextlib
 import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
@@ -29,6 +28,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
 from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
+    CarriedSettings,
     ForkOfferedPayload,
     HostChangedPayload,
     user_author,
@@ -63,7 +63,6 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -81,12 +80,11 @@ class OpenHostOffer:
 
 @final
 class Offers:
-    __slots__ = ("_context", "_hosting", "_starts")
+    __slots__ = ("_context", "_starts")
 
-    def __init__(self, context: ServiceContext, starts: ThreadStarts, hosting: Hosting) -> None:
+    def __init__(self, context: ServiceContext, starts: ThreadStarts) -> None:
         self._context = context
         self._starts = starts
-        self._hosting = hosting
 
     async def offer_host(
         self, thread_id: ThreadId, to_user: UserId, actor: UserId
@@ -217,9 +215,9 @@ class Offers:
         settings: ThreadSettings | None,
     ) -> LoadedThread:
         """T-9's hand-off: the same host and no open turn, the taker's connector online;
-        `host_changed` is appended on the log `actor` saw, the old host's sessions close, the
-        taker's `settings` (a request's) follow as the new host's change before anything runs,
-        and the Thread is live on the taker's connector. If the log moved on, nothing was
+        `host_changed` is appended on the log `actor` saw, with the taker's `settings` (a
+        request's) in it, the old host's sessions close, and the Thread is live on the taker's
+        connector. If the log moved on, nothing was
         written: the decision is undone and the old host's sessions stay, so it can be decided
         again."""
         context = self._context
@@ -242,76 +240,43 @@ class Offers:
             )
         source = offer.observed_state(context.now())
         decided = await self._decide(offer, event, connector_id)
-        previous_thread = loaded.thread.thread_id
-        changes = settings is not None and settings != loaded.view.settings
-        # With the taker's settings, held, so no woken advance decides between the host change
-        # and them: no turn runs on the old host's route and profile (Sol r2 R2-1, F162).
-        locks = context.runner.locks
-        async with locks.held(previous_thread) if changes else contextlib.nullcontext():
-            try:
-                appended = await context.log.append(
-                    loaded.thread,
-                    EntryDraft(
-                        author=user_author(actor),
-                        payload=HostChangedPayload(
-                            kind="host_changed",
-                            from_user=str(offer.from_user),
-                            to_user=str(taker),
-                            connector_id=str(connector_id),
-                            offer_id=str(offer.offer_id),
-                        ),
-                    ),
-                    expected_last=expected_last_entry,
-                )
-            except DmwError as error:
-                # Only a conflict is sure to have written nothing; anything else leaves it
-                # decided.
-                if error.code is ErrorCode.THREAD_LOG_CONFLICT:
-                    await context.storage.offers.reopen(
-                        HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
-                    )
-                raise
-            await context.require_hub().close_thread_sessions(
-                previous_thread, AgentSessionCloseReason.HOST_CHANGED
-            )
-            if changes and settings is not None:
-                await self._set_takers_settings(
-                    previous_thread, settings, after=appended.entry.number, taker=taker
-                )
-        await context.runner.advance(previous_thread)
-        return await context.runner.load(previous_thread)
-
-    async def _set_takers_settings(
-        self, thread_id: ThreadId, settings: ThreadSettings, *, after: int, taker: UserId
-    ) -> None:
-        """The taker's settings as their change after the hand-off. An entry appended
-        meanwhile (a message) moves the log on: set them once more on the log as it is, as
-        the web app's settings change does, so they are never lost. Written while the
-        hand-off holds the Thread, so they advance nothing: it advances once it lets go."""
-        bindings = (await self._context.runner.load(thread_id)).view.bindings
+        thread_id = loaded.thread.thread_id
+        # The taker's settings go in the host change itself (format 2, "One stored event",
+        # 26 Nov): no crash or turn can come between them and the new host.
+        carried = (
+            CarriedSettings(settings=settings, bindings=loaded.view.bindings)
+            if settings is not None and settings != loaded.view.settings
+            else None
+        )
         try:
-            await self._hosting.change_settings(
-                thread_id,
-                expected_last_entry=after,
-                settings=settings,
-                bindings=bindings,
-                actor=taker,
-                advance=False,
-                efforts_checked=True,  # before the hand-off wrote anything
+            await context.log.append(
+                loaded.thread,
+                EntryDraft(
+                    author=user_author(actor),
+                    payload=HostChangedPayload(
+                        kind="host_changed",
+                        from_user=str(offer.from_user),
+                        to_user=str(taker),
+                        connector_id=str(connector_id),
+                        offer_id=str(offer.offer_id),
+                        format=1 if carried is None else 2,
+                        settings=carried,
+                    ),
+                ),
+                expected_last=expected_last_entry,
             )
         except DmwError as error:
-            if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
-                raise
-            now = (await self._context.runner.load(thread_id)).view
-            await self._hosting.change_settings(
-                thread_id,
-                expected_last_entry=now.last_number,
-                settings=settings,
-                bindings=now.bindings,
-                actor=taker,
-                advance=False,
-                efforts_checked=True,  # before the hand-off wrote anything
-            )
+            # Only a conflict is sure to have written nothing; anything else leaves it decided.
+            if error.code is ErrorCode.THREAD_LOG_CONFLICT:
+                await context.storage.offers.reopen(
+                    HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
+                )
+            raise
+        await context.require_hub().close_thread_sessions(
+            thread_id, AgentSessionCloseReason.HOST_CHANGED
+        )
+        await context.runner.advance(thread_id)
+        return await context.runner.load(thread_id)
 
     async def _check_settings(self, project_id: ProjectId, settings: ThreadSettings) -> None:
         """What a taker's settings must pass before they are kept or applied."""

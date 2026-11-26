@@ -76,7 +76,8 @@ export function ForkOriginBody({ payload }: { payload: ForkOriginPayload }) {
 }
 
 /** What the Run runs with now, by the names the "Runs with" row shows; the PC's permission profile under Details. */
-export function SettingsChangedBody({ user, by, payload }: { user: string; by: "you" | undefined; payload: SettingsChangedPayload }) {
+/** The host's settings: a change of its own, or the ones a host change carries (one stored event, 26 Nov). */
+export function SettingsChangedBody({ user, by, payload }: { user: string; by: "you" | undefined; payload: Pick<SettingsChangedPayload, "settings" | "bindings"> }) {
   const { t } = useTranslation();
   const route = useRouteName(payload.settings.route);
   const profile = payload.settings.permission_profile;

@@ -11,6 +11,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
+from dmw.threads.domain.entries import HostChangedPayload
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
@@ -77,6 +78,9 @@ async def test_an_accepted_offer_sets_the_takers_settings_before_anything_runs(
         entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
     assert taken.view.host == str(taker)
     assert taken.view.settings.permission_profile == "taker-profile"
-    kinds = [entry.kind.value for entry in entries]
-    handed_over = kinds.index("host_changed")
-    assert kinds[handed_over + 1] == "settings_changed", kinds
+    # One stored event (Johannes, 26 Nov): the host change carries the taker's settings.
+    (handed_over,) = [entry.payload for entry in entries if entry.kind.value == "host_changed"]
+    assert isinstance(handed_over, HostChangedPayload)
+    assert handed_over.settings is not None
+    assert handed_over.settings.settings.permission_profile == "taker-profile"
+    assert "settings_changed" not in [entry.kind.value for entry in entries]

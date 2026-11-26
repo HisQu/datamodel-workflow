@@ -66,8 +66,9 @@ from dmw.threads.protocol.turns import (
 )
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.entries import KeptInputChange, ThreadEntry
+    from dmw.threads.domain.entries import CarriesSettings, KeptInputChange, ThreadEntry
     from dmw.threads.domain.path_types import WorkflowOutline
+    from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 
 
 @dataclass(slots=True)
@@ -144,9 +145,7 @@ class _Fold:
             case TitleChangedPayload():
                 self.header.title = payload.title
             case SettingsChangedPayload():
-                self.blocked.clear()
-                self.header.settings = payload.settings
-                self.header.bindings = payload.bindings
+                self._settings_changed(payload.settings, payload.bindings)
             case WorkflowEventPayload():
                 self._workflow_event(entry.number, payload, own=own)
             case HostChangedPayload():
@@ -155,9 +154,11 @@ class _Fold:
                 header.host = payload.to_user
                 header.attached_connector = payload.connector_id
                 header.state = apply_thread(header.state, ThreadEvent.HAND_OFF_ACCEPTED)
+                self._carried_settings(payload)
             case HostingChangedPayload():
                 if apply_hosting(self.header, payload):
                     self.blocked.clear()
+                self._carried_settings(payload)
             case ProblemPayload():
                 if payload.concerns.candidate is not None:
                     self.blocked.add(payload.concerns.candidate)
@@ -168,6 +169,16 @@ class _Fold:
         self._entry_applied(entry.number)
 
     # ------------------------------------------------------------ per kind
+
+    def _settings_changed(self, settings: ThreadSettings, bindings: ThreadBindings) -> None:
+        self.blocked.clear()
+        self.header.settings = settings
+        self.header.bindings = bindings
+
+    def _carried_settings(self, payload: CarriesSettings) -> None:
+        """A host change's own settings (format 2) take effect with it, in the same step."""
+        if payload.settings is not None:
+            self._settings_changed(payload.settings.settings, payload.settings.bindings)
 
     def _start(self, entry: ThreadEntry, payload: ThreadStartedPayload, *, own: bool) -> None:
         self.header_or_none = FoldHeader(

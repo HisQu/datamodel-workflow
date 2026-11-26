@@ -33,6 +33,8 @@ from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
+    CarriedSettings,
+    CarriesSettings,
     SettingsChangedPayload,
     ThreadStartedPayload,
 )
@@ -479,6 +481,8 @@ def _caller_named(entries: tuple[ThreadEntry, ...]) -> frozenset[str]:
             case ThreadStartedPayload(workflow=workflow, settings=settings):
                 named.update((workflow, settings.agent_instructions))
             case SettingsChangedPayload(settings=settings):
+                named.add(settings.agent_instructions)
+            case CarriesSettings(settings=CarriedSettings(settings=settings)):
                 named.add(settings.agent_instructions)
             case WorkflowEventPayload(workflow=workflow):
                 named.add(workflow)
