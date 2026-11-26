@@ -98,6 +98,7 @@
     "noOutput": "This attempt finished without the step's result. Try again, or change the step.",
     "noOutputStopped": "This attempt stopped before it gave the step's result; its turn above says why. Try again, or change the step.",
     "planReadFailed": "The plan for these values couldn't be read",
+    "stepReadFailed": "This step couldn't be read",
     "recoveryStep": "Use a recovery step…",
     "retryNotRunning": "This Run isn't running on a PC. Choose where it runs first.",
     "run": "Run",

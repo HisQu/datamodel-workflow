@@ -229,6 +229,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               )}
             </>
           )}
+          {/* The step's plan or its person request that couldn't be read says so, with a retry, never a silent wait (A3-11). */}
+          {focus.readFailed === null ? null : <ErrorNotice error={focus.readFailed} compact={true} title={t("threads.current.stepReadFailed")} onRetry={focus.retryRead} />}
           {/* A plan that couldn't be read for the changed values holds Run and says so, with a retry (R2-01). */}
           {draft.readFailed === null ? null : <ErrorNotice error={draft.readFailed} compact={true} title={t("threads.current.planReadFailed")} onRetry={draft.retryRead} />}
           {actionRowShown ? (

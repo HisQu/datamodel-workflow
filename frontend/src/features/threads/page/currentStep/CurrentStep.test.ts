@@ -103,7 +103,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>, value: ThreadContextValue = context): Promise<void> {
-  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null, failedEnding: null, ...focus };
+  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null, failedEnding: null, readFailed: null, retryRead: vi.fn(), ...focus };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value }, createElement(WithDraft, { focus: view, runner })));
     await Promise.resolve();
@@ -287,6 +287,17 @@ it("lets a person enter a later person step's missing input and run it with that
   expect(button("threads.current.run")?.disabled).toBe(false);
   await click("threads.current.run");
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("review", { guide: GUIDE });
+});
+
+// Spec: usability audit A3-11 (the orchestrator's run-recovery brief, 26 Nov): a step whose plan or person request
+// couldn't be read says so and reads it again on request, instead of waiting with no way forward.
+it("says the step couldn't be read and reads it again when asked", async () => {
+  const retryStep = vi.fn();
+  await show({ current: { stepKey: "review", position: 3, state: "waitingForYou", shown: "input" }, readFailed: { kind: "serverUnreachable" } as never, retryRead: retryStep });
+  const notice = container.querySelector("[role='alert']");
+  expect(notice?.textContent).toContain("threads.current.stepReadFailed");
+  await act(async () => { notice?.querySelector("button")?.click(); await Promise.resolve(); });
+  expect(retryStep).toHaveBeenCalledOnce();
 });
 
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {

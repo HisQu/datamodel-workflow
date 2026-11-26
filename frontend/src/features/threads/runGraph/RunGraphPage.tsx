@@ -83,7 +83,7 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
   const { t } = useTranslation();
   const choices = useProcessViewChoices();
   const { threadId } = overview;
-  const plans = useStepPlans(threadId, overview.lastEntryNumber, overview.workflow !== null);
+  const { plans } = useStepPlans(threadId, overview.lastEntryNumber, overview.workflow !== null);
   const people = useMemberNames(overview.projectId);
   const waiting = overview.projection.open_human_step ?? null;
   const hostName = people.currentUserId === overview.host ? null : people.nameOf(overview.host);
