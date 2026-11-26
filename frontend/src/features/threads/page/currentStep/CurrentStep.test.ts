@@ -486,6 +486,19 @@ it("leaves the view to an address that names an entry, when a step waits for you
   scrolled.mockRestore();
 });
 
+it("leaves the view to the log when the viewer asked the agent something since the step asked", async () => {
+  // Spec: Bärbel's session, 26 Nov (IM-THREAD): the answer to a question asked while the step waits is found also after
+  // the Run is opened again (F5), not hidden above the step.
+  const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
+  const value = { ...context, currentStep: { current: null }, logFollow: "newestEntry" } as unknown as ThreadContextValue;
+  const request = { number: 63, payload: { kind: "human_step_requested", step: "accept@1", step_key: "accept", instructions: "", inputs: [], translations: null, response: { kind: "text" } } } as unknown as StepFocusView["waitingRequest"];
+  const accept = { start: "automatic", number: "4", reads: [], step: { kind: "human", description: "" } } as never;
+  await show({ current: { stepKey: "accept", position: 4, state: "waitingForYou", shown: "input" }, steps: new Map([["accept", accept]]), waitingRequest: request }, value);
+  await act(async () => { await new Promise((resolve) => { requestAnimationFrame(() => { resolve(undefined); }); }); });
+  expect(scrolled).not.toHaveBeenCalled();
+  scrolled.mockRestore();
+});
+
 it("never invites to take over a Run that needs no PC a participant module C refuses its host role", async () => {
   // Spec: the orchestrator's package after 2912ee4e0: a person is never invited to something they cannot do; Konrad, who
   // may not release, was told to take over the release Run.
