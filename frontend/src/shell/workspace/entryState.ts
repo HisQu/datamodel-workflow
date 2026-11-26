@@ -4,8 +4,10 @@ import { useLocation } from "react-router";
 /**
  * What the person filled in at each step of one tab's history, kept for the tab's life (`TabHost`), so
  * Back shows a form as they left it, as a browser's Back does (Johannes, 25 Nov 15:16: "you go 'back' in a
- * tab and you don't get to the prefilled already clicked through options"). A step is its history entry
- * (the location's key); the oldest values go first past the limit.
+ * tab and you don't get to the prefilled already clicked through options"). A step is the tab's address: the
+ * window's Back moves the tab's router to it anew (`WorkspaceController.followWindow`), so no router entry
+ * outlives it, and a preparation's address names its request, so a new one starts fresh. The oldest values go
+ * first past the limit.
  */
 export class EntryValues {
   private readonly values = new Map<string, unknown>();
@@ -36,7 +38,8 @@ export const newEntryValues = () => new EntryValues(VALUES_PER_TAB);
  */
 export function useEntryState<T>(name: string, initial: T | (() => T)): readonly [T, Dispatch<SetStateAction<T>>] {
   const values = useContext(EntryValuesContext);
-  const entry = useLocation().key;
+  const { pathname, search } = useLocation();
+  const entry = pathname + search;
   const [value, setValue] = useState<T>(() => {
     const kept = values?.read(entry, name);
     if (kept !== undefined) return kept.value as T;
