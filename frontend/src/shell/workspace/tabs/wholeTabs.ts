@@ -54,5 +54,6 @@ function fitStrip(outer: HTMLElement): void {
   if (inner === null) return;
   let start = Math.floor(inner.scrollLeft / minimum) * minimum;
   if (selected !== null && selected.offsetLeft + minimum > start + whole * minimum) start += minimum;
+  if (selected !== null && selected.offsetLeft < start) start = selected.offsetLeft;
   if (start !== inner.scrollLeft) inner.scrollLeft = start;
 }
