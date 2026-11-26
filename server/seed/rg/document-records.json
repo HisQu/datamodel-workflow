@@ -8,20 +8,20 @@
     },
     {
       "key": "10602029",
-      "text_sha256": "sha256:514f658aefca791767ab084b4358a1d91ad0dd4577b8a72af4e720363c740b0e",
+      "text_sha256": "sha256:f7504c5451385420d24bb6a7cb867c35d997a8288016475e3d212fada702db86",
       "version": "01a1a0f9-76b4-749b-8e73-c5bbdc889b59@b14d1774b5768e570cbce0f279b6afc2cf8e3cae"
     },
     {
       "key": "10900109",
-      "text_sha256": "sha256:4615435cbe72b5758b1fae7c0688a37eb30b0278dd04a7bf45abe8b4238597fa",
+      "text_sha256": "sha256:7e07bc4587745259f40dffee0301342b015843d313ec1700333614ec7df2390e",
       "version": "01a1a0f9-76cb-76e1-bfe9-479f1fe3f499@8cd21d6d9a4ca30d46e0f34c0b2dbd0b7436ecfb"
     },
     {
       "key": "10406680",
-      "text_sha256": "sha256:1bed0b8996e6f1d22e803a2683b37dc293546776f8d6b47217398d0d60136194",
+      "text_sha256": "sha256:a0e9a57d94eccfec802749f20b18c80fac5f6c8e460b180dafc672b2139d82d5",
       "version": "01a1a0f9-76d6-75c9-9744-7ebe49b13bce@9cdfbbb0121440580b0bf40f02da1af7ae6a85d6"
     }
   ],
   "format": "dmw-seed-document-records/1",
-  "source_commit": "b5b325e810ce45c02a770bd26ef4c4d36f752cfa"
+  "source_commit": "1c11c3ad582c01968d13f73612c8c30738313a55"
 }
