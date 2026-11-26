@@ -7,6 +7,8 @@ actually be used."
 
 **26 Nov 2026, RGO 0.7.0.** Johannes, 14:36: "can you just do the update for me i want to work with daniel and nico on this and have the new ontology available NOW like asap". The seed now moves RG from `core@c73ab706` to Daniel's RGO 0.7.0 release commit `core@531e7be6`: `rgo_core` (+64 lines, version 0.7.0) and `rgo_events` (+119 lines) only add terms; FCO, FCX, RGO's bibliography and geography files are byte-identical; the pins artifact names the new commit for all six. Loaded into live RG (`01a18638-ca3a-…`) the same day: "0 added, 3 replaced", change set `01a21816-5bf8-…`, merged; a rerun finds "3 already there". Below is the 3 Nov text.
 
+**26 Nov 2026, FCO 0.8.1.** Daniel released FCO 0.8.1 at `core@dde1583b` (two scope notes on the consolidation steps, version line); the seed now moves `upstream-fco.ttl` and the pins artifact from the RGO 0.7.0 state to it. Loaded into live RG: "0 added, 2 replaced", change set `01a2182f-c3fb-…`, merged; rerun "2 already there".
+
 This seed moves a server's RG project from the modules RG shipped at `core@946e76d4` to the RG
 seed's current ones, and nothing else. It holds no file of its own: `seed.json` names RG's
 module items and its "Upstream ontology modules" artifact in `../items` and `../../items`,
