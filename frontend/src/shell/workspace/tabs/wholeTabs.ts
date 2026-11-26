@@ -2,6 +2,8 @@ import type { Model } from "flexlayout-react";
 
 /** The tab container's own padding (FlexLayout's light theme), which a crowded strip drops (workspace-tabs.css). */
 const CONTAINER_PADDING_PX = 8;
+/** The gap FlexLayout puts before the strip's buttons, in the row (the sticky container's padding) or beside it. */
+const BUTTONS_GAP_PX = 6;
 /** What a crowded strip keeps beside its tabs for the hidden-tabs "N" and the button bar's padding. */
 const OVERFLOW_RESERVE_PX = 64;
 
@@ -37,7 +39,7 @@ function fitStrip(outer: HTMLElement): void {
   // A phone's strip shows only the tab worked in; the hidden ones take no room.
   const tabs = [...outer.querySelectorAll<HTMLElement>(".flexlayout__tab_button")].filter((tab) => tab.getClientRects().length > 0);
   const minimum = tabs.length === 0 ? 0 : Number.parseFloat(getComputedStyle(tabs[0] as HTMLElement).minWidth);
-  const buttons = outer.querySelector(".flexlayout__tab_toolbar_sticky_buttons_container")?.getBoundingClientRect().width ?? 0;
+  const buttons = buttonsWidth(outer);
   // The button bar keeps its padding beside the row even while the buttons sit in the row.
   const toolbar = outer.querySelector(".flexlayout__tab_toolbar");
   const toolbarStyle = toolbar === null ? null : getComputedStyle(toolbar);
@@ -60,4 +62,15 @@ function fitStrip(outer: HTMLElement): void {
   if (selected !== null && selected.offsetLeft + minimum > start + whole * minimum) start += minimum;
   if (selected !== null && selected.offsetLeft < start) start = selected.offsetLeft;
   if (start !== inner.scrollLeft) inner.scrollLeft = start;
+}
+
+/**
+ * The strip's own "+ ⌄ ×" (TabLayoutView's `app-tab-chooser`), with its margins: FlexLayout draws them in the row or,
+ * once the row overflows, straight into its button bar, so only the group itself is there in both.
+ */
+function buttonsWidth(outer: HTMLElement): number {
+  const chooser = outer.querySelector<HTMLElement>(".app-tab-chooser");
+  if (chooser === null) return 0;
+  const style = getComputedStyle(chooser);
+  return chooser.getBoundingClientRect().width + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight) + BUTTONS_GAP_PX;
 }
