@@ -16,7 +16,7 @@ export interface NewThread {
   readonly status: NewThreadStatus;
   /** The served decision on starting one (`propose_change`), which says why where it's refused (GS-8). */
   readonly decision: Decision;
-  /** Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110). */
+  /** Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110), in a new tab, so the page it starts from stays (#237). */
   readonly start: () => void;
   /** The same, in place of the current page, as `/threads` becomes a new Thread's draft (F108). */
   readonly startInPlace: () => void;
@@ -48,7 +48,7 @@ export function useNewThread(projectId: string | null): NewThread {
       status,
       decision,
       start: () => {
-        if (intent !== null) preparation.prepare(intent);
+        if (intent !== null) preparation.prepare(intent, { placement: "newTab" });
       },
       startInPlace: () => {
         if (intent !== null) preparation.prepare(intent, { inPlace: true });
