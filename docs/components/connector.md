@@ -117,7 +117,8 @@ Q-6: "i just need the barebones functionality really"):
   script's `--uninstall` without a terminal ([connector-release.md](../connector-release.md#re-7--linux-and-macos-one-command)).
 - **Before the code (29 Oct):** `pair` reads the keychain before it asks the server for a
   code, so a PC without one (Q-48) stops before anyone approves it. `--if-not-paired` keeps a
-  pairing the PC holds with its key and exits 0: the install script runs `pair` every time,
+  pairing the PC holds with its key and exits 0, unless `run` recorded that the server ended it
+  (revoked or refused, #233): then it pairs again. The install script runs `pair` every time,
   and a second run upgrades without pairing again. `--no-run-hint` leaves out "Start it with":
   the script starts the connector's service itself, as the tray starts its connector.
 - **Opening the browser (2026-10-26):** `pair` opens the verification page in the default

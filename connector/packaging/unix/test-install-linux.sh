@@ -5,6 +5,7 @@
 #   1. installs the connector with the one command, without a terminal, and the server approves it;
 #      runs the library's Python merge_rankings tool, with no host uv or Python;
 #   2. runs it again in a terminal: an upgrade in place that keeps the pairing and asks the setup's questions;
+#      then, once revoked while running and once while stopped, runs it again to pair anew (#233);
 #   3. removes it all with --uninstall.
 # It also checks that a connector path the server doesn't know is a 404, never the web app's page.
 #
@@ -265,6 +266,37 @@ as_ada systemctl --user is-active --quiet dmw-connector.service || fail "dmw-con
 wait_for 60 "the connector online again" online
 [ "$(api -fsS "$origin/api/connectors" | grep -o '"connector_id"' | wc -l)" = 1 ] || fail "a second connector was paired"
 pass "upgraded in place, the same pairing, asked about the agents, online again"
+
+# The one command without a terminal; the server approves the code it shows. $1: its log.
+install_and_approve() {
+    as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh" </dev/null >"$1" 2>&1 &
+    installer=$!
+    wait_for 180 "a new pairing code" grep -q '^Code: ' "$1"
+    api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$(sed -n 's/^Code: //p' "$1")/approve"
+    wait "$installer" || { cat "$1"; fail "the install script failed"; }
+    cat "$1"
+    grep -q '^The connector runs now' "$1" || fail "the service didn't start"
+    wait_for 60 "the connector online again" online
+}
+
+step "2b. Revoked in the web app: the one command pairs this PC again (#233)"
+api -fsS -o /dev/null -X DELETE "$origin/api/connectors/$connector_id"
+service_stopped() { ! as_ada systemctl --user is-active --quiet dmw-connector.service; }
+wait_for 60 "the revoked connector's service to stop" service_stopped
+install_and_approve "$work/repair.log"
+grep -q "The server ended this PC's pairing (revoked in the web app); pairing again." "$work/repair.log" || fail "the installer didn't say why it paired again"
+# The server's list keeps the revoked PC; the new one is the one this run paired.
+connector_id=$(sed -n 's/^Paired\. Connector ID \(.*\)\.$/\1/p' "$work/repair.log")
+[ -n "$connector_id" ] || fail "the installer didn't pair a new connector"
+pass "the revoked pairing was replaced, the service runs, online"
+
+step "2c. Revoked while stopped: the refusal at the service's start recovers the same way"
+as_ada systemctl --user stop dmw-connector.service
+api -fsS -o /dev/null -X DELETE "$origin/api/connectors/$connector_id"
+install_and_approve "$work/refused-at-start.log"
+grep -q "Already paired with $origin as $connector_id" "$work/refused-at-start.log" || fail "the stopped connector didn't know of its revocation yet"
+grep -q "The server ended this PC's pairing" "$work/refused-at-start.log" || fail "the refusal at start didn't lead to a new pairing"
+pass "a refusal at the service's start paired this PC again, the service runs, online"
 
 step "3. Remove it all"
 as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh -s -- --uninstall" >"$work/uninstall.log" 2>&1 ||
