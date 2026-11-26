@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEntryState } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import BlockedState from "../../../ui/feedback/BlockedState";
@@ -19,7 +19,7 @@ type ImportKind = "local" | "cloud";
 export default function ImportForms({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
   const projects = useProjects();
-  const [kind, setKind] = useState<ImportKind>("local");
+  const [kind, setKind] = useEntryState<ImportKind>("import.kind", "local");
 
   // The fields read the chosen project's corpora and permissions: they import only into the import's own project.
   if (projects.selectedProjectId !== projectId) {

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useEntryState } from "../../../shell/workspace";
 import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
 import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
@@ -23,7 +24,7 @@ export interface ImportFormProps {
 export function useCorpusTarget(projectId: string, corpusId: string | null, template: SegmentationTemplateName) {
   const { corpora, selectedCorpus, selectCorpus, reloadCorpora } = useCorpusSelection();
   const existingCorpora = corpora?.status === "loaded" ? corpora.value : [];
-  const [draft, setDraft] = useState(() => corpusTargetDraft(corpusId ?? selectedCorpus?.corpusId ?? null, template));
+  const [draft, setDraft] = useEntryState(`import.corpusTarget.${template}`, () => corpusTargetDraft(corpusId ?? selectedCorpus?.corpusId ?? null, template));
   const [segmentationInvalid, setSegmentationInvalid] = useState(false);
   const existingCorpusId = existingCorpora.some((candidate) => candidate.corpusId === draft.corpusId) ? draft.corpusId : null;
   return {
@@ -77,7 +78,7 @@ export function useImportWorkflow(projectId: string) {
   }, [projectId]);
   const loaded = useLoad(load);
   useRefreshWhileVisible(loaded.refresh, loaded.state.status === "loaded" ? recheckAfter(loaded.state.value) : null);
-  const [choice, setChoice] = useState("");
+  const [choice, setChoice] = useEntryState("import.workflow", "");
   const candidates = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
   const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates.find(shipsImport) ?? candidates[0] ?? null;
   return { loaded, candidates, workflow, choose: setChoice };

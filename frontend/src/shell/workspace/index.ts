@@ -5,5 +5,6 @@
 export { usePaneSidebar, type PaneSidebar } from "./paneSidebar";
 export { default as TabOpenActions } from "./TabOpenActions";
 export { default as WorkspaceLink } from "./WorkspaceLink";
+export { useEntryState } from "./entryState";
 export { usePaneQuery, usePaneRedirect, useTabTitle, useWorkspace } from "./useWorkspace";
 export type { AppPath, OpenOptions, PaneQuery, PaneQueryOptions, Placement, TabId, TabShows, Workspace } from "./workspaceTypes";
