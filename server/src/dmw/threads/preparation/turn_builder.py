@@ -125,6 +125,9 @@ class TurnPlan:
 class PreparedTurn:
     payload: TurnRequestedPayload
     requirements: tuple[CapabilityRequirement, ...]
+    fell_back: TurnRoute | None = None
+    """The fallback route the turn was prepared on (Q-93), as the Thread allows it; `None`
+    on the Thread's own route."""
 
 
 @final
@@ -191,7 +194,8 @@ class TurnBuilder:
         """`report`: the host connector's latest, whose route statuses decide the route;
         `runs`: whether a fallback route can run this turn (Q-93)."""
         settings = view.settings
-        choice = choose_route(settings.routes_for(plan.step_key), report, runs)
+        candidates = settings.routes_for(plan.step_key)
+        choice = choose_route(candidates, report, runs)
         if plan.talk is not None:
             body = await talk_body(
                 self._content, path, plan.talk, route=choice.route, attached=view.attached_connector
@@ -311,7 +315,11 @@ class TurnBuilder:
                 reply_context_requirement(blocks, self._policy.characters_per_token),
             )
         )
-        return PreparedTurn(payload=payload, requirements=requirements)
+        return PreparedTurn(
+            payload=payload,
+            requirements=requirements,
+            fell_back=None if choice.route == candidates[0] else choice.route,
+        )
 
     # ------------------------------------------------------------ parts
 

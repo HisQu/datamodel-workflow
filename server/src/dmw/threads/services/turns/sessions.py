@@ -23,6 +23,7 @@ from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest, TurnKind
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
     from datetime import datetime, timedelta
 
     from pydantic import JsonValue
@@ -34,7 +35,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.preparation.turn_builder import TurnPlan
+    from dmw.threads.preparation.turn_builder import PreparedTurn, TurnPlan
     from dmw.threads.protocol.capabilities import CapabilityReport, ProfileReport
     from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -159,6 +160,32 @@ async def fallback_runs(
         else reply_requirements(loaded.view.settings.reply_tools.dmw)
     )
     return lambda route: checker.check(route, report, overrides, requirements).runs
+
+
+async def prepared_on_a_capable_route(
+    build: Callable[[RouteRuns], Awaitable[PreparedTurn]],
+    stored: StoredReport | None,
+    view: PathView,
+    runs: RouteRuns | None,
+    checker: CapabilityChecker,
+) -> tuple[PreparedTurn, TurnCapabilityBasis]:
+    """The turn `build` prepares, and its basis (`ensure_capable`). A fallback the prepared
+    turn can't run, for its skill servers or its context size, known only once it is
+    prepared, gives way to the next (Q-93, R3); the Thread's own route is refused as it is.
+    Each pass refuses one more fallback, so it ends with the Thread's routes."""
+    refused: list[TurnRoute] = []
+    while True:
+        prepared = await build(lambda route: route not in refused and (runs is None or runs(route)))
+        try:
+            basis = await ensure_capable(
+                stored, view, prepared.payload, prepared.requirements, checker
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.CAPABILITY_MISMATCH or prepared.fell_back is None:
+                raise
+            refused.append(prepared.fell_back)
+            continue
+        return prepared, basis
 
 
 @dataclass(frozen=True, slots=True)
