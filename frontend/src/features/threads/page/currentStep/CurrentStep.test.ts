@@ -273,6 +273,22 @@ it("says a failed plan read for changed values and offers to read it again, hold
   expect(retryRead).toHaveBeenCalledOnce();
 });
 
+// Spec: usability audit A3-1 (the orchestrator's run-recovery brief, 26 Nov): a person step later in the Workflow whose
+// required input nothing filled asks for it, as an agent step does, and Run sends what was given (ADR-0032 D7).
+it("lets a person enter a later person step's missing input and run it with that value", async () => {
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const plan: ThreadStepPlan = { stepKey: "review", name: "Review", stepKind: "human", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: false, runsWith: null };
+  draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
+  const viewer = { actions: [{ action: "run_step", target: "review", refusal: null }] };
+  const atReview = { ...context, overview: { ...overview, viewer } } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "review", position: 3, state: "needsInput", shown: "needs_input" }, plans: new Map([["review", plan]]) }, atReview);
+  expect(button("threads.current.run")?.disabled).toBe(true);
+  await click("pick-an-item");
+  expect(button("threads.current.run")?.disabled).toBe(false);
+  await click("threads.current.run");
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("review", { guide: GUIDE });
+});
+
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {
   const notes: PlannedInput = { name: "notes", label: "Interview notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
