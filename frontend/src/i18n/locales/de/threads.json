@@ -108,6 +108,7 @@
     "runTakeOver": "Nur {{host}} kann diese Schritte ausführen. Übernehmen Sie diesen Durchlauf, um sie selbst auszuführen.",
     "seeWhy": "Warum, steht im Verlauf",
     "skip": "Überspringen",
+    "stepReadFailed": "Dieser Schritt ließ sich nicht lesen",
     "stopped": "Dieser Versuch wurde gestoppt, bevor er fertig war. Nichts wird von selbst wiederholt.",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"

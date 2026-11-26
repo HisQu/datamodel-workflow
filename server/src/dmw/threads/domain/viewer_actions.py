@@ -34,6 +34,7 @@ from dmw.threads.domain.action_rules import (
     turn_refusal,
     write_refusal,
 )
+from dmw.threads.domain.answering import reply_to_retry
 from dmw.threads.domain.fork_admission import PermissionSource, fork_refusal
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.values import ThreadsModel
@@ -249,6 +250,8 @@ def thread_viewer(  # noqa: PLR0913 - the Run, the person, and the Run's plan by
                 route_refusal(view, actor, serves_participants=serves_participants),
                 turn_refusal(view),
             ),
+            # The reply that failed, where Try again hands this person's messages over again.
+            target=None if (retried := reply_to_retry(view, actor)) is None else str(retried),
         ),
     ]
     if view.open_turn is not None:

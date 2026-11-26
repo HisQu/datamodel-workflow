@@ -11,14 +11,18 @@ the participant holds the Thread and runs them on their own connector.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.protocol.turns import ProviderContact, TurnKind, TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from dmw.threads.domain.path_types import PathView
 
 REVIEW_CHANGE_SET_RESPONSE: Final = "review_change_set"
 DECIDE_RESULTS_RESPONSE: Final = "decide_results"
@@ -91,6 +95,91 @@ def replies(
         if runs_now(message, host=host, serves_participants=serves_participants):
             by_sender.setdefault(message.author_user_id, []).append(message)
     return tuple(tuple(messages) for messages in by_sender.values())
+
+
+@dataclass(frozen=True, slots=True)
+class FailedReply:
+    """A reply turn that failed: its request entry and the messages it covered."""
+
+    request_entry: int
+    covers: tuple[UncoveredMessage, ...]
+
+    def covers_by_number(self) -> dict[int, UncoveredMessage]:
+        return {message.number: message for message in self.covers}
+
+
+@dataclass(slots=True)
+class PendingMessages:
+    """A path's messages to the agent as it is folded: those no turn has covered yet, those
+    the open turn covers, and the reply that failed since the last turn (T-6, A3-3)."""
+
+    uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
+    covered_by_open_turn: tuple[UncoveredMessage, ...] = ()
+    failed_reply: FailedReply | None = None
+
+    def turn_opened(self, covers: Sequence[int]) -> None:
+        """The turn covers what it names: uncovered messages, and a failed reply's when it
+        tries that reply again (Sol r1 R1-01)."""
+        pending = dict(self.failed_reply.covers_by_number() if self.failed_reply else {})
+        pending.update(self.uncovered)
+        self.failed_reply = None
+        self.covered_by_open_turn = tuple(pending[number] for number in covers if number in pending)
+        for number in covers:
+            self.uncovered.pop(number, None)
+
+    def turn_closed(
+        self, kind: TurnKind, request_entry: int, outcome: TurnOutcome, contact: ProviderContact
+    ) -> None:
+        """A failed turn that paid nothing makes its messages pending again (T-6); a failed
+        reply is never sent again on its own (T-11), but a person's Try again sends it."""
+        covered, self.covered_by_open_turn = self.covered_by_open_turn, ()
+        if outcome is not TurnOutcome.FAILED:
+            return
+        if contact is ProviderContact.NONE:
+            self.uncovered.update((message.number, message) for message in covered)
+        if kind is TurnKind.REPLY:
+            self.failed_reply = FailedReply(request_entry, covered)
+
+    def forked(self) -> None:
+        """At a fork the parent's messages are history, never pending (T-10)."""
+        self.uncovered.clear()
+        self.failed_reply = None
+
+    def pending(self) -> tuple[UncoveredMessage, ...]:
+        return tuple(self.uncovered[number] for number in sorted(self.uncovered))
+
+
+def turn_covers(view: PathView, user: str, kind: TurnKind) -> tuple[UncoveredMessage, ...]:
+    """What a turn `user` asks for hands over: their uncovered messages, and for a reply those
+    of a reply that failed since the last turn, with their original text, oldest first (A3-3).
+    A failed reply is never sent again on its own (T-11); a person's Try again sends it."""
+    again = view.failed_reply if kind is TurnKind.REPLY else None
+    failed = again.covers if again is not None else ()
+    pending = {message.number: message for message in (*failed, *view.uncovered_messages)}
+    return own_messages(tuple(pending[number] for number in sorted(pending)), user)
+
+
+def reply_to_retry(view: PathView, actor: str) -> int | None:
+    """The request entry of the reply that failed since the last turn, when it covered any of
+    `actor`'s messages: the one reply their Try again tries (A3-3); `None` otherwise."""
+    failed = view.failed_reply
+    if failed is None or not own_messages(failed.covers, actor):
+        return None
+    return failed.request_entry
+
+
+def require_retried_reply(view: PathView, retries: int | None, kind: TurnKind, actor: str) -> None:
+    """A Try again names the failed reply it was offered at; refused unless that is still
+    `actor`'s reply to try again (`reply_to_retry`), so a page left open, or another person,
+    starts no other turn (Sol r1 R1-02, r2 R2-02)."""
+    if retries is not None and (
+        kind is not TurnKind.REPLY or reply_to_retry(view, actor) != retries
+    ):
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "That reply was tried again already, or something else ran since.",
+            details={"retries_reply": retries},
+        )
 
 
 def own_messages(uncovered: Sequence[UncoveredMessage], user: str) -> tuple[UncoveredMessage, ...]:

@@ -303,6 +303,8 @@ export interface TurnRequest {
   readonly clientRequestId: string;
   /** `dmw_only`: "Try with DMW only", without the host's own agent setup (agent-profiles.md AP-6). */
   readonly agentSetup?: AgentSetupKind;
+  /** Try again on a failed reply: its request entry, which the server checks is still the one to try (A3-3). */
+  readonly retriesReply?: number;
   /**
    * Values of the step's declared inputs changed for this run (ADR-0032 D7, built
    * provisionally, awaiting acceptance): sent as `input_values` only when not empty, so a
@@ -323,6 +325,7 @@ export function requestTurn(threadId: string, request: TurnRequest): Promise<Thr
     step_key: request.stepKey,
     client_request_id: request.clientRequestId,
     agent_setup: request.agentSetup ?? "extend",
+    ...(request.retriesReply === undefined ? {} : { retries_reply: request.retriesReply }),
     ...(request.tool === undefined ? {} : { tool: request.tool.reference, parameters: request.tool.parameters }),
   } satisfies ApiSchema<"RequestTurnBody">;
   const inputValues = request.inputValues ?? {};

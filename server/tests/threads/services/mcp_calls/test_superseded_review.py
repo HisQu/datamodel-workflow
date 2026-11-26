@@ -18,7 +18,12 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    ProblemPayload,
+    user_author,
+)
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
 from dmw.threads.protocol.turns import TurnKind
@@ -154,8 +159,9 @@ async def test_a_rerun_supersedes_the_waiting_review_and_asks_again(world: World
 
 
 async def test_a_refused_rerun_keeps_the_waiting_review(world: World) -> None:
-    """R2-01, the review's first probe: the rerun cannot be prepared (no connector), so
-    nothing is written, and the review of the only output there is still settles."""
+    """R2-01, the review's first probe: the rerun cannot be prepared (no connector), so only
+    its problem entry is written (A3-12, a person's run blocks nothing), and the review of the
+    only output there is still settles."""
     async with connected(world) as socket:
         waiting_thread = await _waiting_review(world, socket)
         thread_id = waiting_thread.thread.thread_id
@@ -169,7 +175,9 @@ async def test_a_refused_rerun_keeps_the_waiting_review(world: World) -> None:
 
         assert refused.value.code is ErrorCode.CAPABILITY_MISMATCH
         after = await world.threads.runner.load(thread_id)
-        assert after.path == detached.path, "nothing was written"
+        written = after.path[len(detached.path) :]
+        assert after.path[: len(detached.path)] == detached.path
+        assert [type(entry.payload) for entry in written] == [ProblemPayload], "only the refusal"
         assert after.view.open_human_step == waiting, "nothing was withdrawn"
         await _confirm(world, thread_id, waiting.request_entry, "answer")
         final = await world.threads.runner.load(thread_id)

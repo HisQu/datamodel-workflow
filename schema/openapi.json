@@ -17755,6 +17755,13 @@
             "title": "Parameters",
             "type": "object"
           },
+          "retries_reply": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Retries Reply"
+          },
           "step": {
             "anyOf": [
               {"maxLength": 200, "minLength": 3, "type": "string"},

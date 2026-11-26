@@ -306,6 +306,7 @@ async def request_turn(thread_id: str, body: RequestTurnBody, caller: Caller) ->
         agent_setup=body.agent_setup,
         tool=VersionRef.parse(body.tool) if body.tool is not None else None,
         parameters=body.parameters,
+        retries_reply=body.retries_reply,
     )
 
 

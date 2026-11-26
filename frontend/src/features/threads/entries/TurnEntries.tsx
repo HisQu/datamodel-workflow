@@ -17,7 +17,7 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
-import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
+import { AgentSetupSummary, TryReplyAgain, TryWithDmwOnly } from "./AgentSetupView";
 import EntryLink from "./EntryLink";
 import { resultGlance } from "./resultGlance";
 import { incompleteReasonOf, type IncompleteReason } from "./turnEnding";
@@ -134,7 +134,8 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
         {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
         {setup === null ? null : <Chip size="compact">{t(`threads.turn.agentSetup.${setup.setup}`)}</Chip>}
       </div>
-      {payload.outcome === "failed" && setup?.setup === "extend" ? <TryWithDmwOnly turnStep={turnStep} /> : null}
+      {payload.outcome === "failed" && turnStep === null ? <TryReplyAgain requestEntry={payload.request_entry} /> : null}
+      {payload.outcome === "failed" && setup?.setup === "extend" ? <TryWithDmwOnly turnStep={turnStep} requestEntry={payload.request_entry} /> : null}
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <dl className="mt-2 space-y-1 text-xs">

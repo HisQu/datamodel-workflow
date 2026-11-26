@@ -108,6 +108,7 @@
     "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
     "seeWhy": "See why in the log",
     "skip": "Skip",
+    "stepReadFailed": "This step couldn't be read",
     "stopped": "This attempt was stopped before it finished. Nothing is tried again on its own.",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"

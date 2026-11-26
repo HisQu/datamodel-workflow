@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
+import type { UiError } from "../../../../errors/uiError";
 import { readEntries } from "../../../../api/threads/threadsApi";
 import type { ProjectedStep, StepDetail, ThreadEntry } from "../../../../api/threads/liveMessages";
 import { useLoad } from "../../../../shared/loading/useLoad";
@@ -8,6 +9,7 @@ import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
 import { failedAttemptOf, type FailedAttempt } from "../../entries/turnEnding";
 import { stepFocus, type StepFocus } from "./stepFocus";
 import { stepsInWorkflow, type StepInWorkflow } from "./stepUses";
+import type { StepPlansRead } from "./useStepPlans";
 
 export interface StepFocusView extends StepFocus {
   /** The Workflow's steps by progress key; empty while the Workflow is unread. */
@@ -22,6 +24,10 @@ export interface StepFocusView extends StepFocus {
   readonly failedAttempt: number | null;
   /** How the failed current step's latest attempt ended, so it says why; `null` otherwise or while not held. */
   readonly failedEnding: FailedAttempt | null;
+  /** Why the step's plans or its person request couldn't be read; `null` while both read (A3-11). */
+  readonly readFailed: UiError | null;
+  /** Reads what failed again. */
+  readonly retryRead: () => void;
 }
 
 interface StepFocusInput {
@@ -35,33 +41,50 @@ interface StepFocusInput {
   readonly attempts: readonly StepDetail[];
   readonly entries: readonly ThreadEntry[];
   readonly openHumanStepEntry: number | null;
-  readonly plans: ReadonlyMap<string, ThreadStepPlan>;
+  readonly plans: StepPlansRead;
 }
 
 const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();
 
 /** The current step, every step of the Workflow and its plan, from module C's projection and module B's step plans. */
-export function useStepFocus({ threadId, process, order, current, attempts, entries, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
+export function useStepFocus({ threadId, process, order, current, attempts, entries, openHumanStepEntry, plans: read }: StepFocusInput): StepFocusView {
+  const { plans, failed: plansFailed, retry: retryPlans } = read;
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
-  const waitingRequest = useWaitingRequest(threadId, entries, openHumanStepEntry);
+  const { request: waitingRequest, failed: requestFailed, retry: retryRequest } = useWaitingRequest(threadId, entries, openHumanStepEntry);
   const failedAttempt = useMemo(() => entries.findLast(recordsProblem)?.number ?? null, [entries]);
   const failedRequest = current?.display_state === "failed" ? (attempts.find((step) => step.step_key === current.step_key)?.attempt?.request_entry ?? null) : null;
   const failedEnding = useMemo(() => failedAttemptOf(entries, failedRequest), [entries, failedRequest]);
   return useMemo(() => {
     // Module B names a reason a value does not fit: Run waits, though C says Ready.
     const focus = stepFocus({ order, current, planLacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0 });
-    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null, failedAttempt, failedEnding };
-  }, [order, current, waitingRequest, steps, plans, process, failedAttempt, failedEnding]);
+    const readFailed = plansFailed ?? requestFailed;
+    const retryRead = () => {
+      if (plansFailed !== null) retryPlans();
+      if (requestFailed !== null) retryRequest();
+    };
+    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null, failedAttempt, failedEnding, readFailed, retryRead };
+  }, [order, current, waitingRequest, steps, plans, process, failedAttempt, failedEnding, plansFailed, requestFailed, retryPlans, retryRequest]);
+}
+
+interface WaitingRequestRead {
+  readonly request: ThreadEntry | null;
+  /** Why the read of that entry failed (A3-11). */
+  readonly failed: UiError | null;
+  readonly retry: () => void;
 }
 
 /** The waiting request's entry by its exact number: the log held has it, or one read of that entry. */
-function useWaitingRequest(threadId: string, entries: readonly ThreadEntry[], number: number | null): ThreadEntry | null {
+function useWaitingRequest(threadId: string, entries: readonly ThreadEntry[], number: number | null): WaitingRequestRead {
   const held = useMemo(() => (number === null ? null : (entries.find((entry) => entry.number === number) ?? null)), [entries, number]);
   const load = useCallback(
     async (signal: AbortSignal) => (number === null || held !== null ? null : ((await readEntries(threadId, number - 1, 1, signal)).entries.find((entry) => entry.number === number) ?? null)),
     [threadId, number, held],
   );
-  const read = useLoad(load).state;
+  const { state: read, reload } = useLoad(load);
   const found = held ?? (read.status === "loaded" ? read.value : null);
-  return found?.payload.kind === "human_step_requested" ? found : null;
+  return {
+    request: found?.payload.kind === "human_step_requested" ? found : null,
+    failed: held === null && read.status === "failed" ? read.error : null,
+    retry: reload,
+  };
 }

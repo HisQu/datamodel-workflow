@@ -1,0 +1,9 @@
+{
+  "code": "dependency_unavailable",
+  "detail": "A fictional outage: the step plans could not be read.",
+  "details": {},
+  "request_id": "fictional-walk",
+  "status": 503,
+  "title": "Dependency unavailable",
+  "type": "urn:dmw:error:dependency_unavailable"
+}

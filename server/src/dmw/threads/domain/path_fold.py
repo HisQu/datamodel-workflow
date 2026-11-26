@@ -11,7 +11,7 @@ from dmw.content.public.process import OutputPartName, ValueKind
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.domain.answering import UncoveredMessage
+from dmw.threads.domain.answering import PendingMessages, UncoveredMessage
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HostChangedPayload,
@@ -81,8 +81,7 @@ class _Fold:
     """Request entry → whether its turn must submit a structured output."""
     talks: set[int] = field(default_factory=set)
     """Request entries of talks (F105)."""
-    uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
-    covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
+    messages: PendingMessages = field(default_factory=PendingMessages)
     blocked: set[str] = field(default_factory=set)
     superseded: set[int] = field(default_factory=set)
     kept_notes: dict[str, tuple[KeptInputChange, ...]] = field(default_factory=dict)
@@ -119,7 +118,7 @@ class _Fold:
                 self._fork(entry, payload)
             case MessagePayload():
                 if own and isinstance(entry.author, UserAuthor) and payload.asks_the_agent:
-                    self.uncovered[entry.number] = UncoveredMessage(
+                    self.messages.uncovered[entry.number] = UncoveredMessage(
                         number=entry.number,
                         author_user_id=entry.author.user_id,
                         text=payload.text,
@@ -202,7 +201,7 @@ class _Fold:
                 structured=payload.correction_base.output,
             ),
         )
-        self.uncovered.clear()
+        self.messages.forked()
         self.calls.forked()  # the parent's runs finish on the parent's path
         self.kept_notes = {}
         for change in payload.kept_input_changes:
@@ -255,9 +254,7 @@ class _Fold:
             else (TurnKind.STEP, TurnExecutor.TOOL, ())
         )
         self.blocked.clear()
-        self.covers_of_open_turn = tuple(
-            self.uncovered.pop(message) for message in covers if message in self.uncovered
-        )
+        self.messages.turn_opened(covers)
         header.last_turn_outcome = None
         header.open_turn = OpenTurn(
             turn_id=turn_id,
@@ -282,11 +279,9 @@ class _Fold:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "A turn finished that was not the open turn."
             )
-        if outcome is TurnOutcome.FAILED and provider_contact is ProviderContact.NONE:
-            # Nothing was paid, so the covered messages are pending again (T-6).
-            for message in self.covers_of_open_turn:
-                self.uncovered[message.number] = message
-        self.covers_of_open_turn = ()
+        self.messages.turn_closed(
+            open_turn.turn_kind, open_turn.request_entry, outcome, provider_contact
+        )
         header.open_turn = None
         header.last_turn_outcome = outcome
         return open_turn.step_key
@@ -475,7 +470,8 @@ class _Fold:
             open_turn=header.open_turn,
             open_human_step=header.open_human_step,
             last_turn_outcome=header.last_turn_outcome,
-            uncovered_messages=tuple(self.uncovered[number] for number in sorted(self.uncovered)),
+            uncovered_messages=self.messages.pending(),
+            failed_reply=self.messages.failed_reply,
             step_progress=progress,
             outputs=outputs,
             blocked_candidates=frozenset(self.blocked),

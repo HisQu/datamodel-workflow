@@ -103,7 +103,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>, value: ThreadContextValue = context): Promise<void> {
-  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null, failedEnding: null, ...focus };
+  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null, failedEnding: null, readFailed: null, retryRead: vi.fn(), ...focus };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value }, createElement(WithDraft, { focus: view, runner })));
     await Promise.resolve();
@@ -259,18 +259,34 @@ it("keeps the prompt beside the question once the answer makes the step ready", 
   expect(container.querySelector("section > ul")?.textContent).toContain("Follow {guide}.");
 });
 
-// Spec: the #230/#231 review of 25 Nov, R2-01: a plan that couldn't be read for the changed values holds Try again,
-// says so, and lets the person read it again, rather than leaving the step waiting for an answer that never comes.
-it("says a failed plan read for changed values and offers to read it again, holding Try again", async () => {
-  draftPlan.mockImplementation(() => null);
-  readFailure.current = { kind: "serverUnreachable" };
-  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" } });
-  await act(async () => { await Promise.resolve(); });
+// Spec: usability audit A3-1 (run-recovery brief, 26 Nov): a later person step asks for a required input nothing filled.
+it("lets a person enter a later person step's missing input and run it with that value", async () => {
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const plan: ThreadStepPlan = { stepKey: "review", name: "Review", stepKind: "human", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: false, runsWith: null };
+  draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
+  const atReview = { ...context, overview: { ...overview, viewer: { actions: [{ action: "run_step", target: "review", refusal: null }] } } } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "review", position: 3, state: "needsInput", shown: "needs_input" }, plans: new Map([["review", plan]]) }, atReview);
+  expect(button("threads.current.run")?.disabled).toBe(true);
+  await click("pick-an-item");
+  expect(button("threads.current.run")?.disabled).toBe(false);
+  await click("threads.current.run");
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("review", { guide: GUIDE });
+});
+
+// Spec: review R2-01 of 25 Nov and usability audit A3-11 (run-recovery brief, 26 Nov): a plan for changed values, or the
+// step's own plan or request, that couldn't be read says so and reads again on request, never waiting with no way on.
+it.each([
+  ["the plan for changed values", "threads.current.planReadFailed", "failed"],
+  ["the step's plan or request", "threads.current.stepReadFailed", "waitingForYou"],
+] as const)("says %s couldn't be read and reads it again when asked", async (_what, title, state) => {
+  const retryStep = vi.fn();
+  const step = state === "waitingForYou" ? { readFailed: { kind: "serverUnreachable" } as never, retryRead: retryStep } : {};
+  if (state === "failed") readFailure.current = { kind: "serverUnreachable" };
+  await show({ current: { stepKey: "extract", position: 1, state, shown: state === "failed" ? "failed" : "input" }, ...step });
   const notice = container.querySelector("[role='alert']");
-  expect(notice?.textContent).toContain("threads.current.planReadFailed");
-  const again = [...(notice?.querySelectorAll("button") ?? [])].find((candidate) => candidate !== button("threads.current.tryAgain"));
-  await act(async () => { again?.click(); await Promise.resolve(); });
-  expect(retryRead).toHaveBeenCalledOnce();
+  expect(notice?.textContent).toContain(title);
+  await act(async () => { [...(notice?.querySelectorAll("button") ?? [])].find((again) => again !== button("threads.current.tryAgain"))?.click(); await Promise.resolve(); });
+  expect(state === "failed" ? retryRead : retryStep).toHaveBeenCalledOnce();
 });
 
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {
