@@ -8,6 +8,10 @@
         {"goto": "@new-step"},
         {"until": "Write it with the agent instead", "within": 60000},
         {"fill": "Mark fictional places", "label": "Name", "nth": 0},
+        {
+          "fill": "An agent step that reads a letter's text and marks each place name the project's fictional gazetteer lists, as an annotation set.",
+          "label": "Description (one sentence)"
+        },
         {"click": "Write it with the agent instead", "role": "button", "wait": 1500},
         {
           "role": "button",
@@ -42,7 +46,7 @@
       "actions": [
         {"goto": "@library-artifact-edit"},
         {"until": "Ask the agent", "within": 60000},
-        {"fill": "A fictional description, not saved yet.", "label": "Description"},
+        {"fill": "The fictional places a letter names, one row each, not saved yet.", "label": "Description"},
         {"click": "Ask the agent", "role": "button", "wait": 1500},
         {
           "role": "button",
