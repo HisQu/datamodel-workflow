@@ -52,7 +52,20 @@ NOTE_STEP: dict[str, JsonValue] = {
 def _person_run(client: TestClient, world: ApiWorld) -> str:
     change_set = _ChangeSet(client, world)
     step = change_set.create("step", NOTE_STEP)
-    workflow = change_set.create("workflow", _workflow("Note the context", [("note", step, {})]))
+    content = _workflow("Note the context", [("note", step, {})])
+    assert isinstance(content, dict)
+    # The start may give the note; this Run's start did not, so the person step asks for it.
+    content["declared_inputs"] = [
+        {
+            "name": "note",
+            "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
+            "required": True,
+            "label": "Note",
+            "description": "What the fictional entry is about.",
+            "destination": "note.note",
+        }
+    ]
+    workflow = change_set.create("workflow", content)
     return _started(
         client,
         world,
