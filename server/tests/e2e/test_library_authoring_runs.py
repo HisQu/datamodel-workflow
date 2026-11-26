@@ -197,9 +197,9 @@ def test_edit_an_item_merges_the_persons_edit(
 def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_moved_pins(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """The person names no version: the Run reads the branch the pins follow, straight from
-    the repository. Only the module whose file changed is replaced; the pins name the new
-    commit for both modules (E3)."""
+    """The person names the branch on the start form: the Run reads it straight from the
+    repository. Only the module whose file changed is replaced; the pins name the new commit
+    for both modules, in one change set the import proposed itself (E3)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     repository = GitUpstream(tmp_path / "upstream")
@@ -219,7 +219,7 @@ def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_move
     _pin_modules(project, pinned, {UPSTREAM: older, OTHER: _CELL})
     unchanged = demo.reference(OTHER)
     with current_connector(library_world):
-        thread = project.start(IMPORT, "Import the upstream modules")
+        thread = project.start(IMPORT, "Import the upstream modules", version="main")
         go_live(demo, thread)
         report_value = check_report(demo, thread)
         proposed = proposed_change_set(demo, thread)

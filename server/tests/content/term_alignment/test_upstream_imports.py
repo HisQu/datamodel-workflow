@@ -133,3 +133,22 @@ def test_an_import_that_changes_nothing_or_misses_a_file_is_refused(
         )
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+def test_pins_that_write_one_repository_differently_move_together() -> None:
+    pins = UpstreamModules(
+        modules=(
+            _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core"),
+            _pin(2, f"{REPOSITORY.lower()}.git", "src/geo.ttl", "geo\n", None),
+            _pin(3, f"{REPOSITORY}/", "src/time.ttl", "time\n", None),
+        )
+    )
+    files = {"src/core.ttl": b"core\n", "src/geo.ttl": b"geo\n", "src/time.ttl": b"time\n"}
+
+    version = requested_version("", pins)
+    plan = planned_import(
+        pins, version=version, commit=NEW, files=files, item_sha256=lambda _pin, _text: "unused"
+    )
+
+    assert version == RequestedVersion(REPOSITORY, "core"), "one repository, not three"
+    assert [(pin.commit, pin.ref) for pin in plan.pins.modules] == [(NEW, "core")] * 3

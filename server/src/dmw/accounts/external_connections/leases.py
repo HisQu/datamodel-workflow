@@ -53,6 +53,16 @@ def _same_repository(left: RepositoryLocator, right: RepositoryLocator) -> bool:
     )
 
 
+async def publicly_visible(provider: ExternalProvider, repository: RepositoryLocator) -> bool:
+    """Whether the provider shows the repository as public to anyone, for a Cloud import's
+    check and a lent connection alike; not when it cannot tell."""
+    try:
+        seen = await provider.inspect(repository, None)
+    except DmwError:
+        return False  # GitHub limits anonymous requests; the person's connection decides then
+    return seen is not None and not seen.private
+
+
 @final
 class RepositoryLeases:
     __slots__ = ("_access", "_credentials", "_records", "_slots", "_users")
@@ -129,6 +139,8 @@ class RepositoryLeases:
         if slot is None or slot.provider is None or repository is None:
             return None
         provider, credentials = slot.provider, self._credentials
+        if await publicly_visible(provider, repository):
+            return None  # anyone reads it without a connection, so no rule of one applies
         stored = await self._records.connection_of(provider.instance, person)
         if (
             credentials is None

@@ -47,6 +47,10 @@ def fake(tmp_path: Path, app_key: RSAKey, github_template: Path) -> Iterator[Fak
     yield from fake_github(tmp_path, app_key, github_template)
 
 
+async def _as_read(files: UpstreamFiles) -> UpstreamFiles:
+    return files
+
+
 def _read(live: LiveServer, tmp_path: Path, person: str, remote: str) -> UpstreamFiles:
     async def read() -> UpstreamFiles:
         reads = UpstreamReads(
@@ -62,6 +66,7 @@ def _read(live: LiveServer, tmp_path: Path, person: str, remote: str) -> Upstrea
             remote=remote,
             ref="main",
             paths=PATHS,
+            keep=_as_read,
         )
 
     return live.run_on_server(read)

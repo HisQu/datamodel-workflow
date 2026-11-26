@@ -18,13 +18,18 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.mirror import check_mirror_settings
 from dmw.content.git_host.model import FetchFailure, MirrorIn
-from dmw.content.git_host.quarantine import discard_quarantine, files_at, lone_quarantine
+from dmw.content.git_host.quarantine import (
+    discard_quarantine,
+    files_at,
+    lone_quarantine_path,
+    make_lone_quarantine,
+)
 from dmw.content.git_host.upstream_git import ONE_REF_READ, fetch_one_into
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
     from pathlib import Path
 
     from dmw.content.git_host.model import UpstreamLease
@@ -63,7 +68,7 @@ class UpstreamReads:
         self._maximum_bytes = maximum_file_bytes
         self._allow_local = allow_local
 
-    async def read(
+    async def read[KeptT](  # noqa: PLR0913 - one read, by keyword
         self,
         *,
         project_id: ProjectId,
@@ -71,8 +76,11 @@ class UpstreamReads:
         remote: str,
         ref: str,
         paths: Sequence[str],
-    ) -> UpstreamFiles:
-        """`paths` of `remote` at `ref`, for `person`'s import into `project_id`.
+        keep: Callable[[UpstreamFiles], Awaitable[KeptT]],
+    ) -> KeptT:
+        """What `keep` makes of `paths` of `remote` at `ref`, for `person`'s import into
+        `project_id`. A private repository's files are read, and `keep` runs, only while
+        module A keeps the grant, so a revocation waits until what `keep` writes is stored.
         `INVALID_VALUE` for a remote or ref a mirror may not follow, `DEPENDENCY_UNAVAILABLE`
         with a `reason` when the fetch fails, `PERMISSION_DENIED` when module A refuses or
         withdraws the access."""
@@ -88,27 +96,31 @@ class UpstreamReads:
                 ),
                 allow_local=self._allow_local,
             )
-        quarantine = await _in_worker(lambda: lone_quarantine(self._folder))
+        quarantine = lone_quarantine_path(self._folder)
         try:
+            await _in_worker(lambda: make_lone_quarantine(quarantine))
             await _fetched(quarantine, remote, ref, lease, self._limits)
 
-            def read() -> tuple[str, dict[str, bytes]]:
-                return files_at(quarantine, ONE_REF_READ, paths, maximum_bytes=self._maximum_bytes)
+            async def kept() -> KeptT:
+                commit, files = await _in_worker(
+                    lambda: files_at(
+                        quarantine, ONE_REF_READ, paths, maximum_bytes=self._maximum_bytes
+                    )
+                )
+                return await keep(UpstreamFiles(commit=commit, files=files))
 
             if lease is None or self._credentials is None:
-                commit, files = await _in_worker(read)
-            else:
-                async with self._credentials.publishing(lease) as granted:
-                    if not granted:
-                        raise DmwError(
-                            ErrorCode.PERMISSION_DENIED,
-                            "The connection no longer grants access to this repository.",
-                            details={"rule": "revoked_during_fetch"},
-                        )
-                    commit, files = await _in_worker(read)
+                return await kept()
+            async with self._credentials.publishing(lease) as granted:
+                if not granted:
+                    raise DmwError(
+                        ErrorCode.PERMISSION_DENIED,
+                        "The connection no longer grants access to this repository.",
+                        details={"rule": "revoked_during_fetch"},
+                    )
+                return await kept()
         finally:
             await _in_worker(lambda: discard_quarantine(quarantine))
-        return UpstreamFiles(commit=commit, files=files)
 
     async def _lease(
         self, project_id: ProjectId, person: UserId | None, remote: str

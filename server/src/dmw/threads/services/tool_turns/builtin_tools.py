@@ -20,8 +20,8 @@ change set, which `ToolProposals.revise` commits or proposes (`save_annotations_
 writes nothing itself, so it is run again after a stop.
 
 `builtin:import_upstream_modules@1` reads the project's pinned upstream files at a newer
-version and stages the changed modules and pins as a new change set
-(`upstream_import_tool.py`); it writes nothing itself either.
+version and proposes the changed modules and pins as a change set under its step's key
+(`upstream_import_tool.py`), so a run after a stop finds the same one.
 
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).

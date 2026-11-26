@@ -31,6 +31,16 @@ def step_change_set_key(thread_id: ThreadId, step_key: str, output: str) -> str:
     return _step_part(thread_id, step_key, output, room=0)
 
 
+def opened_change_set_key(
+    thread_id: ThreadId, step_key: str | None, output: str, turn_id: TurnId
+) -> str:
+    """The client key of a change set a tool turn opens: its step's (`step_change_set_key`),
+    or, outside a step, its turn's and output's."""
+    if step_key is None:
+        return f"tool-turn:{turn_id}:{output}"
+    return step_change_set_key(thread_id, step_key, output)
+
+
 def commit_key(thread_id: ThreadId, step_key: str | None, output: str, turn_id: TurnId) -> str:
     """The client key of a tool turn's commit on a change set: a step's carries its Run, step
     and output before the turn; a run outside a step has its turn and output only."""

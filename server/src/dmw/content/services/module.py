@@ -465,6 +465,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
                 maximum_file_bytes=settings.maximum_item_bytes,
                 allow_local=settings.hosting.allow_local_mirrors,
             ),
+            project_change_sets,
         ),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,

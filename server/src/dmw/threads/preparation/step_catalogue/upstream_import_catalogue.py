@@ -1,6 +1,7 @@
 """The built-in tool `import_upstream_modules@1` (open work E3, built provisionally
 2026-11-26): a newer upstream version of the project's pinned ontology modules, read by the
-server without a clone and staged as one change set for review."""
+server without a clone and proposed as one change set for review, which the tool opens
+itself (`opens_change_set`)."""
 
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
             outputs=MappingProxyType({IMPORTED_CHANGE_SET: ValueKind.CHANGE_SET}),
             model_use=ModelUse.NONE,
             limits=None,
+            opens_change_set=True,
         )
     }
 )

@@ -77,9 +77,16 @@ def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
     return RequestedVersion(repository=repository, ref=ref)
 
 
+def pins_of(pins: UpstreamModules, repository: str) -> tuple[UpstreamModule, ...]:
+    """The pins of `repository`, however each writes its address (case, a trailing `/` or
+    `.git`), in their order."""
+    key = _repository_key(repository)
+    return tuple(pin for pin in pins.modules if _repository_key(pin.repository) == key)
+
+
 def pinned_paths(pins: UpstreamModules, repository: str) -> tuple[str, ...]:
     """The paths the pins read from `repository`, in their order."""
-    return tuple(dict.fromkeys(pin.path for pin in pins.modules if pin.repository == repository))
+    return tuple(dict.fromkeys(pin.path for pin in pins_of(pins, repository)))
 
 
 def source_text(raw: bytes, path: str) -> str:
@@ -107,8 +114,9 @@ def planned_import(
     follows = None if COMMIT.fullmatch(version.ref) else version.ref
     modules: list[UpstreamModule] = []
     changed: list[ModuleSource] = []
+    imported = pins_of(pins, version.repository)
     for pin in pins.modules:
-        if pin.repository != version.repository:
+        if pin not in imported:
             modules.append(pin)
             continue
         raw = files.get(pin.path)
@@ -137,10 +145,7 @@ def _repository_of(address: str, pins: UpstreamModules) -> tuple[str, str | None
         if link is not None
         else (address, None)
     )
-    key = _repository_key(named)
-    repository = next(
-        (pin.repository for pin in pins.modules if _repository_key(pin.repository) == key), None
-    )
+    repository = next((pin.repository for pin in pins_of(pins, named)), None)
     if repository is None:
         _refuse(f"No module of the project is pinned to {named}.")
     return repository, ref
@@ -148,16 +153,19 @@ def _repository_of(address: str, pins: UpstreamModules) -> tuple[str, str | None
 
 def _default_repository(pins: UpstreamModules) -> str:
     """The one repository the pins name, or else the one whose pins follow a branch or tag."""
-    repositories = tuple(dict.fromkeys(pin.repository for pin in pins.modules))
-    following = tuple(dict.fromkeys(pin.repository for pin in pins.modules if pin.ref))
-    if len(repositories) != 1 and len(following) != 1:
+    named = {_repository_key(pin.repository): pin.repository for pin in reversed(pins.modules)}
+    following = {_repository_key(pin.repository) for pin in pins.modules if pin.ref}
+    chosen = set(named) if len(named) == 1 else following
+    if len(chosen) != 1:
         _refuse("The modules are pinned to several repositories: name one, by its link.")
-    return repositories[0] if len(repositories) == 1 else following[0]
+    return named[chosen.pop()]
 
 
 def _followed_ref(pins: UpstreamModules, repository: str) -> str:
-    refs = {pin.ref for pin in pins.modules if pin.repository == repository}
-    if len(refs) != 1 or None in refs:
+    """The one branch or tag the repository's pins follow; a pin written before pins named
+    one (`ref` unset) follows none and takes it at this import."""
+    refs = {pin.ref for pin in pins_of(pins, repository) if pin.ref}
+    if len(refs) != 1:
         _refuse(
             f"The pins of {repository} name no one branch or tag they follow: name the "
             "branch, tag or commit to import."

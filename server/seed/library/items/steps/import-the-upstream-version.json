@@ -20,7 +20,7 @@
   "tool": "builtin:import_upstream_modules@1",
   "translations": {
     "de": {
-      "description": "Liest die versionsgebundenen Ontologiedateien in der genannten Version direkt aus ihrem Repository und schlägt die geänderten Module samt der auf diese Version verschobenen Versionsbindungen als einen Änderungssatz vor.",
+      "description": "Liest die versionsgebundenen Ontologiedateien in der genannten Version direkt aus ihrem Repository und schlägt die geänderten Module samt neuer Versionsbindungen als einen Änderungssatz vor.",
       "input_labels": {"version": "GitHub-Link oder Version"},
       "name": "Die neue Version importieren"
     },

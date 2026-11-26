@@ -14,6 +14,7 @@ quarantine beside the repositories, reads the files it needs and deletes it.
 from __future__ import annotations
 
 import tempfile
+import uuid
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -76,13 +77,17 @@ def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str])
             source.free()
 
 
-def lone_quarantine(parent: Path) -> Path:
-    """An empty bare repository in `parent` for one read of an upstream that no source
-    keeps (`upstream_reads.py`): it borrows nothing, and its reader discards it."""
-    parent.mkdir(parents=True, exist_ok=True)
-    quarantine = Path(tempfile.mkdtemp(prefix=_PREFIX, dir=parent))
+def lone_quarantine_path(parent: Path) -> Path:
+    """Where a lone quarantine for one read of an upstream that no source keeps goes
+    (`upstream_reads.py`): a new name in `parent`, made by `make_lone_quarantine`, so its
+    reader can delete it on every way out, a stop while it is made included."""
+    return parent / f"{_PREFIX}{uuid.uuid4().hex}"
+
+
+def make_lone_quarantine(quarantine: Path) -> None:
+    """An empty bare repository at `quarantine` that borrows nothing."""
+    quarantine.mkdir(parents=True)
     pygit2.init_repository(str(quarantine), bare=True).free()
-    return quarantine
 
 
 def files_at(

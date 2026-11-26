@@ -1,4 +1,17 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "A GitHub link, or a branch, tag or commit; empty takes the branch or tag the pins follow.",
+      "destination": "import.version",
+      "label": "Version to import",
+      "name": "version",
+      "required": false
+    }
+  ],
   "derived_from": null,
   "description": "Import a newer version of another team’s ontology files straight from their repository, pinned by commit and file checksums, for curator review.",
   "exports": {
@@ -17,7 +30,7 @@
       "key": "import",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@cdf8b4c8883c520dec177197b4e9512844fc0c70"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@5cccf42636b51dc18de0af7542a1b5b091ae1175"
     },
     {
       "input_bindings": {
@@ -52,6 +65,7 @@
   "translations": {
     "de": {
       "description": "Importiert eine neuere Version der Ontologiedateien eines anderen Teams direkt aus ihrem Repository, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
+      "input_labels": {"version": "Zu importierende Version"},
       "name": "Gepinnte Ontologiemodule importieren"
     }
   }
