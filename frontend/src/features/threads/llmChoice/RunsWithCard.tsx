@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { changeThreadSettings, settingsChange } from "../data/settingsChanges";
-import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { sameRoute, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
 import { picksLlm, stepRouteBlocked } from "./llmOptions";
@@ -99,7 +98,7 @@ function DefaultRow({ run, surface, note }: { run: RunDefaultRoute; surface: Def
       mayPick={read.choosing}
       own={false}
       onChoose={(choice) => { if (choice !== null) run.choose(choice); }}
-      noChoices={surface === "header" ? <ConnectorSetupButton inline={true} /> : null}
+      // Without a PC online, the hosting line just above offers "Connect this PC", once (F32).
       // At a step the Run's default looks like the step's own: said plainly before choosing (V234-2).
       scope={surface === "step" ? t("threads.llm.changesDefault") : null}
       shared={shared}

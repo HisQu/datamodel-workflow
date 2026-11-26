@@ -9,7 +9,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { ShownReports, useShownReports } from "../../../shared/loading/shownToConfirm";
 import AppButton from "../../../ui/buttons/AppButton";
-import RunMarkdown from "./RunMarkdown";
+import RunMarkdown, { RunTextValue } from "./RunMarkdown";
 import SourceView from "../../../ui/content/source/SourceView";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
@@ -153,7 +153,7 @@ function HumanStepInputView({ input, name, report }: { input: HumanStepInput; na
     );
   }
   if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
-    return <RunMarkdown content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
+    return <RunTextValue text={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
   }
   if (value?.output_kind === "annotations") {
     return <AnnotationSetView output={value} />;

@@ -199,7 +199,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `ConnectorPairingPage` | `features/connectors/pairing/ConnectorPairingPage.tsx` | `/connectors/pair?user_code=…`: the verification page of connector pairing (RFC 8628, connector-protocol.md "Pairing"). | — | 1 |
 | `OpenOnPc` | `features/connectors/pcPage/OpenOnPc.tsx` | An "on ‹PC›" action (F85): the server asks that PC's connector to open its own page there, signed in, or to start one agent's own sign-in there (F122), and the connector's answer shows here live. | — | 5 |
 | `ConnectorIndicator` | `features/connectors/presence/ConnectorIndicator.tsx` | The connector's presence in the top bar, beside the server's readiness (#229): Linux has no tray to say it. | — | 1 |
-| `ConnectorSetupButton` | `features/connectors/setup/ConnectorSetupButton.tsx` | "Connect this PC", wherever a model is picked (F32) and on the Documents start page, where a first visit lands (TR-A1-05): it leads to the guided setup while no connector of the person's own PC is connected, and goes away once one is. | — | 5 |
+| `ConnectorSetupButton` | `features/connectors/setup/ConnectorSetupButton.tsx` | "Connect this PC", wherever a model is picked (F32) and on the Documents start page, where a first visit lands (TR-A1-05): it leads to the guided setup while no connector of the person's own PC is connected, and goes away once one is. | — | 4 |
 | `ConnectorSetupPage` | `features/connectors/setup/ConnectorSetupPage.tsx` | `/get-started`: the guided connector setup (onboarding.md C-A1, Shape A; F32). | — | 1 |
 | `DiscussionPanel` | `features/discussion/DiscussionPanel.tsx` | Comments and issues on one subject: an item, a term, a change set, a Thread entry or a version (FR-VERSION-6). | — | 5 |
 | `ProjectIssuesPage` | `features/discussion/ProjectIssuesPage.tsx` | `/issues`: the chosen project's issues (FR-VERSION-6), each subject's discussion in the one `DiscussionPanel`. | — | 1 |
@@ -215,7 +215,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `IssueReportProvider` | `features/issueReports/IssueReportProvider.tsx` | The one way to "Report a problem" in the working app (F13). | — | 1 |
 | `ItemNameProvider` | `features/items/ItemNameProvider.tsx` | **No doc comment.** | — | 1 |
 | `ItemPage` | `features/items/ItemPage.tsx` | `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its comments and issues (FR-VERSION-6). | — | 1 |
-| `ItemReferenceName` | `features/items/ItemReferenceName.tsx` | **No doc comment.** | — | 15 |
+| `ItemReferenceName` | `features/items/ItemReferenceName.tsx` | **No doc comment.** | — | 16 |
 | `FieldChangeList` | `features/items/changes/FieldChangeList.tsx` | A field-level diff as `path: old → new`, one line per leaf (AU-8). | — | 3 |
 | `ABoxView` | `features/knowledgeData/abox/ABoxView.tsx` | The one view of instance data (F84 H-21, F154): its document's regest, each statement beside the part of the text that says it (`TextWithStatements`, the Documents page's view), a proposal's statements drawn apart from accepted ones; the Turtle one click away; and, for a recorded result, its provenance. | — | 4 |
 | `StatementSummary` | `features/knowledgeData/abox/StatementSummary.tsx` | One statement as a historian reads it (F94, O-1): the class of what it is about and its name, then one row per property under the data model's label. | — | 1 |

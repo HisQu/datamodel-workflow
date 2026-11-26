@@ -51,8 +51,6 @@ interface RunsWithRowProps {
    * picker is open, so Cancel brings the button back (Sol R2 S1).
    */
   askLabel?: string | null;
-  /** Said under it when the person may choose but no PC offers anything yet, such as "Connect this PC". */
-  noChoices?: React.ReactNode;
   /** The picker its owner shares with other rows (the Run's default, S12); without it, the row holds its own. */
   shared?: SharedPicker | null;
   /** Why "Use the Run's default" can't be taken now (it isn't offered for this step); `null` when it can. */
@@ -70,7 +68,7 @@ interface RunsWithRowProps {
  * chosen PC no longer offers stops it: the row says so and opens the picker, which the person may
  * close and open again; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, shared = null, defaultUnavailable = null, scope = null, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, shared = null, defaultUnavailable = null, scope = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [ownPicking, setOwnPicking] = useState(false);
   const picking = shared?.picking ?? ownPicking;
@@ -121,7 +119,6 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
           </AppButton>
         ) : null}
       </div>
-      {mayPick && read && choices.length === 0 ? noChoices : null}
       {!here ? null : unavailable !== null ? (
         <p className="app-status-text-warning text-xs">{notOfferedText(unavailable.pc ?? t("threads.header.yourPc"), unavailable.reason, t)}</p>
       ) : gaps !== null ? (

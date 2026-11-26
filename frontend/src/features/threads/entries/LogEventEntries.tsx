@@ -1,5 +1,5 @@
 import { WorkspaceLink } from "../../../shell/workspace";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import type {
@@ -36,7 +36,7 @@ import RouteNotReady from "./RouteNotReady";
 import { routeNotReadyOf } from "./routeReadiness";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { recordedProblemError } from "./recordedProblems";
-import { routeLabel } from "./routeLabels";
+import { useRouteName } from "./routeNames";
 
 /** Entries that record what happened to the Thread rather than what was said in it. */
 
@@ -75,16 +75,17 @@ export function ForkOriginBody({ payload }: { payload: ForkOriginPayload }) {
   );
 }
 
-export function SettingsChangedBody({ payload }: { payload: SettingsChangedPayload }) {
+/** What the Run runs with now, by the names the "Runs with" row shows; the PC's permission profile under Details. */
+export function SettingsChangedBody({ user, by, payload }: { user: string; by: "you" | undefined; payload: SettingsChangedPayload }) {
   const { t } = useTranslation();
-  const route = payload.settings.route;
+  const route = useRouteName(payload.settings.route);
+  const profile = payload.settings.permission_profile;
   return (
     <>
-      {t("threads.events.settingsChanged", {
-        route: route === null ? t("threads.events.noRoute") : routeLabel(route, t),
-        profile: payload.settings.permission_profile,
-      })}
-      <BindingsDetails bindings={payload.bindings} workflow={null} />
+      {t("threads.events.settingsChanged", { user, route: route ?? t("threads.events.noRoute"), context: by })}
+      <BindingsDetails bindings={payload.bindings} workflow={null}>
+        <DefinitionListItem term={t("threads.turn.permissionProfile")}>{profile}</DefinitionListItem>
+      </BindingsDetails>
     </>
   );
 }
@@ -191,13 +192,14 @@ export function ForkOfferedBody({ entry, payload }: { entry: ThreadEntry; payloa
 
 /** The versions the Thread works on (threads.md T-3), by their labels; the exact references stay
  * copyable under Details (ADR-0033 D1, F29). */
-function BindingsDetails({ bindings, workflow }: { bindings: ThreadBindings; workflow: string | null }) {
+function BindingsDetails({ bindings, workflow, children }: { bindings: ThreadBindings; workflow: string | null; children: ReactNode }) {
   const { t } = useTranslation();
   const { overview, workflowName } = useThreadContext();
   return (
     <details className="mt-0.5">
       <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
       <div className="mt-1 space-y-1">
+        <dl>{children}</dl>
         <BoundVersions
           projectId={overview.projectId}
           workflow={workflow === null ? null : { reference: workflow, name: workflow === overview.workflow ? workflowName : null }}

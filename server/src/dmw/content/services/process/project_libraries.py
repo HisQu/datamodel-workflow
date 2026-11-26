@@ -338,6 +338,16 @@ def searched_modules(
     return SearchedModules(context, own, bindings)
 
 
+def library_blob_reader_at(
+    context: ContentContext, collection_id: CollectionId, store: VersionStore
+) -> Callable[[GitObjectId], Callable[[GitObjectId], bytes | None]]:
+    """For a commit of the collection, a reader of the blobs found where a run finds them with
+    the libraries that commit pins (`library_edits.py` reads a library edit's version so)."""
+    return lambda commit: (
+        searched_modules(context, CollectionVersionRef(collection_id, commit), store).read_blob
+    )
+
+
 def searched_modules_with(
     context: ContentContext, own: Module, bindings: ProjectBindings | None
 ) -> SearchedModules:

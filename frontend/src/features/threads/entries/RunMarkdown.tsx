@@ -1,4 +1,5 @@
 import { Children, useContext, type AnchorHTMLAttributes } from "react";
+import { useTranslation } from "react-i18next";
 import type { Components } from "react-markdown";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
@@ -6,6 +7,7 @@ import { TermLink } from "../../knowledgeData";
 import { declaredNamespaces, useTermCardsByCommit } from "../../ontology";
 import { ThreadContext } from "../page/threadPageContext";
 import { runLinkKind } from "./runLinks";
+import { isVersionReference, ItemReferenceName } from "../../items";
 
 /**
  * A link in a Run's text (Johannes, 4 Nov 15:59: "we should not assume things that aren't there
@@ -49,4 +51,18 @@ const RUN_COMPONENTS: Components = { a: RunLink };
 /** A Run's Markdown: the app's renderer, with its links as `RunLink` says. */
 export default function RunMarkdown({ content, className }: { content: string; className?: string }) {
   return <MarkdownRenderer content={content} className={className} components={RUN_COMPONENTS} />;
+}
+
+/**
+ * A text given to a Run, such as a start input or a step's input: one that is exactly an item
+ * version reads as the item's name, linked, as a changed field's reference does (P-F), and as
+ * "an item" until the name is read or if it can't be; any other as the Run's Markdown.
+ */
+export function RunTextValue({ text, className }: { text: string; className?: string }) {
+  const { t } = useTranslation();
+  const reference = text.trim();
+  if (isVersionReference(reference)) {
+    return <p className="text-sm"><ItemReferenceName reference={reference} showVersion={false} fallback={t("threads.entry.item")} /></p>;
+  }
+  return <RunMarkdown content={text} className={className} />;
 }
