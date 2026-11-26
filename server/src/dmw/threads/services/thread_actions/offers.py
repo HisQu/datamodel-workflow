@@ -28,11 +28,11 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
 from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
-    CarriedSettings,
     ForkOfferedPayload,
     HostChangedPayload,
     user_author,
 )
+from dmw.threads.domain.host_change_format import CarriedSettings
 from dmw.threads.domain.lifecycles import (
     HOST_OFFER_STATE_MACHINE,
     THREAD_STATE_MACHINE,

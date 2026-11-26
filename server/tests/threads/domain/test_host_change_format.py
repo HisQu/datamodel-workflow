@@ -8,12 +8,12 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.threads.domain.entries import (
-    CarriedSettings,
     EntryPayload,
     HostingChange,
     HostingChangedPayload,
     HostingReason,
 )
+from dmw.threads.domain.host_change_format import CarriedSettings
 from dmw.threads.domain.path_view import fold_path
 from tests.threads.log_builder import BINDINGS, CONNECTOR, OUTLINE, LogBuilder, settings
 

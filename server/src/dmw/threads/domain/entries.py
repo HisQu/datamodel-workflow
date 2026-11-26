@@ -11,7 +11,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Final, Literal
 
-from pydantic import Field, JsonValue, StringConstraints, model_validator
+from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.content.public.project import CheckRunId
 from dmw.content.public.reviews import (
@@ -25,6 +25,7 @@ from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data import ResultKeyText
 from dmw.kernel.ids import ItemId
 from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE, REVIEW_CHANGE_SET_RESPONSE
+from dmw.threads.domain.host_change_format import CarriesSettings
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -372,32 +373,6 @@ class TitleChangedPayload(ThreadsModel):
     kind: Literal["title_changed"]
     title: Title
     previous_entry: EntryNumber
-
-
-class CarriedSettings(ThreadsModel):
-    """The new host's complete settings and bindings, stored in the host change itself."""
-
-    settings: ThreadSettings
-    bindings: ThreadBindings
-
-
-class CarriesSettings(ThreadsModel):
-    """A host change that may carry the settings it goes with: one stored event, so no
-    crash between two writes can leave a Run on its new host with stale settings, and no
-    paid turn can start between them (Johannes, 26 Nov 10:50, "One stored event").
-
-    `format` 1 is the host change alone: every entry stored before, read as written, with
-    no migration. `format` 2 carries `settings`, which take effect with the host change."""
-
-    format: Literal[1, 2] = Field(default=1, exclude_if=lambda value: value == 1)
-    settings: CarriedSettings | None = Field(default=None, exclude_if=lambda value: value is None)
-
-    @model_validator(mode="after")
-    def _settings_match_format(self) -> CarriesSettings:
-        if (self.settings is None) != (self.format == 1):
-            msg = "A host change carries settings exactly in format 2."
-            raise ValueError(msg)
-        return self
 
 
 class HostChangedPayload(CarriesSettings):

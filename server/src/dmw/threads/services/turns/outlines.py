@@ -23,11 +23,11 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
-    CarriesSettings,
     ForkOriginPayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
 )
+from dmw.threads.domain.host_change_format import CarriesSettings
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 from dmw.threads.domain.turn_entries import StepPlacement
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
