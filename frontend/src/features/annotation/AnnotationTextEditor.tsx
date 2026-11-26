@@ -388,7 +388,8 @@ export default function AnnotationTextEditor({
           // One mark style for the document page, a statement's (a button) and an annotation's alike.
           const content = <><span aria-hidden="true" className="app-mark-line" /><span className="app-mark-chip">{label}</span></>;
           const style = { ...markColorStyle(option), "--chip-shift": `${String(piece.shift ?? 0)}px`, left: piece.left, width: piece.right - piece.left, top: piece.bottom + MARK_OFFSET_PX + lane * MARK_LANE_PX };
-          const className = classNames("app-mark z-10 select-none appearance-none", interactive && "cursor-pointer", highlighted && "app-mark-highlighted", (annotation.problems?.length ?? 0) > 0 && "app-mark-refused");
+          // A chip wider than its words would hide their line, so the line shows above it (`app-mark-short`).
+          const className = classNames("app-mark z-10 select-none appearance-none", piece.chip > piece.right - piece.left && "app-mark-short", interactive && "cursor-pointer", highlighted && "app-mark-highlighted", (annotation.problems?.length ?? 0) > 0 && "app-mark-refused");
           const hover = tooltip.hoverProps([annotation]);
           if (!interactive) return <span key={`${annotation.id}-${continuation}`} data-annotation-id={annotation.id} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
           return <button

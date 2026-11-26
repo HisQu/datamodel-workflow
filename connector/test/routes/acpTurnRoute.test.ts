@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { LogFields } from "../../src/logging/logger.js";
+import type { PreferredReasoningEfforts } from "../../src/protocol/generated/serverToConnector.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { eventually, isProcessAlive, required } from "../support/fixtures.js";
 import { closeAcpRoutes, setUp } from "./acpRouteHarness.js";
@@ -179,8 +180,9 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("permission_modes", {}, 'permission_mode = "read-only"');
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
-    // The PC's own setting stays on the PC (D-4): the sentence says what was refused.
-    expect(test.result.build().problem?.details).toEqual({});
+    // The PC's own setting stays on the PC (D-4): the Run learns which agent and why, so its PC's owner can choose one
+    // of the agent's current modes there (F133), never the mode that was chosen.
+    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake" });
     expect(test.readRecord().prompt).toBeUndefined();
   });
 
@@ -205,9 +207,31 @@ describe("the ACP route against a scripted fake agent", () => {
     for (const effort of ["high", undefined, "medium"]) {
       const test = setUp("reasoning_efforts", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b", ...(effort === undefined ? {} : { reasoning_effort: effort }) } });
       await test.run();
-      expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+      expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b", reasoning_effort: effort ?? "medium" } });
       expect(test.readRecord().promptSelection).toEqual({ model: "fake-model-b", effort: effort ?? "medium" });
     }
+  });
+
+  // Spec: F106 "Standard" is a preference: the first of its levels the session offers runs, else the agent's own; the turn
+  // records the level that ran and is never refused for it (live 25 Nov: a default "xhigh" the session lacked failed the Run).
+  const standardLevels: [PreferredReasoningEfforts, string][] = [
+    [["xhigh", "high", "medium"], "high"],
+    [["xhigh"], "medium"],
+  ];
+  it.each(standardLevels)("runs Standard's levels %j on the first one the session offers, here %s", async (preferred, ran) => {
+    const test = setUp("reasoning_efforts", { route: { kind: "agent", agent_id: "fake", model_id: null, preferred_reasoning_efforts: preferred } });
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { reasoning_effort: ran } });
+    expect(test.readRecord().promptSelection).toMatchObject({ effort: ran });
+  });
+
+  // Spec: F106 an agent without thought_level runs Standard on its own terms, and records no level.
+  it("runs Standard on an agent that offers no levels, recording none", async () => {
+    const test = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: null, preferred_reasoning_efforts: ["high"] } });
+    await test.run();
+    const result = test.result.build();
+    expect(result).toMatchObject({ outcome: "completed" });
+    expect(result.agent).not.toHaveProperty("reasoning_effort");
   });
 
   // Spec: F106 reports the model a new session starts with; continuing a chosen model must not replace that default.
@@ -275,13 +299,14 @@ describe("the ACP route against a scripted fake agent", () => {
     await eventually(() => test.readRecord().grandchildPid !== undefined);
     test.stop.abort("timeout");
     await running;
-    expect(test.result.build()).toMatchObject({ outcome: "failed", problem: { code: "turn_timed_out" } });
+    // The limit it ran past, so the Run names it and what to do (CN-11).
+    expect(test.result.build()).toMatchObject({ outcome: "failed", problem: { code: "turn_timed_out", details: { timeout_seconds: 60 } } });
   });
 
-  it("reports a missing login without contacting a provider", async () => {
+  it("reports a missing login without contacting a provider, naming the agent so its PC offers the sign-in (F122)", async () => {
     const test = setUp("auth_required");
     await test.run();
-    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake" } } });
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
   });
 
@@ -372,7 +397,7 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("prompt_auth_required");
     await test.run();
     const problem = test.result.build().problem;
-    expect(problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in", agent_error_code: -32000 } });
+    expect(problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake", agent_error_code: -32000 } });
     expect(problem?.detail).toContain("not logged in");
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
   });

@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.item_reads import item_read_inputs, item_read_selector
+from dmw.content.public.item_reads import item_read_inputs, item_read_selector, selector_inputs
 from dmw.content.public.process import InputSource, SelectorSource, step_declarations
 from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.turn_entries import PlaceholderUse
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import ranking_for
@@ -142,6 +142,12 @@ class PromptFiller:
         subject = await self._selectors.subject(view.bindings)
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
         input_of = _inputs_read(step)
+        # A part that shows an input's content goes with that input's card (#231); only the
+        # inputs it reads refuse it.
+        types = await self._content.process_contracts.type_model(
+            CollectionVersionRef.parse(view.bindings.content_version)
+        )
+        shown_with = {**selector_inputs(step, types), **input_of}
         filled: dict[str, FilledPart] = {}
         unfilled: dict[str, PromptPart] = {}
         for name, source in step.placeholders.items():
@@ -150,7 +156,7 @@ class PromptFiller:
                     raise refused
                 filled[name] = await self._fill_part(name, source, context, subject, step)
             except DmwError as error:
-                unfilled[name] = unfilled_part(name, source, input_of.get(name), error)
+                unfilled[name] = unfilled_part(name, source, shown_with.get(name), error)
         levels: Mapping[str, int] = {}
         prompt: str | None = None
         if not unfilled and refused is None:
@@ -160,7 +166,7 @@ class PromptFiller:
             parts=tuple(
                 unfilled[name]
                 if name in unfilled
-                else filled[name].part(levels.get(name, 0), input_of.get(name))
+                else filled[name].part(levels.get(name, 0), shown_with.get(name))
                 for name, source in step.placeholders.items()
             ),
         )
@@ -209,6 +215,7 @@ class PromptFiller:
                     reduction_level=0,
                 ),
                 label_list=rendered.resolved,
+                kept=rendered.kept,
             )
         text, entry = input_text(
             context, slot=source.input, required=step.inputs[source.input].required

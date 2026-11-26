@@ -1,6 +1,5 @@
 """What Threads give module D and ask of it, built once: outputs that are data are recorded
-(K-2), each result is decided in its acceptance step (ADR-0026 slice 3a), and a document's
-presentation runs on request (PC-2)."""
+(K-2), and each result is decided in its acceptance step (ADR-0026 slice 3a)."""
 
 from __future__ import annotations
 
@@ -11,7 +10,6 @@ from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceThreads
 from dmw.threads.knowledge_recording.bulk_acceptances import BulkAcceptances
 from dmw.threads.knowledge_recording.service import KnowledgeHandoff
-from dmw.threads.services.thread_actions.document_presentations import DocumentPresentations
 from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
 
 if TYPE_CHECKING:
@@ -32,8 +30,6 @@ class KnowledgeRecording:
     acceptance_threads: AcceptanceThreads
     bulk_acceptances: BulkAcceptances
     """Which results waiting at their acceptance steps may be decided together (#100)."""
-    presentations: DocumentPresentations
-    """A project's presentation of a document, started on request (PC-2)."""
 
 
 def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
@@ -60,5 +56,4 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
             starts=starts,
         ),
         bulk_acceptances=BulkAcceptances(context, knowledge, acceptances),
-        presentations=DocumentPresentations(content=content, starts=starts),
     )

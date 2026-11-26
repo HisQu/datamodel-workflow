@@ -1,7 +1,7 @@
 import { actionDecision, allows } from "./viewerActions";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
-import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
+import RunDefaultRouteProvider from "../llmChoice/RunDefaultRouteProvider";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 import { stepProgressOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
@@ -25,6 +25,7 @@ import { useThreadPreparation } from "../prepare";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
+import type { StepDetail } from "../../../api/threads/liveMessages";
 import { lastNumberOf } from "../live/threadLog";
 import { NO_PROGRESS } from "../live/turnProgress";
 import ThreadActions from "./ThreadActions";
@@ -45,6 +46,7 @@ import { useAcknowledgeWoke } from "../data/useThreadPlacements";
 
 /** Entries read when a Thread opens; earlier ones on request. */
 const INITIAL_ENTRIES = 100;
+const NO_ATTEMPTS: readonly StepDetail[] = [];
 
 export interface ThreadViewProps {
   threadId: string;
@@ -180,7 +182,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const workflowProgress = useMemo(() => stepProgressOf(detail), [detail]);
   const order = useMemo(() => Object.keys(workflowProgress), [workflowProgress]);
   // Module C names the step the Run is at, and none once its Workflow was left or completed (W-22).
-  const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, entries, openHumanStepEntry, plans });
+  const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, attempts: detail.steps ?? NO_ATTEMPTS, entries, openHumanStepEntry, plans });
   // A later step's own input the start form asked, by that step's declaration in the Workflow version shown (the 16:32
   // list, item 2): the start message shows what a person wrote there.
   const stepInputIn = useCallback(
@@ -231,8 +233,6 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     currentStep,
   };
 
-  // The header's Runs-with row opens from the composer and problem entries of this view only (S12).
-  const runsWithOpener = useRunsWithOpenerSlot();
   // Margins beside the steps, while a step asks for them: the steps then span the pane, as margin, column, margin,
   // the column narrowed so both fit (Johannes, 4 Nov 11:11); in a pane too narrow for that, the column as it is.
   const [leftMargin, setLeftMargin] = useState<HTMLDivElement | null>(null);
@@ -259,7 +259,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const paneHeight = useScrollPaneHeight(page);
   return (
     <ThreadContext.Provider value={context}>
-      <RunsWithOpenerContext.Provider value={runsWithOpener}>
+      {/* The Run default's one Runs with, for the header, a failed step and the composer of this view only (S12, #234). */}
+      <RunDefaultRouteProvider>
       <div ref={setPage} className="flex min-h-full flex-col gap-4 pb-4" style={{ "--run-composer-height": `${String(composerHeight)}px`, ...(paneHeight === null ? {} : { "--run-pane-height": `${String(paneHeight)}px` }) } as CSSProperties}>
         <ThreadHeader
           status={projection.display_status}
@@ -314,7 +315,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
           </div>
         </div>
       </div>
-      </RunsWithOpenerContext.Provider>
+      </RunDefaultRouteProvider>
     </ThreadContext.Provider>
   );
 }

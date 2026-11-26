@@ -42,6 +42,7 @@ from dmw.content.project.edit_operations import (
 )
 from dmw.content.project.item_contents import CompetencyQuestionContent, OntologyModuleContent
 from dmw.content.project.item_kinds import ProjectItemKind, item_path, item_paths
+from dmw.content.project.library_edits import library_edit_trailers
 from dmw.content.project.question_folds import with_kept_history
 from dmw.content.project.rdf_patches import patched_rdf_content
 from dmw.content.versioning.ports import RemoveFile, WriteFile
@@ -123,6 +124,8 @@ class _Plan:
     """Ontology modules this commit writes, or removes (`None`)."""
     replaced: int = 0
     removed: int = 0
+    library_edits: dict[ItemId, VersionRef] = field(default_factory=dict)
+    """New items that are the project's own version of a library version (`library_edits.py`)."""
 
 
 def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> PlannedItemEdits:
@@ -135,10 +138,11 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
     plan = _Plan(changes=[], created=[], edited=set(), written={}, definitions=[])
     for index, edit in enumerate(edits):
         match edit:
-            case CreateItem(content=content, item_id=given_item_id):
+            case CreateItem(content=content, item_id=given_item_id, library_source=source):
                 item_id = given_item_id if given_item_id is not None else context.new_item_id()
                 _require_new(context, plan, content.item_kind, item_id)
                 plan.created.append(item_id)
+                _note_library_edit(context, plan, item_id, source)
                 _write(
                     plan,
                     context,
@@ -219,9 +223,18 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
         created_item_ids=tuple(plan.created),
         message=(
             f"Edit project content: {len(plan.created)} created, {plan.replaced} replaced, "
-            f"{plan.removed} removed"
+            f"{plan.removed} removed{library_edit_trailers(plan.library_edits)}"
         ),
     )
+
+
+def _note_library_edit(
+    context: ItemEditContext, plan: _Plan, item_id: ItemId, source: VersionRef | None
+) -> None:
+    """Record a new item as the project's own version of `source`, a library version; a copy
+    of a version the repository holds is the project's new item, not an edit."""
+    if source is not None and context.read_blob(source.version) is None:
+        plan.library_edits[item_id] = source
 
 
 def _write(  # noqa: PLR0913 - the plan, then what one edit writes where

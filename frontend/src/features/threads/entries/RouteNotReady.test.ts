@@ -7,9 +7,25 @@ import { expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { ENGLISH, GERMAN } from "../../../i18n/localeResources";
 import { ProblemBody } from "./LogEventEntries";
+import RecordedProblemNotice from "./RecordedProblemNotice";
 
 vi.mock("../../../api/connectorsApi", async (original) => ({ ...await original<Record<string, unknown>>(), listConnectors: vi.fn() }));
 vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedOut" } }) }));
+
+/** The viewer's own fictional PC, with its stored report of the agent. */
+function fictionalPc(online: boolean): ListedConnector {
+  return {
+    connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
+    name: "Fictional laptop", givenName: "Fictional laptop", toolApproval: "automatic",
+    device: { label: "fictional-device", platformOs: "linux", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
+    pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
+    status: {
+      online, lastSeenAt: "2026-10-31T08:00:00.000Z", reportReceivedAt: "2026-10-31T07:59:00.000Z", runningVersion: "0.1.7",
+      agents: [{ agentId: "fake", title: "Fictional Agent", status: "not_logged_in", unavailableBecause: "not_logged_in", models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null }],
+      apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: "http://127.0.0.1:52817/", agentsAtOnce: 5,
+    },
+  };
+}
 
 // Spec: PK2-T-fixes-brief T2: offline refusal keeps its stored PC and agent names,
 // has no generic LLM-inability title, and offers no live sign-in action.
@@ -17,17 +33,7 @@ it.each([
   ["en", "Fictional Agent isn't signed in on Fictional laptop. Sign in there."],
   ["de", "Fictional Agent ist auf Fictional laptop nicht angemeldet. Melden Sie sich dort an."],
 ])("names the offline sign-in refusal from the stored connector in %s", async (language, expected) => {
-  const connector: ListedConnector = {
-    connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: "Fictional laptop", toolApproval: "automatic",
-    device: { label: "fictional-device", platformOs: "linux", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
-    pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
-    status: {
-      online: false, lastSeenAt: "2026-10-31T08:00:00.000Z", reportReceivedAt: "2026-10-31T07:59:00.000Z", runningVersion: "0.1.7",
-      agents: [{ agentId: "fake", title: "Fictional Agent", status: "not_logged_in", unavailableBecause: "not_logged_in", models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null }],
-      apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: "http://127.0.0.1:52817/", agentsAtOnce: 5,
-    },
-  };
+  const connector = fictionalPc(false);
   vi.mocked(listConnectors).mockResolvedValue([connector]);
   const i18n = createInstance();
   await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
@@ -44,6 +50,37 @@ it.each([
     });
     expect(container.textContent).toBe(expected);
     expect(container.querySelector("button, a")).toBeNull();
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
+
+// Spec: F122, F133 (Johannes, 25 Nov 14:16): a turn that found its agent's sign-in expired, or its chosen permission
+// mode gone, on the viewer's own PC names the agent and PC and offers the fix there, as before a turn; it never ends
+// on the generic "agent not available".
+it.each([
+  ["not_logged_in", "Fictional Agent isn't signed in on Fictional laptop. Sign in there.", "Sign in on Fictional laptop"],
+  ["permission_mode_unavailable", "Fictional Agent no longer offers the permission mode chosen for it on Fictional laptop, so it doesn't run. Choose one of its current modes there.", "Choose a permission mode on Fictional laptop"],
+])("offers the fix on the PC for a turn that failed as %s", async (reason, sentence, action) => {
+  const online = fictionalPc(true);
+  vi.mocked(listConnectors).mockResolvedValue([online]);
+  const i18n = createInstance();
+  await i18n.init({ lng: "en", resources: { en: { translation: ENGLISH } }, interpolation: { escapeValue: false } });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(I18nextProvider, { i18n }, createElement(RecordedProblemNotice, { connectorId: "fictional-pc", problem: {
+        code: "agent_unavailable", title: "Agent unavailable", status: 503, detail: "The agent is not logged in on the host's PC.",
+        details: { reason, agent_id: "fake" },
+      } })));
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain(sentence);
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(action);
+    expect(container.textContent).not.toContain("Agent not available");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

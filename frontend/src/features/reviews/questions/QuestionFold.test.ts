@@ -23,6 +23,7 @@ const DRAFT: ItemChange = {
   newReference: "q-draft@b",
   triples: null,
   changedFields: null,
+  librarySource: null,
 };
 const REMOVED: ItemChange = { ...DRAFT, change: "removed", newReference: null };
 const QUESTIONS = [

@@ -11,7 +11,9 @@ import CopyReference from "../../../ui/content/CopyReference";
 import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import CheckResultList from "../../reviews/checks/CheckResultList";
+import { findingParts, severityCounts } from "../../reviews/checks/checkRollup";
 import { useThreadContext } from "../page/threadPageContext";
+import { htmlPageUrl } from "../../../api/threads/htmlPagesApi";
 import RecordedProblemNotice from "./RecordedProblemNotice";
 import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
 import { CostLine, UsageLine } from "./VersionsUsedList";
@@ -180,7 +182,7 @@ function RankedTermName({ iri }: { iri: string }) {
 }
 
 /** One output of a tool run: its name and kind, a short view, and the value as JSON. */
-export function ToolValueBody({ part, output, entry }: { part: string; output: ToolValueOutput; entry?: number }) {
+export function ToolValueBody({ part, output, entry, entryThread }: { part: string; output: ToolValueOutput; entry?: number; entryThread?: string }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-1 text-sm">
@@ -188,7 +190,7 @@ export function ToolValueBody({ part, output, entry }: { part: string; output: T
         {t("threads.toolTurn.output", { part })}{" "}
         <Chip size="compact">{t(`threads.toolTurn.valueKinds.${output.value_kind}`)}</Chip>
       </p>
-      <ToolValuePreview output={output} entry={entry} />
+      <ToolValuePreview output={output} entry={entry} entryThread={entryThread} />
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
         <SourceView label={t("threads.toolTurn.value")} language="json" value={readableJsonText(output.value, { sortKeys: false })} className="mt-1" />
@@ -203,7 +205,7 @@ export function ToolValueBody({ part, output, entry }: { part: string; output: T
  * the checks that didn't pass; the output entry lists every check. Ontology terms recorded as
  * the output `entry` open as a lens on the Data model.
  */
-export function ToolValuePreview({ output, summary = false, entry }: { output: ToolValueOutput; summary?: boolean; entry?: number }) {
+export function ToolValuePreview({ output, summary = false, entry, entryThread }: { output: ToolValueOutput; summary?: boolean; entry?: number; entryThread?: string }) {
   const { t } = useTranslation();
   const preview = valuePreview(output.value_kind, output.value);
   return (
@@ -211,6 +213,7 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
       {preview.kind === "text" && output.value_kind === "text" ? <LongTextFold text={preview.text} show={(text) => <RunMarkdown content={text} className="app-markdown text-xs" />} /> : null}
       {preview.kind === "text" && output.value_kind !== "text" ? <LongTextFold text={preview.text} show={(text) => <p className="whitespace-pre-wrap text-xs">{text}</p>} /> : null}
       {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
+      {preview.kind === "page" ? <RecordedPage title={preview.title} entry={entry} entryThread={entryThread} /> : null}
       {output.value_kind === "release" ? <ReleaseMade value={output.value} /> : null}
       {output.value_kind === "term_cards" && entry !== undefined ? <SliceLink value={output.value} entry={entry} /> : null}
       {preview.kind === "units" ? (
@@ -261,7 +264,10 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
   );
 }
 
-/** "3 passed", or "1 failed, 2 passed" with the checks that didn't pass listed, and a pass that found warnings or info (#236). */
+/**
+ * "3 passed", or "1 failed, 2 passed · 1 violation · 1 warning": the checks' outcomes and their findings by severity (#236),
+ * with the checks that didn't pass listed, and a pass that found warnings or info.
+ */
 function CheckSummary({ run }: { run: CheckReport }) {
   const { t } = useTranslation();
   const results = [...run.results, ...(run.processResults ?? [])];
@@ -269,7 +275,7 @@ function CheckSummary({ run }: { run: CheckReport }) {
   return (
     <div className="space-y-1">
       <p className="text-sm">
-        {checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", ")}
+        {[checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", "), ...findingParts(severityCounts(results), t)].join(" · ")}
       </p>
       {worthListing.length === 0 ? null : <CheckResultList results={worthListing} />}
     </div>
@@ -282,3 +288,15 @@ const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
   pass: "threads.toolStep.checks.passed",
   not_checked: "threads.toolStep.checks.notChecked",
 };
+
+/**
+ * A page the tool rendered, opened from the output entry that names it (document-view.md I1, I4):
+ * the server serves it under its own sandboxing content policy, in a tab of its own. The page is
+ * stored with the Run the entry is stored in (`entryThread`), a fork's parent for an entry it
+ * inherited. Without the entry, its title.
+ */
+function RecordedPage({ title, entry, entryThread }: { title: string; entry: number | undefined; entryThread: string | undefined }) {
+  const { threadId } = useThreadContext();
+  if (entry === undefined) return <p className="text-xs">{title}</p>;
+  return <a className="app-link text-xs" href={htmlPageUrl({ threadId: entryThread ?? threadId, entryNumber: entry })} target="_blank" rel="noopener noreferrer">{title}</a>;
+}

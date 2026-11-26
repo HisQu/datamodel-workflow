@@ -3,7 +3,9 @@
 RDF items get the triple-level diff; competency questions, few-shot examples and process
 definitions the names of changed fields. An added item diffs against nothing, a removed
 one against nothing on the other side, so every triple of it is listed as added or
-removed. Synchronous.
+removed. An added item a commit recorded as the project's own version of a library version
+(ADR-0037 D7, `library_edits.py`) diffs against that version and names it.
+Synchronous.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
+from dmw.content.project.library_edits import library_edits
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.triple_diff import diff_graphs
@@ -24,6 +27,9 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from dmw.content.process.definition_context import BlobReader
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.project.rdf_item_files import RdfItemCodec
     from dmw.content.versioning.ports import FileChange, VersionStore
@@ -32,27 +38,55 @@ if TYPE_CHECKING:
 _EMPTY_GRAPH = CanonicalGraph(frozenset())
 
 
-def diff_items(
+def diff_items(  # noqa: PLR0913 - one diff, by keyword
     store: VersionStore,
     *,
     base: GitObjectId,
     head: GitObjectId,
     codec: RdfItemCodec,
     maximum_listed_triples: int,
+    read_library_blob_at: Callable[[GitObjectId], BlobReader] | None = None,
 ) -> tuple[ItemDiff, ...]:
+    """`read_library_blob_at` reads the blobs the libraries a commit pins hold
+    (`library_edits.py`); without it, a library edit is listed as added, against nothing."""
+    changes = [
+        (location, change)
+        for change in store.changed_files(base, head)
+        if (location := item_location_of_path(change.path)) is not None
+    ]
+    edits = (
+        library_edits(
+            store,
+            base=base,
+            head=head,
+            added=[location for location, change in changes if change.old_blob is None],
+            read_library_blob_at=read_library_blob_at,
+        )
+        if read_library_blob_at is not None
+        else {}
+    )
     diffs: list[ItemDiff] = []
-    for change in store.changed_files(base, head):
-        location = item_location_of_path(change.path)
-        if location is None:
-            continue
+    for location, change in changes:
         old = required_blob(store, change.old_blob) if change.old_blob is not None else None
         new = required_blob(store, change.new_blob) if change.new_blob is not None else None
+        source = edits.get(location) if old is None and new is not None else None
+        if source is not None:
+            old = source.content
         content_diff: ListedTripleDiff | FieldDiff
         if location.kind.is_rdf_graph:
             name, content_diff = _rdf_item_diff(old, new, codec, maximum_listed_triples)
         else:
             name, content_diff = _field_diff(old, new, kind=location.kind)
-        diffs.append(_item_diff(location, change, name, content_diff))
+        if source is not None and isinstance(content_diff, FieldDiff):
+            # Recording its source is what makes it a copy, not an edit the person made.
+            content_diff = FieldDiff(
+                tuple(field for field in content_diff.changed_fields if field != "derived_from")
+            )
+        diffs.append(
+            _item_diff(
+                location, change, name, content_diff, None if source is None else source.source
+            )
+        )
     return tuple(diffs)
 
 
@@ -61,6 +95,7 @@ def _item_diff(
     change: FileChange,
     name: str,
     content_diff: ListedTripleDiff | FieldDiff,
+    library_source: VersionRef | None,
 ) -> ItemDiff:
     def reference(blob: GitObjectId | None) -> VersionRef | None:
         return VersionRef(item_id=location.item_id, version=blob) if blob is not None else None
@@ -73,6 +108,7 @@ def _item_diff(
         old=reference(change.old_blob),
         new=reference(change.new_blob),
         content=content_diff,
+        library_source=library_source,
     )
 
 

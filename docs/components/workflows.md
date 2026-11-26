@@ -1552,6 +1552,28 @@ reviewed item, after any review step.
 - **TA-5 · Batches.** Each item runs in its own child Thread with its own isolated session
   key, so a talk on an item resumes that item's session; no adapter process is held while
   items wait for review.
+- **TA-6 · From the chat** (Johannes, 25 Nov 14:16, "why is that not possible for the agent
+  by default"). While a review that offers a talk waits, a reply may call the DMW tool
+  `correct_reviewed_result`, whatever other reply tools the Run has, unless its route is
+  reported to lack tool calls; the turn note says when. Once the reply has ended, the runner
+  requests that review's talk, the messages the call named verbatim as its request, planned as
+  their own talk is (`turns/talk_plans.planned_talk`), with its checks for that person on the
+  Run as it then is: one submit path, one proposal path. The named messages must be the
+  person's own, covered by the reply and newer than the review. A reply
+  that only answers calls nothing, and the review keeps waiting. Anything that opens a turn
+  or answers or asks a person step first ends the hand-over (`domain/path_corrections.py`).
+  Chosen over giving the reply the step's submit tool, which would be a second way to record
+  the step's output, and over making every message the talk, which would rerun the step for
+  a plain question. Built provisionally, awaiting acceptance.
+- **TA-7 · Try again.** Running a step again whose latest attempt was a talk that failed
+  runs that talk again (`turns/talk_plans.failed_talk`), from the step's Try again and from "Try
+  with DMW only", which rebuilds it in a new session with DMW's setup. The renewed review
+  shows the question and the agent's answer first, whatever it reviews (`WaitingStepView`).
+- **TA-8 · Correct a statement** (Johannes, 25 Nov 15:16, N-A, "Yes!"). On a result waiting
+  for acceptance whose review offers a talk the viewer may start, a chosen statement's action
+  is "Mit dem Agenten korrigieren", not "Im Chat fragen": it opens that talk begun with the
+  statement's words (`chatReferences/statementCorrection`). A selection's question still
+  goes to the chat.
 - **Rejected:** keeping isolated sessions alive for a later talk (one adapter process per
   waiting item, lost on a connector restart; E-5 says isolated steps reuse processes, never
   sessions), and "Run again with a note" (his "No", F105).

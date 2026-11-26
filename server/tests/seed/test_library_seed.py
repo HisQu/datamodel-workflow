@@ -245,11 +245,10 @@ def test_every_version_carries_the_basics_and_nothing_of_one_domain() -> None:
     assert purposes == ENTRY_POINTS
     assert "Ingest text documents" in {workflow.name for workflow in workflows}
     assert {str(item.file.item_id) for item in seed.items}.isdisjoint(retired)
+    # "Render the regests" and render_regests left RG's seed with the framed page (test_rg_seed.py).
     assert {getattr(item.file.content, "name", None) for item in rg.items} >= {
         "Update the source",
-        "Render the regests",
         "convert_rg_source",
-        "render_regests",
     }
 
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StructuredOutput } from "../../../api/threads/liveMessages";
 import { newClientKey, talkWithAgent, type HumanInputRequest } from "../../../api/threads/threadsApi";
@@ -22,6 +22,8 @@ interface TalkWithAgentProps {
   readonly unavailable?: string | undefined;
   /** The agent has the request, and the edits went with it. */
   readonly onSent: () => void;
+  /** Opens the talk at once with this request begun, as a chosen statement's correction does (N-A). */
+  readonly opening?: string | undefined;
 }
 
 /**
@@ -29,11 +31,18 @@ interface TalkWithAgentProps {
  * agent that made the reviewed result, in its own session; the review then asks again with
  * its new result. The server decides whether the review offers it and which session runs it.
  * The prompt says so before sending (TR-B1b-04): sending renews the review, also for a question.
+ * Begun from a statement (`opening`), it opens in view with the cursor after the statement's name.
  */
-export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result, disabled, unavailable, onSent }: TalkWithAgentProps) {
+export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result, disabled, unavailable, onSent, opening }: TalkWithAgentProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [request, setRequest] = useState("");
+  const [open, setOpen] = useState(opening !== undefined);
+  const [request, setRequest] = useState(opening ?? "");
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (opening === undefined) return;
+    form.current?.scrollIntoView({ block: "center" });
+    form.current?.querySelector("textarea")?.focus();
+  }, [opening]);
   const [clientRequestId] = useState(newClientKey);
   const { state, submit } = useSubmission();
   const settled = state.status === "submitting" || state.status === "succeeded";
@@ -52,7 +61,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
     });
   };
   return (
-    <div className="space-y-2">
+    <div ref={form} className="space-y-2">
       <Field label={t("threads.talk.request")} hint={t(`threads.talk.renews.${renewedItem(reviewed)}`)}>
         {(control) => (
           <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={request} disabled={settled} onChange={(event) => { setRequest(event.target.value); }} />

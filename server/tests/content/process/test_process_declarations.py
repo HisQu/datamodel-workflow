@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import JsonValue, ValidationError
 
+from dmw.api.routes.content.project_content.declaration_bodies import DeclaredInputBody
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
@@ -24,13 +25,17 @@ from dmw.content.process.declarations.step_declarations import (
     input_target,
     step_declarations,
 )
+from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.definition_files import parse_definition, serialise_definition
+from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.steps import AgentStepDefinition, StepContent
 from dmw.content.process.tool_parameters import EnumParameter, IntegerParameter, StringParameter
 from dmw.content.process.tools import ModelUse, ToolInput, ToolInterface
 from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.workflows import StepStart, WorkflowContent, WorkflowRole
 from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import REVIEW_STEP, annotation_step
 from tests.content.process.test_project_libraries import fictional_library, pinning_project
 from tests.seed.seed_files import item_file_codec
@@ -269,6 +274,114 @@ def test_a_parameter_input_keeps_the_pinned_parameters_bounds() -> None:
     assert [reason.code for reason in prepared.reasons] == [DisabledCode.INVALID_VALUE]
     limit = at(form_schema(prepared.inputs, TYPES), "properties", "limit")
     assert (at(limit, "minimum"), at(limit, "maximum")) == (1, 10)
+
+
+def test_every_field_reads_a_parameters_bounds_and_values_from_its_declared_body() -> None:
+    """Spec: #230 (the orchestrator's brief of 25 Nov): a field offers what the parameter
+    declares, its bounds or the values to pick, from the body a step plan and a start share,
+    so a person picks instead of typing what the server refuses."""
+    pool = EnumParameter(type="enum", values=("annotation", "modelling"), default="modelling")
+    count = IntegerParameter(type="integer", minimum=1, maximum=100, default=5)
+    tool = replace(_TOOL, parameters=MappingProxyType({"pool": pool, "count": count}))
+    declared = {
+        item.name: DeclaredInputBody.of(item).constraints
+        for item in step_declarations(_tool_step({}).definition, tool).inputs
+    }
+    assert declared["pool"] == {"enum": ["annotation", "modelling"]}
+    assert declared["count"] == {"minimum": 1, "maximum": 100}
+    others = [found for name, found in declared.items() if name not in {"pool", "count"}]
+    assert all(found == {} for found in others)
+
+
+def _flat(reference: VersionRef, key: str, nested: dict[str, VersionRef]) -> FlatWorkflow:
+    return FlatWorkflow(
+        workflow=reference,
+        steps=(
+            FlatStep(
+                key=key,
+                step=reference,
+                definition=_tool_step({}).definition,
+                role=WorkflowRole.MAIN,
+                start=StepStart.AUTOMATIC,
+                input_bindings=MappingProxyType({}),
+                enclosing=(),
+            ),
+        ),
+        exports=MappingProxyType({}),
+        sub_workflows=MappingProxyType(nested),
+        resolved_outcomes=None,
+    )
+
+
+def _stored_mode(reference: VersionRef, *, many: bool) -> WorkflowContent:
+    """A process schema saved before its tool declared the mode's values, storing its mode
+    as a string, or, staler, as a list of strings."""
+    text: JsonValue = {"type": "http://www.w3.org/2001/XMLSchema#string", "many": many}
+    stored: JsonValue = [
+        {
+            "name": "mode",
+            "accepts": [text],
+            "required": False,
+            "label": "Mode",
+            "description": "",
+            "destination": "check.mode",
+        }
+    ]
+    step: JsonValue = {
+        "key": "check",
+        "step": str(reference),
+        "role": "main",
+        "start": "automatic",
+        "input_bindings": {},
+    }
+    return WorkflowContent.model_validate(
+        {
+            "kind": "workflow",
+            "name": "Check a fictional change",
+            "description": "",
+            "structure": {"kind": "sequence"},
+            "steps": [step],
+            "exports": {},
+            "derived_from": None,
+            "declared_inputs": stored,
+        }
+    )
+
+
+@pytest.mark.parametrize("case", ["stored", "stored as a list", "nested in another"])
+def test_a_stored_input_offers_and_admits_only_what_its_pinned_parameter_takes(case: str) -> None:
+    """Spec: the #230/#231 review of 25 Nov, P2-02 and R2-02: a process schema stored before
+    its tool declared the parameter's values, so its exposed input has none, offers those
+    values at the start and refuses another, a list included, also when another process
+    schema nests it; the effective declaration comes from the pinned step's contract all
+    the way down, not from what a schema copied when it was saved."""
+    inner = VersionRef.parse(f"{ItemId.generate()}@{'d' * 40}")
+    legacy = _stored_mode(inner, many=case == "stored as a list")
+    if case == "nested in another":
+        outer = VersionRef.parse(f"{ItemId.generate()}@{'e' * 40}")
+        flat, key = _flat(outer, "inner.check", {"inner": inner}), "inner.check"
+        declared = workflow_declarations(
+            legacy.model_copy(update={"declared_inputs": None}),
+            flat,
+            {key: step_declarations(_tool_step({}).definition, _TOOL)},
+            {inner: legacy}.get,
+        )
+    else:
+        key = "check"
+        declared = workflow_declarations(
+            legacy,
+            _flat(inner, key, {}),
+            {key: step_declarations(_tool_step({}).definition, _TOOL)},
+        )
+    (mode,) = [item for item in declared.inputs if item.destination == f"{key}.mode"]
+
+    refusals: tuple[JsonValue, ...] = ("slow", ["quick"])
+    for refused in refusals:
+        prepared = readiness((mode,), (), {"mode": refused}, {}, {}, types=TYPES)
+        assert [reason.code for reason in prepared.reasons] == [DisabledCode.INVALID_VALUE]
+    offered = at(form_schema(prepared.inputs, TYPES), "properties", "mode", "enum")
+    assert offered == ["quick", "full"]
+    assert readiness((mode,), (), {"mode": "full"}, {}, {}, types=TYPES).reasons == ()
 
 
 def test_the_exported_pattern_matches_whole_values_as_the_tool_does() -> None:

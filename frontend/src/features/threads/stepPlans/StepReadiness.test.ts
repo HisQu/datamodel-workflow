@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { AskedInput, StepPlan } from "../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type AskedInput, type StepPlan } from "../../../api/content/stepPlans";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import StepReadiness from "./StepReadiness";
 
@@ -26,7 +26,7 @@ const asked: AskedInput = {
   lineages: [],
   itemKinds: [],
   asksPerson: true,
-  asksEntry: false,
+  asksEntry: false, domain: OPEN_DOMAIN,
   stepKey: "extract",
   destination: "extract.notes",
 };

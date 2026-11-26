@@ -103,6 +103,8 @@ def _list_steps(client: TestClient) -> None:
             "default": None,
             "label": "Draft",
             "description": "",
+            # No tool parameter: it declares nothing beyond its types (#230).
+            "constraints": {},
         }
     ]
     assert at(library_step, "outputs") == [

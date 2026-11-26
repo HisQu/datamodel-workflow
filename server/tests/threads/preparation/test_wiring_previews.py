@@ -8,6 +8,7 @@ from __future__ import annotations
 from dmw.content.public.process import OutputPartName
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.path_view import fold_path
+from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.wiring_facts import wiring_facts
 from tests.threads.log_builder import OUTLINE, LogBuilder
 
@@ -18,7 +19,9 @@ def test_a_plan_shows_an_earlier_output_as_its_summary_and_a_run_asks_for_none()
     finished = log.finished(turn, log.requested(turn, step_key="annotate"))
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
 
-    shown = wiring_facts(view, previews=True).outputs[("annotate", OutputPartName.ANSWER)]
+    shown = wiring_facts(view, NOTHING_RETRIED, previews=True).outputs[
+        ("annotate", OutputPartName.ANSWER)
+    ]
 
     assert isinstance(shown, dict)
     assert (shown["name"], shown["kind"], shown["entry"], shown["text"]) == (
@@ -27,4 +30,4 @@ def test_a_plan_shows_an_earlier_output_as_its_summary_and_a_run_asks_for_none()
         finished,
         "A fictional answer.",
     )
-    assert wiring_facts(view).outputs == {}
+    assert wiring_facts(view, NOTHING_RETRIED).outputs == {}

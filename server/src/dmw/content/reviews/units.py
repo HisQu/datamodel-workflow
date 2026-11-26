@@ -75,6 +75,9 @@ class OtherItemChange:
     item: ItemLocation
     old: GitObjectId | None
     new: GitObjectId | None
+    library_copy: bool = False
+    """The project's own version of a library item (D7): new to the project, a change of that
+    item to the person. The digest still reads `old` and `new`, so marks keep their identity."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +124,11 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
                 kind=UnitKind.ITEM,
                 digest=_digest(str(change.old), str(change.new)),
                 items=(change.item,),
-                change=_change(old=change.old is not None, new=change.new is not None),
+                change=(
+                    UnitChange.CHANGED
+                    if change.library_copy
+                    else _change(old=change.old is not None, new=change.new is not None)
+                ),
             )
         )
     units.extend(_affected_units(inputs, touched | {c.item for c in inputs.other_items}))

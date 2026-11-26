@@ -1,7 +1,8 @@
+import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { HostOffer, ThreadOverview } from "../../../api/threads/threadDecoders";
 import { acceptHostOffer, attachConnector, readAutomaticHost, requestHostRole } from "../../../api/threads/threadHostingApi";
 import { readThread } from "../../../api/threads/threadsApi";
-import { changeThreadSettings } from "../data/settingsChanges";
+import { changeThreadSettings, changeToSettings } from "../data/settingsChanges";
 import { hostOfferDecided } from "./incomingHostOffers";
 import { settingsWithChoice, type HostingChoice } from "./routeChoices";
 
@@ -19,13 +20,17 @@ import { settingsWithChoice, type HostingChoice } from "./routeChoices";
  * The host's choice applied (T-8): a changed route or profile is a logged settings change.
  * Going live, or moving to another PC, the server writes it and the go-live as one step, so
  * nothing starts on the PC it leaves in between (TR-B1b-02). The server keeps it as the last used.
+ * Only the fields the host changed from `chosenFrom`, the settings the choice was made on, are
+ * sent: the form carries the rest along, which another tab may have changed since (Sol r1 S2, r2 S2).
  */
-export async function applyHostingChoice(thread: ThreadOverview, choice: HostingChoice): Promise<void> {
-  const changed = settingsWithChoice(thread.settings, choice);
+export async function applyHostingChoice(thread: ThreadOverview, choice: HostingChoice, chosenFrom: ThreadSettings = thread.settings): Promise<void> {
+  const chosen = settingsWithChoice(chosenFrom, choice);
+  const change = chosen === null ? null : changeToSettings(chosenFrom, chosen);
   if (thread.attachedConnector !== choice.connectorId || thread.state !== "live") {
+    const changed = change?.({ settings: thread.settings, bindings: thread.bindings })?.settings ?? null;
     await attachConnector(thread.threadId, choice.connectorId, changed === null ? null : { settings: changed, lastEntryNumber: thread.lastEntryNumber });
-  } else if (changed !== null) {
-    await changeThreadSettings(thread.threadId, thread.lastEntryNumber, changed, thread.bindings);
+  } else if (change !== null) {
+    await changeThreadSettings(thread, change);
   }
 }
 
@@ -51,7 +56,7 @@ export async function takeOver(offerId: string, choice: HostingChoice, lastEntry
   hostOfferDecided(offerId);
   const changed = settingsWithChoice(taken.settings, choice);
   if (changed !== null) {
-    await changeThreadSettings(taken.threadId, taken.lastEntryNumber, changed, taken.bindings);
+    await changeThreadSettings(taken, changeToSettings(taken.settings, changed));
   }
 }
 
@@ -62,7 +67,8 @@ export async function takeOverAutomatically(offerId: string, thread: ThreadOverv
   const taken = await acceptHostOffer(offerId, host.connectorId, lastEntryNumber);
   hostOfferDecided(offerId);
   if (host.settings !== null) {
-    await changeThreadSettings(taken.threadId, taken.lastEntryNumber, host.settings, taken.bindings);
+    // The server chose from the settings before the handoff: only what it changed from those is its choice (Sol r1 S3).
+    await changeThreadSettings(taken, changeToSettings(thread.settings, host.settings));
   }
   return true;
 }

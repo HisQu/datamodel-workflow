@@ -224,6 +224,12 @@ export function thoughtLevelConfigOption(options: readonly SessionConfigOption[]
   return options.find((option): option is SessionConfigOption & { type: "select" } => option.category === "thought_level" && option.type === "select");
 }
 
+/** The reasoning effort the session has selected now, as the agent states it; `null` without one. */
+export function currentReasoningEffortOf(options: readonly SessionConfigOption[]): string | null {
+  const value = thoughtLevelConfigOption(options)?.currentValue;
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
 export function offeredReasoningEffortsOf(options: readonly SessionConfigOption[]): NonNullable<AgentReport["reasoning_efforts"]> {
   const option = thoughtLevelConfigOption(options);
   return option === undefined ? [] : selectOptionsOf(option).map((choice) => ({ effort_id: choice.value, display_name: choice.name }));

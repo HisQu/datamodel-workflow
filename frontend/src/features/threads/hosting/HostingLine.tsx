@@ -43,7 +43,7 @@ export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: numb
   }
   return (
     <>
-      {placed && allows(overview.viewer, "attach") ? <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} currentUserId={currentUserId} /> : null}
+      {placed && allows(overview.viewer, "attach") ? <OwnHosting overview={overview} currentUserId={currentUserId} /> : null}
       <RequestsForYourRole threadId={overview.threadId} lastEntryNumber={lastEntryNumber} />
     </>
   );
@@ -52,7 +52,7 @@ export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: numb
 /** How often a Thread that doesn't run looks for your connectors again: the setup guide's idle pace. */
 const NOT_RUNNING_POLL_MILLISECONDS = 15_000;
 
-function OwnHosting({ overview, lastEntryNumber, currentUserId }: { overview: ThreadOverview; lastEntryNumber: number; currentUserId: string | null }) {
+function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; currentUserId: string | null }) {
   const { t } = useTranslation();
   const threadId = overview.threadId;
   // The PCs by name, and where the server would run the Thread without asking (F55, BA12-02).
@@ -84,7 +84,7 @@ function OwnHosting({ overview, lastEntryNumber, currentUserId }: { overview: Th
   if (loaded.status !== "loaded") return null;
   const [connectors, host] = loaded.value;
   const pcOf = (connectorId: string | null) => connectors.find((connector) => connector.connectorId === connectorId)?.name ?? t("threads.header.yourPc");
-  const dialog = changing ? <AttachConnectorDialog lastEntryNumber={lastEntryNumber} onClose={() => { setChanging(false); }} /> : null;
+  const dialog = changing ? <AttachConnectorDialog onClose={() => { setChanging(false); }} /> : null;
 
   if (overview.state === "live") {
     // Plainly when it is another PC than this browser's, as far as the person said which (TA-6).

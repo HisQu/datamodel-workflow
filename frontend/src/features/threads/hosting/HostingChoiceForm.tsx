@@ -37,9 +37,13 @@ interface HostingChoiceFormProps {
   moveRefused?: string;
   /** Why the choice can't be sent now (module C's decision on what it submits): its button stays, unavailable, and says why. */
   submitRefused?: string;
-  onSubmit: (choice: HostingChoice) => void;
+  /** `chosenFrom`: the Run's values the choice was made from, so only what the host changed from them is applied (Sol r3 on the settings writer). */
+  onSubmit: (choice: HostingChoice, chosenFrom: HostingChosenFrom) => void;
   onCancel: () => void;
 }
+
+/** What a hosting choice was made from: the route and profile as shown, the fallbacks as their draft started. */
+export type HostingChosenFrom = Pick<HostingChoice, "route" | "permissionProfile" | "fallbackRoutes">;
 
 /**
  * Choose where a Thread runs (W-07, F55): the connector and the permission profile on it
@@ -150,7 +154,19 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
   // for an LLM: without one, the "Runs with" row asks for it (W-07). A Run that needs no LLM
   // carries none, so its LLM settings and reply tools stay as they are (Sol on a7efba949).
   const sentRoute = needs.llm && route !== null && offered && fit.kind !== "lacks" ? route : null;
-  const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
+  // The draft and what it started from, together: a PC switch starts both over from the Run's values then.
+  const [fallbacksFrom] = useState(current.fallbackRoutes);
+  const [fallbackRoutes, setFallbackRoutes] = useState(fallbacksFrom);
+  const withoutOwn = (routes: readonly TurnRoute[]) => (sentRoute === null ? routes : routes.filter((fallback) => !sameRoute(fallback, sentRoute)));
+  // What the choice is made from, as the host left it (Sol r4 S9, S10; r5 S11, S12): fallbacks the host didn't touch
+  // (as shown) are no edit, a removal is; on the Run's own PC a profile the host didn't pick is no edit while the PC
+  // still offers the Run's, so only the host's edits change the Run.
+  const keepsProfile = chosenProfile === null && listed.connectorId === current.connectorId && profiles.some((candidate) => candidate.name === current.permissionProfile);
+  const chosenFrom = (shown: string): HostingChosenFrom => ({
+    route: current.route,
+    permissionProfile: keepsProfile ? shown : current.permissionProfile,
+    fallbackRoutes: JSON.stringify(fallbackRoutes) === JSON.stringify(fallbacksFrom) ? withoutOwn(fallbackRoutes) : fallbacksFrom,
+  });
 
   return (
     <>
@@ -188,7 +204,7 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
           disabled={submitting || profile === null}
           unavailable={submitRefused}
           onClick={() => {
-            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
+            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: withoutOwn(fallbackRoutes), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools }, chosenFrom(profile));
           }}
         >
           {submitLabel}

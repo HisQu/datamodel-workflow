@@ -35,6 +35,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId
 from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
 from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
+from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.quote_occurrences import occurrence_at
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
@@ -64,6 +65,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.corpus import CorpusDocument
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.preparation.instruction_blocks import StepInstructions
     from dmw.threads.preparation.review_changes import Span
@@ -71,6 +73,14 @@ if TYPE_CHECKING:
 
 EARLIER_EXCHANGE: Final = "earlier_exchange@1"
 """The history method of a rebuilt talk, as `versions_used.history_preamble` names it."""
+CORRECTION_LINE: Final = (
+    f"A review waits for a person on a result an earlier step's agent made. If they ask you to "
+    f"correct or change that result, call {CORRECT_RESULT_TOOL} with the numbers (#) of their "
+    "messages that ask for it, and tell them so: after your answer, that agent gets those "
+    "messages in its own session and submits a corrected result, "
+    "which is checked and reviewed again. If they only ask a question, answer it."
+)
+"""The turn note's line of a reply that may hand a correction to the waiting review's talk."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,15 +96,16 @@ class TalkPlan:
     """The agent's own session could not be resumed: give it the earlier exchange."""
 
     @classmethod
-    def retry_of(cls, talk: TalkUse) -> TalkPlan:
-        """The same talk once more, rebuilt: its resume found no session (T-5)."""
+    def retry_of(cls, talk: TalkUse, *, rebuild: bool = True) -> TalkPlan:
+        """The same talk once more: rebuilt when its resume found no session (T-5) or the
+        retry asks for DMW only; otherwise in its agent's session as any talk."""
         return cls(
             talk_step=VersionRef.parse(talk.talk_step),
             review_entry=talk.review_entry,
             earlier_request=talk.earlier_request,
             reviewed=talk.reviewed,
             request=talk.request,
-            rebuild=True,
+            rebuild=rebuild,
         )
 
 
@@ -137,6 +148,22 @@ def with_talk(
     messages = made_by.finished.agent_messages if made_by.finished is not None else ()
     answered = AnsweredTalk(request=talk.request, answer=messages[-1] if messages else None)
     return review.model_copy(update={"answered_talk": answered})
+
+
+def correctable_review(view: PathView, path: Sequence[ThreadEntry]) -> int | None:
+    """The request entry of the waiting review whose talk a reply may hand a person's correction
+    to (`path_corrections`): one that offers a talk with the one agent turn that made what it
+    shows; `None` when no such review waits."""
+    waiting = view.open_human_step
+    review = _payload(path, waiting.request_entry) if waiting is not None else None
+    if (
+        waiting is None
+        or not isinstance(review, HumanStepRequestedPayload)
+        or not isinstance(review.response.get("talk"), str)
+        or reviewed_agent_turn(path, review) is None
+    ):
+        return None
+    return waiting.request_entry
 
 
 def reviewed_agent_turn(

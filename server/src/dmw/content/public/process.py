@@ -51,7 +51,6 @@ from dmw.content.process.declarations.fitting import (
     value_fits,
     workflow_defaults_at,
 )
-from dmw.content.process.declarations.form_schema import titled_form_schema
 from dmw.content.process.declarations.input_sources import (
     AskedInput,
     PlannedInput,
@@ -80,7 +79,7 @@ from dmw.content.process.declarations.step_declarations import (
     step_declarations,
 )
 from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
-from dmw.content.process.declarations.step_values import step_values
+from dmw.content.process.declarations.step_values import as_given, step_values
 from dmw.content.process.declarations.value_sources import ValueSource, handed_on
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
@@ -467,6 +466,7 @@ __all__ = [
     "WorkspaceFileValue",
     "artifact_content_as",
     "as_destinations",
+    "as_given",
     "at_step",
     "core_types",
     "dmw_vocabulary_summaries",
@@ -489,7 +489,6 @@ __all__ = [
     "step_declarations",
     "step_values",
     "term_words",
-    "titled_form_schema",
     "translated",
     "translated_label",
     "translated_name",

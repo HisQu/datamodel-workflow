@@ -28,6 +28,7 @@ import itertools
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.declarations.form_schema import parameter_constraints
 from dmw.content.process.declarations.model import (
     DESTINATION_SEPARATOR,
     OutputDeclaration,
@@ -43,10 +44,13 @@ from dmw.content.process.workflows import WorkflowContent
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from pydantic import JsonValue
+
     from dmw.content.process.datatypes.type_refs import TypeRef
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatStep, FlatWorkflow
+    from dmw.content.process.tool_parameters import ToolParameter
 
 _MAXIMUM_NAME_LENGTH: Final = 63
 
@@ -78,12 +82,57 @@ def workflow_declarations(
         return WorkflowDeclarations(
             inputs=stored or (), outputs=(), inputs_derived=stored is None, resolved=False
         )
+    exposed = stored if stored is not None else derived_workflow_inputs(flat, steps, read)
     return WorkflowDeclarations(
-        inputs=stored if stored is not None else derived_workflow_inputs(flat, steps, read),
+        inputs=tuple(_effective(item, steps) for item in exposed),
         outputs=_exports(flat, steps),
         inputs_derived=stored is None,
         resolved=True,
     )
+
+
+def _effective(
+    exposed: WorkflowInputDeclaration, steps: Mapping[str, StepDeclarations]
+) -> WorkflowInputDeclaration:
+    """An exposed input as it fills its destination, stored by this Workflow or by one it
+    nests: one that fills a tool parameter takes the parameter's contract (P-2) as the
+    pinned step declares it now, its type, cardinality and bounds or values, whatever was
+    stored when it was saved, so the start offers and admits what the tool's run will
+    (#230 review P2-02, R2-02). Any other keeps its types: a Workflow may expose a slot as
+    another type that fills it, such as a recorded result picked for its annotations (A8)."""
+    declarations = steps.get(exposed.destination_step)
+    destination = next(
+        (
+            item
+            for item in (() if declarations is None else declarations.inputs)
+            if item.name == exposed.destination_input
+        ),
+        None,
+    )
+    if destination is None or destination.parameter is None:
+        return exposed
+    contract = _contract(destination.parameter)
+    if exposed.accepts == destination.accepts and (
+        exposed.parameter is not None and _contract(exposed.parameter) == contract
+    ):
+        return exposed
+    # The Workflow's own words for the parameter stay; its contract is the step's.
+    worded = (
+        destination.parameter
+        if exposed.parameter is None
+        else destination.parameter.model_copy(
+            update={
+                "label": exposed.parameter.label,
+                "description": exposed.parameter.description,
+            }
+        )
+    )
+    return exposed.model_copy(update={"accepts": destination.accepts, "parameter": worded})
+
+
+def _contract(parameter: ToolParameter) -> tuple[str, Mapping[str, JsonValue]]:
+    """What a tool parameter admits: its type and its bounds, pattern or values."""
+    return parameter.type, parameter_constraints(parameter)
 
 
 def derived_workflow_inputs(

@@ -77,7 +77,20 @@ export interface PlannedInput {
   readonly asksPerson: boolean;
   /** With what has run, a person picks the entry it reads: it takes a corpus entry, not a value, and the Thread works on none. */
   readonly asksEntry: boolean;
+  /** What its tool parameter declares of a value: the field offers only these (#230). */
+  readonly domain: ValueDomain;
 }
+
+/** The values a tool parameter declares (`constraints`, as JSON Schema keywords): its bounds, or the values to pick from. */
+export interface ValueDomain {
+  readonly minimum: number | null;
+  readonly maximum: number | null;
+  /** The values it takes, one of which is picked; empty where any value of its types fits. */
+  readonly choices: readonly string[];
+}
+
+/** An input that declares nothing beyond its types. */
+export const OPEN_DOMAIN: ValueDomain = { minimum: null, maximum: null, choices: [] };
 
 /** A required input of a step this one waits for, asked here: its value goes to `stepKey`. */
 export interface AskedInput extends PlannedInput {
@@ -245,6 +258,21 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     itemKinds: object["item_kinds"] === undefined ? [] : readArray(object["item_kinds"], "item kinds", (kind) => readOneOf({ kind }, "kind", ITEM_KINDS)),
     asksPerson: object["asks_person"] === undefined ? false : readBoolean(object, "asks_person"),
     asksEntry: object["asks_entry"] === undefined ? false : readBoolean(object, "asks_entry"),
+    domain: object["constraints"] === undefined ? OPEN_DOMAIN : readValueDomain(readObject(object["constraints"], "constraints")),
+  };
+}
+
+function readValueDomain(object: JsonObject): ValueDomain {
+  const bound = (member: string): number | null => {
+    const value = object[member];
+    if (value === undefined || value === null) return null;
+    if (typeof value !== "number") throw new JsonContractError(`Expected ${member} to be a number.`);
+    return value;
+  };
+  return {
+    minimum: bound("minimum"),
+    maximum: bound("maximum"),
+    choices: object["enum"] === undefined ? [] : readArray(object["enum"], "enum", (item) => readText(item, "enum")),
   };
 }
 

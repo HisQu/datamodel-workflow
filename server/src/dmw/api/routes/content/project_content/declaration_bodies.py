@@ -10,6 +10,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from dmw.content.public.form_schema import parameter_constraints
 from dmw.content.public.process import (
     ROUTE_TYPE,
     AskedInput,
@@ -44,6 +45,12 @@ class DeclaredInputBody(Body):
     default: JsonValue = Field(description="The step's default; `null` if it has none.")
     label: str
     description: str
+    constraints: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="What a tool parameter declares of its value, as JSON Schema keywords: "
+        "`minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for "
+        "an input that is no tool parameter.",
+    )
 
     @classmethod
     def of(cls, declaration: InputDeclaration) -> Self:
@@ -54,6 +61,7 @@ class DeclaredInputBody(Body):
             default=declaration.default,
             label=declaration.label,
             description=declaration.description,
+            constraints=parameter_constraints(declaration.parameter),
         )
 
 

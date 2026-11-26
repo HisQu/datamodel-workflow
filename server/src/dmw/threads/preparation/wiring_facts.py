@@ -1,7 +1,8 @@
 """What a Thread tells module B about its Workflow's steps (ADR-0032 D7; Johannes, 27 Oct,
 point 8; built provisionally, awaiting acceptance): what its bindings are, which step
 parts have an output and a preview of each (F56: what has a value is shown), which steps
-settled, the start's values, and the outputs a switch carried into its inputs (F126).
+settled, the start's values with a failed step's retry's over them (`retry_basis`), and the
+outputs a switch carried into its inputs (F126).
 Module B decides from
 these where each input's value comes from and what each step waits for
 (`input_sources.py`); nothing here decides that. Pure.
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import WorkflowPlanner
     from dmw.threads.domain.path_types import PathView, PersonInputs
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.preparation.retry_basis import RetriedValues
 
 _SETTLED = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
 
@@ -69,8 +71,9 @@ def entry_types(bindings: ThreadBindings) -> tuple[GivenType, ...]:
     return tuple(given)
 
 
-def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
-    """`previews`: with each output as a person reads it at a glance (C's `ProjectedValue`,
+def wiring_facts(view: PathView, retried: RetriedValues, *, previews: bool = False) -> WiringFacts:
+    """`retried`: each failed step's values its Try again runs with, over the start's.
+    `previews`: with each output as a person reads it at a glance (C's `ProjectedValue`,
     WD-4), for the plans a person reads; a step run needs none. Module B carries it as it is."""
     return WiringFacts(
         produced=frozenset(view.outputs),
@@ -78,7 +81,16 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
             key for key, progress in view.step_progress.items() if progress.state in _SETTLED
         ),
         available=available_types(view.bindings),
-        values=view.start_values,
+        values=MappingProxyType(
+            {
+                **view.start_values,
+                **{
+                    destination: value
+                    for key, values in retried.items()
+                    for destination, value in as_destinations(key, values).items()
+                },
+            }
+        ),
         handed_on=view.handed_on,
         outputs=MappingProxyType(
             {
@@ -99,21 +111,23 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
     )
 
 
-def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:
+def person_inputs(planner: WorkflowPlanner, view: PathView, retried: RetriedValues) -> PersonInputs:
     """Each step's required inputs a person still gives first (`planned_waits`)."""
-    return planned_waits(planner, view)[0]
+    return planned_waits(planner, view, retried)[0]
 
 
-def planned_waits(planner: WorkflowPlanner, view: PathView) -> tuple[PersonInputs, frozenset[str]]:
+def planned_waits(
+    planner: WorkflowPlanner, view: PathView, retried: RetriedValues
+) -> tuple[PersonInputs, frozenset[str]]:
     """What the steps wait for, as module B plans them with what has run, planned once.
     First, each step's required inputs a person still gives first (F33, point 8): neither
     the start's values, the values a run to a step sent, an output on the path, the fork
-    point's included, nor one a switch carried in fills them. Then the agent and tool steps
-    a required input of which only a passed-over review's hand-on fills: they do not start
-    by themselves, but wait to be run as an `on_request` step does, so no work starts on a
-    value nobody reviewed (#100 cut 1b, the orchestrator's decision of 19 Nov 18:23; built
-    provisionally, awaiting acceptance)."""
-    plans = planner.plans(_planned_facts(view))
+    point's included, one a switch carried in, nor a failed attempt's value fills them. Then
+    the agent and tool steps a required input of which only a passed-over review's hand-on
+    fills: they do not start by themselves, but wait to be run as an `on_request` step does,
+    so no work starts on a value nobody reviewed (#100 cut 1b, the orchestrator's decision
+    of 19 Nov 18:23; built provisionally, awaiting acceptance)."""
+    plans = planner.plans(_planned_facts(view, retried))
     asks = MappingProxyType(
         {
             plan.key: frozenset(
@@ -134,17 +148,19 @@ def planned_waits(planner: WorkflowPlanner, view: PathView) -> tuple[PersonInput
     return asks, handed_on
 
 
-def needed_by_later_steps(planner: WorkflowPlanner, view: PathView) -> NeededSteps:
+def needed_by_later_steps(
+    planner: WorkflowPlanner, view: PathView, retried: RetriedValues
+) -> NeededSteps:
     """The later inputs only each step's output fills, as module B plans them with what has
     run (`needed_steps`): what a person may not skip (ADR-0047, D1;
     built provisionally, awaiting acceptance)."""
-    return needed_steps(planner.flat, planner.plans, _planned_facts(view))
+    return needed_steps(planner.flat, planner.plans, _planned_facts(view, retried))
 
 
-def _planned_facts(view: PathView) -> WiringFacts:
+def _planned_facts(view: PathView, retried: RetriedValues) -> WiringFacts:
     """What has run, with the values a run to a step sent."""
     run = view.run_values
-    facts = wiring_facts(view)
+    facts = wiring_facts(view, retried)
     return facts if run is None else with_run_values(facts, run.step_key, run.values)
 
 

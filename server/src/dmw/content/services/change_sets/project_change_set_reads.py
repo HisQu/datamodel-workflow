@@ -21,6 +21,7 @@ from dmw.content.services.change_sets.change_set_reads import (
     executable_skills_between,
 )
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import library_blob_reader_at
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -66,6 +67,7 @@ class ProjectChangeSetReads:
             store = self._context.open_store(collection.collection_id)
             head = displayed_head_of(store, record)
             base = diff_base(store, record, head, self._context.main_branch)
+
             return ChangeSetDiff(
                 base=base,
                 head=head,
@@ -75,6 +77,9 @@ class ProjectChangeSetReads:
                     head=head,
                     codec=self._context.item_files.rdf,
                     maximum_listed_triples=self._context.maximum_listed_diff_triples,
+                    read_library_blob_at=library_blob_reader_at(
+                        self._context, collection.collection_id, store
+                    ),
                 ),
             )
 

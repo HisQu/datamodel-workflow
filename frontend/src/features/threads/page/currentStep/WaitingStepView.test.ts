@@ -19,6 +19,9 @@ const { humanStepInputs } = vi.hoisted(() => ({
 vi.mock("../../entries/HumanStepEntries", () => ({ HumanStepAnswer: () => "answer form", HumanStepInputs: humanStepInputs }));
 vi.mock("../../../memories/steps/KeepMemoryStep", () => ({ default: () => "keep form" }));
 vi.mock("../../../memories/steps/ReviewMemoryStep", () => ({ default: () => "memory review" }));
+vi.mock("../../talk/TalkAnswer", () => ({
+  default: ({ talk }: { talk: { request: string; answer: string | null } }) => `asked ${talk.request}, answered ${talk.answer ?? ""} | `,
+}));
 vi.mock("./EditStepView", () => ({ default: () => "edit form" }));
 vi.mock("../ForkLink", () => ({ default: ({ fork }: { fork: { threadId: string } }) => `link to ${fork.threadId}` }));
 vi.mock("../../../../ui/feedback/BlockedState", () => ({ default: ({ decision }: { decision: { remedy: { needs: string } | null; projectId: string } }) => `needs ${decision.remedy?.needs ?? "?"} in ${decision.projectId}` }));
@@ -107,6 +110,21 @@ it("offers Talk with the agent below a memory review whose request offers it", a
   expect(container.textContent).toBe("memory review talk about ? at 7");
   await show(request({ kind: "review_memory", input: "memory" }, [memoryInput]), null);
   expect(container.textContent).toBe("memory review");
+});
+
+// Spec: F105, TR-B1b-04, and the orchestrator's web audit of 25 Nov (item A): a review a talk renewed opens on the person's
+// question and the agent's answer, whatever it reviews; a review no talk renewed shows none.
+it.each([
+  ["a change set's review", { kind: "review_change_set", input: "change_set", talk: "talk-step@1" }, "review of cs-fictional"],
+  ["a result decision", { kind: "decide_results", input: "result", talk: "talk-step@1" }, "data.review.noResult"],
+  ["a memory review", { kind: "review_memory", input: "memory", talk: "talk-step@1" }, "memory review"],
+  ["an output review", { kind: "review_output", input: "annotations", talk: "talk-step@1" }, "answer form"],
+])("opens %s a talk renewed on the question and the agent's answer", async (_kind, response, review) => {
+  const answeredTalk = { request: "Two benefices, not one.", answer: "Corrected: two benefices." };
+  await show({ ...request(response, [changeSetInput]), answered_talk: answeredTalk }, null);
+  expect(container.textContent).toMatch(new RegExp(`^asked Two benefices, not one\\., answered Corrected: two benefices\\. \\| ${review}`));
+  await show(request(response, [changeSetInput]), null);
+  expect(container.textContent).not.toContain("asked");
 });
 
 it("shows any other person step as its answer form, only to someone who may write; to others its inputs, to read (F104)", async () => {

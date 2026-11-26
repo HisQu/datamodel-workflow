@@ -62,6 +62,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
         newReference: "core@b",
         triples: null,
         changedFields: null,
+        librarySource: null,
       },
     ],
     checks: { checkRunId: "run", status: "pass", results: [], processResults: null },

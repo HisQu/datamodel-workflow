@@ -122,21 +122,6 @@ export interface StartThreadRequest {
 }
 
 /** Start a Thread with the server's default settings and the routes the start chose, if any; without them the host picks a route on attach. */
-/**
- * Start the project's presentation of one document version (F84 D-07): the server finds the
- * Workflow that presents documents and the hosted source it reads. The key makes a repeated
- * request return the same Thread.
- */
-export function startDocumentPresentation(projectId: string, subject: string, clientRequestId: string): Promise<ThreadOverview> {
-  const body = { subject, client_request_id: clientRequestId } satisfies ApiSchema<"StartPresentationBody">;
-  return requestJson({
-    method: "POST",
-    path: `/projects/${encodeURIComponent(projectId)}/document-presentations`,
-    body: jsonBody(body),
-    decodeResponse: decodeThreadOverview,
-  });
-}
-
 export function startThread(request: StartThreadRequest): Promise<ThreadOverview> {
   const body = {
     title: fitThreadTitle(request.title),

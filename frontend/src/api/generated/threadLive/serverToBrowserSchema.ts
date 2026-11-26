@@ -87,6 +87,15 @@ export const serverToBrowserSchema: object = {
           "title": "Model Id"
         },
         "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
+        "reasoning_effort": {
+          "anyOf": [
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The reasoning effort the session ran with, as the agent states it; absent where it\noffers none, or from connectors that predate it, so earlier turns keep their bytes.",
+          "title": "Reasoning Effort"
+        },
         "version": {
           "anyOf": [
             {"maxLength": 200, "minLength": 1, "type": "string"},
@@ -115,6 +124,12 @@ export const serverToBrowserSchema: object = {
           ],
           "description": "`null` keeps the agent's default model.",
           "title": "Model Id"
+        },
+        "preferred_reasoning_efforts": {
+          "description": "\"Standard\"'s levels when `reasoning_effort` is unset: the preferred ones, each with\nthose the agent reported below it, nearest first (`standard_effort_preference`). The PC runs the\nfirst its session offers, else the agent's own, and never refuses the turn for it. Set by\nthe turn builder only; absent from stored settings.",
+          "items": {"maxLength": 200, "minLength": 1, "type": "string"},
+          "title": "Preferred Reasoning Efforts",
+          "type": "array"
         },
         "reasoning_effort": {
           "anyOf": [

@@ -19,6 +19,9 @@
   --app-heading-text-transform: none;
   --app-heading-text-shadow: none;
   --app-heading-accent-color: var(--app-accent);
+  /* Text in the accent (links): a theme whose accent fills controls may draw it darker for 4.5:1 on its surfaces. */
+  --app-link-color: var(--app-accent);
+  --app-link-hover-color: var(--app-accent-hover);
   --app-topbar-control-height: 2rem;
   --app-control-radius: var(--app-radius-md);
   --app-topbar-control-text: var(--app-text-inverse);

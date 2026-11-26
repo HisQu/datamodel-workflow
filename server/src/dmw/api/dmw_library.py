@@ -20,6 +20,9 @@ standing to merge; module B writes them (`LibraryUpdates`).
 - `RequiredDmwLibrary` tells module B which library no project may unpin.
 - `project_basis` reads what a project inherits as its DMW basis, from module B's pins: the
   projects overview shows it (F63, H-09, BA11-05).
+
+Which project is DMW's own is module A's stored fact (`dmw_project`), known from a start's
+first request; `PublishedDmwLibrary` says only how far this start's load has come.
 """
 
 from __future__ import annotations
@@ -305,12 +308,12 @@ class ProjectBasis:
 
 
 async def project_basis(
-    resources: ApplicationResources, project_id: ProjectId
+    resources: ApplicationResources, library: ProjectId | None, project_id: ProjectId
 ) -> ProjectBasis | None:
-    """The DMW library version the project pins, directly or through a library; `None` for
-    the DMW project itself, while the library loads, or for a project that pins none. A
+    """The version of `library`, the installation's DMW project, that the project pins,
+    directly or through a library; also while a start reloads the library. `None` for the
+    DMW project itself, before the installation has one, or for a project that pins none. A
     basis that can't be read is logged and shown as none: it never hides the project."""
-    library = installed_dmw_library(resources)
     if library is None or library == project_id:
         return None
     content = resources.content
@@ -337,12 +340,6 @@ async def project_basis(
         release=core.vocabulary.version if core.origin is CoreOrigin.PINNED else None,
         update=update,
     )
-
-
-def installed_dmw_library(resources: ApplicationResources) -> ProjectId | None:
-    """The DMW project once this start's load has installed the library, which new projects
-    and seeds pin; `None` while it loads, or if the server ships none."""
-    return None if resources.dmw_library is None else resources.dmw_library.project
 
 
 async def keep_every_project_pinning(

@@ -21,7 +21,9 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.reasoning_levels import with_preferred_effort
+from dmw.threads.capabilities.resolution import route_capabilities
 from dmw.threads.capabilities.route_status import RouteChoice, choose_route
+from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.turn_entries import (
     StepPlacement,
     TurnRequestedPayload,
@@ -38,7 +40,12 @@ from dmw.threads.preparation.preamble import (
 )
 from dmw.threads.preparation.prompt_filling import PromptFiller
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
-from dmw.threads.preparation.talk_turns import EARLIER_EXCHANGE, talk_body
+from dmw.threads.preparation.talk_turns import (
+    CORRECTION_LINE,
+    EARLIER_EXCHANGE,
+    correctable_review,
+    talk_body,
+)
 from dmw.threads.preparation.turn_bodies import TurnBody, reply_turn_body
 from dmw.threads.preparation.turn_inputs import (
     expected_output,
@@ -190,7 +197,10 @@ class TurnBuilder:
         elif plan.turn_kind is TurnKind.STEP:
             body = await self._step_body(view, outline, path, plan)
         else:
-            body = reply_turn_body(view, self._policy)
+            correctable = correctable_review(view, path) is not None and _may_call_tools(
+                choice.route, report
+            )
+            body = reply_turn_body(view, self._policy, correctable=correctable)
         # "Standard" runs with the host's preferred level, before the session is chosen: a
         # session continues only on the route it was opened with, level included.
         route, next_route = await self._with_levels(view.host, choice, report, body.session)
@@ -206,7 +216,9 @@ class TurnBuilder:
         else:
             body = replace(body, requirements=with_saving_requirement(body.requirements, tools.dmw))
         body = replace(body, tools=tools)
-        agent_setup = body.agent_setup or turn_agent_setup(settings.agent_setup, plan.agent_setup)
+        # A talk keeps its earlier turn's setup; a retry asking for DMW only is rebuilt with it.
+        setup = body.agent_setup or settings.agent_setup
+        agent_setup = turn_agent_setup(setup, plan.agent_setup)
         session = body.session or await plan.choose_session(
             body.isolated, route, tuple(body.tools.skill_servers), agent_setup
         )
@@ -310,6 +322,8 @@ class TurnBuilder:
     ) -> str:
         """The tools and skills, references the turn may read, and its memory index."""
         note = turn_note(body.tools, body.skills, given)
+        if CORRECT_RESULT_TOOL in body.tools.dmw:
+            note = "\n".join((note, CORRECTION_LINE))
         if READ_THREAD_ENTRIES_TOOL in body.tools.dmw:
             note = "\n".join((note, thread_reference_line(view.thread_id, path)))
         if READ_SOURCE_TEXT_TOOL in body.tools.dmw and view.bindings.subject is not None:
@@ -438,3 +452,12 @@ class TurnBuilder:
                     "setting": "threads.maximum_turn_input_bytes",
                 },
             )
+
+
+def _may_call_tools(route: TurnRoute, report: CapabilityReport | None) -> bool:
+    """The route is not reported to lack tool calls; an unknown one may call them (D17). The
+    report's own facts decide: a project override is not read here, so it never adds a tool."""
+    if report is None:
+        return True
+    tools = route_capabilities(route, report, ()).resolved("tools")
+    return tools is None or tools.value is not False

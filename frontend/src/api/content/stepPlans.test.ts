@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JsonContractError } from "../http/jsonDecoding";
-import { readStepPlan } from "./stepPlans";
+import { OPEN_DOMAIN, readPreparedWorkflow, readStepPlan } from "./stepPlans";
 
 // Spec: WD-4 L-1b (the product lead's decision, 31 Oct): a plan's input filled by an earlier step's
 // output carries module C's summary, read through the generated validator; the shape has one owner.
@@ -33,5 +33,35 @@ describe("a planned input an earlier step filled", () => {
     const [input] = readStepPlan(plan({ value_source: "workflow_default", value: "Keep it short." })).inputs;
     expect(input?.value).toBe("Keep it short.");
     expect(input?.made).toBeNull();
+  });
+});
+
+// Spec: #230 (the orchestrator's brief of 25 Nov): what a tool parameter declares reaches every field that gives it a
+// value, a start's and a step's alike, from the one body module B answers with.
+describe("a planned input's declared values", () => {
+  const constraints = { minimum: 1, maximum: 100, enum: ["annotation", "modelling"] };
+  const domain = { minimum: 1, maximum: 100, choices: ["annotation", "modelling"] };
+
+  it("reads the same at a step and at a start", () => {
+    const [stepInput] = readStepPlan(plan({ value_source: "missing", value: null, constraints })).inputs;
+    const prepared = readPreparedWorkflow({
+      reference: "fictional@1",
+      ready: false,
+      disabled_reasons: [],
+      inputs: [{ name: "pool", label: "Pool", description: "", accepts: [], required: true, default: null, value_source: "missing", value: null, destination: "select.pool", constraints }],
+      steps: [],
+      asked: [],
+    });
+    expect(stepInput?.domain).toEqual(domain);
+    expect(prepared.inputs[0]?.domain).toEqual(domain);
+  });
+
+  it("declares nothing for an input that is no tool parameter", () => {
+    const [input] = readStepPlan(plan({ value_source: "missing", value: null, constraints: {} })).inputs;
+    expect(input?.domain).toEqual(OPEN_DOMAIN);
+  });
+
+  it("refuses a bound that is not a number", () => {
+    expect(() => readStepPlan(plan({ value_source: "missing", value: null, constraints: { minimum: "one" } }))).toThrow(JsonContractError);
   });
 });

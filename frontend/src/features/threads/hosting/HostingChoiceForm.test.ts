@@ -52,6 +52,10 @@ const pcB = {
 } as unknown as ListedConnector;
 
 const listing: RouteOptionListing = { reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true };
+/** The server's answer that the fictional agent runs these LLMs: only what it confirms is chosen in the picker (#234). */
+function running(...models: readonly string[]): RouteOptionListing {
+  return { ...listing, options: models.map((modelId) => ({ route: { kind: "agent", agent_id: "fictional-agent", model_id: modelId }, available: true, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: true, dropsDefaultReplyTools: false })) };
+}
 
 // Spec: Q-81 with BA12-02 (Sol round 1, S2): the profile the form sets for the host is the server's suggestion for this PC, or one the host picks; never the Thread's own unchecked.
 it("submits no profile before the server suggests one, then the suggested one", async () => {
@@ -155,7 +159,7 @@ it("stars an LLM with one star action", async () => {
 it("adds a fallback chosen in the LLM picker, with its effort, to the ordered list", async () => {
   const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [{ effortId: "high", displayName: "High" }] }] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([withModels]);
-  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-a", "model-b"));
   const submitted: HostingChoice[] = [];
   const current = { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
   await act(async () => {
@@ -182,7 +186,7 @@ it("adds a fallback chosen in the LLM picker, with its effort, to the ordered li
 // Spec: Sol R2 S3 on BA16-08: a fallback picked before the LLMs are read again is not added from the old read; the picker's newest read decides.
 it("retires a picked fallback when the LLMs are read again", async () => {
   const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
-  const read = (): readonly ConnectorOptions[] => [{ connector: withModels, listing }];
+  const read = (): readonly ConnectorOptions[] => [{ connector: withModels, listing: running("model-b") }];
   const render = async (llmChoices: readonly ConnectorOptions[]) => {
     await act(async () => {
       root.render(createElement(FallbackRoutesField, { llmChoices, onRefresh: () => undefined, connector: withModels, own: null, value: [], onChange: () => undefined }));
@@ -284,4 +288,62 @@ it("leaves the LLM settings and reply tools of a Run that needs no LLM as they a
   await act(async () => { takeOver?.click(); await Promise.resolve(); });
 
   expect(submitted.map((choice) => settingsWithChoice(settings, choice) ?? settings)).toEqual([settings]);
+});
+
+// Spec: Sol r4 S9, S10 on the Run settings writer: on the Run's own PC, a profile the host didn't pick and fallbacks the
+// host didn't touch are no edit: the choice is made from them as shown, so a save changes neither.
+it("hands over an untouched profile and fallback list as what the choice was made from", async () => {
+  const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
+  // The PC offers the Run's profile and another, which the server suggests.
+  const bothProfiles = { ...pcB, status: { ...pcB.status, permissionProfiles: [...pcB.status.permissionProfiles, { name: "custom-a", itemToolsWorkspace: "read" }] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([bothProfiles]);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-b"));
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  const current = { route: modelB, fallbackRoutes: [modelB], permissionProfile: "custom-a", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+
+  const [first] = made;
+  expect(first?.from).toEqual({ route: modelB, permissionProfile: first?.choice.permissionProfile, fallbackRoutes: first?.choice.fallbackRoutes });
+});
+
+// Spec: Sol r5 S12: where the Run's PC no longer offers the Run's profile, the one it suggests is a change, not
+// what the choice was made from.
+it("hands over the Run's own profile as the start where its PC no longer offers it", async () => {
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "custom-a", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+
+  expect(made[0]?.choice.permissionProfile).toBe("reviewed-b");
+  expect(made[0]?.from).toMatchObject({ permissionProfile: "custom-a" });
+});
+
+// Spec: Sol r5 S11: a fallback the host removes is an edit, even one that is also the Run's LLM (and so not sent on).
+it("hands over a removed fallback as a change from the list shown", async () => {
+  const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-b"));
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  const current = { route: modelB, fallbackRoutes: [modelB], permissionProfile: "reviewed-b", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label^="Remove"]')?.click(); await Promise.resolve(); });
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+
+  expect(made[0]?.choice.fallbackRoutes).toEqual([]);
+  expect(made[0]?.from).toMatchObject({ fallbackRoutes: [modelB] });
 });

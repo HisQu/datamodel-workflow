@@ -376,6 +376,7 @@
   },
   "index": {
     "intro": "Wählen Sie ein Prozessschema in der Seitenleiste.",
+    "making": "Das Anlegen von etwas Neuem",
     "new": "Etwas Neues anlegen"
   },
   "inputCard": {
@@ -574,8 +575,11 @@
     "definition": "Definition anzeigen",
     "display": "Ansicht",
     "displays": {"graph": "Graph", "list": "Liste"},
+    "editing": "Das Bearbeiten dieses Prozessschemas",
     "expandAll": "Alle Eingaben aufklappen",
     "loading": "Prozessschema wird geladen …",
-    "run": "Durchlauf starten …"
+    "run": "Durchlauf starten …",
+    "running": "Das Ausführen dieses Prozessschemas",
+    "runningOrEditing": "Das Ausführen oder Bearbeiten dieses Prozessschemas"
   }
 }

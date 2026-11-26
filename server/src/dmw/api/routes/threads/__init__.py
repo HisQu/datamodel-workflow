@@ -16,9 +16,11 @@ from dmw.api.routes.threads.maintained_rebuilds import maintained_rebuilds_route
 from dmw.api.routes.threads.memories import memories_router
 from dmw.api.routes.threads.placements import placements_router
 from dmw.api.routes.threads.review_folds import review_folds_router
+from dmw.api.routes.threads.workflow_choice import workflow_choice_router
 
 THREADS_ROUTERS: Final = (
     threads_router,
+    workflow_choice_router,
     hosting_router,
     imports_router,
     erasures_router,

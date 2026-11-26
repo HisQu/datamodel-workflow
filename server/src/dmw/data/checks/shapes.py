@@ -7,6 +7,7 @@ A SHACL-SPARQL query naming `SERVICE` is refused before any engine runs (`data/s
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Final
 
 from rdflib import RDF, SH, Graph, URIRef
@@ -23,7 +24,7 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from rdflib.term import Node
 
@@ -44,22 +45,34 @@ def run_shapes_check(
     check: ShapesCheck, graphs: CheckGraphs, limits: CheckLimits, validator: ShaclValidator
 ) -> CheckResult:
     findings, note = shapes_findings(check, graphs, validator)
-    violations = sum(finding.severity is FindingSeverity.VIOLATION for finding in findings)
-    others = len(findings) - violations
+    return finished_result(
+        check.check_id,
+        CheckKind.SHAPES,
+        summary=shapes_summary(findings) + note,
+        findings=findings,
+        maximum_listed=limits.maximum_findings_per_check,
+    )
+
+
+def shapes_summary(findings: Sequence[CheckFinding]) -> str:
+    """The violations, which alone fail the check, then each non-blocking severity by name
+    (#236: "warning or info" left the reader to guess which one a passing check found)."""
+    count = Counter(finding.severity for finding in findings)
+    violations = count[FindingSeverity.VIOLATION]
     summary = (
         f"{plural(violations, 'violation')} of the shapes."
         if violations
         else "The checked graphs conform to the shapes."
     )
-    if others:
-        summary += f" {plural(others, 'non-blocking finding')} (warning or info)."
-    return finished_result(
-        check.check_id,
-        CheckKind.SHAPES,
-        summary=summary + note,
-        findings=findings,
-        maximum_listed=limits.maximum_findings_per_check,
-    )
+    others = [
+        plural(count[severity], noun)
+        for severity, noun in (
+            (FindingSeverity.WARNING, "warning"),
+            (FindingSeverity.INFO, "info finding"),
+        )
+        if count[severity]
+    ]
+    return f"{summary} Not blocking: {', '.join(others)}." if others else summary
 
 
 def shapes_findings(

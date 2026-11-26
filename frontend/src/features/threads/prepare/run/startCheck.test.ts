@@ -3,7 +3,8 @@ import { ALLOWED, refused } from "../../../../api/access/decisionFixtures";
 import type { Decision } from "../../../../api/access/decisions";
 import type { UiError } from "../../../../errors/uiError";
 import type { LoadState } from "../../../../shared/loading/useLoad";
-import { freeStartCheck, startCheck } from "./startCheck";
+import type { StartHold } from "../../../../api/threads/startHoldApi";
+import { freeStartCheck, startCheck, withHold, type StartCheck } from "./startCheck";
 
 const REFUSED = refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project");
 const OUTAGE: UiError = { kind: "serverUnreachable" };
@@ -35,4 +36,18 @@ it("checks a free Run's start against the project's decision on proposing a chan
   expect(freeStartCheck(project, ALLOWED, retry).status).toBe("clear");
   expect(freeStartCheck({ status: "loading" }, null, retry).status).toBe("checking");
   expect(freeStartCheck({ status: "failed", error: OUTAGE }, null, retry)).toEqual({ status: "failed", error: OUTAGE, retry });
+});
+
+// Spec: V21 and the image review of 25 Nov (E2-V2): a project held for the process ontology update holds every Run,
+// said before Start; a refusal of the person says first, as they couldn't start once it ends either; Start waits while
+// the hold is unknown, and a hold that couldn't be read offers to read it again.
+it("holds a start the person may make while the project's Runs are held, and waits while that is unknown", () => {
+  const hold: StartHold = { waitsForCurators: true, items: "Fictional step", changeSetId: null };
+  const clear: StartCheck = { status: "clear" };
+  const refusal: StartCheck = { status: "refused", decision: REFUSED };
+  expect(withHold(clear, { status: "loaded", value: hold }, retry)).toEqual({ status: "held", hold });
+  expect(withHold(clear, { status: "loaded", value: null }, retry)).toEqual(clear);
+  expect(withHold(refusal, { status: "loaded", value: hold }, retry)).toEqual(refusal);
+  expect(withHold(clear, { status: "loading" }, retry).status).toBe("checking");
+  expect(withHold(clear, { status: "failed", error: OUTAGE }, retry)).toEqual({ status: "failed", error: OUTAGE, retry });
 });

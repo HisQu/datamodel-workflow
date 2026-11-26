@@ -25,9 +25,6 @@ from dmw.threads import (
     Mention,
     MergeAcknowledgementAnswer,
     OpenHostOffer,
-    PlaceholderUse,
-    PromptParts,
-    RecordedProblem,
     ReleaseAnswer,
     ReviewAnswer,
     SearchHit,
@@ -90,14 +87,6 @@ class StartThreadBody(_Body):
     )
 
 
-class StartPresentationBody(_Body):
-    """A run of the project's presentation of one document (F84 D-07, D-15)."""
-
-    subject: reference_texts.VersionRefText
-    """The document version: its version in its corpus's latest version."""
-    client_request_id: ClientKey
-
-
 class StartPreparationBody(_Body):
     workflow: VersionRefText
     bindings: ThreadBindings
@@ -115,48 +104,6 @@ class StepPlansBody(_Body):
         description="A run's values for `step_key`'s inputs, by name, as the step run would "
         "send them: the plans say what they would fill.",
     )
-
-
-class PromptPartsRequestBody(_Body):
-    step_key: str
-    input_values: dict[str, JsonValue] = Field(
-        default_factory=dict,
-        description="A run's values for the step's inputs, by name, as its run would send "
-        "them; none: the Run's own values for it.",
-    )
-
-
-class PromptPartBody(_Body):
-    use: PlaceholderUse
-    input: str | None = Field(
-        description="The step input an `input` placeholder reads; `null` for a selector."
-    )
-    text: str | None = Field(
-        description="Its text as the prompt would hold it; `null` while it can't be filled."
-    )
-    problem: RecordedProblem | None = Field(
-        description="Why it can't be filled, as its run would fail; `null` while it only "
-        "waits for its input's value or an earlier step's output."
-    )
-
-
-class PromptPartsBody(_Body):
-    """What an agent step's prompt fills itself, as its run would fill it now (F148)."""
-
-    prompt: str | None = Field(
-        description="The prompt as its turn would send it; `null` while a part can't be filled."
-    )
-    parts: list[PromptPartBody] = Field(description="In the step's placeholder order.")
-
-    @classmethod
-    def of(cls, filled: PromptParts) -> Self:
-        return cls(
-            prompt=filled.prompt,
-            parts=[
-                PromptPartBody(use=part.use, input=part.input, text=part.text, problem=part.problem)
-                for part in filled.parts
-            ],
-        )
 
 
 class StepRouteBody(_Body):

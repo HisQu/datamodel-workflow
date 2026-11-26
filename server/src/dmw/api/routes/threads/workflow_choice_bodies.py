@@ -1,5 +1,6 @@
 """Request and response bodies of the Workflow chooser's reads: the Workflows a start on these
-bindings can follow, and the ones started most recently (F28, F123). They write nothing."""
+bindings can follow, the ones started most recently (F28, F123), and what holds every start.
+They write nothing."""
 
 from __future__ import annotations
 
@@ -33,6 +34,18 @@ class StartWorkflowsBody(_Body):
 class StartDecisionQuestionBody(_Body):
     workflow: reference_texts.VersionRefText
     bindings: ThreadBindings
+
+
+class StartHoldBody(_Body):
+    waits_for_curators: bool = Field(
+        description="The project's curators change the named items first; otherwise it waits "
+        "for its move, the open system change, to merge."
+    )
+    items: str = Field(description="The items the hold names, as a refused start names them.")
+    change_set_id: str | None = Field(
+        description="The open system change it waits for, where one is open: who may merge "
+        "it is that change set's review's to say."
+    )
 
 
 class RecentWorkflowsQuestionBody(_Body):

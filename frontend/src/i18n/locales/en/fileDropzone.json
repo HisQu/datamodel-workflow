@@ -3,6 +3,7 @@
   "chosen_one": "{{name}} · {{count}} file",
   "chosen_other": "{{name}} · {{count}} files",
   "prompt": "Drop a file or a folder here, or click to choose files",
+  "promptDrop": "Drop files here",
   "promptFiles": "Drop files here, or click to choose them",
   "remove": "Remove",
   "severalFiles": "Several files"

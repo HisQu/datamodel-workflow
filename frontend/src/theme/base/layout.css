@@ -109,11 +109,11 @@
 }
 
 .app-link {
-  color: var(--app-accent);
+  color: var(--app-link-color);
 }
 
 .app-link:hover {
-  color: var(--app-accent-hover);
+  color: var(--app-link-hover-color);
 }
 
 /* F164: a link says where it leads: up or down this page, or to another page. The arrow is decoration, not

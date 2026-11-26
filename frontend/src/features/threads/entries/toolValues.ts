@@ -38,6 +38,8 @@ export type ValuePreview =
   | { readonly kind: "item"; readonly reference: string | null; readonly itemKind: string | null }
   | { readonly kind: "checks"; readonly run: CheckReport }
   | { readonly kind: "documents"; readonly count: number }
+  /** A page the tool rendered (`html_page`): its title, opened from its own output entry. */
+  | { readonly kind: "page"; readonly title: string }
   | { readonly kind: "none" };
 
 /** A short view of a value; `none` when only the JSON says it well. */
@@ -70,7 +72,7 @@ export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
     return { kind: "text", text: value["path"] };
   }
   if (kind === "html_page" && isJsonObject(value) && typeof value["title"] === "string") {
-    return { kind: "text", text: value["title"] };
+    return { kind: "page", title: value["title"] };
   }
   if (kind === "corpus_import" && isJsonObject(value) && typeof value["document_count"] === "number") {
     return { kind: "documents", count: value["document_count"] };

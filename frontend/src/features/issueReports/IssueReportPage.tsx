@@ -22,8 +22,8 @@ const ISSUE_TITLE_MAX_LENGTH = 120;
  * `/report-a-problem[?reference=<request>]`: "Report a problem" to DMW's own issue list
  * (FR-VERSION-6, F13). It opens beside the page it is about, so the error stays in view, and
  * no navigation lists it (F13, interpretation recorded there). An error's reference starts the
- * description, so the team can find the request in its logs. Pictures are pasted, dropped or
- * chosen, and sent after the report.
+ * description, so the team can find the request in its logs. Pictures are pasted or dropped,
+ * with no file dialog (#225), and sent after the report.
  */
 export default function IssueReportPage() {
   const [query] = usePaneQuery();
@@ -62,7 +62,8 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   };
   const pastePictures = (event: ClipboardEvent<HTMLFormElement>) => {
     const files = [...event.clipboardData.files];
-    if (files.length === 0) return;
+    // While sending, a picture would miss the report: the send has its list already.
+    if (pending || files.length === 0) return;
     event.preventDefault();
     pictures.add(files);
   };
@@ -116,10 +117,10 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                   control={control}
                   picked={null}
                   onPick={(picked) => { if (picked !== null) pictures.add(picked.files.map(({ file }) => file)); }}
-                  accept="image/*"
                   folders={false}
+                  chooser={false}
                   hint={t("issueReports.picturesHint", { count: MAXIMUM_REPORT_PICTURES })}
-                  disabled={pictures.pictures.length >= MAXIMUM_REPORT_PICTURES}
+                  disabled={pending || pictures.pictures.length >= MAXIMUM_REPORT_PICTURES}
                 />
               )}
             </Field>

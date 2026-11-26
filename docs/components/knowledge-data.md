@@ -1093,15 +1093,15 @@ review inbox lists what waits; its old address opens the inbox. A result keeps i
 shows offers "Open its review"; the step's view is the answer form (`AcceptResultStep`, the
 former curation block).
 
-**A project's presentation of a document (F84 K-07, D-15, P-07; F94, PC-2).** Documents shows
-a document's regest itself, from its accepted statements, in DMW's components (F94); it frames
-no page. A project may have a Workflow whose `purpose` is `present_documents`, found by
-purpose, never by item ID: an export of the document as a hosted HTML page, run on request
-("One page per document, on request" below). RG's is "Render the regests": Daniel's viewer at `4afd98e0`, pinned by
-SHA-256 of its LF bytes, its seam extended as `term_link(self, node, content, *args,
-**kwargs)` around the viewer's own (its hover definitions stay), and staged from the
-project's hosted source "Ontology-Development", which the run binds as its `source_version`
-(content.md D-18). The Regests prototype page and route are gone; its address opens Documents.
+**A project's presentation of a document (F84 K-07, D-15, P-07; F94, PC-2; document-view.md
+package 4).** Documents reads every document in DMW's own reader, from its accepted statements
+and the project's view item ([document-view.md](document-view.md)); it frames no page and
+starts nothing. The purpose `present_documents` stays in DMW's process vocabulary, which
+recorded Workflows name, but nothing starts a Workflow by it any more: the start route and
+RG's "Render the regests" (its step, its tool and Daniel's viewer the seed carried) left at the
+cutover of 25 Nov 2026. A page a tool rendered (`html_page`) opens from the output entry of its
+Run, under the page route's own sandboxing policy. The Regests prototype page and route are
+gone; its address opens Documents.
 
 **Provisional choices.** A merged content annotation set shows as accepted, a proposed one as
 proposed (B has no other states). The lenses open a result beside the page, asking the split
@@ -1152,8 +1152,10 @@ many statements a result has, and the units' union is exactly the accepted graph
 Connectors read the units under the feature `statement_units/1` (connector.md, "As built:
 statement units"); since 3 Nov, as any scope's units, in a file set (`tool_runs/2`).
 
-**One page per document, on request.** Documents shows a document's regest live from its
-accepted data (F94); it frames no page. The presentation Workflow ("Render the regests" in RG)
+**One page per document, on request.** *Removed at the document view's cutover (25 Nov 2026,
+document-view.md package 4): the start route, `DocumentPresentations` and RG's Workflow, tool
+and carried viewer; what follows records what was built.* Documents shows a document's regest
+live from its accepted data (F94); it frames no page. The presentation Workflow ("Render the regests" in RG)
 is an export of the hosted HTML page, run on request: `POST
 /projects/{p}/document-presentations` with the document version starts a run of the Workflow
 (module C, `DocumentPresentations`), at the latest model version, in the corpus version whose
@@ -1198,6 +1200,5 @@ import can fetch it instead.
 lists instance-data proposals only (S6).
 
 Tests: `tests/seeding/test_hosted_sources.py`; `tests/data/knowledge/test_document_and_term_reads.py`
-(one document's accepted data); `tests/threads/services/thread_actions/test_document_presentations.py`;
-`tests/threads/services/tool_turns/test_html_page_turns.py`; `tests/seed/test_render_regests.py`
-(the projection).
+(one document's accepted data); `tests/threads/services/tool_turns/test_html_page_turns.py`;
+`tests/seed/test_rg_seed.py` (the cutover's retirement).

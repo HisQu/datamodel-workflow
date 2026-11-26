@@ -190,6 +190,18 @@ def input_target(
     return InputTarget.BINDING
 
 
+def takes_run_value(
+    definition: StepDefinition, declaration: InputDeclaration, types: TypeModel
+) -> bool:
+    """Whether a step run's value fills the input: a tool parameter or an item read always,
+    a slot only where a placeholder or a tool input reads it (`value_inputs`); a binding
+    takes the Thread's, and a slot only a ranking reads takes an entry."""
+    target = input_target(definition, declaration, types)
+    return target in {InputTarget.PARAMETER, InputTarget.ITEM_READ} or (
+        target is InputTarget.SLOT and declaration.name in value_inputs(definition)
+    )
+
+
 def takes_only_bindings(declaration: InputDeclaration, types: TypeModel | None = None) -> bool:
     """Whether every type the input accepts is a Thread binding (W-5): a corpus entry, a
     corpus or a source version."""

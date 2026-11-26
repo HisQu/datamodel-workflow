@@ -55,7 +55,7 @@ from dmw.content.project.edit_operations import (
 from dmw.content.project.item_edits import stored_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.named_versions import names_held
-from dmw.content.project.project_repository import item_version_from
+from dmw.content.project.project_repository import derived_versions, item_version_from
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
@@ -175,7 +175,7 @@ class _Derivation:
                 "This change set doesn't hold the copy at this version; read it again.",
                 details={"field": f"{at}.copy", "reference": str(pair.copy)},
             )
-        if pair.source not in _sources_of(copy):
+        if pair.source not in derived_versions(copy):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "The copy doesn't record this source.",
@@ -209,7 +209,7 @@ class _Derivation:
             if submitted.get(key) != pin or copy is None or copy == pin:
                 continue
             copied = self._readable(copy)
-            if copied is not None and pin in _sources_of(copied):
+            if copied is not None and pin in derived_versions(copied):
                 self._continued[pin] = copy
 
     def held_copy(self) -> VersionRef | None:
@@ -241,7 +241,7 @@ class _Derivation:
         if held is None:
             self._walked = edit.source
             self._moved[edit.source] = self._version(item_id, content)
-            return CreateItem(content, item_id, intent=edit.intent)
+            return CreateItem(content, item_id, intent=edit.intent, library_source=edit.source)
         if edit.intent is SaveIntent.NEW and isinstance(content, WorkflowContent):
             # Saved as new onto its own earlier copy: the save continues that copy only when it
             # says so (review of E3 round 3).
@@ -271,7 +271,7 @@ class _Derivation:
         if stored is None:
             return None
         held = VersionRef(item_id, stored.blob)
-        if edit.source not in _sources_of(self._read(held, "item_id")):
+        if edit.source not in derived_versions(self._read(held, "item_id")):
             return None
         return held
 
@@ -364,7 +364,8 @@ class _Derivation:
             item_id = self.context.new_item_id()
             content = _with_source(content, version)
             moved = self._version(item_id, content)
-            self._edits.append(CreateItem(content, item_id, intent=self._copy_intent()))
+            intent = self._copy_intent()
+            self._edits.append(CreateItem(content, item_id, intent=intent, library_source=version))
         self._moved[version] = moved
         return moved
 
@@ -464,15 +465,3 @@ def _placements(workflow: WorkflowContent) -> dict[str, VersionRef]:
         for use in workflow.steps
         if (placed := placed_version(use)) is not None
     }
-
-
-def _sources_of(content: ProcessContent) -> tuple[VersionRef, ...]:
-    """The exact versions an item records deriving from (P-16); none for kinds that record
-    no ancestry."""
-    match content:
-        case WorkflowContent():
-            return content.derived_from_workflows
-        case StepContent():
-            return content.derived_from_steps
-        case _:
-            return ()

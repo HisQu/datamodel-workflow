@@ -414,9 +414,9 @@ def _start(
 
 
 def test_a_held_project_starts_only_the_edit_thread_of_a_named_item(client: TestClient) -> None:
-    """The repair runs in the app: a held project refuses an ordinary Thread and an edit
-    Thread of another item, starts an "Edit an item" Thread of a named item, and the
-    repair's merge releases it."""
+    """The repair runs in the app: a held project says what holds it before any start,
+    refuses an ordinary Thread and an edit Thread of another item, starts an "Edit an item"
+    Thread of a named item, and the repair's merge releases it."""
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project_id = new_project(api, "Fictional repair in the app")
@@ -439,10 +439,15 @@ def test_a_held_project_starts_only_the_edit_thread_of_a_named_item(client: Test
     edit_step = api.item_reference(project_id, EDIT_STEP_ID)
     assert held_shapes is not None
     assert edit_step is not None
+    hold = api.json("GET", f"/projects/{project_id}/threads/start-hold")
+    assert isinstance(hold, dict)
+    assert hold["waits_for_curators"] is True
+    assert HELD_SHAPES_ID in str(hold["items"])
+    assert hold["change_set_id"] is None
 
-    with pytest.raises(SeedingFailedError, match="only an edit Thread of one of these items"):
+    with pytest.raises(SeedingFailedError, match="only a Run that edits one of these items"):
         _start(api, project_id, edit_workflow, {})
-    with pytest.raises(SeedingFailedError, match="only an edit Thread of one of these items"):
+    with pytest.raises(SeedingFailedError, match="only a Run that edits one of these items"):
         _start(api, project_id, edit_workflow, {"edit.item": edit_step})
     # By destination, as the web app's "Edit by hand" names it.
     started = _start(api, project_id, edit_workflow, {"edit.item": held_shapes})
@@ -469,3 +474,4 @@ def test_a_held_project_starts_only_the_edit_thread_of_a_named_item(client: Test
     )
     assert client.portal is not None
     client.portal.call(upgrade_of(client).require_runnable, ProjectId.parse(project_id))
+    assert api.json("GET", f"/projects/{project_id}/threads/start-hold") is None

@@ -54,7 +54,7 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
       {sections.map((section) => (
         <div key={section.title} className="space-y-1">
           <h4 className="app-label text-xs uppercase tracking-wide">{section.title}</h4>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] gap-2">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] items-start gap-2">
             {section.groups.flatMap((group) => group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} describe={describe} />))}
           </ul>
         </div>
@@ -72,7 +72,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
   const kind = shape?.classes.find((iri) => all.includes(iri));
   const colour = shape?.colour ?? undefined;
   return (
-    <li className="app-statement-card space-y-1" style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
+    <li data-entity={card.individual.iri} className="app-statement-card space-y-1" style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="app-title font-semibold">{card.name ?? t("sources.document.regest.unnamed")}</span>
         {kind === undefined ? null : <span className="app-mark-chip"><TermLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}
@@ -89,7 +89,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
                 return (
                   <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
                     <q>{mention.words}</q>
-                    {where === null ? null : <> <span className="app-link inline-block max-w-full text-xs">{where}</span></>}
+                    {where === null ? null : <> <span className="app-link inline-block max-w-full text-xs underline underline-offset-2">{where}</span></>}
                   </TextFocusButton>
                 );
               })}

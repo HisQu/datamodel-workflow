@@ -318,6 +318,19 @@ async def test_a_turn_gta_does_not_answer_ends_and_is_charged_by_its_contact(
     assert usage.reserved_calls == 0
 
 
+# Spec: CN-11, F133 (Johannes, 25 Nov 14:16): a turn past its time limit names the limit, as the
+# connector's turns do, so the Run says it and what to do.
+async def test_a_turn_past_its_time_limit_names_the_limit(connection: DatabaseConnection) -> None:
+    bench = await _bench(connection, MEMBER)
+    bench.gateway.times_out = True
+
+    channel = await bench.run()
+
+    problem = at(channel.sent[-1][1], "problem")
+    assert at(problem, "code") == "turn_timed_out"
+    assert at(problem, "details") == {"timeout_seconds": 60}
+
+
 class _RaisedBeforeEachReservation:
     """Key records an administrator changes, raising the budget, between every read of the
     key and its reservation."""

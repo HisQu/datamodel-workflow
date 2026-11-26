@@ -37,6 +37,7 @@ from dmw.api.routes.content.project_content.process_listing_bodies import (
     StepListingBody,
     WorkflowListingBody,
 )
+from dmw.content.public.form_schema import titled_form_schema
 from dmw.content.public.process import (
     DMWP,
     GivenType,
@@ -46,7 +47,6 @@ from dmw.content.public.process import (
     TypeRef,
     ValueSource,
     WiringFacts,
-    titled_form_schema,
     translated_label,
 )
 from dmw.content.public.project import ProjectItemKind
@@ -216,7 +216,7 @@ async def list_workflows(  # noqa: PLR0913, PLR0917 - the route, its version, fi
         model_version, text_filter=query, named=named
     )
     # DMW's own project, which holds the library: known from its first install, also while
-    # a later start reloads the library (`installed_dmw_library` is None until it ends).
+    # a later start reloads the library.
     basis = await caller.accounts.installation.dmw_project()
     return WorkflowListingBody.of(listing, basis, language)
 

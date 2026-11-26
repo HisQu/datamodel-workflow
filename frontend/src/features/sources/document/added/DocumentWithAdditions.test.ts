@@ -9,17 +9,9 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import { getRegest, type RecordedRegest, type RegestSource } from "../../../../api/knowledgeData/regestApi";
-import { ALLOWED, refused } from "../../../../api/access/decisionFixtures";
-import { listWorkflows, type WorkflowSummary } from "../../../../api/content/workflowsApi";
-import { listHtmlPages, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
-import { readStartAutomaticHost } from "../../../../api/threads/threadHostingApi";
-import { readThread } from "../../../../api/threads/threadsApi";
-import type { ThreadOverview } from "../../../../api/threads/threadDecoders";
-import { runOnOwnConnector } from "../../../threads/hosting/automaticHosting";
-import { startPresentation } from "../../../threads/prepare/startCommands";
+import { ALLOWED } from "../../../../api/access/decisionFixtures";
 import { chosenProjectDecision } from "../../../../projects/projectContext";
 import { setStoredString } from "../../../../shared/storage/storedString";
-import { proposalPath } from "../../../knowledgeData";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
@@ -27,9 +19,6 @@ vi.mock("../../../../api/content/documentQuestionsApi", () => ({ listDocumentQue
 vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn() }));
 vi.mock("../../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 vi.mock("../../../threads/data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: { status: "loaded", value: [] } }) }));
-vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveThread: () => undefined }));
-vi.mock("../../../../api/threads/threadHostingApi", async (original) => ({ ...await original(), readStartAutomaticHost: vi.fn() }));
-vi.mock("../../../../api/threads/threadsApi", async (original) => ({ ...await original(), readThread: vi.fn() }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectDecision: vi.fn() }));
 // Labels and terms are named by their owners; here by their keys and local names.
 vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));
@@ -43,17 +32,11 @@ vi.mock("../../../ontology/terms/termNames", () => ({
 vi.mock("../../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => workspace }));
 const workspace = { open: vi.fn() };
-// The project's presentation (IM-DOCUMENTS "Use Daniel's viewer itself"): its Workflow, its pages, its start.
-vi.mock("../../../../api/content/workflowsApi", async (original) => ({ ...await original(), listWorkflows: vi.fn() }));
-vi.mock("../../../../api/threads/htmlPagesApi", async (original) => ({ ...await original(), listHtmlPages: vi.fn() }));
-vi.mock("../../../threads/prepare/startCommands", () => ({ startPresentation: vi.fn() }));
-vi.mock("../../../threads/hosting/automaticHosting", () => ({ runOnOwnConnector: vi.fn() }));
-vi.mock("../../../../theme/themeContext", () => ({ useTheme: () => ({ theme: "light" }) }));
 vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { reference: string; onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, `span editor on ${reference}`) }));
 // What the project's live Threads say about the document: a change makes the page read again.
 let activity = "first";
 vi.mock("./documentActivity", () => ({ documentActivity: () => activity }));
-vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: ({ subject }: { subject: { reference: string } }) => createElement("span", null, `asks about ${subject.reference}`) }));
+vi.mock("../../../chatReferences", async (original) => ({ ...await original(), SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: ({ subject }: { subject: { reference: string } }) => createElement("span", null, `asks about ${subject.reference}`) }));
 
 // A fictional register entry; no real person or source.
 const HEAD = "Ortwin Fabelmann, cleric.";
@@ -127,15 +110,7 @@ beforeEach(() => {
   vi.mocked(listDocumentResults).mockResolvedValue([]);
   vi.mocked(getRegest).mockResolvedValue(EMPTY);
   vi.mocked(chosenProjectDecision).mockReturnValue(ALLOWED);
-  vi.mocked(listWorkflows).mockResolvedValue({ version: "content@v", workflows: [] });
-  vi.mocked(listHtmlPages).mockResolvedValue([]);
   window.localStorage.clear();
-  vi.mocked(startPresentation).mockReset();
-  vi.mocked(runOnOwnConnector).mockReset();
-  vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "connector", route: null, settings: null });
-  vi.mocked(startPresentation).mockResolvedValue(STARTED);
-  vi.mocked(readThread).mockResolvedValue(runIn("working"));
-  setStoredString("dmw.documents.regestView", null);
   workspace.open.mockClear();
   activity = "first";
 });
@@ -304,163 +279,4 @@ it("keeps an open editor, and its version, when a refresh brings a newer version
   expect(host.textContent).toContain(`span editor on ${SET_ITEM}@${"a".repeat(40)}`);
   // Spec: Sol S6: chat asks about the version on screen, not the newer one.
   expect(host.textContent).toContain(`asks about ${SET_ITEM}@${"a".repeat(40)}`);
-});
-
-// A project whose Workflow presents documents, and pages it rendered; fictional throughout.
-const PRESENTER_ITEM = "01a18493-0000-7000-8000-0000000000aa";
-const PRESENTER = { reference: `${PRESENTER_ITEM}@${"e".repeat(40)}`, purpose: "present_documents" } as unknown as WorkflowSummary;
-const OTHER_WORKFLOW = { reference: `01a18493-0000-7000-8000-0000000000bb@${"e".repeat(40)}`, purpose: null } as unknown as WorkflowSummary;
-const page = (subject: string, entryNumber: number, workflow = `${PRESENTER_ITEM}@${"9".repeat(40)}`): HtmlPage => ({
-  threadId: `page-thread-${String(entryNumber)}`, entryNumber, title: "Fictional regest", contentVersion: `content@${"f".repeat(40)}`, workflow, subject, recordedAt: "2026-11-23T10:00:00Z",
-});
-const frame = () => host.querySelector("iframe");
-const STARTED = { threadId: "new-thread", lastEntryNumber: 1 } as Awaited<ReturnType<typeof startPresentation>>;
-const runIn = (status: string) => ({ threadId: "new-thread", lastEntryNumber: 2, projection: { display_status: status, open_human_step: null } }) as unknown as ThreadOverview;
-const startKeys = () => vi.mocked(startPresentation).mock.calls.map(([, , key]) => key);
-const dueKey = (acceptedAt: string) => `due.${PRESENTER_ITEM}.${String(Date.parse(acceptedAt))}`;
-function presenting(pages: HtmlPage[]) {
-  vi.mocked(listWorkflows).mockResolvedValue({ version: "content@v", workflows: [OTHER_WORKFLOW, PRESENTER] });
-  vi.mocked(listHtmlPages).mockResolvedValue(pages);
-}
-
-// Spec: IM-DOCUMENTS "Use Daniel's viewer itself" (23 Nov): the project's own page for the version shown comes first.
-it("shows the project's page for exactly the version shown, sandboxed, in place of DMW's own view", async () => {
-  withClaim();
-  presenting([page(`${DOCUMENT.ref.documentId}@${"0".repeat(40)}`, 9), page(SHOWN, 8, `01a18493-0000-7000-8000-0000000000bb@${"e".repeat(40)}`), page(SHOWN, 3)]);
-  await render();
-  expect(frame()?.getAttribute("src")).toMatch(/\/threads\/page-thread-3\/entries\/3\/html-page$/);
-  expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts");
-  expect(host.querySelector("[data-evidence-at]")).toBeNull();
-  expect(button("Render again")).toBeDefined();
-});
-
-// Spec: IM-DOCUMENTS "There by default" (Johannes, 23 Nov 20:13): no click on Render. The due state's own key
-// makes the server's start return the Run it already made, so nothing here counts attempts.
-it("renders the page by itself under the due state's key and shows it once the Run it returned has ended", async () => {
-  withClaim();
-  presenting([page(`${DOCUMENT.ref.documentId}@${"0".repeat(40)}`, 9)]);
-  vi.mocked(listHtmlPages).mockImplementation(() => Promise.resolve(vi.mocked(startPresentation).mock.calls.length > 0 ? [page(SHOWN, 7)] : []));
-  vi.mocked(readThread).mockResolvedValue(runIn("done"));
-  await render(true);
-  await render(true);
-  expect(startKeys()).toEqual([dueKey("2026-11-05T12:00:00Z")]);
-  expect(vi.mocked(runOnOwnConnector)).toHaveBeenCalledWith("new-thread");
-  expect(frame()?.getAttribute("src")).toMatch(/\/entries\/7\/html-page$/);
-});
-
-it("sends no other key after a remount or the span editor's round trip", async () => {
-  withClaim();
-  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("a")]);
-  presenting([]);
-  await render(true);
-  await act(async () => { button("Edit")?.click(); await Promise.resolve(); });
-  await act(async () => { button(`span editor on ${SET_ITEM}@${"a".repeat(40)}`)?.click(); await Promise.resolve(); });
-  await render(true);
-  act(() => { root.unmount(); });
-  root = createRoot(host);
-  await render(true);
-  expect(new Set(startKeys())).toEqual(new Set([dueKey("2026-11-05T12:00:00Z")]));
-});
-
-it("renders by itself when a result was accepted after the page, and not when the page is newer", async () => {
-  withClaim();
-  presenting([{ ...page(SHOWN, 3), recordedAt: "2026-11-01T10:00:00Z" }]);
-  await render();
-  expect(frame()).not.toBeNull();
-  expect(startKeys()).toEqual([dueKey("2026-11-05T12:00:00Z")]);
-  act(() => { root.unmount(); });
-  root = createRoot(host);
-  vi.mocked(startPresentation).mockClear();
-  presenting([page(SHOWN, 3)]);
-  await render();
-  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
-});
-
-it("offers no start before the document's results are read, and starts nothing", async () => {
-  presenting([]);
-  vi.mocked(getRegest).mockReturnValue(new Promise(() => undefined));
-  await render();
-  expect(button("Render the project's page")).toBeUndefined();
-  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
-});
-
-it("says why there is no page to a reader who may not render it, and starts nothing", async () => {
-  withClaim();
-  vi.mocked(chosenProjectDecision).mockReturnValue(refused());
-  presenting([]);
-  await render();
-  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
-  expect(host.textContent).toContain("You may not render the project's page.");
-});
-
-it("lets a reader who may not propose read the page, without Render", async () => {
-  withClaim();
-  vi.mocked(chosenProjectDecision).mockReturnValue(refused());
-  presenting([page(SHOWN, 3)]);
-  await render();
-  expect(frame()).not.toBeNull();
-  expect(button("Render again")).toBeUndefined();
-});
-
-it("keeps the choice of DMW's own view when the page opens again, and switches back", async () => {
-  withClaim();
-  presenting([page(SHOWN, 3)]);
-  await render();
-  act(() => { button("DMW's view")?.click(); });
-  expect(frame()).toBeNull();
-  expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
-  act(() => { root.unmount(); });
-  root = createRoot(host);
-  await render();
-  expect(frame()).toBeNull();
-  act(() => { button("The project's page")?.click(); });
-  expect(frame()).not.toBeNull();
-});
-
-it("shows the newly rendered page once a Thread about the document moved", async () => {
-  withClaim();
-  presenting([page(SHOWN, 3)]);
-  await render();
-  vi.mocked(listHtmlPages).mockResolvedValue([page(SHOWN, 7), page(SHOWN, 3)]);
-  activity = "second";
-  await render();
-  expect(frame()?.getAttribute("src")).toMatch(/\/entries\/7\/html-page$/);
-});
-
-// Spec: the page runs in an opaque origin; what it posts opens only app routes, and only from its own frame.
-it("opens a statement's result only for a statement the document shows, posted by its own frame", async () => {
-  withClaim();
-  presenting([page(SHOWN, 3)]);
-  await render();
-  const own = frame()?.contentWindow ?? null;
-  const post = (data: unknown, source: Window | null = own, origin = "null") => {
-    act(() => { window.dispatchEvent(new MessageEvent("message", { data, source, origin })); });
-  };
-  post({ type: "dmw-statement", iri: "https://dmw.example.invalid/id/statements/99" });
-  post({ type: "dmw-statement", iri: claim("in").iri }, window);
-  post({ type: "dmw-statement", iri: claim("in").iri }, own, "https://elsewhere.example.invalid");
-  post({ type: "navigate", url: "https://elsewhere.example.invalid" });
-  expect(workspace.open).not.toHaveBeenCalled();
-  post({ type: "dmw-statement", iri: claim("in").iri });
-  expect(workspace.open).toHaveBeenCalledWith(proposalPath("thread#4"), { placement: "beside" });
-});
-
-// Review R4: the project's page does not depend on DMW's own reads.
-it("shows the project's page even when DMW's own view can't be read", async () => {
-  vi.mocked(getRegest).mockRejectedValue(new Error("projection unavailable"));
-  presenting([page(SHOWN, 3)]);
-  await render();
-  expect(frame()).not.toBeNull();
-});
-
-// Review R1: once the frame has left the page DMW chose, nothing in it is listened to.
-it("opens nothing for a document the frame navigated to after the chosen page", async () => {
-  withClaim();
-  presenting([page(SHOWN, 3)]);
-  await render();
-  const own = frame()?.contentWindow ?? null;
-  act(() => { frame()?.dispatchEvent(new Event("load")); });
-  act(() => { frame()?.dispatchEvent(new Event("load")); });
-  act(() => { window.dispatchEvent(new MessageEvent("message", { data: { type: "dmw-statement", iri: claim("in").iri }, source: own, origin: "null" })); });
-  expect(workspace.open).not.toHaveBeenCalled();
 });

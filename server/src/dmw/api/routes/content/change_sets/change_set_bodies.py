@@ -168,6 +168,12 @@ class ItemDiffBody(_Body):
     changed_fields: list[str] | None = Field(
         description="Set for competency questions, few-shot examples and definitions."
     )
+    library_source: str | None = Field(
+        description=(
+            "For an added Workflow or step that is the project's own version of a library item"
+            " (ADR-0037 D7): the library version it derives from and is compared with."
+        )
+    )
 
     @classmethod
     def of(cls, diff: ItemDiff) -> Self:
@@ -191,6 +197,7 @@ class ItemDiffBody(_Body):
                 )
             ),
             changed_fields=list(content.changed_fields) if isinstance(content, FieldDiff) else None,
+            library_source=None if diff.library_source is None else str(diff.library_source),
         )
 
 

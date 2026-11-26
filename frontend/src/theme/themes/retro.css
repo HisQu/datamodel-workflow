@@ -3,7 +3,9 @@
   --app-surface: #f7f1df;
   --app-surface-muted: #ebe3cc;
   --app-surface-elevated: #fbf7ea;
-  --app-mark-stroke: 100%;
+  /* Retro's muted panel (#ebe3cc) is darker than light's surfaces: a project's grey, green and amber reached only
+     2.71–2.94:1 undrawn (review of 25 Nov); 75% keeps each of those mark lines at or above 3.59:1. */
+  --app-mark-stroke: 75%;
   --app-text: #3f382b;
   --app-text-muted: #5c5548;
   --app-text-faint: #7b7262;
@@ -14,20 +16,26 @@
 
   --app-accent: #768f59;
   --app-accent-hover: #667b4d;
+  /* Text in the accent, drawn toward the text so it keeps 4.5:1 on every retro surface; the accent itself still fills
+     the controls, whose dark labels need it light (cutover walk of 25 Nov: links in #768f59 measured 3.2:1 on the card,
+     3.0:1 on the page). */
+  --app-link-color: #5d6844;
+  --app-link-hover-color: #52563b;
+  --app-nav-hover-text: var(--app-link-color);
   --app-accent-soft: #e3ebd7;
   --app-accent-contrast: #f7f4e8;
 
-  --app-danger: #8f5a45;
+  --app-danger: #8c5844;
   --app-danger-hover: #7d4f3d;
   --app-danger-soft: #efe2db;
   --app-danger-contrast: #f9f1ed;
 
-  --app-success: #4e7a5f;
+  --app-success: #466d55;
   --app-success-soft: #dbe8df;
   --app-warning: #8f742f;
   --app-warning-text: var(--app-text);
   --app-warning-soft: #f1e9cf;
-  --app-info: #537285;
+  --app-info: #4c6879;
   --app-info-soft: #dae5ec;
 
   --app-focus-ring: #8b9d70;
@@ -75,10 +83,12 @@
 [data-theme="retro"] .app-page-switcher-button.app-nav-item-active,
 [data-theme="retro"] .app-page-switcher-button.app-topbar-nav-button-active {
   border-color: color-mix(in srgb, var(--app-accent) 68%, #5a5038);
+  /* Both stops stay light enough for the dark label's 4.5:1 (5.6 to 4.8:1; cutover review of 25 Nov: its darker end
+     gave 3.1:1, 2.4:1 on hover). */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--app-accent) 72%, #e9e1c6) 0%,
-    color-mix(in srgb, var(--app-accent) 90%, #5e7246) 100%
+    color-mix(in srgb, var(--app-accent) 50%, #e9e1c6) 0%,
+    color-mix(in srgb, var(--app-accent) 65%, #e9e1c6) 100%
   );
   color: var(--app-text);
 }
@@ -89,8 +99,8 @@
   border-color: color-mix(in srgb, var(--app-accent-hover) 72%, #4f5f3c);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--app-accent-hover) 74%, #ede5cd) 0%,
-    color-mix(in srgb, var(--app-accent-hover) 92%, #556742) 100%
+    color-mix(in srgb, var(--app-accent-hover) 45%, #ede5cd) 0%,
+    color-mix(in srgb, var(--app-accent-hover) 55%, #ede5cd) 100%
   );
   color: var(--app-text);
 }

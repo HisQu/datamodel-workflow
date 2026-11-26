@@ -3,7 +3,7 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { literalType, processTerm } from "../../../api/content/processTerms";
-import type { PlannedInput } from "../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type PlannedInput } from "../../../api/content/stepPlans";
 import type { PromptParts } from "../../../api/threads/promptPartsApi";
 import i18n from "../../../i18n";
 import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
@@ -36,7 +36,7 @@ const LABEL_LIST = { type: processTerm("LabelList"), many: false, segmentType: n
 const DEFAULT_GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const missing = (name: string, accepts: PlannedInput["accepts"], takesItem: boolean): PlannedInput => ({
   name, label: name, description: "", accepts, required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null,
-  takesValue: true, takesItem, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false,
+  takesValue: true, takesItem, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN,
 });
 
 let container: HTMLDivElement;
@@ -64,7 +64,9 @@ function cardOf(label: string): string {
 }
 
 it("asks for a value under a field, and leaves the asking to a picker where one edits the input", () => {
-  const inputs = [missing("notes", [TEXT], false), missing("guide", [ITEM_VERSION], true), missing("decided", [RESULT], false)];
+  // A declared choice is asked to be picked, not typed (#230; the walk of the review of 25 Nov).
+  const focus: PlannedInput = { ...missing("focus", [TEXT], false), domain: { minimum: null, maximum: null, choices: ["people", "places"] } };
+  const inputs = [missing("notes", [TEXT], false), missing("guide", [ITEM_VERSION], true), missing("decided", [RESULT], false), focus];
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs, stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project", pickResultsIn: "fictional-project" }));
   });
@@ -75,6 +77,7 @@ it("asks for a value under a field, and leaves the asking to a picker where one 
   expect(cardOf("guide")).not.toContain(asked);
   expect(cardOf("decided")).toContain("result picker");
   expect(cardOf("decided")).not.toContain(asked);
+  expect(cardOf("focus")).toContain(i18n.t("threads.plan.sources.missingChoice"));
 });
 
 // Spec: #209 3.5 (built provisionally): a card the Run fills itself says its label, its need and "From this Run",
@@ -123,9 +126,9 @@ const EXAMPLES = "Example 1: Nirgendwo → place";
 const filledParts = (labels: string | null): PromptParts => ({
   prompt: labels === null ? null : `Labels:\n${labels}\n\nThe entry:\n${ENTRY}\n\n${EXAMPLES}`,
   parts: [
-    { name: "labels", source: "selector", selectorKind: "label_list", input: null, text: labels, referencesRead: [], problem: null },
-    { name: "document", source: "selector", selectorKind: "subject_text", input: null, text: ENTRY, referencesRead: [], problem: null },
-    { name: "examples", source: "input", selectorKind: null, input: "examples", text: EXAMPLES, referencesRead: [], problem: null },
+    { name: "labels", source: "selector", selectorKind: "label_list", input: null, text: labels, referencesRead: [], referencesShown: [], problem: null },
+    { name: "document", source: "selector", selectorKind: "subject_text", input: null, text: ENTRY, referencesRead: [], referencesShown: [], problem: null },
+    { name: "examples", source: "input", selectorKind: null, input: "examples", text: EXAMPLES, referencesRead: [], referencesShown: [], problem: null },
   ],
 });
 const examplesInput: PlannedInput = {
@@ -155,6 +158,76 @@ it("shows each part the prompt fills itself as a card that expands to the text t
   expect(prompt).not.toContain("{labels}");
 });
 
+// Spec: #231 (the orchestrator's brief of 25 Nov): each document and example collection the step receives shows once.
+// A part that shows an input's content (module C names that input) opens under the input's card, never as a second card.
+it("shows a part that holds an input's content under that input's card, once", () => {
+  const ranked: PromptParts = {
+    prompt: null,
+    parts: [{ name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: [], referencesShown: [], problem: null }],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [examplesInput], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "{few_shots}", parts: ranked }));
+  });
+
+  expect(expandedIn("examples")).toContain(EXAMPLES);
+  expect(container.textContent).not.toContain(i18n.t("workflows.node.selectors.few_shot_examples"));
+  expect(container.textContent.split(EXAMPLES)).toHaveLength(2);
+});
+
+// Spec: the #230/#231 review of 25 Nov, P2-05 and R2-05: the examples card counts the examples the agent receives,
+// those the prompt parts' texts hold after their limits and after the prompt shrank, never the ranking's own count nor
+// every example read; P3-02: each part's problem shows.
+it("counts the examples the agent receives, not the ranking's rows, and shows each part's problem", () => {
+  const ranking: PlannedInput = { ...examplesInput, made: { name: "examples", kind: "item_refs", entry: 5, count: 20 } };
+  const unavailable = { code: "example_unavailable", title: "An example is no longer available", detail: "Fictional.", details: {}, status: 409 };
+  const ranked: PromptParts = {
+    prompt: null,
+    parts: [
+      { name: "one_shot", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a"], referencesShown: ["ex-1@a"], problem: null },
+      { name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a", "ex-2@a", "ex-3@a", "ex-4@a", "ex-5@a"], referencesShown: ["ex-1@a", "ex-2@a", "ex-3@a"], problem: null },
+      { name: "more_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: null, referencesRead: [], referencesShown: [], problem: unavailable },
+    ],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [ranking], stepName: (key: string) => key, values: null, onChange: () => undefined, parts: ranked }));
+  });
+
+  expect(container.textContent).toContain(i18n.t("threads.plan.parts.examples", { count: 3 }));
+  expect(container.textContent).not.toContain(i18n.t("threads.plan.parts.examples", { count: 5 }));
+  expect(container.textContent).not.toContain(i18n.t("threads.runGraph.count.other", { count: 20 }));
+  expect(container.textContent).toContain(unavailable.code);
+});
+
+// Sol r1 S5: the entry the Thread works on, given to the prompt as a whole and as selected, is one input with two texts.
+it("shows each distinct text an input gives the prompt under its one card", () => {
+  const subject: PlannedInput = { ...missing("subject", [TEXT], false), label: "Document or selection", required: true, source: "context", takesValue: false, asksPerson: false };
+  const parts: PromptParts = {
+    prompt: null,
+    parts: [
+      { name: "document", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], referencesShown: [], problem: null },
+      { name: "entries", source: "selector", selectorKind: "subject_text", input: "subject", text: "[1] Ortwin Fabelmann", referencesRead: [], referencesShown: [], problem: null },
+      { name: "again", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], referencesShown: [], problem: null },
+    ],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [subject], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "{document} {entries} {again}", parts }));
+  });
+
+  const shown = expandedIn("Document or selection");
+  expect(shown).toContain("[1] Ortwin Fabelmann");
+  expect(shown.split(ENTRY)).toHaveLength(2);
+  expect(container.textContent).not.toContain(i18n.t("workflows.details.entry"));
+});
+
+it("leaves the context parts to the list that shows them, so the prompt can come first without them", () => {
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "Labels: {labels}", parts: filledParts(LABELS), contextParts: false }));
+  });
+
+  expect(cardOf(i18n.t("threads.plan.prompt.label"))).toContain(LABELS);
+  expect(expandedIn(i18n.t("workflows.node.selectors.label_list"))).toBe("");
+});
+
 it("says a part isn't filled yet, and then shows the prompt as its template", () => {
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "Labels:\n{labels}", parts: filledParts(null) }));
@@ -172,8 +245,8 @@ it("shows under an editor what the prompt reads of the value given there", () =>
   const parts: PromptParts = {
     prompt: null,
     parts: [
-      { name: "guide", source: "input", selectorKind: null, input: "guide", text: guideText, referencesRead: [], problem: null },
-      { name: "notes", source: "input", selectorKind: null, input: "notes", text: "As typed", referencesRead: [], problem: null },
+      { name: "guide", source: "input", selectorKind: null, input: "guide", text: guideText, referencesRead: [], referencesShown: [], problem: null },
+      { name: "notes", source: "input", selectorKind: null, input: "notes", text: "As typed", referencesRead: [], referencesShown: [], problem: null },
     ],
   };
   act(() => {
@@ -202,7 +275,7 @@ it("shows a part read from the project as one input card with its source, its pi
   };
   const parts: PromptParts = {
     prompt: `Labels:\n${LABELS}`,
-    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: LABELS, referencesRead: [listRef], problem: null }],
+    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: LABELS, referencesRead: [listRef], referencesShown: [listRef], problem: null }],
   };
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [labels], stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project", prompt: "Labels:\n{labels}", parts }));
@@ -235,7 +308,7 @@ it("shows a closed part card by its name only", () => {
 it("says under a part's input card why it isn't filled", () => {
   const labels: PlannedInput = { ...missing("labels", [LABEL_LIST], true), label: "Labels", required: false, source: "project_item", value: null, default: { role: "label_list" }, asksPerson: false, itemKinds: ["label_list"] };
   const problem = { code: "resource_not_found", title: "Not found", status: 404, detail: "The project binds no item to the role 'label_list'.", details: { resource_kind: "role" } };
-  const part: PromptParts["parts"][number] = { name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: null, referencesRead: [], problem: null };
+  const part: PromptParts["parts"][number] = { name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: null, referencesRead: [], referencesShown: [], problem: null };
   const waiting: PromptParts = { prompt: null, parts: [part] };
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [labels], stepName: (key: string) => key, values: null, onChange: () => undefined, parts: waiting }));
@@ -249,6 +322,27 @@ it("says under a part's input card why it isn't filled", () => {
   expect(cardOf("Labels")).not.toContain(i18n.t("threads.plan.parts.notFilled"));
   const card = [...container.querySelectorAll("li")].find((item) => item.textContent.includes("Labels"));
   expect(card?.querySelector("[role='alert']")).not.toBeNull();
+});
+
+// Spec: the #230/#231 review of 25 Nov, P2-01, as its walk showed: a fraction typed over a prefilled whole number stays
+// in the field with why it is refused, never replaced by the prefill, while the value given is null.
+it("keeps a refused fraction in view over the prefilled whole number", () => {
+  const given: GivenValues[] = [];
+  function Host() {
+    const [values, setValues] = useState<GivenValues>({});
+    const count: PlannedInput = { ...missing("count", [{ type: literalType("integer"), many: false, segmentType: null, holds: [] }], false), required: false, source: "workflow_default", default: 5, value: 5, domain: { minimum: 1, maximum: 100, choices: [] } };
+    return createElement(PlannedInputsList, { inputs: [count], stepName: (key: string) => key, values, onChange: (next: GivenValues) => { given.push(next); setValues(next); } });
+  }
+  act(() => { root.render(createElement(Host)); });
+  const field = container.querySelector<HTMLInputElement>('input[aria-label="count"]');
+  if (field === null) throw new Error("no count field");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "2.5");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(given.at(-1)).toEqual({ count: null });
+  expect(field.value).toBe("2.5");
+  expect(container.textContent).toContain(i18n.t("threads.current.inputs.notNumber.integer"));
 });
 
 // Johannes, 19 Nov: a field that takes sentences is bigger. The review of 19 Nov and the orchestrator: a short code

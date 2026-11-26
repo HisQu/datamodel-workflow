@@ -9,7 +9,7 @@ import type { DmwToolClient, DmwToolClientFactory } from "../../mcp/dmwToolClien
 import type { ApiKeyRoute, TurnStart } from "../../protocol/messages.js";
 import { createProblem } from "../../protocol/problems.js";
 import type { ApiKeyResolver } from "../../secrets/apiKeyResolver.js";
-import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
+import { concludeStopped, type TurnExecution, type TurnRoute } from "../turnRoute.js";
 import { MissingKeyError, problemOfApiFailure, TurnStoppedError } from "./apiFailures.js";
 import type { ApiLiveSession, ApiSessionStore } from "./apiSessionStore.js";
 
@@ -209,11 +209,7 @@ export class ApiTurnRoute implements TurnRoute {
 
   private concludeFromError(execution: TurnExecution, error: unknown): void {
     if (execution.stopSignal.aborted || error instanceof TurnStoppedError) {
-      if (stopReasonOf(execution.stopSignal) === "timeout") {
-        execution.result.conclude({ outcome: "failed", problem: createProblem("turn_timed_out", "The turn ran past its time limit.", execution.startMessageId) });
-      } else {
-        execution.result.conclude({ outcome: "cancelled" });
-      }
+      concludeStopped(execution);
       return;
     }
     execution.result.conclude({ outcome: "failed", problem: problemOfApiFailure(error, execution) });
