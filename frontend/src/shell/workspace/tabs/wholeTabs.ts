@@ -38,7 +38,11 @@ function fitStrip(outer: HTMLElement): void {
   const tabs = [...outer.querySelectorAll<HTMLElement>(".flexlayout__tab_button")].filter((tab) => tab.getClientRects().length > 0);
   const minimum = tabs.length === 0 ? 0 : Number.parseFloat(getComputedStyle(tabs[0] as HTMLElement).minWidth);
   const buttons = outer.querySelector(".flexlayout__tab_toolbar_sticky_buttons_container")?.getBoundingClientRect().width ?? 0;
-  const crowded = minimum > 0 && tabs.length * minimum > outer.clientWidth - buttons - CONTAINER_PADDING_PX;
+  // The button bar keeps its padding beside the row even while the buttons sit in the row.
+  const toolbar = outer.querySelector(".flexlayout__tab_toolbar");
+  const toolbarStyle = toolbar === null ? null : getComputedStyle(toolbar);
+  const toolbarPadding = toolbarStyle === null ? 0 : Number.parseFloat(toolbarStyle.paddingLeft) + Number.parseFloat(toolbarStyle.paddingRight);
+  const crowded = minimum > 0 && tabs.length * minimum > outer.clientWidth - buttons - toolbarPadding - CONTAINER_PADDING_PX;
   if (!crowded) {
     outer.removeAttribute("data-crowded");
     outer.style.removeProperty("--app-strip-width");
