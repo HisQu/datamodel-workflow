@@ -1753,7 +1753,7 @@
               {"$ref": "#/components/schemas/ThreadSettings"},
               {"type": "null"}
             ],
-            "description": "The settings the host chose for it, written before it goes live there."
+            "description": "The settings the host chose for it, stored in the go-live entry itself."
           }
         },
         "required": ["connector_id"],

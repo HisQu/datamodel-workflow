@@ -6573,7 +6573,7 @@ export interface components {
              * @description The last entry the host saw: the attach is conditional on it.
              */
             expected_last_entry_number?: number | null;
-            /** @description The settings the host chose for it, written before it goes live there. */
+            /** @description The settings the host chose for it, stored in the go-live entry itself. */
             settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /** AttachedChoicesBody */
