@@ -44,22 +44,25 @@ function fitStrip(outer: HTMLElement): void {
   const toolbar = outer.querySelector(".flexlayout__tab_toolbar");
   const toolbarStyle = toolbar === null ? null : getComputedStyle(toolbar);
   const toolbarPadding = toolbarStyle === null ? 0 : Number.parseFloat(toolbarStyle.paddingLeft) + Number.parseFloat(toolbarStyle.paddingRight);
-  const crowded = minimum > 0 && tabs.length * minimum > outer.clientWidth - buttons - toolbarPadding - CONTAINER_PADDING_PX;
+  // FlexLayout puts a divider between tabs: a tab and its divider are one step of the row.
+  const divider = outer.querySelector(".flexlayout__tabset_tab_divider")?.getBoundingClientRect().width ?? 0;
+  const step = minimum + divider;
+  const crowded = minimum > 0 && tabs.length * step - divider > outer.clientWidth - buttons - toolbarPadding - CONTAINER_PADDING_PX;
   if (!crowded) {
     outer.removeAttribute("data-crowded");
     outer.style.removeProperty("--app-strip-width");
     return;
   }
-  const whole = Math.max(1, Math.floor((outer.clientWidth - buttons - OVERFLOW_RESERVE_PX) / minimum));
+  const whole = Math.max(1, Math.floor((outer.clientWidth - buttons - OVERFLOW_RESERVE_PX + divider) / step));
   outer.setAttribute("data-crowded", "");
-  outer.style.setProperty("--app-strip-width", `${whole * minimum}px`);
+  outer.style.setProperty("--app-strip-width", `${whole * step - divider}px`);
   // FlexLayout scrolls the selected tab into view from code, which a scroll snap doesn't correct: the strip starts at a
   // tab's edge, the one that keeps the selected tab whole.
   const inner = outer.querySelector<HTMLElement>(".flexlayout__tabset_tabbar_inner");
   const selected = outer.querySelector<HTMLElement>(".flexlayout__tab_button--selected");
   if (inner === null) return;
-  let start = Math.floor(inner.scrollLeft / minimum) * minimum;
-  if (selected !== null && selected.offsetLeft + minimum > start + whole * minimum) start += minimum;
+  let start = Math.floor(inner.scrollLeft / step) * step;
+  if (selected !== null && selected.offsetLeft + minimum > start + whole * step - divider) start += step;
   if (selected !== null && selected.offsetLeft < start) start = selected.offsetLeft;
   if (start !== inner.scrollLeft) inner.scrollLeft = start;
 }
