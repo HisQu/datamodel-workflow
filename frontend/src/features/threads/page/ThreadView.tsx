@@ -40,6 +40,7 @@ import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
 import { stepOfDestination } from "./switch/switchWords";
 import { inputLabel } from "../../processAuthoring";
 import { useStepFocus } from "./currentStep/useStepFocus";
+import { logFollowPlace } from "./currentStep/stepFocus";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { useAcknowledgeWoke } from "../data/useThreadPlacements";
@@ -268,7 +269,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div ref={log} className="flex-1">
-          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} followEnd={requestInStep === null} />
+          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} follow={logFollowPlace(requestInStep, entries, people.currentUserId)} viewer={people.currentUserId} />
         </div>
         {/* The steps with the Run page's margins beside them, where the step in view puts its side panes (Johannes, 4 Nov). */}
         <RunMarginsRequestContext.Provider value={requestMargins}>

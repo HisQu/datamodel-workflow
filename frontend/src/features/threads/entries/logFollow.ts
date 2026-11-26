@@ -1,4 +1,10 @@
 /**
+ * Where following keeps the view: the pane's end, which shows the steps below the log (`paneEnd`); the log's newest
+ * entry, above a step that waits (`newestEntry`); or nowhere, while that step holds the view (`held`).
+ */
+export type LogFollowPlace = "paneEnd" | "newestEntry" | "held";
+
+/**
  * Whether the Run's log keeps its pane's end in view, as T3 Code's chat does (Johannes, 12 Nov 13:56-14:08: "same
  * behaviour as t3 code!"; HisQu/datamodel-workflow#204; docs/components/curation-ui.md, "Following the log's end").
  * Only the reader ends following: a move up that the log's growth didn't cause releases it at once, before new output

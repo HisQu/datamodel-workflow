@@ -9,6 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import BlockedState from "../../../ui/feedback/BlockedState";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import { classNames } from "../../../ui/styles/classNames";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
 import { asDecision, footOffersFork } from "../page/viewerActions";
@@ -154,7 +155,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   };
 
   return (
-    <div className="app-surface space-y-2 rounded border p-3">
+    // A question chosen with "Ask a question" is outlined until it is sent (Bärbel's session, 26 Nov).
+    <div className={classNames("app-surface space-y-2 rounded border p-3", references.length > 0 && "app-chosen-action")}>
       {outlook.agentBusy ? <TurnControls /> : null}
       <ReferenceChips references={references} onRemove={(reference) => { removeFromChat(projectId, reference); }} />
       <div className="relative">
