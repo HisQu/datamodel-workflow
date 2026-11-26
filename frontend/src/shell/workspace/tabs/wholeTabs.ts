@@ -14,10 +14,8 @@ const OVERFLOW_RESERVE_PX = 64;
  */
 export function keepTabsWhole(root: HTMLElement, model: Model): () => void {
   let frame: number | null = null;
-  root.setAttribute("data-fit-setup", "");
   const fit = () => {
     frame = null;
-    root.setAttribute("data-fit-ran", "");
     root.querySelectorAll<HTMLElement>(".flexlayout__tabset_tabbar_outer").forEach((outer) => {
       fitStrip(outer);
       resized.observe(outer);
@@ -45,7 +43,6 @@ function fitStrip(outer: HTMLElement): void {
   const toolbarStyle = toolbar === null ? null : getComputedStyle(toolbar);
   const toolbarPadding = toolbarStyle === null ? 0 : Number.parseFloat(toolbarStyle.paddingLeft) + Number.parseFloat(toolbarStyle.paddingRight);
   const crowded = minimum > 0 && tabs.length * minimum > outer.clientWidth - buttons - toolbarPadding - CONTAINER_PADDING_PX;
-  outer.setAttribute("data-fit", crowded ? "crowded" : `roomy-${tabs.length}-${minimum}-${outer.clientWidth}-${Math.round(buttons)}-${Math.round(toolbarPadding)}`);
   if (!crowded) {
     outer.removeAttribute("data-crowded");
     outer.style.removeProperty("--app-strip-width");
