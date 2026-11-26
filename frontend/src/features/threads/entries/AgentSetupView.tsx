@@ -68,13 +68,14 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
  * "Try with DMW only" (AP-6): a failed turn that ran with the user's own setup is requested
  * again without it, to tell a personal hook, plugin or instruction file from a DMW problem.
  */
-export function TryWithDmwOnly({ turnStep }: { turnStep: TurnStep | null }) {
+export function TryWithDmwOnly({ turnStep, requestEntry }: { turnStep: TurnStep | null; requestEntry: number }) {
   const { t } = useTranslation();
   const { overview } = useThreadContext();
   const stepKey = turnStep?.stepKey ?? null;
-  // Module C's decision for this viewer: the reply's request, or the step's run (W-22 slice 2).
-  if (!(stepKey === null ? allows(overview.viewer, "request_reply") : allows(overview.viewer, "run_step", stepKey))) return null;
-  return <RequestAgain stepKey={stepKey} agentSetup="dmw_only" label={t("threads.turn.agentSetup.tryDmwOnly")} help={t("threads.turn.agentSetup.tryDmwOnlyHelp")} />;
+  // Module C's decision for this viewer: a reply's retry at this failed reply, as Try again's (Sol r2 R2-01), or the
+  // step's run (W-22 slice 2).
+  if (!(stepKey === null ? allows(overview.viewer, "request_reply", String(requestEntry)) : allows(overview.viewer, "run_step", stepKey))) return null;
+  return <RequestAgain stepKey={stepKey} agentSetup="dmw_only" {...(stepKey === null ? { retriesReply: requestEntry } : {})} label={t("threads.turn.agentSetup.tryDmwOnly")} help={t("threads.turn.agentSetup.tryDmwOnlyHelp")} />;
 }
 
 /**

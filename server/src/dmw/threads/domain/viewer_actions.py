@@ -34,7 +34,7 @@ from dmw.threads.domain.action_rules import (
     turn_refusal,
     write_refusal,
 )
-from dmw.threads.domain.answering import own_messages
+from dmw.threads.domain.answering import reply_to_retry
 from dmw.threads.domain.fork_admission import PermissionSource, fork_refusal
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.values import ThreadsModel
@@ -251,7 +251,7 @@ def thread_viewer(  # noqa: PLR0913 - the Run, the person, and the Run's plan by
                 turn_refusal(view),
             ),
             # The reply that failed, where Try again hands this person's messages over again.
-            target=_failed_reply_target(view, actor),
+            target=None if (retried := reply_to_retry(view, actor)) is None else str(retried),
         ),
     ]
     if view.open_turn is not None:
@@ -292,15 +292,6 @@ def thread_viewer(  # noqa: PLR0913 - the Run, the person, and the Run's plan by
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]
     return ThreadViewer(actions=actions)
-
-
-def _failed_reply_target(view: PathView, actor: str) -> str | None:
-    """The request entry of the reply that failed since the last turn, when it covered any of
-    `actor`'s messages (A3-3); `None` otherwise."""
-    failed = view.failed_reply
-    if failed is None or not own_messages(failed.covers, actor):
-        return None
-    return str(failed.request_entry)
 
 
 def _host_lacking(

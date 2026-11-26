@@ -84,7 +84,10 @@ describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
     expect(shown).toContain(digest("4"));
   });
 
+  // Sol r2 R2-01: on a reply, only at the failed reply module C names for another try.
   it("offers Try with DMW only on a failed turn that ran with the user's setup, and only there", () => {
+    expect(renderTurn(finished("failed", extended))).not.toContain("Try with DMW only");
+    context.failedReply = "1";
     expect(renderTurn(finished("failed", extended))).toContain("Try with DMW only");
     expect(renderTurn(finished("completed", extended))).not.toContain("Try with DMW only");
     expect(renderTurn(finished("failed", { ...extended, setup: "dmw_only", personal_layer: null }))).not.toContain("Try with DMW only");

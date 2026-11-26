@@ -94,13 +94,26 @@ def test_try_again_tries_only_the_failed_reply_it_was_offered_at() -> None:
     that reply was tried again, starts no turn: it would answer nothing, or another try."""
     log, asked, request = _failed_reply()
     view = fold_path(log.entries, None, first_own_number=1)
-    require_retried_reply(view, request, TurnKind.REPLY)
+    require_retried_reply(view, request, TurnKind.REPLY, str(HOST))
 
     turn = TurnId.generate()
     retry = log.requested(turn, step_key=None, covers=(asked,))
     log.finished(turn, retry, outcome=TurnOutcome.FAILED, contact=ProviderContact.POSSIBLE)
     view = fold_path(log.entries, None, first_own_number=1)
     with pytest.raises(DmwError) as refused:
-        require_retried_reply(view, request, TurnKind.REPLY)
+        require_retried_reply(view, request, TurnKind.REPLY, str(HOST))
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
-    require_retried_reply(view, None, TurnKind.REPLY)  # a reply asked for without a retry
+    require_retried_reply(
+        view, None, TurnKind.REPLY, str(HOST)
+    )  # a reply asked for without a retry
+
+
+def test_only_the_asker_tries_their_failed_reply_again() -> None:
+    """Sol r2 R2-02: the command keeps the viewer's rule: another participant's named retry is
+    refused, so it neither runs empty nor clears the asker's Try again."""
+    log, _asked, request = _failed_reply()
+    view = fold_path(log.entries, None, first_own_number=1)
+
+    with pytest.raises(DmwError):
+        require_retried_reply(view, request, TurnKind.REPLY, str(OTHER))
+    require_retried_reply(view, request, TurnKind.REPLY, str(HOST))

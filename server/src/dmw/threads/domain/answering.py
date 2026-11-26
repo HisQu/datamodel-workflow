@@ -159,12 +159,21 @@ def turn_covers(view: PathView, user: str, kind: TurnKind) -> tuple[UncoveredMes
     return own_messages(tuple(pending[number] for number in sorted(pending)), user)
 
 
-def require_retried_reply(view: PathView, retries: int | None, kind: TurnKind) -> None:
-    """A Try again names the failed reply it was offered at; refused once that is no longer
-    the reply to try again, so a page left open starts no other turn (Sol r1 R1-02)."""
+def reply_to_retry(view: PathView, actor: str) -> int | None:
+    """The request entry of the reply that failed since the last turn, when it covered any of
+    `actor`'s messages: the one reply their Try again tries (A3-3); `None` otherwise."""
     failed = view.failed_reply
+    if failed is None or not own_messages(failed.covers, actor):
+        return None
+    return failed.request_entry
+
+
+def require_retried_reply(view: PathView, retries: int | None, kind: TurnKind, actor: str) -> None:
+    """A Try again names the failed reply it was offered at; refused unless that is still
+    `actor`'s reply to try again (`reply_to_retry`), so a page left open, or another person,
+    starts no other turn (Sol r1 R1-02, r2 R2-02)."""
     if retries is not None and (
-        kind is not TurnKind.REPLY or failed is None or failed.request_entry != retries
+        kind is not TurnKind.REPLY or reply_to_retry(view, actor) != retries
     ):
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,

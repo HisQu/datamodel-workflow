@@ -35,11 +35,11 @@ async def prepared_or_problem(
         return _problem(error, candidate, step_key)
 
 
-async def recorded_if_failed(
+async def recorded_if_failed[T](
     record: Callable[[EntryDraft], Awaitable[object]],
-    preparing: Awaitable[EntryDraft],
+    preparing: Awaitable[T],
     step_key: str | None,
-) -> EntryDraft:
+) -> T:
     """A person's run whose preparation failed: the `problem` entry is recorded, blocking no
     candidate, and the person still gets the error (Sol r1 R1-04)."""
     try:

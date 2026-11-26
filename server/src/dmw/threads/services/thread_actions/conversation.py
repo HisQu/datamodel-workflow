@@ -9,6 +9,7 @@ human step waits."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,7 +56,10 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.preparation_problems import person_turn_draft
+from dmw.threads.services.turns.preparation_problems import (
+    person_turn_draft,
+    recorded_if_failed,
+)
 from dmw.threads.services.turns.rerun_rules import (
     names_human_step,
     takes_late_answer,
@@ -198,12 +202,14 @@ class Conversation:
                 return existing.entry()
             require_writer(loaded.view, actor)
             require_no_open_turn(loaded.view)
-            require_retried_reply(loaded.view, retries_reply, turn_kind)
+            require_retried_reply(loaded.view, retries_reply, turn_kind, str(actor))
             # A talk, or Try again on a step whose talk failed, which talks again (`failed_talk`).
             talking = failed_talk(loaded, step_key if step is None else None, agent_setup)
             if talk is not None:
-                checked = await checked_talk(
-                    context, loaded, talk, maximum_items=self._maximum_output_items
+                checked = await recorded_if_failed(
+                    partial(runner.record, loaded),
+                    checked_talk(context, loaded, talk, maximum_items=self._maximum_output_items),
+                    None,
                 )
                 step_key, talking = checked.step_key, checked.plan
             for named in (step, tool):
