@@ -3096,6 +3096,13 @@ it won'T work for the historians either later because i will forget to check aga
 
 The orchestrator decides.
 
+**Updated (Johannes, 26 Nov 13:31; [his words](sources/johannes-intent-2026-10-27-frontend.md)).** Asked whether
+rerunning one server's install command should make that server the active one, he answered: "ok we have one dmw
+being paired with multiple connectors and one pc with multiple accounts, so yes make that the last one for the pc and
+the dmw checking which PC to use prefer the active one that the person is sitting at is what i thought but be
+selectable". So the PC's active server is the one it paired with last, or whose install command ran last: the
+install script's `pair --if-not-paired` records it also when it keeps the pairing (#233).
+
 ## F119 · The Account page: preferences higher, connections condensed at the bottom (29 Oct)
 
 **Passed on 29 Oct**, on his word "yes pass theremaining collections of feedback".

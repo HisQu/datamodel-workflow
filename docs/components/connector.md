@@ -117,7 +117,7 @@ Q-6: "i just need the barebones functionality really"):
   script's `--uninstall` without a terminal ([connector-release.md](../connector-release.md#re-7--linux-and-macos-one-command)).
 - **Before the code (29 Oct):** `pair` reads the keychain before it asks the server for a
   code, so a PC without one (Q-48) stops before anyone approves it. `--if-not-paired` keeps a
-  pairing the PC holds with its key and exits 0, unless `run` recorded that the server ended it
+  pairing the PC holds with its key, makes that server the active one (F118) and exits 0, unless `run` recorded that the server ended it
   (revoked or refused, #233): then it pairs again. The install script runs `pair` every time,
   and a second run upgrades without pairing again. `--no-run-hint` leaves out "Start it with":
   the script starts the connector's service itself, as the tray starts its connector.
@@ -592,7 +592,7 @@ stateDiagram-v2
 
 `connector.toml` (CN-3). Command-line flags: `--server` (pair), `--config` (another
 file), `--trace-protocol`. Without `--server`, a command serves the only server in the file, or of several the one
-this PC paired with last, which pairing records (`active-server.json` in the data folder; pairings from
+this PC paired with last, or whose install command ran last (Johannes, 26 Nov 13:31, F118 updated), which pairing records (`active-server.json` in the data folder; pairings from
 before that record go by their pairing times), so the tray's `run` after pairing serves the server just
 paired (F118). Commands a running connector advertises name its server with `--server`. `forget` removes
 what pairing added: the key, the pairing record and the server's `[[servers]]` entry. Values the server announces (heartbeat interval, frame limit)

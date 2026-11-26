@@ -298,6 +298,18 @@ grep -q "Already paired with $origin as $connector_id" "$work/refused-at-start.l
 grep -q "The server ended this PC's pairing" "$work/refused-at-start.log" || fail "the refusal at start didn't lead to a new pairing"
 pass "a refusal at the service's start paired this PC again, the service runs, online"
 
+step "2d. Another server active: this server's command makes it the active one again (F118, 26 Nov)"
+# As if ada had paired with a second DMW since: listed in her configuration and active.
+as_ada sh -ec 'printf "\n[[servers]]\norigin = \"https://other-dmw.example.invalid\"\n" >>/home/ada/.config/dmw/connector/connector.toml
+printf "{\"server_origin\": \"https://other-dmw.example.invalid\"}" >/home/ada/.local/share/dmw/connector/active-server.json'
+as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh" </dev/null >"$work/active.log" 2>&1 || { cat "$work/active.log"; fail "the install script failed"; }
+cat "$work/active.log"
+grep -q "Already paired with $origin as $connector_id" "$work/active.log" || fail "the kept pairing wasn't kept"
+as_ada grep -q "\"server_origin\": *\"$origin\"" /home/ada/.local/share/dmw/connector/active-server.json || fail "$origin isn't the active server"
+grep -q '^The connector runs now' "$work/active.log" || fail "the service didn't start"
+wait_for 60 "the connector online again" online
+pass "this server's install command made it the active one; the service serves it, online"
+
 step "3. Remove it all"
 as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh -s -- --uninstall" >"$work/uninstall.log" 2>&1 ||
     { cat "$work/uninstall.log"; fail "--uninstall failed"; }
