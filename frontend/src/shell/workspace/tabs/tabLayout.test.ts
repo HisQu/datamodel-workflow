@@ -3,7 +3,7 @@ import { Layout, TabSetNode, type TabNode } from "flexlayout-react";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { freshLayout, showBeside, tabsOf, type TabLayoutModel } from "./tabLayout";
+import { freshLayout, showBeside, tabOnPlace, tabsOf, type TabLayoutModel } from "./tabLayout";
 import { createMemoryRouter } from "react-router";
 import { WorkspaceController } from "../workspaceController";
 import TabLayoutView from "./TabLayoutView";
@@ -248,5 +248,19 @@ describe("the tab layout (F90)", () => {
     // A maximized group hid the others, and FlexLayout takes no split while one is (29 Oct).
     await act(async () => { tab.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); await Promise.resolve(); });
     expect(model.getMaximizedTabset()?.getId()).toBeUndefined();
+  });
+});
+
+// Spec: opening an address shows that address (merge gate d32ead503, visible-ids): a section's tab that moved on to
+// another page of the section is not the section's page; only `/threads` itself becomes Start work (F108).
+describe("the tab an address opens on", () => {
+  it("is not a section's tab that shows another page of the section", () => {
+    const model = freshLayout("/p/fictional-project/data-model/instances/t-1/4");
+    expect(tabOnPlace(model, "/p/fictional-project/data-model", null)).toBeNull();
+  });
+
+  it("is the Runs tab whose /threads became Start work (F108)", () => {
+    const model = freshLayout("/p/fictional-project/threads/new?request=r-1");
+    expect(tabOnPlace(model, "/threads", "fictional-project")).toBe(tabsOf(model)[0]);
   });
 });

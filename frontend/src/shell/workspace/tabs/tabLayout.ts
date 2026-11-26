@@ -1,5 +1,5 @@
 import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
-import { PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
+import { PREPARATION_REQUEST_PARAMETER, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
 import { isAppPath, pathnameOf, placeIn, placePathnameOf, projectOfAddress } from "../workspaceAddress";
@@ -196,8 +196,9 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
  * that names no project (typed, a bookmark, a link from a tab outside every project) is that place in `lastProject`,
  * where `PlaceGate` opens a section or a thing that project holds; a thing only one project holds (all but items and
  * data model versions, `thingProjects`) is that one's tab. With no tab on the place, a section's own address focuses
- * its project's newest tab of the section, as the top bar's section button does (Q3): a section page may move on
- * (`/threads` to Start work, F108). With `focusSameWork`, work in preparation is one place per intent: the import opened again focuses its tab.
+ * its project's newest tab still on that section's page, as the top bar's section button does (Q3); `/threads` itself
+ * moves on to Start work (F108), which is still its page. A tab on another page of the section is another place: an
+ * address shows itself. With `focusSameWork`, work in preparation is one place per intent: the import opened again focuses its tab.
  */
 export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null, focusSameWork = false): TabNode | null {
   const place = placeIn(route);
@@ -216,8 +217,13 @@ export function tabOnPlace(model: Model, route: AppPath, lastProject: string | n
   const inItsOneProject = named !== null || kind === undefined || kind === "item" || kind === "dataModelVersion" ? undefined : onPlace[0];
   const section = search === "" && APP_SECTIONS.some(({ path }) => path === pathname) ? sectionOfPath(pathname) : null;
   const ofSection = section === null || project === null ? null
-    : newestTab(model, (shown) => projectOfAddress(shown) === project && sectionOfPath(placePathnameOf(shown)) === section);
+    : newestTab(model, (shown) => projectOfAddress(shown) === project && sectionPageOf(placePathnameOf(shown)) === pathname);
   return inProject ?? inItsOneProject ?? ofSection ?? tabShowing(model, route);
+}
+
+/** The section page a tab's page still is: the section's own, or Start work, which `/threads` becomes (F108). */
+function sectionPageOf(pathname: string): string {
+  return pathname === ROUTE_PATTERNS.threadPreparation ? ROUTE_PATTERNS.threads : pathname;
 }
 
 /** What makes two places one: a preparation is its intent, whatever Start key (`request`) each opening of it made. */
