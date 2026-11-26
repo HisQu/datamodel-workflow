@@ -169,10 +169,19 @@
   color: var(--app-text-inverse);
 }
 
-/* Past that, FlexLayout measures the shrunk row rather than its tabs and may keep "+ ⌄" in the scrolling row: they
-   stay above the tabs on the strip's own band, so the last tabs pass under them and show in the hidden-tabs list. */
-.app-tabs .flexlayout__tab_toolbar_sticky_buttons_container {
-  position: relative;
-  z-index: 1;
-  background: var(--app-topbar-bg);
+/* Past that the strip is crowded (wholeTabs.ts): each tab takes the exact width that fills the strip with whole tabs,
+   the row overflows, so FlexLayout puts "+ ⌄ ×" after the last visible tab and lists the rest under "N", and a scroll
+   snaps from tab to tab, so no tab shows cut part-way. */
+.app-tabs .flexlayout__tabset_tabbar_inner[data-crowded] {
+  scroll-snap-type: x mandatory;
+}
+
+.app-tabs .flexlayout__tabset_tabbar_inner[data-crowded] .flexlayout__tabset_tabbar_inner_tab_container {
+  flex-shrink: 0;
+  padding-inline: 0;
+}
+
+.app-tabs .flexlayout__tabset_tabbar_inner[data-crowded] .flexlayout__tab_button {
+  flex: 0 0 var(--app-tab-width);
+  scroll-snap-align: start;
 }

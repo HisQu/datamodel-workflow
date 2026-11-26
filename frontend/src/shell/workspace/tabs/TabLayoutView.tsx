@@ -15,6 +15,7 @@ import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
 import { closedTabLabel, layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
+import { keepTabsWhole } from "./wholeTabs";
 import { useProjectList } from "../../../projects/projectContext";
 
 const ICONS: IIcons = {
@@ -94,7 +95,9 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         const blurTab = tooltip.focusProps("").onBlur;
         root.addEventListener("focusin", focusTab);
         root.addEventListener("focusout", blurTab);
+        const stopFitting = keepTabsWhole(root, controller.model);
         return () => {
+          stopFitting();
           root.removeEventListener("focusin", focusTab);
           root.removeEventListener("focusout", blurTab);
         };
