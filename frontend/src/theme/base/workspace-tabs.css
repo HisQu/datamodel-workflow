@@ -145,9 +145,10 @@
 }
 
 /* Tabs as a browser's (Johannes, 25 Nov 15:16: "uniformly long", "browser like behaviour not wrap around, so tabs
-   shrink when the tab bar is full"): every tab has one width, 12 rem while the strip has room; a full strip shrinks all
-   of them alike, each title shortened with "…" (TabLayoutView), down to a width that still shows the kind's icon, a
-   few letters and the ×. Only past that does the strip scroll, the hidden ones in its "N ⌄" list. */
+   shrink when the tab bar is full"): every tab has one width, 15 rem (a browser's, about 240 px) while the strip has
+   room; a full strip shrinks all of them alike, each title shortened with "…" (TabLayoutView), down to a width that
+   still shows the kind's icon, a few letters and the ×. Only past that does the strip scroll, the hidden ones in its
+   "N ⌄" list. */
 .app-tabs .flexlayout__tabset_tabbar_inner,
 .app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
 .app-tabs .flexlayout__tab_button_content {
@@ -155,7 +156,7 @@
 }
 
 .app-tabs .flexlayout__tab_button {
-  flex: 0 1 12rem;
+  flex: 0 1 15rem;
   min-width: 5.5rem;
 }
 
