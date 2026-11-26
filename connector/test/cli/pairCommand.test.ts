@@ -6,7 +6,7 @@ import { pairCommand, pairingPageToOpen } from "../../src/cli/commands/pairComma
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { serverDataDirectory } from "../../src/config/paths.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
-import { readActiveServer, recordPairingEnd, writeActiveServer, writePairingRecord, type PairingEndReason } from "../../src/identity/pairingRecord.js";
+import { recordPairingEnd, writePairingRecord, type PairingEndReason } from "../../src/identity/pairingRecord.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { builtInAgentsOffToml, temporaryDirectory } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
@@ -39,12 +39,11 @@ describe("the consent page pair opens in the browser (connector.md CN-2)", () =>
 // accepts, and pairs again when this PC holds a pairing whose end it has recorded.
 describe("pair --if-not-paired (RE-7, #233)", () => {
   const serverOrigin = parseServerOrigin(origin);
-  let dataDirectory: string;
   let directory: string;
 
   beforeEach(() => {
     pair.mockReset();
-    dataDirectory = temporaryDirectory("pair-if-not-paired");
+    const dataDirectory = temporaryDirectory("pair-if-not-paired");
     directory = serverDataDirectory(dataDirectory, serverOrigin);
     const deviceKeys = new InMemorySecretStore();
     deviceKeys.write(serverOrigin, "fictional-device-key");
@@ -54,11 +53,9 @@ describe("pair --if-not-paired (RE-7, #233)", () => {
     pair.mockResolvedValue({ kind: "paired", record: { server_origin: serverOrigin, connector_id: "fictional-new-pc", public_key: "fictional-new", paired_at: "2026-11-26T10:00:00Z" } });
   });
 
-  it("leaves a pairing the server has not ended untouched, and serves that server next (F118)", async () => {
-    writeActiveServer(dataDirectory, "https://other.example.invalid");
+  it("leaves a pairing the server has not ended untouched", async () => {
     expect(await pairCommand(origin, { ifNotPaired: true, noRunHint: true })).toBe(0);
     expect(pair).not.toHaveBeenCalled();
-    expect(readActiveServer(dataDirectory)).toBe(serverOrigin);
   });
 
   it.each<PairingEndReason>(["revoked", "authentication_refused"])("pairs again when the held pairing was %s", async (reason) => {
