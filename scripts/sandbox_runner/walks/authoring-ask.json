@@ -7,10 +7,7 @@
       "actions": [
         {"goto": "@library-artifact-edit"},
         {"until": "Ask the agent", "within": 60000},
-        {
-          "fill": "A one-sentence summary of a letter, as Markdown.",
-          "label": "Description"
-        },
+        {"fill": "A one-sentence summary of a letter, as Markdown.", "label": "Description"},
         {"click": "Ask the agent", "role": "button", "wait": 1500},
         {
           "role": "button",
