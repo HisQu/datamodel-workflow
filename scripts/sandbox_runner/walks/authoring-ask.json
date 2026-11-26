@@ -5,55 +5,16 @@
   "segments": [
     {
       "actions": [
-        {"goto": "@new-step"},
-        {"until": "Write it with the agent instead", "within": 60000},
-        {"fill": "Mark fictional places", "label": "Name", "nth": 0},
-        {
-          "fill": "An agent step that reads a letter's text and marks each place name the project's fictional gazetteer lists, as an annotation set.",
-          "label": "Description (one sentence)"
-        },
-        {"click": "Write it with the agent instead", "role": "button", "wait": 1500},
-        {
-          "role": "button",
-          "shot": "en-01-new-step-ask",
-          "until": "Start with the agent",
-          "wait": 1500,
-          "within": 60000
-        },
-        {"click": "Start with the agent", "role": "button", "wait": 3000},
-        {
-          "exact": true,
-          "role": "button",
-          "shot": "en-02-new-step-answer-prepared",
-          "until": "Answer",
-          "wait": 1500,
-          "within": 120000
-        },
-        {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
-        {
-          "full": true,
-          "role": "button",
-          "shot": "en-03-new-step-change-set-review",
-          "until": "Send back",
-          "wait": 3000,
-          "within": 1500000
-        }
-      ],
-      "as": "administrator",
-      "locale": "en-GB"
-    },
-    {
-      "actions": [
         {"goto": "@library-artifact-edit"},
         {"until": "Ask the agent", "within": 60000},
         {
-          "fill": "The fictional places a letter names, one row each, not saved yet.",
+          "fill": "A one-sentence summary of a letter, as Markdown.",
           "label": "Description"
         },
         {"click": "Ask the agent", "role": "button", "wait": 1500},
         {
           "role": "button",
-          "shot": "en-11-artifact-ask-with-draft",
+          "shot": "en-01-artifact-ask-with-draft",
           "until": "Start with the agent",
           "wait": 1500,
           "within": 60000
@@ -62,7 +23,7 @@
         {
           "exact": true,
           "role": "button",
-          "shot": "en-12-artifact-answer-prepared",
+          "shot": "en-02-artifact-answer-prepared",
           "until": "Answer",
           "wait": 1500,
           "within": 120000
@@ -72,10 +33,50 @@
           "dump": true,
           "full": true,
           "role": "button",
-          "shot": "en-13-artifact-change-set-review",
+          "shot": "en-03-artifact-change-set-review",
           "until": "Send back",
           "wait": 3000,
-          "within": 1500000
+          "within": 1200000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@new-step"},
+        {"until": "Write it with the agent instead", "within": 60000},
+        {"fill": "Summarise a letter", "label": "Name", "nth": 0},
+        {
+          "fill": "An agent step that reads one letter's text and writes a one-sentence summary of it as Markdown.",
+          "label": "Description (one sentence)"
+        },
+        {"click": "Write it with the agent instead", "role": "button", "wait": 1500},
+        {
+          "role": "button",
+          "shot": "en-11-new-step-ask",
+          "until": "Start with the agent",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Start with the agent", "role": "button", "wait": 3000},
+        {
+          "exact": true,
+          "role": "button",
+          "shot": "en-12-new-step-answer-prepared",
+          "until": "Answer",
+          "wait": 1500,
+          "within": 120000
+        },
+        {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
+        {
+          "dump": true,
+          "full": true,
+          "role": "button",
+          "shot": "en-13-new-step-change-set-review",
+          "until": "Send back",
+          "wait": 3000,
+          "within": 1200000
         }
       ],
       "as": "administrator",
