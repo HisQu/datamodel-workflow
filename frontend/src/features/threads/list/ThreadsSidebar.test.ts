@@ -103,12 +103,13 @@ it("says why from the served decision when the person may not start Threads", ()
   expect(prepare).not.toHaveBeenCalled();
 });
 
-it("starts a new Thread in the Thread view's preparation, as the one entry (F110)", () => {
+// Spec: #237 (Patrick): New Run keeps the page it starts from; it is the preparation's context, so it opens beside it.
+it("starts a new Thread in the Thread view's preparation, as the one entry (F110), with the page it starts from as its context", () => {
   show();
   const button = newThreadButton();
   expect(button?.hasAttribute("aria-disabled")).toBe(false);
   act(() => { button?.click(); });
-  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: null, workflow: null }));
+  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: expect.stringMatching(/^\//) as unknown, workflow: null }));
 });
 
 it("says when the project couldn't be read, with a retry, instead of hiding New Thread (Sol r1 S1)", () => {

@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router";
 import { appPaths, HOME_PATH } from "../../../shared/routing/appPaths";
 import { usePaneQuery, useTabTitle, useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -25,7 +24,6 @@ export default function ThreadPreparationPage() {
   const { t } = useTranslation();
   const [query] = usePaneQuery();
   const workspace = useWorkspace();
-  const location = useLocation();
   const address = readPreparationAddress(query);
   // The tab names what is prepared, the item by its name where there is one (F116), not the section.
   useTabTitle(address === null ? null : {
@@ -50,9 +48,8 @@ export default function ThreadPreparationPage() {
     workspace.open(appPaths.thread(threadId));
   };
   const close = () => {
-    // Opened beside its context or as its tab's first page (New Run, #237), closing the tab shows the context alone;
-    // otherwise go back to it. A tab's first page has the router's "default" key.
-    if (intent.returnTo !== null || location.key === "default") {
+    // Opened beside its context, closing the tab shows the context alone; otherwise go back to it.
+    if (intent.returnTo !== null) {
       workspace.close();
     } else {
       // `/threads` itself becomes a new Thread's draft (F108), so cancelling steps back instead.

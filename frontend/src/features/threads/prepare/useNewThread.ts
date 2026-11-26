@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { isAllowed, type Decision } from "../../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import type { RunIntent } from "./threadIntent";
+import { useHerePath } from "./useHerePath";
 import { useThreadPreparation } from "./useThreadPreparation";
 
 /**
@@ -16,7 +17,10 @@ export interface NewThread {
   readonly status: NewThreadStatus;
   /** The served decision on starting one (`propose_change`), which says why where it's refused (GS-8). */
   readonly decision: Decision;
-  /** Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110), in a new tab, so the page it starts from stays (#237). */
+  /**
+   * Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110), with the page it starts
+   * from as its context: it opens as the content-opening choice says, beside that page, and Cancel closes it (#237).
+   */
   readonly start: () => void;
   /** The same, in place of the current page, as `/threads` becomes a new Thread's draft (F108). */
   readonly startInPlace: () => void;
@@ -30,6 +34,7 @@ export interface NewThread {
 export function useNewThread(projectId: string | null): NewThread {
   const projects = useProjects();
   const preparation = useThreadPreparation();
+  const here = useHerePath();
   const chosen = projects.selectedProject;
   const decision = chosenProjectDecision(projects, "propose_change");
   const status: NewThreadStatus =
@@ -43,16 +48,18 @@ export function useNewThread(projectId: string | null): NewThread {
           ? "may"
           : "notPermitted";
   return useMemo(() => {
-    const intent: RunIntent | null = projectId === null ? null : { kind: "run", projectId, returnTo: null, workflow: null, entries: [], corpusVersion: null };
+    const intent = (returnTo: string | null): RunIntent | null => (projectId === null ? null : { kind: "run", projectId, returnTo, workflow: null, entries: [], corpusVersion: null });
     return {
       status,
       decision,
       start: () => {
-        if (intent !== null) preparation.prepare(intent, { placement: "newTab" });
+        const beside = intent(here);
+        if (beside !== null) preparation.prepare(beside);
       },
       startInPlace: () => {
-        if (intent !== null) preparation.prepare(intent, { inPlace: true });
+        const inPlace = intent(null);
+        if (inPlace !== null) preparation.prepare(inPlace, { inPlace: true });
       },
     };
-  }, [status, decision, projectId, preparation]);
+  }, [status, decision, projectId, preparation, here]);
 }

@@ -33,8 +33,8 @@ type IntervalChoice = keyof typeof INTERVALS;
  */
 export default function CloudImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
-  const corpus = useCorpusTarget(projectId, corpusId, "fromInput");
-  const update = useImportWorkflow(projectId);
+  const corpus = useCorpusTarget("cloud", projectId, corpusId, "fromInput");
+  const update = useImportWorkflow("cloud", projectId);
   const [remote, setRemote] = useEntryState("import.cloud.remote", "");
   const [policy, setPolicy] = useEntryState<UpdatePolicy>("import.cloud.policy", "automatic");
   const [branch, setBranch] = useEntryState("import.cloud.branch", "main");

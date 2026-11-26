@@ -42,11 +42,12 @@ type Outcome =
  */
 export default function LocalImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
-  const corpus = useCorpusTarget(projectId, corpusId, "fromInput");
-  const update = useImportWorkflow(projectId);
+  const corpus = useCorpusTarget("local", projectId, corpusId, "fromInput");
+  const update = useImportWorkflow("local", projectId);
   const pinned = useUploadWorkflow(corpus.existingCorpusId);
   const projects = useProjects();
-  const [picked, setPicked] = useEntryState<PickedFiles | null>("import.local.files", null);
+  // The files are not kept for Back: a restored file could be submitted twice while the first submission runs.
+  const [picked, setPicked] = useState<PickedFiles | null>(null);
   const [mode, setMode] = useEntryState<ImportMode>("import.local.mode", "upsert");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { state, submit } = useSubmission();

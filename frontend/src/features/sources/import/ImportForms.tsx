@@ -1,4 +1,5 @@
 import { useEntryState } from "../../../shell/workspace";
+import type { ImportFormKind } from "./importSetup";
 import { useTranslation } from "react-i18next";
 import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import BlockedState from "../../../ui/feedback/BlockedState";
@@ -8,7 +9,6 @@ import CloudImportForm from "./CloudImportForm";
 import LocalImportForm from "./LocalImportForm";
 import type { ImportFormProps } from "./importSetup";
 
-type ImportKind = "local" | "cloud";
 
 /**
  * The one way in for documents (F4, F16), as the import's input view in the Thread view's
@@ -19,7 +19,7 @@ type ImportKind = "local" | "cloud";
 export default function ImportForms({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
   const projects = useProjects();
-  const [kind, setKind] = useEntryState<ImportKind>("import.kind", "local");
+  const [kind, setKind] = useEntryState<ImportFormKind>("import.kind", "local");
 
   // The fields read the chosen project's corpora and permissions: they import only into the import's own project.
   if (projects.selectedProjectId !== projectId) {
@@ -29,7 +29,7 @@ export default function ImportForms({ projectId, corpusId, onStarted }: ImportFo
     <BlockedState decision={chosenProjectDecision(projects, "propose_change")}>
       <div className="space-y-5">
         <p className="app-text-muted text-sm">{t("sources.import.intro")}</p>
-        <SegmentedControl<ImportKind>
+        <SegmentedControl<ImportFormKind>
           label={t("sources.import.kind")}
           size="regular"
           options={[

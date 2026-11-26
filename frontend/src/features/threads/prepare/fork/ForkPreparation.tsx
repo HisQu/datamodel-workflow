@@ -122,8 +122,8 @@ interface ForkChoicesProps extends PreparationViewProps<ForkIntent> {
 function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntry, current, questionsFromHere }: ForkChoicesProps) {
   const { t, i18n } = useTranslation();
   const { threadId, projectId } = intent;
-  const [onNewest, setOnNewest] = useEntryState("fork.onNewest", false);
-  const [toQuestions, setToQuestions] = useEntryState("fork.toQuestions", false);
+  const [onNewest, setOnNewest] = useEntryState(`fork.${atEntry}.onNewest`, false);
+  const [toQuestions, setToQuestions] = useEntryState(`fork.${atEntry}.toQuestions`, false);
   const title = toQuestions ? t("threads.fork.questionsTitle", { title: threadTitle }) : t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
   const { state, submit } = useSubmission();
   const loadLatest = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
@@ -138,7 +138,7 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
   );
   const { state: corpusVersions } = useLoad(loadCorpusVersions);
   const ownCorpusVersion = current.bindings.corpus_version;
-  const [corpusVersion, setCorpusVersion] = useEntryState("fork.corpusVersion", ownCorpusVersion);
+  const [corpusVersion, setCorpusVersion] = useEntryState(`fork.${atEntry}.corpusVersion`, ownCorpusVersion);
   // Corpus versions by their labels (ADR-0033 D1): `features/versions/` names them.
   const corpusLabels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: corpusVersions.status === "loaded" ? corpusVersions.value.map((version) => version.reference) : [] });
   const corpusVersionLabel = (version: CollectionVersionSummary, index: number) =>
