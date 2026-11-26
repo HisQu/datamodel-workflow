@@ -98,7 +98,6 @@
     "noOutput": "Dieser Versuch endete ohne das Ergebnis des Schritts. Versuchen Sie es erneut oder ändern Sie den Schritt.",
     "noOutputStopped": "Dieser Versuch hielt an, bevor er das Ergebnis des Schritts lieferte; sein Zug oben sagt warum. Versuchen Sie es erneut oder ändern Sie den Schritt.",
     "planReadFailed": "Der Plan für diese Werte ließ sich nicht lesen",
-    "stepReadFailed": "Dieser Schritt ließ sich nicht lesen",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
     "retryNotRunning": "Dieser Durchlauf läuft auf keinem PC. Wählen Sie zuerst, wo er läuft.",
     "run": "Ausführen",
@@ -109,6 +108,7 @@
     "runTakeOver": "Nur {{host}} kann diese Schritte ausführen. Übernehmen Sie diesen Durchlauf, um sie selbst auszuführen.",
     "seeWhy": "Warum, steht im Verlauf",
     "skip": "Überspringen",
+    "stepReadFailed": "Dieser Schritt ließ sich nicht lesen",
     "stopped": "Dieser Versuch wurde gestoppt, bevor er fertig war. Nichts wird von selbst wiederholt.",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
