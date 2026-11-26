@@ -8,7 +8,9 @@ Talk with the agent. The agent names Ortwin by his first name only.
   the entry's regest view and the Run's chat;
 - `corrected`: the same, then a person asked in the chat for the full name; the reply handed it
   on with `correct_reviewed_result`, the agent that made the result submitted a corrected one
-  in the talk, it was checked, and the review asks again with the question and the answer.
+  in the talk, it was checked, and the review asks again with the question and the answer;
+- `asked`: the review waits; a person asked a question in the chat and the agent answered in a
+  reply, while the review still waits (Bärbel's session, 26 Nov).
 
     python -m tests.e2e.chat_correction_world --sandbox-stage
 
@@ -47,6 +49,8 @@ FIRST_NAME_ONLY: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin" .'
 CORRECTION: Final = "Der Name ist unvollständig: Er heißt Ortwin Fabelmann, nicht nur Ortwin."
 REPLY: Final = "Ich gebe die Korrektur an den Agenten weiter, der das Ergebnis gemacht hat."
 CORRECTED: Final = "Den vollen Namen eingetragen: Ortwin Fabelmann."
+QUESTION: Final = "Woran erkennt man, dass Ortwin hier eine Person ist?"
+ANSWER: Final = "Der Text nennt ihn als Zeugen; Zeugen sind Personen."
 
 
 def _waiting_review(
@@ -106,6 +110,19 @@ def _corrected_in_chat(
     assert at(renewed, "step_key") == "unit_review"
 
 
+def _asked_in_chat(project: PinnedProject, connector: WebSocketTestSession, thread: str) -> None:
+    """The person asks in the chat while the review waits; the agent answers in a reply, and
+    the review still waits (Bärbel's session, 26 Nov: where the answer is)."""
+    demo = project.demo
+    demo.post(
+        f"/threads/{thread}/messages",
+        {"text": QUESTION, "mentions": [], "client_message_id": "question"},
+    )
+    reply = demo.next_start(connector, thread)
+    accept_turn(connector, reply)
+    finish_agent(connector, reply, ANSWER)
+
+
 def _stage(client: TestClient) -> Seed:
     world = build_api_world(client, model=MODEL)
     ada = administrator(world)
@@ -115,11 +132,14 @@ def _stage(client: TestClient) -> Seed:
         waiting, _ = _waiting_review(project, connector, "Extract Ortwin, the review waits")
         corrected, review = _waiting_review(project, connector, "Extract Ortwin, corrected")
         _corrected_in_chat(project, connector, corrected, review)
-    for thread in (waiting, corrected):
+        asked, _ = _waiting_review(project, connector, "Extract Ortwin, asked in the chat")
+        _asked_in_chat(project, connector, asked)
+    for thread in (waiting, corrected, asked):
         demo.post(f"/threads/{thread}/detach", None, status=200)
     pages = {
         "waiting": f"/threads/{waiting}",
         "corrected": f"/threads/{corrected}",
+        "asked": f"/threads/{asked}",
         "document": f"/documents/{demo.entry}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
