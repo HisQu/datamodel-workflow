@@ -39,9 +39,12 @@ async function type(textbox: HTMLTextAreaElement, text: string) {
 }
 
 describe("JsonContentEditor", () => {
-  it("marks the editor invalid and describes why, keeps the draft, and clears it once the JSON parses", async () => {
+  // Spec: the form blocks a save and "Ask the agent" while the JSON does not parse (25 Nov audit A2-10, Sol review):
+  // it hears when the text stops parsing and when it parses again.
+  it("marks the editor invalid and describes why, keeps the draft, tells the form, and clears it once the JSON parses", async () => {
     const onChange = vi.fn();
-    await act0(() => { root.render(createElement(JsonContentEditor, { value: { name: "Fictional" }, onChange })); });
+    const onInvalidChange = vi.fn();
+    await act0(() => { root.render(createElement(JsonContentEditor, { value: { name: "Fictional" }, onChange, onInvalidChange })); });
     const textbox = await vi.waitFor(() => {
       const found = container.querySelector<HTMLTextAreaElement>('[role="textbox"]');
       expect(found).not.toBeNull();
@@ -50,6 +53,7 @@ describe("JsonContentEditor", () => {
 
     await type(textbox, '{"name": ');
     expect(onChange).not.toHaveBeenCalled();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true);
     expect(textbox.value).toBe('{"name": ');
     expect(textbox.getAttribute("aria-invalid")).toBe("true");
     const message = document.getElementById(textbox.getAttribute("aria-describedby") ?? "");
@@ -58,6 +62,7 @@ describe("JsonContentEditor", () => {
 
     await type(textbox, '{"name": "Other"}');
     expect(onChange).toHaveBeenLastCalledWith({ name: "Other" });
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false);
     expect(textbox.hasAttribute("aria-invalid")).toBe(false);
     expect(textbox.hasAttribute("aria-describedby")).toBe(false);
     expect(container.querySelector('[role="alert"]')).toBeNull();

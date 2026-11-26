@@ -71,6 +71,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   const project = useProjectName(projectId);
   const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
   const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
+  const [jsonInvalid, setJsonInvalid] = useState(false);
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const labelLists = itemsOfKind(options, "label_list");
@@ -89,6 +90,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, artifact)]], [projectId, target, artifact]);
 
   const setSchema = (mediaType: ArtifactContent["media_type"], schema: string) => {
+    setJsonInvalid(false);
     setArtifact({ ...artifact, media_type: mediaType, schema, content: editorOf(mediaType, schema) === editor ? artifact.content : emptyContent(mediaType, schema) });
   };
 
@@ -96,7 +98,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "artifact", artifact.name, base?.reference ?? null, artifact)); }}>
+          <AppButton variant="ghost" size="sm" disabled={jsonInvalid} onClick={() => { preparation.prepare(askFromForm(projectId, here, "artifact", artifact.name, base?.reference ?? null, artifact)); }}>
             {t("authoring.artifact.withAgent")}
           </AppButton>
         </div>
@@ -148,7 +150,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           {checklist !== null ? <ChecklistTable rows={checklist} onChange={(rows) => { setArtifact({ ...artifact, content: checklistContent(rows) }); }} /> : null}
           {annotationSet !== null ? <EditableAnnotationSet set={annotationSet} onChange={(set) => { setArtifact({ ...artifact, content: annotationSetContent(set) }); }} /> : null}
           {editor === "json" || (editor === "glossary" && glossary === null) || (editor === "checklist" && checklist === null) || (editor === "annotations" && annotationSet === null) ? (
-            <JsonContentEditor value={artifact.content} onChange={(content) => { setArtifact({ ...artifact, content }); }} />
+            <JsonContentEditor value={artifact.content} onChange={(content) => { setArtifact({ ...artifact, content }); }} onInvalidChange={setJsonInvalid} />
           ) : null}
           <RowHints hints={hints} />
           <FieldProblems check={check} path="content" />
@@ -163,7 +165,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: changeSetName(t, artifact.name), project: copyIn }) : base === null && project !== undefined ? t("authoring.artifact.newInTitle", { name: changeSetName(t, artifact.name), project }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: changeSetName(t, artifact.name) })}
           {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
-          blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : null}
+          blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : jsonInvalid ? t("authoring.artifact.jsonInvalid") : null}
           onSaved={markSaved}
           // How items, versions and reviews relate is Help's (OW-12); only what changes for others stays.
           notice={base === null ? undefined : <p className="app-help-text text-xs">{t(copyIn !== null ? "authoring.artifact.copyNotice" : "authoring.artifact.versionNotice")}</p>}
