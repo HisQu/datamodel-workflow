@@ -270,26 +270,13 @@ class DmwApiClient:
         body: JsonValue = {"name": name, "segmentation": segmentation.model_dump(mode="json")}
         return self._call("POST", f"/projects/{project_id}/corpora", CorpusSummary, json_body=body)
 
-    def import_json_lines(
-        self,
-        corpus_id: str,
-        documents: bytes,
-        *,
-        segmentation: SegmentationConfiguration | None = None,
-        expected_version: str | None = None,
-    ) -> CorpusImportOutcome:
-        """Add or update the documents; others in the corpus stay. With `segmentation`, the
-        same new version takes it; with `expected_version`, only on that corpus commit."""
-        query = {"mode": "upsert"}
-        if segmentation is not None:
-            query["segmentation"] = compact_json_text(segmentation.model_dump(mode="json"))
-        if expected_version is not None:
-            query["expected_version"] = expected_version
+    def import_json_lines(self, corpus_id: str, lines: bytes, **query: str) -> CorpusImportOutcome:
+        """Add or update the documents; others stay. `query` adds the route's other options."""
         request = HttpRequest(
             method="POST",
             path=f"{API_PATH_PREFIX}/corpora/{corpus_id}/imports/json-lines",
-            query=query,
-            body=documents,
+            query={"mode": "upsert", **query},
+            body=lines,
             content_type=JSON_LINES_MEDIA_TYPE,
             bearer_token=self._bearer_token,
         )

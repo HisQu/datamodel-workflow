@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.failures import SeedingFailedError
 
@@ -57,12 +58,12 @@ def import_corpus(
     for index, chunk in enumerate(_document_chunks(corpus.documents_json_lines)):
         # An existing corpus takes the seed's segmentation with the first chunk, on the version
         # read above, so the source evidence recorded after it matches (D-7; Sol round 1, P1).
-        settled = index > 0 or not existing
+        settle = {
+            "segmentation": compact_json_text(corpus.segmentation.model_dump(mode="json")),
+            "expected_version": str(CollectionVersionRef.parse(version).commit),
+        }
         imported = api.import_json_lines(
-            summary.corpus_id,
-            chunk,
-            segmentation=None if settled else corpus.segmentation,
-            expected_version=None if settled else str(CollectionVersionRef.parse(version).commit),
+            summary.corpus_id, chunk, **({} if index > 0 or not existing else settle)
         )
         version, changed = imported.version, changed or imported.created_version
     return CorpusSeedReport(
