@@ -16674,6 +16674,8 @@ export interface components {
             parameters?: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+            /** Retries Reply */
+            retries_reply?: number | null;
             /** Step */
             step?: string | null;
             /** Step Key */

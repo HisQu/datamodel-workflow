@@ -251,6 +251,7 @@ const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<Describ
 const RETRYABLE_PROBLEM_CODES: ReadonlySet<string> = new Set<DescribedProblemCode>([
   "internal_error",
   "dependency_unavailable",
+  "content_store_failed",
   "thread_log_conflict",
   "connector_busy",
   "provider_rate_limited",

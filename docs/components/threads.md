@@ -747,6 +747,10 @@ open, or differs, it is listed here.
 - **A lost agent session.** When the connector no longer has a `continue` session, the
   turn fails with `provider_contact: none`, the server closes that session record, covered
   messages are pending again, and a step is requested once more as `fresh` (T-5).
+- **A failed reply.** A reply turn that failed is never sent again on its own (T-11). Until
+  another turn is requested, a reply that the person who asked requests (Try again) hands over
+  the messages it covered once more, with their text; the viewer's `request_reply` names the
+  failed reply's request entry as its target (A3-3).
 - **Agent session records** are written when a turn is first sent, because only then is
   the connector known. A `continue` needs the session's MCP token to outlive the turn's
   timeout by five minutes. Every `turn.start` of a `fresh` or `isolated` session carries a

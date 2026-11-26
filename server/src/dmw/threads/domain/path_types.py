@@ -25,7 +25,7 @@ if TYPE_CHECKING:
         WorkflowRole,
     )
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.domain.answering import UncoveredMessage
+    from dmw.threads.domain.answering import FailedReply, UncoveredMessage
     from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
     from dmw.threads.domain.lifecycles import ThreadState
     from dmw.threads.domain.path_corrections import AskedCorrection
@@ -314,6 +314,8 @@ class PathView:
     last_turn_outcome: TurnOutcome | None
     """The outcome of the last finished turn; `None` before any, or once another is requested."""
     uncovered_messages: tuple[UncoveredMessage, ...]
+    failed_reply: FailedReply | None
+    """The latest reply turn, when it failed and no turn was requested since (A3-3)."""
     step_progress: Mapping[str, StepProgress]
     outputs: Mapping[tuple[str, str], PartOutput]
     """(step key, part) → its latest output, of the Workflow the Thread follows now."""

@@ -9,6 +9,7 @@ human step waits."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -16,8 +17,9 @@ from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.answering import (
     DECIDE_RESULTS_RESPONSE,
     REVIEW_MEMORY_RESPONSE,
-    own_messages,
     request_audience,
+    require_retried_reply,
+    turn_covers,
 )
 from dmw.threads.domain.entries import (
     HumanInputPayload,
@@ -54,6 +56,10 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.preparation_problems import (
+    person_turn_draft,
+    recorded_if_failed,
+)
 from dmw.threads.services.turns.rerun_rules import (
     names_human_step,
     takes_late_answer,
@@ -177,6 +183,7 @@ class Conversation:
         parameters: Mapping[str, JsonValue] | None = None,
         talk: TalkRequest | None = None,
         propose: bool = True,
+        retries_reply: int | None = None,
     ) -> ThreadEntry:
         """A participant's explicit run: a reply, an on-request step, a rerun, a step
         version ad hoc with chosen input entries (FR-WF-4), or a tool version run without a
@@ -195,11 +202,14 @@ class Conversation:
                 return existing.entry()
             require_writer(loaded.view, actor)
             require_no_open_turn(loaded.view)
+            require_retried_reply(loaded.view, retries_reply, turn_kind, str(actor))
             # A talk, or Try again on a step whose talk failed, which talks again (`failed_talk`).
             talking = failed_talk(loaded, step_key if step is None else None, agent_setup)
             if talk is not None:
-                checked = await checked_talk(
-                    context, loaded, talk, maximum_items=self._maximum_output_items
+                checked = await recorded_if_failed(
+                    partial(runner.record, loaded),
+                    checked_talk(context, loaded, talk, maximum_items=self._maximum_output_items),
+                    None,
                 )
                 step_key, talking = checked.step_key, checked.plan
             for named in (step, tool):
@@ -239,9 +249,7 @@ class Conversation:
                 loaded,
                 turn_kind=turn_kind,
                 step_key=step_key,
-                covers=own_messages(loaded.view.uncovered_messages, str(actor))
-                if tool is None
-                else (),
+                covers=turn_covers(loaded.view, str(actor), turn_kind) if tool is None else (),
                 requested_by=actor,
                 step=step,
                 input_entries=input_entries,
@@ -249,13 +257,7 @@ class Conversation:
                 agent_setup=agent_setup,
                 talk=talking,
             )
-            draft = (
-                await runner.turn_draft(loaded, plan)
-                if tool is None
-                else await runner.tool_run_draft(
-                    loaded, plan, tool=tool, parameters=parameters or {}, called_in=None
-                )
-            )
+            draft = await person_turn_draft(runner, loaded, plan, tool=tool, parameters=parameters)
             payload = draft.payload
             if not propose and isinstance(payload, ToolTurnRequestedPayload):
                 payload = payload.model_copy(update={"proposes": None})
@@ -294,7 +296,7 @@ class Conversation:
     ) -> ThreadEntry:
         require_no_open_human_step(loaded.view)
         runner = self._context.runner
-        draft = await runner.human_step_draft(loaded, plan)
+        draft = await person_turn_draft(runner, loaded, plan, human=True)
         entry = await runner.record(
             loaded,
             EntryDraft(author=user_author(actor), payload=draft.payload, idempotency_key=key),

@@ -44,6 +44,6 @@ def fold_path(
                 fold.talks.add(entry.number)
         if entry.number >= first_own_number:
             open_turn = fold.header_or_none.open_turn if fold.header_or_none else None
-            corrections.before(entry, open_turn, fold.covers_of_open_turn)
+            corrections.before(entry, open_turn, fold.messages.covered_by_open_turn)
         fold.apply(entry)
     return replace(fold.result(), asked_correction=corrections.asked)

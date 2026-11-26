@@ -190,6 +190,9 @@ class RequestTurnBody(_Body):
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only`: run this turn without the host's own agent setup ("Try with DMW only",
     agent-profiles.md AP-6)."""
+    retries_reply: int | None = None
+    """Try again on a failed reply: its request entry. Refused once that reply is no longer
+    the one to try again (A3-3)."""
 
 
 class TalkBody(_Body):

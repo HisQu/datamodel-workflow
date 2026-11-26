@@ -151,7 +151,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const hostChanges = viewerIsHost && changing.shown ? { unavailable: changing.reason ?? undefined } : null;
   // Run and Change step show only where the step can be run now.
   const actionRowShown = running !== null && (current.state === "ready" || current.state === "needsInput" || current.state === "failed");
-  const valuesHere = mayRun && plan?.stepKind !== "human" ? runValues : null;
+  // A person step's run takes values as an agent step's does: what no earlier step filled is asked here (A3-1).
+  const valuesHere = mayRun ? runValues : null;
   const changeValues = draft.change;
   const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
 
@@ -228,6 +229,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               )}
             </>
           )}
+          {/* The step's plan or its person request that couldn't be read says so, with a retry, never a silent wait (A3-11). */}
+          {focus.readFailed === null ? null : <ErrorNotice error={focus.readFailed} compact={true} title={t("threads.current.stepReadFailed")} onRetry={focus.retryRead} />}
           {/* A plan that couldn't be read for the changed values holds Run and says so, with a retry (R2-01). */}
           {draft.readFailed === null ? null : <ErrorNotice error={draft.readFailed} compact={true} title={t("threads.current.planReadFailed")} onRetry={draft.retryRead} />}
           {actionRowShown ? (
