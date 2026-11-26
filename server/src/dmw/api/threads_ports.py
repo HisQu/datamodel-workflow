@@ -51,7 +51,7 @@ if TYPE_CHECKING:
         Publication,
         VersionRequest,
     )
-    from dmw.kernel.ids import AgentSessionKey, ProjectId, ThreadId, UserId
+    from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
 """The scope kind of MCP tokens (mcp-endpoint.md, Tokens); module A stores it unread."""
@@ -196,12 +196,14 @@ class AccountsChangeSetCuration:
         actor: UserId,
         touched: Sequence[ItemLocation],
         decision: ReviewDecisionKind,
+        *,
+        change_set_id: ChangeSetId | None,
     ) -> CuratorStanding:
         principal = await self._accounts.users.active_principal(actor)
         if principal is None:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "The acting account is not active.")
         caller = ContentCaller(principal=principal, accounts=self._accounts, content=self._content)
-        covered = await caller.covered_for_decision(project_id, touched, decision)
+        covered = await caller.covered_for_decision(project_id, touched, decision, change_set_id)
         return CuratorStanding(
             covered_items=covered,
             grants=await caller.curation_grants_for(project_id, tuple(covered)),

@@ -28,7 +28,15 @@ if TYPE_CHECKING:
     )
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.checks import ReasoningProfile
-    from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
+    from dmw.kernel.ids import (
+        AgentSessionKey,
+        ChangeSetId,
+        ConnectorId,
+        ProjectId,
+        ThreadId,
+        TurnId,
+        UserId,
+    )
     from dmw.kernel.refs import VersionRef
 
 
@@ -155,8 +163,11 @@ class ChangeSetCuration(Protocol):
         actor: UserId,
         touched: Sequence[ItemLocation],
         decision: ReviewDecisionKind,
+        *,
+        change_set_id: ChangeSetId | None,
     ) -> CuratorStanding:
-        """For an active `actor`; `PERMISSION_DENIED` if they curate none of `touched`."""
+        """For an active `actor`; `PERMISSION_DENIED` if they cover none of `touched`: by
+        curating it, or as an author of `change_set_id` whose routine work it is (F-A)."""
         ...
 
 

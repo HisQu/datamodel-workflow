@@ -101,9 +101,17 @@ remain executable; text-only skills are `process` changes. Bundled tools are als
 as tools themselves. Where the policy refuses an author's own coverage,
 `review_approvals_missing` also lists `second_reviewer_items`
 ([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)).
-Applied today: only the executable row, by the column of the author whose approval or
+Applied today: the executable row, by the column of the author whose approval or
 merge is counted (project administrator or contributor). Other items of the same change
-set, a Workflow beside a tool included, count as for any curator.
+set, a Workflow beside a tool included, count as for any curator. Since 25 Nov an author
+who may propose changes also covers their own routine process work without curating it
+(ADR-0028 amendment of 25 Nov, F-A, built provisionally): B classes the touched process
+definitions whose every changed file is an `editorial` or `process` change
+(`routine_changes`: Workflows, steps and artifacts only, each side of a routine class), A
+answers by the `process` row (accounts.md ST-2), and the API counts those items for the
+author's merge alone, through the review routes and a Run's merge step alike. Approvals,
+requests and marks record curation only; the summary names `caller_own_work` apart from
+`caller_curates`.
 
 ### R-3 · Inconsistency and new shapes violations block a merge; other open findings need an acknowledgement (Q-40)
 

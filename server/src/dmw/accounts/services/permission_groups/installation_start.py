@@ -53,7 +53,7 @@ class InstallationStart:
     async def refuse_unmoved(self) -> None:
         """Raise, writing nothing, if the database holds someone's work from before the move
         and never moved."""
-        if await self._moved():
+        if await self.moved():
             return
         storage = self._storage
         if await storage.users.list_all() or await storage.projects.list_by_ids(None):
@@ -68,7 +68,7 @@ class InstallationStart:
     async def make_on_first_start(self, installation: UserId) -> None:
         """At a first start, after `refuse_unmoved`: the installation's Administrators and
         Everyone, signed by the installation's account, and the record of the move."""
-        if await self._moved():
+        if await self.moved():
             return
         storage = self._storage
         at = self._clock.now()
@@ -87,5 +87,6 @@ class InstallationStart:
             await storage.permission_events.insert_once(event)
         await storage.permission_migrations.mark_applied(MIGRATION_NAME, FIRST_START_REPORT, at=at)
 
-    async def _moved(self) -> bool:
+    async def moved(self) -> bool:
+        """Whether groups as permission sets were made: false only before a first start."""
         return await self._storage.permission_migrations.applied_at(MIGRATION_NAME) is not None
