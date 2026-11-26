@@ -46,6 +46,14 @@ class UpstreamCredentials(Protocol):
         that no source keeps leases (`upstream_reads.py`); `None` if it has none."""
         ...
 
+    async def lease_for_person(
+        self, *, person: UserId, project_id: ProjectId, remote: str
+    ) -> UpstreamLease | None:
+        """A credential from `person`'s own connection for one read of the private
+        repository `remote` for `project_id`, with nothing stored (built provisionally);
+        `None` if they have none for it or the repository is public. A decides."""
+        ...
+
     def publishing(self, lease: UpstreamLease) -> AbstractAsyncContextManager[bool]:
         """Whether the lease's grant still holds, kept so until the block ends: B admits
         and publishes what it fetched inside it, and a revocation waits for that."""

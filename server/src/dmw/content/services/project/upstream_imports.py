@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.git_host.upstream_reads import UpstreamReads
     from dmw.content.services.context import ContentContext
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
@@ -48,12 +48,18 @@ class UpstreamImports:
         self._reads = reads
 
     async def staged(
-        self, project_id: ProjectId, version: CollectionVersionRef, requested: str
+        self,
+        project_id: ProjectId,
+        version: CollectionVersionRef,
+        requested: str,
+        *,
+        person: UserId,
     ) -> StagedChangeSetValue:
         """A new change set that moves the project's pins at `version` to the version
         `requested` names (`requested_version`): the changed modules and the pins.
         `INVALID_VALUE` saying why when the project pins nothing, the request names too
-        little, or nothing changes."""
+        little, or nothing changes. A private repository is read through `person`'s own
+        connection unless the project binds it (`UpstreamReads`)."""
         bound = await in_worker_thread(lambda: bound_upstream_modules(self._context, version))
         if bound is None:
             raise DmwError(
@@ -66,6 +72,7 @@ class UpstreamImports:
         modules = await in_worker_thread(lambda: self._modules(version, pins, wanted.repository))
         read = await self._reads.read(
             project_id=project_id,
+            person=person,
             remote=wanted.repository,
             ref=wanted.ref,
             paths=pinned_paths(pins, wanted.repository),

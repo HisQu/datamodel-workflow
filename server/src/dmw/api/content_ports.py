@@ -106,12 +106,15 @@ class AccountsUpstreamCredentials:
         granted = await self._accounts.external_connections.leases.lease(
             RepositoryBindingId.parse(binding), project_id=project_id, remote=remote
         )
-        return UpstreamLease(
-            remote=granted.remote,
-            username=granted.access.username,
-            password=granted.access.password,
-            grant=granted,
+        return _upstream_lease(granted)
+
+    async def lease_for_person(
+        self, *, person: UserId, project_id: ProjectId, remote: str
+    ) -> UpstreamLease | None:
+        granted = await self._accounts.external_connections.leases.lease_for_person(
+            person=person, project_id=project_id, remote=remote
         )
+        return None if granted is None else _upstream_lease(granted)
 
     async def binding_for(self, *, project_id: ProjectId, remote: str) -> str | None:
         found = await self._accounts.external_connections.leases.binding_for(
@@ -127,3 +130,12 @@ class AccountsUpstreamCredentials:
             return
         async with self._accounts.external_connections.leases.publishing(grant) as granted:
             yield granted
+
+
+def _upstream_lease(granted: RepositoryLease) -> UpstreamLease:
+    return UpstreamLease(
+        remote=granted.remote,
+        username=granted.access.username,
+        password=granted.access.password,
+        grant=granted,
+    )

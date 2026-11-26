@@ -1,5 +1,6 @@
 """Runs `builtin:import_upstream_modules@1` (open work E3): module B reads the pinned files at
-the version the person named and stages the changed modules and the pins as a new change set
+the version the person named, through their own GitHub connection for a private repository
+the project does not bind, and stages the changed modules and the pins as a new change set
 (`UpstreamImports`), which `ToolProposals.revise` proposes under this Run's step key. It
 writes nothing itself, so it is run again safely after a stop."""
 
@@ -32,6 +33,7 @@ async def upstream_import_outputs(
         turn.project_id,
         CollectionVersionRef.parse(request.versions_used.content_version),
         named,
+        person=turn.host,
     )
     value: JsonValue = staged.model_dump(mode="json", by_alias=True, exclude_none=True)
     return {

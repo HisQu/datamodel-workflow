@@ -17,6 +17,7 @@ from dmw.accounts.domain.users import AccountState
 from dmw.accounts.external_connections.credentials import access_refused
 from dmw.accounts.external_connections.model import (
     BindingState,
+    ConnectionOwnerKind,
     ExternalConnectionState,
     RepositoryLease,
 )
@@ -41,7 +42,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.services.access_control import AccessControl
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
 
 
 def _same_repository(left: RepositoryLocator, right: RepositoryLocator) -> bool:
@@ -102,7 +103,57 @@ class RepositoryLeases:
             if facts is None or facts.repository_id != binding.repository_id:
                 raise access_refused(provider.kind, "upstream_access")
             access = await provider.repository_access(repository, binding.repository_id)
-            return RepositoryLease(binding.id, current.connection.generation, remote, access)
+            return RepositoryLease(
+                binding.id,
+                stored.connection.id,
+                project_id,
+                current.connection.generation,
+                remote,
+                access,
+            )
+
+        return await credentials.use(stored.connection.id, provider, granted)
+
+    async def lease_for_person(
+        self, *, person: UserId, project_id: ProjectId, remote: str
+    ) -> RepositoryLease | None:
+        """A credential from `person`'s own connection for one read of the private
+        repository `remote` for `project_id`, with nothing stored (open work E3; built
+        provisionally, awaiting acceptance). The checks are a binding's: the person may
+        manage the project's curators, their connection is active and sees the repository,
+        and DMW's App is installed on it. `None` when no provider knows the address, the
+        person has no active connection to it, or the repository is public: it is read
+        without one then. `PERMISSION_DENIED` with a `rule` otherwise."""
+        slot = next((slot for slot in self._slots.values() if slot.locate(remote)), None)
+        repository = None if slot is None else slot.locate(remote)
+        if slot is None or slot.provider is None or repository is None:
+            return None
+        provider, credentials = slot.provider, self._credentials
+        stored = await self._records.connection_of(provider.instance, person)
+        if (
+            credentials is None
+            or stored is None
+            or stored.connection.owner_kind is not ConnectionOwnerKind.PERSON
+            or stored.connection.state is not ExternalConnectionState.ACTIVE
+        ):
+            return None
+        await self._require_owner_still_eligible(stored, project_id, provider)
+
+        async def granted(current: StoredConnection, tokens: TokenSet) -> RepositoryLease | None:
+            facts = await credentials.inspect(current, provider, repository, tokens)
+            if facts is None:
+                raise access_refused(provider.kind, "upstream_access")
+            if not facts.private:
+                return None
+            access = await provider.repository_access(repository, facts.repository_id)
+            return RepositoryLease(
+                None,
+                stored.connection.id,
+                project_id,
+                current.connection.generation,
+                remote,
+                access,
+            )
 
         return await credentials.use(stored.connection.id, provider, granted)
 
@@ -111,28 +162,28 @@ class RepositoryLeases:
         """Whether the lease's grant still holds, kept so while the caller publishes what
         it fetched: a revocation of the connection waits until the publication is done,
         and one written before finds the grant gone. The connecting person's eligibility
-        is checked again too (SC-27)."""
-        seen = await self._records.binding(lease.binding_id)
-        if seen is None or self._credentials is None:
+        is checked again too (SC-27), and a binding's state when the lease has one."""
+        if self._credentials is None:
             yield False
             return
-        async with self._credentials.lock(seen.connection_id):
+        async with self._credentials.lock(lease.connection_id):
             # Read again under the lock: a revocation or an account switch may have
             # finished while this waited for it.
-            binding = await self._records.binding(lease.binding_id)
-            yield binding is not None and await self._still_granted(lease, binding)
+            yield await self._still_granted(lease)
 
-    async def _still_granted(self, lease: RepositoryLease, binding: RepositoryBinding) -> bool:
-        if binding.state is not BindingState.ACTIVE:
-            return False
-        stored = await self._records.connection(binding.connection_id)
+    async def _still_granted(self, lease: RepositoryLease) -> bool:
+        if lease.binding_id is not None:
+            binding = await self._records.binding(lease.binding_id)
+            if binding is None or binding.state is not BindingState.ACTIVE:
+                return False
+        stored = await self._records.connection(lease.connection_id)
         if (
             stored is None
             or stored.connection.state is not ExternalConnectionState.ACTIVE
             or stored.connection.generation != lease.connection_generation
         ):
             return False
-        return await self._owner_still_eligible(stored, binding.project_id)
+        return await self._owner_still_eligible(stored, lease.project_id)
 
     async def binding(self, binding_id: RepositoryBindingId) -> RepositoryBinding | None:
         return await self._records.binding(binding_id)

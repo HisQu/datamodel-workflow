@@ -4,9 +4,10 @@ work E3: an import of pinned ontology files; built provisionally 2026-11-26).
 The read uses the mirror's parts: the remote and the ref pass the mirror's checks
 (`check_mirror_settings`), `git` fetches the one commit as a child process with the
 mirror's deadline and stall limit (`upstream_git.fetch_one_into`), and a private repository
-is fetched with a lease from module A for the project's binding of it (ADR-0035 D5, D6),
-read only while A keeps the grant. The fetch lands in a lone quarantine beside the
-repositories (`quarantine.py`), which is deleted on every way out.
+is fetched with a lease from module A (ADR-0035 D5, D6), read only while A keeps the grant:
+for the project's binding of it, else from the importing person's own connection, which
+stores nothing (built provisionally, awaiting acceptance). The fetch lands in a lone
+quarantine beside the repositories (`quarantine.py`), which is deleted on every way out.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.mirror import check_mirror_settings
-from dmw.content.git_host.model import MirrorIn
+from dmw.content.git_host.model import FetchFailure, MirrorIn
 from dmw.content.git_host.quarantine import discard_quarantine, files_at, lone_quarantine
 from dmw.content.git_host.upstream_git import ONE_REF_READ, fetch_one_into
 from dmw.kernel.background_tasks import finish_despite_cancellation
@@ -26,9 +27,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
+    from dmw.content.git_host.model import UpstreamLease
     from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.git_host.upstream_git import FetchLimits
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
 
 READS_DIRECTORY_NAME: Final = ".upstream-reads"
 """Beside the repositories; no `*.git` name, so nothing that walks them sees it."""
@@ -62,30 +64,33 @@ class UpstreamReads:
         self._allow_local = allow_local
 
     async def read(
-        self, *, project_id: ProjectId, remote: str, ref: str, paths: Sequence[str]
+        self,
+        *,
+        project_id: ProjectId,
+        person: UserId | None,
+        remote: str,
+        ref: str,
+        paths: Sequence[str],
     ) -> UpstreamFiles:
-        """`paths` of `remote` at `ref`. `INVALID_VALUE` for a remote or ref a mirror may not
-        follow, `DEPENDENCY_UNAVAILABLE` with a `reason` when the fetch fails,
-        `PERMISSION_DENIED` when module A refuses or withdraws the project's access."""
-        binding = (
-            None
-            if self._credentials is None
-            else await self._credentials.binding_for(project_id=project_id, remote=remote)
-        )
+        """`paths` of `remote` at `ref`, for `person`'s import into `project_id`.
+        `INVALID_VALUE` for a remote or ref a mirror may not follow, `DEPENDENCY_UNAVAILABLE`
+        with a `reason` when the fetch fails, `PERMISSION_DENIED` when module A refuses or
+        withdraws the access."""
         check_mirror_settings(
-            MirrorIn(
-                remote=remote, branches=(ref,), interval_seconds=None, credential_binding=binding
-            ),
+            MirrorIn(remote=remote, branches=(ref,), interval_seconds=None),
             allow_local=self._allow_local,
         )
-        lease = None
-        if binding is not None and self._credentials is not None:
-            lease = await self._credentials.lease(
-                project_id=project_id, binding=binding, remote=remote
+        lease = await self._lease(project_id, person, remote)
+        if lease is not None:  # a private repository is fetched over https:// only
+            check_mirror_settings(
+                MirrorIn(
+                    remote=remote, branches=(ref,), interval_seconds=None, credential_binding="A"
+                ),
+                allow_local=self._allow_local,
             )
         quarantine = await _in_worker(lambda: lone_quarantine(self._folder))
         try:
-            await fetch_one_into(quarantine, remote, ref, lease, self._limits)
+            await _fetched(quarantine, remote, ref, lease, self._limits)
 
             def read() -> tuple[str, dict[str, bytes]]:
                 return files_at(quarantine, ONE_REF_READ, paths, maximum_bytes=self._maximum_bytes)
@@ -97,13 +102,50 @@ class UpstreamReads:
                     if not granted:
                         raise DmwError(
                             ErrorCode.PERMISSION_DENIED,
-                            "The project's connection no longer grants access to this repository.",
+                            "The connection no longer grants access to this repository.",
                             details={"rule": "revoked_during_fetch"},
                         )
                     commit, files = await _in_worker(read)
         finally:
             await _in_worker(lambda: discard_quarantine(quarantine))
         return UpstreamFiles(commit=commit, files=files)
+
+    async def _lease(
+        self, project_id: ProjectId, person: UserId | None, remote: str
+    ) -> UpstreamLease | None:
+        """Module A's credential: by the project's binding of the repository, else from
+        `person`'s own connection; `None` for a read without one."""
+        if self._credentials is None:
+            return None
+        binding = await self._credentials.binding_for(project_id=project_id, remote=remote)
+        if binding is not None:
+            return await self._credentials.lease(
+                project_id=project_id, binding=binding, remote=remote
+            )
+        if person is None:
+            return None
+        return await self._credentials.lease_for_person(
+            person=person, project_id=project_id, remote=remote
+        )
+
+
+async def _fetched(
+    quarantine: Path, remote: str, ref: str, lease: UpstreamLease | None, limits: FetchLimits
+) -> None:
+    """`fetch_one_into`; a repository not found without a credential says what may help."""
+    try:
+        await fetch_one_into(quarantine, remote, ref, lease, limits)
+    except DmwError as error:
+        reason = (error.details or {}).get("reason")
+        if lease is not None or reason != FetchFailure.NOT_FOUND.value:
+            raise
+        raise DmwError(
+            ErrorCode.DEPENDENCY_UNAVAILABLE,
+            "The repository has no such branch, tag or commit, or it is private and no GitHub "
+            "connection of yours can see it: connect GitHub on your account page, then run "
+            "the step again.",
+            details={"reason": FetchFailure.NOT_FOUND.value},
+        ) from error
 
 
 async def _in_worker[ResultT](work: Callable[[], ResultT]) -> ResultT:

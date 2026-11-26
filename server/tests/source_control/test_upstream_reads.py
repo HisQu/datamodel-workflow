@@ -38,9 +38,11 @@ async def test_a_branch_reads_its_last_commit_and_a_commit_reads_its_own(tmp_pat
     reads = _reads(tmp_path / "repositories")
     paths = ("src/a.ttl", "src/b.ttl", "src/missing.ttl")
 
-    latest = await reads.read(project_id=PROJECT, remote=upstream.remote, ref="main", paths=paths)
+    latest = await reads.read(
+        project_id=PROJECT, person=None, remote=upstream.remote, ref="main", paths=paths
+    )
     earlier = await reads.read(
-        project_id=PROJECT, remote=upstream.remote, ref=str(first), paths=paths
+        project_id=PROJECT, person=None, remote=upstream.remote, ref=str(first), paths=paths
     )
 
     assert (latest.commit, dict(latest.files)) == (
@@ -59,7 +61,7 @@ async def test_a_ref_a_refspec_or_an_option_would_read_is_refused(tmp_path: Path
 
     with pytest.raises(DmwError) as refused:
         await _reads(tmp_path / "repositories").read(
-            project_id=PROJECT, remote=upstream.remote, ref=ref, paths=("src/a.ttl",)
+            project_id=PROJECT, person=None, remote=upstream.remote, ref=ref, paths=("src/a.ttl",)
         )
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
@@ -72,7 +74,11 @@ async def test_a_file_over_the_item_limit_is_refused_and_nothing_is_left(tmp_pat
 
     with pytest.raises(DmwError) as refused:
         await _reads(root).read(
-            project_id=PROJECT, remote=upstream.remote, ref="main", paths=("src/a.ttl",)
+            project_id=PROJECT,
+            person=None,
+            remote=upstream.remote,
+            ref="main",
+            paths=("src/a.ttl",),
         )
 
     assert refused.value.code is ErrorCode.CONTENT_LIMIT_EXCEEDED
