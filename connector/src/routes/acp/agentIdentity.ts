@@ -7,12 +7,14 @@ export interface ReportedAgentIdentity {
   readonly name: string | null | undefined;
   readonly version: string | null | undefined;
   readonly modelId: string | null;
+  /** The session's reasoning effort as the agent states it; `null` where it offers none. */
+  readonly reasoningEffort?: string | null;
 }
 
 /** The agent identity a Run is told, and what the agent said that it is not told, for the PC's log. */
 export interface CheckedAgentIdentity {
   readonly identity: TurnFinished["agent"];
-  readonly unchecked: Partial<Record<"name" | "version" | "model_id", string>>;
+  readonly unchecked: Partial<Record<"name" | "version" | "model_id" | "reasoning_effort", string>>;
 }
 
 type AgentInfo = NonNullable<AgentReport["agent_info"]>;
@@ -64,12 +66,15 @@ export function checkedAgentIdentity(reported: ReportedAgentIdentity, agentId: s
   const name = reported.name != null && programName.test(reported.name) ? reported.name : null;
   const version = releaseVersionOf(reported.version);
   const modelId = reported.modelId !== null && isModelIdShaped(reported.modelId) ? reported.modelId : null;
+  const effort = reported.reasoningEffort ?? null;
+  const reasoningEffort = effort !== null && isModelIdShaped(effort) ? effort : null;
   return {
-    identity: { name: name ?? agentId, version, model_id: modelId },
+    identity: { name: name ?? agentId, version, model_id: modelId, ...(reasoningEffort === null ? {} : { reasoning_effort: reasoningEffort }) },
     unchecked: {
       ...(reported.name != null && name === null ? { name: reported.name } : {}),
       ...(reported.version != null && version === null ? { version: reported.version } : {}),
       ...(reported.modelId !== null && modelId === null ? { model_id: reported.modelId } : {}),
+      ...(effort !== null && reasoningEffort === null ? { reasoning_effort: effort } : {}),
     },
   };
 }

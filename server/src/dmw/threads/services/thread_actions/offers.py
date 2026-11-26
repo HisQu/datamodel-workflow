@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
+from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
     ForkOfferedPayload,
     HostChangedPayload,
@@ -50,6 +51,7 @@ from dmw.threads.services.thread_log.guards import (
     require_open_for_hosting,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.sessions import connector_report
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -227,6 +229,11 @@ class Offers:
         taker = UserId(offer.to_user)
         await RunAdmission(context.run_permissions).require_host(loaded, taker)
         self._require_online(connector_id, taker, "The connector that would run it is not online.")
+        if settings is not None:  # refused before the hand-off writes anything
+            stored = await connector_report(context.storage, str(connector_id))
+            require_offered_efforts(
+                loaded.view.settings, settings, None if stored is None else stored.report
+            )
         source = offer.observed_state(context.now())
         decided = await self._decide(offer, event, connector_id)
         previous_thread = loaded.thread.thread_id
@@ -284,6 +291,7 @@ class Offers:
                 bindings=bindings,
                 actor=taker,
                 advance=False,
+                efforts_checked=True,  # before the hand-off wrote anything
             )
         except DmwError as error:
             if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
@@ -296,6 +304,7 @@ class Offers:
                 bindings=now.bindings,
                 actor=taker,
                 advance=False,
+                efforts_checked=True,  # before the hand-off wrote anything
             )
 
     def _require_online(self, connector_id: ConnectorId, owner: UserId, message: str) -> None:

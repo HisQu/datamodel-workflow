@@ -86,7 +86,7 @@ async def ensure_capable(
     requirements: tuple[CapabilityRequirement, ...],
     checker: CapabilityChecker,
 ) -> TurnCapabilityBasis:
-    """`stored`: the attached connector's latest report (`stored_report`)."""
+    """`stored`: the attached connector's latest report (`connector_report`)."""
     if view.attached_connector is None:
         raise _mismatch(
             ["attached_connector"], "The host has attached no connector to this Thread yet."
@@ -131,11 +131,10 @@ class StoredReport:
     received_at: datetime
 
 
-async def stored_report(storage: ThreadsStorage, view: PathView) -> StoredReport | None:
-    """The latest report of the Thread's attached connector, if any, read once per turn."""
-    if view.attached_connector is None:
-        return None
-    stored = await storage.reports.find(ConnectorId.parse(view.attached_connector))
+async def connector_report(storage: ThreadsStorage, connector: str | None) -> StoredReport | None:
+    """The latest report of `connector` (a Thread's attached one, read once per turn, or the
+    PC a settings change is checked against), if any."""
+    stored = None if connector is None else await storage.reports.find(ConnectorId.parse(connector))
     if stored is None:
         return None
     return StoredReport(report=stored.capability_report(), received_at=stored.received_at)

@@ -6067,6 +6067,12 @@ export interface components {
             model_id: string | null;
             /** Name */
             name: string;
+            /**
+             * Reasoning Effort
+             * @description The reasoning effort the session ran with, as the agent states it; absent where it
+             *     offers none, or from connectors that predate it, so earlier turns keep their bytes.
+             */
+            reasoning_effort?: string | null;
             /** Version */
             version: string | null;
         };
@@ -6139,6 +6145,14 @@ export interface components {
              * @description `null` keeps the agent's default model.
              */
             model_id: string | null;
+            /**
+             * Preferred Reasoning Efforts
+             * @description "Standard"'s levels when `reasoning_effort` is unset: the preferred ones, each with
+             *     those the agent reported below it, nearest first (`standard_effort_preference`). The PC runs the
+             *     first its session offers, else the agent's own, and never refuses the turn for it. Set by
+             *     the turn builder only; absent from stored settings.
+             */
+            preferred_reasoning_efforts?: string[];
             /**
              * Reasoning Effort
              * @description One of the reasoning efforts the agent reported (`AgentReport.reasoning_efforts`), set

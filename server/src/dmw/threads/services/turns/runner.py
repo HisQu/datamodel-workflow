@@ -54,8 +54,8 @@ from dmw.threads.services.turns.route_sharing import RouteSharing
 from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
     choose_session,
+    connector_report,
     ensure_capable,
-    stored_report,
 )
 from dmw.threads.services.turns.turn_records import create_turn_record, ensure_turn_records
 
@@ -357,7 +357,7 @@ class Runner:
         if tool_draft is not None:
             return tool_draft
         names = await self._names(loaded)
-        stored = await stored_report(self._parts.storage, loaded.view)
+        stored = await connector_report(self._parts.storage, loaded.view.attached_connector)
         prepared = await self._parts.builder.build(
             loaded.view,
             loaded.outline,
