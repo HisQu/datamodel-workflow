@@ -25,12 +25,12 @@ own items. No server, connector or web app code knows the RG.
 | `reference_vocabularies` | **the historians' taxonomy** as a reference vocabulary for the term matcher (`rg-derived/items/artifacts/reference-vocabularies.json`) |
 | `ontology_conventions` | **RG modelling conventions** for FCO, FCX and RGO after Daniel Motz's worked regests and extraction guide (`items/artifacts/modelling-conventions.md`) |
 | `abox_view` | **RG view profile**: the evidence layer the conventions ask for (FCO's mentions, entity attestations and evidence sets, RGO's structural elements, FCX's extraction run and `fcx:hasStatus`), which the regest view folds under each statement (`items/artifacts/abox-view.json`, abox-view.md AB-5; on a loaded RG, `just seed-rg-view-profile`) |
-| `upstream_modules` | **Upstream ontology modules**: Daniel's six files, all pinned by one commit `c73ab706`, and W3C OWL-Time, each by repository, path, the source file's SHA-256, the stored item's SHA-256 and licence, with the transformation between them named (`items/artifacts/upstream-ontology-modules.json`) |
+| `upstream_modules` | **Upstream ontology modules**: Daniel's six files, all pinned by one commit `531e7be6`, and W3C OWL-Time, each by repository, path, the source file's SHA-256, the stored item's SHA-256 and licence, with the transformation between them named (`items/artifacts/upstream-ontology-modules.json`) |
 
-Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.8.0, FCX 0.3.0, RGO 0.6.0, branch
-`core` at `c73ab706`, repinned from `rgo-0.5.0-rg-vi-02029@d084bada` on 2026-10-27 (OM-CS-8, to
+Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.8.0, FCX 0.3.0, RGO 0.7.0, branch
+`core` at `531e7be6`, repinned from `rgo-0.5.0-rg-vi-02029@d084bada` on 2026-10-27 (OM-CS-8, to
 `946e76d4`) and to `c73ab706` on 2026-11-03 (F158: four definitions and one English label
-changed, no term added, removed or deprecated);
+changed, no term added, removed or deprecated) and to `531e7be6` on 2026-11-26 (RGO 0.7.0: terms added to `rgo_core` and `rgo_events`, nothing removed);
 `rg-derived/items/ontology-modules/upstream-*.ttl`, his files' triples unchanged, CC BY 4.0;
 their imports of PROV-O, Web Annotation and HiCO are not pinned and resolve online; W3C OWL-Time,
 in which FCX writes its date records without importing it, is pinned beside them as

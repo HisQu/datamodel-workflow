@@ -12,6 +12,23 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+:AcademicDegree a owl:Class ;
+    obo:IAO_0000112 "rgo:master (\"mag.\"), rgo:doctor (\"doct.\")"@en ;
+    obo:IAO_0000115 "A qualification obtained at a university that may afterwards be\nborne as a title. Modelled as a role like a holy order: in an academic degree\nstate the degree is the role of the participation (fco:inRole)."@en , "Ein an einer Universität erworbener Abschluss, der danach als Titel\ngeführt werden darf. Als Rolle modelliert wie der Weihegrad: In einem\nGraduierungsstand ist der Grad die Rolle der Beteiligung (fco:inRole)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Akademischer Grad"@de , "academic degree"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Akademischer_Grad> ;
+    rdfs:subClassOf fco:ActorRole .
+
+:AcademicDegreeState a owl:Class ;
+    obo:IAO_0000112 "\"mag. in art.\" (RG III 00366): Magister der Artes."@de , "\"mag. in art.\" (RG III 00366): master of arts."@en ;
+    obo:IAO_0000115 "Der Zustand, dass eine Person einen akademischen Grad hat, wie ein\nFaktoid ihn behauptet. Die Person wird über fco:hasParticipation mit dem Grad\nals Rolle angebunden (fco:inRole rgo:master); das Fach über rgo:inFaculty."@de , "The state of a person having an academic degree, as a factoid\nasserts it. The person is attached via fco:hasParticipation with the degree as\nrole (fco:inRole rgo:master); the subject via rgo:inFaculty."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Graduierungsstand"@de , "academic degree state"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_akademischen_Grad> ;
+    rdfs:subClassOf fco:State ;
+    skos:scopeNote "Die verleihende Universität wird noch nicht modelliert (kein Beleg in\nden Testdaten); sie wäre eine Eigenschaft dieses Zustands."@de , "The awarding university is not yet modelled (no evidence in the test\ndata); it would be a property of this state."@en .
+
 :AnnateObligationEvent a owl:Class ;
     obo:IAO_0000112 "\"oblig. sup. annat. p. Hartlevum Conenkamp ... 23 iun. 1430 A 4\n172v\" (RG IV 06680)."@de , "\"oblig. sup. annat. p. Hartlevum Conenkamp ... 23 iun. 1430 A 4\n172v\" (RG IV 06680)."@en ;
     obo:IAO_0000115 "Die Verpflichtung eines Klerikers gegenüber der apostolischen Kammer,\nfür eine Pfründe Annaten zu zahlen (RG-Formel: \"oblig. sup. annat.\"). Eine\nObligation ist keine Zahlung: Eine Zahlung wird nur bei einem eigenen\nZahlungsvermerk angenommen (rgo:AnnatePaymentEvent)."@de , "The obligation of a cleric towards the Apostolic Camera to pay annates\nfor a benefice (RG formula: \"oblig. sup. annat.\"). An obligation is not a\npayment: a payment is assumed only where a separate payment note says so\n(rgo:AnnatePaymentEvent)."@en ;
@@ -125,6 +142,21 @@
     rdfs:label "Kirchlicher Stand (Zustand)"@de , "ecclesiastical status state"@en ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_kirchlichen_Stand> ;
     rdfs:subClassOf fco:State .
+
+:Faculty a owl:Class ;
+    obo:IAO_0000112 "\"in art.\", \"in decr.\", \"utr. iur.\""@la ;
+    obo:IAO_0000115 "Das Fach, in dem ein akademischer Grad erworben wurde, gegliedert\nnach den Fakultäten der mittelalterlichen Universität."@de , "The subject in which an academic degree was obtained, divided by\nthe faculties of the medieval university."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Fakultät (Fach)"@de , "faculty (subject)"@en .
+
+:FamiliarState a owl:Class ;
+    obo:IAO_0000112 "\"Conradi Transfelt olim fam. Bonifatii [IX.]\" (RG V 01099); \"Johannes Mentz ... fam. pape\" (RG V 05146)."@la ;
+    obo:IAO_0000115 "Der Zustand, dass eine Person zur familia (dem engeren Hof- oder\nVerwaltungsumfeld) eines Herrn gehört, meist des Papstes, eines Kardinals oder\nBischofs. Zwei Beteiligungen: der Familiar (fco:inRole rgo:familiar) und der\nHerr (fco:inRole rgo:familiaHead)."@de , "The state of a person belonging to the familia (the close household\nor administrative circle) of a lord, mostly the pope, a cardinal or a bishop.\nTwo participations: the familiar (fco:inRole rgo:familiar) and the lord\n(fco:inRole rgo:familiaHead)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Familiarität"@de , "familiarity"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Familiar> , <http://hisqu.de/rg_ontology/ontology/Papstfamiliar> ;
+    rdfs:subClassOf fco:State ;
+    skos:scopeNote "A state, not a direct person-to-person relation, so that it can be\nplaced in time and attributed to a source. \"olim fam.\" (formerly familiar)\nmeans the familiarity lay some time before the regest; it does not by itself\nmean that the person is dead. \"olim\" stays in the factoid's source anchor\nand is not modelled separately. \"fam. pape\" names the reigning pope\nimplicitly."@en , "Ein Zustand, keine direkte Beziehung zwischen Personen, damit er\nzeitlich verortet und einer Quelle zugeschrieben werden kann. \"olim fam.\"\n(einst Familiar) heißt: die Familiarität lag einige Zeit vor dem Regest.\nDaraus folgt nicht allein, dass die Person tot ist. \"olim\" bleibt im\nQuellenanker des Faktoids und wird nicht eigens modelliert. \"fam. pape\" nennt\nden regierenden Papst implizit."@de .
 
 :HolyOrder a owl:Class ;
     obo:IAO_0000112 "rgo:priest (\"presb.\"), rgo:acolyte."@de , "rgo:priest (\"presb.\"), rgo:acolyte."@en ;
@@ -300,6 +332,13 @@
     rdfs:range xsd:decimal ;
     skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/P181_has_amount> .
 
+:bachelor a owl:NamedIndividual , :AcademicDegree ;
+    obo:IAO_0000115 "Der unterste universitäre Grad."@de , "The lowest university degree."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Bakkalaureat"@de , "bachelor"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Bakkalaureat> ;
+    skos:altLabel "bac."@la , "baccalarius"@la .
+
 :cleric a owl:NamedIndividual , :EcclesiasticalStatus ;
     obo:IAO_0000112 "\"Conradus de Monte cler. Magunt. dioc.\" (RG IX 01234, synthetisch)."@la ;
     obo:IAO_0000115 "A person who has received an ecclesiastical order or is called\nclericus, or given an ecclesiastical office, in the record."@en , "Eine Person, die eine kirchliche Weihe empfangen hat oder in der\nÜberlieferung als clericus bzw. mit einem kirchlichen Amt bezeichnet wird."@de ;
@@ -332,6 +371,13 @@
     skos:altLabel "reus"@la ;
     skos:broader :litigant .
 
+:doctor a owl:NamedIndividual , :AcademicDegree ;
+    obo:IAO_0000115 "Der höchste universitäre Grad, meist auf das Lizentiat folgend."@de , "The highest university degree, usually following the licentiate."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Doktorat"@de , "doctor"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Doktorat> ;
+    skos:altLabel "doct."@la , "doctor"@la .
+
 :ecclesiasticalStatus a owl:ObjectProperty ;
     obo:IAO_0000112 "\"cler. Colon. dioc.\": rgo:ecclesiasticalStatus rgo:cleric ."@de , "\"cler. Colon. dioc.\": rgo:ecclesiasticalStatus rgo:cleric ."@en ;
     obo:IAO_0000115 "Links an ecclesiastical status state to the asserted status (cleric,\nlayperson)."@en , "Verknüpft einen Standeszustand mit dem behaupteten kirchlichen Stand\n(Kleriker, Laie)."@de ;
@@ -357,6 +403,56 @@
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Exorzist> ;
     skos:altLabel "exorcista"@la ;
     skos:editorialNote "Kommt im RG nach Kenntnis der Historiker nie vor."@de .
+
+:faculty-arts a owl:NamedIndividual , :Faculty ;
+    obo:IAO_0000115 "Die Artes liberales, die Grundfakultät."@de , "The liberal arts, the basic faculty."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Artes (Geisteswissenschaften)"@de , "arts"@en ;
+    skos:altLabel "in art."@la .
+
+:faculty-both-laws a owl:NamedIndividual , :Faculty ;
+    obo:IAO_0000115 "Canon and civil law together (utriusque iuris)."@en , "Kirchliches und weltliches Recht zusammen (utriusque iuris)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Beide Rechte"@de , "both laws"@en ;
+    skos:altLabel "utr. iur."@la .
+
+:faculty-canon-law a owl:NamedIndividual , :Faculty ;
+    obo:IAO_0000115 "Church law (the decretals)."@en , "Das kirchliche Recht (Dekretalen)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kanonisches Recht"@de , "canon law"@en ;
+    skos:altLabel "in decr."@la , "in iur. can."@la .
+
+:faculty-civil-law a owl:NamedIndividual , :Faculty ;
+    obo:IAO_0000115 "Das römische (weltliche) Recht."@de , "Roman (civil) law."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Weltliches Recht"@de , "civil law"@en ;
+    skos:altLabel "in leg."@la .
+
+:faculty-medicine a owl:NamedIndividual , :Faculty ;
+    obo:IAO_0000115 "Die medizinische Fakultät."@de , "The faculty of medicine."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Medizin"@de , "medicine"@en ;
+    skos:altLabel "in med."@la .
+
+:faculty-theology a owl:NamedIndividual , :Faculty ;
+    obo:IAO_0000115 "Die theologische Fakultät."@de , "The faculty of theology."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Theologie"@de , "theology"@en ;
+    skos:altLabel "in theol."@la .
+
+:familiaHead a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "\"Bonifatii [IX.]\" in \"olim fam. Bonifatii [IX.]\" (RG V 01099)"@la ;
+    obo:IAO_0000115 "Die Rolle des Herrn (Papst, Kardinal, Bischof), zu dessen familia\nder Familiar in einer Familiarität gehört."@de , "The role of the lord (pope, cardinal, bishop) to whose familia the\nfamiliar belongs in a familiarity."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Dienstherr (der familia)"@de , "head of the familia"@en .
+
+:familiar a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "\"fam. pape\" (RG V 05146)"@la ;
+    obo:IAO_0000115 "Die Rolle der Person, die in einer Familiarität zur familia eines\nHerrn gehört."@de , "The role of the person who, in a familiarity, belongs to a lord's\nfamilia."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Familiar"@de , "familiar"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Familiar> ;
+    skos:altLabel "fam."@la , "familiaris"@la .
 
 :fillsVacancy a owl:ObjectProperty ;
     obo:IAO_0000112 "\"prov. super thesaur. … vac. per ob. Henrici de Wedderden\"\n(RG III 01482): die Provision besetzt die Vakanz durch den Tod des\nHenricus."@de , "\"prov. super thesaur. … vac. per ob. Henrici de Wedderden\"\n(RG III 01482): the provision fills the vacancy by Henricus's death."@en ;
@@ -421,6 +517,14 @@
     owl:deprecated "true"^^xsd:boolean ;
     skos:editorialNote "Deprecated since rgo 0.6.0: the order is the role of the\nparticipation (fco:inRole rgo:priest), not a separate value on the state."@en , "Veraltet seit rgo 0.6.0: Der Weihegrad ist die Rolle der Beteiligung\n(fco:inRole rgo:priest), nicht ein eigener Wert am Zustand."@de .
 
+:inFaculty a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:TF_State_Degree_Bliczborius rgo:inFaculty rgo:faculty-arts . (\"mag. in art.\", RG III 00366)"@en ;
+    obo:IAO_0000115 "Links an academic degree state to the subject of the degree."@en , "Verknüpft einen Graduierungsstand mit dem Fach des Grades."@de ;
+    rdfs:domain :AcademicDegreeState ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "im Fach"@de , "in faculty"@en ;
+    rdfs:range :Faculty .
+
 :incardinatedIn a owl:ObjectProperty ;
     obo:IAO_0000112 "rgi:State_Ordination_Schulteti rgo:incardinatedIn rgi:Diocese_Speyer_att . (\"presb. Spiren. dioc.\", RG VI 02029)"@de , "rgi:State_Ordination_Schulteti rgo:incardinatedIn rgi:Diocese_Speyer_att . (\"presb. Spiren. dioc.\", RG VI 02029)"@en ;
     obo:IAO_0000115 "Gibt die Diözese an, die im RG zusammen mit einem Weihegrad oder dem\nKlerikerstand genannt wird (\"presb. Spiren. dioc.\", \"cler. Colon. dioc.\"):\ndie Diözese, in der der Kleriker den Grad empfangen hat bzw. der er\nangehört."@de , "Gives the diocese that the RG names together with an order or the\nclerical status (\"presb. Spiren. dioc.\", \"cler. Colon. dioc.\"): the diocese\nin which the cleric received the order, or to which he belongs."@en ;
@@ -448,6 +552,13 @@
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Niedere_Weihegrade> ;
     skos:altLabel "lect."@la , "lector"@la ;
     skos:editorialNote "\"lect.\" ist mehrdeutig: auch Lektor einer Ordensschule oder lectio\n(Verlesung) (Annotationsrichtlinien der Historiker)."@de .
+
+:licentiate a owl:NamedIndividual , :AcademicDegree ;
+    obo:IAO_0000115 "Der aus der Lehrerlaubnis (licentia docendi) hervorgegangene Grad."@de , "The degree that grew out of the licence to teach (licentia docendi)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Lizenziat"@de , "licentiate"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Lizenziat> ;
+    skos:altLabel "lic."@la , "licent."@la , "licentiatus"@la .
 
 :litigant a owl:NamedIndividual , fco:ActorRole ;
     obo:IAO_0000112 "\"qui litig. sup. ea contra Friderichum Honneken\" (RG VI 02029):\nHenricus and Friderichus are parties to the suit."@en , "\"qui litig. sup. ea contra Friderichum Honneken\" (RG VI 02029):\nHenricus und Friderichus sind Prozessparteien."@de ;
@@ -491,6 +602,14 @@
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/verheiratet> ;
     skos:altLabel "coniug."@la , "coniugatus"@la ;
     skos:editorialNote "Ausgeschlossen für alle Kleriker mit höheren Weihen, Mönche und Nonnen (rg_ontology)."@de .
+
+:master a owl:NamedIndividual , :AcademicDegree ;
+    obo:IAO_0000112 "\"mag. in art.\" (RG III 00366)"@la ;
+    obo:IAO_0000115 "Der Grad der in die Korporation der Lehrenden aufgenommenen Lizentiaten, vor allem in den Artes."@de , "The degree of licentiates admitted to the corporation of teachers, above all in arts."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Magister"@de , "master"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Magister> ;
+    skos:altLabel "mag."@la , "magister"@la .
 
 :notwithstanding a owl:ObjectProperty ;
     obo:IAO_0000112 "rgi:Clause_NonObstance_Provision_Zadelman rgo:notwithstanding\nrgi:State_Holding_CanPreb_Magdeburg , rgi:Event_Litigation_Vic_Wismar .\n(\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par. eccl.\nb. Marie Wismar.\", RG III 01482)"@de , "rgi:Clause_NonObstance_Provision_Zadelman rgo:notwithstanding\nrgi:State_Holding_CanPreb_Magdeburg , rgi:Event_Litigation_Vic_Wismar .\n(\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par. eccl.\nb. Marie Wismar.\", RG III 01482)"@en ;
