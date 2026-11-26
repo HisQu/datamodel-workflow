@@ -16,8 +16,7 @@ import type { TurnProgressView } from "../live/turnProgress";
 import { scrollPaneOf } from "../page/runMargins";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
-import { atEndOf, FOLLOWING, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type LogFollowPlace, type PaneSpot } from "./logFollow";
-import { isMessageBy } from "../page/currentStep/stepFocus";
+import { atFollowedEnd, FOLLOWING, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type LogFollowPlace, type PaneSpot } from "./logFollow";
 import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolCallGroupView from "./ToolCallGroupView";
@@ -35,8 +34,8 @@ interface EntryLogProps {
    * viewer asked a question at; or nowhere while that step holds the view (usability round 2, 4 Nov).
    */
   follow: LogFollowPlace;
-  /** The signed-in person: a message they send asks for the end again, as sending does in T3 Code's chat. */
-  viewer: string | null;
+  /** The entry this page's message box last posted: it asks for the end again, as sending does in T3 Code's chat. */
+  sentEntry: number | null;
 }
 
 /**
@@ -45,7 +44,7 @@ interface EntryLogProps {
  * new output keeps the view there, as T3 Code's chat does (logFollow.ts, web-app.md WA-14);
  * the entries shown count as read.
  */
-export default function EntryLog({ threadId, live, highlightedEntry, addressKey, follow: place, viewer }: EntryLogProps) {
+export default function EntryLog({ threadId, live, highlightedEntry, addressKey, follow: place, sentEntry }: EntryLogProps) {
   const { t } = useTranslation();
   const client = useThreadLiveClient();
   const connection = useLiveConnectionState();
@@ -61,6 +60,12 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   // shows its entry without taking focus from where the person is (F164; Sol r1 S2, S4).
   const jumpedFor = useRef<string | null>(null);
   const openedWith = useRef(addressKey);
+  // The sent entry that asked for the end already, and the address whose jump a send then follows past (Sol r1 P2-1).
+  const rearmedFor = useRef<number | null>(null);
+  const followedPast = useRef<string | null>(null);
+  // Where the end is, for the scroll listener: above a waiting step, the log's own end, not the pane's (Sol r1 P2-3).
+  const placeRef = useRef(place);
+  useLayoutEffect(() => { placeRef.current = place; }, [place]);
   // Earlier entries read in for an address before the log change where it starts, not its last number (Sol r1 S3).
   const base = live?.log.base ?? 0;
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
@@ -81,7 +86,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     spot.current = spotOf(pane);
     const onScroll = () => {
       if (readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
-      applyFollow(follow, atEndOf(pane) ? "reachedEnd" : "leftEnd", setOffer);
+      applyFollow(follow, atFollowedEnd(pane, endRef.current, placeRef.current) ? "reachedEnd" : "leftEnd", setOffer);
     };
     const onInput = (event: Event) => {
       if (startsMoveUp(event, pane)) applyFollow(follow, "movedUp", setOffer);
@@ -101,13 +106,18 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     const prepended = base < previous.current.base && !appended;
     const streamed = openProgress !== previous.current.openProgress && openProgress !== undefined;
     const problem = appended ? newestProblem(entries ?? [], previous.current.lastNumber) : null;
-    // Sending a message asks for the end again, also after reading elsewhere (Bärbel's session, 26 Nov).
-    const sent = appended && (entries ?? []).some((entry) => entry.number > previous.current.lastNumber && isMessageBy(entry, viewer));
+    // This page's own message, once held, asks for the end again, also after reading elsewhere or following an address
+    // that has landed (Bärbel's session, 26 Nov); another tab's send moves no one (Sol r1 P2-2).
+    const sent = sentEntry !== null && sentEntry <= lastNumber && rearmedFor.current !== sentEntry;
+    if (sent) rearmedFor.current = sentEntry;
     previous.current = { lastNumber, base, openProgress };
     const pane = paneRef.current;
     // A move up no scroll event has reported yet still wins over the output that arrives with it.
     if (pane !== null && readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
-    if (sent) applyFollow(follow, "followEnd", setOffer);
+    if (sent) {
+      applyFollow(follow, "followEnd", setOffer);
+      if (jumpedFor.current === addressKey) followedPast.current = addressKey;
+    }
     if ((appended || streamed) && follow.current.mode === "released") {
       setOffer((shown) => (problem !== null ? { kind: "problem", entry: problem } : shown ?? { kind: "end" }));
     }
@@ -120,7 +130,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
         return;
       }
     }
-    if (!prepended && follow.current.mode === "following" && place !== "held" && highlightedEntry === null) {
+    if (!prepended && follow.current.mode === "following" && place !== "held" && (highlightedEntry === null || followedPast.current === addressKey)) {
       // A recorded problem's explanation is shown, not scrolled past to the steps below it; the reader then reads it
       // (#209 4.2). In the middle, so a tall entry or the message box can't hide it.
       const shown = problem === null ? null : explanationOf(logRef.current, problem);
@@ -134,8 +144,8 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       if (pane !== null) spot.current = spotOf(pane);
     }
     // Output that arrives while the reader is elsewhere moves the end away from them.
-    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atEndOf(pane) ? "reachedEnd" : "leftEnd", setOffer);
-  }, [lastNumber, base, highlightedEntry, addressKey, openProgress, place, viewer, entries]);
+    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atFollowedEnd(pane, endRef.current, place) ? "reachedEnd" : "leftEnd", setOffer);
+  }, [lastNumber, base, highlightedEntry, addressKey, openProgress, place, sentEntry, entries]);
 
   useEffect(() => {
     if (lastNumber > 0 && document.visibilityState === "visible") {

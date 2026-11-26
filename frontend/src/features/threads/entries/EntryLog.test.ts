@@ -50,9 +50,9 @@ async function readerMovesUp(pixels: number, reported: boolean): Promise<void> {
 
 const offers = (text: RegExp) => [...host.querySelectorAll("button")].filter((button) => text.test(button.textContent));
 
-async function show(snapshot: LiveThreadSnapshot | undefined, highlightedEntry: number | null, addressKey: string, follow: LogFollowPlace = "held", viewer: string | null = "fictional-reader"): Promise<void> {
+async function show(snapshot: LiveThreadSnapshot | undefined, highlightedEntry: number | null, addressKey: string, follow: LogFollowPlace = "held", sentEntry: number | null = null): Promise<void> {
   await act(async () => {
-    root.render(createElement(ThreadLiveContext.Provider, { value: client }, createElement(EntryLog, { threadId: THREAD, live: snapshot, highlightedEntry, addressKey, follow, viewer })));
+    root.render(createElement(ThreadLiveContext.Provider, { value: client }, createElement(EntryLog, { threadId: THREAD, live: snapshot, highlightedEntry, addressKey, follow, sentEntry })));
     await Promise.resolve();
   });
   vi.advanceTimersToNextFrame();
@@ -181,16 +181,33 @@ it("keeps the address and a step holding the view ahead of automatic end followi
   expect(scroll).not.toHaveBeenCalled();
 });
 
-// Spec: Bärbel's session, 26 Nov (IM-THREAD): a question the reader sends shows, with its answer, also after they read
-// elsewhere and while a step below waits; the newest entry then stays above the message box, not scrolled past.
-it("follows the end again when the reader sends a message, keeping the newest entry above the message box", async () => {
-  const sender = "0192f0c6-0000-7000-8000-0000000000b1";
-  await show(live(1, 5), null, "opened", "held", sender);
+// Spec: Bärbel's session, 26 Nov (IM-THREAD), WA-14 T9: a question sent from this page's message box shows, with its
+// answer, also after the reader read elsewhere, while a step below waits, or after an address's jump landed (Sol r1
+// P2-1); the newest entry then stays above the message box. A message from another tab moves no one (P2-2).
+it("follows the end again when this page sends a message, keeping the newest entry above the message box", async () => {
+  await show(live(1, 5), null, "opened", "held");
   await readerMovesUp(300, true);
   scroll.mockClear();
-  await show(live(1, 6), null, "opened", "newestEntry", sender);
+  await show(live(1, 6), null, "opened", "newestEntry", null);
+  expect(scroll).not.toHaveBeenCalled();
+  await show(live(1, 6), null, "opened", "newestEntry", 6);
   const end = scroll.mock.contexts.at(-1);
   expect(end).toBeInstanceOf(HTMLElement);
   expect((end as HTMLElement).className).toContain("--run-composer-height");
   expect(offers(/New entries|Neue Einträge/)).toHaveLength(0);
+  scroll.mockClear();
+  await show(live(1, 7), null, "opened", "newestEntry", 6);
+  expect(scroll.mock.contexts).toEqual([end]);
+});
+
+it("follows a send past an address whose entry it has shown", async () => {
+  await show(live(1, 5), null, "opened", "paneEnd");
+  await show(live(1, 5), 3, "entry link", "paneEnd");
+  expect(document.activeElement).toBe(entryElement(3));
+  scroll.mockClear();
+  await show(live(1, 6), 3, "entry link", "paneEnd");
+  expect(scroll).not.toHaveBeenCalled();
+  await show(live(1, 7), 3, "entry link", "paneEnd", 7);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  expect(scroll.mock.contexts[0]).not.toBe(entryElement(3));
 });

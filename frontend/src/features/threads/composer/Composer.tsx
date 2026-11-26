@@ -47,6 +47,8 @@ interface ComposerProps {
   /** Everything about the Thread except the draft. */
   facts: ComposerFacts;
   onFork: () => void;
+  /** The entry a message sent here became: the log follows its end again (WA-14 T9). */
+  onSent?: ((entry: number) => void) | undefined;
 }
 
 /**
@@ -60,7 +62,7 @@ interface ComposerProps {
  * answer at once, and keeps a message queued for the agent's next turn while it works (T-6).
  * Enter sends; Shift+Enter breaks.
  */
-export default function Composer({ facts, onFork }: ComposerProps) {
+export default function Composer({ facts, onFork, onSent }: ComposerProps) {
   const { t } = useTranslation();
   const suggestionListId = useId();
   const { threadId, overview, onForkAt } = useThreadContext();
@@ -136,7 +138,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
     const clientMessageId = attempt?.body === signature ? attempt.key : newClientKey();
     setAttempt({ body: signature, key: clientMessageId });
     submit(async () => {
-      await postMessage(threadId, { ...body, clientMessageId });
+      const posted = await postMessage(threadId, { ...body, clientMessageId });
+      onSent?.(posted.number);
       takeFromChat(projectId, sent);
       setText("");
       setCaret(0);

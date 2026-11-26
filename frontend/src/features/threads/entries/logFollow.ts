@@ -39,6 +39,18 @@ export function atEndOf(pane: HTMLElement): boolean {
   return pane.scrollHeight - pane.clientHeight - pane.scrollTop <= END_BAND_PX;
 }
 
+/**
+ * Whether the view is at the end following keeps: the pane's own, or above a waiting step the log's end marker `end`
+ * within the pane's view, which the step below keeps from the pane's end (Sol r1 P2-3).
+ */
+export function atFollowedEnd(pane: HTMLElement, end: HTMLElement | null, place: LogFollowPlace): boolean {
+  if (place !== "newestEntry") return atEndOf(pane);
+  if (end === null) return false;
+  const view = pane.getBoundingClientRect();
+  const bottom = end.getBoundingClientRect().bottom;
+  return bottom >= view.top && bottom <= view.bottom + END_BAND_PX;
+}
+
 /** Where a pane is scrolled to, how tall its content is, and how much of it shows. */
 export interface PaneSpot {
   readonly top: number;

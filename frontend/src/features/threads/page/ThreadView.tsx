@@ -205,6 +205,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const changeSetOutputAt = useCallback((changeSetId: string) => changeSetOutputByIds.get(changeSetId) ?? null, [changeSetOutputByIds]);
   const requestInStep = followsWorkflow && focus.current?.state === "waitingForYou" ? focus.waitingRequest : null;
   const outputsInStep = useMemo(() => new Set(requestInStep?.payload.kind === "human_step_requested" ? requestInStep.payload.inputs.flatMap((input) => input.from_entry ?? []) : []), [requestInStep]);
+  // The entry this page's message box last posted, which the log follows to (WA-14 T9).
+  const [sentEntry, setSentEntry] = useState<number | null>(null);
   // Where the log keeps the view: a waiting step holds it until the viewer asks something after it asked (26 Nov).
   const logFollow = logFollowPlace(requestInStep, entries, people.currentUserId);
   const context: ThreadContextValue = {
@@ -272,7 +274,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div ref={log} className="flex-1">
-          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} follow={logFollow} viewer={people.currentUserId} />
+          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} follow={logFollow} sentEntry={sentEntry} />
         </div>
         {/* The steps with the Run page's margins beside them, where the step in view puts its side panes (Johannes, 4 Nov). */}
         <RunMarginsRequestContext.Provider value={requestMargins}>
@@ -315,6 +317,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
               openTurnWaitsForSlot: openTurn?.displayState === "slot",
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
+            onSent={setSentEntry}
           />}
           </div>
         </div>

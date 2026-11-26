@@ -72,7 +72,7 @@ export function logFollowPlace(request: ThreadEntry | null, entries: readonly Th
 }
 
 /** A message `viewer` wrote. */
-export function isMessageBy(entry: ThreadEntry, viewer: string | null): boolean {
+function isMessageBy(entry: ThreadEntry, viewer: string | null): boolean {
   return entry.payload.kind === "message" && entry.author.kind === "user" && entry.author.user_id === viewer;
 }
 
