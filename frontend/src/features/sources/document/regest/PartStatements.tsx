@@ -1,8 +1,11 @@
-import { EyeIcon } from "@heroicons/react/24/outline";
+import { EyeIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
+import type { TFunction } from "i18next";
 import { Fragment, useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import AppButton from "../../../../ui/buttons/AppButton";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
-import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
+import { AskInChatButton, SelectionToChat, useStatementCorrection } from "../../../chatReferences";
 import type { AboxViewProfile, ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
 import { DetailLevelContext } from "../../../knowledgeData";
 import type { TermCards } from "../../../ontology";
@@ -61,6 +64,8 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
   // entity, a date or an archive reference, which the entity cards and the text heads show (usability rounds 3 and 4).
   // Daniel's levels: the essentials leave the fold out unless a line in it is chosen, technical opens it.
   const level = useContext(DetailLevelContext);
+  // On a result waiting for acceptance, a chosen statement is corrected with the agent that made it (N-A).
+  const correction = useStatementCorrection();
   const isStatement = (item: (typeof items)[number]) => item.layout.said.length > 0 && (viewOf(item).shape === null || numbers.has(item.shown.key));
   const evidenceOnly = items.filter((item) => !isStatement(item));
   // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
@@ -106,7 +111,12 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
               {askInProject === undefined ? summary : <SelectionToChat projectId={askInProject} subject={subject}>{summary}</SelectionToChat>}
               {links === undefined ? null : <StatementLinks rows={links.rows(item.shown.key)} links={links} focus={focus} />}
               {extra?.(item.shown)}
-              {kept && askInProject !== undefined ? <AskInChatButton projectId={askInProject} subject={subject} /> : null}
+              {!kept || askInProject === undefined ? null : correction === null ? <AskInChatButton projectId={askInProject} subject={subject} /> : (
+                <AppButton variant="ghost" size="xs" onClick={() => { correction.correct(correctionOpening(item.shown.statement, t)); }}>
+                  <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
+                  {t("chatReferences.correct")}
+                </AppButton>
+              )}
             </div>
             {number !== null ? null : (
               <IconButton label={action.label} title={action.label} aria-pressed={kept} onClick={action.onActivate} onFocus={action.onFocus} onBlur={action.onBlur} className="h-7 w-7 shrink-0">
@@ -132,4 +142,10 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
       )}
     </ul>
   );
+}
+
+/** The correction request's opening: the statement by the words it rests on, which the agent's result holds too. */
+function correctionOpening(statement: InstanceStatement, t: TFunction): string {
+  const words = [...statement.evidence].sort((a, b) => a.start - b.start).map((span) => span.quote);
+  return words.length === 0 ? t("chatReferences.correctStatement") : t("chatReferences.correctQuoted", { quote: words.join(" … ") });
 }

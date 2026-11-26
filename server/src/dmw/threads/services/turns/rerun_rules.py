@@ -53,7 +53,7 @@ def names_human_step(
     """Whether a step request names a human step of the Workflow by its key."""
     if turn_kind is not TurnKind.STEP or step_key is None or step is not None:
         return False
-    outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
+    outline_step = loaded.outline_step(step_key)
     return outline_step is not None and outline_step.kind == "human"
 
 

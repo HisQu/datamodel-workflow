@@ -52,7 +52,7 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   const guard = { register: (id: string, editor: DirtyEditor) => { editors.set(id, editor); return () => { editors.delete(id); }; }, requestClose: (close: () => void) => { close(); } };
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project" }, mayWrite: true, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", viewer: { actions: [{ action: "request_reply", target: null, refusal: null }] } }, mayWrite: true, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(DraftGuardContext.Provider, { value: guard }, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry, payload })))));
     await Promise.resolve();

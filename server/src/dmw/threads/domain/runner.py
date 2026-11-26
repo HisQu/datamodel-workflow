@@ -19,7 +19,8 @@ an attached connector requests no agent turn: it waits until the host attaches o
 whose turn failed only because the connector no longer had its agent session, before any
 provider was contacted, is requested once more (T-5); the session record is closed, so
 the new turn is `fresh`. A talk whose resume found no session is requested once more,
-rebuilt (F105).
+rebuilt (F105). A correction a reply handed to the waiting review is requested as that
+review's talk, before any reply (`path_corrections`).
 
 While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step
 waits like one on request, until a person runs it or a run to a step reaches it.
@@ -58,6 +59,7 @@ from dmw.threads.protocol.turns import TurnKind
 if TYPE_CHECKING:
     from dmw.content.public.process import NeededSteps
     from dmw.threads.domain.answering import UncoveredMessage
+    from dmw.threads.domain.path_corrections import AskedCorrection
     from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
 
 
@@ -71,6 +73,8 @@ class RequestAgentTurn:
     """A reply's sender, whose request it is; `None` for the runner's own step turns."""
     retry_talk: int | None = None
     """The request entry of a talk to request once more, rebuilt (F105)."""
+    correction: AskedCorrection | None = None
+    """The talk a reply handed a person's correction to (`path_corrections`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +162,19 @@ def decide(  # noqa: PLR0913 - the path, then its plan's facts by name
             return workflow_decision
     if view.attached_connector is None:
         return NOTHING
+    asked = view.asked_correction
+    waiting = view.open_human_step
+    if asked is not None and waiting is not None and waiting.request_entry == asked.review_entry:
+        candidate = f"correction:{asked.reply_entry}"
+        if candidate not in view.blocked_candidates:
+            return RequestAgentTurn(
+                turn_kind=TurnKind.STEP,
+                step_key=None,
+                covers=(),
+                candidate=candidate,
+                requested_by=UserId.parse(asked.requested_by),
+                correction=asked,
+            )
     # A sender whose reply the log records a problem for holds up no one else (Sol S2).
     for reply in replies(
         view.uncovered_messages, host=view.host, serves_participants=serves_participants

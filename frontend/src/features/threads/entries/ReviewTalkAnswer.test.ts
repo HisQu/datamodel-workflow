@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// Spec: F105, TR-B1b-04 (Terra, 29 Oct). A review renewed by a talk shows the person's
-// question and the agent's answer at its top, above what it reviews, not up the log; and the
-// talk prompt says before sending that the agent may revise the reviewed item and the review
-// starts again. Fictional entries only.
+// Spec: F105, TR-B1b-04 (Terra, 29 Oct). The talk prompt says before sending that the agent
+// may revise the reviewed item and the review starts again. (The question and the agent's
+// answer at the top of a renewed review are the waiting step's, for every kind of review:
+// WaitingStepView.test.ts.) Fictional entries only.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -19,10 +19,7 @@ vi.mock("../../../api/threads/threadsApi", () => ({
 }));
 vi.mock("../../annotation/AnnotationSetView", () => ({ default: () => "the reviewed annotations" }));
 
-const QUESTION = "Why is 'absol.' marked as an event?";
-const ANSWER = "Because the entry uses it for the absolution; I widened the span to 'm. absol.'.";
-
-function payload(answered: boolean): HumanStepRequestedPayload {
+function payload(): HumanStepRequestedPayload {
   return {
     kind: "human_step_requested",
     step_key: "review",
@@ -34,7 +31,6 @@ function payload(answered: boolean): HumanStepRequestedPayload {
       text: "",
       value: { output_kind: "annotations", document: "doc@v1", label_list: "labels@v1", annotations: [] },
     }],
-    ...(answered ? { answered_talk: { request: QUESTION, answer: ANSWER } } : {}),
   } as unknown as HumanStepRequestedPayload;
 }
 
@@ -42,7 +38,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(request: HumanStepRequestedPayload): Promise<void> {
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project" }, mayWrite: true, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", viewer: { actions: [{ action: "request_reply", target: null, refusal: null }] } }, mayWrite: true, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 7 } as ThreadEntry, payload: request }))));
     await Promise.resolve();
@@ -61,23 +57,9 @@ afterEach(async () => {
   container.remove();
 });
 
-describe("a review renewed by a talk (F105, TR-B1b-04)", () => {
-  it("shows the question and the agent's answer above what it reviews", async () => {
-    await show(payload(true));
-    const text = container.textContent;
-    expect(text).toContain(QUESTION);
-    const answerAt = text.indexOf(ANSWER);
-    expect(answerAt).toBeGreaterThanOrEqual(0);
-    expect(answerAt).toBeLessThan(text.indexOf("the reviewed annotations"));
-  });
-
-  it("shows no answer on a review no talk renewed", async () => {
-    await show(payload(false));
-    expect(container.textContent).not.toContain(i18n.t("threads.talk.answered"));
-  });
-
+describe("a review that offers a talk (F105, TR-B1b-04)", () => {
   it("says before sending that the agent may revise the annotations and the review starts again", async () => {
-    await show(payload(false));
+    await show(payload());
     const open = [...container.querySelectorAll("button")].find((found) => found.textContent === i18n.t("threads.talk.open"));
     await act(async () => { open?.click(); await Promise.resolve(); });
     expect(container.textContent).toContain(i18n.t("threads.talk.renews.annotations"));

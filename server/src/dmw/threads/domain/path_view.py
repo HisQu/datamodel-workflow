@@ -13,8 +13,10 @@ Thread (FR-THREAD-2).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from dmw.threads.domain.path_corrections import PathCorrections
 from dmw.threads.domain.path_fold import _Fold
 from dmw.threads.domain.turn_entries import OutputKind, TurnRequestedPayload
 
@@ -31,6 +33,7 @@ def fold_path(
     """The view of a path whose own entries start at `first_own_number`. `outline` is the
     path's current Workflow, or `None` for a free Thread."""
     fold = _Fold(outline=outline, first_own_number=first_own_number)
+    corrections = PathCorrections()
     for entry in entries:
         if isinstance(entry.payload, TurnRequestedPayload):
             fold.required_outputs[entry.number] = (
@@ -39,5 +42,8 @@ def fold_path(
             )
             if entry.payload.talk is not None:
                 fold.talks.add(entry.number)
+        if entry.number >= first_own_number:
+            open_turn = fold.header_or_none.open_turn if fold.header_or_none else None
+            corrections.before(entry, open_turn, fold.covers_of_open_turn)
         fold.apply(entry)
-    return fold.result()
+    return replace(fold.result(), asked_correction=corrections.asked)

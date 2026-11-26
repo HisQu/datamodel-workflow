@@ -26,7 +26,12 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
+    from dmw.threads.domain.path_types import (
+        OutlineStep,
+        PathView,
+        PersonInputs,
+        WorkflowOutline,
+    )
     from dmw.threads.domain.runner import Decision
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
     from dmw.threads.domain.turn_record import TurnRecord
@@ -137,6 +142,10 @@ class LoadedThread:
         return MappingProxyType(
             {**{k: v for k, v in earlier.items() if k not in (entries or {})}, **now}
         )
+
+    def outline_step(self, step_key: str | None) -> OutlineStep | None:
+        """The step of the Workflow followed with this key; `None` without one."""
+        return None if self.outline is None or step_key is None else self.outline.step(step_key)
 
     @property
     def steps(self) -> tuple[FoldedStep, ...]:

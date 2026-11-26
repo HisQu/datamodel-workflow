@@ -40,7 +40,7 @@ from dmw.threads.domain.runner import (
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
 from dmw.threads.events import ThreadListingChanged
-from dmw.threads.preparation.talk_turns import TalkPlan, retried_talk, with_talk
+from dmw.threads.preparation.talk_turns import TalkPlan, with_talk
 from dmw.threads.preparation.turn_builder import TurnPlan
 from dmw.threads.preparation.turn_inputs import fitted_values, human_step_request
 from dmw.threads.protocol.turns import (
@@ -57,6 +57,7 @@ from dmw.threads.services.turns.sessions import (
     connector_report,
     ensure_capable,
 )
+from dmw.threads.services.turns.talk_plans import due_talk
 from dmw.threads.services.turns.turn_records import create_turn_record, ensure_turn_records
 
 if TYPE_CHECKING:
@@ -64,6 +65,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.public.process import StepDefinition
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import Author, ThreadEntry
@@ -201,7 +203,7 @@ class Runner:
                 case RecordWorkflowEvent():
                     payload = decision.payload(loaded.view.workflow)
                     draft = EntryDraft(author=SYSTEM_AUTHOR, payload=payload)
-                case RequestHumanStep():
+                case RequestHumanStep() | RequestToolTurn():
                     plan = self.plan(
                         loaded,
                         turn_kind=TurnKind.STEP,
@@ -209,35 +211,17 @@ class Runner:
                         covers=(),
                         requested_by=None,
                     )
+                    preparing = (
+                        self.human_step_draft(loaded, plan)
+                        if isinstance(decision, RequestHumanStep)
+                        else self.turn_draft(loaded, plan)
+                    )
+                    draft = await self._or_problem(preparing, decision.candidate, decision.step_key)
+                case RequestAgentTurn():
                     draft = await self._or_problem(
-                        self.human_step_draft(loaded, plan),
+                        self._agent_turn_draft(loaded, decision),
                         decision.candidate,
                         decision.step_key,
-                    )
-                case RequestAgentTurn():
-                    plan = self.plan(
-                        loaded,
-                        turn_kind=decision.turn_kind,
-                        step_key=decision.step_key,
-                        covers=decision.covers,
-                        requested_by=decision.requested_by,
-                    )
-                    if decision.retry_talk is not None:
-                        talk = retried_talk(loaded.path, decision.retry_talk)
-                        plan = replace(plan, talk=talk)
-                    draft = await self._or_problem(
-                        self.turn_draft(loaded, plan), decision.candidate, decision.step_key
-                    )
-                case RequestToolTurn():
-                    plan = self.plan(
-                        loaded,
-                        turn_kind=TurnKind.STEP,
-                        step_key=decision.step_key,
-                        covers=(),
-                        requested_by=None,
-                    )
-                    draft = await self._or_problem(
-                        self.turn_draft(loaded, plan), decision.candidate, decision.step_key
                     )
             try:
                 await self.record(loaded, draft)
@@ -248,6 +232,30 @@ class Runner:
             "The runner stopped after its round limit", extra=log_fields(thread_id=str(thread_id))
         )
         return True
+
+    async def _agent_turn_draft(
+        self, loaded: LoadedThread, decision: RequestAgentTurn
+    ) -> EntryDraft:
+        """A due agent turn (`due_talk`); a correction's talk withdraws the review it answers,
+        as a person's own talk does (F105)."""
+        serves = await self.route_sharing.serves_participants(loaded.view)
+        talk, step_key = await due_talk(
+            self._parts.content, loaded, decision, serves_participants=serves
+        )
+        plan = self.plan(
+            loaded,
+            turn_kind=decision.turn_kind,
+            step_key=step_key,
+            covers=decision.covers,
+            requested_by=decision.requested_by,
+            talk=talk,
+        )
+        draft = await self.turn_draft(loaded, plan)
+        asked = decision.correction
+        if asked is None:
+            return draft
+        withdrawing = draft.payload.model_copy(update={"supersedes": asked.review_entry})
+        return replace(draft, payload=withdrawing)
 
     async def record(self, loaded: LoadedThread, draft: EntryDraft) -> ThreadEntry:
         """Append a decision on the loaded path; create the turn record of a request. A
@@ -416,39 +424,31 @@ class Runner:
         """The step version a step turn runs; `None` for other turns."""
         if plan.turn_kind is not TurnKind.STEP:
             return None
-        outline_step = (
-            loaded.outline.step(plan.step_key)
-            if loaded.outline is not None and plan.step_key is not None
-            else None
-        )
+        outline_step = loaded.outline_step(plan.step_key)
         return plan.step or (outline_step.step if outline_step is not None else None)
 
-    async def _require_runnable(self, loaded: LoadedThread, reference: VersionRef) -> None:
-        """`item_withdrawn` if the step or anything it runs is withdrawn at `main` now, so a
-        running Thread stops before its next turn; a retired item lets it finish (Q-99,
-        decided (c))."""
+    async def _require_runnable(
+        self, loaded: LoadedThread, reference: VersionRef
+    ) -> StepDefinition:
+        """The step's definition; `item_withdrawn` if the step or anything it runs is withdrawn
+        at `main` now, so a running Thread stops before its next turn; a retired item lets it
+        finish (Q-99, decided (c))."""
         content = self._parts.content
+        definition = (await content.process_items.open_step(reference)).definition
         await content.process_lifecycles.require_step_runnable(
             reference,
-            (await content.process_items.open_step(reference)).definition,
+            definition,
             workflow=loaded.outline.workflow if loaded.outline is not None else None,
         )
+        return definition
 
     async def human_step_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft:
         """Request a human step of the Workflow: its instructions, inputs and response. The
         plan's input values fill its inputs, fitted like an agent step's (ADR-0032 D7)."""
-        step_key = plan.step_key
-        outline_step = (
-            loaded.outline.step(step_key)
-            if loaded.outline is not None and step_key is not None
-            else None
-        )
+        outline_step = loaded.outline_step(plan.step_key)
         if outline_step is None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A due step is not in the Workflow.")
-        await self._require_runnable(loaded, outline_step.step)
-        definition = (
-            await self._parts.content.process_items.open_step(outline_step.step)
-        ).definition
+        definition = await self._require_runnable(loaded, outline_step.step)
         if not isinstance(definition, HumanStepDefinition):
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "A human step decision names an agent step."

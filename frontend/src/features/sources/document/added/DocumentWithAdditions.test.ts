@@ -36,7 +36,7 @@ vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { refe
 // What the project's live Threads say about the document: a change makes the page read again.
 let activity = "first";
 vi.mock("./documentActivity", () => ({ documentActivity: () => activity }));
-vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: ({ subject }: { subject: { reference: string } }) => createElement("span", null, `asks about ${subject.reference}`) }));
+vi.mock("../../../chatReferences", async (original) => ({ ...await original(), SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: ({ subject }: { subject: { reference: string } }) => createElement("span", null, `asks about ${subject.reference}`) }));
 
 // A fictional register entry; no real person or source.
 const HEAD = "Ortwin Fabelmann, cleric.";

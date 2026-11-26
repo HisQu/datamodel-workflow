@@ -28,6 +28,7 @@ from dmw.content.public.process import (
     ToolResource,
     ValueKind,
 )
+from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
@@ -129,6 +130,12 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool(
                 "submit_instance_data",
                 submits=ValueKind.INSTANCE_DATA,
+                resource=ToolResource.STEP_OUTPUT,
+                writes=True,
+            ),
+            CatalogueTool(
+                CORRECT_RESULT_TOOL,
+                submits=None,
                 resource=ToolResource.STEP_OUTPUT,
                 writes=True,
             ),

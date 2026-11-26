@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
     from dmw.threads.domain.lifecycles import ThreadState
+    from dmw.threads.domain.path_corrections import AskedCorrection
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StepPlacement, StructuredOutput
     from dmw.threads.domain.workflow_event_entries import RunValues
@@ -357,6 +358,8 @@ class PathView:
     )
     """Change set ID → its latest outcome on the path (W-22)."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""
+    asked_correction: AskedCorrection | None = None
+    """A correction a finished reply handed to the waiting review's talk (`path_corrections`)."""
 
     @property
     def workflow_completed(self) -> bool:
