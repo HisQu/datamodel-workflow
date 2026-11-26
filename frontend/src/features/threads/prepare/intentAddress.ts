@@ -88,6 +88,7 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
         ...(carry === undefined ? {} : { carry }),
         ...(within === undefined ? {} : { within }),
         ...(draft === undefined ? {} : { draft }),
+        ...(intent["saveAs"] === "copy" || intent["saveAs"] === "change" ? { saveAs: intent["saveAs"] } : {}),
       };
     }
     case "import":

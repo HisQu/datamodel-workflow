@@ -22,14 +22,25 @@ it("opens an old form address as the edit by hand, with what it adds to a Workfl
 // stays named beside it, and the agent's way is the one asked for, so no way by hand leaves the draft behind.
 it("asks the agent from a stored item's form with its pinned version and the form's draft, unsaved edits included", () => {
   const draft = { name: "Annotate", description: "Unsaved description" };
-  const asked = askFromForm("fictional-project", "/items/step-1@a", "step", "Annotate", "step-1@a", draft);
+  const asked = askFromForm("fictional-project", "/items/step-1@a", "step", "Annotate", "step-1@a", draft, null);
   expect(asked).toMatchObject({ kind: "edit", item: "step-1@a", way: "with_the_agent", draft });
   const message = preparedMessage(asked, t);
   expect(message).toContain("authoring.ask.aboutItemDraft");
   expect(message).toContain('"reference":"step-1@a"');
   expect(message).toContain("Unsaved description");
   // A new item has no version yet: its draft is all there is.
-  expect(askFromForm("fictional-project", "/workflows/new/skill", "skill", "", null, draft)).toMatchObject({ kind: "author", draft });
+  expect(askFromForm("fictional-project", "/workflows/new/skill", "skill", "", null, draft, null)).toMatchObject({ kind: "author", draft });
+});
+
+// Spec: the orchestrator's decision of 26 Nov on the walk's question: the form's save target, as Content decides it
+// (E3) and the form shows it, goes along, so the agent proposes what the form would save instead of asking where.
+it("tells the agent where the form saves the draft: a copy in this project, or the next version of the project's item", () => {
+  const draft = { name: "Process item formats", description: "Unsaved description" };
+  const copied = askFromForm("fictional-project", "/items/artifact-1@a", "artifact", "Process item formats", "artifact-1@a", draft, "Letters of Sonstwo");
+  expect(copied).toMatchObject({ saveAs: "copy" });
+  expect(preparedMessage(copied, t)).toContain('"target":"authoring.ask.saveAsCopy"');
+  const own = askFromForm("fictional-project", "/items/artifact-1@a", "artifact", "Process item formats", "artifact-1@a", draft, null);
+  expect(preparedMessage(own, t)).toContain('"target":"authoring.ask.saveAsChange"');
 });
 
 it("names the item at its exact version, or carries the draft", () => {

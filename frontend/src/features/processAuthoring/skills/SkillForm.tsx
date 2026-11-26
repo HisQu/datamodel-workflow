@@ -48,7 +48,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "skill", draft.name, null, content)); }}>{t("authoring.skill.withAgent")}</AppButton>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "skill", draft.name, null, content, null)); }}>{t("authoring.skill.withAgent")}</AppButton>
         </div>
         <Section title={t("authoring.skill.about")}>
           <Field label={t("authoring.skill.name")} hint={t("authoring.skill.nameHelp")}>

@@ -98,7 +98,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" disabled={jsonInvalid} onClick={() => { preparation.prepare(askFromForm(projectId, here, "artifact", artifact.name, base?.reference ?? null, artifact)); }}>
+          <AppButton variant="ghost" size="sm" disabled={jsonInvalid} onClick={() => { preparation.prepare(askFromForm(projectId, here, "artifact", artifact.name, base?.reference ?? null, artifact, copyIn)); }}>
             {t("authoring.artifact.withAgent")}
           </AppButton>
         </div>

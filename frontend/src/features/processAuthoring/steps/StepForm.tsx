@@ -123,7 +123,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
             size="regular"
           />
           <span className="app-text-muted flex-1 text-xs">{t(`authoring.step.kindHints.${step.kind}`)}</span>
-          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "step", step.name, base?.reference ?? null, stepAsWritten(step, prompt, instructions, { prompt: step.name, instructions: instructionsName }))); }}>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "step", step.name, base?.reference ?? null, stepAsWritten(step, prompt, instructions, { prompt: step.name, instructions: instructionsName }), copyIn)); }}>
             {t("authoring.step.withAgent")}
           </AppButton>
         </div>

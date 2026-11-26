@@ -64,7 +64,7 @@ it("reads an edit address written before ways had names as the edit by hand (F11
 // finding): a long draft still loads, and an address copied to another tab carries no draft.
 it("keeps a form's draft out of the address: this tab reads it back, another tab gets none", () => {
   const draft = { kind: "artifact", name: "Fictional places", content: "x".repeat(20_000) };
-  const intent: ThreadIntent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional places", way: "with_the_agent", draft };
+  const intent: ThreadIntent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional places", way: "with_the_agent", draft, saveAs: "copy" };
   const path = preparationPath({ intent, requestKey: "request-draft" });
   expect(path).not.toContain("Fictional%20places%22%2C%22content");
   expect(path.length).toBeLessThan(500);

@@ -120,7 +120,7 @@
   "ask": {
     "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungssatz vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}: ",
-    "aboutItemDraft": "Bitte schlage meine Änderungen am Element ({{kind}}) „{{name}}“ @ {{reference}} in einem Änderungssatz vor. Mein aktueller Entwurf davon, mit noch nicht gespeicherten Änderungen:\n\n```json\n{{draft}}\n```\n\n",
+    "aboutItemDraft": "Bitte schlage meine Änderungen am Element ({{kind}}) „{{name}}“ @ {{reference}} in einem Änderungssatz vor. {{target}}Mein aktueller Entwurf davon, mit noch nicht gespeicherten Änderungen:\n\n```json\n{{draft}}\n```\n\n",
     "aboutItemWithin": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}, wie es im Prozessschema @ {{within}} verwendet wird: ",
     "button": "Agent fragen",
     "kinds": {
@@ -137,7 +137,9 @@
       "tool": "Werkzeug",
       "workflow": "Prozessschema"
     },
-    "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungssatz vor: "
+    "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungssatz vor: ",
+    "saveAsChange": "Speichere sie als nächste Version des Elements dieses Projekts. ",
+    "saveAsCopy": "Speichere sie als Kopie in diesem Projekt; die Version oben bleibt, wie sie ist. "
   },
   "bilingual": {
     "blocked": "Name und Beschreibung in jeder begonnenen Sprache schreiben oder diese Sprache leeren.",
