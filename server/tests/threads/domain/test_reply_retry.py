@@ -6,9 +6,12 @@ Fictional data only."""
 
 from __future__ import annotations
 
+import pytest
+
 from dmw.content.public.process import NOTHING_NEEDED
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.threads.domain.answering import turn_covers
+from dmw.threads.domain.answering import require_retried_reply, turn_covers
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.viewer_actions import ViewerActionName, ViewerPermissions, thread_viewer
 from dmw.threads.protocol.turns import ProviderContact, TurnKind, TurnOutcome
@@ -53,6 +56,19 @@ def test_trying_a_failed_reply_again_hands_over_its_messages() -> None:
     assert turn_covers(view, str(OTHER), TurnKind.REPLY) == ()
 
 
+def test_a_retry_that_fails_again_keeps_the_message_for_the_next_try() -> None:
+    """Sol r1 R1-01: the retry covers the message the failed reply covered; when it fails too,
+    the next Try again still hands it over."""
+    log, asked, _request = _failed_reply()
+    turn = TurnId.generate()
+    retry = log.requested(turn, step_key=None, covers=(asked,))
+    log.finished(turn, retry, outcome=TurnOutcome.FAILED, contact=ProviderContact.POSSIBLE)
+
+    assert _retry_target(log) == str(retry)
+    view = fold_path(log.entries, None, first_own_number=1)
+    assert [message.number for message in turn_covers(view, str(HOST), TurnKind.REPLY)] == [asked]
+
+
 def test_a_new_message_after_the_failed_reply_goes_with_it() -> None:
     log, asked, _request = _failed_reply()
     again = log.message("Please answer briefly.")
@@ -71,3 +87,20 @@ def test_try_again_is_offered_at_the_failed_reply_until_another_turn_runs() -> N
     turn = TurnId.generate()
     log.finished(turn, log.requested(turn, step_key=None))
     assert _retry_target(log) is None
+
+
+def test_try_again_tries_only_the_failed_reply_it_was_offered_at() -> None:
+    """Sol r1 R1-02: a Try again from a page that still shows an older failed reply, after
+    that reply was tried again, starts no turn: it would answer nothing, or another try."""
+    log, asked, request = _failed_reply()
+    view = fold_path(log.entries, None, first_own_number=1)
+    require_retried_reply(view, request, TurnKind.REPLY)
+
+    turn = TurnId.generate()
+    retry = log.requested(turn, step_key=None, covers=(asked,))
+    log.finished(turn, retry, outcome=TurnOutcome.FAILED, contact=ProviderContact.POSSIBLE)
+    view = fold_path(log.entries, None, first_own_number=1)
+    with pytest.raises(DmwError) as refused:
+        require_retried_reply(view, request, TurnKind.REPLY)
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    require_retried_reply(view, None, TurnKind.REPLY)  # a reply asked for without a retry

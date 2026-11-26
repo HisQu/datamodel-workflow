@@ -36,6 +36,12 @@ describe("describeUiError", () => {
     });
   });
 
+  // Spec: Sol r1 R1-03 of the run-recovery package (26 Nov): the version store's failure is on the server's side and says
+  // "Try again", so a read that failed with it offers the retry (a step's plan read, A3-11).
+  it("offers a retry when the content store failed", () => {
+    expect(describeUiError({ kind: "problem", problem: problem("content_store_failed", 500) }).retryable).toBe(true);
+  });
+
   it("names an unknown code instead of passing it off as a known one", () => {
     const description = describeUiError({ kind: "problem", problem: problem("item_not_found", 404) });
     expect(description).toMatchObject({

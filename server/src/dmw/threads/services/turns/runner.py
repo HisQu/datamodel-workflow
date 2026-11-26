@@ -25,8 +25,6 @@ from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     AgentAuthor,
-    ProblemConcern,
-    ProblemPayload,
     UserAuthor,
     user_author,
 )
@@ -38,7 +36,7 @@ from dmw.threads.domain.runner import (
     RequestToolTurn,
 )
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import ThreadListingChanged
 from dmw.threads.preparation.talk_turns import TalkPlan, with_talk
 from dmw.threads.preparation.turn_builder import TurnPlan
@@ -49,6 +47,7 @@ from dmw.threads.protocol.turns import (
     TurnKind,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.preparation_problems import prepared_or_problem
 from dmw.threads.services.turns.review_subjects import claim_review_subject
 from dmw.threads.services.turns.route_sharing import RouteSharing
 from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -61,7 +60,7 @@ from dmw.threads.services.turns.talk_plans import due_talk
 from dmw.threads.services.turns.turn_records import create_turn_record, ensure_turn_records
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Mapping
+    from collections.abc import Mapping
 
     from pydantic import JsonValue
 
@@ -479,22 +478,3 @@ class Runner:
             if isinstance(entry.author, UserAuthor)
         }
         return await self._parts.participants.display_names(authors)
-
-
-async def prepared_or_problem(
-    preparing: Awaitable[EntryDraft], candidate: str, step_key: str | None
-) -> EntryDraft:
-    """The prepared entry, or a `problem` entry naming the candidate when preparing failed,
-    whatever failed (threads.md, "Blocked candidates"): the Run's log says what failed, the
-    candidate waits for Run or Try again, and nothing is tried again on its own (A3-12)."""
-    try:
-        return await preparing
-    except DmwError as error:
-        return EntryDraft(
-            author=SYSTEM_AUTHOR,
-            payload=ProblemPayload(
-                kind="problem",
-                problem=RecordedProblem.of(error),
-                concerns=ProblemConcern(candidate=candidate, step_key=step_key, thread_id=None),
-            ),
-        )

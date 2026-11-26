@@ -11,7 +11,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import ProblemPayload
-from dmw.threads.services.turns.runner import prepared_or_problem
+from dmw.threads.services.turns.preparation_problems import prepared_or_problem, recorded_if_failed
 
 if TYPE_CHECKING:
     from dmw.threads.services.thread_log.log import EntryDraft
@@ -34,3 +34,24 @@ async def test_a_failed_preparation_records_a_problem_for_its_candidate(code: Er
     assert payload.problem.code == code.identifier
     assert payload.concerns.candidate == "step:review"
     assert payload.concerns.step_key == "review"
+
+
+async def test_a_persons_own_run_that_fails_to_prepare_is_recorded_and_still_refused() -> None:
+    """Sol r1 R1-04: Run or Try again whose preparation fails says so in the Run's log too, and
+    the person still gets the error; it blocks nothing the runner would try."""
+    recorded: list[EntryDraft] = []
+
+    async def record(draft: EntryDraft) -> None:
+        recorded.append(draft)
+
+    async def preparing() -> EntryDraft:
+        raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional store is away.")
+
+    with pytest.raises(DmwError) as refused:
+        await recorded_if_failed(record, preparing(), "review")
+
+    assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    (draft,) = recorded
+    assert isinstance(draft.payload, ProblemPayload)
+    assert draft.payload.concerns.candidate is None
+    assert draft.payload.concerns.step_key == "review"

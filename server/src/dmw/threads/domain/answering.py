@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.protocol.turns import ProviderContact, TurnKind, TurnOutcome
 
@@ -103,6 +104,9 @@ class FailedReply:
     request_entry: int
     covers: tuple[UncoveredMessage, ...]
 
+    def covers_by_number(self) -> dict[int, UncoveredMessage]:
+        return {message.number: message for message in self.covers}
+
 
 @dataclass(slots=True)
 class PendingMessages:
@@ -114,10 +118,14 @@ class PendingMessages:
     failed_reply: FailedReply | None = None
 
     def turn_opened(self, covers: Sequence[int]) -> None:
+        """The turn covers what it names: uncovered messages, and a failed reply's when it
+        tries that reply again (Sol r1 R1-01)."""
+        pending = dict(self.failed_reply.covers_by_number() if self.failed_reply else {})
+        pending.update(self.uncovered)
         self.failed_reply = None
-        self.covered_by_open_turn = tuple(
-            self.uncovered.pop(number) for number in covers if number in self.uncovered
-        )
+        self.covered_by_open_turn = tuple(pending[number] for number in covers if number in pending)
+        for number in covers:
+            self.uncovered.pop(number, None)
 
     def turn_closed(
         self, kind: TurnKind, request_entry: int, outcome: TurnOutcome, contact: ProviderContact
@@ -149,6 +157,20 @@ def turn_covers(view: PathView, user: str, kind: TurnKind) -> tuple[UncoveredMes
     failed = again.covers if again is not None else ()
     pending = {message.number: message for message in (*failed, *view.uncovered_messages)}
     return own_messages(tuple(pending[number] for number in sorted(pending)), user)
+
+
+def require_retried_reply(view: PathView, retries: int | None, kind: TurnKind) -> None:
+    """A Try again names the failed reply it was offered at; refused once that is no longer
+    the reply to try again, so a page left open starts no other turn (Sol r1 R1-02)."""
+    failed = view.failed_reply
+    if retries is not None and (
+        kind is not TurnKind.REPLY or failed is None or failed.request_entry != retries
+    ):
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "That reply was tried again already, or something else ran since.",
+            details={"retries_reply": retries},
+        )
 
 
 def own_messages(uncovered: Sequence[UncoveredMessage], user: str) -> tuple[UncoveredMessage, ...]:

@@ -86,11 +86,11 @@ export function TryReplyAgain({ requestEntry }: { requestEntry: number }) {
   const { t } = useTranslation();
   const { overview } = useThreadContext();
   if (!allows(overview.viewer, "request_reply", String(requestEntry))) return null;
-  return <RequestAgain stepKey={null} agentSetup="extend" label={t("threads.current.tryAgain")} help={null} />;
+  return <RequestAgain stepKey={null} agentSetup="extend" retriesReply={requestEntry} label={t("threads.current.tryAgain")} help={null} />;
 }
 
 /** Asks for the turn again: a step's run, or a reply. */
-function RequestAgain({ stepKey, agentSetup, label, help }: { stepKey: string | null; agentSetup: "extend" | "dmw_only"; label: string; help: string | null }) {
+function RequestAgain({ stepKey, agentSetup, retriesReply, label, help }: { stepKey: string | null; agentSetup: "extend" | "dmw_only"; retriesReply?: number; label: string; help: string | null }) {
   const { threadId } = useThreadContext();
   const { state, submit } = useSubmission();
   // One key per click: a retry after a network failure is the same request.
@@ -104,7 +104,7 @@ function RequestAgain({ stepKey, agentSetup, label, help }: { stepKey: string | 
         disabled={state.status === "submitting"}
         onClick={() => {
           submit(async () => {
-            await requestTurn(threadId, { kind: stepKey === null ? "reply" : "step", stepKey, clientRequestId, agentSetup });
+            await requestTurn(threadId, { kind: stepKey === null ? "reply" : "step", stepKey, clientRequestId, agentSetup, ...(retriesReply === undefined ? {} : { retriesReply }) });
             setClientRequestId(newClientKey());
           });
         }}
