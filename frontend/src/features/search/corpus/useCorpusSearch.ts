@@ -97,7 +97,7 @@ function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string
   return corpusIds.length === 0 ? null : { corpusIds, versions: [] };
 }
 
-/** A hit opens its whole document, at the version found (F140), never only its best segment. */
+/** A hit opens its whole document, at the version found (F140), never only its best segment; a citation opens the part it cites. */
 function rowsOf(found: Found): readonly ResultRow[] {
   if (found.kind === "named") {
     const { address, documentKey, hit } = found.named;
@@ -105,7 +105,7 @@ function rowsOf(found: Found): readonly ResultRow[] {
   }
   return found.result.hits.map((hit) => ({
     id: `${hit.document.documentId}@${hit.document.version}`,
-    address: { document: hit.document, segmentPath: null },
+    address: { document: hit.document, segmentPath: hit.cited ? hit.segmentPath : null },
     key: hit.documentKey,
     shortKey: hit.shortKey,
     hit,

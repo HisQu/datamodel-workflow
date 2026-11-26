@@ -189,8 +189,8 @@ class CorpusSearchService:
         hits = await in_worker_thread(
             lambda: [
                 replace(
-                    cited_hit(self._context, match, cited[match.document])
-                    if match.document in cited
+                    cited_hit(self._context, match, path)
+                    if (path := cited.get((match.corpus_version, match.document))) is not None
                     else self._hit(match, parsed or _key_query(match.document_key), segment_type),
                     by_key=match.document in named,
                     short_key=short_key(match.document_key, forms[match.corpus_version]),

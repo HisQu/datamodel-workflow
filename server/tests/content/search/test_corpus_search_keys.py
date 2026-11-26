@@ -169,7 +169,7 @@ async def test_a_citation_finds_its_document_first_and_opens_the_part_it_counts(
     )
     register = await make_corpus(search_module, _KEYED_RECORDS, cited)
 
-    async def first(query: str) -> tuple[str, str | None, str] | None:
+    async def first(query: str) -> tuple[str, str | None, str, bool] | None:
         result = await search_module.corpus_search.search(
             [register], query, segment_type=None, limit=10
         )
@@ -177,7 +177,7 @@ async def test_a_citation_finds_its_document_first_and_opens_the_part_it_counts(
         if hit is None:
             return None
         part = None if hit.segment is None else str(hit.segment.segment_path)
-        return hit.document_key, part, hit.snippet
+        return hit.document_key, part, hit.snippet, hit.cited
 
     for query, part, opening in (
         ("3/58/1", "subentry.1", "1. Asks for a benefice"),
@@ -188,9 +188,10 @@ async def test_a_citation_finds_its_document_first_and_opens_the_part_it_counts(
         assert found is not None
         assert found[:2] == ("10300058", part)
         assert found[2].startswith(opening)  # the snippet is the part's own start
+        assert found[3]  # so the hit opens that part, not the whole document (F140)
     assert await first("3/58/2") is None
     assert await first("3/99/1") is None
     # The document's own key is still the document, at no part.
     keyed = await first("3/58")
     assert keyed is not None
-    assert keyed[0] == "10300058"
+    assert (keyed[0], keyed[3]) == ("10300058", False)

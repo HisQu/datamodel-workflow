@@ -112,6 +112,9 @@ class CorpusSearchHit:
     """The query is this document's key, as the corpus writes it in full or short."""
     short_key: str | None = None
     """The key as the corpus version's first key form writes it short (F136), if one does."""
+    cited: bool = False
+    """The query cites `segment` in one of the corpus's citation forms: opening the hit opens that
+    part, where any other hit opens its whole document (F140)."""
 
 
 class SearchIndexState(StrEnum):

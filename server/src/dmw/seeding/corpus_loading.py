@@ -54,8 +54,16 @@ def import_corpus(
             corpus_changed=not existing,
         )
     version, changed = summary.latest_version, not existing
-    for chunk in _document_chunks(corpus.documents_json_lines):
-        imported = api.import_json_lines(summary.corpus_id, chunk)
+    for index, chunk in enumerate(_document_chunks(corpus.documents_json_lines)):
+        # An existing corpus takes the seed's segmentation with the first chunk, on the version
+        # read above, so the source evidence recorded after it matches (D-7; Sol round 1, P1).
+        settled = index > 0 or not existing
+        imported = api.import_json_lines(
+            summary.corpus_id,
+            chunk,
+            segmentation=None if settled else corpus.segmentation,
+            expected_version=None if settled else str(CollectionVersionRef.parse(version).commit),
+        )
         version, changed = imported.version, changed or imported.created_version
     return CorpusSeedReport(
         corpus_id=summary.corpus_id,

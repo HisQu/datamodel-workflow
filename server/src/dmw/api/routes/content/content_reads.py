@@ -87,6 +87,10 @@ class CorpusSearchHitBody(_Body):
         description="The query is this document's key, in full or in a short form its corpus "
         "declares (`key_forms`); such hits come first."
     )
+    cited: bool = Field(
+        description="The query cites `segment` in one of the corpus's citation forms "
+        "(`citation_forms`), such as `3/58/1`: the hit opens that part, not the whole document."
+    )
 
 
 class SearchEngineBody(_Body):
@@ -138,6 +142,7 @@ class CorpusSearchResultBody(_Body):
                     score=hit.score,
                     attached=attached_forms(result.attachments.get(hit.document.item_id)),
                     by_key=hit.by_key,
+                    cited=hit.cited,
                 )
                 for hit in result.hits
             ],

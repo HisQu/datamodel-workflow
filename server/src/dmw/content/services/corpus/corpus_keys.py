@@ -13,6 +13,9 @@ from dmw.content.search.ports import DocumentMatch
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef
 
+type CitedDocument = tuple[CollectionVersionRef, VersionRef]
+"""A document as one requested corpus version holds it."""
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
@@ -30,12 +33,13 @@ def documents_by_key(
     segmentations: Mapping[CollectionVersionRef, SegmentationConfiguration],
     query: str,
     restriction: DocumentRestriction | None,
-) -> tuple[list[DocumentMatch], dict[VersionRef, SegmentPath]]:
+) -> tuple[list[DocumentMatch], dict[CitedDocument, SegmentPath]]:
     """The documents whose key the whole query is, in full or in a short form its corpus
     declares (TR-B5-02, TR-B4-03), or which it cites at one of their parts, with the part each
-    citation names. A citation of a part the document lacks finds nothing."""
+    citation names, by corpus version and document. A citation of a part the document lacks
+    finds nothing."""
     found: list[DocumentMatch] = []
-    cited: dict[VersionRef, SegmentPath] = {}
+    cited: dict[CitedDocument, SegmentPath] = {}
     for corpus in corpora:
         segmentation = segmentations[corpus.version]
         wanted: list[tuple[str, SegmentPath | None]] = [
@@ -56,7 +60,10 @@ def documents_by_key(
                 restriction=restriction,
             )
             for entry in listing.documents:
-                if entry.key != key or any(each.document == entry.reference for each in found):
+                listed = (corpus.version, entry.reference)
+                if entry.key != key or any(
+                    (each.corpus_version, each.document) == listed for each in found
+                ):
                     continue
                 if segment_path is not None:
                     if (
@@ -64,7 +71,7 @@ def documents_by_key(
                         is None
                     ):
                         continue
-                    cited[entry.reference] = segment_path
+                    cited[listed] = segment_path
                 found.append(DocumentMatch(corpus.version, entry.reference, entry.key, 0.0))
     return found, cited
 
@@ -83,6 +90,7 @@ def cited_hit(context: ContentContext, match: DocumentMatch, path: SegmentPath) 
         document_key=match.document_key,
         snippet=text_start(text[segment.start : segment.end]),
         score=match.score,
+        cited=True,
     )
 
 

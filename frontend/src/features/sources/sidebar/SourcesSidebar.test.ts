@@ -311,7 +311,7 @@ describe("Documents sidebar with several corpora", () => {
 
 const LETTER_HIT = {
   corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null,
-  documentKey: "letters 1", shortKey: "L/1", snippet: "a [charter]", attached: [], byKey: false,
+  documentKey: "letters 1", shortKey: "L/1", snippet: "a [charter]", attached: [], byKey: false, cited: false,
 };
 async function search(text: string) {
   const field = host.querySelector<HTMLInputElement>("input[type=search]");
