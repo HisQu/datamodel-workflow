@@ -19,7 +19,8 @@ export interface NewThread {
   readonly decision: Decision;
   /**
    * Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110), with the page it starts
-   * from as its context: it opens as the content-opening choice says, beside that page, and Cancel closes it (#237).
+   * from as its context: it opens in a new tab beside that page, whatever the content-opening choice, and Cancel closes
+   * that tab (#237).
    */
   readonly start: () => void;
   /** The same, in place of the current page, as `/threads` becomes a new Thread's draft (F108). */
@@ -54,7 +55,7 @@ export function useNewThread(projectId: string | null): NewThread {
       decision,
       start: () => {
         const beside = intent(here);
-        if (beside !== null) preparation.prepare(beside);
+        if (beside !== null) preparation.prepare(beside, { placement: "newTab" });
       },
       startInPlace: () => {
         const inPlace = intent(null);

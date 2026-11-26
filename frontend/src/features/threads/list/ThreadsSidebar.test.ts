@@ -109,7 +109,7 @@ it("starts a new Thread in the Thread view's preparation, as the one entry (F110
   const button = newThreadButton();
   expect(button?.hasAttribute("aria-disabled")).toBe(false);
   act(() => { button?.click(); });
-  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: expect.stringMatching(/^\//) as unknown, workflow: null }));
+  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: expect.stringMatching(/^\//) as unknown, workflow: null }), { placement: "newTab" });
 });
 
 it("says when the project couldn't be read, with a retry, instead of hiding New Thread (Sol r1 S1)", () => {
