@@ -11,7 +11,7 @@ import { WorkspaceContext } from "../../../shell/workspace/workspaceContext";
 import CorpusSearch from "./CorpusSearch";
 
 vi.mock("../../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
-vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: () => Promise.resolve([{ corpusId: "letters", name: "Fictional letters", latestVersion: { collectionId: "letters", commit: "c".repeat(40) }, segmentation: {}, segmentTypes: [], writesShortKeys: false }]) }));
+vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: () => Promise.resolve([{ corpusId: "letters", name: "Fictional letters", latestVersion: { collectionId: "letters", commit: "c".repeat(40) }, segmentation: {}, segmentTypes: [], writesShortKeys: false, segmentLabels: {} }]) }));
 vi.mock("../../../api/content/searchApi", async (original) => ({
   ...await original(),
   readSearchEngine: () => Promise.resolve({ engine: "mongodb_search", features: ["fuzzy"] }),

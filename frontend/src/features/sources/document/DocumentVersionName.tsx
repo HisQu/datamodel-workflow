@@ -1,7 +1,7 @@
 import { WorkspaceLink } from "../../../shell/workspace";
 import { parseContentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { segmentDisplayName } from "./documentNames";
+import { useSegmentNamer } from "./useSegmentNamer";
 import { useDocumentLabel } from "./useDocumentLabel";
 
 /**
@@ -16,6 +16,7 @@ export default function DocumentVersionName({ reference }: { reference: string }
   const version: DocumentVersionRef | null = document?.version == null ? null : { documentId: document.documentId, version: document.version };
   const segmentPath = address?.segmentPath ?? null;
   const documentName = useDocumentLabel(version);
+  const segmentDisplayName = useSegmentNamer();
   const name = segmentPath === null ? documentName : `${documentName}, ${segmentDisplayName(segmentPath)}`;
   if (version === null) {
     return <span>{name}</span>;

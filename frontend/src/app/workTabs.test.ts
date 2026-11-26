@@ -42,7 +42,7 @@ vi.mock("../api/content/sourcesApi", async (original) => ({
 vi.mock("../api/content/corporaApi", async (original) => ({
   ...(await original<object>()),
   readCorpusProject: vi.fn(() => Promise.resolve("project-a")),
-  listCorpora: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{ corpusId: "corpus-a", name: "Fictional corpus", latestVersion: { collectionId: "corpus-a", commit: "c1" }, segmentation: {}, segmentTypes: [], writesShortKeys: false }] : [])),
+  listCorpora: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{ corpusId: "corpus-a", name: "Fictional corpus", latestVersion: { collectionId: "corpus-a", commit: "c1" }, segmentation: {}, segmentTypes: [], writesShortKeys: false, segmentLabels: {} }] : [])),
 }));
 // Project A holds data model version `c0ffee`; project B doesn't. An item is project A's; a `shared` one B pins too.
 vi.mock("../api/content/workflowsApi", async (original) => ({ ...(await original<object>()), listContentVersions: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{}] : [])) }));

@@ -13,7 +13,7 @@ import type { ChatReference } from "../../../chatReferences";
 import { placeAnnotations, placeEvidence, type IndexedAnnotation } from "../../../annotation";
 import AnnotationGroups from "../../../annotation/AnnotationGroups";
 import UnplacedAnnotations from "../../../annotation/UnplacedAnnotations";
-import { segmentDisplayName } from "../documentNames";
+import { useSegmentNamer } from "../useSegmentNamer";
 import { pageMapOf, SOURCE_URL_METADATA_KEY } from "../pageMap";
 import SegmentPages from "../SegmentPages";
 import AskAboutSegment from "./AskAboutSegment";
@@ -34,7 +34,7 @@ interface DocumentPartsProps {
   readonly projected?: boolean;
   /** Human part names: from projected source facts, whose keys remain opaque; else, where given, over the segment's own. */
   readonly names?: ReadonlyMap<string, string>;
-  readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
+  readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata"> & { readonly corpusId?: string };
   /** The spans drawn on the text; `null` draws none. */
   readonly annotations: DrawnAnnotations | null;
   /** Evidence on the text, anchored in code points of the whole document; `null` for none. */
@@ -86,6 +86,7 @@ function markIn(root: HTMLElement | null, id: string): HTMLElement | null {
  */
 export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsListed = false, chosenSpan = null, onChooseSpan }: DocumentPartsProps) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer(document.corpusId);
   const root = useRef<HTMLDivElement>(null);
   // The span chosen in the list after the text or on its mark, by its ID: each side shows the other.
   const [ownChoice, setOwnChoice] = useState<string | null>(null);

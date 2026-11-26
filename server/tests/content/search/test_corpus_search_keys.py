@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.corpus import (
+    CitationForm,
     CorpusImportRecord,
     CorpusImportRequest,
     EntryOrder,
@@ -149,3 +150,47 @@ async def test_a_corpus_imported_without_key_forms_shows_them_once_an_import_dec
         ("10300059", "3/59"),
         ("Letter~1", None),
     }
+
+
+async def test_a_citation_finds_its_document_first_and_opens_the_part_it_counts(
+    search_module: ContentModule,
+) -> None:
+    """Johannes, 26 Nov 13:28 ("search for for example 1/234/5 for the subentries", "or with
+    10100234-5") and 13:40 (count as the edition does): a whole query in one of the corpus's
+    citation forms finds the document its key names, first, at the part its number counts; a
+    number no part has finds nothing by key."""
+    cited = _KEYED.model_copy(
+        update={
+            "citation_forms": (
+                CitationForm(short="{document}/{segment}", first=0),
+                CitationForm(short="{document}-{segment}", first=0),
+            )
+        }
+    )
+    register = await make_corpus(search_module, _KEYED_RECORDS, cited)
+
+    async def first(query: str) -> tuple[str, str | None, str] | None:
+        result = await search_module.corpus_search.search(
+            [register], query, segment_type=None, limit=10
+        )
+        hit = next((hit for hit in result.hits if hit.by_key), None)
+        if hit is None:
+            return None
+        part = None if hit.segment is None else str(hit.segment.segment_path)
+        return hit.document_key, part, hit.snippet
+
+    for query, part, opening in (
+        ("3/58/1", "subentry.1", "1. Asks for a benefice"),
+        ("10300058-0", "head", "Hiltrud Ausgedacht"),
+        (" 3 / 58 / 0 ", "head", "Hiltrud Ausgedacht"),
+    ):
+        found = await first(query)
+        assert found is not None
+        assert found[:2] == ("10300058", part)
+        assert found[2].startswith(opening)  # the snippet is the part's own start
+    assert await first("3/58/2") is None
+    assert await first("3/99/1") is None
+    # The document's own key is still the document, at no part.
+    keyed = await first("3/58")
+    assert keyed is not None
+    assert keyed[0] == "10300058"

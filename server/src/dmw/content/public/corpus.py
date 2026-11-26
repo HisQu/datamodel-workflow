@@ -58,9 +58,11 @@ from dmw.content.domain.documents import (
     Segment,
     SegmentVersion,
 )
+from dmw.content.domain.segment_citations import CitationForm
 from dmw.content.domain.segmentation import (
     SEGMENTATION_FORMAT,
     SegmentationConfiguration,
+    SegmentLabel,
     SegmentSource,
     SplitRule,
 )
@@ -100,6 +102,7 @@ __all__ = [
     "AttachedState",
     "AttachedWith",
     "ChangeCounts",
+    "CitationForm",
     "CorpusDocument",
     "CorpusDocumentsSelector",
     "CorpusImportProvenance",
@@ -143,6 +146,7 @@ __all__ = [
     "SeedSource",
     "Segment",
     "SegmentChangeKind",
+    "SegmentLabel",
     "SegmentRefsScope",
     "SegmentSource",
     "SegmentTextChange",

@@ -62,7 +62,7 @@ it("limits the search to a kind of segment the corpora declare, and counts it", 
   await render(NO_SEARCH_FILTERS);
   await openPanel();
   const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
-  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "head", "subentry"]);
+  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "Head", "Subentry"]);
   await act(async () => {
     if (scope !== null) { scope.value = "head"; scope.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
@@ -96,7 +96,7 @@ it("offers a search in attached statements where the project has them, and count
   await render(NO_SEARCH_FILTERS);
   await openPanel();
   const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
-  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "head", "subentry", "Attached statements"]);
+  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "Head", "Subentry", "Attached statements"]);
   await act(async () => {
     const statements = [...(scope?.options ?? [])].find((option) => option.textContent === "Attached statements");
     if (scope !== null && statements !== undefined) { scope.value = statements.value; scope.dispatchEvent(new Event("change", { bubbles: true })); }
