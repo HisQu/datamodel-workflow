@@ -7,7 +7,10 @@
       "actions": [
         {"goto": "@library-artifact-edit"},
         {"until": "Ask the agent", "within": 60000},
-        {"fill": "A one-sentence summary of a letter, as Markdown.", "label": "Description"},
+        {
+          "fill": "The exact formats of DMW's process items, for agents and people who read, validate and propose them. It also names the three ways one item refers to another: pinned, floating and a pinned selector.",
+          "label": "Description"
+        },
         {"click": "Ask the agent", "role": "button", "wait": 1500},
         {
           "role": "button",
