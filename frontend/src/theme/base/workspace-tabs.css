@@ -144,14 +144,23 @@
   }
 }
 
-/* A crowded strip shrinks its tabs, each title shortened with "…" (TabLayoutView), before it scrolls: no tab is cut at
-   either edge (visual review of 25 Nov, SHELL-V3), as VS Code's "shrink" tab sizing. A tab keeps its icon and its ×
-   (4 rem, below the shortest title's natural width, so none widens); only past that does the strip scroll. The button
-   needs its own minimum: a title that never wraps would otherwise hold it at full width, over the strip's buttons. */
+/* Tabs as a browser's (Johannes, 25 Nov 15:16: "uniformly long", "browser like behaviour not wrap around, so tabs
+   shrink when the tab bar is full"): every tab has one width, 12 rem while the strip has room; a full strip shrinks all
+   of them alike, each title shortened with "…" (TabLayoutView), down to a width that still shows the kind's icon, a
+   few letters and the ×. Only past that does the strip scroll, the hidden ones in its "N ⌄" list. */
 .app-tabs .flexlayout__tabset_tabbar_inner,
 .app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
 .app-tabs .flexlayout__tab_button_content {
   min-width: 0;
+}
+
+.app-tabs .flexlayout__tab_button {
+  flex: 0 1 12rem;
+  min-width: 5.5rem;
+}
+
+.app-tabs .flexlayout__tab_button_content {
+  flex: 1 1 auto;
 }
 
 /* The count of tabs out of view reads on the bar as its other controls do (visual review of 25 Nov: 2.1:1 on dark). */
@@ -159,11 +168,7 @@
   color: var(--app-text-inverse);
 }
 
-.app-tabs .flexlayout__tab_button {
-  min-width: 4rem;
-}
-
-/* Past that, FlexLayout measures the shrunk row rather than its tabs and may keep "+ ⌄ ×" in the scrolling row: they
+/* Past that, FlexLayout measures the shrunk row rather than its tabs and may keep "+ ⌄" in the scrolling row: they
    stay above the tabs on the strip's own band, so the last tabs pass under them and show in the hidden-tabs list. */
 .app-tabs .flexlayout__tab_toolbar_sticky_buttons_container {
   position: relative;
