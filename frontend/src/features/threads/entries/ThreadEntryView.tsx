@@ -177,10 +177,9 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
           <HostChangedBody payload={payload} />
           {/* The new host's settings, whoever approved the hand-off. */}
           {payload.settings ? (
-            <>
-              {" "}
+            <div>
               <SettingsChangedBody user={nameOf(payload.to_user)} by={payload.to_user === currentUserId ? "you" : undefined} payload={payload.settings} />
-            </>
+            </div>
           ) : null}
         </EntryFrame>
       );
@@ -189,10 +188,9 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
         <EntryFrame entry={entry} authorLabel={author} layout="line">
           <HostingChangedBody payload={payload} />
           {payload.settings ? (
-            <>
-              {" "}
+            <div>
               <SettingsChangedBody user={author} by={by} payload={payload.settings} />
-            </>
+            </div>
           ) : null}
         </EntryFrame>
       );

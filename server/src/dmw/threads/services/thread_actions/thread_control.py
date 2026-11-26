@@ -121,16 +121,19 @@ class Hosting:
             require_offered_efforts(
                 loaded.view.settings, settings, None if stored is None else stored.report
             )
-            if leaves == connector_id:  # live there already: the settings alone
-                await self.change_settings(
-                    thread_id,
-                    expected_last_entry=expected,
-                    settings=settings,
-                    bindings=loaded.view.bindings,
-                    actor=actor,
-                    efforts_checked=True,
-                )
-                return await self._context.runner.load(thread_id)
+            if leaves == connector_id:  # live there already: the settings alone, held so no
+                # woken advance continues a session before they retire it (Sol on cf7213c86)
+                async with self._context.runner.locks.held(thread_id):
+                    await self.change_settings(
+                        thread_id,
+                        expected_last_entry=expected,
+                        settings=settings,
+                        bindings=loaded.view.bindings,
+                        actor=actor,
+                        advance=False,
+                        efforts_checked=True,
+                    )
+                return await self._after(thread_id)
         # Checked before anything is written (W's finding on 6b1e86b78).
         require_attachable(loaded.view, leaves)
         chosen = (

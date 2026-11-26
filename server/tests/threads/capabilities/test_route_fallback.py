@@ -21,7 +21,7 @@ from dmw.threads.capabilities.route_status import (
     turn_route_unavailability,
 )
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.preparation.turn_builder import PreparedTurn
+from dmw.threads.preparation.turn_builder import FallbackTooLarge, PreparedTurn
 from dmw.threads.protocol.values import Problem
 from dmw.threads.services.turns.sessions import StoredReport, prepared_on_a_capable_route
 from dmw.threads.services.turns.turn_results import recorded_problem
@@ -222,6 +222,30 @@ async def test_a_fallback_the_prepared_turn_cant_run_gives_way_to_the_next() -> 
 
     assert prepared_on == [route_label(KISSKI), route_label(kisski_chat)]
     assert refused.value.code is ErrorCode.CAPABILITY_MISMATCH
+    assert refused.value.details["missing"] == ["route"]
+
+
+@pytest.mark.asyncio
+async def test_a_fallback_whose_turn_is_too_large_to_send_gives_way_to_the_next() -> None:
+    """Sol on cf7213c86: a turn prepared on a fallback can exceed the server's input limit
+    (a fresh session sends the whole history) where the next would not; it is tried next."""
+    report = _report(openai="insufficient_credits", kisski="ok")
+    kisski_chat = KISSKI.model_copy(update={"model_id": "fictional-chat-a"})
+    stored = StoredReport(report=report, received_at=datetime(2026, 11, 26, tzinfo=UTC))
+    view = cast("PathView", SimpleNamespace(attached_connector="fictional-pc"))
+    prepared_on: list[str] = []
+
+    async def build(runs: RouteRuns) -> PreparedTurn:
+        choice = choose_route((OPENAI, KISSKI, kisski_chat), report, runs)
+        prepared_on.append(route_label(choice.route))
+        raise FallbackTooLarge(choice.route)
+
+    with pytest.raises(DmwError) as refused:
+        await prepared_on_a_capable_route(
+            build, stored, view, None, cast("CapabilityChecker", None)
+        )
+
+    assert prepared_on == [route_label(KISSKI), route_label(kisski_chat)]
     assert refused.value.details["missing"] == ["route"]
 
 

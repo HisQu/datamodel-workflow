@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
+from dmw.threads.preparation.turn_builder import FallbackTooLarge
 from dmw.threads.preparation.turn_policy import reply_requirements
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest, TurnKind
@@ -170,12 +171,19 @@ async def prepared_on_a_capable_route(
     checker: CapabilityChecker,
 ) -> tuple[PreparedTurn, TurnCapabilityBasis]:
     """The turn `build` prepares, and its basis (`ensure_capable`). A fallback the prepared
-    turn can't run, for its skill servers or its context size, known only once it is
-    prepared, gives way to the next (Q-93, R3); the Thread's own route is refused as it is.
+    turn can't run, for its skill servers, its context size or the server's input limit,
+    known once it is prepared, gives way to the next (Q-93, R3); the Thread's own route is
+    refused as it is.
     Each pass refuses one more fallback, so it ends with the Thread's routes."""
     refused: list[TurnRoute] = []
     while True:
-        prepared = await build(lambda route: route not in refused and (runs is None or runs(route)))
+        try:
+            prepared = await build(
+                lambda route: route not in refused and (runs is None or runs(route))
+            )
+        except FallbackTooLarge as too_large:
+            refused.append(too_large.route)
+            continue
         try:
             basis = await ensure_capable(
                 stored, view, prepared.payload, prepared.requirements, checker

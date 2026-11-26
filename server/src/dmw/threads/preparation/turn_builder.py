@@ -121,6 +121,15 @@ class TurnPlan:
     """A person's talk with the agent of the reviewed step `step_key` (F105)."""
 
 
+class FallbackTooLarge(Exception):  # noqa: N818 - a refusal the route choice handles
+    """The turn prepared on fallback `route` is larger than the server sends (Q-93, R3): a
+    later fallback, continuing a session, may fit."""
+
+    def __init__(self, route: TurnRoute) -> None:
+        super().__init__("The turn prepared on this fallback is too large to send.")
+        self.route = route
+
+
 @dataclass(frozen=True, slots=True)
 class PreparedTurn:
     payload: TurnRequestedPayload
@@ -255,7 +264,13 @@ class TurnBuilder:
             )
         note = await self._turn_note(view, path, body, given)
         blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
-        self._check_size(blocks)
+        fell_back = None if choice.route == candidates[0] else choice.route
+        try:
+            self._check_size(blocks)
+        except DmwError as error:
+            if fell_back is None:
+                raise
+            raise FallbackTooLarge(fell_back) from error
         payload = TurnRequestedPayload(
             kind="turn_requested",
             turn_id=plan.turn_id,
@@ -318,7 +333,7 @@ class TurnBuilder:
         return PreparedTurn(
             payload=payload,
             requirements=requirements,
-            fell_back=None if choice.route == candidates[0] else choice.route,
+            fell_back=fell_back,
         )
 
     # ------------------------------------------------------------ parts

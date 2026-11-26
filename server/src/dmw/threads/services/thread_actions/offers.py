@@ -248,33 +248,36 @@ class Offers:
             if settings is not None and settings != loaded.view.settings
             else None
         )
-        try:
-            await context.log.append(
-                loaded.thread,
-                EntryDraft(
-                    author=user_author(actor),
-                    payload=HostChangedPayload(
-                        kind="host_changed",
-                        from_user=str(offer.from_user),
-                        to_user=str(taker),
-                        connector_id=str(connector_id),
-                        offer_id=str(offer.offer_id),
-                        format=1 if carried is None else 2,
-                        settings=carried,
+        # Held, so no woken advance runs a turn before the old sessions close, which would close
+        # its new session too (Sol r2 R2-1, Sol on cf7213c86).
+        async with context.runner.locks.held(thread_id):
+            try:
+                await context.log.append(
+                    loaded.thread,
+                    EntryDraft(
+                        author=user_author(actor),
+                        payload=HostChangedPayload(
+                            kind="host_changed",
+                            from_user=str(offer.from_user),
+                            to_user=str(taker),
+                            connector_id=str(connector_id),
+                            offer_id=str(offer.offer_id),
+                            format=1 if carried is None else 2,
+                            settings=carried,
+                        ),
                     ),
-                ),
-                expected_last=expected_last_entry,
-            )
-        except DmwError as error:
-            # Only a conflict is sure to have written nothing; anything else leaves it decided.
-            if error.code is ErrorCode.THREAD_LOG_CONFLICT:
-                await context.storage.offers.reopen(
-                    HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
+                    expected_last=expected_last_entry,
                 )
-            raise
-        await context.require_hub().close_thread_sessions(
-            thread_id, AgentSessionCloseReason.HOST_CHANGED
-        )
+            except DmwError as error:
+                # Only a conflict is sure to have written nothing; anything else leaves it decided.
+                if error.code is ErrorCode.THREAD_LOG_CONFLICT:
+                    await context.storage.offers.reopen(
+                        HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
+                    )
+                raise
+            await context.require_hub().close_thread_sessions(
+                thread_id, AgentSessionCloseReason.HOST_CHANGED
+            )
         await context.runner.advance(thread_id)
         return await context.runner.load(thread_id)
 
