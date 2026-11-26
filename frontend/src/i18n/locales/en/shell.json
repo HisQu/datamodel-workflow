@@ -27,10 +27,13 @@
     "openNewTab": "Open in new tab",
     "page": {
       "batch": "Batch",
+      "document": "Document",
       "importProposal": "Import proposal",
       "item": "Item",
       "problemReport": "Report a problem",
-      "review": "Review"
+      "review": "Review",
+      "run": "Run",
+      "workflow": "Process schema"
     },
     "preparationTitle": "{{heading}}: {{name}}",
     "recentlyClosed": "Recently closed",

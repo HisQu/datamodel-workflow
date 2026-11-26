@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, createPath, type DataRouter } from "react-router";
+import { rememberLastProject } from "../../projects/lastProject";
 import { WorkspaceController } from "./workspaceController";
 
 vi.mock("../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
@@ -267,6 +268,97 @@ describe("the workspace owner (F90)", () => {
     controller.guardTab(second, (close) => { close(); });
     controller.closeOthers(kept);
     expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/t-1"]);
+  });
+
+  // Spec: one place, one tab (IM-SHELL, tab titles). An address that names no project (typed, a bookmark, a link from a
+  // tab outside every project) opens a section in the project last worked in (`PlaceGate`): that project's tab on it is
+  // focused, at the start and from a content link, and no second tab opens.
+  it("focuses the last project's tab on a place an address without a project names, adding none", async () => {
+    rememberLastProject("fictional-project");
+    const first = start("/p/fictional-project/workflows");
+    const schemas = first.active();
+    first.controller.open(schemas, "/p/fictional-project/threads", "newTab");
+    first.detach();
+
+    const second = start("/workflows");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads"]);
+    expect([second.active(), second.address()]).toEqual([schemas, "/p/fictional-project/workflows"]);
+
+    second.controller.open(second.active(), "/profile", "newTab");
+    second.mountAll();
+    second.controller.workspaceOf(second.active(), true).open("/threads", { placement: "content" });
+    await settle();
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads", "/profile"]);
+    expect(second.address()).toBe("/p/fictional-project/threads");
+  });
+
+  // Spec: a section's own address is the top bar's section button (Q3): its newest tab in the last project, also one
+  // that moved on (`/threads` to Start work, F108).
+  it("focuses the last project's newest tab of a section a project-less section address names", () => {
+    rememberLastProject("fictional-project");
+    const first = start("/p/fictional-project/threads/new?request=r-1");
+    const startWork = first.active();
+    first.controller.open(startWork, "/p/fictional-project/documents", "newTab");
+    first.detach();
+
+    const second = start("/threads");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/new?request=r-1", "/p/fictional-project/documents"]);
+    expect(second.active()).toBe(startWork);
+  });
+
+  // Spec: a content link to a section from a project's tab is the section button too (Q3), in that project.
+  it("focuses the tab's project's newest tab of a section a content link names", async () => {
+    const { controller, active, mountAll } = start("/p/fictional-project/threads/new?request=r-1");
+    const startWork = active();
+    controller.open(startWork, "/p/fictional-project/documents", "newTab");
+    mountAll();
+    controller.workspaceOf(active(), true).open("/threads", { placement: "content" });
+    await settle();
+    expect(controller.listTabs()).toHaveLength(2);
+    expect(active()).toBe(startWork);
+  });
+
+  // Spec: each opening of a preparation makes its own Start key (`request`), but the same work is one tab (IM-SHELL).
+  it("focuses the tab preparing the same work when its opener asks, and opens other work and a fresh draft in their own tabs", () => {
+    const prepare = (corpus: string, request: string) => `/threads/new?intent=${encodeURIComponent(JSON.stringify({ kind: "import", projectId: "fictional-project", corpusId: corpus, returnTo: "/documents" }))}&request=${request}`;
+    const { controller, active, detach } = start("/p/fictional-project/documents", true);
+    const documents = active();
+    const opens = (corpus: string, request: string, focusSameWork = true) => { controller.workspaceOf(documents, true).open(prepare(corpus, request), { placement: "content", focusSameWork }); };
+    opens("c-1", "r-1");
+    const firstImport = active();
+    opens("c-1", "r-2");
+    expect([controller.listTabs().length, active()]).toEqual([2, firstImport]);
+    opens("c-2", "r-3");
+    opens("c-1", "r-4", false);
+    expect(controller.listTabs()).toHaveLength(4);
+    // A reload on the fresh draft shows that draft, not the first one preparing the same work.
+    const fresh = active();
+    detach();
+    const again = start(`/p/fictional-project${prepare("c-1", "r-4")}`, true);
+    expect([again.controller.listTabs().length, again.active()]).toEqual([4, fresh]);
+  });
+
+  // Spec: an item may be held by several projects (Q-37): its project-less address opens in the last project, not in
+  // another project's tab, and PlaceGate places it.
+  it("opens a project-less item address anew rather than in another project's tab on it", () => {
+    rememberLastProject("fictional-other");
+    const first = start("/p/fictional-project/items/guideline@v1");
+    first.detach();
+    const second = start("/items/guideline@v1");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/items/guideline@v1", "/items/guideline@v1"]);
+  });
+
+  // Spec: a thing's ID names one thing, so a project-less link to it finds its tab in any project, not only the last one.
+  it("focuses a thing's tab in another project than the last one, adding none", () => {
+    rememberLastProject("fictional-other");
+    const first = start("/p/fictional-project/threads/t-1");
+    const run = first.active();
+    first.controller.open(run, "/p/fictional-other/workflows", "newTab");
+    first.detach();
+
+    const second = start("/threads/t-1");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/t-1", "/p/fictional-other/workflows"]);
+    expect(second.active()).toBe(run);
   });
 
   it("restores the saved layout, opens a link as a tab in it, and starts fresh from a layout it can't read", () => {

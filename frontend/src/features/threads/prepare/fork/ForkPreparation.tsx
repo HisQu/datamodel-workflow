@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useEntryState } from "../../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { listCorpusVersions } from "../../../../api/content/corporaApi";
@@ -72,7 +73,7 @@ function ForkSetup({ intent, requestKey, onStarted, source }: PreparationViewPro
   const process = useThreadProcess(source.overview.workflow, intent.projectId);
   const names = process.state.status === "loaded" && process.state.value !== null ? stepNamesOf(process.state.value, i18n.resolvedLanguage) : NO_STEP_NAMES;
   const points = useMemo(() => branchPointsOf(source.entries).filter((point) => point.atEntry < intent.atEntry), [source.entries, intent.atEntry]);
-  const [atEntry, setAtEntry] = useState(intent.atEntry);
+  const [atEntry, setAtEntry] = useEntryState("fork.atEntry", intent.atEntry);
   // What a fork at this entry inherits, not the Thread's latest bindings (RF-04).
   const loadPoint = useCallback((signal: AbortSignal) => readForkPoint(intent.threadId, atEntry, signal), [intent.threadId, atEntry]);
   const { state: point, reload } = useLoad(loadPoint);
@@ -121,8 +122,8 @@ interface ForkChoicesProps extends PreparationViewProps<ForkIntent> {
 function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntry, current, questionsFromHere }: ForkChoicesProps) {
   const { t, i18n } = useTranslation();
   const { threadId, projectId } = intent;
-  const [onNewest, setOnNewest] = useState(false);
-  const [toQuestions, setToQuestions] = useState(false);
+  const [onNewest, setOnNewest] = useEntryState(`fork.${atEntry}.onNewest`, false);
+  const [toQuestions, setToQuestions] = useEntryState(`fork.${atEntry}.toQuestions`, false);
   const title = toQuestions ? t("threads.fork.questionsTitle", { title: threadTitle }) : t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
   const { state, submit } = useSubmission();
   const loadLatest = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
@@ -137,7 +138,7 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
   );
   const { state: corpusVersions } = useLoad(loadCorpusVersions);
   const ownCorpusVersion = current.bindings.corpus_version;
-  const [corpusVersion, setCorpusVersion] = useState(ownCorpusVersion);
+  const [corpusVersion, setCorpusVersion] = useEntryState(`fork.${atEntry}.corpusVersion`, ownCorpusVersion);
   // Corpus versions by their labels (ADR-0033 D1): `features/versions/` names them.
   const corpusLabels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: corpusVersions.status === "loaded" ? corpusVersions.value.map((version) => version.reference) : [] });
   const corpusVersionLabel = (version: CollectionVersionSummary, index: number) =>

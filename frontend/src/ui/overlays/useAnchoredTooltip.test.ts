@@ -13,6 +13,7 @@ function Probe({ buttonShown = true, hoverShown = true }: { buttonShown?: boolea
   return createElement("div", null,
     buttonShown ? createElement("button", { id: "focused", ...tooltip.focusProps("focused note") }) : null,
     hoverShown ? createElement("span", { id: "hovered", ...tooltip.hoverProps("hovered note") }) : null,
+    createElement("span", { id: "lower", ...tooltip.hoverProps("lower note") }),
     createElement("output", null, tooltip.shown?.content ?? "none"),
     tooltip.shown === null ? null : createElement(AnchoredTooltip, { anchor: tooltip.shown.anchor, children: createElement("span", { id: "tooltip-text" }, tooltip.shown.content) }));
 }
@@ -221,4 +222,27 @@ it("preserves fractional pointer coordinates when leaving the anchor and trackin
   expect(shown()).toBe("hovered note");
   await track(document.body, { clientX: 1200, clientY: 135.5 });
   expect(shown()).toBe("none");
+});
+
+// Spec: visual review of 25 Nov (SHELL-R2-3) and its code review: a tab's card sits under every row of tabs; on the way
+// to it the pointer crosses a lower tab, which takes over only once the pointer moves on it otherwise than towards the card.
+it("keeps the shown tooltip while the pointer crosses another of its elements towards it, and lets that one take over after", async () => {
+  const upper = element("hovered");
+  const lower = element("lower");
+  await move(document.body, upper);
+  const tooltip = tooltipElement();
+  const surface = tooltip.firstElementChild;
+  if (surface === null) throw new Error("Missing tooltip surface");
+  vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 20, 100, 60));
+  vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 50, 100, 30));
+  // The crossing's own events carry no direction (Sol r2 S1), and may come before its move (Sol r3 S1): after a move
+  // across the upper tab, the pointer goes down across the lower one.
+  await track(upper, { clientX: 50, clientY: 30 });
+  await track(upper, { clientX: 54, clientY: 30 });
+  await move(upper, lower, { clientX: 54, clientY: 35 });
+  expect(shown()).toBe("hovered note");
+  await track(lower, { clientX: 54, clientY: 35 });
+  expect(shown()).toBe("hovered note");
+  await track(lower, { clientX: 58, clientY: 35 });
+  expect(shown()).toBe("lower note");
 });

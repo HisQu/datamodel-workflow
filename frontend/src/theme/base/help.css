@@ -5,10 +5,8 @@
   border: var(--app-border-width) solid color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
   background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
   color: var(--app-text-inverse);
-}
-
-.help-search-input::placeholder {
-  color: color-mix(in srgb, var(--app-text-inverse) 75%, transparent);
+  /* On the top bar: 5.2:1 light, 9.4:1 dark (controls.css applies it). */
+  --app-placeholder: color-mix(in srgb, var(--app-text-inverse) 85%, transparent);
 }
 
 .help-search-input:focus {

@@ -8,7 +8,7 @@ import { chosenProjectDecision, useProjects } from "../../../projects/projectCon
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
-import { WorkspaceLink } from "../../../shell/workspace";
+import { useEntryState, WorkspaceLink } from "../../../shell/workspace";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import Field from "../../../ui/forms/Field";
 import FileDropzone from "../../../ui/forms/FileDropzone";
@@ -42,12 +42,12 @@ type Outcome =
  */
 export default function LocalImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
-  const corpus = useCorpusTarget(projectId, corpusId, "fromInput");
-  const update = useImportWorkflow(projectId);
+  const corpus = useCorpusTarget("local", projectId, corpusId, "fromInput");
+  const update = useImportWorkflow("local", projectId);
   const pinned = useUploadWorkflow(corpus.existingCorpusId);
   const projects = useProjects();
-  const [picked, setPicked] = useState<PickedFiles | null>(null);
-  const [mode, setMode] = useState<ImportMode>("upsert");
+  const [picked, setPicked] = useEntryState<PickedFiles | null>("import.local.files", null);
+  const [mode, setMode] = useEntryState<ImportMode>("import.local.mode", "upsert");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { state, submit } = useSubmission();
   const jsonLines = picked !== null && isJsonLinesFile(picked.files);

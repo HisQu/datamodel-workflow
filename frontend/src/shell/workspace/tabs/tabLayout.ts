@@ -1,5 +1,8 @@
 import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
-import { isAppPath, pathnameOf } from "../workspaceAddress";
+import { PREPARATION_REQUEST_PARAMETER, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
+import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
+import { APP_SECTIONS, sectionOfPath } from "../../appSections";
+import { isAppPath, pathnameOf, placeIn, placePathnameOf, projectOfAddress } from "../workspaceAddress";
 import type { AppPath, TabId } from "../workspaceTypes";
 
 /**
@@ -186,6 +189,49 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
   const active = activeTab(model);
   if (active !== null && tabPlace(active)?.route === route) return active;
   return tabsOf(model).find((tab) => tabPlace(tab)?.route === route) ?? null;
+}
+
+/**
+ * The tab already on the place `route` opens; one place, one tab (IM-SHELL), decided before any tab opens. An address
+ * that names no project (typed, a bookmark, a link from a tab outside every project) is that place in `lastProject`,
+ * where `PlaceGate` opens a section or a thing that project holds; a thing only one project holds (all but items and
+ * data model versions, `thingProjects`) is that one's tab. With no tab on the place, a section's own address focuses
+ * its project's newest tab still on that section's page, as the top bar's section button does (Q3); `/threads` itself
+ * moves on to Start work (F108), which is still its page. A tab on another page of the section is another place: an
+ * address shows itself. With `focusSameWork`, work in preparation is one place per intent: the import opened again focuses its tab.
+ */
+export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null, focusSameWork = false): TabNode | null {
+  const place = placeIn(route);
+  const { pathname, search } = new URL(place, "http://app.invalid");
+  if (isOutsideProjects(pathname)) return tabShowing(model, route);
+  const named = projectOfAddress(route);
+  const project = named ?? lastProject;
+  const identityOf = (shown: AppPath) => (focusSameWork ? placeIdentity(shown) : shown);
+  const shownPlace = (tab: TabNode) => placeIn(tabPlace(tab)?.route ?? "");
+  // A tab on the exact place first: the work may be prepared in two tabs, as a fresh draft is.
+  const onPlace = tabsOf(model)
+    .filter((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") !== null && identityOf(shownPlace(tab)) === identityOf(place))
+    .sort((a, b) => Number(shownPlace(b) === place) - Number(shownPlace(a) === place));
+  const inProject = onPlace.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === project);
+  const kind = thingNamedBy(pathname, search)?.kind;
+  const inItsOneProject = named !== null || kind === undefined || kind === "item" || kind === "dataModelVersion" ? undefined : onPlace[0];
+  const section = search === "" && APP_SECTIONS.some(({ path }) => path === pathname) ? sectionOfPath(pathname) : null;
+  const ofSection = section === null || project === null ? null
+    : newestTab(model, (shown) => projectOfAddress(shown) === project && sectionPageOf(placePathnameOf(shown)) === pathname);
+  return inProject ?? inItsOneProject ?? ofSection ?? tabShowing(model, route);
+}
+
+/** The section page a tab's page still is: the section's own, or Start work, which `/threads` becomes (F108). */
+function sectionPageOf(pathname: string): string {
+  return pathname === ROUTE_PATTERNS.threadPreparation ? ROUTE_PATTERNS.threads : pathname;
+}
+
+/** What makes two places one: a preparation is its intent, whatever Start key (`request`) each opening of it made. */
+function placeIdentity(place: AppPath): AppPath {
+  const url = new URL(place, "http://app.invalid");
+  if (thingNamedBy(url.pathname, url.search)?.kind !== "preparation") return place;
+  url.searchParams.delete(PREPARATION_REQUEST_PARAMETER);
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /** The newest open tab whose route `matches` (Q3). */
