@@ -1,6 +1,6 @@
 # dmw-ontology-module/1
 # item_id: 01a15b45-dd91-7656-b182-e984ab34e57e
-# name: RGO 0.10.1: core
+# name: RGO 0.11.0: core
 
 @prefix : <https://hisqu.de/rgo#> .
 @prefix bibo: <http://purl.org/ontology/bibo/> .
@@ -47,8 +47,8 @@ obo:IAO_0100001 a owl:AnnotationProperty ;
     rdfs:comment "Diese Ontologie befindet sich in aktiver Entwicklung. Alignments zu CIDOC-CRM, NFDIcore \nund nfdi4culture sind für eine spätere Version geplant. Die entsprechenden Mapping-Properties \n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) werden dann ergänzt."@de , "This ontology is under active development. Alignments to CIDOC-CRM, NFDIcore, and \nnfdi4culture are planned for a future release. The corresponding mapping properties \n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) will be added at that point."@en ;
     rdfs:label "Repertorium Germanicum Core Ontology"@en , "Repertorium Germanicum Kernontologie"@de ;
     owl:imports prov: , <https://hisqu.de/fco> ;
-    owl:versionIRI <https://hisqu.de/rgo/0.10.1> ;
-    owl:versionInfo "0.10.1" .
+    owl:versionIRI <https://hisqu.de/rgo/0.11.0> ;
+    owl:versionInfo "0.11.0" .
 
 :Altar a owl:Class ;
     obo:IAO_0000112 "\"vicar. ad alt. s. Juliane in colleg. eccl. b. Marie Erfforden.\" (RG V 01099)"@la ;

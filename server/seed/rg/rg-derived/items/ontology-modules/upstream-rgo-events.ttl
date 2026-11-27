@@ -58,6 +58,26 @@
     skos:editorialNote "Seit rgo 0.9.0: Die Pfründe IST nicht das Amt, sie TRÄGT es\n(rgo:hasOffice → rgo:EcclesiasticalOffice; beneficium propter officium). Die\nAmtsart ist eine Aussage über die Pfründe und gilt daher auch dort, wo die\nPfründe nur erwartet, umstritten oder getauscht wird. Pfründenarten\n(rgo:Canonry, rgo:Vicarage, ...) folgen per Reasoner aus rgo:hasOffice. Die\nSeelsorge (cura animarum) ist ein Annex des Amtes, nicht Wesen der Pfründe\n(RG-K.16)."@de , "Since rgo 0.9.0: the benefice IS not the office, it CARRIES it\n(rgo:hasOffice → rgo:EcclesiasticalOffice; beneficium propter officium). The\noffice kind is a statement about the benefice and therefore holds also where\nthe benefice is only expected, litigated or exchanged. Benefice kinds\n(rgo:Canonry, rgo:Vicarage, ...) follow from rgo:hasOffice by reasoning. Cure\nof souls (cura animarum) is an annex of the office, not the essence of the\nbenefice (RG-K.16)."@en ;
     skos:scopeNote "Die Ein-Inhaber-Exklusivität ist eine Aussage über die historische\nRealität und wird NICHT als OWL-Kardinalität axiomatisiert — konkurrierende\nProvisions- und Besitzbehauptungen müssen nebeneinander repräsentierbar\nbleiben (CQ-B3; Szenario S8). Operationalisierung als SHACL-Erkennungsregel:\nüberlappende validierte Besitzzustände derselben kanonischen Pfründe werden\nals Widerspruchsdossier gemeldet, nicht verboten. Die Pfründenidentifikation\nist zugleich Voraussetzung der Widerspruchserkennung: erst wenn zwei\nAttestationen auf dieselbe kanonische Pfründe identifiziert sind, wird die\nKonkurrenz abfragbar."@de , "One-holder exclusivity is a statement about historical reality and\nis NOT axiomatized as an OWL cardinality — competing provision and possession\nclaims must remain representable side by side (CQ-B3; scenario S8).\nOperationalized as a SHACL detection rule: overlapping validated holding\nstates of the same canonical benefice are reported as a contradiction\ndossier, not forbidden. Benefice identification is also the precondition of\ncontradiction detection: only once two attestations are identified with the\nsame canonical benefice does the competition become queryable."@en .
 
+:BeneficeConferralEvent a owl:Class ;
+    obo:IAO_0000112 "RG II 07996: die Provision, die Lodovicus Binsfurte, Propst von St. Severi in\nErfurt, mit Vollmacht des Erzbischofs Johannes von Mainz vorgenommen hat\n(rgi:R7996_Event_Conferral_Binsfurte)."@de , "RG II 07996: the provision made by Lodovicus Binsfurte, provost of St Severi\nin Erfurt, on power from Archbishop Johannes of Mainz\n(rgi:R7996_Event_Conferral_Binsfurte)."@en ;
+    obo:IAO_0000115 "Die Übertragung einer Pfründe an eine Person durch eine dafür zuständige\nkirchliche Autorität, sei es der Papst (rgo:ProvisionEvent), ein Kollator unterhalb\ndes Papstes (rgo:CollationEvent) oder jemand, der in deren Vollmacht handelt. Der\nBegünstigte nimmt in der Rolle der Pfründe teil; wer die Pfründe vergibt, nimmt in der\nRolle rgo:conferrer teil, aber nur, wenn die Quelle ihn nennt."@de , "The transfer of a benefice to a person by an ecclesiastical authority\ncompetent for it, be it the pope (rgo:ProvisionEvent), a collator below the pope\n(rgo:CollationEvent) or someone acting on their power. The grantee takes part in the\nrole of the benefice; whoever confers it takes part in the role rgo:conferrer, but\nonly when the source names him."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pfründenvergabe"@de , "conferral of a benefice"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Pfruendenvergabe> ;
+    rdfs:subClassOf fco:Event ;
+    skos:altLabel "Verleihung einer Pfründe"@de ;
+    skos:scopeNote "General class when the source names a conferral that is not papal or whose\nconferrer is not settled. A conferral by a delegate acknowledges his power\n(rgo:DelegatedAuthorityState) with fco:acknowledges; the one who gave the power is no\nparticipant of the conferral. Whether such a conferral is a collation is open\n(OQ-12); until then only this class is asserted. Object and grantee are asserted only\nwhen the source names them."@en , "Oberbegriff, wenn die Quelle eine Vergabe nennt, die nicht päpstlich ist\noder deren Vergeber nicht feststeht. Eine Vergabe durch einen Bevollmächtigten\nerkennt dessen Vollmacht (rgo:DelegatedAuthorityState) mit fco:acknowledges an; der\nVollmachtgeber ist kein Teilnehmer der Vergabe. Ob eine solche Vergabe eine Kollation\nist, bleibt offen (OQ-12); bis dahin wird nur diese Klasse behauptet. Der Gegenstand\nund der Begünstigte werden nur behauptet, wenn die Quelle sie nennt."@de .
+
+:BeneficeExchangeEvent a owl:Class ;
+    obo:IAO_0000112 "RG II 07996: der Tausch zwischen Henricus Doringehusen und Conradus\nDransfelt um das Kanonikat an b. Marie, die Vikarie am Altar s. Juliani in b. Marie\nund die Vikarie in s. Martini, Erfurt (rgi:R7996_Event_Exchange)."@de , "RG II 07996: the exchange between Henricus Doringehusen and Conradus\nDransfelt of the canonry at b. Marie, the vicarage at the altar of St Juliani in\nb. Marie and the vicarage in St Martini, Erfurt (rgi:R7996_Event_Exchange)."@en ;
+    obo:IAO_0000115 "An event in which two or more persons exchange ecclesiastical benefices\nwith each other. The parties take part in the role rgo:exchangeParty; the exchanged\nbenefices are attached with rgo:exchangedBenefice."@en , "Ein Ereignis, bei dem zwei oder mehr Personen kirchliche Pfründen\nmiteinander tauschen. Die Tauschparteien nehmen in der Rolle rgo:exchangeParty teil,\ndie getauschten Pfründen werden mit rgo:exchangedBenefice angebunden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pfründentausch"@de , "exchange of benefices"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Pfruendentausch> ;
+    rdfs:subClassOf fco:Event ;
+    skos:altLabel "Permutation"@de , "permutatio"@la ;
+    skos:scopeNote "Der Tausch sagt nicht, welche Pfründe welcher Partei vorher zustand. Wo die\nQuelle das sagt, erkennt der Tausch die Beziehung der Partei zur Pfründe (z. B. einen\nrgo:BeneficeTitleState) mit fco:acknowledges an; wo nicht, wird nichts behauptet\n(Historiker, 2026-11-27: für die beiden Vikarien in RG II 07996 ist ohne andere Viten\nnicht zu sagen, wem sie gehörten). Ob der Tausch vollzogen oder nur beabsichtigt\nwar, behauptet ein rgo:onAccountOf nicht."@de , "The exchange does not say which benefice belonged to which party before.\nWhere the source says so, the exchange acknowledges the party's relation to the\nbenefice (e.g. an rgo:BeneficeTitleState) with fco:acknowledges; where it does not,\nnothing is asserted (historian, 2026-11-27: for the two vicarages in RG II 07996 one\ncannot say whose they were without other vitae). An rgo:onAccountOf link does not\nclaim whether the exchange was carried out or only intended."@en .
+
 :BeneficeExpectancyState a owl:Class ;
     obo:IAO_0000112 "\"de benef. ad coll. abb. etc. mon. s. Galli\" (RG I 00038)."@de , "\"de benef. ad coll. abb. etc. mon. s. Galli\" (RG I 00038)."@en ;
     obo:IAO_0000115 "Der Zustand, eine Anwartschaft auf eine noch nicht vakante oder noch\nnicht bestimmte Pfründe zu besitzen (Expektanz, Reservierung). Anders als ein\nTitel richtet sie sich auf eine künftige Vakanz; die Rolle kann daher eine nur\nder Art nach bestimmte Pfründe sein (z. B. eine Pfründe zur Kollatur eines\nAbtes)."@de , "The state of holding an expectancy to a benefice that is not yet vacant\nor not yet determined (expectancy, reservation). Unlike a title it is directed at\na future vacancy; the role may therefore be a benefice determined only by kind\n(e.g. a benefice in the collation of an abbot)."@en ;
@@ -147,6 +167,27 @@
     skos:altLabel "can. et preb."@la , "canonicatus"@la ;
     skos:scopeNote "Canonry and prebend (\"can. et preb.\") are one benefice in the RG; a\nmere expectancy of the prebend (\"can. sub expect. preb.\") is a status, not a\nkind of its own (OQ-10)."@en , "Kanonikat und Präbende (\"can. et preb.\") sind im RG eine Pfründe;\neine bloße Anwartschaft auf die Präbende (\"can. sub expect. preb.\") ist ein\nStatus, keine eigene Art (OQ-10)."@de .
 
+:CollationEvent a owl:Class ;
+    obo:IAO_0000112 "RG II 07996: Conradus Dransfelt erhielt das Kanonikat an b. Marie in Erfurt\ndurch Kollation nach dem Tod des Conradus Ossenfurt\n(rgi:R7996_Event_Collation_Dransfelt)."@de , "RG II 07996: Conradus Dransfelt received the canonry at b. Marie in Erfurt\nby collation after the death of Conradus Ossenfurt\n(rgi:R7996_Event_Collation_Dransfelt)."@en ;
+    obo:IAO_0000115 "Die Vergabe einer Pfründe durch einen Kollator unterhalb des Papstes,\nd. h. durch den Bischof, ein Kapitel oder einen anderen Inhaber des Besetzungsrechts\n(ordentliche Kollation), im Unterschied zur päpstlichen Provision."@de , "The conferral of a benefice by a collator below the pope, i.e. by the\nbishop, a chapter or another holder of the right to fill it (ordinary collation), as\ndistinct from the papal provision."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kollation"@de , "collation"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kollator> ;
+    rdfs:subClassOf :BeneficeConferralEvent ;
+    owl:disjointWith :ProvisionEvent ;
+    skos:altLabel "collatio"@la ;
+    skos:scopeNote "Disjoint with rgo:ProvisionEvent: a conferral is either papal or not. If\nthe source does not name the collator, none is invented. Like the provision, the\ncollation acknowledges the vacancy it rests on with fco:acknowledges; the title it\ngives can be attached with fco:initiates."@en , "Disjunkt zu rgo:ProvisionEvent: eine Vergabe ist entweder päpstlich oder\nnicht. Nennt die Quelle den Kollator nicht, wird keiner erfunden. Die Vakanz, auf die\nsich die Kollation stützt, erkennt sie wie die Provision mit fco:acknowledges an; der\nTitel, den sie verschafft, kann mit fco:initiates angebunden werden."@de .
+
+:ConfirmationEvent a owl:Class ;
+    obo:IAO_0000112 "RG II 07996: die Bestätigung der Provision des Lodovicus Binsfurte, die das\nMandat anordnet (rgi:R7996_Event_Confirmation)."@de , "RG II 07996: the confirmation of the provision of Lodovicus Binsfurte that\nthe mandate orders (rgi:R7996_Event_Confirmation)."@en ;
+    obo:IAO_0000115 "Die erneute Anerkennung und Bekräftigung eines Rechtsaktes oder Rechts, das\ndieselbe oder eine andere Autorität früher gewährt hat. Der bestätigte Akt wird mit\nrgo:confirms angebunden."@de , "The renewed recognition and reinforcement of a legal act or right that the\nsame or another authority granted earlier. The confirmed act is attached with\nrgo:confirms."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Bestätigung"@de , "confirmation"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Bestaetigung> ;
+    rdfs:subClassOf fco:Event ;
+    skos:altLabel "Konfirmation"@de , "confirmatio"@la ;
+    skos:scopeNote "If the confirmation is only ordered (mandate), it is content of the mandate\n(rgo:mandatedAct), not asserted by itself. The reason it was sought is attached with\nrgo:onAccountOf."@en , "Ist die Bestätigung nur angeordnet (Mandat), ist sie Inhalt des Mandats\n(rgo:mandatedAct), nicht selbst behauptet. Der Grund, weshalb sie erbeten wurde, wird\nmit rgo:onAccountOf angebunden."@de .
+
 :Currency a owl:Class ;
     obo:IAO_0000112 "\"30 fl.\" (RG III 01482): Gulden; \"(8 m. arg.)\" (RG VI 02029):\nMark Silber."@de , "\"30 fl.\" (RG III 01482): florins; \"(8 m. arg.)\" (RG VI 02029):\nmarks of silver."@en ;
     obo:IAO_0000115 "A money of account or coin currency in which payments are stated\nin the RG. Modelled as a value vocabulary of individuals (like\nrgo:MaritalStatus)."@en , "Eine Rechnungs- oder Münzwährung, in der Zahlungen im RG\nangegeben werden. Als Wertevokabular von Individuen modelliert (wie\nrgo:MaritalStatus)."@de ;
@@ -154,6 +195,16 @@
     rdfs:label "Currency"@en , "Währung"@de ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Waehrung> ;
     skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/E98_Currency> , <https://database.factgrid.de/entity/Q102029> .
+
+:DelegatedAuthorityState a owl:Class ;
+    obo:IAO_0000112 "RG II 07996: Lodovicus Binsfurte hatte Vollmacht von Erzbischof Johannes\nvon Mainz (rgi:R7996_State_Power_Binsfurte)."@de , "RG II 07996: Lodovicus Binsfurte held power from Archbishop Johannes of\nMainz (rgi:R7996_State_Power_Binsfurte)."@en ;
+    obo:IAO_0000115 "Der Zustand, in dem eine Person Amtsgewalt oder Vollmacht innehat, die ihr\neine andere Person oder Institution übertragen hat. Der Bevollmächtigte nimmt in der\nRolle rgo:delegate teil, wer die Vollmacht gab in der Rolle rgo:delegator."@de , "The state in which a person holds power or authority that another person\nor institution has delegated to him. The holder takes part in the role\nrgo:delegate, whoever gave the power in the role rgo:delegator."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vollmacht"@de , "delegated authority"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vollmachtenuebertragung> ;
+    rdfs:subClassOf fco:State ;
+    skos:altLabel "habens potestatem"@la , "potestas"@la ;
+    skos:scopeNote "An act the holder performs by virtue of this power acknowledges it with\nfco:acknowledges; the one who gave the power does not thereby become a participant\nof the act. What the power covered (which acts, benefices, period) is not modelled\nyet (OQ-13). The grant of the power is an event of its own, to be modelled once a\nsource names it."@en , "Ein Akt, den der Bevollmächtigte kraft dieser Vollmacht vornimmt, erkennt\nsie mit fco:acknowledges an; der Vollmachtgeber wird dadurch nicht Teilnehmer des\nAktes. Wofür die Vollmacht galt (für welche Akte, Pfründen, Zeit), ist noch nicht\nmodelliert (OQ-13). Die Übertragung selbst ist ein eigenes Ereignis, das erst\nmodelliert wird, wenn eine Quelle es nennt."@de .
 
 :Dignity a owl:Class ;
     obo:IAO_0000112 "\"gr. expect. ad dign. etc. eccl. Magdeburg.\" (RG V 05146)"@la ;
@@ -264,6 +315,16 @@
     rdfs:subClassOf :HolyOrder ;
     skos:altLabel "ordines maiores"@la .
 
+:MandateEvent a owl:Class ;
+    obo:IAO_0000112 "RG II 07996: das Mandat, das Henricus Doringehusen als Petent erwirkte und\ndas die Bestätigung der Provision des Lodovicus Binsfurte anordnet\n(rgi:R7996_Event_Mandate)."@de , "RG II 07996: the mandate obtained by the petitioner Henricus Doringehusen,\nwhich orders the confirmation of the provision made by Lodovicus Binsfurte\n(rgi:R7996_Event_Mandate)."@en ;
+    obo:IAO_0000115 "Der Akt, mit dem eine Autorität, im RG meist der Papst, anordnet, dass ein\nbestimmter Rechtsakt vorgenommen wird, in der Regel durch eine vor Ort handelnde\nPerson (Exekutor), ob diese genannt ist oder nicht. Der angeordnete Akt wird mit\nrgo:mandatedAct angebunden. Die Erteilung allein lässt offen, ob er ausgeführt\nwurde."@de , "The act by which an authority, in the RG mostly the pope, orders that a\ncertain legal act be performed, usually by a person acting on site (an executor),\nwhether or not that person is named. The ordered act is attached with\nrgo:mandatedAct. Issuance alone leaves open whether it was carried out."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Mandat"@de , "mandate"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Mandat> ;
+    rdfs:subClassOf fco:Event ;
+    skos:altLabel "Mandatserteilung"@de , "issuance of a mandate"@en , "mandatum"@la ;
+    skos:scopeNote "Das Mandat ist der Akt, den die Quelle behauptet; der Petent nimmt an ihm\nteil (rgo:petitioner), und Klauseln, die den ganzen Gnadenerweis betreffen (z. B.\nNon-Obstanzen), hängen an ihm. Der angeordnete Akt ist Inhalt des Mandats: dass er\nstattfand, behauptet die Quelle damit nicht. Ersetzt das DMW-Profilterm\nrgx:MandateIssuanceEvent, das zugunsten dieses Terms veraltet wird."@de , "The mandate is the act the source asserts; the petitioner takes part in it\n(rgo:petitioner), and clauses that concern the whole grant (e.g. non-obstances) hang\non it. The ordered act is content of the mandate: the source does not thereby claim\nthat it took place. Supersedes the DMW profile term rgx:MandateIssuanceEvent, which is\nto be deprecated in favour of this term."@en .
+
 :MaritalStatus a owl:Class ;
     obo:IAO_0000112 "rgo:married, rgo:unmarried."@de , "rgo:married, rgo:unmarried."@en ;
     obo:IAO_0000115 "Der Ehestatus einer Person (nach rg_ontology :Familienstand), als\nRolle (fco:ActorRole) modelliert: In einem Familienstandszustand einer einzelnen\nPerson ist der Familienstand die Rolle ihrer Beteiligung (fco:inRole). Als\nIndividuen modelliert, damit sie als Werte exportiert werden können."@de , "The marital status of a person (after rg_ontology :Familienstand),\nmodelled as a role (fco:ActorRole): in a one-person marital status state the\nstatus is the role of the person's participation (fco:inRole). Modelled as\nindividuals so that they can be exported as values."@en ;
@@ -356,7 +417,7 @@
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "Provision"@de , "papal provision"@en ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Einfache_Provision> , <http://hisqu.de/rg_ontology/ontology/Pfruendenvergabe> ;
-    rdfs:subClassOf fco:Event ;
+    rdfs:subClassOf fco:Event , :BeneficeConferralEvent ;
     skos:scopeNote "Because a provision only gives a title, competing provisions for the\nsame benefice are historically normal and NOT a content contradiction: several\npersons can hold a title at the same time. A contradiction in the sense of\nCQ-B3 arises only from overlapping holding states (rgo:BeneficeHoldingState).\nThe ground of the provision (the vacancy) is attached with fco:acknowledges, its\nnon-obstances with rgo:hasLegalClause. The grantor (the pope) is not modelled on\nthe act; it is inferred from the editorial and bibliographic information of the\nRG volume.\n\nA source may introduce an otherwise unidentified episode; supported meaning,\nnot prior canonical identification, is the criterion. A causal transition and a\ntemporal bound are different propositions; derivability alone does not make\neither dispensable. Extraction does not synthesize transitions from terminal\ndates."@en , "Weil eine Provision nur einen Titel verschafft, sind konkurrierende\nProvisionen für dieselbe Pfründe historisch normal und KEIN inhaltlicher\nWiderspruch: mehrere Personen können zugleich einen Titel innehaben. Ein\nWiderspruch im Sinne von CQ-B3 entsteht erst bei überlappenden Besitzzuständen\n(rgo:BeneficeHoldingState). Die Begründung der Provision (Vakanz) wird mit\nfco:acknowledges, ihre Non-Obstanzen mit rgo:hasLegalClause angebunden. Der\nGnadengewährer (Papst) wird nicht am Akt modelliert, sondern aus den\neditorischen und bibliographischen Angaben des RG-Bandes erschlossen.\n\nEine Quelle kann selbst eine bisher nicht identifizierte Episode einführen;\nentscheidend ist belegte Bedeutung, nicht eine vorgängige kanonische\nIdentität. Kausaler Übergang und zeitliche Grenze sind verschiedene Aussagen;\nkeine wird allein wegen Ableitbarkeit verworfen. Die Extraktion leitet keine\nÜbergänge aus Schlussdaten ab."@de .
 
 :Provostship a owl:Class ;
@@ -491,6 +552,24 @@
     skos:altLabel "cler."@la , "clericus"@la ;
     skos:scopeNote "\"cler.\" names no order. Where an order is named (\"presb.\"), an\nrgo:OrdinationState is claimed, not \"cleric\" in addition: that a priest is a\ncleric is not in the text."@en , "\"cler.\" nennt keinen Weihegrad. Wird ein Weihegrad genannt\n(\"presb.\"), wird ein rgo:OrdinationState behauptet, nicht zusätzlich\n\"Kleriker\": dass ein Priester Kleriker ist, steht nicht im Text."@de .
 
+:conferrer a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "RG II 07996: Lodovicus Binsfurte in der Provision, die er vorgenommen\nhat."@de , "RG II 07996: Lodovicus Binsfurte in the provision he made."@en ;
+    obo:IAO_0000115 "Die Rolle der Person oder Institution, die in einer Pfründenvergabe\n(rgo:BeneficeConferralEvent) die Pfründe vergibt, ob aus eigenem Recht oder kraft\nübertragener Vollmacht."@de , "The role of the person or institution that confers the benefice in a\nconferral (rgo:BeneficeConferralEvent), by its own right or by delegated power."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vergeber"@de , "conferrer"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kollator> ;
+    skos:altLabel "Verleiher"@de ;
+    skos:scopeNote "Nur zu behaupten, wenn die Quelle den Vergeber nennt. Für die päpstliche\nProvision wird er nicht am Akt modelliert (siehe rgo:ProvisionEvent)."@de , "To be asserted only when the source names the conferrer. For the papal\nprovision it is not modelled on the act (see rgo:ProvisionEvent)."@en .
+
+:confirms a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:R7996_Event_Confirmation rgo:confirms rgi:R7996_Event_Conferral_Binsfurte .\n(RG II 07996)"@en ;
+    obo:IAO_0000115 "Links a confirmation to the earlier legal act or right that it\nconfirms."@en , "Verbindet eine Bestätigung mit dem früheren Rechtsakt oder Recht, das sie\nbestätigt."@de ;
+    rdfs:domain :ConfirmationEvent ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "bestätigt"@de , "confirms"@en ;
+    rdfs:subPropertyOf fco:acknowledges ;
+    skos:scopeNote "Subproperty of fco:acknowledges: a confirmation presupposes the confirmed\nact as given. As there, the source does not thereby assert the act on its own."@en , "Unterbeziehung von fco:acknowledges: Wer bestätigt, setzt den bestätigten\nAkt als gegeben voraus. Wie dort folgt daraus keine eigene Behauptung des Aktes durch\ndie Quelle."@de .
+
 :currency a owl:FunctionalProperty , owl:ObjectProperty ;
     obo:IAO_0000112 "\"(8 m. arg.)\" (RG VI 02029): rgo:markSilver."@de , "\"(8 m. arg.)\" (RG VI 02029): rgo:markSilver."@en ;
     obo:IAO_0000115 "Die Währung, in der der Betrag einer Geldsumme angegeben ist."@de , "The currency in which the amount of a monetary amount is stated."@en ;
@@ -521,6 +600,18 @@
     skos:altLabel "reus"@la ;
     skos:broader :litigant .
 
+:delegate a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "RG II 07996: Lodovicus Binsfurte, Propst von St. Severi."@de , "RG II 07996: Lodovicus Binsfurte, provost of St Severi."@en ;
+    obo:IAO_0000115 "Die Rolle der Person, die in einer Vollmacht\n(rgo:DelegatedAuthorityState) die übertragene Amtsgewalt innehat."@de , "The role of the person who holds the delegated power in a delegated\nauthority (rgo:DelegatedAuthorityState)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Bevollmächtigter"@de , "delegate"@en .
+
+:delegator a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "RG II 07996: Archbishop Johannes of Mainz."@en , "RG II 07996: Erzbischof Johannes von Mainz."@de ;
+    obo:IAO_0000115 "Die Rolle der Person oder Institution, die in einer Vollmacht\n(rgo:DelegatedAuthorityState) die Amtsgewalt übertragen hat."@de , "The role of the person or institution that delegated the power in a\ndelegated authority (rgo:DelegatedAuthorityState)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vollmachtgeber"@de , "delegator"@en .
+
 :doctor a owl:NamedIndividual , :AcademicDegree ;
     obo:IAO_0000115 "Der höchste universitäre Grad, meist auf das Lizentiat folgend."@de , "The highest university degree, usually following the licentiate."@en ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
@@ -548,6 +639,22 @@
     rdfs:label "Schätzwert"@de , "estimated value"@en ;
     rdfs:range :MonetaryAmount ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Pfruendenwert> .
+
+:exchangeParty a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "RG II 07996: Henricus Doringehusen and Conradus Dransfelt."@en , "RG II 07996: Henricus Doringehusen und Conradus Dransfelt."@de ;
+    obo:IAO_0000115 "Die Rolle einer Person, die in einem Pfründentausch\n(rgo:BeneficeExchangeEvent) Pfründen tauscht, ohne Festlegung, welche Pfründe sie\ngibt oder erhält."@de , "The role of a person who exchanges benefices in an exchange of benefices\n(rgo:BeneficeExchangeEvent), without determining which benefice they give or\nreceive."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Tauschpartei"@de , "party to an exchange"@en ;
+    skos:altLabel "Tauschpartner"@de , "permutans"@la .
+
+:exchangedBenefice a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:R7996_Event_Exchange rgo:exchangedBenefice rgi:R7996_Ben_Can_BMarie ,\nrgi:R7996_Ben_Vic_Juliani , rgi:R7996_Ben_Vic_Martini . (RG II 07996)"@en ;
+    obo:IAO_0000115 "Links an exchange of benefices to one of the benefices exchanged."@en , "Verbindet einen Pfründentausch mit einer der Pfründen, die getauscht\nwerden."@de ;
+    rdfs:domain :BeneficeExchangeEvent ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "exchanged benefice"@en , "getauschte Pfründe"@de ;
+    rdfs:range :Benefice ;
+    skos:scopeNote "A property, not a participation in the role of the benefice: participating\nin the role of the benefice would ascribe the benefice to a party, which the source\noften does not do."@en , "Eine Eigenschaft und keine Teilnahme in der Rolle der Pfründe: Die Teilnahme\nin der Rolle der Pfründe würde einer Partei die Pfründe zuschreiben, was die Quelle\noft nicht tut."@de .
 
 :exorcist a owl:NamedIndividual , :MinorOrder ;
     obo:IAO_0000115 "Minor order of the exorcist (exorcistate)."@en , "Niedere Weihe des Exorzisten (Exorzistat)."@de ;
@@ -741,6 +848,15 @@
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Prozessbeteiligten> ;
     skos:scopeNote "Allgemeine Rolle über rgo:plaintiff und rgo:defendant (skos:broader):\neine Abfrage nach Parteien findet auch Kläger und Beklagte. Sie ist zu\nverwenden, wenn die Quelle nicht sagt, wer den Prozess eröffnet hat — im RG der\nRegelfall, weshalb die Historiker-Ontologie die Unterscheidung ganz\nvermeidet."@de , "General role above rgo:plaintiff and rgo:defendant (skos:broader): a\nquery for parties also finds plaintiffs and defendants. To be used when the\nsource does not say who opened the case — the usual case in the RG, which is\nwhy the historians' ontology avoids the distinction altogether."@en .
 
+:mandatedAct a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:R7996_Event_Mandate rgo:mandatedAct rgi:R7996_Event_Confirmation .\n(RG II 07996: Mandat zur Bestätigung)"@de , "rgi:R7996_Event_Mandate rgo:mandatedAct rgi:R7996_Event_Confirmation .\n(RG II 07996: mandate to confirm)"@en ;
+    obo:IAO_0000115 "Links a mandate to the legal act whose performance it orders."@en , "Verbindet ein Mandat mit dem Rechtsakt, dessen Vornahme es anordnet."@de ;
+    rdfs:domain :MandateEvent ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "mandated act"@en , "ordnet an"@de ;
+    rdfs:range fco:Event ;
+    skos:scopeNote "Der angeordnete Akt ist Inhalt des Mandats und wird mit dem Faktoid\nbehauptet, das das Mandat behauptet. Dass er ausgeführt wurde, braucht ein eigenes\nFaktoid."@de , "The ordered act is content of the mandate and is claimed by the factoid\nasserting the mandate. That it was carried out needs a factoid of its own."@en .
+
 :maritalStatus a owl:ObjectProperty ;
     obo:IAO_0000112 "rgi:State_Marriage_A rgo:maritalStatus rgo:married ."@de , "rgi:State_Marriage_A rgo:maritalStatus rgo:married ."@en ;
     obo:IAO_0000115 "Links a marriage to the marital status married. Only for\nrgo:Marriage, where the participants' roles are husband and wife; in a\none-person state the marital status is the role."@en , "Verknüpft eine Ehe mit dem Familienstand verheiratet. Nur für\nrgo:Marriage, wo die Rollen der Beteiligten Ehemann und Ehefrau sind; in einem\nZustand einer einzelnen Person ist der Familienstand die Rolle."@de ;
@@ -800,6 +916,19 @@
     rdfs:label "Offizial"@de , "official"@en ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Offizial> ;
     skos:altLabel "offic."@la , "official."@la , "officialis"@la .
+
+:onAccountOf a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:R7996_Event_Confirmation rgo:onAccountOf rgi:R7996_Event_Exchange .\n(RG II 07996: die Bestätigung war des Pfründentausches wegen nötig)"@de , "rgi:R7996_Event_Confirmation rgo:onAccountOf rgi:R7996_Event_Exchange .\n(RG II 07996: the confirmation was needed for the sake of the exchange)"@en ;
+    obo:IAO_0000115 "Links an act to the event or state on account of which it is sought or\nperformed (Latin causa), without claiming whether that event has already taken\nplace or is only intended."@en , "Verbindet einen Akt mit dem Ereignis oder Zustand, um dessentwillen er\nerbeten oder vorgenommen wird (lateinisch causa), ohne zu behaupten, ob dieses\nEreignis schon stattgefunden hat oder erst beabsichtigt ist."@de ;
+    rdfs:domain fco:Event ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "on account of"@en , "um willen"@de ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( fco:Event fco:State )
+    ] ;
+    skos:altLabel "causa"@la , "wegen"@de ;
+    skos:scopeNote "Nicht fco:acknowledges: Was anerkannt wird, gilt als gegeben; ein Zweck kann\nnoch ausstehen. Daher keine Unterbeziehung und keine Folgerung, dass das Ereignis\nstattfand."@de , "Not fco:acknowledges: what is acknowledged counts as given; a purpose may\nstill be pending. Hence no subproperty and no inference that the event took\nplace."@en .
 
 :paidAmount a owl:FunctionalProperty , owl:ObjectProperty ;
     obo:IAO_0000112 "\"pro annata 30 fl.\" (RG III 01482)."@de , "\"pro annata 30 fl.\" (RG III 01482)."@en ;
@@ -1031,4 +1160,7 @@ _:b8 a owl:AllDisjointClasses ;
     owl:members ( :MajorOrder :MinorOrder ) .
 
 _:b9 a owl:AllDifferent ;
+    owl:distinctMembers ( :conferrer :exchangeParty :delegator :delegate :petitioner ) .
+
+_:b10 a owl:AllDifferent ;
     owl:distinctMembers ( :cleric :layperson ) .

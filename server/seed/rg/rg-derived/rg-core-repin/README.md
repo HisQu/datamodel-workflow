@@ -5,6 +5,8 @@ ran the workflow that was created here and it told us no date time is in, and Da
 was one of the latest changes in the core branch) i want to make sure the newest ontology can
 actually be used."
 
+**27 Nov 2026, RGO 0.11.0.** Johannes, 14:48: "0.11.0 is now also up can you update once more?" Daniel released RGO 0.11.0 at `core@7aeaad70`: `rgo_events` adds 14 terms (conferral, exchange, collation, confirmation and mandate events, delegated authority and their roles), no line removed; `rgo_core` changes only its version lines. The seed moves both items and the pins artifact from the 0.10.1 state.
+
 **27 Nov 2026, RGO 0.10.1.** Johannes, 14:34, before a test with Daniel: "check if he pushed any update and then make the update once mor yourself". Daniel released RGO 0.10.1 at `core@85f765b5`; `rgo_core` adds `withinInstitution`, `rgo_events` adds 20 terms (offices, benefices, joint benefice value); nothing removed or deprecated; FCO, FCX, bibliography and geography byte-identical. The seed moves `upstream-rgo-core.ttl`, `upstream-rgo-events.ttl` and the pins artifact from the FCO 0.8.1 state.
 
 **26 Nov 2026, RGO 0.7.0.** Johannes, 14:36: "can you just do the update for me i want to work with daniel and nico on this and have the new ontology available NOW like asap". The seed now moves RG from `core@c73ab706` to Daniel's RGO 0.7.0 release commit `core@531e7be6`: `rgo_core` (+64 lines, version 0.7.0) and `rgo_events` (+119 lines) only add terms; FCO, FCX, RGO's bibliography and geography files are byte-identical; the pins artifact names the new commit for all six. Loaded into live RG (`01a18638-ca3a-…`) the same day: "0 added, 3 replaced", change set `01a21816-5bf8-…`, merged; a rerun finds "3 already there". Below is the 3 Nov text.
