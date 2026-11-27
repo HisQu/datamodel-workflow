@@ -51,10 +51,11 @@
 
 :Benefice a owl:Class ;
     obo:IAO_0000112 "\"can. et preb. eccl. s. Severi Erford.\"; \"prepos. eccl. b. Marie\nTraiect.\"; \"vicar. aepisc. nunc. in eccl. Magunt.\" (RG V 05037)."@la ;
-    obo:IAO_0000115 "An ecclesiastical office with attached revenues, tied to an\ninstitution, which only one person can hold at any given time (e.g. canonry\nand prebend, provostship, vicarage, parish church). Benefices are named\nentities: like persons and churches they are identified via mentions, entity\nattestations (fco:EntityAttestation), entity evidence sets\n(fco:EntityEvidenceSet), and reified identification assertions\n(fco:EntityIdentificationAssertion) — source-near proxy benefices per\nattestation context, canonical benefices as identification targets."@en , "Ein kirchliches Amt mit zugehörigen Einkünften, das an eine\nInstitution gebunden ist und zu einem gegebenen Zeitpunkt nur von einer Person\ngehalten werden kann (z. B. Kanonikat und Präbende, Propstei, Vikarie,\nPfarrkirche). Pfründen sind benannte Entitäten: sie werden wie Personen und\nKirchen über Erwähnungen, Entitätsattestationen (fco:EntityAttestation) und\nEntitätsevidenzmengen (fco:EntityEvidenceSet) sowie reifizierte\nIdentifikationsaussagen (fco:EntityIdentificationAssertion) identifiziert —\nquellennahe Proxy-Pfründen pro Attestationskontext, kanonische Pfründen als\nIdentifikationsziele."@de ;
+    obo:IAO_0000115 "An addressable ecclesiastical position with attached revenues that\ncarries an ecclesiastical office (rgo:hasOffice), is usually tied to an\ninstitution, and only one person can hold at any given time (e.g. canonry and\nprebend, provostship, vicarage, parish church, bishopric). Benefices are named\nentities: like persons and churches they are identified via mentions, entity\nattestations (fco:EntityAttestation), entity evidence sets\n(fco:EntityEvidenceSet), and reified identification assertions\n(fco:EntityIdentificationAssertion) — source-near proxy benefices per\nattestation context, canonical benefices as identification targets."@en , "Eine adressierbare kirchliche Stelle mit zugehörigen Einkünften, die\nein kirchliches Amt trägt (rgo:hasOffice), meist an eine Institution gebunden\nist und zu einem gegebenen Zeitpunkt nur von einer Person gehalten werden kann\n(z. B. Kanonikat und Präbende, Propstei, Vikarie, Pfarrkirche, Bistum). Pfründen sind benannte Entitäten: sie werden wie Personen und\nKirchen über Erwähnungen, Entitätsattestationen (fco:EntityAttestation) und\nEntitätsevidenzmengen (fco:EntityEvidenceSet) sowie reifizierte\nIdentifikationsaussagen (fco:EntityIdentificationAssertion) identifiziert —\nquellennahe Proxy-Pfründen pro Attestationskontext, kanonische Pfründen als\nIdentifikationsziele."@de ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "Pfründe"@de , "benefice"@en ;
     rdfs:subClassOf fco:ActorRole ;
+    skos:editorialNote "Seit rgo 0.9.0: Die Pfründe IST nicht das Amt, sie TRÄGT es\n(rgo:hasOffice → rgo:EcclesiasticalOffice; beneficium propter officium). Die\nAmtsart ist eine Aussage über die Pfründe und gilt daher auch dort, wo die\nPfründe nur erwartet, umstritten oder getauscht wird. Pfründenarten\n(rgo:Canonry, rgo:Vicarage, ...) folgen per Reasoner aus rgo:hasOffice. Die\nSeelsorge (cura animarum) ist ein Annex des Amtes, nicht Wesen der Pfründe\n(RG-K.16)."@de , "Since rgo 0.9.0: the benefice IS not the office, it CARRIES it\n(rgo:hasOffice → rgo:EcclesiasticalOffice; beneficium propter officium). The\noffice kind is a statement about the benefice and therefore holds also where\nthe benefice is only expected, litigated or exchanged. Benefice kinds\n(rgo:Canonry, rgo:Vicarage, ...) follow from rgo:hasOffice by reasoning. Cure\nof souls (cura animarum) is an annex of the office, not the essence of the\nbenefice (RG-K.16)."@en ;
     skos:scopeNote "Die Ein-Inhaber-Exklusivität ist eine Aussage über die historische\nRealität und wird NICHT als OWL-Kardinalität axiomatisiert — konkurrierende\nProvisions- und Besitzbehauptungen müssen nebeneinander repräsentierbar\nbleiben (CQ-B3; Szenario S8). Operationalisierung als SHACL-Erkennungsregel:\nüberlappende validierte Besitzzustände derselben kanonischen Pfründe werden\nals Widerspruchsdossier gemeldet, nicht verboten. Die Pfründenidentifikation\nist zugleich Voraussetzung der Widerspruchserkennung: erst wenn zwei\nAttestationen auf dieselbe kanonische Pfründe identifiziert sind, wird die\nKonkurrenz abfragbar."@de , "One-holder exclusivity is a statement about historical reality and\nis NOT axiomatized as an OWL cardinality — competing provision and possession\nclaims must remain representable side by side (CQ-B3; scenario S8).\nOperationalized as a SHACL detection rule: overlapping validated holding\nstates of the same canonical benefice are reported as a contradiction\ndossier, not forbidden. Benefice identification is also the precondition of\ncontradiction detection: only once two attestations are identified with the\nsame canonical benefice does the competition become queryable."@en .
 
 :BeneficeExpectancyState a owl:Class ;
@@ -111,6 +112,41 @@
     rdfs:subClassOf fco:State ;
     skos:scopeNote "A state and not a property of the benefice, because different regesta\nname different values for the same benefice and all must stay queryable (CQ\nC.10, C.5). Unlike most states it has no participation of an actor: its\nsubject is the benefice itself. In the RG the value stands in brackets after\nthe benefice, non-obstance benefices included."@en , "Ein Zustand und keine Eigenschaft der Pfründe, weil verschiedene\nRegesten verschiedene Werte für dieselbe Pfründe nennen und alle abfragbar\nbleiben müssen (CQ C.10, C.5). Anders als die meisten Zustände hat er keine\nTeilnahme eines Akteurs: Gegenstand ist die Pfründe selbst. Der Wert steht im\nRG in Klammern hinter der Pfründe, auch bei Non-Obstanz-Pfründen."@de .
 
+:Bishopric a owl:Class ;
+    obo:IAO_0000112 "\"aep. Magunt.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "A benefice that carries the office of a bishop or archbishop (the\nsee as a benefice, not the diocese as a territory)."@en , "Eine Pfründe, die das Amt eines Bischofs oder Erzbischofs trägt\n(der Bischofsstuhl als Pfründe, nicht die Diözese als Gebiet)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Bistum"@de , "bishopric"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( :Benefice [
+            a owl:Restriction ;
+            owl:onProperty :hasOffice ;
+            owl:someValuesFrom [
+                a owl:Class ;
+                owl:oneOf ( :bishop :archbishop )
+            ]
+        ] )
+    ] ;
+    skos:altLabel "Erzbistum"@de , "episcopatus"@la ;
+    skos:scopeNote "Der Sitz wird über rgo:inDiocese an der Pfründe angegeben, nicht über\neine Institution."@de , "The see is given via rgo:inDiocese on the benefice, not via an\ninstitution."@en .
+
+:Canonry a owl:Class ;
+    obo:IAO_0000112 "\"can. et preb. eccl. b. Marie Erfford.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "A benefice that carries the office of canon; with or without a\nprebend."@en , "Eine Pfründe, die das Amt des Kanonikers trägt; mit oder ohne\nPräbende."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kanonikat"@de , "canonry"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( :Benefice [
+            a owl:Restriction ;
+            owl:hasValue :canon ;
+            owl:onProperty :hasOffice
+        ] )
+    ] ;
+    skos:altLabel "can. et preb."@la , "canonicatus"@la ;
+    skos:scopeNote "Canonry and prebend (\"can. et preb.\") are one benefice in the RG; a\nmere expectancy of the prebend (\"can. sub expect. preb.\") is a status, not a\nkind of its own (OQ-10)."@en , "Kanonikat und Präbende (\"can. et preb.\") sind im RG eine Pfründe;\neine bloße Anwartschaft auf die Präbende (\"can. sub expect. preb.\") ist ein\nStatus, keine eigene Art (OQ-10)."@de .
+
 :Currency a owl:Class ;
     obo:IAO_0000112 "\"30 fl.\" (RG III 01482): Gulden; \"(8 m. arg.)\" (RG VI 02029):\nMark Silber."@de , "\"30 fl.\" (RG III 01482): florins; \"(8 m. arg.)\" (RG VI 02029):\nmarks of silver."@en ;
     obo:IAO_0000115 "A money of account or coin currency in which payments are stated\nin the RG. Modelled as a value vocabulary of individuals (like\nrgo:MaritalStatus)."@en , "Eine Rechnungs- oder Münzwährung, in der Zahlungen im RG\nangegeben werden. Als Wertevokabular von Individuen modelliert (wie\nrgo:MaritalStatus)."@de ;
@@ -119,6 +155,15 @@
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Waehrung> ;
     skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/E98_Currency> , <https://database.factgrid.de/entity/Q102029> .
 
+:Dignity a owl:Class ;
+    obo:IAO_0000112 "\"gr. expect. ad dign. etc. eccl. Magdeburg.\" (RG V 05146)"@la ;
+    obo:IAO_0000115 "A benefice that carries a leading office with precedence in a\ncathedral or collegiate chapter (e.g. provostship, deanery)."@en , "Eine Pfründe, die ein Leitungsamt mit Vorrang in einem Dom- oder\nStiftskapitel trägt (z. B. Propstei, Dekanat)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Dignität"@de , "dignity"@en ;
+    rdfs:subClassOf :Benefice ;
+    skos:altLabel "dign."@la , "dignitas"@la ;
+    skos:scopeNote "Primitiv, nicht definiert: Das RG nennt oft nur \"dign.\" ohne das\nAmt; dann wird die Klasse am Proxy behauptet. Ob jede Propstei eine Dignität\nist, ist offen (OQ-7), daher kein Subklassenaxiom."@de , "Primitive, not defined: the RG often names only \"dign.\" without the\noffice; the class is then asserted on the proxy. Whether every provostship is\na dignity is open (OQ-7), hence no subclass axiom."@en .
+
 :DispensationEvent a owl:Class ;
     obo:IAO_0000112 "\"cum disp. retin. thesaur. cum vic. par. eccl.\" (RG III 01482)."@de , "\"cum disp. retin. thesaur. cum vic. par. eccl.\" (RG III 01482)."@en ;
     obo:IAO_0000115 "A papal exemption from a norm of canon law, as documented in an RG\nstructural element — in benefice matters typically the permission to retain\nincompatible benefices together (\"cum disp. retin.\"). The benefices\nconcerned are attached via fco:hasParticipation in their roles."@en , "Die päpstliche Befreiung von einer kirchenrechtlichen Norm, wie\nsie in einem RG-Strukturelement dokumentiert ist — im Pfründenwesen\ntypischerweise die Erlaubnis, inkompatible Pfründen gemeinsam zu behalten\n(\"cum disp. retin.\"). Die betroffenen Pfründen werden über\nfco:hasParticipation in ihrer Rolle angebunden."@de ;
@@ -126,6 +171,16 @@
     rdfs:label "Dispens"@de , "Dispensation"@en ;
     rdfs:subClassOf fco:Event ;
     skos:altLabel "disp."@la , "dispensatio"@la .
+
+:EcclesiasticalOffice a owl:Class ;
+    obo:IAO_0000112 "\"rect.\" in \"Henricus Doringehusen rect. par. eccl. s. Benedicti\nErfford.\" (RG II 07996): rgo:parishRector."@de , "\"rect.\" in \"Henricus Doringehusen rect. par. eccl. s. Benedicti\nErfford.\" (RG II 07996): rgo:parishRector."@en ;
+    obo:IAO_0000115 "A kind of ecclesiastical position with duties and powers within the\nchurch (parish rector, canon, provost, bishop, vicar general, ...). Modelled as\na role (RG-K.9): a benefice carries an office (rgo:hasOffice); an office\nwithout a benefice is held as the role of a participation (fco:inRole) in an\nfco:State."@en , "Eine Art kirchlicher Stellung mit Aufgaben und Befugnissen innerhalb\nder Kirche (Pfarrrektor, Kanoniker, Propst, Bischof, Generalvikar, ...). Als\nRolle modelliert (RG-K.9): Eine Pfründe trägt ein Amt (rgo:hasOffice); ein Amt\nohne Pfründe wird als Rolle einer Beteiligung (fco:inRole) an einem fco:State\ngehalten."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kirchliches Amt"@de , "ecclesiastical office"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kirchliches_Amt> ;
+    rdfs:subClassOf fco:ActorRole ;
+    skos:altLabel "officium"@la ;
+    skos:scopeNote "Die Instanzen sind Amtsarten (Werte, wie rgo:priest bei den\nWeihegraden), nicht einzelne Amtsstellen: Die einzelne Stelle (das Kanonikat\nan St. Marien, Erfurt) ist die Pfründe. Kuriale und weltliche Ämter sind noch\nnicht modelliert (RG-D.1); rgo:abbreviator bleibt bewusst unklassifiziert."@de , "The instances are office kinds (values, like rgo:priest among the\nholy orders), not individual posts: the individual post (the canonry at St\nMary's, Erfurt) is the benefice. Curial and secular offices are not modelled\nyet (RG-D.1); rgo:abbreviator deliberately stays unclassified."@en .
 
 :EcclesiasticalStatus a owl:Class ;
     obo:IAO_0000112 "rgo:cleric (\"cler.\"), rgo:layperson."@de , "rgo:cleric (\"cler.\"), rgo:layperson."@en ;
@@ -174,6 +229,14 @@
     rdfs:label "Ablassgewährung"@de , "grant of indulgence"@en ;
     rdfs:subClassOf fco:Event ;
     skos:scopeNote "Events are typed via subclasses of fco:Event (not via labels or\nidentifier conventions). Further event types from rg_ontology.ttl (e.g.\nexpectancy, dispensation, absolution) will be added as needed; this also\naddresses the claim-typology gap (CQ-A4) on the event side."@en , "Typisierung von Ereignissen erfolgt über Unterklassen von fco:Event\n(nicht über Labels oder Bezeichner-Konventionen). Weitere Ereignistypen aus\nrg_ontology.ttl (z. B. Expektanz, Dispens, Absolution) werden nach Bedarf\nergänzt; dies adressiert zugleich die Claim-Typologie-Lücke (CQ-A4) auf\nEreignisseite."@de .
+
+:JointBeneficeValueState a owl:Class ;
+    obo:IAO_0000112 "\"n.o. par. eccl. s. Andree Erfforden., vicar. in par. eccl. s. Egidii\nErfforden. et can. et preb. eccl. s. Petri Sultzen. Magunt. dioc. (insimul 6 m.\narg.)\" (RG V 01099)."@la ;
+    obo:IAO_0000115 "Der Zustand, dass mehrere Pfründen zusammen ein geschätztes\njährliches Einkommen in bestimmter Höhe haben, wie er durch ein Faktoid\nbehauptet wird. Die Pfründen werden mit rgo:jointlyValuedBenefice angegeben,\ndie Höhe mit rgo:estimatedValue."@de , "The state of several benefices together having an estimated annual\nincome of a certain amount, as asserted by a factoid. The benefices are given\nwith rgo:jointlyValuedBenefice, the amount with rgo:estimatedValue."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "gemeinsamer Pfründenschätzwert"@de , "joint benefice valuation"@en ;
+    rdfs:subClassOf fco:State ;
+    skos:scopeNote "Der gemeinsame Wert ist nicht der Wert jeder einzelnen Pfründe und\nkeine Summe bekannter Einzelwerte: Aus ihm folgt kein rgo:BeneficeValueState\neiner der Pfründen, und er wird nicht aufgeteilt. Er gilt für die Pfründen,\ndie die Quelle zusammenfasst, mindestens zwei."@de , "The joint value is not the value of each benefice, nor a sum of known\nsingle values: no rgo:BeneficeValueState of any of the benefices follows from\nit, and it is not divided. It holds for the benefices the source groups\ntogether, at least two."@en .
 
 :LegalClause a owl:Class ;
     obo:IAO_0000112 "Die Non-Obstanz der Provision des Johannes Zadelman (RG III 01482/1)."@de , "The non-obstance clause of the provision of Johannes Zadelman (RG III 01482/1)."@en ;
@@ -271,6 +334,22 @@
     rdfs:subClassOf fco:State ;
     skos:scopeNote "A state, so that orders can be placed in time (CQ C.12: who paid an\nannate while a priest). Higher orders include the lower ones; this is neither\naxiomatized nor claimed as separate states."@en , "Ein Zustand, damit Weihegrade zeitlich verortet werden können (CQ C.12:\nwer zahlte eine Annate, als er Priester war). Höhere Weihegrade schließen die\nniederen ein; das wird nicht axiomatisiert und nicht als eigene Zustände\nbehauptet."@de .
 
+:ParishBenefice a owl:Class ;
+    obo:IAO_0000112 "\"rect. par. eccl. s. Benedicti Erfford. Magunt. dioc.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "A benefice that carries the office of parish rector (the parish\nbenefice of a parish church)."@en , "Eine Pfründe, die das Amt des Pfarrrektors trägt (die Pfarrpfründe\neiner Pfarrkirche)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pfarrei"@de , "parish benefice"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( :Benefice [
+            a owl:Restriction ;
+            owl:hasValue :parishRector ;
+            owl:onProperty :hasOffice
+        ] )
+    ] ;
+    skos:altLabel "Pfarrpfründe"@de , "ecclesia parochialis"@la ;
+    skos:scopeNote "Nicht die Pfarrkirche als Institution (rgo:ParishChurch): Diese ist\ndie Institution, an die die Pfarrei gebunden ist."@de , "Not the parish church as an institution (rgo:ParishChurch): that is\nthe institution the parish benefice is attached to."@en .
+
 :ProvisionEvent a owl:Class ;
     obo:IAO_0000112 "\"de prov. si neutri de prepos. eccl. b. Marie Traiect.\"\n(RG IV 06680); \"de prov. de can. et preb. Bremen.\" (ebd.)."@de , "\"de prov. si neutri de prepos. eccl. b. Marie Traiect.\"\n(RG IV 06680); \"de prov. de can. et preb. Bremen.\" (ibid.)."@en ;
     obo:IAO_0000115 "Die päpstliche Verleihung (Provision) einer Pfründe oder eines Amtes\nan einen Petenten, wie sie in einem RG-Strukturelement dokumentiert ist\n(RG-Formeln: \"de prov.\", \"de prov. si neutri\", \"de nova prov.\"): Die\nSupplik wurde genehmigt bzw. der Gnadenbrief ausgefertigt. Die Provision\nwird rechtlich als Gewährung eines Titels (ius ad rem), nicht als Nachweis\ndes Besitzes (ius in re), gelesen. Ein eigener Titelzustand und fco:initiates\nsind optionale Darstellungen belegten oder gesondert interpretierten Inhalts,\nkeine automatische Extraktionsanforderung. Ob der\nTitel durchgesetzt wurde, sagt das Regest nicht; ein Besitz ist eigens zu belegen\noder als Inferenz zu erschließen."@de , "The papal grant (provision) of a benefice or office to a petitioner,\nas documented in an RG structural element (RG formulas: \"de prov.\",\n\"de prov. si neutri\", \"de nova prov.\"): the petition was granted or the\nletter of grace was issued. Its legal interpretation concerns title (ius ad rem),\nnot evidence of possession (ius in re). A separate title state and fco:initiates\nare optional representations of supported or separately interpreted content,\nnot automatic extraction requirements. Whether the title was ever enforced is not stated by the regest; a\nholding must be attested separately or inferred."@en ;
@@ -279,6 +358,21 @@
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Einfache_Provision> , <http://hisqu.de/rg_ontology/ontology/Pfruendenvergabe> ;
     rdfs:subClassOf fco:Event ;
     skos:scopeNote "Because a provision only gives a title, competing provisions for the\nsame benefice are historically normal and NOT a content contradiction: several\npersons can hold a title at the same time. A contradiction in the sense of\nCQ-B3 arises only from overlapping holding states (rgo:BeneficeHoldingState).\nThe ground of the provision (the vacancy) is attached with fco:acknowledges, its\nnon-obstances with rgo:hasLegalClause. The grantor (the pope) is not modelled on\nthe act; it is inferred from the editorial and bibliographic information of the\nRG volume.\n\nA source may introduce an otherwise unidentified episode; supported meaning,\nnot prior canonical identification, is the criterion. A causal transition and a\ntemporal bound are different propositions; derivability alone does not make\neither dispensable. Extraction does not synthesize transitions from terminal\ndates."@en , "Weil eine Provision nur einen Titel verschafft, sind konkurrierende\nProvisionen für dieselbe Pfründe historisch normal und KEIN inhaltlicher\nWiderspruch: mehrere Personen können zugleich einen Titel innehaben. Ein\nWiderspruch im Sinne von CQ-B3 entsteht erst bei überlappenden Besitzzuständen\n(rgo:BeneficeHoldingState). Die Begründung der Provision (Vakanz) wird mit\nfco:acknowledges, ihre Non-Obstanzen mit rgo:hasLegalClause angebunden. Der\nGnadengewährer (Papst) wird nicht am Akt modelliert, sondern aus den\neditorischen und bibliographischen Angaben des RG-Bandes erschlossen.\n\nEine Quelle kann selbst eine bisher nicht identifizierte Episode einführen;\nentscheidend ist belegte Bedeutung, nicht eine vorgängige kanonische\nIdentität. Kausaler Übergang und zeitliche Grenze sind verschiedene Aussagen;\nkeine wird allein wegen Ableitbarkeit verworfen. Die Extraktion leitet keine\nÜbergänge aus Schlussdaten ab."@de .
+
+:Provostship a owl:Class ;
+    obo:IAO_0000112 "\"prep. eccl. s. Severi Erford.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "A benefice that carries the office of provost."@en , "Eine Pfründe, die das Amt des Propstes trägt."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Propstei"@de , "provostship"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( :Benefice [
+            a owl:Restriction ;
+            owl:hasValue :provost ;
+            owl:onProperty :hasOffice
+        ] )
+    ] ;
+    skos:altLabel "prepositura"@la .
 
 :VacancyByDeath a owl:Class ;
     obo:IAO_0000112 "\"vac. per ob. Henrici de Wedderden\" (RG III 01482); \"vac. p. o.\nTheoderici de Bentem\" (RG IV 06680)."@de , "\"vac. per ob. Henrici de Wedderden\" (RG III 01482); \"vac. p. o.\nTheoderici de Bentem\" (RG IV 06680)."@en ;
@@ -307,6 +401,21 @@
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund> ;
     skos:scopeNote "\"Bisheriger Inhaber\" bezeichnet in den Definitionen der Vakanzgründe\ndie Person, die die Vakanzformel nennt (\"vac. p. resign. N.\"). Ob sie die\nPfründe besaß oder nur einen Titel oder Anspruch hatte, folgt aus dem\nVakanzgrund nicht; ein Besitz wird nur bei eigenem Beleg erfasst\n(Extraktionsleitfaden, Regel 2.7)."@de , "In the definitions of the vacancy reasons, \"previous holder\" means\nthe person named in the vacancy formula (\"vac. p. resign. N.\"). Whether\nthat person held the benefice or only had a title or claim does not follow\nfrom the vacancy reason; a holding is recorded only where separately\nattested (extraction guide, rule 2.7)."@en .
 
+:Vicarage a owl:Class ;
+    obo:IAO_0000112 "\"vicar. in eccl. s. Martini Erfford.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "A benefice that carries the office of vicar."@en , "Eine Pfründe, die das Amt des Vikars trägt."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vikarie"@de , "vicarage"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( :Benefice [
+            a owl:Restriction ;
+            owl:hasValue :vicar ;
+            owl:onProperty :hasOffice
+        ] )
+    ] ;
+    skos:altLabel "vicar."@la , "vicaria"@la .
+
 :abbreviator a owl:NamedIndividual , fco:ActorRole ;
     obo:IAO_0000112 "\"Henricus Sc(h)ulteti (Scultetus) et Johannes Pfluger presb. Spiren.\ndioc. litt. ap. abbrev.\" (RG VI 02029)."@la ;
     obo:IAO_0000115 "Die Rolle eines Abbreviators der apostolischen Briefe, wie sie als\nAmtsbezeichnung einer Person im RG genannt wird."@de , "The role of an abbreviator of apostolic letters, as given as a\nperson's title in the RG."@en ;
@@ -332,12 +441,46 @@
     rdfs:range xsd:decimal ;
     skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/P181_has_amount> .
 
+:archbishop a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000112 "\"hab. pot. a Johanne aep. Magunt.\" (RG II 07996)."@la ;
+    obo:IAO_0000115 "Die Rolle eines Erzbischofs, wie sie als Amtsbezeichnung einer Person\nim RG genannt wird, meist mit dem Sitz (\"aep. Magunt.\")."@de , "The role of an archbishop, as given as a person's title in the RG,\nusually with the see (\"aep. Magunt.\")."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Erzbischof"@de , "archbishop"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Erzbischof> ;
+    skos:altLabel "aep."@la , "archiep."@la , "archiepiscopus"@la ;
+    skos:broader :bishop ;
+    skos:scopeNote "Seit rgo 0.9.0 ein kirchliches Amt (rgo:EcclesiasticalOffice), nicht\nmehr vorläufig. Das Erzbistum ist eine Pfründe (rgo:Bishopric, RG-C.2\n\"Bistum\"; Transfelt: \"aep. Magunt.\" als Pfründenknoten): Der Inhaber wird\nüber einen rgo:BeneficeHoldingState in der Rolle der Pfründe angebunden, die\nPfründe trägt rgo:hasOffice rgo:archbishop und den Sitz über rgo:inDiocese."@de , "Since rgo 0.9.0 an ecclesiastical office (rgo:EcclesiasticalOffice),\nno longer provisional. The archbishopric is a benefice (rgo:Bishopric, RG-C.2\n\"Bistum\"; Transfelt: \"aep. Magunt.\" as a benefice node): the holder is\nattached via an rgo:BeneficeHoldingState in the role of the benefice, which\ncarries rgo:hasOffice rgo:archbishop and its see via rgo:inDiocese."@en .
+
 :bachelor a owl:NamedIndividual , :AcademicDegree ;
     obo:IAO_0000115 "Der unterste universitäre Grad."@de , "The lowest university degree."@en ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "Bakkalaureat"@de , "bachelor"@en ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Bakkalaureat> ;
     skos:altLabel "bac."@la , "baccalarius"@la .
+
+:bishop a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000115 "Das Amt eines Bischofs, der einer Diözese vorsteht. Allgemeiner als\nrgo:archbishop (skos:broader)."@de , "The office of a bishop who presides over a diocese. Broader than\nrgo:archbishop (skos:broader)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Bischof"@de , "bishop"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Bischof> ;
+    skos:altLabel "ep."@la , "episc."@la , "episcopus"@la .
+
+:canon a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000112 "\"can. et preb. eccl. b. Marie Erfford.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "Das Amt eines Mitglieds eines Dom- oder Stiftskapitels; die Pfründe\ndazu ist das Kanonikat (meist mit Präbende: \"can. et preb.\")."@de , "The office of a member of a cathedral or collegiate chapter; its\nbenefice is the canonry (usually with a prebend: \"can. et preb.\")."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kanoniker"@de , "canon"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kanoniker> ;
+    skos:altLabel "can."@la , "canon."@la , "canonicus"@la .
+
+:chaplain a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000112 "\"Adrianus de Vinea cap. ad alt. s. Catherine\" (RG VI 00051)"@la ;
+    obo:IAO_0000115 "Das Amt eines Geistlichen, der an eine Kapelle, einen Altar oder einen\nHof gebunden ist. Eine Kaplanei an Kapelle oder Altar ist eine Pfründe, die\ndieses Amt trägt."@de , "The office of a cleric bound to a chapel, an altar or a household. A\nchaplaincy at a chapel or altar is a benefice that carries this office."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kaplan"@de , "chaplain"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kaplan> ;
+    skos:altLabel "cap."@la , "capellan."@la , "capellanus"@la ;
+    skos:scopeNote "Der päpstliche (Ehren-)Kaplan ist ein kurialer Titel und noch nicht\nmodelliert (RG-D.1)."@de , "The papal (honorary) chaplain is a curial title and not modelled yet\n(RG-D.1)."@en .
 
 :cleric a owl:NamedIndividual , :EcclesiasticalStatus ;
     obo:IAO_0000112 "\"Conradus de Monte cler. Magunt. dioc.\" (RG IX 01234, synthetisch)."@la ;
@@ -363,6 +506,13 @@
     rdfs:label "Diakon"@de , "deacon"@en ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Diakon> ;
     skos:altLabel "diac."@la , "diaconus"@la .
+
+:dean a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000115 "Das Amt des leitenden Amtsträgers eines Dom- oder Stiftskapitels,\ndem die innere Leitung des Kapitels obliegt."@de , "The office of the leading officer of a cathedral or collegiate\nchapter, responsible for the chapter's internal government."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Dekan"@de , "dean"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Dekan> ;
+    skos:altLabel "dec."@la , "decan."@la , "decanus"@la .
 
 :defendant a owl:NamedIndividual , fco:ActorRole ;
     obo:IAO_0000115 "Die Prozesspartei, gegen die der Gerichtsprozess eröffnet wurde. Nur zu\nverwenden, wenn die Quelle das ausdrücklich sagt."@de , "The party to a lawsuit against whom the case was opened. To be used\nonly when the source says so explicitly."@en ;
@@ -390,7 +540,10 @@
 :estimatedValue a owl:FunctionalProperty , owl:ObjectProperty ;
     obo:IAO_0000112 "rgi:State_Value_ParEccl_Womszheim rgo:estimatedValue [ rgo:amount 8 ; rgo:currency rgo:markSilver ] . (\"(8 m. arg.)\", RG VI 02029)"@de , "rgi:State_Value_ParEccl_Womszheim rgo:estimatedValue [ rgo:amount 8 ; rgo:currency rgo:markSilver ] . (\"(8 m. arg.)\", RG VI 02029)"@en ;
     obo:IAO_0000115 "Das geschätzte jährliche Einkommen der Pfründe als Geldsumme."@de , "The estimated annual income of the benefice as a monetary amount."@en ;
-    rdfs:domain :BeneficeValueState ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :BeneficeValueState :JointBeneficeValueState )
+    ] ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "Schätzwert"@de , "estimated value"@en ;
     rdfs:range :MonetaryAmount ;
@@ -444,7 +597,9 @@
     obo:IAO_0000112 "\"Bonifatii [IX.]\" in \"olim fam. Bonifatii [IX.]\" (RG V 01099)"@la ;
     obo:IAO_0000115 "Die Rolle des Herrn (Papst, Kardinal, Bischof), zu dessen familia\nder Familiar in einer Familiarität gehört."@de , "The role of the lord (pope, cardinal, bishop) to whose familia the\nfamiliar belongs in a familiarity."@en ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
-    rdfs:label "Dienstherr (der familia)"@de , "head of the familia"@en .
+    rdfs:label "Herr der familia"@de , "head of the familia"@en ;
+    skos:altLabel "dominus"@la ;
+    skos:editorialNote "Seit rgo 0.10.1 \"Herr der familia\" statt \"Dienstherr\", das die Historiker für die familia als unpassend befanden (2026-11-27)."@de .
 
 :familiar a owl:NamedIndividual , fco:ActorRole ;
     obo:IAO_0000112 "\"fam. pape\" (RG V 05146)"@la ;
@@ -489,6 +644,16 @@
     rdfs:label "has subject of litigation"@en , "hat Streitgegenstand"@de ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Streitgegenstand> ;
     skos:scopeNote "Bewusst ohne Wertebereich, wie in der Historiker-Ontologie: neben\nPfründen können Institutionen, Rechte oder Zahlungen strittig sein (vgl.\nCQ 16 in src/cq/rg/rg_instutions_de.md)."@de , "Deliberately without a range, as in the historians' ontology: besides\nbenefices, institutions, rights, or payments can be in dispute (cf. CQ 16 in\nsrc/cq/rg/rg_instutions_de.md)."@en .
+
+:hasOffice a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"can. et preb. eccl. b. Marie Erfford.\" hasOffice rgo:canon;\n\"vicar. ad alt. s. Juliani in eccl. b. Marie\" hasOffice rgo:vicar (RG II\n07996)."@en ;
+    obo:IAO_0000115 "Assigns to a benefice the ecclesiastical office it carries (the\n\"office\" of the regular benefice phrase: office + institution + place).\nMirrors bezieht_sich_auf_Amt of the historians' ontology."@en , "Weist einer Pfründe das kirchliche Amt zu, das sie trägt (\"Amt\" der\nregulären Pfründendarstellung: Amt + Institution + Ort). Spiegelt\nbezieht_sich_auf_Amt der Historiker-Ontologie."@de ;
+    rdfs:domain :Benefice ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has office"@en , "trägt Amt"@de ;
+    rdfs:range :EcclesiasticalOffice ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/bezieht_sich_auf_Amt> ;
+    skos:scopeNote "Am quellennahen Proxy behauptet, wie rgo:attachedToInstitution: das\nAmt ist das, was die Quelle nennt (\"rect.\", \"can.\", \"vicar.\"). Eine nur\nals \"benef.\" genannte Pfründe hat kein rgo:hasOffice. Nicht funktional."@de , "Asserted on the source-near proxy benefice, like\nrgo:attachedToInstitution: the office is what the source names (\"rect.\",\n\"can.\", \"vicar.\"). A benefice named only as \"benef.\" has no\nrgo:hasOffice. Not functional: no axiom forbids a source from naming two\noffices for one benefice."@en .
 
 :hasSpouse a owl:ObjectProperty , owl:SymmetricProperty ;
     obo:IAO_0000112 "rgi:Actor_Albertus rgo:hasSpouse rgi:Actor_Anna . (abgeleitet aus rgi:State_Marriage_A)"@de , "rgi:Actor_Albertus rgo:hasSpouse rgi:Actor_Anna . (derived from rgi:State_Marriage_A)"@en ;
@@ -537,6 +702,14 @@
     rdfs:range :Diocesis ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Priester> ;
     skos:scopeNote "According to the historians' ontology (editorialNote on Priester) the\ndiocese does NOT necessarily denote residence, place of office, or place of\nactivity, and it is not a birthplace (Nico on CQ B.6). It is therefore not\nreinterpreted as an origin statement (extraction guide, rule 2.4)."@en , "Nach der Historiker-Ontologie (editorialNote zu Priester) bezeichnet die\nDiözese NICHT notwendig Aufenthalts-, Amts- oder Wirkungsort, und sie ist kein\nGeburtsort (Nico zu CQ B.6). Sie wird daher nicht in eine Herkunftsangabe\numgedeutet (Extraktionsleitfaden, Regel 2.4)."@de .
+
+:jointlyValuedBenefice a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:TF_State_JointValue_01099 rgo:jointlyValuedBenefice rgi:TF_Ben_ParEccl_Andree_01099 , rgi:TF_Ben_Vicar_Egidii_01099 , rgi:TF_Ben_Can_Petri_Sultza_01099 ."@en ;
+    obo:IAO_0000115 "Eine der Pfründen, deren gemeinsamen Schätzwert ein gemeinsamer\nPfründenschätzwert angibt."@de , "One of the benefices whose joint estimated value a joint benefice\nvaluation gives."@en ;
+    rdfs:domain :JointBeneficeValueState ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "gemeinsam bewertete Pfründe"@de , "jointly valued benefice"@en ;
+    rdfs:range :Benefice .
 
 :layperson a owl:NamedIndividual , :EcclesiasticalStatus ;
     obo:IAO_0000115 "A person without an ecclesiastical order, or one expressly called a\nlayman in the record."@en , "Eine Person ohne kirchlichen Weihegrad oder eine, die in der\nÜberlieferung ausdrücklich als Laie bezeichnet wird."@de ;
@@ -621,6 +794,13 @@
     skos:altLabel "non obstante"@la ;
     skos:scopeNote "Bewusst ohne Wertebereich: Gegenstand können Zustände (gehaltene\nPfründen), Ereignisse (anhängige Prozesse) oder Normen (Statuten) sein; Normen\nsind noch nicht modelliert. Keine Eigenschaftskette nach fco:acknowledges, da\ndiese auch Normen erfassen und als Ereignis oder Zustand typisieren würde.\nEine Datierung des genannten Zustands folgt nicht aus dem Schlussdatum (Regel 2.9)."@de , "Deliberately without a range: objects can be states (benefices held),\nevents (pending lawsuits), or norms (statutes); norms are not modelled yet. No\nproperty chain into fco:acknowledges, since it would also catch norms and type\nthem as events or states. The terminal date does not establish the dating of\nthe named state (rule 2.9)."@en .
 
+:official a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000115 "Das Amt des abberufbaren Stellvertreters des Bischofs in der\nGerichtsbarkeit. Keine Pfründe: als Rolle einer Beteiligung an einem fco:State\ngehalten."@de , "The office of the bishop's removable deputy in jurisdiction. Not a\nbenefice: held as the role of a participation in an fco:State."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Offizial"@de , "official"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Offizial> ;
+    skos:altLabel "offic."@la , "official."@la , "officialis"@la .
+
 :paidAmount a owl:FunctionalProperty , owl:ObjectProperty ;
     obo:IAO_0000112 "\"pro annata 30 fl.\" (RG III 01482)."@de , "\"pro annata 30 fl.\" (RG III 01482)."@en ;
     obo:IAO_0000115 "Die gezahlte Geldsumme einer Annatenzahlung."@de , "The monetary amount paid in an annate payment."@en ;
@@ -628,6 +808,15 @@
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "gezahlte Summe"@de , "paid amount"@en ;
     rdfs:range :MonetaryAmount .
+
+:parishRector a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000112 "\"Henricus Doringehusen rect. par. eccl. s. Benedicti Erfford.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "Das Amt des Leiters (Rektors) einer Pfarrkirche, Inhaber der\nPfarrpfründe."@de , "The office of the head (rector) of a parish church, holder of the\nparish benefice."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pfarrrektor"@de , "parish rector"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Pfarrrektor> ;
+    skos:altLabel "Pfarrer"@de , "rect. eccl."@la , "rect. par. eccl."@la , "rector parochialis ecclesie"@la ;
+    skos:scopeNote "Covers for now the historians' Pfarrer, Pfarrrektor and Pleban\n(OQ-8). \"rect.\" alone (altar, chapel) is not meant."@en , "Deckt vorerst Pfarrer, Pfarrrektor und Pleban der\nHistoriker-Ontologie ab (OQ-8). \"rect.\" allein (Altar, Kapelle) ist nicht\ngemeint."@de .
 
 :paymentAmount a owl:DatatypeProperty ;
     obo:IAO_0000112 "\"pro annata 30 fl.\" (RG III 01482): 30."@de , "\"pro annata 30 fl.\" (RG III 01482): 30."@en ;
@@ -677,6 +866,14 @@
     rdfs:label "Priester"@de , "priest"@en ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Priester> ;
     skos:altLabel "presb."@la , "presbiter"@la .
+
+:provost a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000112 "\"Lodovico Binsfurte prep. eccl. s. Severi Erford.\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "Das Amt des Vorstehers eines Stifts (oder eines Klosters, einer\nKirche), meist die erste Dignität eines Kapitels."@de , "The office of the head of a chapter (or of a monastery or church),\nusually the first dignity of a chapter."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Propst"@de , "provost"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Propst> ;
+    skos:altLabel "prep."@la , "prepos."@la , "prepositus"@la .
 
 :setsAside a owl:ObjectProperty ;
     obo:IAO_0000115 "Links a non-obstance clause to a rule or fact that it sets aside or\ndeclares irrelevant for the legal act."@en , "Verbindet eine Non-Obstanz mit einer Regelung oder Tatsache, die sie für\nden Rechtsakt außer Kraft setzt oder für unbeachtlich erklärt."@de ;
@@ -794,26 +991,44 @@
     rdfs:label "bewertete Pfründe"@de , "valued benefice"@en ;
     rdfs:range :Benefice .
 
+:vicar a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000112 "\"vicar. ad alt. s. Juliani in eccl. b. Marie\" (RG II 07996)"@la ;
+    obo:IAO_0000115 "Das Amt des Inhabers einer Vikarie: einer Pfründe an einem Altar oder\neiner Kirche, ursprünglich zur Stellvertretung eines anderen\nPfründeninhabers."@de , "The office of the holder of a vicarage: a benefice at an altar or a\nchurch, originally for substituting another benefice holder."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vikar"@de , "vicar"@en ;
+    skos:altLabel "vic."@la , "vicar."@la , "vicarius"@la ;
+    skos:scopeNote "Nicht der Generalvikar (rgo:vicarGeneral). Pfarrvikar und Stiftsvikar\nder Historiker-Ontologie werden vorerst nicht unterschieden (OQ-9)."@de , "Not the vicar general (rgo:vicarGeneral). The historians'\nPfarrvikar and Stiftsvikar are not distinguished yet (OQ-9)."@en .
+
+:vicarGeneral a owl:NamedIndividual , fco:ActorRole , :EcclesiasticalOffice ;
+    obo:IAO_0000115 "Das Amt des dem Bischof beigeordneten, von ihm abhängigen Stellvertreters\nin der Verwaltung der Diözese. Keine Pfründe: als Rolle einer Beteiligung an\neinem fco:State gehalten."@de , "The office of the bishop's dependent deputy in governing the diocese.\nNot a benefice: held as the role of a participation in an fco:State."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Generalvikar"@de , "vicar general"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Generalvikar> ;
+    skos:altLabel "vic. gen."@la , "vicarius generalis"@la .
+
 _:b1 a owl:AllDisjointClasses ;
     owl:members ( :BeneficeTitleState :BeneficeExpectancyState :BeneficeLitigationState :BeneficeHoldingState ) .
 
 _:b2 a owl:AllDifferent ;
-    owl:distinctMembers ( :porter :lector :exorcist :acolyte :subdeacon :deacon :priest ) .
+    owl:distinctMembers ( :bishop :archbishop :provost :dean :canon :parishRector :vicar :vicarGeneral :official :chaplain ) .
 
 _:b3 a owl:AllDifferent ;
-    owl:distinctMembers ( :florin :mark ) .
+    owl:distinctMembers ( :porter :lector :exorcist :acolyte :subdeacon :deacon :priest ) .
 
 _:b4 a owl:AllDifferent ;
-    owl:distinctMembers ( :petitioner :litigant :abbreviator ) .
+    owl:distinctMembers ( :florin :mark ) .
 
 _:b5 a owl:AllDifferent ;
-    owl:distinctMembers ( :married :unmarried ) .
+    owl:distinctMembers ( :petitioner :litigant :abbreviator ) .
 
 _:b6 a owl:AllDifferent ;
+    owl:distinctMembers ( :married :unmarried ) .
+
+_:b7 a owl:AllDifferent ;
     owl:distinctMembers ( :litigant :plaintiff :defendant ) .
 
-_:b7 a owl:AllDisjointClasses ;
+_:b8 a owl:AllDisjointClasses ;
     owl:members ( :MajorOrder :MinorOrder ) .
 
-_:b8 a owl:AllDifferent ;
+_:b9 a owl:AllDifferent ;
     owl:distinctMembers ( :cleric :layperson ) .

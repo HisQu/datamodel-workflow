@@ -1,6 +1,6 @@
 # dmw-ontology-module/1
 # item_id: 01a15b45-dd91-7656-b182-e984ab34e57e
-# name: RGO 0.7.0: core
+# name: RGO 0.10.1: core
 
 @prefix : <https://hisqu.de/rgo#> .
 @prefix bibo: <http://purl.org/ontology/bibo/> .
@@ -37,7 +37,7 @@ obo:IAO_0100001 a owl:AnnotationProperty ;
     dcterms:description "Die Kernontologie des Repertorium Germanicum modelliert die grundlegenden Strukturelemente\npäpstlicher Kanzleiregister des 14. und 15. Jahrhunderts: Strukturelemente, Faktoide, Personen,\nEreignisse, Beteiligungen, Quellennachweise, Datumsangaben und Fundstellen. Sie bildet die semantische \nGrundlage für die digitale Edition und maschinelle Erschließung der RG-Bände.\n\nZukünftige Versionen werden formale Alignments zu CIDOC-CRM, der NFDIcore-Ontologie oder der\nnfdi4culture-Ontologie enthalten."@de , "The core ontology of the Repertorium Germanicum models the fundamental structural elements\nof 14th- and 15th-century papal chancery registers: structural elements, factoids, persons,\nevents, participations, source references, dates, and locations in sources. It provides the semantic \nfoundation for the digital edition and computational indexing of the RG volumes.\n\nFuture versions will include formal alignments to CIDOC-CRM, the NFDIcore ontology, and the\nnfdi4culture ontology."@en ;
     dcterms:language <http://id.loc.gov/vocabulary/iso639-1/de> , <http://id.loc.gov/vocabulary/iso639-1/en> ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    dcterms:modified "2026-11-26"^^xsd:date ;
+    dcterms:modified "2026-11-27"^^xsd:date ;
     dcterms:publisher <https://hisqu.de> ;
     dcterms:title "Repertorium Germanicum - Core Ontology"@en , "Repertorium Germanicum - Kernontologie"@de ;
     bibo:status "Ontology Specification Draft"@en ;
@@ -47,8 +47,8 @@ obo:IAO_0100001 a owl:AnnotationProperty ;
     rdfs:comment "Diese Ontologie befindet sich in aktiver Entwicklung. Alignments zu CIDOC-CRM, NFDIcore \nund nfdi4culture sind für eine spätere Version geplant. Die entsprechenden Mapping-Properties \n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) werden dann ergänzt."@de , "This ontology is under active development. Alignments to CIDOC-CRM, NFDIcore, and \nnfdi4culture are planned for a future release. The corresponding mapping properties \n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) will be added at that point."@en ;
     rdfs:label "Repertorium Germanicum Core Ontology"@en , "Repertorium Germanicum Kernontologie"@de ;
     owl:imports prov: , <https://hisqu.de/fco> ;
-    owl:versionIRI <https://hisqu.de/rgo/0.7.0> ;
-    owl:versionInfo "0.7.0" .
+    owl:versionIRI <https://hisqu.de/rgo/0.10.1> ;
+    owl:versionInfo "0.10.1" .
 
 :Altar a owl:Class ;
     obo:IAO_0000112 "\"vicar. ad alt. s. Juliane in colleg. eccl. b. Marie Erfforden.\" (RG V 01099)"@la ;
@@ -183,6 +183,15 @@ obo:IAO_0100001 a owl:AnnotationProperty ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "prosopographical inference"@en , "prosopographischer Schluss"@de ;
     skos:inScheme :interpretation-criteria .
+
+:withinInstitution a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"vicar. ad alt. s. Juliane in colleg. eccl. b. Marie Erfforden.\" (RG V\n01099): rgi:TF_Inst_Alt_Juliane_01099 rgo:withinInstitution\nrgi:TF_Inst_CollEccl_BMarie_01099 ."@en ;
+    obo:IAO_0000115 "Links an ecclesiastical institution to the ecclesiastical institution\nwithin which it exists, e.g. an altar foundation (rgo:Altar) to the church or\nchapter in which the altar stands."@en , "Verknüpft eine kirchliche Institution mit der kirchlichen\nInstitution, in der sie besteht, etwa eine Altarstiftung (rgo:Altar) mit der\nKirche oder dem Stift, in dem der Altar steht."@de ;
+    rdfs:domain :EcclesiasticalInstitution ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "liegt in der Institution"@de , "within institution"@en ;
+    rdfs:range :EcclesiasticalInstitution ;
+    skos:scopeNote "This makes neither the altar foundation (historians' ontology:\nAltar_Institution) nor the church a part in the mereological sense; the link\nonly says where the foundation exists. It is recorded between the source-near\nproxies as the source names it (convention as for\nrgo:attachedToInstitution)."@en , "Weder die Altarstiftung (Historiker-Ontologie: Altar_Institution)\nnoch die Kirche wird dadurch zu einem Teil im Sinne der Mereologie; die\nVerknüpfung sagt nur, wo die Stiftung besteht. Erfasst wird sie zwischen den\nquellennahen Proxies, wie die Quelle sie nennt (Konvention wie bei\nrgo:attachedToInstitution)."@de .
 
 _:b1 a owl:AllDisjointClasses ;
     owl:members ( :ParishChurch :CollegiateChurch :Monastery :Altar ) .
