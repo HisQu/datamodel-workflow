@@ -46,58 +46,94 @@ just sync
 
 
 ### 2) Populate local environment files
-There is one optional private configuration file: `.env`. It is ignored by Git
-and used only for server-wide fallback keys and deployment-specific overrides.
-Ordinary users do not create it; they enter their own provider key in the
-profile after the application is running.
-
-An operator can create `.env` in the repo root by copying `.env.example`:
+All private configuration lives in one Git-ignored file: `.env` in the repo
+root. Create it by copying `.env.example`:
   ```bash
   cp .env.example .env
   ```
 Open `.env` and fill in the required private values. At a minimum, you will need:
-  - `MONGO_URI`: The connection string for your MongoDB instance.
+  - `MONGO_URI`: The connection string for your running MongoDB (hosted server
+    or localhost). The app does not ship its own MongoDB; both start modes below
+    connect to this database.
   - `JWT_SECRET`: A long, random string for signing authentication tokens.
   - GitHub App credentials for ontology repo access and DMW issue creation:
     `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, and either
     `GITHUB_APP_PRIVATE_KEY` or `GITHUB_APP_PRIVATE_KEY_PATH`.
-  - API keys for the services you intend to use (`KISSKI_API_KEY`, `HAIU_OPENAI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, etc.).
   - `FAISS_INDEX_PATH`: Path to the local FAISS index used by OPA/NER few-shot example retrieval.
+
+Optional: server-wide provider keys (`OPENAI_API_KEY`, `GOOGLE_API_KEY`,
+`KISSKI_API_KEY`, `HAIU_OPENAI_API_KEY`), see below.
 
 The backend and DMW CLI load only `.env`. `OPA_RAG_ONTO_STORAGE` and
 `RAGATHA_D_STORAGE` are legacy path knobs and are not needed for the current
 haiu-managed OPA RAG workflow. `FAISS_INDEX_PATH` is separate and still used
 by OPA and NER example retrieval.
 
+### Provider API keys: user-owned keys and `.env` fallback
+Model calls (OpenAI, Google, KISSKI) need a provider API key. There are two
+sources, checked in this order for every request:
+
+1. **User-owned key (BYOK)**: each user can enter their own key under
+   *Profile -> API keys*. It is validated against the provider, encrypted by
+   HashiCorp Vault (Transit engine) and only the ciphertext is stored in
+   MongoDB. This requires the Vault service, i.e. `just run-project`.
+2. **Server-wide fallback**: `OPENAI_API_KEY`, `GOOGLE_API_KEY`,
+   `KISSKI_API_KEY` in `.env`. If a user has not stored an own key for a
+   provider (or Vault is not available), the backend uses this fallback. Leave
+   them empty if every user should bring their own key.
+
+Why the extra pieces? Vault keeps the encryption key outside the application
+and MongoDB, so a leaked database dump does not expose user keys. `.secrets/`
+holds the local Vault token, TLS certificates and unseal key (Git-ignored,
+created automatically by `just run-project`). Details, security model and
+operations: [docs/user-owned-api-keys.md](docs/user-owned-api-keys.md).
 
 ### 3) Run app
+Two start modes, both using the MongoDB from `MONGO_URI`:
+
+```bash
+# Local development (no Docker): Python backend + React dev server
+just run-dev
+
+# Full stack in Docker: backend, frontend and Vault for user-owned keys
+just run-project
+```
+
+`just run-dev` is the lightweight option for development and testing (e.g. on
+a laptop): no Docker, no Vault. Provider keys come from the `.env` fallback;
+storing user-owned keys in the profile is not available in this mode. Logs are
+written to `backend_dev_8000.*.log` and `frontend_dev_3000.*.log`. Without
+`just`:
 ```bash
 python -m src.datamodel_workflow.app
 
 # In another Terminal
 cd frontend
 npm run start
-
-# Or with just
-just run-project  # starts the complete Docker stack
 ```
 
-### Local URLs
-- Docker frontend: `http://localhost:3002` (opens automatically after `just run-project` on Windows, Linux and macOS)
-- Backend API: `http://localhost:8000`
+`just run-project` builds and starts the Docker containers and sets up Vault
+on first run. Inside the backend container `localhost` is the container
+itself: for a MongoDB on the same machine use
+`MONGO_URI=mongodb://host.docker.internal:27017/...` (MongoDB must listen on
+an interface reachable from Docker).
 
-The manual React development server above remains available at
-`http://localhost:3000`; it is not the normal application start path.
+### Local URLs
+- `just run-dev`: frontend `http://localhost:3000`, backend `http://localhost:8000`
+- `just run-project`: frontend `http://localhost:3002` (opens automatically), backend `http://localhost:8000`
 
 ### Most used `just` commands
 ```bash
-just sync         # install/sync backend + frontend dependencies
-just update       # upgrade backend/frontend dependencies
-just test         # backend contract tests + targeted frontend tests
-just build        # production frontend build
-just run-project  # normal start: frontend, backend, MongoDB and Vault
-just run-backend  # developer-only: only backend
-just run-frontend # developer-only: only frontend
+just sync            # install/sync backend + frontend dependencies
+just update          # upgrade backend/frontend dependencies
+just test            # backend contract tests + targeted frontend tests
+just build           # production frontend build
+just run-dev         # local development: backend + frontend, no Docker
+just run-project     # Docker stack: frontend, backend and Vault (user-owned keys)
+just run-backend     # only backend (no Docker)
+just run-frontend    # only frontend dev server
+just project-status  # status of the Docker stack
+just project-logs    # follow the Docker stack logs
 ```
 
 ## Important Configuration Knobs (Source of Truth)
@@ -143,7 +179,8 @@ just run-frontend # developer-only: only frontend
 |---|---|---|
 | `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_PRIVATE_KEY_PATH`, `GITHUB_CACHE_PATH` | GitHub App integration for ontology reads/writes and tags | `src/datamodel_workflow/github_io.py` |
 | `GITHUB_ISSUE_REPO_OWNER`, `GITHUB_ISSUE_REPO_NAME` | Target repo for profile issue reports | `src/datamodel_workflow/routes/issues.py` |
-| Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
+| Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`/`KISSKI`) | Server-wide fallback when a user has no own key | `src/datamodel_workflow/model_catalog.py` + GTA |
+| `VAULT_ADDR`, `VAULT_TOKEN_FILE`, `VAULT_CACERT`, `VAULT_TRANSIT_KEY` | Vault Transit for user-owned API keys (set by `docker-compose.byok.yml`) | `src/datamodel_workflow/user_secrets.py` |
 | `HAIU_STORAGE` | Optional root directory for haiu-managed RAG workdirs and caches | haiu + `opa.rag.runtime` |
 
 ### OPA/haiu RAG storage

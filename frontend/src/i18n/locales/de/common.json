@@ -332,7 +332,6 @@
       "hint": "API Keys werden verschlüsselt pro Nutzer gespeichert und ausschließlich für den gewählten Provider verwendet. Im Browser erscheinen nur Provider und die letzten vier Zeichen.",
       "provider": "Provider",
       "apiKey": "API Key",
-      "apiKeyPlaceholder": "API Key eingeben",
       "save": "API Key speichern",
       "testStatusNotChecked": "nicht getestet",
       "testStatusValid": "gültig",

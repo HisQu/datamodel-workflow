@@ -12,6 +12,11 @@ DMW-Backend -- TLS + begrenzter Vault-Token --> Vault Transit
       +---------- MongoDB <----------------------+ verschlüsselter Wert
 ```
 
+Bei jedem Provider-Aufruf gilt: Hat der Nutzer einen eigenen Key hinterlegt,
+wird dieser verwendet, sonst der serverweite Fallback aus `.env`
+(`OPENAI_API_KEY`, `GOOGLE_API_KEY`, `KISSKI_API_KEY`). Ist Vault nicht
+erreichbar, greift ebenfalls der Fallback.
+
 MongoDB enthält nur Vault-Ciphertext, Nutzer-ID, Provider, Status, Zeitstempel
 und die letzten vier Zeichen. Die Backend-API liefert nie Klartext aus.
 
@@ -23,14 +28,21 @@ Lokale Entwickler und Administratoren starten den Stack mit genau einem Befehl:
 just run-project
 ```
 
+Voraussetzung ist eine laufende MongoDB, deren Verbindung als `MONGO_URI` in
+der `.env` steht (Server oder localhost; im Container `host.docker.internal`
+statt `localhost`). Der Stack bringt keine eigene MongoDB mit.
+
 Der Befehl erzeugt bei der ersten Ausführung lokale Docker-Secrets, richtet
 Vault Transit ein, entsiegelt den lokalen Vault bei späteren Starts und startet
 Backend sowie Frontend. Anwender geben danach ihre Provider-Keys ausschließlich
 im Profil ein; sie müssen keine Vault- oder Docker-Befehle kennen.
 
-Die dafür benötigte lokale Wiederherstellungsdatei liegt mit restriktiven
-Dateirechten unter `.secrets/vault-unseal-key` (Linux/macOS: nur der aktuelle
-Nutzer; Windows: ACL nur für den aktuellen Nutzer). Sie enthält keinen
+Das Verzeichnis `.secrets/` ist auf Linux/macOS nur für den aktuellen Nutzer
+betretbar (`0700`). In Container gemountete Dateien (Vault-Token,
+TLS-Zertifikate und -Schlüssel) sind `0644`, damit die Container-Nutzer sie
+unabhängig von der Host-UID lesen können; reine Host-Dateien bleiben `0600`
+(Windows: ACL nur für den aktuellen Nutzer). Die lokale Wiederherstellungsdatei
+liegt unter `.secrets/vault-unseal-key`. Sie enthält keinen
 Provider-Key und wird nicht versioniert. Für einen Gerätewechsel ist sie zusammen
 mit den Docker-Volumes durch einen Administrator zu sichern.
 
@@ -38,8 +50,14 @@ Der Befehl verwendet eine vorhandene lokale GitHub-Anmeldung nur kurz als
 Build-Secret, damit die GitHub-Python-Abhängigkeiten gebaut werden können. Der
 Zugangstoken wird weder im Container noch im Image oder im Repository gespeichert.
 
-`mongo` und `vault` veröffentlichen keine Ports. Nur das Backend gehört zu
-beiden internen Netzen; das Frontend kann ausschließlich das Backend erreichen.
+`vault` veröffentlicht keinen Port. Nur das Backend gehört zu beiden Netzen;
+das Frontend kann ausschließlich das Backend erreichen.
+
+## Lokale Entwicklung ohne Docker
+
+`just run-dev` startet nur das Python-Backend und den React-Dev-Server. Ohne
+Vault können im Profil keine eigenen Keys gespeichert werden; Modellaufrufe
+nutzen die serverweiten Fallback-Keys aus `.env`.
 
 ## Betrieb
 

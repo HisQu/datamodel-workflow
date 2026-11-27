@@ -1,19 +1,17 @@
-"""Create ignored local Docker secrets and a local Vault TLS CA."""
+"""Create ignored local Docker secrets for Vault and a local Vault TLS CA."""
 
 from __future__ import annotations
 
 import ipaddress
-import secrets
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
-from byok_security import protect_local_secret
+from byok_security import protect_local_secret, protect_secret_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 SECRETS = ROOT / ".secrets"
@@ -24,20 +22,26 @@ TLS_SECRET_PATHS = (
     VAULT_SECRETS / "server.key",
     VAULT_SECRETS / "server.crt",
 )
+# Mounted into the Vault container; ca.key is only needed on the host.
+CONTAINER_TLS_PATHS = frozenset(TLS_SECRET_PATHS[1:])
 
 
-def write_secret(path: Path, value: str) -> None:
+def protect_tls_material() -> None:
+    for path in TLS_SECRET_PATHS:
+        protect_local_secret(path, container_readable=path in CONTAINER_TLS_PATHS)
+
+
+def write_secret(path: Path, value: str, *, container_readable: bool = False) -> None:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(value, encoding="utf-8")
-    protect_local_secret(path)
+    protect_local_secret(path, container_readable=container_readable)
 
 
 def write_tls_material() -> None:
     ca_key_path = VAULT_SECRETS / "ca.key"
     if all(path.is_file() for path in TLS_SECRET_PATHS):
-        for path in TLS_SECRET_PATHS:
-            protect_local_secret(path)
+        protect_tls_material()
         return
     if any(path.exists() for path in TLS_SECRET_PATHS):
         raise RuntimeError(
@@ -79,7 +83,8 @@ def write_tls_material() -> None:
         )
         .sign(ca_key, hashes.SHA256())
     )
-    VAULT_SECRETS.mkdir(parents=True, exist_ok=True)
+    protect_secret_directory(SECRETS)
+    protect_secret_directory(VAULT_SECRETS)
     ca_key_path.write_bytes(
         ca_key.private_bytes(
             serialization.Encoding.PEM,
@@ -100,20 +105,16 @@ def write_tls_material() -> None:
     (VAULT_SECRETS / "server.crt").write_bytes(
         server_cert.public_bytes(serialization.Encoding.PEM)
     )
-    for path in TLS_SECRET_PATHS:
-        protect_local_secret(path)
+    protect_tls_material()
 
 
 def main() -> None:
-    username = "dmw_root"
-    password = secrets.token_urlsafe(32)
-    write_secret(SECRETS / "mongo_root_username", username)
-    write_secret(SECRETS / "mongo_root_password", password)
+    protect_secret_directory(SECRETS)
     write_secret(
-        SECRETS / "mongo_uri",
-        f"mongodb://{quote(username)}:{quote(password)}@mongo:27017/?authSource=admin",
+        SECRETS / "dmw_vault_token",
+        "replace-after-vault-initialization",
+        container_readable=True,
     )
-    write_secret(SECRETS / "dmw_vault_token", "replace-after-vault-initialization")
     write_tls_material()
     print("Created local Docker secrets in .secrets/.")
 

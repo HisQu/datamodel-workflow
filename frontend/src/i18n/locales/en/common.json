@@ -337,7 +337,6 @@
       "hint": "API keys are encrypted per user and used only for the selected provider. The browser receives only the provider and final four characters.",
       "provider": "Provider",
       "apiKey": "API key",
-      "apiKeyPlaceholder": "Enter API key",
       "save": "Save API key",
       "testStatusNotChecked": "not tested",
       "testStatusValid": "valid",

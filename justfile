@@ -61,8 +61,13 @@ run-backend:
 run-frontend:
     {{uv_exec}} run --python 3.12 python scripts/dev_server.py frontend
 
+# Full stack in Docker: frontend, backend and Vault (user-owned API keys).
 run-project:
     {{uv_exec}} run --python 3.12 python scripts/run_byok.py
+
+# Local development without Docker: Python backend + React dev server (.env fallback keys, no Vault).
+run-dev:
+    {{uv_exec}} run --python 3.12 python scripts/dev_server.py project --log-files
 
 # Diagnostics for local administrators; these do not start the application.
 project-status:

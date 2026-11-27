@@ -238,8 +238,18 @@ export default function ApiKeySettings({ className }: ApiKeySettingsProps) {
                 type="password"
                 value={apiKeyInput}
                 onChange={(event) => setApiKeyInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
+                    validationState !== "validating"
+                  ) {
+                    event.preventDefault();
+                    void handleSave();
+                  }
+                }}
                 className={FORM_CONTROL_CLASS}
-                placeholder={t("profile.apiKeys.apiKeyPlaceholder")}
+                autoComplete="off"
               />
             </div>
 
