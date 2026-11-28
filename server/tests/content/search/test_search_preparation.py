@@ -22,6 +22,7 @@ from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.search.mongo_corpus_search import (
     DOCUMENTS_COLLECTION,
     SEARCH_INDEX,
+    VERSIONS_COLLECTION,
     MongoCorpusSearch,
 )
 from dmw.content.search.mongo_query import SEARCH_INDEX_NAME
@@ -184,6 +185,54 @@ async def test_an_index_of_the_previous_definition_is_upgraded_by_the_start_not_
     assert serves
     # A word's start finds it: today's definition, which the previous one could not answer.
     assert (afterwards.index, _keys(afterwards)) == (SearchIndexState.READY, ["1/1"])
+
+
+@pytest.mark.mongo_integration
+async def test_records_of_the_format_before_units_are_written_anew_with_their_units(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#218: an installation prepared before hit units has document records only, and a
+    version recorded as prepared. Today's server prepares it again in the background, writing
+    each record anew with its units and keeping the versions that hold it: a document search
+    finds what it found, and a unit search finds the one subentry."""
+    clear_dmw_environment(monkeypatch)
+    settings = mongo_test_settings(tmp_path)
+    records = InMemoryContentRecords()
+    async with mongo_test_connection(settings) as connection:
+        await require_mongot(connection)
+        async with SearchModule(
+            settings, connection=connection, recorded=Recorded(), records=records
+        ) as before:
+            version = await make_corpus(before, REGISTER_RECORDS, REGISTER_SEGMENTATION)
+        # The server before units: no unit records, no format, the version prepared by its key.
+        documents = connection.document_collection(DOCUMENTS_COLLECTION)
+        versions = connection.document_collection(VERSIONS_COLLECTION)
+        await documents.delete_many({"unit_path": {"$exists": True}})
+        await documents.update_many(
+            {}, {"$unset": {"format": "", "units": "", "document_record": ""}}
+        )
+        await versions.delete_many({})
+        await versions.insert_one({"_id": str(version), "documents": len(REGISTER_RECORDS)})
+
+        async with SearchModule(
+            settings, connection=connection, recorded=Recorded(), records=records
+        ) as after:
+            await prepare_search_in_background(after, asyncio.Event())
+            await after.search_preparation.until_prepared(PREPARED_WITHIN_SECONDS)
+            whole = await _search(after, version, "Fabel")
+            units = await after.corpus_search.search(
+                [version],
+                "Fabelmann dispensation",
+                segment_type=None,
+                limit=10,
+                unit_type="subentry",
+            )
+
+    assert (whole.index, _keys(whole)) == (SearchIndexState.READY, ["1/1"])
+    assert [str(hit.unit.segment_path) for hit in units.hits if hit.unit is not None] == [
+        "subentry.2"
+    ]
+    assert units.total == 1
 
 
 class _Unanswering:
