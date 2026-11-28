@@ -19,6 +19,8 @@ export interface ProcessLaunch {
  * end of input (CN-12, "children are started so that they do").
  */
 export function spawnProcessTree(launch: ProcessLaunch): PipedChildProcess {
+  // A probe that goes on after the end would start an adapter the last sweep never saw.
+  if (ending) throw new ConnectorEndingError();
   const child = spawn(launch.command, [...launch.args], {
     cwd: launch.cwd,
     env: launch.environment,
@@ -36,6 +38,23 @@ export function spawnProcessTree(launch: ProcessLaunch): PipedChildProcess {
 
 /** Every child `spawnProcessTree` started that has not exited: the adapters, tools, GTA and logins of this connector. */
 const liveTrees = new Set<ChildProcess>();
+/** Set by the end's last sweep: from then on no program starts. */
+let ending = false;
+
+/** The connector is ending: it starts no program any more. */
+export class ConnectorEndingError extends Error {
+  constructor() {
+    super("The connector is ending: it starts no program.");
+  }
+}
+
+/**
+ * Whether programs may start: `false` from the end's last sweep on, `true` when a run starts
+ * (one per process; again only in tests).
+ */
+export function allowProcessTrees(allowed: boolean): void {
+  ending = !allowed;
+}
 
 /** How many programs the connector started still run. */
 export function liveProcessTreeCount(): number {
@@ -47,6 +66,7 @@ export function liveProcessTreeCount(): number {
  * its tree, and waits for them at most `withinMilliseconds`. Resolves with how many still run.
  */
 export async function killEveryProcessTree(withinMilliseconds: number): Promise<number> {
+  ending = true;
   const killed = Promise.all([...liveTrees].map((child) => killProcessTree(child)));
   await new Promise<void>((resolve) => {
     const timer = setTimeout(resolve, withinMilliseconds);

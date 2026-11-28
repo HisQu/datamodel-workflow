@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { liveProcessTreeCount, spawnProcessTree, type PipedChildProcess } from "../../src/childProcess/processTree.js";
+import { ConnectorEndingError, liveProcessTreeCount, spawnProcessTree, type PipedChildProcess } from "../../src/childProcess/processTree.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { boundedEnd, stopDeadlineMilliseconds } from "../../src/runtime/boundedEnd.js";
 import { eventually } from "../support/fixtures.js";
@@ -41,11 +41,11 @@ afterEach(() => { vi.useRealTimers(); });
 // within the tray's 10 s.
 it("kills a hung adapter's whole tree and exits once the stop is overdue", async () => {
   expect(stopDeadlineMilliseconds).toBeLessThan(10_000);
+  const exit = vi.fn();
+  const end = boundedEnd(silentLogger, exit);
   const adapter = hungAdapterWithChild();
   const grandchild = await grandchildPid(adapter);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const exit = vi.fn();
-  const end = boundedEnd(silentLogger, exit);
   end.start();
   await vi.advanceTimersByTimeAsync(stopDeadlineMilliseconds - 1);
   expect(exit).not.toHaveBeenCalled();
@@ -61,11 +61,38 @@ it("kills a hung adapter's whole tree and exits once the stop is overdue", async
 // Spec: E1: a probe's adapter the run does not wait for ends with the run; the process is not
 // made to exit then, it ends by itself.
 it("ends programs nothing waited for once the run ended, without exiting", async () => {
+  const exit = vi.fn();
+  const end = boundedEnd(silentLogger, exit);
   const adapter = hungAdapterWithChild();
   const grandchild = await grandchildPid(adapter);
-  const exit = vi.fn();
-  await boundedEnd(silentLogger, exit).finished();
+  await end.finished();
   expect(adapter.exitCode !== null || adapter.signalCode !== null).toBe(true);
   await eventually(() => !runs(grandchild));
   expect(exit).not.toHaveBeenCalled();
+}, 20_000);
+
+// Spec: E1, Sol r1: an hourly probe that goes on after the end starts no adapter the last sweep
+// never saw; a new run may start programs again.
+it("starts no program once the run ended, until a new run begins", async () => {
+  await boundedEnd(silentLogger, vi.fn()).finished();
+  expect(() => hungAdapterWithChild()).toThrow(ConnectorEndingError);
+  const nextRun = boundedEnd(silentLogger, vi.fn());
+  const adapter = hungAdapterWithChild();
+  await nextRun.finished();
+  expect(adapter.exitCode !== null || adapter.signalCode !== null).toBe(true);
+}, 20_000);
+
+// Spec: E1, Sol r1: a log that cannot be written (a full disk) never keeps the end from killing.
+it("kills and exits when the overdue log line cannot be written", async () => {
+  const failingLogger: typeof silentLogger = { ...silentLogger, log: () => { throw new Error("ENOSPC: fictional full disk"); } };
+  const exit = vi.fn();
+  const end = boundedEnd(failingLogger, exit);
+  const adapter = hungAdapterWithChild();
+  await grandchildPid(adapter);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  end.start();
+  await vi.advanceTimersByTimeAsync(stopDeadlineMilliseconds);
+  vi.useRealTimers();
+  await eventually(() => exit.mock.calls.length > 0, 10_000);
+  expect(adapter.exitCode !== null || adapter.signalCode !== null).toBe(true);
 }, 20_000);

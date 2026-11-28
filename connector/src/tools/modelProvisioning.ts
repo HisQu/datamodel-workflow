@@ -28,7 +28,7 @@ export interface ModelProvisionerOptions {
 /** A guard for the PC's disk: no model DMW pins comes near it. */
 const defaultMaximumModelBytes = 8 * 1024 ** 3;
 const defaultProgressCheckMilliseconds = 1000;
-const noFailureMarkers = { memoryExhausted: [], accessDenied: [], refusal: null } as const;
+const noFailureMarkers = { memoryExhausted: [], accessDenied: [], refusalLine: null } as const;
 
 /** Where a finished fetch of a model's revision is recorded, beside the cache the fetch writes. */
 export function fetchedModelRecord(localData: ToolLocalData, model: ToolModelIdentity): string {

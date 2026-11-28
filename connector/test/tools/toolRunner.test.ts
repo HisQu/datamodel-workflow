@@ -336,26 +336,28 @@ describe("the tool runner with the Node runtime", () => {
   });
 
   // Spec: E13 (26 Nov, his import's step 2): a tool's refusal in its own words reaches the Run,
-  // bounded to one line; a crash's trace, and any other exit, stay in the PC's log.
-  it("hands the Run a Python tool's own refusal, and nothing of a crash", async () => {
+  // bounded to one line, whatever the log's tail keeps; any other stderr stays in the PC's log.
+  it("hands the Run the launcher's marked refusal, and nothing else of stderr", async () => {
     class PythonStderrRuntime extends NodeToolRuntime {
       override readonly failureMarkers = pythonFailureMarkers;
     }
     const runtime = new PythonStderrRuntime();
-    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools-refusal"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger });
-    const ending = async (stderr: string, exitCode: number) => {
-      const result = await runner.run(specification("write_stderr_and_exit", {}, { stderr, exit_code: exitCode }), new AbortController().signal);
+    // A tail smaller than the refusal: the refusal does not depend on what the log keeps.
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools-refusal"), runtimes: [runtime], stderrLogBytes: 8, logger: silentLogger });
+    const ending = async (stderr: string) => {
+      const result = await runner.run(specification("write_stderr_and_exit", {}, { stderr, exit_code: 1 }), new AbortController().signal);
       const start = toolTurnStartMessage();
       return toolTurnFinished({ turn: start.payload, result, runtime: runtime.identity, startMessageId: start.message_id, startedAt: new Date() }).problem;
     };
+    const marker = pythonFailureMarkers.refusalLine ?? "";
     const refusal = "The checkout is at 1111111111111111111111111111111111111111, not at the pinned 2222222222222222222222222222222222222222.";
-    expect(await ending(`progress: reading the manifest\n${refusal}\n`, 1)).toMatchObject({ code: "tool_failed", detail: `The tool stopped: ${refusal}`, details: { reason: "exited_with_error", exit_code: 1 } });
+    expect(await ending(`progress: reading the manifest\n${marker}${refusal}\n`)).toMatchObject({ code: "tool_failed", detail: `The tool stopped: ${refusal}`, details: { reason: "exited_with_error", exit_code: 1 } });
     const generic = "The tool did not finish with a valid result.";
-    expect(await ending(`Traceback (most recent call last):\n  File "tool.py", line 3\nKeyError: 'fictional secret'\n`, 1)).toMatchObject({ detail: generic });
-    expect(await ending(`${refusal}\n`, 2)).toMatchObject({ detail: generic });
-    const long = await ending(`${"x".repeat(1000)}\u001b[31m\n`, 1);
-    expect(long?.detail.length).toBeLessThanOrEqual("The tool stopped: ".length + 400);
-    expect(long?.detail).not.toContain("\u001b");
+    expect(await ending("A fictional private note.\n")).toMatchObject({ detail: generic });
+    expect(await ending(`${marker}Refused\u001b[31m here.\n`)).toMatchObject({ detail: "The tool stopped: Refused [31m here." });
+    const long = await ending(`${marker}${"x".repeat(1000)}\n`);
+    expect(long?.detail).toBe(`The tool stopped: ${"x".repeat(399)}…`);
+    expect(await ending(`${marker}${"x".repeat(5000)}\n`)).toMatchObject({ detail: generic });
   });
 
   it("reports a non-zero exit, a missing result and an invalid result as failures", async () => {

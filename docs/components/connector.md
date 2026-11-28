@@ -493,8 +493,10 @@ flowchart TB
   has 7 s to end its turns, sessions and programs, below the tray's 10 s. It tells the tray
   what it waits for ("Stopping…", with the running turns and programs it started). Past the
   7 s, every program it started (`spawnProcessTree`: adapters, probes, tools, GTA, logins) is
-  killed with its tree, the log keeps `connector_stop_overdue`, and the process exits. A
-  probe's adapter, which the end does not wait for, is killed once the run ended.
+  killed with its tree, the log keeps `connector_stop_overdue` if it can, and the process
+  exits. A probe's adapter, which the end does not wait for, is killed once the run ended, and
+  from then on no program starts. Open: a tree whose `taskkill` fails is reported in the log
+  only; the update's `stop_when_idle` end has no deadline yet.
 - **Agent crash** during a turn: `failed`, `agent_failed`, `provider_contact: possible`;
   `session.closed` is sent for the lost session.
 - **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.

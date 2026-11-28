@@ -128,6 +128,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   };
   // The one exception: an agent probe may wait 30 s a step, past the tray's 10 s, so the end does not wait for it; `run` kills its adapter once the run ended (boundedEnd).
   const agentProbeInBackground = (task: Promise<void>, event: string): void => { task.catch(() => { logger.log("error", event); }); };
+  // What the end waits for, from the moment the stop is asked for, during the start too (E1).
+  let turnsRunning = (): number => 0;
+  const publishStopping = (): void => {
+    input.tray?.publish(stoppingStatus({ server: input.origin, turnsRunning: turnsRunning(), programsRunning: liveProcessTreeCount(), withinSeconds: stopDeadlineMilliseconds / 1000, logFolder: path.join(input.dataDirectory, "logs") }));
+  };
+  if (stopSignal.aborted) publishStopping();
+  else stopSignal.addEventListener("abort", publishStopping, { once: true });
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -258,6 +265,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       },
     });
     const turnRunner = runner;
+    turnsRunning = () => turnRunner.runningTurns().length;
     // Hosted project workspaces (ADR-0022, M3-11): nothing they hold moves during a turn.
     const workspaces = new WorkspaceManager({
       dataDirectory: input.dataDirectory,
@@ -392,8 +400,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     if (stopSignal.aborted) hub.stop("shutdown");
     const reason = await hub.stopped();
     stopPublishingStatus();
-    // What the end waits for, so a tray that waits says it (E1).
-    input.tray?.publish(stoppingStatus({ server: input.origin, turnsRunning: turnRunner.runningTurns().length, programsRunning: liveProcessTreeCount(), withinSeconds: stopDeadlineMilliseconds / 1000, logFolder: path.join(input.dataDirectory, "logs") }));
+    // Again as the end begins, whatever ended the hub: the turns and programs it now waits for.
+    publishStopping();
     stopWatchingFacts();
     stopWatchingPrograms();
     stopWatchingModels();

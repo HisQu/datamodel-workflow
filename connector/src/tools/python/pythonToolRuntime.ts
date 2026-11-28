@@ -24,8 +24,8 @@ const threadPoolVariables = ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM
 export const pythonFailureMarkers: FailureMarkers = {
   memoryExhausted: ["MemoryError"],
   accessDenied: ["DMW_ACCESS_DENIED"],
-  // The SDK's refusals are `SystemExit(message)`: Python writes the message alone and exits with 1.
-  refusal: { exitCode: 1, unlessSeen: ["Traceback (most recent call last):"] },
+  // The launcher marks a `SystemExit(message)`, the SDK's and a tool's own way to refuse.
+  refusalLine: "DMW_TOOL_REFUSAL: ",
 };
 
 /**
