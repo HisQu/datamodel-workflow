@@ -265,6 +265,9 @@ class ToolInterface:
     """An item tool's own limits; `None` for a built-in tool."""
     model: ToolModel | None = None
     """The embedding model of a tool with `model_use = "embedding"`."""
+    opens_change_set: bool = False
+    """A built-in tool whose `change_set` output names the change set it proposed itself,
+    under its step's key, rather than a revision of one its step is given."""
 
 
 @dataclass(frozen=True, slots=True)

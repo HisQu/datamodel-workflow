@@ -81,6 +81,10 @@ class ExternalConnectionRecords(Protocol):
         """Oldest consent first."""
         ...
 
+    async def active_bindings_in(self, project_id: ProjectId) -> list[RepositoryBinding]:
+        """Oldest consent first."""
+        ...
+
     async def revoke_bindings(
         self, binding_ids: list[RepositoryBindingId], *, now: datetime
     ) -> None: ...

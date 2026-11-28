@@ -324,6 +324,14 @@ class MongoExternalConnectionRecords:
         )
         return [_binding_from(document) for document in documents]
 
+    async def active_bindings_in(self, project_id: ProjectId) -> list[RepositoryBinding]:
+        documents = await self._bindings.find_many(
+            {"project_id": project_id.value, "state": BindingState.ACTIVE.value},
+            sort=(("consented_at", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_binding_from(document) for document in documents]
+
     async def revoke_bindings(
         self, binding_ids: list[RepositoryBindingId], *, now: datetime
     ) -> None:

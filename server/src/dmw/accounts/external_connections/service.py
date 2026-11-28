@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.external_connections import oauth
+from dmw.accounts.external_connections.leases import publicly_visible
 from dmw.accounts.external_connections.model import (
     BindingState,
     ConnectAttempt,
@@ -370,11 +371,7 @@ class ExternalConnectionService:
         provider: ExternalProvider,
         repository: RepositoryLocator,
     ) -> tuple[RepositoryCheckOutcome, ExternalConnectionId | None]:
-        try:
-            public = await provider.inspect(repository, None)
-        except DmwError:
-            public = None  # GitHub limits anonymous requests; ask for a connection then
-        if public is not None and not public.private:
+        if await publicly_visible(provider, repository):
             return RepositoryCheckOutcome.PUBLIC, None
         current = None if stored is None else await self._records.connection(stored.connection.id)
         if current is None or current.connection.state is ExternalConnectionState.REVOKED:

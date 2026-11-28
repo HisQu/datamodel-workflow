@@ -32,6 +32,10 @@ BUILTIN_CALL_LINES: Final = {
     "builtin:save_annotations@1": CallLine(
         en="Saved the annotations → completed", de="Annotationen gespeichert → abgeschlossen"
     ),
+    "builtin:import_upstream_modules@1": CallLine(
+        en="Read the upstream modules → completed",
+        de="Vorgelagerte Module gelesen → abgeschlossen",
+    ),
     "builtin:select_ontology_slice@1": CallLine(
         en="Selected the ontology slice → completed",
         de="Ontologie-Ausschnitt gewählt → abgeschlossen",

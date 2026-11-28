@@ -53,6 +53,11 @@ _REASONS: Final = (
 )
 
 
+ONE_REF_READ: Final = "refs/dmw/read"
+"""Where `fetch_one_into` puts the commit it fetched."""
+_NOT_IN_A_REF: Final = frozenset(" \t\r\n\0:^~*?[\\")
+
+
 @dataclass(frozen=True, slots=True)
 class FetchLimits:
     git_executable: str
@@ -69,6 +74,37 @@ async def fetch_into(
 ) -> None:
     """Fetch the branches of `remote` into `refs/dmw/mirror/<branch>` of `quarantine`.
     `DEPENDENCY_UNAVAILABLE` with a `reason` when it fails."""
+    refspecs = tuple(
+        f"+refs/heads/{branch}:{MIRROR_TRACKING_PREFIX}{branch}" for branch in branches
+    )
+    await _fetch(quarantine, remote, refspecs, lease, limits)
+
+
+async def fetch_one_into(
+    quarantine: Path, remote: str, ref: str, lease: UpstreamLease | None, limits: FetchLimits
+) -> None:
+    """Fetch the branch, tag or commit `ref` of `remote`, its last commit only, into
+    `ONE_REF_READ` of `quarantine`, as `fetch_into` does a mirror's branches. The caller
+    checked `ref` as a mirror's branch is (`check_mirror_settings`); a ref holding what a
+    refspec reads is refused here too."""
+    if any(character in ref for character in _NOT_IN_A_REF) or ref.startswith("-"):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A branch, tag or commit name holds no space, colon or pattern.",
+            details={"field": "ref", "rule": "plain_ref"},
+        )
+    await _fetch(quarantine, remote, (f"+{ref}:{ONE_REF_READ}",), lease, limits, depth=1)
+
+
+async def _fetch(  # noqa: PLR0913 - one fetch's facts
+    quarantine: Path,
+    remote: str,
+    refspecs: Sequence[str],
+    lease: UpstreamLease | None,
+    limits: FetchLimits,
+    *,
+    depth: int | None = None,
+) -> None:
     if lease is not None and lease.remote != remote:
         raise DmwError(ErrorCode.INTERNAL_ERROR, "A mirror lease names another remote.")
     arguments = (
@@ -78,9 +114,10 @@ async def fetch_into(
         "--no-tags",
         "--no-write-fetch-head",
         "--no-recurse-submodules",
+        *(() if depth is None else (f"--depth={depth}",)),
         "--",
         remote,
-        *(f"+refs/heads/{branch}:{MIRROR_TRACKING_PREFIX}{branch}" for branch in branches),
+        *refspecs,
     )
     try:
         async with asyncio.timeout(limits.deadline_seconds):

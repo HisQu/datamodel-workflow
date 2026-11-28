@@ -1,0 +1,33 @@
+{
+  "description": "Read the pinned ontology files at the version named, straight from their repository, and propose the changed modules with the pins moved to that version as one change set.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "version": {
+      "accepts": ["text"],
+      "required": false
+    }
+  },
+  "inputs": {
+    "version": {"input": "version", "source": "input"}
+  },
+  "item_id": "01a15b43-5293-75c7-aaba-5d82f2e42b36",
+  "kind": "tool",
+  "limits": null,
+  "name": "Import the upstream version",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:import_upstream_modules@1",
+  "translations": {
+    "de": {
+      "description": "Liest die versionsgebundenen Ontologiedateien in der genannten Version direkt aus ihrem Repository und schlägt die geänderten Module samt neuer Versionsbindungen als einen Änderungssatz vor.",
+      "input_labels": {"version": "GitHub-Link oder Version"},
+      "name": "Die neue Version importieren"
+    },
+    "en": {
+      "description": "Read the pinned ontology files at the version named, straight from their repository, and propose the changed modules with the pins moved to that version as one change set.",
+      "input_labels": {"version": "GitHub link or version"},
+      "name": "Import the upstream version"
+    }
+  }
+}
