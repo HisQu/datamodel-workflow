@@ -5,7 +5,7 @@
       "actions": [
         {"dump": true, "goto": "@waiting", "shot": "01-review-collapsed", "wait": 6000},
         {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
-        {"press": "End", "dump": true, "shot": "02-end-shows-box", "wait": 1500},
+        {"dump": true, "press": "End", "shot": "02-end-shows-box", "wait": 1500},
         {"press": "Home", "shot": "03-scrolled-back", "wait": 1000},
         {"goto": "@waiting", "wait": 6000},
         {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},

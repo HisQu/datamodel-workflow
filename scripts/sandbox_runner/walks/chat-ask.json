@@ -16,7 +16,13 @@
         {"click": "Abbrechen", "exact": true, "nth": 0, "role": "button", "wait": 500},
         {"hover": true, "selector": "button:text-is('Bestätigen')", "wait": 500},
         {"press": "PageUp", "wait": 500},
-        {"click": "Nachricht an den Agenten", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {
+          "click": "Nachricht an den Agenten",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 500
+        },
         {
           "fill": "Woran erkennt man, dass Ortwin hier eine Person ist?",
           "nth": 0,
