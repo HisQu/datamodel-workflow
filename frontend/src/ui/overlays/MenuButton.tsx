@@ -36,6 +36,8 @@ export interface MenuItem {
   readonly rowAction?: MenuRowAction;
   /** Extra classes for the entry, such as a highlight that shows where something lives. */
   readonly className?: string;
+  /** The label whole, on more lines, where this list is the place it shows whole (the phone's tab list). */
+  readonly wrap?: boolean;
 }
 
 export interface MenuSection {
@@ -235,7 +237,7 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
     <>
       {item.icon === undefined ? null : <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
       {item.unavailable === undefined ? (
-        <span className="truncate">{item.label}</span>
+        <span className={item.wrap === true ? "min-w-0 break-words" : "truncate"}>{item.label}</span>
       ) : (
         <span className="flex min-w-0 flex-col">
           <span className="app-text-muted truncate">{item.label}</span>

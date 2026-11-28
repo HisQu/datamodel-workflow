@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect } from "react";
+import { useCallback, useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { WorkspaceContext } from "./workspaceContext";
@@ -47,5 +47,12 @@ export function useTabTitle(shows: TabShows | null): void {
   } else if (shows?.kind === "preparation") {
     title = shows.name === "" ? shows.heading : t("shell.tabs.preparationTitle", { heading: shows.heading, name: shows.name });
   }
-  useEffect(() => { setTitle(title); }, [setTitle, title]);
+  // Until the page knows its thing, the tab keeps the name it has (a restored or reloaded tab, visual review of 25 Nov);
+  // only a name this page gave goes back.
+  const named = useRef(false);
+  useEffect(() => {
+    if (title === null && !named.current) return;
+    named.current = title !== null;
+    setTitle(title);
+  }, [setTitle, title]);
 }

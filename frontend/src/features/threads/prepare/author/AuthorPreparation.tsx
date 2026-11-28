@@ -10,7 +10,7 @@ import { useProjects } from "../../../../projects/projectContext";
 import { parseCollectionVersionRef, parseDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
-import { WorkspaceLink, useWorkspace } from "../../../../shell/workspace";
+import { WorkspaceLink, useEntryState, useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
@@ -83,14 +83,14 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const load = useCallback((signal: AbortSignal) => makingWorkflows(projectId, itemKind, signal), [projectId, itemKind]);
   const { state: listing, reload } = useLoad(load);
   const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
-  const [way, setWay] = useState(intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT);
+  const [way, setWay] = useEntryState("author.way", intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT);
   // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
   const { requestClose } = useContext(DraftGuardContext);
   const choose = (next: string) => {
     if (way === BY_HAND && next !== BY_HAND) requestClose(() => { setWay(next); });
     else setWay(next);
   };
-  const [message, setMessage] = useState(() => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t));
+  const [message, setMessage] = useEntryState("author.message", () => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t));
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   const newThread = useNewThread(projectId);

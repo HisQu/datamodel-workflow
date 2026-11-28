@@ -22,7 +22,7 @@ from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.reasoning_levels import with_preferred_effort
 from dmw.threads.capabilities.resolution import route_capabilities
-from dmw.threads.capabilities.route_status import RouteChoice, choose_route
+from dmw.threads.capabilities.route_status import RouteChoice, RouteRuns, choose_route
 from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.turn_entries import (
     StepPlacement,
@@ -121,10 +121,22 @@ class TurnPlan:
     """A person's talk with the agent of the reviewed step `step_key` (F105)."""
 
 
+class FallbackTooLarge(Exception):  # noqa: N818 - a refusal the route choice handles
+    """The turn prepared on fallback `route` is larger than the server sends (Q-93, R3): a
+    later fallback, continuing a session, may fit."""
+
+    def __init__(self, route: TurnRoute) -> None:
+        super().__init__("The turn prepared on this fallback is too large to send.")
+        self.route = route
+
+
 @dataclass(frozen=True, slots=True)
 class PreparedTurn:
     payload: TurnRequestedPayload
     requirements: tuple[CapabilityRequirement, ...]
+    fell_back: TurnRoute | None = None
+    """The fallback route the turn was prepared on (Q-93), as the Thread allows it; `None`
+    on the Thread's own route."""
 
 
 @final
@@ -186,10 +198,13 @@ class TurnBuilder:
         names: Mapping[str, str],
         *,
         report: CapabilityReport | None,
+        runs: RouteRuns | None = None,
     ) -> PreparedTurn:
-        """`report`: the host connector's latest, whose route statuses decide the route."""
+        """`report`: the host connector's latest, whose route statuses decide the route;
+        `runs`: whether a fallback route can run this turn (Q-93)."""
         settings = view.settings
-        choice = choose_route(settings.routes_for(plan.step_key), report)
+        candidates = settings.routes_for(plan.step_key)
+        choice = choose_route(candidates, report, runs)
         if plan.talk is not None:
             body = await talk_body(
                 self._content, path, plan.talk, route=choice.route, attached=view.attached_connector
@@ -249,7 +264,13 @@ class TurnBuilder:
             )
         note = await self._turn_note(view, path, body, given)
         blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
-        self._check_size(blocks)
+        fell_back = None if choice.route == candidates[0] else choice.route
+        try:
+            self._check_size(blocks)
+        except DmwError as error:
+            if fell_back is None:
+                raise
+            raise FallbackTooLarge(fell_back) from error
         payload = TurnRequestedPayload(
             kind="turn_requested",
             turn_id=plan.turn_id,
@@ -309,7 +330,11 @@ class TurnBuilder:
                 reply_context_requirement(blocks, self._policy.characters_per_token),
             )
         )
-        return PreparedTurn(payload=payload, requirements=requirements)
+        return PreparedTurn(
+            payload=payload,
+            requirements=requirements,
+            fell_back=fell_back,
+        )
 
     # ------------------------------------------------------------ parts
 

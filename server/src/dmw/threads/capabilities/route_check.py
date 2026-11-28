@@ -45,6 +45,13 @@ class RouteCheck:
     evaluations: tuple[RequirementEvaluation, ...]
     overrides: OverrideSet
 
+    @property
+    def runs(self) -> bool:
+        """The route is ready and no requirement is known to fall short; unknown warns (D17)."""
+        return self.capabilities.available and not any(
+            evaluation.blocks for evaluation in self.evaluations
+        )
+
     def basis(self, report_received_at: datetime) -> TurnCapabilityBasis:
         return TurnCapabilityBasis(
             report_received_at=report_received_at,

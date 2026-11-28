@@ -10,6 +10,7 @@ import DetourBack from "../../detour/DetourBack";
 import Sidebar from "../../Sidebar";
 import { PaneSidebarContext, type PaneSidebar } from "../paneSidebar";
 import { usePlaceGate } from "../PlaceGate";
+import { EntryValuesContext, newEntryValues } from "../entryState";
 import { newThingProjectsCache, ThingProjectsContext } from "../thingProjects";
 import type { WorkspaceController } from "../workspaceController";
 import { WorkspaceContext } from "../workspaceContext";
@@ -34,12 +35,16 @@ export default function TabHost({ controller, tabId, tabRoutes }: TabHostProps) 
   const workspace = useMemo(() => controller.workspaceOf(tabId, isActive, contentPlacement), [controller, tabId, isActive, contentPlacement]);
   // Which project holds what the tab names, kept across its moves between projects (`PlaceGate`).
   const [thingProjects] = useState(newThingProjectsCache);
+  // What its pages were filled in with, step by step through its history (`useEntryState`).
+  const [entryValues] = useState(newEntryValues);
   return (
     <WorkspaceContext.Provider value={workspace}>
       <ThingProjectsContext.Provider value={thingProjects}>
-        <ProjectScope projectId={project}>
-          <TabRouter key={project ?? ""} controller={controller} tabId={tabId} project={project} tabRoutes={tabRoutes} />
-        </ProjectScope>
+        <EntryValuesContext.Provider value={entryValues}>
+          <ProjectScope projectId={project}>
+            <TabRouter key={project ?? ""} controller={controller} tabId={tabId} project={project} tabRoutes={tabRoutes} />
+          </ProjectScope>
+        </EntryValuesContext.Provider>
       </ThingProjectsContext.Provider>
     </WorkspaceContext.Provider>
   );

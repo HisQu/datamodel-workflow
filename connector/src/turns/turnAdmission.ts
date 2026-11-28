@@ -56,6 +56,10 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
     if (route.models.length > 0 && !route.models.includes(turn.route.model_id)) {
       return reject("model_unavailable", "The API route does not offer the requested model.");
     }
+    // Its tool loop offers DMW's MCP tools only (CN-6): a skill server would never be reached.
+    if (turn.tools.skill_servers.length > 0) {
+      return reject("skill_server_unavailable", "An API-key route uses DMW's tools only; skill servers need an agent route.");
+    }
   }
 
   for (const skillServer of turn.tools.skill_servers) {

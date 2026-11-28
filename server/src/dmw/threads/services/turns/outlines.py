@@ -27,6 +27,7 @@ from dmw.threads.domain.entries import (
     SettingsChangedPayload,
     ThreadStartedPayload,
 )
+from dmw.threads.domain.host_change_format import CarriesSettings
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 from dmw.threads.domain.turn_entries import StepPlacement
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
@@ -65,6 +66,8 @@ def current_content_version(entries: Sequence[ThreadEntry]) -> str | None:
         payload = entry.payload
         if isinstance(payload, ThreadStartedPayload | ForkOriginPayload | SettingsChangedPayload):
             version = payload.bindings.content_version
+        elif isinstance(payload, CarriesSettings) and payload.settings is not None:
+            version = payload.settings.bindings.content_version
     return version
 
 

@@ -1,12 +1,13 @@
 import { createPath, NavigationType, parsePath, type DataRouter, type Location } from "react-router";
 import { placeAddress, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
 import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
+import { readLastProject } from "../../projects/lastProject";
 import { sectionOfPath } from "../appSections";
 import { ContentOpeningPreference } from "./contentOpening";
 import { rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
 import {
   activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, movedBeside, movedTo, newestTab,
-  oneGroupShown, othersInGroup, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsInGroup, tabsOf, titled,
+  oneGroupShown, othersInGroup, selectTab, showBeside, sidebarShown, tabById, tabOnPlace, tabPlace, tabsInGroup, tabsOf, titled,
   type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
 import { addressFrom, canonicalAddress, entryStateOf, pathnameOf, placeIn, placePathnameOf, projectOfAddress, startInAnotherProject, type ShownEntry, type WindowEntryState } from "./workspaceAddress";
@@ -62,7 +63,7 @@ export class WorkspaceController {
     this.lastActiveProject = lastProject;
     this.contentOpening = new ContentOpeningPreference(openContentInNewTab, () => { this.refresh(); });
     this.lastEntry = entryStateOf(browser.router.state.location).dmwEntry ?? 0;
-    const start = startWorkspace(browser.router.state.location, readStoredString(this.storageKey));
+    const start = startWorkspace(browser.router.state.location, readStoredString(this.storageKey), lastProject ?? readLastProject());
     this.model = start.model;
     this.recentlyClosed = start.recentlyClosed;
     this.pendingSide = start.pendingSide;
@@ -106,7 +107,7 @@ export class WorkspaceController {
       contentPlacement,
       tab,
       isActive,
-      open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true); },
+      open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true, options?.focusSameWork === true); },
       addressOf: (route) => addressFrom(this.projectOfTab(tab), route),
       close: () => { this.close(tab); },
       setTitle: (title) => { this.setTitle(tab, title); },
@@ -177,7 +178,7 @@ export class WorkspaceController {
   // ---- Commands -------------------------------------------------------------------------
   readonly setContentOpensInNewTab = (inNewTab: boolean): void => { this.contentOpening.set(inNewTab); };
 
-  open(from: TabId, opened: AppPath, placement: Placement, replace = false): void {
+  open(from: TabId, opened: AppPath, placement: Placement, replace = false, focusSameWork = false): void {
     const route = addressFrom(this.projectOfTab(from), opened);
     if (!this.browser.isWorkspacePath(route)) {
       this.leaveFor(route, false, null);
@@ -186,7 +187,7 @@ export class WorkspaceController {
     const tab = tabById(this.model, from) ?? activeTab(this.model);
     if (tab === null) return;
     // A link to content opens its page once: a tab already on it is focused, as at the start.
-    const open = placement === "content" ? tabShowing(this.model, route) : null;
+    const open = placement === "content" ? tabOnPlace(this.model, route, this.lastActiveProject ?? readLastProject(), focusSameWork) : null;
     if (open !== null) { this.model.doAction(selectTab(open.getId())); return; }
     switch (this.contentOpening.resolve(placement)) {
       case "active":
