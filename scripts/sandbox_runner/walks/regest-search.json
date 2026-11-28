@@ -1,0 +1,38 @@
+{
+  "seed": "staged:tests.e2e.regest_search_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@documents", "shot": "01-documents", "wait": 4000},
+        {"fill": "Klammer", "label": "Text oder Schlüssel suchen", "wait": 1500},
+        {"click": "Filter", "exact": true, "role": "button", "wait": 1000},
+        {"label": "Treffer", "select": "subentry", "wait": 1500},
+        {"until": "24 gefunden", "within": 180000},
+        {"dump": true, "full": true, "shot": "02-regests-page-1", "wait": 500},
+        {"click": "Mehr zeigen", "exact": true, "role": "button", "wait": 2500},
+        {"dump": true, "full": true, "shot": "03-regests-page-2", "wait": 500},
+        {"fill": "Klammer AND florins", "label": "Text oder Schlüssel suchen", "wait": 1500},
+        {"until": "1 gefunden", "within": 30000},
+        {"dump": true, "full": true, "shot": "04-boolean", "wait": 500},
+        {"fill": "\"fictional florins\"", "label": "Text oder Schlüssel suchen", "wait": 1500},
+        {"until": "1 gefunden", "within": 30000},
+        {"dump": true, "full": true, "shot": "05-phrase", "wait": 500},
+        {"fill": "florins [sic]", "label": "Text oder Schlüssel suchen", "wait": 1500},
+        {"until": "1 gefunden", "within": 30000},
+        {"dump": true, "full": true, "shot": "06-literal-bracket", "wait": 500},
+        {"goto": "@regest", "wait": 4000},
+        {"dump": true, "full": true, "shot": "07-deep-link-to-the-hit", "wait": 500},
+        {
+          "click": "Durchlauf mit diesem Segment starten",
+          "exact": true,
+          "role": "button",
+          "wait": 4000
+        },
+        {"click": "Annotate a chosen focus", "nth": 0, "wait": 4000},
+        {"dump": true, "full": true, "shot": "08-run-from-the-hit", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}
