@@ -24,7 +24,7 @@ from tests.e2e.acceptance_demo import attach, seed_demo, start_run, waiting_step
 from tests.e2e.acceptance_script import ONTOLOGY
 from tests.e2e.extraction_script import EXTRACTION_WORKFLOW, extract_instance_data
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
-from tests.support import at
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -150,7 +150,18 @@ def _stage(client: TestClient) -> Seed:
         extract_instance_data(demo, connector, demo.next_start(connector))
         assert at(waiting_step(demo, extraction), "step_key") == "review_extraction"
     demo.post(f"/threads/{extraction}/detach", None, status=200)
-    pages = {"extraction": f"/threads/{extraction}", "data-model": "/data-model"}
+    listed = demo.get(f"/projects/{demo.project_id}/knowledge-data/extractions")
+    (result,) = (
+        str(at(item, "source"))
+        for item in each(listed, "items")
+        if str(at(item, "source")).startswith(f"{extraction}#")
+    )
+    thread, entry = result.split("#")
+    pages = {
+        "extraction": f"/threads/{extraction}",
+        "result": f"/data-model/instances/{thread}/{entry}",
+        "data-model": "/data-model",
+    }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run
     return Seed({"administrator": ada}, pages)
 

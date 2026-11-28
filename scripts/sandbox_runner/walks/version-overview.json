@@ -3,17 +3,13 @@
   "segments": [
     {
       "actions": [
-        {"goto": "@extraction", "wait": 6000},
-        {
-          "click": "/^\\d+ (steps before|Schritte davor|vorherige Schritte)/",
-          "nth": 0,
-          "wait": 2500
-        },
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
         {
           "hover": true,
           "nth": 0,
           "selector": "a[href*='/overview']",
-          "shot": "en-desktop-1-run-basis-line",
+          "shot": "en-desktop-1-result-basis-line",
           "wait": 500
         },
         {
@@ -46,17 +42,13 @@
     },
     {
       "actions": [
-        {"goto": "@extraction", "wait": 6000},
-        {
-          "click": "/^\\d+ (steps before|Schritte davor|vorherige Schritte)/",
-          "nth": 0,
-          "wait": 2500
-        },
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
         {
           "hover": true,
           "nth": 0,
           "selector": "a[href*='/overview']",
-          "shot": "de-desktop-1-run-basis-line",
+          "shot": "de-desktop-1-result-basis-line",
           "wait": 500
         },
         {
@@ -89,17 +81,13 @@
     },
     {
       "actions": [
-        {"goto": "@extraction", "wait": 6000},
-        {
-          "click": "/^\\d+ (steps before|Schritte davor|vorherige Schritte)/",
-          "nth": 0,
-          "wait": 2500
-        },
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
         {
           "hover": true,
           "nth": 0,
           "selector": "a[href*='/overview']",
-          "shot": "en-380-1-run-basis-line",
+          "shot": "en-380-1-result-basis-line",
           "wait": 500
         },
         {
@@ -132,17 +120,13 @@
     },
     {
       "actions": [
-        {"goto": "@extraction", "wait": 6000},
-        {
-          "click": "/^\\d+ (steps before|Schritte davor|vorherige Schritte)/",
-          "nth": 0,
-          "wait": 2500
-        },
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
         {
           "hover": true,
           "nth": 0,
           "selector": "a[href*='/overview']",
-          "shot": "de-380-1-run-basis-line",
+          "shot": "de-380-1-result-basis-line",
           "wait": 500
         },
         {
