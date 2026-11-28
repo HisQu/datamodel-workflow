@@ -17,7 +17,6 @@
         {"label": "Focus", "select": "places", "wait": 2000},
         {"dump": true, "full": true, "shot": "04-start-picked", "wait": 500},
         {"dump": true, "full": true, "goto": "@failed", "shot": "06-failed-once", "wait": 4000},
-        {"click": "/^Automatisch ausgefüllt/", "wait": 1000},
         {"label": "Focus", "select": "places", "wait": 2500},
         {"dump": true, "full": true, "shot": "07-fresh-pick", "wait": 500},
         {"click": "Erneut versuchen", "exact": true, "role": "button", "wait": 3000},
