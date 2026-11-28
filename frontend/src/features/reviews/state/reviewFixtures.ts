@@ -72,6 +72,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       baseChecked: true,
       counts: { conflict: 1, check: 1, info: 0 },
       findings: [termUsedFinding("example", "conflict"), termUsedFinding("question", "check")],
+      dependents: [],
       termLabels: {},
     },
     decisions: [],

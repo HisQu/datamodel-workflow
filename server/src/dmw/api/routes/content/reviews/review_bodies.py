@@ -24,6 +24,7 @@ from dmw.content.public.reviews import (
     ReviewDecisionKind,
     TermChangeKind,
     VersionBump,
+    findings_beside,
     merge_approvers,
 )
 from dmw.content.public.services import NO_MAINTAINED_BLOCKS
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
         ConflictCheckRun,
+        DependentFinding,
         OpenFindings,
         ReviewDecision,
         ReviewListEntry,
@@ -270,6 +272,19 @@ class ConflictFindingBody(_Body):
     check_id: str | None
 
 
+class DependentFindingBody(_Body):
+    """Work another module keeps that uses a changed term: an accepted result (#247)."""
+
+    level: ConflictLevel
+    module: str
+    kind: str
+    identifier: str = Field(description="The owning module's key: a result's `<thread>#<entry>`.")
+    document: str = Field(description="The document version it rests on, which names it.")
+    term: str
+    term_change_kinds: list[TermChangeKind]
+    renamed_to: str | None
+
+
 class TermChangeBody(_Body):
     iri: str
     kinds: list[TermChangeKind]
@@ -287,9 +302,12 @@ class ConflictCheckBody(_Body):
     counts: dict[ConflictLevel, int]
     term_changes: list[TermChangeBody]
     findings: list[ConflictFindingBody]
+    dependents: list[DependentFindingBody] = Field(
+        description="What other modules keep that uses a changed term, read with the review."
+    )
 
     @classmethod
-    def of(cls, run: ConflictCheckRun) -> Self:
+    def of(cls, run: ConflictCheckRun, dependents: Sequence[DependentFinding]) -> Self:
         outcome = run.outcome
         return cls(
             conflict_check_id=str(run.conflict_check_id),
@@ -332,7 +350,20 @@ class ConflictCheckBody(_Body):
                     check_id=finding.check_id,
                     message=finding.message,
                 )
-                for finding in outcome.findings
+                for finding in findings_beside(outcome, dependents)
+            ],
+            dependents=[
+                DependentFindingBody(
+                    level=finding.level,
+                    module=finding.dependent.module,
+                    kind=finding.dependent.kind,
+                    identifier=finding.dependent.identifier,
+                    document=str(finding.dependent.document),
+                    term=finding.term,
+                    term_change_kinds=list(finding.term_change_kinds),
+                    renamed_to=finding.renamed_to,
+                )
+                for finding in dependents
             ],
         )
 
@@ -386,6 +417,7 @@ class ReviewViewBody(_Body):
         proposer_name: str | None = None,
         maintained: MaintainedBlocks = NO_MAINTAINED_BLOCKS,
         rebuild: MaintainedRebuildBody | None = None,
+        dependents: Sequence[DependentFinding] = (),
     ) -> Self:
         """`maintained`: what blocks the merge for items the change keeps up to date (ADR-0044),
         shown with the other merge blocks, and `rebuild`, module C's rebuild of them."""
@@ -397,7 +429,7 @@ class ReviewViewBody(_Body):
             historical_review=historical_review,
             review=ChangeSetViewBody.of(view.change_set),
             conflict_check=(
-                ConflictCheckBody.of(view.conflict_check)
+                ConflictCheckBody.of(view.conflict_check, dependents)
                 if view.conflict_check is not None
                 else None
             ),

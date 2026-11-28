@@ -10,6 +10,12 @@ Reading writes nothing: classifications compare an exact head and include record
 
 Merge acknowledgements and post-merge decisions are immutable app records. Each module
 applies its own decisions through its dependent source.
+
+A project change set's data model has its impact too (#247): the connected items the
+conflict check lists, and what other modules keep that uses a term the check found really
+changed (`term_changes`). A `TermDependentSource` answers "what of mine uses these terms"
+(D for accepted results); `term_dependents` asks it when the review is read, against the
+stored run's term changes and rules, and stores nothing.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from typing import TYPE_CHECKING, final
 
+from dmw.content.conflicts.findings import dependent_findings
 from dmw.content.corpus.tree_layout import is_document_path, item_id_of_document_path
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.impact.few_shot import FewShotDependents
@@ -31,6 +38,7 @@ from dmw.content.impact.model import (
     ImpactDecisionRequest,
     ImpactFinding,
     ImpactReport,
+    TermDependentSource,
 )
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.corpus_change_set_reads import document_pair
@@ -41,10 +49,11 @@ from dmw.kernel.refs import SegmentRef, VersionRef
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
+    from dmw.content.conflicts.model import ConflictCheckRun, DependentFinding
     from dmw.content.domain.documents import DocumentVersion
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
-    from dmw.kernel.ids import ChangeSetId, UserId
+    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 __all__ = [
@@ -54,23 +63,52 @@ __all__ = [
     "ImpactFinding",
     "ImpactReport",
     "ImpactReportService",
+    "TermDependentSource",
 ]
 
 
 @final
 class ImpactReportService:
-    __slots__ = ("_change_sets", "_context", "_deciding", "_owners", "_sources")
+    __slots__ = (
+        "_change_sets",
+        "_context",
+        "_deciding",
+        "_owners",
+        "_sources",
+        "_term_sources",
+    )
 
     def __init__(self, context: ContentContext, change_sets: CorpusChangeSetService) -> None:
         self._context = context
         self._change_sets = change_sets
         self._sources: list[DependentSource] = []
+        self._term_sources: list[TermDependentSource] = []
         self._owners: dict[str, DependentSource] = {}
         self._deciding: set[ChangeSetId] = set()
 
     def add_source(self, source: DependentSource) -> None:
         """Register a module's dependents, at composition (before any report)."""
         self._sources.append(source)
+
+    def add_term_source(self, source: TermDependentSource) -> None:
+        """Register what of a module uses data-model terms, at composition."""
+        self._term_sources.append(source)
+
+    async def term_dependents(
+        self, project_id: ProjectId, run: ConflictCheckRun
+    ) -> tuple[DependentFinding, ...]:
+        """What other modules keep that uses a term this check found changed, at the run's
+        levels. Read only: queuing a re-check needs a stored form not yet decided (#247)."""
+        changes = run.outcome.term_changes
+        terms = frozenset(change.iri for change in changes)
+        if not terms:
+            return ()
+        found = [
+            dependent
+            for source in self._term_sources
+            for dependent in await source.dependents_using(project_id, terms)
+        ]
+        return dependent_findings(changes, found, rules=run.rules)
 
     async def report(
         self, change_set_id: ChangeSetId, *, reviewed_head: GitObjectId | None = None

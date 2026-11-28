@@ -199,7 +199,7 @@ async def run_conflict_check(change_set_id: str, caller: Caller) -> ConflictChec
     change_set, project_id, _ = await _review_context(change_set_id, caller)
     await caller.require(Action.PROPOSE_CHANGE, project_id)
     run = await caller.content.project_change_sets.run_conflict_check(change_set)
-    return ConflictCheckBody.of(run)
+    return ConflictCheckBody.of(run, await caller.content.impact.term_dependents(project_id, run))
 
 
 @reviews_router.get(
@@ -277,7 +277,8 @@ async def _review_body(
 ) -> ReviewViewBody:
     """Accounts owns names; membership cannot name an installation or a former member. B
     decides the caller's actions, with A's permissions in the change set's own project and C's
-    answer whether the Run's review step that decides it takes an answer."""
+    answer whether the Run's review step that decides it takes an answer; D's accepted
+    results that use a term the conflict check found changed come through B's impact port."""
     proposer = view.change_set.record.opened_by
     names = await caller.accounts.users.display_names([proposer])
     project = ProjectResource(view.change_set.project_id)
@@ -304,6 +305,7 @@ async def _review_body(
         if maintained.items
         else None
     )
+    check = view.conflict_check
     return ReviewViewBody.of(
         view,
         actions=actions,
@@ -311,6 +313,11 @@ async def _review_body(
         historical_review=historical_review,
         maintained=maintained,
         rebuild=rebuild,
+        dependents=(
+            await caller.content.impact.term_dependents(view.change_set.project_id, check)
+            if check is not None
+            else ()
+        ),
     )
 
 

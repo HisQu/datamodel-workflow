@@ -14,8 +14,9 @@ import { conflictRows } from "./conflictRows";
 
 /**
  * What the change conflicts with (FR-VERSION-5, requirements §6.10), grouped by level,
- * examples first. Each row names one connected item and the changed terms it relies on,
- * with what changed in them on a quiet second line.
+ * examples first, then the accepted results that use a changed term (#247). Each row names
+ * one connected item or result and the changed terms it relies on, with what changed in them
+ * on a quiet second line.
  */
 export default function ConflictsPanel({
   review,
@@ -56,10 +57,13 @@ export default function ConflictsPanel({
       </div>
       {rerun.state.status === "failed" ? <ErrorNotice error={rerun.state.error} compact={true} /> : null}
       {check === null ? <p className="app-text-muted text-sm">{t("reviews.conflicts.notRun")}</p> : null}
-      {check !== null && check.findings.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.conflicts.none")}</p> : null}
+      {check !== null && check.findings.length === 0 && check.dependents.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.conflicts.none")}</p> : null}
       {check !== null
         ? CONFLICT_LEVELS.map((level) => {
-            const rows = conflictRows(check.findings.filter((finding) => finding.level === level));
+            const rows = conflictRows(
+              check.findings.filter((finding) => finding.level === level),
+              check.dependents.filter((dependent) => dependent.level === level),
+            );
             return rows.length === 0 ? null : (
               <div key={level} className="space-y-1">
                 <h4 className="flex items-center gap-2 text-sm font-semibold">
@@ -69,7 +73,7 @@ export default function ConflictsPanel({
                 <ul className="space-y-1">
                   {rows.map((row, index) => (
                     <ConflictRowView
-                      key={row.kind === "item_relies_on" ? row.item.itemId : `single-${String(index)}`}
+                      key={row.kind === "item_relies_on" ? row.item.itemId : row.kind === "dependent_relies_on" ? row.identifier : `single-${String(index)}`}
                       row={row}
                       labels={termNames}
                       changedItemIds={changedIds}
