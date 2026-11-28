@@ -199,7 +199,8 @@ class DataModelReadinessService:
         if not await self._in_own_corpora(version, passage.document):
             return case(
                 CheckStatus.NOT_CHECKED,
-                "Not tested: its source is not in this project's corpora.",
+                "Not tested: its source is not in this project's corpora. Import its document, "
+                "or name a passage of one the project holds.",
             ), False
         try:
             document = (await self._corpora.open_document(passage.document)).document
@@ -231,11 +232,15 @@ class DataModelReadinessService:
 def _unexercised(
     admission: CheckedInstanceData, content: FewShotExampleContent | None, *, anchors: bool
 ) -> str | None:
-    """Why the example's evidence cannot be rehearsed, settled at its version; `None` if it can."""
+    """Why the example's evidence cannot be rehearsed, settled at its version, and what gives
+    it (P-B); `None` if it can."""
     if admission.status is not CheckStatus.PASSED:
         return "its output would not be accepted."
     if content is None or content.source is None or SEGMENT_SEPARATOR not in content.source:
-        return "the example names no passage its text is quoted from."
+        return (
+            "the example names no passage its text is quoted from. Give it the passage that "
+            "says it as its source, in a new version of the data model."
+        )
     if not anchors:
         return "quotes cannot be checked here."
     return None
