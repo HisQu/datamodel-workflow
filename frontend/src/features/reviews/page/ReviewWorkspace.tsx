@@ -473,7 +473,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           >
             <ContextPane
               unit={row.unit}
-              name={row.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : row.name}
+              name={row.unit.kind === "conversation" ? null : row.name}
               review={value}
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}

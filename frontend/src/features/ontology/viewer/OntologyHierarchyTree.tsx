@@ -132,7 +132,8 @@ export default function OntologyHierarchyTree({
             onClick={() => { onSelect(entity.iri); }}
           >
             <span className="flex min-w-0 items-center gap-1">
-              <span className="truncate">{entityDisplayName(entity)}</span>
+              {/* A tree of a few terms in place wraps a long name rather than cut it (380 px, #240's Run card). */}
+              <span className={storageKey === null ? "[overflow-wrap:anywhere]" : "truncate"}>{entityDisplayName(entity)}</span>
               {failingIris?.has(entity.iri) === true ? (
                 <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0 text-[var(--app-danger)]" aria-label={t("ontologyViewer.checks.failsHere")} role="img" />
               ) : null}

@@ -37,8 +37,9 @@ export default function ContextPane({
   discussionRef,
 }: {
   unit: ReviewUnit;
-  /** The unit's name, as the outline gives it: units of one module share the rest of their context (#238). */
-  name: string;
+  /** The unit's name, as the outline gives it: units of one module share the rest of their context (#238); `null` for
+   * the overview, whose name its heading beside already says. */
+  name: string | null;
   review: Review;
   marks: readonly ReviewMark[];
   discussion: Discussion | null;
@@ -64,7 +65,7 @@ export default function ContextPane({
   const others = marks.filter((mark) => mark.unitKey === unit.key);
   return (
     <aside className="space-y-4" aria-label={t("reviews.curation.context.label")}>
-      <p className="font-medium [overflow-wrap:anywhere]">{unitName}</p>
+      {unitName === null ? null : <p className="font-medium [overflow-wrap:anywhere]">{unitName}</p>}
       {items.length === 0 ? null : (
         <section className="space-y-1" aria-labelledby={decidesHeadingId}>
           <h4 id={decidesHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.decides")}</h4>
