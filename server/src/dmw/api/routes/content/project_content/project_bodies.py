@@ -283,7 +283,13 @@ class ItemVersionBody(_Body):
                     else None,
                 )
                 if isinstance(content, (WorkflowContent, StepContent, ToolContent))
-                else (content.name, None, None, None, None)
+                else (
+                    content.title if isinstance(content, SkillContent) else content.name,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
             )
             return cls(
                 reference=str(item_version.reference),
