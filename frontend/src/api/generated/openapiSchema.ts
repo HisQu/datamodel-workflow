@@ -17661,6 +17661,11 @@ export interface components {
             /** Children */
             children: components["schemas"]["SegmentBody"][];
             /**
+             * Context
+             * @description For a hit unit, the path of the sibling that leads it, as a register's head leads each subentry: a search hit shows it beside the unit, and a Run started on the unit reads it too (#218, #104). `null` for any other segment.
+             */
+            context?: string | null;
+            /**
              * End
              * @description End offset in Unicode code points, exclusive.
              */

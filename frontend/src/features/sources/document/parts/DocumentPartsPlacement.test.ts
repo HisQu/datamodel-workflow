@@ -17,13 +17,13 @@ afterEach(() => { localStorage.clear(); });
 const text = "A fictional passage.";
 const document = {
   ref: { documentId: "fictional-letter", version: "v1" }, corpusId: "fictional", key: "Letter 1", metadata: {}, fullText: text,
-  segments: [{ segmentPath: "head", segmentType: "head", text, start: 0, end: text.length }],
+  unitContexts: new Map(), segments: [{ segmentPath: "head", segmentType: "head", text, start: 0, end: text.length }],
 };
 
 // Spec: approved BND06 contract: each source's summaries/asides appear on its first piece only.
 it("shows a split parent's summary and aside exactly once, using its original name", () => {
-  const segments = listDisplaySegments("P😀 ab Z", { path: "", segmentType: "entry", start: 0, end: 7, children: [
-    { path: "line.1", segmentType: "line", start: 3, end: 5, children: [] },
+  const segments = listDisplaySegments("P😀 ab Z", { context: null, path: "", segmentType: "entry", start: 0, end: 7, children: [
+    { context: null, path: "line.1", segmentType: "line", start: 3, end: 5, children: [] },
   ] });
   const html = renderToStaticMarkup(createElement(DocumentParts, {
     document: { ...document, fullText: "P😀 ab Z", segments }, annotations: null, evidence: null, askInProject: undefined, projected: true,

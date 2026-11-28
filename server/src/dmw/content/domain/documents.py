@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from dmw.kernel.refs import SegmentPath, SegmentStep
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterator, Mapping
 
     from dmw.content.search.attached import DocumentAttachments
     from dmw.kernel.ids import ItemId
@@ -34,6 +34,14 @@ class Segment:
     @property
     def step(self) -> SegmentStep:
         return SegmentStep(segment_type=self.segment_type, ordinal=self.ordinal)
+
+    def units(self) -> Iterator[tuple[Segment, Segment | None]]:
+        """Its children that are hit units, each with the sibling that leads it (#218,
+        #104): a unit is a child with an ordinal, as a register's subentry is, and the
+        first child without one leads them, as the register's head (content D-4). The one
+        rule for what a search hit shows beside a unit and what a Run on it reads."""
+        leading = next((child for child in self.children if child.ordinal is None), None)
+        return ((child, leading) for child in self.children if child.ordinal is not None)
 
     def descendant(self, path: SegmentPath) -> Segment | None:
         """The segment at `path` below this one, or `None`."""

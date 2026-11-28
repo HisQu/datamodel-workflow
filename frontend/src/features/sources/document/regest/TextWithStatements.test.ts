@@ -40,8 +40,8 @@ const named = statement(1, [triple("ada", TYPE, `<${MODEL}Person>`), triple("ada
 const attested = statement(2, [triple("att", TYPE, `<${MODEL}Attestation>`), triple("att", `${MODEL}attests`, `<${ENTITY}ada>`)]);
 const source = { ref: { documentId: "document", version: "version" }, fullText: "Ada petitions.", segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }], metadata: {} };
 // BND06: a paragraph owns text on both sides of a contained child.
-const splitSource = { ...source, segments: listDisplaySegments(source.fullText, { path: "", segmentType: "document", start: 0, end: 14, children: [
-  { path: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, children: [{ path: "paragraph.1/word.1", segmentType: "word", start: 4, end: 13, children: [] }] },
+const splitSource = { ...source, segments: listDisplaySegments(source.fullText, { context: null, path: "", segmentType: "document", start: 0, end: 14, children: [
+  { context: null, path: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, children: [{ context: null, path: "paragraph.1/word.1", segmentType: "word", start: 4, end: 13, children: [] }] },
 ] }) };
 const outsideFolds = (container: HTMLElement) => {
   const copy = container.cloneNode(true) as HTMLElement;

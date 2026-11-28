@@ -8,7 +8,7 @@ import { CorpusSearch, type CorpusSearchHit } from "../../../search";
 import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
-import { addEntry, entryReference, MAXIMUM_ENTRIES, segmentEntries, selectionError, type SelectionError } from "./entrySelection";
+import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError, withContext, type SelectionError } from "./entrySelection";
 
 const NO_CORPORA = [] as const;
 
@@ -44,7 +44,7 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
     const found: ThreadSubject = { document: hit.document, label: hit.documentKey, passage: hit.snippet, ...(hit.unitPath === null ? {} : { segmentPath: hit.unitPath }) };
     // A head another regest of its vita brought along already is not added twice.
     const chosen = new Set(entries.map(entryReference));
-    const [unit, ...lead] = segmentEntries(found, hit.contextPath === null ? [] : [hit.contextPath]);
+    const [unit, ...lead] = withContext(found, hit.contextPath);
     const candidates = [unit, ...lead.filter((each) => !chosen.has(entryReference(each)))];
     // The unit and its head come together or not at all: each is checked against what is chosen with the one before.
     let chosenNext = entries;

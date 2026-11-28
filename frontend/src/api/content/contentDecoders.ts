@@ -65,6 +65,7 @@ export function readSegmentTree(value: unknown): SegmentNode {
     path: readString(segment, "path"),
     start: readInteger(segment, "start"),
     end: readInteger(segment, "end"),
+    context: readNullableString(segment, "context"),
     children: readArray(segment["children"], "segment children", readSegmentTree),
   };
 }

@@ -52,8 +52,7 @@ def indexed_texts(document: CorpusDocument) -> IndexedTexts:
 class IndexedUnit:
     """One hit unit an engine indexes beside its document (#218): a segment that repeats
     among its siblings, as a register's subentry does, with the segment that leads those
-    siblings as its context, as the register's head leads each subentry. The same rule picks
-    what a Run started on the segment reads (`entrySelection.segmentEntries`, #104)."""
+    siblings as its context, as the register's head leads each subentry (`Segment.units`)."""
 
     segment_path: SegmentPath
     segment_type: str
@@ -64,8 +63,8 @@ class IndexedUnit:
 
 
 def indexed_units(document: CorpusDocument) -> tuple[IndexedUnit, ...]:
-    """Every segment with an ordinal, in text order, each with the first ordinal-less
-    sibling as its context, if it has one (content D-4: a leading child has no ordinal)."""
+    """Every unit, in text order, each with the sibling that leads it as its context, if
+    it has one (`Segment.units`)."""
     pieces = tuple(own_segment_texts(document))
     units: list[IndexedUnit] = []
     _collect_units(document.root_segment, (), pieces, units)
@@ -78,11 +77,12 @@ def _collect_units(
     pieces: tuple[SegmentText, ...],
     units: list[IndexedUnit],
 ) -> None:
-    leading = next((child for child in segment.children if child.ordinal is None), None)
-    context_path = None if leading is None else SegmentPath((*path, leading.step))
+    units_here = {child.step: leading for child, leading in segment.units()}
     for child in segment.children:
         child_path = SegmentPath((*path, child.step))
-        if child.ordinal is not None:
+        if child.step in units_here:
+            leading = units_here[child.step]
+            context_path = None if leading is None else SegmentPath((*path, leading.step))
             units.append(
                 IndexedUnit(
                     segment_path=child_path,

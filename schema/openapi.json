@@ -19458,6 +19458,14 @@
             "title": "Children",
             "type": "array"
           },
+          "context": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a hit unit, the path of the sibling that leads it, as a register's head leads each subentry: a search hit shows it beside the unit, and a Run started on the unit reads it too (#218, #104). `null` for any other segment.",
+            "title": "Context"
+          },
           "end": {
             "description": "End offset in Unicode code points, exclusive.",
             "title": "End",

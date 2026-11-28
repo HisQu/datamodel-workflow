@@ -14,19 +14,20 @@ const prepare = vi.hoisted(() => vi.fn());
 const corpus = (corpusId: string) => ({ corpusId, name: corpusId, latestVersion: { collectionId: corpusId, commit: "c1" }, segmentation: {} });
 const PLAY = { documentId: "plays-1", version: "d1" };
 const SEGMENTS = ["head", "subentry.1", "subentry.2"].map((segmentPath) => ({ segmentPath, segmentType: segmentPath.split(".")[0] ?? "", text: "", start: 0, end: 0 }));
+// As the server serves them: each regest is led by the head (#104).
+const UNIT_CONTEXTS = new Map([["subentry.1", "head"], ["subentry.2", "head"]]);
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectDecision: () => ({ refusal: null, concern: null, remedy: null, projectId: "project" }) }));
 vi.mock("../../threads/prepare", async () => ({
   useThreadPreparation: () => ({ prepare }),
-  // The Run preparation's own rule for what a start from a segment works on.
-  segmentEntries: (await vi.importActual<typeof Entries>("../../threads/prepare/run/entrySelection")).segmentEntries,
+  withContext: (await vi.importActual<typeof Entries>("../../threads/prepare/run/entrySelection")).withContext,
 }));
 vi.mock("../corpus/corpusSelectionContext", () => ({
   // The corpus worked in is "letters"; the open document is held by "plays".
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [corpus("letters"), corpus("plays")] }, selectedCorpus: corpus("letters") }),
 }));
 vi.mock("./useSourceDocument", () => ({
-  useSourceDocument: () => ({ state: { status: "loaded", value: { ref: PLAY, corpusId: "plays", key: "Play 1", metadata: {}, fullText: "", segments: SEGMENTS } }, reload: vi.fn() }),
+  useSourceDocument: () => ({ state: { status: "loaded", value: { ref: PLAY, corpusId: "plays", key: "Play 1", metadata: {}, fullText: "", segments: SEGMENTS, unitContexts: UNIT_CONTEXTS } }, reload: vi.fn() }),
 }));
 vi.mock("./DocumentHeader", () => ({
   default: ({ onStartThread }: { onStartThread: (() => void) | null }) => createElement("button", { type: "button", disabled: onStartThread === null, onClick: onStartThread ?? undefined }, "start"),

@@ -283,8 +283,9 @@ flowchart TB
 A hit is a whole document by default. With `unit` (a kind of segment a corpus's rules repeat,
 its `unit_types`, such as a register's `subentry`), each hit is one such segment, with the
 segment that leads its siblings (the `head`) as its context: "Paaren aus Head + Subentry X"
-(#167). The same rule picks what a Run started on that segment reads with it
-(`entrySelection.segmentEntries`, #104), so a hit opens its unit and a Run starts there.
+(#167). The rule has one home, `Segment.units` in module B: the search serves each hit's unit
+and context, and a document read serves each unit's `context`, which a Run started on that
+segment reads with it (#104). The web app shows what it gets and keeps no copy of the rule.
 
 - **Matching:** an alternative's every term holds in the unit or its context; a phrase stays
   in one segment; words in two sibling units are no unit hit (behaviour cases U-1 to U-7).
