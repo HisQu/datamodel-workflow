@@ -10,11 +10,13 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.conflicts.conflict_checker import _own_changes
 from dmw.content.conflicts.term_changes import term_changes
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.public.reviews import TermChangeKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 
@@ -61,18 +63,12 @@ USED_TERMS: Final = (
 )
 
 
+MODULE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+OTHER_MODULE: Final = "01a15806-d722-75c5-a78e-28ba8305c95b"
+
+
 def _model(turtle: str) -> ModelGraph:
-    syntax = OxigraphRdfSyntax()
-    content = (PREFIXES + turtle).encode()
-    parsed = syntax.parse_turtle(content, maximum_triples=10_000)
-    blob = hashlib.sha1(content, usedforsecurity=False).hexdigest()
-    module = ModuleGraph(
-        reference=VersionRef.parse(f"01a15806-d722-75c5-a78e-28ba8305c95a@{blob}"),
-        name="fictional core",
-        prefixes=dict(parsed.prefixes),
-        graph=canonical_graph(parsed.triples, syntax),
-    )
-    return model_graph([module])
+    return _modules({MODULE: turtle})
 
 
 def _changes(before: str, after: str) -> dict[str, tuple[TermChangeKind, ...]]:
@@ -140,3 +136,100 @@ def test_a_used_terms_own_statements_still_change_it() -> None:
         "ValueState": (TermChangeKind.SIGNATURE_CHANGED,),
         "Grant": (TermChangeKind.SIGNATURE_CHANGED,),
     }, "a symmetric statement changes both ends"
+
+
+def test_symmetric_and_n_ary_axioms_change_every_term_they_name() -> None:
+    expression = (
+        BASE
+        + "ex:Pair a owl:Class ; owl:equivalentClass _:pair .\n"
+        + "_:pair owl:intersectionOf ( ex:Grant ex:ValueState ) .\n"
+    )
+    disjoint_expression = expression + "_:pair owl:disjointWith ex:Person .\n"
+    members = BASE + "[] a owl:AllDisjointClasses ; owl:members ( ex:Grant ex:Person ) .\n"
+    properties = BASE + "ex:estimatedValue owl:propertyDisjointWith ex:petitioner .\n"
+
+    assert {"Pair", "Person"} <= set(_changes(expression, disjoint_expression))
+    assert _changes(BASE, members) == {
+        "Grant": (TermChangeKind.SIGNATURE_CHANGED,),
+        "Person": (TermChangeKind.SIGNATURE_CHANGED,),
+    }
+    assert _changes(BASE, properties) == {
+        "estimatedValue": (TermChangeKind.SIGNATURE_CHANGED,),
+        "petitioner": (TermChangeKind.SIGNATURE_CHANGED,),
+    }
+
+
+def test_an_annotated_new_subclass_axiom_changes_only_the_new_subclass() -> None:
+    annotated = BASE + (
+        'ex:Fresh a owl:Class ; rdfs:label "fresh"@en ; rdfs:subClassOf ex:Grant .\n'
+        "[] a owl:Axiom ; owl:annotatedSource ex:Fresh ; "
+        "owl:annotatedProperty rdfs:subClassOf ; owl:annotatedTarget ex:Grant ; "
+        'rdfs:comment "Why the fictional subclass exists."@en .\n'
+    )
+
+    assert _changes(BASE, annotated) == {"Fresh": (TermChangeKind.ADDED,)}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "changed"),
+    [
+        (
+            "ex:A a owl:Class , owl:ObjectProperty . ex:B a owl:Class , owl:ObjectProperty .\n"
+            "ex:A rdfs:subPropertyOf ex:B .\nex:p a owl:ObjectProperty ; rdfs:domain ex:A .\n",
+            "ex:A a owl:Class , owl:ObjectProperty . ex:B a owl:Class , owl:ObjectProperty .\n"
+            "ex:A rdfs:subPropertyOf ex:B .\nex:p a owl:ObjectProperty ; rdfs:domain ex:B .\n",
+            True,
+        ),
+        (
+            "ex:p rdfs:domain ex:A .\n",
+            "ex:p rdfs:domain ex:B .\n",
+            True,
+        ),
+        (
+            "ex:p a owl:ObjectProperty ;\n"
+            "    rdfs:domain [ a owl:Class ; owl:intersectionOf ( ex:A ex:B ) ] .\n",
+            "ex:p a owl:ObjectProperty ; rdfs:domain owl:Thing .\n",
+            False,
+        ),
+    ],
+    ids=["property_ancestry_is_no_class_ancestry", "bounded_where_not_declared", "to_thing"],
+)
+def test_a_domain_is_judged_by_class_subsumption_wherever_the_property_is_declared(
+    before: str, after: str, *, changed: bool
+) -> None:
+    assert ("p" in _changes(before, after)) is changed
+
+
+def test_a_module_that_only_points_to_a_term_does_not_claim_its_change() -> None:
+    """Another module's change of the term still reaches the items of this one."""
+    first, second = MODULE, OTHER_MODULE
+    base = _modules({first: 'ex:A a owl:Class ; rdfs:label "a"@en .\n', second: ""})
+    head = _modules(
+        {
+            first: 'ex:A a owl:Class ; rdfs:label "another a"@en .\n',
+            second: "ex:Fresh a owl:Class ; rdfs:subClassOf ex:A .\n",
+        }
+    )
+
+    own = _own_changes(base, head)
+
+    assert {iri.removeprefix(EX) for iri in own[ItemId.parse(second)]} == {"Fresh"}
+    assert {iri.removeprefix(EX) for iri in own[ItemId.parse(first)]} == {"A"}
+
+
+def _modules(turtles: dict[str, str]) -> ModelGraph:
+    syntax = OxigraphRdfSyntax()
+    modules = []
+    for item_id, turtle in turtles.items():
+        content = (PREFIXES + turtle).encode()
+        parsed = syntax.parse_turtle(content, maximum_triples=10_000)
+        blob = hashlib.sha1(content, usedforsecurity=False).hexdigest()
+        modules.append(
+            ModuleGraph(
+                reference=VersionRef.parse(f"{item_id}@{blob}"),
+                name=item_id,
+                prefixes=dict(parsed.prefixes),
+                graph=canonical_graph(parsed.triples, syntax),
+            )
+        )
+    return model_graph(modules)

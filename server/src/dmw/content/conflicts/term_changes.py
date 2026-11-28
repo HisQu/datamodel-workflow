@@ -35,6 +35,7 @@ from dmw.content.ontology.model_graph import (
     RDFS_DOMAIN,
     RDFS_LABEL,
     RDFS_RANGE,
+    RDFS_SUBCLASS_OF,
 )
 from dmw.content.ontology.schema_graph import list_items
 from dmw.content.rdf.terms import (
@@ -62,6 +63,7 @@ _SIGNATURE_PREDICATES: Final = frozenset(
         Iri(f"{OWL_NAMESPACE}propertyChainAxiom"),
         Iri(f"{OWL_NAMESPACE}equivalentProperty"),
         Iri(f"{OWL_NAMESPACE}disjointWith"),
+        Iri(f"{OWL_NAMESPACE}propertyDisjointWith"),
     }
 )
 _HIERARCHY_PREDICATES: Final = PARENT_PREDICATES | {Iri(f"{OWL_NAMESPACE}equivalentClass")}
@@ -78,9 +80,24 @@ _DEFINITION_PREDICATES: Final = frozenset(
 _SYMMETRIC_PREDICATES: Final = frozenset(
     {
         Iri(f"{OWL_NAMESPACE}{name}")
-        for name in ("equivalentClass", "equivalentProperty", "disjointWith", "inverseOf", "sameAs")
+        for name in (
+            "equivalentClass",
+            "equivalentProperty",
+            "disjointWith",
+            "propertyDisjointWith",
+            "inverseOf",
+            "sameAs",
+        )
     }
 )
+_N_ARY_AXIOMS: Final = frozenset(
+    {
+        Iri(f"{OWL_NAMESPACE}{name}")
+        for name in ("AllDisjointClasses", "AllDisjointProperties", "AllDifferent")
+    }
+)
+"""Axioms about all their members alike."""
+_ANNOTATED_SOURCE: Final = Iri(f"{OWL_NAMESPACE}annotatedSource")
 _BOUND_PREDICATES: Final = frozenset({RDFS_DOMAIN, RDFS_RANGE})
 _UNION_OF: Final = Iri(f"{OWL_NAMESPACE}unionOf")
 _OWL_CLASS: Final = Iri(f"{OWL_NAMESPACE}Class")
@@ -165,31 +182,54 @@ def _changed_ends(triple: RdfTriple) -> list[str]:
 
 
 def _axiom_owners(component: list[RdfTriple]) -> set[str]:
-    """The named terms an axiom hangs from (a domain or range is left to `_narrowed_bounds`),
-    or every domain term in it if it hangs from none."""
-    named = [triple for triple in component if isinstance(triple.subject, Iri)]
-    if not named:
+    """The terms an axiom is about: every member of an n-ary axiom (`owl:AllDisjointClasses`),
+    the annotated statement's subject for an `owl:Axiom` annotation, else the ends of its
+    statements (a domain or range is left to `_narrowed_bounds`); every domain term in it if
+    it hangs from no named term."""
+    if any(t.predicate == RDF_TYPE and t.object in _N_ARY_AXIOMS for t in component):
         return _domain_iris(component)
-    return {
+    sources = {
+        t.object.value
+        for t in component
+        if t.predicate == _ANNOTATED_SOURCE and isinstance(t.object, Iri)
+    }
+    if sources:
+        return {iri for iri in sources if Iri(iri).is_domain_term()}
+    owners = {
         iri
-        for triple in named
+        for triple in component
         if triple.predicate not in _BOUND_PREDICATES
         for iri in _changed_ends(triple)
     }
+    named = any(isinstance(triple.subject, Iri) for triple in component)
+    return owners if owners or named else _domain_iris(component)
 
 
 def _narrowed_bounds(base: ModelGraph, head: ModelGraph) -> set[str]:
-    """The properties of both versions whose head domain or range admits less than its base
-    one, judged by the head's class hierarchy."""
+    """The properties whose head domain or range admits less than at the base, judged by the
+    head's named `rdfs:subClassOf` statements. A property need not be declared in the
+    compared models: a module may bound a property another module declares."""
     at_base = _bounds(base.triples)
     at_head = _bounds(head.triples)
+    parents = _class_parents(head.triples)
     return {
-        iri
+        key[0]
         for key in at_base.keys() | at_head.keys()
-        if (iri := key[0]) in base.terms
-        and iri in head.terms
-        and not _admits_all(at_base.get(key, frozenset()), at_head.get(key, frozenset()), head)
+        if not _admits_all(at_base.get(key, frozenset()), at_head.get(key, frozenset()), parents)
     }
+
+
+def _class_parents(triples: frozenset[RdfTriple]) -> Mapping[str, frozenset[str]]:
+    parents: defaultdict[str, set[str]] = defaultdict(set)
+    for triple in triples:
+        subject, parent = triple.subject, triple.object
+        if (
+            triple.predicate == RDFS_SUBCLASS_OF
+            and isinstance(subject, Iri)
+            and isinstance(parent, Iri)
+        ):
+            parents[subject.value].add(parent.value)
+    return {iri: frozenset(found) for iri, found in parents.items()}
 
 
 def _bounds(triples: frozenset[RdfTriple]) -> _Bounds:
@@ -199,7 +239,11 @@ def _bounds(triples: frozenset[RdfTriple]) -> _Bounds:
     bounds: defaultdict[tuple[str, Iri], set[_Bound]] = defaultdict(set)
     for triple in triples:
         subject = triple.subject
-        if triple.predicate in _BOUND_PREDICATES and isinstance(subject, Iri):
+        if (
+            triple.predicate in _BOUND_PREDICATES
+            and isinstance(subject, Iri)
+            and subject.is_domain_term()
+        ):
             bounds[subject.value, triple.predicate].add(_bound(triple.object, by_subject))
     return {key: frozenset(found) for key, found in bounds.items()}
 
@@ -220,26 +264,29 @@ def _bound(term: Term, by_subject: Mapping[Subject, list[RdfTriple]]) -> _Bound:
     return term
 
 
-def _admits_all(base: frozenset[_Bound], head: frozenset[_Bound], model: ModelGraph) -> bool:
-    """Whether every head statement holds wherever the base's statements all hold: each is
-    implied by one of them."""
-    return all(any(_within(narrow, wide, model) for narrow in base) for wide in head)
+def _admits_all(
+    base: frozenset[_Bound], head: frozenset[_Bound], parents: Mapping[str, frozenset[str]]
+) -> bool:
+    """Whether every head statement holds wherever the base's statements all hold: each
+    admits everything, or is implied by one of them."""
+    return all(
+        (isinstance(wide, frozenset) and wide & _ADMITS_EVERYTHING)
+        or any(_within(narrow, wide, parents) for narrow in base)
+        for wide in head
+    )
 
 
-def _within(narrow: _Bound, wide: _Bound, model: ModelGraph) -> bool:
+def _within(narrow: _Bound, wide: _Bound, parents: Mapping[str, frozenset[str]]) -> bool:
     if not isinstance(narrow, frozenset) or not isinstance(wide, frozenset):
         return narrow == wide
-    if wide & _ADMITS_EVERYTHING:
-        return True
-    return all(wide & ({iri} | _ancestors(iri, model)) for iri in narrow)
+    return all(wide & ({iri} | _ancestors(iri, parents)) for iri in narrow)
 
 
-def _ancestors(iri: str, model: ModelGraph) -> set[str]:
+def _ancestors(iri: str, parents: Mapping[str, frozenset[str]]) -> set[str]:
     found: set[str] = set()
     pending = [iri]
     while pending:
-        term = model.terms.get(pending.pop())
-        for parent in term.parents if term is not None else ():
+        for parent in parents.get(pending.pop(), frozenset()):
             if parent not in found:
                 found.add(parent)
                 pending.append(parent)

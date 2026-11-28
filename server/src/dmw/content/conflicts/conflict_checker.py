@@ -8,6 +8,7 @@ the model consists of.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.derived_sources import derived_source_findings
@@ -16,10 +17,10 @@ from dmw.content.conflicts.findings import check_regressions, conflict_outcome
 from dmw.content.conflicts.item_usage import connected_item_usages, finding_item_of
 from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun
 from dmw.content.conflicts.term_changes import term_changes
+from dmw.content.ontology.model_graph import model_graph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
-from dmw.content.rdf.triple_diff import diff_graphs
 from dmw.content.services.change_sets.check_runs import base_check_run
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.content.conflicts.findings import CheckRegression
     from dmw.content.conflicts.model import FindingItem
     from dmw.content.domain.project_items import CheckRun
-    from dmw.content.ontology.model_graph import ModelGraph
+    from dmw.content.ontology.model_graph import ModelGraph, ModuleGraph
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.ontology import OntologyService
@@ -166,13 +167,21 @@ class ConflictChecker:
 
 
 def _own_changes(base: ModelGraph, head: ModelGraph) -> dict[ItemId, frozenset[str]]:
-    """Per ontology module, the terms its own diff touches (all of it if added or removed)."""
-    base_modules = {module.reference.item_id: module.graph for module in base.modules}
-    head_modules = {module.reference.item_id: module.graph for module in head.modules}
+    """Per ontology module, the terms its own change changes, by the same rule as the whole
+    model's (a term it only newly points to is not among them)."""
+    base_modules = {module.reference.item_id: module for module in base.modules}
+    head_modules = {module.reference.item_id: module for module in head.modules}
     own: dict[ItemId, frozenset[str]] = {}
     for item_id in base_modules.keys() | head_modules.keys():
-        old = base_modules.get(item_id, _EMPTY_GRAPH)
-        new = head_modules.get(item_id, _EMPTY_GRAPH)
-        if old != new:
-            own[item_id] = frozenset(term.value for term in diff_graphs(old, new).touched_terms)
+        old, new = base_modules.get(item_id), head_modules.get(item_id)
+        if old is not None and new is not None and old.graph == new.graph:
+            continue
+        like = next(module for module in (old, new) if module is not None)
+        changes = term_changes(_alone(old, like), _alone(new, like))
+        own[item_id] = frozenset(change.iri for change in changes)
     return own
+
+
+def _alone(module: ModuleGraph | None, like: ModuleGraph) -> ModelGraph:
+    """A model of this one module, or of none (an empty one) where it is missing."""
+    return model_graph([module if module is not None else replace(like, graph=_EMPTY_GRAPH)])
