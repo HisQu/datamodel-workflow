@@ -35,6 +35,8 @@ from tests.threads.fictional_threads import finished_payload
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
+    from tests.api.threads_setup import ApiWorld
+
 VITA: Final = (
     "Ortwin Fabelmann, cleric of Nirgendwo.\n"
     "1. Asks for a benefice in Sonstwo; granted.\n"
@@ -44,6 +46,17 @@ FIRST_FOCUS: Final = "people"
 
 
 def _stage(client: TestClient) -> Seed:
+    world, document, thread_id = staged_runs(client)
+    pages = {
+        "document": f"/documents/{quote(document, safe='@')}",
+        "failed": f"/threads/{thread_id}",
+    }
+    print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages
+    return Seed({"administrator": administrator(world)}, pages)
+
+
+def staged_runs(client: TestClient) -> tuple[ApiWorld, str, str]:
+    """The world, the vita's document reference, and the Run that failed once."""
     world = build_api_world(client, entry=VITA)
     facts = facts_of(world.thread_body)
     bindings, settings = facts["bindings"], facts["settings"]
@@ -108,12 +121,7 @@ def _stage(client: TestClient) -> Seed:
     (plan,) = read.json()
     (focus,) = (item for item in plan["inputs"] if item["name"] == "focus")
     assert focus["value"] == FIRST_FOCUS, focus
-    pages = {
-        "document": f"/documents/{quote(document, safe='@')}",
-        "failed": f"/threads/{thread_id}",
-    }
-    print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages
-    return Seed({"administrator": administrator(world)}, pages)
+    return world, document, thread_id
 
 
 if __name__ == "__main__":
