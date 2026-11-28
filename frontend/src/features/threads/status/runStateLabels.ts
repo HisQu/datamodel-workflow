@@ -1,5 +1,6 @@
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 import type { ThreadDisplayStatus } from "./threadStatus";
+import { TURN_OUTCOME_TONE } from "./turnOutcomeTone";
 
 /** How one status of module C shows on a Run's badge. */
 export interface RunStateLabel {
@@ -24,6 +25,8 @@ export const RUN_STATE_LABELS: Readonly<Record<ThreadDisplayStatus, RunStateLabe
   working: { word: "working", tone: "info", spinning: true },
   waiting: { word: "waiting", tone: "info" },
   failed: { word: "failed", tone: "danger" },
+  // Its person cancelled its step: the word that step and its turn's ending say, in their tone.
+  cancelled: { word: "cancelled", tone: TURN_OUTCOME_TONE.cancelled },
   done: { word: "done", tone: "success", unseenOnly: true },
   ready: null,
   closed: null,

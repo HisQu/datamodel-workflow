@@ -183,6 +183,7 @@ class PromptFiller:
             {name: len(part) for name, part in texts.items()},
             lambda chosen: render_template(template, texts, chosen),
             characters_per_token=self._policy.characters_per_token,
+            exempt_characters=sum(part.exempt_characters for part in filled.values()),
         )
         return render_template(template, texts, levels), levels, compaction
 
@@ -216,6 +217,7 @@ class PromptFiller:
                 ),
                 label_list=rendered.resolved,
                 kept=rendered.kept,
+                exempt_characters=rendered.exempt_characters,
             )
         text, entry = input_text(
             context, slot=source.input, required=step.inputs[source.input].required

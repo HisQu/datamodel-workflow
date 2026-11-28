@@ -110,7 +110,7 @@
     "seeWhy": "Warum, steht im Verlauf",
     "skip": "Überspringen",
     "stepReadFailed": "Dieser Schritt ließ sich nicht lesen",
-    "stopped": "Dieser Versuch wurde gestoppt, bevor er fertig war. Nichts wird von selbst wiederholt.",
+    "stopped": "Dieser Versuch wurde abgebrochen, bevor er fertig war. Nichts wird von selbst wiederholt.",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
   },
@@ -806,6 +806,10 @@
       "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC gehört, auf dem der Durchlauf läuft. Sein Schritt läuft, sobald es freigegeben ist.",
       "label": "Freigabe"
     },
+    "cancelled": {
+      "explanation": "Die Person hat seinen Schritt abgebrochen; nichts ist fehlgeschlagen. Er wartet darauf, dass jemand weitermacht.",
+      "label": "$t(threads.turn.outcomes.cancelled)"
+    },
     "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
     "done": {
       "explanation": "Sein Prozessschema ist abgeschlossen oder sein Agent hat geantwortet; nichts wartet.",
@@ -834,7 +838,7 @@
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
-    "cancelled": "Abgebrochen",
+    "cancelled": "$t(threads.turn.outcomes.cancelled)",
     "deferred": "Zurückgestellt",
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",

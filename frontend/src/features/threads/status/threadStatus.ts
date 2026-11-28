@@ -10,4 +10,4 @@ import type { ThreadDisplayStatus } from "../../../api/threads/liveMessages";
  */
 export type { ThreadDisplayStatus };
 
-export const THREAD_DISPLAY_STATUSES: readonly ThreadDisplayStatus[] = ["closed", "working", "waiting", "offline", "approval", "input", "ready", "failed", "done"];
+export const THREAD_DISPLAY_STATUSES: readonly ThreadDisplayStatus[] = ["closed", "working", "waiting", "offline", "approval", "input", "ready", "failed", "cancelled", "done"];

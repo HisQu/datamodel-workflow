@@ -2599,6 +2599,7 @@ export const serverToBrowserSchema: object = {
         "input",
         "ready",
         "failed",
+        "cancelled",
         "done"
       ],
       "title": "ThreadDisplayStatus",

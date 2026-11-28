@@ -61,6 +61,7 @@ function runStatus(thread: UpdateThread | null): UpdateStatus {
       return "waiting_for_approval";
     case "offline":
     case "ready":
+    case "cancelled":
     case "done":
       return idle(thread);
     case undefined:

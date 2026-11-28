@@ -233,21 +233,21 @@ def test_a_completed_turn_without_its_required_output_fails_its_step() -> None:
 
 def test_a_step_a_person_cancelled_reads_cancelled_and_its_run_no_failure() -> None:
     """run-view-polish, fault 1 (28 Nov image review): the step said Failed, its turn Cancelled.
-    The step reads cancelled and its Run no failure; it reruns as a failed step, which clears it."""
+    Step and Run read cancelled, no failure; it reruns as a failed step, which clears it."""
     log = LogBuilder().started(workflow=True)
     log.attached()
 
-    def ends(outcome: TurnOutcome) -> tuple[object, object, object]:
+    def ends(outcome: TurnOutcome) -> tuple[object, object]:
         turn = TurnId.generate()
         log.finished(turn, log.requested(turn, step_key="annotate"), outcome=outcome)
         folded, steps = _status(log)
-        step = steps["annotate"]
-        shown = step_display_state(step, folded, open_turn_state=None, waits=())
-        return step.progress, shown, display_status(folded, open_turn_state=None, waits=())
+        assert steps["annotate"].progress is StepProgressState.FAILED, "it stops as a failed one"
+        shown = step_display_state(steps["annotate"], folded, open_turn_state=None, waits=())
+        return shown, display_status(folded, open_turn_state=None, waits=())
 
-    cancelled = (StepProgressState.FAILED, StepDisplayState.CANCELLED, ThreadDisplayStatus.READY)
-    assert ends(TurnOutcome.CANCELLED) == cancelled
-    assert ends(TurnOutcome.FAILED)[1:] == (StepDisplayState.FAILED, ThreadDisplayStatus.FAILED)
+    step, run = StepDisplayState, ThreadDisplayStatus
+    assert ends(TurnOutcome.CANCELLED) == (step.CANCELLED, run.CANCELLED)
+    assert ends(TurnOutcome.FAILED) == (step.FAILED, run.FAILED)
 
 
 def test_the_open_turn_reads_slot_queued_or_running_by_its_record() -> None:

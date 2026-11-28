@@ -54,6 +54,9 @@ class ThreadDisplayStatus(StrEnum):
     """Nothing runs or waits for an answer: its Workflow's next step waits for a person to start
     it or give its inputs."""
     FAILED = "failed"
+    CANCELLED = "cancelled"
+    """Its step is where its person cancelled it, nothing failed: it says so in the word its
+    step and that turn's ending say, and waits for them to go on."""
     DONE = "done"
     """Nothing runs, waits or failed, and it finished: its Workflow completed, or, outside one,
     its agent answered (T3 Code's Completed)."""
@@ -275,8 +278,9 @@ def display_status(
 def _rest_status(folded: FoldedStatus, waits: Sequence[TurnWait]) -> ThreadDisplayStatus:
     """A Thread with no open turn or request. An agent's tool run may outlive its turn (on a
     timeout it goes on, Sol high r1): while one runs the Thread works, waits for a free slot, or
-    on a saved Thread waits offline. Else a failure to look at; else ready while its active
-    Workflow isn't completed, a person's to go on; else done."""
+    on a saved Thread waits offline. Else a failure to look at; else, while its active Workflow
+    isn't completed, a person's to go on: cancelled where its person cancelled its current step,
+    ready otherwise; else done."""
     if folded.open_runs:
         if folded.state is not ThreadState.LIVE:
             return ThreadDisplayStatus.OFFLINE
@@ -288,6 +292,8 @@ def _rest_status(folded: FoldedStatus, waits: Sequence[TurnWait]) -> ThreadDispl
         return ThreadDisplayStatus.FAILED
     workflow = folded.workflow
     going_on = workflow is not None and workflow.active and not workflow.completed
+    if going_on and folded.current_step is not None and folded.current_step.cancelled:
+        return ThreadDisplayStatus.CANCELLED
     return ThreadDisplayStatus.READY if going_on else ThreadDisplayStatus.DONE
 
 

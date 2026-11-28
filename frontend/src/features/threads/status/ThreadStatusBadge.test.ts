@@ -96,6 +96,8 @@ describe("the T3 labels a Run row shows", () => {
     ["working", "Arbeitet", "Working"],
     ["waiting", "Wartet", "Waiting"],
     ["failed", "Fehlgeschlagen", "Failed"],
+    // Its person cancelled its step: the word its step and that turn's ending say (run-view-polish, Sol r1 finding 1).
+    ["cancelled", "Abgebrochen", "Cancelled"],
     ["closed", "", ""],
     ["offline", "", ""],
   ] as const)("shows %s as %j / %j", async (status, de, en) => {
