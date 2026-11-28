@@ -28,6 +28,7 @@ import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
+import { showUnit } from "./showUnit";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 import ReviewPanes from "./ReviewPanes";
 import ReviewHeader from "./ReviewHeader";
@@ -101,6 +102,9 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const filterInput = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const marking = useSubmission();
+  const root = useRef<HTMLDivElement>(null);
+  const focusRegion = useRef<HTMLDivElement>(null);
+  const showFocus = useCallback(() => { requestAnimationFrame(() => { showUnit(focusRegion.current, root.current?.querySelector<HTMLElement>("[data-decision-bar]") ?? null); }); }, []);
   const loaded = review.state.status === "loaded" ? review.state.value : null;
   const people = useMemberNames(loaded?.changeSet.projectId ?? null);
   const head = loaded?.head ?? null;
@@ -183,17 +187,16 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         // marks this write answered with, so a second mark sent before the reload counts; clearing a mark stays.
         if (verdict !== "cleared" && inputs !== null) {
           const next = nextUnresolved(outlineRows({ ...inputs, units: answer.units, marks: answer.marks }), row.key, 1);
-          if (next !== row.key) select(next);
+          if (next !== row.key) { select(next); showFocus(); }
         }
       });
     },
-    [loaded, row, inputs, marking, changeSetId, units, discussion, select],
+    [loaded, row, inputs, marking, changeSetId, units, discussion, select, showFocus],
   );
 
   // The unit's discussion is in the context column: open it first, then focus once it shows.
   // This review's own column, not one of a review in another tab (ADR-0039).
   const discussionSection = useRef<HTMLElement>(null);
-  const focusRegion = useRef<HTMLDivElement>(null);
   const openDiscussion = useCallback(
     (scroll: boolean) => {
       setContextOpen(true);
@@ -322,7 +325,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     entry.unit.items.flatMap((item) => value.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? []).map((userId) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId)));
 
   return (
-    <div className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
+    <div ref={root} className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
       <details open={place.kind === "address"}>
         <summary className={place.kind === "address" ? "hidden" : "app-text-muted cursor-pointer text-xs"}>{t("reviews.page.details")}</summary>
         <div className="flex flex-wrap items-start gap-2">
@@ -379,8 +382,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         onNextOpen={() => {
           select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
-        // Where the unit shows below the outline (a narrow window), the reader is taken there, not left at the top.
-        onOpenUnit={(key) => { select(key); requestAnimationFrame(() => { focusRegion.current?.scrollIntoView({ block: "nearest" }); }); }}
+        onOpenUnit={(key) => { select(key); showFocus(); }}
       />
       {evidence ?? null}
       {presence.newHead ? (
@@ -431,7 +433,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           </CollapsibleColumn>
           }
           focus={
-          <div ref={focusRegion} className="app-card min-w-0 scroll-mt-40 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
+          <div ref={focusRegion} className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
             <FocusPane
               key={`${row.key}:${value.head}`}
               row={row}
