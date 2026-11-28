@@ -79,7 +79,7 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
         width="md"
         sections={sections}
         renderTrigger={(trigger, open) => (
-          <TopbarControl {...trigger} className="max-w-[14rem] gap-1 px-2" title={t("projects.menu.label")}>
+          <TopbarControl {...trigger} className="max-w-[min(14rem,100%)] gap-1 px-2" title={current?.name ?? t("projects.menu.label")}>
             <span className="sr-only">{t("projects.menu.label")}: </span>
             {current?.installationOwned === true ? <LockClosedIcon className="h-4 w-4 shrink-0" aria-label={t("projects.basis.core")} /> : null}
             <span className="truncate">{current?.name ?? t("projects.picker.choose")}</span>

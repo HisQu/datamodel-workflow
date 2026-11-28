@@ -16,7 +16,7 @@ export function useThreadPreparation(): ThreadPreparation {
   return useMemo(
     () => ({
       prepare: (intent: ThreadIntent, options?: PrepareOptions) => {
-        workspace.open(preparationPath({ intent, requestKey: newClientKey() }), { placement: options?.placement ?? (intent.returnTo === null || options?.inPlace === true ? "active" : "content"), replace: options?.inPlace === true });
+        workspace.open(preparationPath({ intent, requestKey: newClientKey() }), { placement: options?.placement ?? (intent.returnTo === null || options?.inPlace === true ? "active" : "content"), replace: options?.inPlace === true, ...(options?.focusSameWork === true ? { focusSameWork: true } : {}) });
       },
     }),
     [workspace],

@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal, Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.threads import (
     AutomaticHost,
@@ -189,6 +189,11 @@ class AutomaticHostBody(_Body):
     route: TurnRoute | None
     """`null`: no agent step is left to run, so the Thread goes live with no route."""
     settings: ThreadSettings | None
+    last_entry_number: int | None = Field(
+        default=None,
+        description="A Thread's: the entry its settings were read at; send it as the expected "
+        "entry with them.",
+    )
 
     @classmethod
     def of(cls, host: AutomaticHost) -> Self:
@@ -196,4 +201,5 @@ class AutomaticHostBody(_Body):
             connector_id=str(host.connector_id),
             route=host.route,
             settings=host.settings if host.changes_settings else None,
+            last_entry_number=host.based_on_entry,
         )

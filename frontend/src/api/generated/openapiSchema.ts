@@ -5560,6 +5560,7 @@ export interface components {
             connector_id: string;
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
+            settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /**
          * AcceptanceStepBody
@@ -6569,10 +6570,10 @@ export interface components {
             connector_id: string;
             /**
              * Expected Last Entry Number
-             * @description With `settings`: the last entry the host saw.
+             * @description The last entry the host saw: the attach is conditional on it.
              */
             expected_last_entry_number?: number | null;
-            /** @description The settings the host chose for it, written before it goes live there. */
+            /** @description The settings the host chose for it, stored in the go-live entry itself. */
             settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /** AttachedChoicesBody */
@@ -6680,6 +6681,11 @@ export interface components {
         AutomaticHostBody: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Last Entry Number
+             * @description A Thread's: the entry its settings were read at; send it as the expected entry with them.
+             */
+            last_entry_number?: number | null;
             /** Route */
             route: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
             settings: components["schemas"]["ThreadSettings"] | null;
@@ -7385,6 +7391,14 @@ export interface components {
             entry: number;
             /** Part */
             part: string;
+        };
+        /**
+         * CarriedSettings
+         * @description The new host's complete settings and bindings, stored in the host change itself.
+         */
+        CarriedSettings: {
+            bindings: components["schemas"]["ThreadBindings"];
+            settings: components["schemas"]["ThreadSettings"];
         };
         /**
          * CarryCopiesBody
@@ -11090,6 +11104,12 @@ export interface components {
         HostChangedPayload: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Format
+             * @default 1
+             * @enum {integer}
+             */
+            format: 1 | 2;
             /** From User */
             from_user: string;
             /**
@@ -11099,6 +11119,7 @@ export interface components {
             kind: "host_changed";
             /** Offer Id */
             offer_id: string;
+            settings?: components["schemas"]["CarriedSettings"] | null;
             /** To User */
             to_user: string;
         };
@@ -11184,18 +11205,25 @@ export interface components {
         HostingChange: "went_live" | "saved" | "closed" | "reopened";
         /**
          * HostingChangedPayload
-         * @description Live, saved, closed or reopened (T-8).
+         * @description Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.
          */
         HostingChangedPayload: {
             change: components["schemas"]["HostingChange"];
             /** Connector Id */
             connector_id: string | null;
             /**
+             * Format
+             * @default 1
+             * @enum {integer}
+             */
+            format: 1 | 2;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "hosting_changed";
             reason: components["schemas"]["HostingReason"];
+            settings?: components["schemas"]["CarriedSettings"] | null;
         };
         /**
          * HostingReason

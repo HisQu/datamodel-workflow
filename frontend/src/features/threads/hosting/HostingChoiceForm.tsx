@@ -19,7 +19,7 @@ import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { notOfferedText, unavailabilityOn, withoutEffort } from "../llmChoice/llmOptions";
 import { useLlmChoices } from "../llmChoice/useLlmChoices";
-import { onlineConnectors, opensWorkspaceToTools, optionOf, routeFitOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
+import { onlineConnectors, opensWorkspaceToTools, optionOf, routeFitOf, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
@@ -157,15 +157,17 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
   // The draft and what it started from, together: a PC switch starts both over from the Run's values then.
   const [fallbacksFrom] = useState(current.fallbackRoutes);
   const [fallbackRoutes, setFallbackRoutes] = useState(fallbacksFrom);
-  const withoutOwn = (routes: readonly TurnRoute[]) => (sentRoute === null ? routes : routes.filter((fallback) => !sameRoute(fallback, sentRoute)));
-  // What the choice is made from, as the host left it (Sol r4 S9, S10; r5 S11, S12): fallbacks the host didn't touch
-  // (as shown) are no edit, a removal is; on the Run's own PC a profile the host didn't pick is no edit while the PC
+  // What the choice is made from, as the host left it (Sol r4 S9, S10; r5 S11, S12): the fallbacks as the form opened
+  // on them, saved as shown (Sol on 44488c0f0, item 7); on the Run's own PC a profile the host didn't pick is no edit while the PC
   // still offers the Run's, so only the host's edits change the Run.
-  const keepsProfile = chosenProfile === null && listed.connectorId === current.connectorId && profiles.some((candidate) => candidate.name === current.permissionProfile);
+  // A Run's profile that can't open the workspace a step needs is no baseline: the server's repair is the choice (Sol on
+  // 44488c0f0, item 5).
+  const runsProfile = profiles.find((candidate) => candidate.name === current.permissionProfile);
+  const keepsProfile = chosenProfile === null && listed.connectorId === current.connectorId && runsProfile !== undefined && (workspaceFileSteps.length === 0 || opensWorkspaceToTools(runsProfile));
   const chosenFrom = (shown: string): HostingChosenFrom => ({
     route: current.route,
     permissionProfile: keepsProfile ? shown : current.permissionProfile,
-    fallbackRoutes: JSON.stringify(fallbackRoutes) === JSON.stringify(fallbacksFrom) ? withoutOwn(fallbackRoutes) : fallbacksFrom,
+    fallbackRoutes: fallbacksFrom,
   });
 
   return (
@@ -204,7 +206,7 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
           disabled={submitting || profile === null}
           unavailable={submitRefused}
           onClick={() => {
-            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: withoutOwn(fallbackRoutes), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools }, chosenFrom(profile));
+            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes, dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools }, chosenFrom(profile));
           }}
         >
           {submitLabel}

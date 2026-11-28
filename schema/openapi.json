@@ -133,7 +133,13 @@
         "additionalProperties": false,
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
-          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"}
+          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["connector_id", "expected_last_entry_number"],
         "title": "AcceptHostOfferBody",
@@ -1739,7 +1745,7 @@
               {"type": "integer"},
               {"type": "null"}
             ],
-            "description": "With `settings`: the last entry the host saw.",
+            "description": "The last entry the host saw: the attach is conditional on it.",
             "title": "Expected Last Entry Number"
           },
           "settings": {
@@ -1747,7 +1753,7 @@
               {"$ref": "#/components/schemas/ThreadSettings"},
               {"type": "null"}
             ],
-            "description": "The settings the host chose for it, written before it goes live there."
+            "description": "The settings the host chose for it, stored in the go-live entry itself."
           }
         },
         "required": ["connector_id"],
@@ -1898,6 +1904,14 @@
         "description": "Where the Thread would run for you without asking (F55), as the server decides it\nalone (BA12-02): your online connector and its route, and the Thread's settings with\nthat choice; `settings` is left out when the choice changes none.",
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
+          "last_entry_number": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "A Thread's: the entry its settings were read at; send it as the expected entry with them.",
+            "title": "Last Entry Number"
+          },
           "route": {
             "anyOf": [
               {
@@ -3147,6 +3161,17 @@
         },
         "required": ["destination", "entry", "part"],
         "title": "CarriedOutput",
+        "type": "object"
+      },
+      "CarriedSettings": {
+        "additionalProperties": false,
+        "description": "The new host's complete settings and bindings, stored in the host change itself.",
+        "properties": {
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "settings": {"$ref": "#/components/schemas/ThreadSettings"}
+        },
+        "required": ["settings", "bindings"],
+        "title": "CarriedSettings",
         "type": "object"
       },
       "CarryCopiesBody": {
@@ -9005,9 +9030,21 @@
         "additionalProperties": false,
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
+          "format": {
+            "default": 1,
+            "enum": [1, 2],
+            "title": "Format",
+            "type": "integer"
+          },
           "from_user": {"title": "From User", "type": "string"},
           "kind": {"const": "host_changed", "title": "Kind", "type": "string"},
           "offer_id": {"title": "Offer Id", "type": "string"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CarriedSettings"},
+              {"type": "null"}
+            ]
+          },
           "to_user": {"title": "To User", "type": "string"}
         },
         "required": ["kind", "from_user", "to_user", "connector_id", "offer_id"],
@@ -9121,7 +9158,7 @@
       },
       "HostingChangedPayload": {
         "additionalProperties": false,
-        "description": "Live, saved, closed or reopened (T-8).",
+        "description": "Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.",
         "properties": {
           "change": {"$ref": "#/components/schemas/HostingChange"},
           "connector_id": {
@@ -9131,8 +9168,20 @@
             ],
             "title": "Connector Id"
           },
+          "format": {
+            "default": 1,
+            "enum": [1, 2],
+            "title": "Format",
+            "type": "integer"
+          },
           "kind": {"const": "hosting_changed", "title": "Kind", "type": "string"},
-          "reason": {"$ref": "#/components/schemas/HostingReason"}
+          "reason": {"$ref": "#/components/schemas/HostingReason"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CarriedSettings"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["kind", "change", "connector_id", "reason"],
         "title": "HostingChangedPayload",

@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { isAllowed } from "../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
 import ProjectNeeded from "../../projects/ProjectNeeded";
 import { usePaneSidebar } from "../../shell/workspace";
+import { appPaths } from "../../shared/routing/appPaths";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
@@ -27,16 +29,18 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   const mayImport = isAllowed(chosenProjectDecision(projects, "propose_change"));
   const sidebar = usePaneSidebar();
   const startImport = useImportPreparation();
-  // Once per visit of the address, as soon as the project allows it.
+  const navigate = useNavigate();
+  // Once per visit of the address, as soon as the project allows it. The address only launches the import: the tab
+  // becomes Documents first, so Back, a reload or a theme switch shows Documents and starts nothing.
   const importOpened = useRef(false);
   useEffect(() => {
     if (!importing) {
       importOpened.current = false;
     } else if (startImport !== null && !importOpened.current) {
       importOpened.current = true;
-      startImport();
+      void Promise.resolve(navigate(appPaths.sources(), { replace: true })).then(startImport);
     }
-  }, [importing, startImport]);
+  }, [importing, startImport, navigate]);
 
   let nextStep;
   if (projects.selectedProjectId === null) {

@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, TurnId, generate_uuid7
 from dmw.threads.connector_hub import outbound
-from dmw.threads.connector_hub.input_features import unagreed_input
+from dmw.threads.connector_hub.input_features import unagreed_needs
 from dmw.threads.connector_hub.tool_dispatch import ToolTurnSender
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -205,7 +205,7 @@ class TurnSender:
         if isinstance(request, ToolTurnRequestedPayload):
             await self._tools.send(connection, turn, request)
             return
-        unagreed = unagreed_input(request, connection.features)
+        unagreed = unagreed_needs(request, connection.features)
         if unagreed is not None:
             await self._results.fail(turn, unagreed)
             await publish_state_changed(self._events, self._storage.threads, turn.thread_id)

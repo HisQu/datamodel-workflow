@@ -1,21 +1,35 @@
-"""What an agent turn's input needs of a connector beyond the protocol's base
-(connector-protocol.md, Versioning and features). A block of a purpose added later goes only to a
-connector that agreed its feature: an older connector's generated validation rejects a purpose it
-doesn't know, so the turn is refused here before anything is sent or any provider is contacted."""
+"""What an agent turn needs of a connector beyond the protocol's base (connector-protocol.md,
+Versioning and features), checked before anything is sent or any provider is contacted.
+
+- A block of a purpose added later goes only to a connector that agreed its feature: an older
+  connector's generated validation rejects a purpose it doesn't know.
+- A turn that may run a DMW tool version (`run_tool`) needs a host that runs tools
+  (`tool_runs/2`): a server host, or an older connector, would take the turn and fail the
+  tool when the agent calls it (Sol audit at 18dcf7e58, item 3).
+"""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.preparation.given_tools import RUN_TOOL
+from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from dmw.threads.protocol.turns import INPUT_PURPOSE_FEATURES
 
 if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
 
 
-def unagreed_input(request: TurnRequestedPayload, features: frozenset[str]) -> DmwError | None:
-    """Why the connector with `features` can't take this turn's input; `None` if it can."""
+def unagreed_needs(request: TurnRequestedPayload, features: frozenset[str]) -> DmwError | None:
+    """Why the connector with `features` can't take this turn; `None` if it can."""
+    if RUN_TOOL in request.tools.dmw and TOOL_RUNS_V2_FEATURE not in features:
+        return DmwError(
+            ErrorCode.CAPABILITY_MISMATCH,
+            "This host can't run DMW tools, and this turn may run one. Run it on a PC whose "
+            "connector runs tools.",
+            details={"missing": ["tool_runs"], "features": TOOL_RUNS_V2_FEATURE},
+        )
     needed = {
         INPUT_PURPOSE_FEATURES[block.purpose]
         for block in request.input

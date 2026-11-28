@@ -1,8 +1,13 @@
-import { useEffect, useId, useReducer, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useId, useReducer, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
 
 function isHoverTarget(target: EventTarget | null, point: { clientX: number; clientY: number }, owner: string): boolean {
   if (target === null) return false;
   if (target instanceof Element && target.closest("[data-tooltip-owner]")?.getAttribute("data-tooltip-owner") === owner) return true;
+  return inCorridor(point, owner);
+}
+
+/** Whether `point` lies between the anchor of the tooltip `owner` shows and its text. */
+function inCorridor(point: { clientX: number; clientY: number }, owner: string): boolean {
   const tooltip = [...document.querySelectorAll(".app-anchored-tooltip")]
     .find((element) => element.getAttribute("data-tooltip-owner") === owner);
   const surface = tooltip?.firstElementChild;
@@ -14,6 +19,12 @@ function isHoverTarget(target: EventTarget | null, point: { clientX: number; cli
   return point.clientX >= bounds.left && point.clientX < bounds.right
     && ((point.clientY >= bounds.top && point.clientY < text.top)
       || (point.clientY >= text.bottom && point.clientY < bounds.bottom));
+}
+
+/** Whether the pointer at `point`, between the shown tooltip's anchor and its text, is still heading for the text. */
+function headingForText(point: { clientX: number; clientY: number }, rise: number, owner: string): boolean {
+  const side = document.querySelector(`.app-anchored-tooltip[data-tooltip-owner="${CSS.escape(owner)}"]`)?.getAttribute("data-side");
+  return inCorridor(point, owner) && (side === "above" ? rise < 0 : rise > 0);
 }
 
 /** How far a key scrolls a tooltip's text: a line, or most of what it shows. */
@@ -68,6 +79,16 @@ export function useAnchoredTooltip<T = void>() {
   const shown = candidate?.anchor.isConnected ? candidate : null;
   const open = shown !== null;
   const anchor = shown?.anchor ?? null;
+  // Another of its elements the pointer crossed on the way to the shown text (a lower row of tabs), and where the
+  // pointer last moved, from where: its last move's direction says whether it heads for the text.
+  const crossed = useRef<ShownTooltip<T> | null>(null);
+  const motion = useRef<{ clientY: number; rise: number } | null>(null);
+  // The entering event may come before or after its own move: a whole pixel from the last move is this move's direction.
+  const rise = (point: { clientY: number }) => {
+    const last = motion.current;
+    if (last === null) return 0;
+    return Math.abs(point.clientY - last.clientY) >= 1 ? point.clientY - last.clientY : last.rise;
+  };
 
   // A render that removes the element ran the check above while it was still there, and no
   // event says it left; render again once it has, so its tooltip goes with it.
@@ -109,6 +130,10 @@ export function useAnchoredTooltip<T = void>() {
         setHovered(null);
       }
     };
+    const trackMotion = (event: globalThis.PointerEvent) => {
+      motion.current = { clientY: event.clientY, rise: event.clientY - (motion.current?.clientY ?? event.clientY) };
+    };
+    document.addEventListener("pointermove", trackMotion, true);
     // The tooltip is portalled; its pointer events don't pass through the anchor.
     document.addEventListener("pointerout", leaveHoverArea);
     document.addEventListener("pointermove", leaveHoverArea);
@@ -120,6 +145,7 @@ export function useAnchoredTooltip<T = void>() {
     return () => {
       document.removeEventListener("pointerout", leaveHoverArea);
       document.removeEventListener("pointermove", leaveHoverArea);
+      document.removeEventListener("pointermove", trackMotion, true);
       window.removeEventListener("scroll", follow, true);
       window.removeEventListener("resize", follow);
       window.removeEventListener("keydown", onKey, true);
@@ -130,8 +156,22 @@ export function useAnchoredTooltip<T = void>() {
     shown,
     hoverProps: (content: T) => ({
       "data-tooltip-owner": owner,
-      onMouseEnter: (event: MouseEvent) => { setHovered({ content, anchor: event.currentTarget }); },
+      onMouseEnter: (event: MouseEvent) => {
+        const next = { content, anchor: event.currentTarget };
+        crossed.current = null;
+        // On the way to a shown tooltip the pointer may cross another of its elements: that one takes over once the
+        // pointer moves on it otherwise than towards the text.
+        if (hovered !== null && hovered.anchor !== next.anchor && headingForText(event, rise(event), owner)) crossed.current = next;
+        else setHovered(next);
+      },
+      onMouseMove: (event: MouseEvent) => {
+        const next = crossed.current;
+        if (next?.anchor !== event.currentTarget || headingForText(event, rise(event), owner)) return;
+        crossed.current = null;
+        setHovered(next);
+      },
       onPointerLeave: (event: PointerEvent) => {
+        if (crossed.current?.anchor === event.currentTarget) crossed.current = null;
         if (!isHoverTarget(event.relatedTarget, event, owner)) setHovered(null);
       },
     }),

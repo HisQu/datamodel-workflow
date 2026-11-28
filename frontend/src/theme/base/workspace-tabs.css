@@ -21,6 +21,8 @@
   --flexlayout-color-tab-unselected: var(--app-text-inverse);
   --flexlayout-color-tab-unselected-background: var(--app-topbar-bg);
   --flexlayout-color-icon: var(--app-text-muted);
+  /* The hidden-tabs count sits on the strip's band, as the top bar's controls do. */
+  --flexlayout-color-overflow: var(--app-topbar-control-text);
   --flexlayout-color-focus: var(--app-accent);
   --flexlayout-splitter-size: 5px;
   --flexlayout-splitter-active-size: 5px;
@@ -112,6 +114,21 @@
   background: var(--app-nav-hover-bg);
 }
 
+/* Hovered, the hidden-tabs count sits on the light hover surface, so it takes the text colour; FlexLayout draws
+   that surface only where a pointer hovers. A hovered tab behind the strip stays on the band: FlexLayout gives it the
+   selected tab's text, which is dark on the light theme's dark band (1.50:1, visual review of 25 Nov), so it keeps
+   the band's text on the band's hover ground, as the top bar's controls do. */
+@media (hover: hover) {
+  .app-tabs .flexlayout__tab_button_overflow:hover {
+    color: var(--app-text);
+  }
+
+  .app-tabs .flexlayout__tab_button--unselected:hover {
+    color: var(--flexlayout-color-tab-unselected);
+    background: var(--app-topbar-bg-hover);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-tabs .flexlayout__outline_rect,
   .app-tabs .flexlayout__drag_rect {
@@ -127,7 +144,49 @@
   }
 }
 
+/* Tabs as a browser's (Johannes, 25 Nov 15:16: "uniformly long", "browser like behaviour not wrap around, so tabs
+   shrink when the tab bar is full"): every tab has one width, 15 rem (a browser's, about 240 px) while the strip has
+   room; a full strip shrinks all of them alike, each title shortened with "…" (TabLayoutView), down to a width that
+   still shows the kind's icon, a few letters and the ×. Only past that does the strip scroll, the hidden ones in its
+   "N ⌄" list. */
+.app-tabs .flexlayout__tabset_tabbar_inner,
+.app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
+.app-tabs .flexlayout__tab_button_content {
+  min-width: 0;
+}
+
+.app-tabs .flexlayout__tab_button {
+  flex: 0 1 15rem;
+  min-width: 5.5rem;
+}
+
+.app-tabs .flexlayout__tab_button_content {
+  flex: 1 1 auto;
+}
+
 /* The count of tabs out of view reads on the bar as its other controls do (visual review of 25 Nov: 2.1:1 on dark). */
 .app-tabs .flexlayout__tab_button_overflow {
   color: var(--app-text-inverse);
+}
+
+/* Past that the strip is crowded (wholeTabs.ts): its tabs keep their minimum and its scrolling part is exactly as wide
+   as the whole tabs that fit, so the row overflows, FlexLayout puts "+ ⌄ ×" after the last visible tab and lists the
+   rest under "N", and a scroll snaps from tab to tab, so no tab shows cut part-way. */
+.app-tabs .flexlayout__tabset_tabbar_outer[data-crowded] .flexlayout__mini_scrollbar_container {
+  flex: 0 0 var(--app-strip-width);
+}
+
+.app-tabs .flexlayout__tabset_tabbar_outer[data-crowded] .flexlayout__tabset_tabbar_inner {
+  scroll-snap-type: x mandatory;
+}
+
+.app-tabs .flexlayout__tabset_tabbar_outer[data-crowded] .flexlayout__tabset_tabbar_inner_tab_container {
+  flex-shrink: 0;
+  padding-inline: 0;
+}
+
+.app-tabs .flexlayout__tabset_tabbar_outer[data-crowded] .flexlayout__tab_button {
+  flex: 0 0 auto;
+  width: 5.5rem;
+  scroll-snap-align: start;
 }

@@ -97,8 +97,12 @@ a derived `search_text`.
 | `human_input` | answers entry, comment, choice, edited `result` | a participant |
 | `settings_changed` | the complete new settings or bindings, previous revision | the host |
 | `workflow_event` | `started`, `skipped`, `left`, `resumed`, `completed`, with step key or Workflow | runner or participant |
-| `host_changed` | from user, to user, connector, offer | hand-off (T-9) |
-| `hosting_changed` | `went_live` or `saved`, connector, reason | the connector hub (T-8) |
+| `host_changed` | from user, to user, connector, offer; format 2 also the new host's settings and bindings | hand-off (T-9) |
+| `hosting_changed` | `went_live` or `saved`, connector, reason; a host's go-live in format 2 also their settings and bindings | the connector hub (T-8), or the host |
+
+A host change and the settings it goes with are one stored entry (Johannes, 26 Nov 2026,
+"One stored event"), so a crash can't leave a Run on its new host with stale settings. Format
+1, the host change alone, is every entry stored before; it reads as written, with no migration.
 | `fork_offered` | to user, at entry | the host (T-9) |
 | `problem` | an error in problem-details shape, with what it concerns | the server, whenever something fails outside a turn (NFR-5) |
 

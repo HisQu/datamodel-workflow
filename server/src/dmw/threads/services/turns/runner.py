@@ -54,7 +54,8 @@ from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
     choose_session,
     connector_report,
-    ensure_capable,
+    fallback_runs,
+    prepared_on_a_capable_route,
 )
 from dmw.threads.services.turns.talk_plans import due_talk
 from dmw.threads.services.turns.turn_records import create_turn_record, ensure_turn_records
@@ -66,10 +67,12 @@ if TYPE_CHECKING:
 
     from dmw.content.public.process import StepDefinition
     from dmw.kernel.refs import VersionRef
+    from dmw.threads.capabilities.route_status import RouteRuns
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import Author, ThreadEntry
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.preparation.prompt_parts import PromptParts
+    from dmw.threads.preparation.turn_builder import PreparedTurn
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.turns.runner_parts import (
         RunnerParts,
@@ -367,20 +370,21 @@ class Runner:
             return tool_draft
         names = await self._names(loaded)
         stored = await connector_report(self._parts.storage, loaded.view.attached_connector)
-        prepared = await self._parts.builder.build(
-            loaded.view,
-            loaded.outline,
-            loaded.path,
-            plan,
-            names,
-            report=stored.report if stored is not None else None,
-        )
-        basis = await ensure_capable(
-            stored,
-            loaded.view,
-            prepared.payload,
-            prepared.requirements,
-            self._parts.capabilities,
+        runs = await fallback_runs(stored, loaded, plan, self._parts.capabilities)
+
+        async def build(runs_now: RouteRuns) -> PreparedTurn:
+            return await self._parts.builder.build(
+                loaded.view,
+                loaded.outline,
+                loaded.path,
+                plan,
+                names,
+                report=stored.report if stored is not None else None,
+                runs=runs_now,
+            )
+
+        prepared, basis = await prepared_on_a_capable_route(
+            build, stored, loaded.view, runs, self._parts.capabilities
         )
         return EntryDraft(
             author=(

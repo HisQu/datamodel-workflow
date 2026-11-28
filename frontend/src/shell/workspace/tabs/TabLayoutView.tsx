@@ -15,6 +15,7 @@ import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
 import { closedTabLabel, layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
+import { keepTabsWhole } from "./wholeTabs";
 import { useProjectList } from "../../../projects/projectContext";
 
 const ICONS: IIcons = {
@@ -94,7 +95,9 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         const blurTab = tooltip.focusProps("").onBlur;
         root.addEventListener("focusin", focusTab);
         root.addEventListener("focusout", blurTab);
+        const stopFitting = keepTabsWhole(root, controller.model);
         return () => {
+          stopFitting();
           root.removeEventListener("focusin", focusTab);
           root.removeEventListener("focusout", blurTab);
         };
@@ -168,7 +171,8 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       }}
       invalidateTabContentOnParentRender={false}
     />
-    {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{tooltip.shown.content}</AnchoredTooltip>}
+    {/* A tab's hover card sits under its whole strip: every row of tabs and the strip's buttons stay visible. */}
+    {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor} clearOf={tooltip.shown.anchor.closest(".flexlayout__tabset_tabbar_outer")}>{tooltip.shown.content}</AnchoredTooltip>}
     </>
   );
 }

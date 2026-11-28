@@ -2,7 +2,7 @@ import { createPath, type Location } from "react-router";
 import { readThread } from "../../api/threads/threadsApi";
 import { subjectRoute, translateLegacyLink } from "./legacyLinks";
 import { readRecentlyClosed, type ClosedTab } from "./recentlyClosed";
-import { addTabToActiveGroup, freshLayout, restoredLayout, selectTab, tabShowing, type TabLayoutModel } from "./tabs/tabLayout";
+import { addTabToActiveGroup, freshLayout, restoredLayout, selectTab, tabOnPlace, type TabLayoutModel } from "./tabs/tabLayout";
 import { canonicalAddress } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
@@ -18,11 +18,12 @@ export interface WorkspaceStart {
 
 /**
  * The layout the person saved (`saved`), with the window's address opened as a tab in it, or
- * a fresh one on that address. A tab already on it is focused. A tab or recently closed tab
+ * a fresh one on that address. A tab already on it is focused, also for an address that names
+ * no project, in `lastProject` (`tabOnPlace`). A tab or recently closed tab
  * saved before Q-37 keeps its address: shown, its page finds its project as an old link's
  * does (`PlaceGate`), and the layout keeps the address it opened.
  */
-export function startWorkspace(location: Location, saved: string | null): WorkspaceStart {
+export function startWorkspace(location: Location, saved: string | null, lastProject: string | null = null): WorkspaceStart {
   const { pathname, search, hash } = location;
   const legacy = translateLegacyLink({ pathname, search, hash });
   const start = canonicalAddress(legacy?.main ?? createPath({ pathname, search, hash }));
@@ -32,7 +33,7 @@ export function startWorkspace(location: Location, saved: string | null): Worksp
 
   const restored = restoredLayout(saved);
   if (restored === null) return { model: freshLayout(start), recentlyClosed: [], pendingSide };
-  const open = tabShowing(restored, start);
+  const open = tabOnPlace(restored, start, lastProject);
   if (open !== null) {
     restored.doAction(selectTab(open.getId()));
   } else {
