@@ -6,22 +6,33 @@
         {"dump": true, "full": true, "goto": "@document", "shot": "01-vita", "wait": 4000},
         {"click": "Subentry 2", "exact": true, "role": "link", "wait": 3000},
         {"dump": true, "full": true, "shot": "02-regest-2-focused", "wait": 500},
-        {"click": "Durchlauf mit diesem Segment starten", "exact": true, "role": "button", "wait": 4000},
+        {
+          "click": "Durchlauf mit diesem Segment starten",
+          "exact": true,
+          "role": "button",
+          "wait": 4000
+        },
         {"click": "Annotate a chosen focus", "nth": 0, "wait": 4000},
         {"dump": true, "full": true, "shot": "03-start-scope-and-inputs", "wait": 500},
-        {"select": "places", "label": "Focus", "wait": 2000},
-        {"click": "/^Element für .* auswählen$/", "role": "button", "nth": 0, "optional": true, "wait": 2000},
+        {"label": "Focus", "select": "places", "wait": 2000},
+        {
+          "click": "/^Element für .* auswählen$/",
+          "nth": 0,
+          "optional": true,
+          "role": "button",
+          "wait": 2000
+        },
         {"dump": true, "full": true, "shot": "04-start-picked", "wait": 500},
         {"press": "Escape", "wait": 500},
         {"click": "Starten", "exact": true, "role": "button", "wait": 5000},
         {"dump": true, "full": true, "shot": "05-run-started", "wait": 500},
         {"dump": true, "full": true, "goto": "@failed", "shot": "06-failed-once", "wait": 4000},
-        {"select": "places", "label": "Focus", "wait": 2500},
+        {"label": "Focus", "select": "places", "wait": 2500},
         {"dump": true, "full": true, "shot": "07-fresh-pick", "wait": 500},
         {"click": "Erneut versuchen", "exact": true, "role": "button", "wait": 3000},
         {"dump": true, "full": true, "shot": "08-retried", "wait": 500},
-        {"click": "Abbrechen", "exact": true, "role": "button", "nth": 0, "wait": 3000},
-        {"until": "Erneut versuchen", "role": "button", "exact": true, "within": 30000},
+        {"click": "Abbrechen", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {"exact": true, "role": "button", "until": "Erneut versuchen", "within": 30000},
         {"dump": true, "full": true, "shot": "09-failed-twice", "wait": 1000},
         {"dump": true, "full": true, "goto": "@failed", "shot": "10-reloaded", "wait": 4000}
       ],
@@ -32,7 +43,12 @@
       "actions": [
         {"full": true, "goto": "@document", "shot": "11-vita-380", "wait": 4000},
         {"click": "Subentry 2", "exact": true, "role": "link", "wait": 3000},
-        {"click": "Durchlauf mit diesem Segment starten", "exact": true, "role": "button", "wait": 4000},
+        {
+          "click": "Durchlauf mit diesem Segment starten",
+          "exact": true,
+          "role": "button",
+          "wait": 4000
+        },
         {"click": "Annotate a chosen focus", "nth": 0, "wait": 4000},
         {"full": true, "shot": "12-start-380", "wait": 500},
         {"full": true, "goto": "@failed", "shot": "13-failed-twice-380", "wait": 4000}
