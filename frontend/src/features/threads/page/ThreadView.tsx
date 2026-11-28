@@ -1,4 +1,5 @@
 import { actionDecision, allows } from "./viewerActions";
+import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import RunDefaultRouteProvider from "../llmChoice/RunDefaultRouteProvider";
@@ -41,6 +42,9 @@ import { stepOfDestination } from "./switch/switchWords";
 import { inputLabel } from "../../processAuthoring";
 import { useStepFocus } from "./currentStep/useStepFocus";
 import { logFollowPlace } from "./currentStep/stepFocus";
+import { useReviewComposer } from "./currentStep/reviewComposer";
+import AppButton from "../../../ui/buttons/AppButton";
+import { classNames } from "../../../ui/styles/classNames";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { useAcknowledgeWoke } from "../data/useThreadPlacements";
@@ -80,7 +84,7 @@ export default function ThreadView(props: ThreadViewProps) {
 
 function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
   // Step names and input labels in the reader's language.
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
@@ -263,6 +267,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   // The height of the scroll pane the Run page sits in, which a margin's pane fits within, not the window's (Sol R13).
   const [page, setPage] = useState<HTMLDivElement | null>(null);
   const paneHeight = useScrollPaneHeight(page);
+  // While a review waits, the review has the room: the message box comes back as `useReviewComposer` says (#255).
+  const reviewComposer = useReviewComposer(requestInStep, overview.projectId, page, composer);
   return (
     <ThreadContext.Provider value={context}>
       {/* The Run default's one Runs with, for the header, a failed step and the composer of this view only (S12, #234). */}
@@ -298,8 +304,18 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04); with margins, only
             the middle column is, and the margins' panes beside it stay visible and clickable. */}
-        <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
-          <div className={withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2"}>
+        <div ref={setComposer} className={classNames("sticky bottom-0 z-10", withMargins && "grid justify-center", (withMargins || !reviewComposer.shown) && "pointer-events-none")} style={marginsGrid}>
+          {/* Collapsed, only its button shows, over the review, which stays clickable around it; the box stays mounted,
+              so a draft and the chat's destination for "Ask a question" stay (TR-B3-03). */}
+          {reviewComposer.shown ? null : (
+            <div className={classNames("flex justify-end pb-2", withMargins && "col-start-2 min-w-0")}>
+              <AppButton variant="secondary" size="sm" aria-expanded={false} className="pointer-events-auto" onClick={reviewComposer.open}>
+                <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
+                {t("threads.composer.show")}
+              </AppButton>
+            </div>
+          )}
+          <div className={classNames(withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2", !reviewComposer.shown && "hidden")}>
           {/* The message field for an agent, only where an agent answers (module C's `needs`, IM-THREAD). */}
           {!overview.needs.llm ? (
             <WithoutAgent mayFork={mayFork} atEntry={lastEntryNumber} onFork={() => { forkAt(lastEntryNumber); }} />

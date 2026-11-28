@@ -23,6 +23,7 @@
     "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
+    "show": "Nachricht an den Agenten",
     "suggestions": {
       "kinds": {
         "artifact": "Artefakt",
