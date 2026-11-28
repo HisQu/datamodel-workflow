@@ -39,7 +39,7 @@ SIX_CLASSES: Final = "".join(
         ("ParishChurchBuilding", "Institution", "Church"),
         ("SettledPlace", "Place", "Place"),
         ("Hospice", "Institution", "Wayside hospice"),
-        ("Grange", "Institution", "Outlying grange"),
+        ("Scriptorium", "Institution", "Copying workshop"),
         ("Chapterhouse", "Institution", "Chapter assembly hall"),
     )
 )
