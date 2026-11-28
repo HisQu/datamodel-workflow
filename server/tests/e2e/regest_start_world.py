@@ -50,7 +50,7 @@ def _stage(client: TestClient) -> Seed:
     assert isinstance(bindings, dict)
     assert isinstance(settings, dict)
     document = str(bindings["subject"])
-    workflow, version = _publish_choosing(client, world, scope="selection")
+    workflow, version = _publish_choosing(client, world, scope="selection", merged=True)
     regest, head = f"{document}#subentry.2", f"{document}#head"
     with connected_connector(world) as connector:
         started = _ok(

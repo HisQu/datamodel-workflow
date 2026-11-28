@@ -22,7 +22,7 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import step_declarations
+from dmw.content.public.process import StepContent, step_declarations
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.threads_setup import _ok, build_api_world, connected_connector
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
@@ -214,11 +214,12 @@ def _publish_guided(client: TestClient, world: ApiWorld) -> tuple[str, str]:
 
 
 def _publish_choosing(
-    client: TestClient, world: ApiWorld, *, scope: str = "document"
+    client: TestClient, world: ApiWorld, *, scope: str = "document", merged: bool = False
 ) -> tuple[str, str]:
     """A one-step Workflow whose step's prompt reads a required focus, picked among the values
-    its declared input names, and the subject at `scope` (`selection`: every entry): the
-    Workflow and the content version holding it."""
+    its declared input names, and the subject at `scope` (`selection`: every entry), merged
+    into the project's content where `merged` so a start lists it: the Workflow and the content
+    version holding it."""
     view = _ok(
         client.post(
             f"/api/projects/{world.project_id}/content/change-sets",
@@ -252,10 +253,12 @@ def _publish_choosing(
             "render": "numbered_segments",
         },
     }
+    # The subject the step declares follows the scope it reads it at.
+    scoped = StepContent.model_validate({"kind": "step", "definition": definition}).definition
     definition["placeholders"] = {**placeholders, "focus": {"source": "input", "input": "focus"}}
     # The slot is optional, so no Workflow binds it (W-7); the declared input asks for it.
     definition["inputs"] = {"focus": {"accepts": ["text"], "required": False}}
-    derived = step_declarations(step.definition, None).inputs
+    derived = step_declarations(scoped, None).inputs
     definition["declared_inputs"] = [
         *(item.model_dump(mode="json") for item in derived),
         {
@@ -273,6 +276,13 @@ def _publish_choosing(
     pipeline = workflow.model_dump(mode="json")
     pipeline["name"] = "Annotate a chosen focus"
     view = _commit(client, world, change_set, view, [_create(pipeline)])
+    if merged:
+        # The merge moves the project's head to the change set's: the version stays the same.
+        reviewed, head = f"/api/content/change-sets/{change_set}", {"reviewed_head": view["head"]}
+        decision = {"kind": "approve", **head}
+        _ok(client.post(f"{reviewed}/decisions", json=decision, headers=world.headers))
+        merge = {**head, "reason": "The fictional focus Workflow."}
+        _ok(client.post(f"{reviewed}/merge", json=merge, headers=world.headers))
     content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
     return _named(view, "Annotate a chosen focus"), f"{content['collection_id']}@{view['head']}"
 
