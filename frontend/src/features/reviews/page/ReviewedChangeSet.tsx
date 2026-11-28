@@ -5,16 +5,15 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import { appPaths } from "../../../shared/routing/appPaths";
-import { WorkspaceLink } from "../../../shell/workspace";
 import ItemUnit from "../focus/ItemUnit";
 import ChecksPanel from "./ChecksPanel";
+import DecisionHistory from "./DecisionHistory";
 
 /**
  * A change set where a step of its Run reviews it (ADR-0031 D4; IM-THREAD: "A review is a step of its Run and opens
  * there, never as a separate page"): what its author wrote it for, such as each drafted question's evidence; each
- * changed item as the review page shows it; then the checks of its head with their findings. It only shows; the
- * step's own answer confirms it or talks with the agent.
+ * changed item as the review page shows it; then the checks of its head with their findings; once decided, first the
+ * decisions. It only shows; the step's own answer confirms it or talks with the agent.
  */
 export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string }) {
   const { t } = useTranslation();
@@ -27,12 +26,9 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
   const decided = review.changeSet.state === "merged" || review.changeSet.state === "scrapped";
   return (
     <div className="mt-1 space-y-3">
-      {/* A decided review reopens from the Run's history, read-only, on the head it decided and its decisions (#242). */}
-      {decided ? (
-        <p className="text-sm">
-          <WorkspaceLink route={appPaths.review(changeSetId)} className="app-link underline">{t("reviews.inThread.openDecided")}</WorkspaceLink>
-        </p>
-      ) : null}
+      {/* A decided review reads here, in its Run, with the decisions taken on it (#242; IM-THREAD, F143): read-only, as
+          the review's own history shows them; the merge line of the Run's log leads here. */}
+      {decided ? <DecisionHistory review={review} /> : null}
       {review.changeSet.description === "" ? null : <MarkdownRenderer content={review.changeSet.description} className="app-markdown text-sm" />}
       <ul className="space-y-2">
         {review.items.map((item) => (

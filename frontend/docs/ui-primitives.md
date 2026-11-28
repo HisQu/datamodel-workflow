@@ -274,7 +274,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `ReviewStateBadge` | `features/reviews/list/ReviewStateBadge.tsx` | **No doc comment.** | — | 3 |
 | `ReviewPage` | `features/reviews/page/ReviewPage.tsx` | `/reviews/<change set>?unit=<unit key>`: an old review address, and the link module B's notices give (ADR-0031 D4). | — | 1 |
 | `ReviewWorkspace` | `features/reviews/page/ReviewWorkspace.tsx` | One change set's review in three panes (curation-ui.md CU-1), `?unit=<unit key>` in focus: the outline of review units, the unit in focus, and its context. | — | 2 |
-| `ReviewedChangeSet` | `features/reviews/page/ReviewedChangeSet.tsx` | A change set where a step of its Run reviews it (ADR-0031 D4; IM-THREAD: "A review is a step of its Run and opens there, never as a separate page"): what its author wrote it for, such as each drafted question's evidence; each changed item as the review page shows it; then the checks of its head with their findings. | — | 2 |
+| `ReviewedChangeSet` | `features/reviews/page/ReviewedChangeSet.tsx` | A change set where a step of its Run reviews it (ADR-0031 D4; IM-THREAD: "A review is a step of its Run and opens there, never as a separate page"): what its author wrote it for, such as each drafted question's evidence; each changed item as the review page shows it; then the checks of its head with their findings; once decided, first the decisions. | — | 2 |
 | `AttachedStatus` | `features/search/attached/AttachedStatus.tsx` | A document's most developed form (F88, v1's raw, annotated and ontology regests): its data class of the highest stage, named by the DMW process ontology, in its state. | — | 2 |
 | `CorpusSearch` | `features/search/corpus/CorpusSearch.tsx` | DMW's one search over the project's corpora (F20, F31, F91; content.md D-16), in one field for keys, references and text (F135): a query in the search syntax, the corpora to cover, the data the documents must have attached, and the documents found with their most developed form. | — | 2 |
 | `LibraryPicker` | `features/search/picker/LibraryPicker.tsx` | Choosing a library item where it is used (F38; `docs/plans/artifact-search-in-place.md`): a button opens a panel beside it, as GitHub's SelectPanel and VS Code's quick pick do, with DMW's search syntax, a filter by kind or artifact type, and the items found. | — | 5 |
@@ -351,7 +351,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `AppShell` | `shell/AppShell.tsx` | The working app (web-app.md WA-10, F90): one top bar over the whole width and the work tabs in groups under it; each tab draws its own section's sidebar in its pane. | — | 1 |
 | `NewTabPage` | `shell/workspace/NewTabPage.tsx` | The new tab's choices (SH-1a); /threads owns starting a new Thread and its permission checks. | — | 1 |
 | `TabOpenActions` | `shell/workspace/TabOpenActions.tsx` | "Open in new tab" and "Open beside" for a result that opens a page (F90 Q2, TR-B4-02): the same as Ctrl+click and Alt+click on its link, for those who don't know the keys. | — | 1 |
-| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 75 |
+| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 74 |
 | `ThemeProvider` | `theme/ThemeProvider.tsx` | **No doc comment.** | — | 1 |
 
 <!-- catalogue:end -->

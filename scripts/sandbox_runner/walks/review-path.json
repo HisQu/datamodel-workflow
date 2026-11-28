@@ -3,6 +3,21 @@
   "segments": [
     {
       "actions": [
+        {"full": true, "goto": "@review", "shot": "m380-01-two-findings-named", "wait": 8000},
+        {
+          "click": "Monastery",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "m380-02-finding-opens-its-unit",
+          "wait": 1500
+        }
+      ],
+      "as": "administrator",
+      "width": 380
+    },
+    {
+      "actions": [
         {
           "dump": true,
           "full": true,
@@ -46,7 +61,7 @@
           "dump": true,
           "exact": true,
           "role": "button",
-          "shot": "05-count-cleared",
+          "shot": "05-counts-agree-and-clear",
           "wait": 3000
         },
         {"click": "Änderungssatz übernehmen", "exact": true, "role": "button", "wait": 1500},
@@ -65,7 +80,7 @@
           "dump": true,
           "full": true,
           "goto": "@run",
-          "shot": "06-run-log-hierarchy-and-link",
+          "shot": "06-run-log-merge-line-and-tree",
           "wait": 8000
         },
         {
@@ -73,23 +88,23 @@
           "exact": true,
           "nth": 0,
           "role": "link",
-          "wait": 6000
+          "wait": 3000
         },
-        {"dump": true, "full": true, "shot": "07-reopened-review-decisions", "wait": 1000}
+        {"dump": true, "shot": "07-reopened-in-the-run", "wait": 500}
       ],
       "as": "administrator"
     },
     {
       "actions": [
-        {"full": true, "goto": "@run", "shot": "m380-01-run-log", "wait": 8000},
+        {"full": true, "goto": "@run", "shot": "m380-03-run-log", "wait": 8000},
         {
           "click": "Review und Entscheidungen ansehen",
           "exact": true,
           "nth": 0,
           "role": "link",
-          "wait": 6000
+          "wait": 3000
         },
-        {"full": true, "shot": "m380-02-reopened-review", "wait": 1000}
+        {"shot": "m380-04-reopened-in-the-run", "wait": 500}
       ],
       "as": "administrator",
       "width": 380

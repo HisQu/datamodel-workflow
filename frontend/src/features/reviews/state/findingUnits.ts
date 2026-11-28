@@ -31,7 +31,7 @@ export function findingUnits(review: Review, rows: readonly OutlineRow[]): reado
     }
   }
   if (open.openCandidateCount > 0) {
-    const withCandidates = rows.filter((row) => row.openCandidates > 0);
+    const withCandidates = rows.filter((row) => row.candidatesToResolve > 0);
     if (withCandidates.length === 0) add(undefined);
     withCandidates.forEach(add);
   }

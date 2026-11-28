@@ -83,7 +83,7 @@ export default function OutlinePane({
                     </span>
                     {row.unit.change !== null ? <span className="app-text-muted text-xs">{t(`reviews.curation.changes.${row.unit.change}`)}</span> : null}
                     {row.level !== null && row.level !== "info" ? <ConflictLevelBadge level={row.level} /> : null}
-                    {row.openCandidates > 0 ? <Chip tone="warning">{t("reviews.curation.outline.duplicate")}</Chip> : null}
+                    {row.candidatesToResolve > 0 ? <Chip tone="warning">{t("reviews.curation.outline.duplicate")}</Chip> : null}
                     {row.myMark !== null ? (
                       <span className={classNames("text-xs font-semibold", row.myMark === "ok" ? "app-status-text-success" : "app-status-text-warning")}>
                         {t(`reviews.curation.marks.short.${row.myMark}`)}
