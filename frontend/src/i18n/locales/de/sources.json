@@ -172,7 +172,6 @@
         "consent": "Alle in diesem Projekt dürfen lesen, was DMW daraus kopiert, samt Verlauf. Ich darf es mit ihnen teilen.",
         "installAction": "Zugriff auf {{provider}} freigeben",
         "not_configured": "Falls {{repository}} privat ist: {{provider}}-Verbindung nicht eingerichtet. Ein öffentliches Repository wird wie gewohnt importiert.",
-        "not_visible": "DMWs App wurde {{repository}} nicht freigegeben. Wer das {{provider}}-Konto oder die Organisation dazu verwaltet, kann es auf {{provider}} hinzufügen, falls die App dieses Servers dort angeboten wird; oder prüfen Sie die Adresse.",
         "ready": "{{repository}} ist privat. DMW liest es über Ihre {{provider}}-Verbindung.",
         "reconnect": "Ihre {{provider}}-Verbindung muss neu hergestellt werden, bevor DMW {{repository}} lesen kann.",
         "reconnectAction": "Erneut mit {{provider}} verbinden"

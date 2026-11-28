@@ -6,7 +6,12 @@ from __future__ import annotations
 import shutil
 from typing import TYPE_CHECKING, Final
 
-from tests.accounts.external_connections.fake_github import FakeGitHub, running
+from tests.accounts.external_connections.fake_github import (
+    INSTALLATION_ID,
+    SECOND_INSTALLATION_ID,
+    FakeGitHub,
+    running,
+)
 from tests.source_control.live_git import commit_file, git, new_local_repository
 
 if TYPE_CHECKING:
@@ -22,22 +27,25 @@ PRIVATE_REPOSITORY: Final = "hisqu-fictional/letters"
 OTHER_PRIVATE_REPOSITORY: Final = "hisqu-fictional/registers"
 UNINSTALLED_REPOSITORY: Final = "hisqu-fictional/drafts"
 PUBLIC_REPOSITORY: Final = "hisqu-fictional/open-letters"
+SECOND_INSTALLATION_REPOSITORY: Final = "another-org-fictional/registers"
+"""Private, in another organisation that installed DMW's App itself (#227)."""
 FIRST_FILE: Final = b"Fabelbach, first fictional letter.\n"
 
 
 _REPOSITORIES: Final = (
-    (PRIVATE_REPOSITORY, True, True),
-    (OTHER_PRIVATE_REPOSITORY, True, True),
-    (UNINSTALLED_REPOSITORY, True, False),
-    (PUBLIC_REPOSITORY, False, False),
+    (PRIVATE_REPOSITORY, True, True, INSTALLATION_ID),
+    (OTHER_PRIVATE_REPOSITORY, True, True, INSTALLATION_ID),
+    (UNINSTALLED_REPOSITORY, True, False, INSTALLATION_ID),
+    (PUBLIC_REPOSITORY, False, False, INSTALLATION_ID),
+    (SECOND_INSTALLATION_REPOSITORY, True, True, SECOND_INSTALLATION_ID),
 )
-"""Name, private, App installed."""
+"""Name, private, App installed, and by which installation."""
 
 
 def repository_template(directory: Path) -> Path:
     """The fake's bare repositories, each with one commit on `main`; made once per session
     (Git runs slowly as a subprocess) and copied into each test's fake."""
-    for name, _, _ in _REPOSITORIES:
+    for name, _, _, _ in _REPOSITORIES:
         bare = directory / f"{name}.git"
         bare.parent.mkdir(parents=True, exist_ok=True)
         assert git("init", "--bare", "-b", "main", str(bare), cwd=directory).returncode == 0
@@ -50,8 +58,8 @@ def repository_template(directory: Path) -> Path:
 def fake_github(
     tmp_path: Path, app_key: RSAKey, template: Path, *, user_token_lifetime_seconds: int = 28_800
 ) -> Iterator[FakeGitHub]:
-    """A running fake with three private repositories (two with the App installed) and one
-    public one, copied from `template`."""
+    """A running fake with four private repositories (three with the App installed, one of
+    them by a second installation) and one public one, copied from `template`."""
     root = tmp_path / "fake-github"
     shutil.copytree(template, root)
     fake = FakeGitHub(
@@ -62,8 +70,10 @@ def fake_github(
         app_key=app_key,
         user_token_lifetime_seconds=user_token_lifetime_seconds,
     )
-    for name, private, installed in _REPOSITORIES:
-        fake.add_repository(name, private=private, installed=installed)
+    for name, private, installed, installation in _REPOSITORIES:
+        fake.add_repository(
+            name, private=private, installed=installed, installation_id=installation
+        )
     yield from running(fake)
 
 

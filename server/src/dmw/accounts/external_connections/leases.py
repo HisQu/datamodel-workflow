@@ -14,11 +14,12 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.permissions import Action, Principal, ProjectResource
 from dmw.accounts.domain.users import AccountState
-from dmw.accounts.external_connections.credentials import access_refused
+from dmw.accounts.external_connections.credentials import access_refused, repository_not_granted
 from dmw.accounts.external_connections.model import (
     BindingState,
     ConnectionOwnerKind,
     ExternalConnectionState,
+    RepositoryFacts,
     RepositoryLease,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -53,14 +54,22 @@ def _same_repository(left: RepositoryLocator, right: RepositoryLocator) -> bool:
     )
 
 
+async def anonymous_view(
+    provider: ExternalProvider, repository: RepositoryLocator
+) -> RepositoryFacts | DmwError | None:
+    """The repository as anyone sees it without a connection: its facts, `None` if it is
+    hidden from anyone (private, or missing), or the error when the provider cannot tell."""
+    try:
+        return await provider.inspect(repository, None)
+    except DmwError as error:
+        return error  # GitHub limits anonymous requests; the person's connection decides then
+
+
 async def publicly_visible(provider: ExternalProvider, repository: RepositoryLocator) -> bool:
     """Whether the provider shows the repository as public to anyone, for a Cloud import's
     check and a lent connection alike; not when it cannot tell."""
-    try:
-        seen = await provider.inspect(repository, None)
-    except DmwError:
-        return False  # GitHub limits anonymous requests; the person's connection decides then
-    return seen is not None and not seen.private
+    seen = await anonymous_view(provider, repository)
+    return isinstance(seen, RepositoryFacts) and not seen.private
 
 
 @final
@@ -131,15 +140,18 @@ class RepositoryLeases:
         repository `remote` for `project_id`, with nothing stored (open work E3; built
         provisionally, awaiting acceptance). The checks are a binding's: the person may
         manage the project's curators, their connection is active and sees the repository,
-        and DMW's App is installed on it. `None` when no provider knows the address, the
-        person has no active connection to it, or the repository is public: it is read
-        without one then. `PERMISSION_DENIED` with a `rule` otherwise."""
+        and an installation of DMW's App covers it. `None` when no provider knows the
+        address or the repository is public, or when the person has no active connection and
+        the provider cannot tell: it is read without one then. `repository_not_granted` when
+        neither the person's connection nor an installation grants it (#227), and
+        `PERMISSION_DENIED` with a `rule` for any other check."""
         slot = next((slot for slot in self._slots.values() if slot.locate(remote)), None)
         repository = None if slot is None else slot.locate(remote)
         if slot is None or slot.provider is None or repository is None:
             return None
         provider, credentials = slot.provider, self._credentials
-        if await publicly_visible(provider, repository):
+        anonymous = await anonymous_view(provider, repository)
+        if isinstance(anonymous, RepositoryFacts) and not anonymous.private:
             return None  # anyone reads it without a connection, so no rule of one applies
         stored = await self._records.connection_of(provider.instance, person)
         if (
@@ -148,13 +160,15 @@ class RepositoryLeases:
             or stored.connection.owner_kind is not ConnectionOwnerKind.PERSON
             or stored.connection.state is not ExternalConnectionState.ACTIVE
         ):
+            if anonymous is None and credentials is not None:
+                raise repository_not_granted(provider.kind, repository.full_name)
             return None
         await self._require_owner_still_eligible(stored, project_id, provider)
 
         async def granted(current: StoredConnection, tokens: TokenSet) -> RepositoryLease | None:
             facts = await credentials.inspect(current, provider, repository, tokens)
             if facts is None:
-                raise access_refused(provider.kind, "upstream_access")
+                raise repository_not_granted(provider.kind, repository.full_name)
             if not facts.private:
                 return None
             access = await provider.repository_access(repository, facts.repository_id)

@@ -25,7 +25,11 @@ export function RepositoryStepNotice({ step }: { step: RepositoryStep }) {
       </StatusMessage>
     );
   }
-  return <StatusMessage tone={current.outcome === "not_configured" ? "info" : "warning"}>{t(`sources.import.cloud.private.${current.outcome}`, { repository, provider })}</StatusMessage>;
+  // Not granted: the same words as the refusal every import form gets (#227).
+  const text = current.outcome === "not_visible"
+    ? t("errors.problem.permission_denied.reasons.repository_not_granted.message", { name: repository })
+    : t(`sources.import.cloud.private.${current.outcome}`, { repository, provider });
+  return <StatusMessage tone={current.outcome === "not_configured" ? "info" : "warning"}>{text}</StatusMessage>;
 }
 
 /** Beside the greyed-out button: what resolves the step from here. */

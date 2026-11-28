@@ -399,7 +399,8 @@ describe("Cloud, private repository (ADR-0035)", () => {
     // Johannes, 19 Nov: "this is not clear to the user!": the step says what is missing, that it
     // may not be possible, and where it is allowed, in plain words.
     expect(document.body.textContent).toContain("First allow DMW to read the repository.");
-    expect(document.body.textContent).toContain("DMW's App was not given team/letters.");
+    // #227: the same words as the refusal every import form gets.
+    expect(document.body.textContent).toContain("Neither your GitHub connection nor an installation of DMW's App grants access to team/letters");
     const allow = [...document.body.querySelectorAll("a")].find((link) => link.textContent === "Allow access on GitHub");
     expect(allow?.getAttribute("href")).toBe("https://github.example.invalid/apps/dmw/installations/new");
 

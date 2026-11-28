@@ -4,8 +4,9 @@
   shows what they can see; it lasts 8 hours, its refresh token 6 months, and a refresh
   rotates both.
 - A fetch gets an installation token minted for exactly one repository ID with
-  `contents: read`. It is kept in memory only, until 5 minutes before it expires, and
-  revoked when the binding that used it stops.
+  `contents: read`, from the installation that covers that repository, in whichever
+  account or organisation it is (#227). It is kept in memory only, until 5 minutes
+  before it expires, and revoked when the binding that used it stops.
 
 Endpoints follow GitHub's REST API, version 2022-11-28. Nothing here decides who may do
 what: the service does, before it calls an adapter.
@@ -24,6 +25,7 @@ from urllib.parse import quote, urlsplit
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from dmw.accounts.external_connections import oauth
+from dmw.accounts.external_connections.credentials import repository_not_granted
 from dmw.accounts.external_connections.github.repository_writes import GitHubRepositoryWriter
 from dmw.accounts.external_connections.model import (
     AuthorizedAccount,
@@ -35,7 +37,7 @@ from dmw.accounts.external_connections.model import (
     UpstreamAccount,
 )
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.provider_http import provider_unavailable
 
@@ -268,7 +270,8 @@ class GitHubAppProvider:
             "GET", f"{_repository_path(repository)}/installation", bearer=self._app_jwt()
         )
         if found.status == 404:
-            raise _not_installed(repository)
+            # No installation of DMW's App, in whichever account, covers this repository.
+            raise repository_not_granted(self.kind, repository.full_name)
         if found.status != 200:
             raise provider_unavailable(PROVIDER_NAME)
         installation = found.parsed(_Installation, provider=PROVIDER_NAME)
@@ -281,7 +284,7 @@ class GitHubAppProvider:
             ),
         )
         if response.status in {403, 404, 422}:
-            raise _not_installed(repository)
+            raise repository_not_granted(self.kind, repository.full_name)
         if response.status != 201:
             raise provider_unavailable(PROVIDER_NAME)
         token = response.parsed(_InstallationToken, provider=PROVIDER_NAME)
@@ -363,11 +366,3 @@ def locate_repository(web_url: str, remote: str) -> RepositoryLocator | None:
 
 def _repository_path(repository: RepositoryLocator) -> str:
     return f"/repos/{quote(repository.owner)}/{quote(repository.name)}"
-
-
-def _not_installed(repository: RepositoryLocator) -> DmwError:
-    return DmwError(
-        ErrorCode.PERMISSION_DENIED,
-        "DMW's GitHub App is not installed on this repository; install it there first.",
-        details={"provider": "github", "repository": repository.full_name, "rule": "installed"},
-    )

@@ -18,6 +18,7 @@ from dmw.kernel.ids import CollectionId
 from tests.accounts.external_connections.support import (
     PRIVATE_REPOSITORY,
     PUBLIC_REPOSITORY,
+    SECOND_INSTALLATION_REPOSITORY,
     UNINSTALLED_REPOSITORY,
     fake_github,
     github_configuration,
@@ -152,6 +153,8 @@ def _checks_once_connected(live: LiveServer, fake: FakeGitHub) -> dict[str, obje
     assert (ready["outcome"], ready["repository"]) == ("ready", PRIVATE_REPOSITORY)
     assert _check(live, fake.remote(PUBLIC_REPOSITORY))["outcome"] == "public"
     assert _check(live, fake.remote(UNINSTALLED_REPOSITORY))["outcome"] == "not_visible"
+    elsewhere = _check(live, fake.remote(SECOND_INSTALLATION_REPOSITORY))
+    assert elsewhere["outcome"] == "ready", "another organisation's installation grants it (#227)"
     assert _check(live, "https://example.invalid/team/letters.git")["outcome"] == "public"
     return ready
 
@@ -239,6 +242,7 @@ def test_a_private_repository_is_imported_through_a_connection_and_stops_with_it
             json={**body, "remote": fake.remote(UNINSTALLED_REPOSITORY)},
         )
         assert refused.status_code == 403, refused.text
+        assert refused.json()["details"]["reason"] == "repository_not_granted"
         sources = f"/api/projects/{live.project_id}/sources"
         assert live.api.get(sources, headers=live.administrator).json() == []
 
