@@ -1,0 +1,21 @@
+{
+  "seed": "staged:tests.e2e.model_update_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@additive", "wait": 4000, "full": true, "shot": "en-01-additive-review", "dump": true},
+        {"goto": "@real", "wait": 4000, "full": true, "shot": "en-02-real-change-review", "dump": true}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@additive", "wait": 4000, "full": true, "shot": "de-01-additive-review"},
+        {"goto": "@real", "wait": 4000, "full": true, "shot": "de-02-real-change-review"}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}
