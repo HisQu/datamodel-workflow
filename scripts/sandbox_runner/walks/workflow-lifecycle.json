@@ -1,0 +1,71 @@
+{
+  "seed": "staged-over-api:tests.e2e.workflow_lifecycle_world",
+  "segments": [
+    {
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280,
+      "height": 1400,
+      "theme": "light",
+      "actions": [
+        {"goto": "@workflows"},
+        {"until": "This project ·", "within": 60000, "wait": 1500, "shot": "01-categories-folded"},
+        {"click": "/^This project ·/", "role": "button", "wait": 800},
+        {"until": "Briefe lesen, neu", "within": 20000, "shot": "02-category-opened"},
+        {"goto": "@own"},
+        {"until": "Start a Run", "within": 60000, "wait": 1500},
+        {"click": "Add Briefe lesen to favourites", "role": "button", "wait": 1500},
+        {"until": "Remove Briefe lesen from favourites", "within": 20000, "shot": "03-starred"},
+        {"click": "/^Runs \\(1\\)$/", "role": "link", "wait": 2000},
+        {"until": "Runs of", "within": 30000, "wait": 1000, "shot": "04-runs-of-workflow"},
+        {"goto": "@own"},
+        {"until": "Derive…", "within": 60000, "wait": 1000},
+        {"click": "Derive…", "role": "button", "wait": 1500},
+        {"until": "Copy into Letters of Sonstwo", "within": 60000, "wait": 2000, "shot": "05-derive-editor"},
+        {"goto": "@own"},
+        {"until": "New version…", "within": 60000, "wait": 1000},
+        {"click": "New version…", "role": "button", "wait": 1500},
+        {"until": "Retire this process schema", "within": 60000, "wait": 2000},
+        {"click": "Retire this process schema", "role": "checkbox", "wait": 800},
+        {"until": "Choose what replaces it and say why.", "within": 10000, "shot": "06-retire-incomplete"},
+        {"select": "Briefe lesen, neu", "label": "Replaced by", "wait": 500},
+        {"fill": "Merged into the newer one", "label": "Reason", "wait": 1500, "shot": "07-retire-filled"},
+        {"click": "Add to change set", "role": "button", "nth": 0, "wait": 2000},
+        {"until": "Review the change", "within": 60000, "wait": 3000, "shot": "08-retire-saved"},
+        {"goto": "@retired"},
+        {"until": "Replaced by", "within": 60000, "wait": 2500, "shot": "09-retired-points-to-replacement"},
+        {"click": true, "selector": "[data-lifecycle] a", "wait": 2000},
+        {"until": "Briefe lesen", "within": 30000, "wait": 1500, "shot": "10-followed-to-replacement"}
+      ]
+    },
+    {
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360,
+      "height": 1400,
+      "theme": "retro",
+      "actions": [
+        {"goto": "@own"},
+        {"until": "Durchlauf starten", "within": 60000, "wait": 2000, "full": true, "shot": "11-page-360-retro"},
+        {"goto": "@retired"},
+        {"until": "Ersetzt durch", "within": 60000, "wait": 2000, "full": true, "shot": "12-retired-360-retro"}
+      ]
+    },
+    {
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280,
+      "height": 1200,
+      "theme": "dark",
+      "actions": [
+        {"goto": "@workflows"},
+        {"until": "Dieses Projekt ·", "within": 60000, "wait": 1500},
+        {"click": true, "selector": "input[type='search']", "wait": 300},
+        {"press": "Tab", "wait": 200},
+        {"press": "Tab", "wait": 200},
+        {"press": "Tab", "wait": 200},
+        {"press": "Enter", "wait": 800, "shot": "13-keyboard-dark", "dump": true}
+      ]
+    }
+  ]
+}
