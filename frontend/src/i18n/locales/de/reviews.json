@@ -310,7 +310,8 @@
         "all": "Alle",
         "duplicates": "Mögliche Dubletten",
         "needs_me": "Braucht mich",
-        "open": "Offen"
+        "open": "Offen",
+        "uncertain": "Unsicher"
       },
       "filters": "Zeigen",
       "groups": {

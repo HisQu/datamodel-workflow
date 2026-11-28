@@ -57,6 +57,31 @@ describe("reviewOutline", () => {
     expect(reviewOutline(inputs(), "all", "lives").flatMap((group) => group.rows.map((row) => row.key))).toEqual(["conversation", `term:${EX}livesIn`]);
   });
 
+  // Spec: #180 and Johannes, 13 Nov 19:58 ("6. Yes": explicit bulk acceptance, an uncertain change stays unresolved).
+  // "Uncertain" lists the changes module B's bulk rule leaves to be decided one by one; a bulk mark of the certain
+  // rest leaves each of them open and counted.
+  describe("uncertain changes", () => {
+    const uncertain: readonly ReviewUnit[] = UNITS.map((unit) => {
+      if (unit.key === `term:${EX}Abbey`) return { ...unit, bulkRefusal: "open_candidate" };
+      if (unit.key === `term:${EX}Monk`) return { ...unit, bulkRefusal: "finding" };
+      if (unit.kind === "affected") return { ...unit, bulkRefusal: "not_a_change" };
+      return unit;
+    });
+
+    it("filters to the changes module B leaves out of a bulk decision, keeping the conversation", () => {
+      const keys = reviewOutline({ ...inputs(), units: uncertain }, "uncertain").flatMap((group) => group.rows.map((row) => row.key));
+      expect(keys).toEqual(["conversation", `term:${EX}Monk`, `term:${EX}Abbey`]);
+    });
+
+    it("keeps the uncertain changes open in the counter once the certain rest is marked", () => {
+      const certainMarked: ReviewMark = { reviewer: "ada", unitKey: `term:${EX}livesIn`, verdict: "ok", commentId: null, head: "h1", current: true, at: "t" };
+      const rows = outlineRows({ ...inputs([certainMarked]), units: uncertain });
+      // Abbey: its open proposal; Monk: unmarked, with its finding. livesIn is decided.
+      expect(openDecisionCount(rows)).toBe(2);
+      expect(nextUnresolved(rows, null)).toBe(`term:${EX}Monk`);
+    });
+  });
+
   it("counts open decisions as v1 did: open proposals and my unmarked units", () => {
     const mark: ReviewMark = { reviewer: "ada", unitKey: `term:${EX}Monk`, verdict: "ok", commentId: null, head: "h1", current: true, at: "t" };
     const rows = outlineRows(inputs([mark]));

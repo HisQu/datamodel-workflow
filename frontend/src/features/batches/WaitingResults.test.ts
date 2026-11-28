@@ -23,6 +23,9 @@ vi.mock("../../api/threads/batchesApi", async (original) => ({
   readBatchAcceptances: vi.fn(),
   decideBatchAcceptances: vi.fn(),
 }));
+vi.mock("../../shell/workspace", () => ({
+  WorkspaceLink: ({ route, children }: { route: string; children: string }) => createElement("a", { href: route }, children),
+}));
 vi.mock("../../api/threads/threadsApi", () => {
   let keys = 0;
   return { newClientKey: () => `key-${String(++keys)}` };
@@ -122,6 +125,18 @@ it("says why each result the decision did not reach stays open", async () => {
   const status = container.querySelector('[role="status"]')?.textContent ?? "";
   expect(status).toContain("batches.acceptances.leftOut:refusals.fails_its_checks");
   expect(status).toContain("batches.acceptances.leftOut:refusals.closes_other_proposals");
+});
+
+// Spec: #100 ("öffnen von review dialog jeweils") and #180 (a filter for the uncertain ones). A result left out of the
+// decision together is listed under why, each with the way to its own review, where it is decided alone.
+it("lists each result left out under why, each opening its own Run to decide it alone", async () => {
+  vi.mocked(readBatchAcceptances).mockResolvedValue({ ...READ, results: [...READ.results, waiting("run-4", "uncertain_statement")] });
+  show(BATCH);
+  await settle();
+
+  const links = [...container.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
+  expect(links).toEqual([["2/run-3", "/threads/run-3"], ["2/run-4", "/threads/run-4"]]);
+  expect(container.textContent).toContain("batches.acceptances.leftOut:refusals.uncertain_statement");
 });
 
 it("keeps the lost decision to send again while a read of the batch fails meanwhile", async () => {

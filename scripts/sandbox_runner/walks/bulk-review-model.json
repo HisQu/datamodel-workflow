@@ -1,0 +1,27 @@
+{
+  "seed": "staged:tests.e2e.bulk_review_model_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@review", "shot": "01-six-classes", "wait": 8000},
+        {"click": "Unsicher", "dump": true, "exact": true, "role": "button", "shot": "02-uncertain-filtered", "wait": 1500},
+        {"click": "Monastery", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {"click": "/^Keine Dublette/", "role": "button", "wait": 500},
+        {"fill": "Fiktive Gründung, ein eigenes Kloster.", "label": "Warum es keine Dublette ist"},
+        {"click": "Zurückweisen", "exact": true, "role": "button", "wait": 3000},
+        {"click": "Gesichtet", "dump": true, "exact": true, "role": "button", "shot": "03-first-decided", "wait": 2500},
+        {"click": "Church", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {"click": "/^Keine Dublette/", "role": "button", "wait": 500},
+        {"fill": "Fiktive Kirche, ein Gebäude, keine Pfarrei.", "label": "Warum es keine Dublette ist"},
+        {"click": "Zurückweisen", "exact": true, "role": "button", "wait": 3000},
+        {"click": "Gesichtet", "dump": true, "exact": true, "role": "button", "shot": "04-second-decided", "wait": 2500},
+        {"click": "Alle", "exact": true, "role": "button", "wait": 1000},
+        {"click": "Review-Übersicht", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {"click": "/^\\d+ Abschnitte als gesichtet markieren/", "dump": true, "role": "button", "shot": "05-bulk-lists-the-certain", "wait": 800},
+        {"click": "/^\\d+ Abschnitte jetzt als gesichtet markieren$/", "role": "button", "wait": 3000},
+        {"click": "Unsicher", "dump": true, "exact": true, "full": true, "role": "button", "shot": "06-uncertain-stays-open", "wait": 2000}
+      ],
+      "as": "administrator"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "seed": "staged:tests.e2e.bulk_review_results_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@batch", "shot": "01-uncertain-listed-apart", "wait": 4000},
+        {"click": true, "nth": 0, "selector": "li a[href*='/threads/']", "wait": 4000},
+        {"click": "Accept into the knowledge data", "exact": true, "dump": true, "role": "button", "shot": "02-first-decided-alone", "wait": 3000},
+        {"goto": "@batch", "wait": 4000},
+        {"click": true, "nth": 0, "selector": "li a[href*='/threads/']", "wait": 4000},
+        {"click": "Accept into the knowledge data", "exact": true, "role": "button", "shot": "03-second-decided-alone", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@batch", "shot": "04-one-uncertain-left", "wait": 4000},
+        {"click": "/^Check \\d+ results$/", "role": "button", "wait": 3000},
+        {"click": "/^Accept \\d+ together/", "dump": true, "role": "button", "shot": "05-checklist-lists-the-certain", "wait": 800},
+        {"click": "/^Accept \\d+ results$/", "role": "button", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@batch", "shot": "06-uncertain-stays-open", "wait": 4000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}
