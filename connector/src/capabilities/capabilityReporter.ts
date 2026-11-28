@@ -26,6 +26,7 @@ import type { FactStore } from "./facts/factStore.js";
 import { hostOverrideExpansions } from "./facts/hostOverrides.js";
 import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
 import { catalogueReport, reportedAgentModels } from "./agentModelReport.js";
+import { repeatWithoutOverlap } from "../timing/repeating.js";
 
 interface AgentState {
   probe: AgentProbeResult | null;
@@ -168,15 +169,24 @@ export class CapabilityReporter implements AgentObservations {
     for (const [id] of unknown) await this.refreshAgent(id, false);
   }
 
-  /** One probe session, and with `readingCatalogue` the agent's model catalogue beside it. */
-  private async refreshAgent(id: string, readingCatalogue = true): Promise<void> {
+  /**
+   * For LLMs released while the connector runs (discover-provider-facts; Johannes, 25 Nov): one unattended probe
+   * session, as at start, per ready agent no session (a turn's included) showed LLMs of for `olderThanMilliseconds`.
+   */
+  async observeStaleModels(olderThanMilliseconds: number, now: number = Date.now()): Promise<void> {
+    const stale = [...this.agents].filter(([id, state]) => this.agentIsReady(id) && (state.modelsObservedAt === null || now - Date.parse(state.modelsObservedAt) >= olderThanMilliseconds));
+    for (const [id] of stale) await this.refreshAgent(id, true, true);
+  }
+
+  /** One probe session, the agent's catalogue beside it with `readingCatalogue`; an `unattended` one that fails changes nothing. */
+  private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
           const known = this.agents.get(id);
-          if (known === undefined) return;
+          if (known === undefined || (unattended && catalogue.kind === "failed")) return;
           known.catalogue = catalogue;
           this.notifyChange();
         })
@@ -189,17 +199,18 @@ export class CapabilityReporter implements AgentObservations {
       ),
     ]);
     if (refreshed.kind === "observed") {
-      // A session opened, so an earlier login request or failure no longer holds.
+      // A session opened, so an earlier status no longer holds; one set during an unattended probe, which started ready, stands.
       const state = this.agents.get(id);
-      if (state !== undefined) state.observedStatus = null;
+      if (state !== undefined && !unattended) state.observedStatus = null;
       this.observeFreshSession(id, refreshed.configOptions);
-    } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
+    } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
+    else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
     else this.observeStatus(id, "failed", refreshed.detail);
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */
-  async refreshApiRoutes(force = false): Promise<void> {
-    await this.reportIfChanged(() => this.apiRoutes.discoverAll(force));
+  async refreshApiRoutes(force = false, unattended = false): Promise<void> {
+    await this.reportIfChanged(() => this.apiRoutes.discoverAll(force, unattended));
   }
 
   /**
@@ -267,6 +278,7 @@ export class CapabilityReporter implements AgentObservations {
     this.notifyChange();
   }
 
+  /** What the connector found of the agent's program, for a turn, the PC's own page and the tray (O-3). */
   discoveredProgram(agentId: string): AgentProgramCheck | null {
     return this.agents.get(agentId)?.program ?? null;
   }
@@ -293,27 +305,22 @@ export class CapabilityReporter implements AgentObservations {
     if (found !== null && this.dependencies.factStore.observed("agent", agentId, [found])) this.notifyChange();
   }
 
-  /** Calls the change listeners when another process (a probe) recorded facts. */
   /**
    * Watches each agent's program (provider-updates report §4): when one appears, goes, moves or
    * is replaced in place, as a self-updating CLI does, that agent is discovered again. A stat
    * per agent per check; nothing is started unless something changed.
    */
   watchAgentPrograms(intervalMilliseconds: number): () => void {
-    let checking = false;
-    const check = (): void => {
-      if (checking) return;
-      checking = true;
+    return repeatWithoutOverlap(intervalMilliseconds, async () => {
       const changed = Object.entries(this.dependencies.configuration.agents).flatMap(([agentId, agent]) => {
         const known = this.agents.get(agentId);
         return agent !== undefined && known !== undefined && programFingerprint(agent, this.dependencies.probeOptions.dataDirectory) !== known.fingerprint ? [agentId] : [];
       });
-      void Promise.all(changed.map((agentId) => this.recheckAgent(agentId))).finally(() => { checking = false; });
-    };
-    const timer = setInterval(check, intervalMilliseconds);
-    return () => { clearInterval(timer); };
+      await Promise.all(changed.map((agentId) => this.recheckAgent(agentId)));
+    }, () => { this.dependencies.probeOptions.logger?.log("warn", "agent_program_check_failed", {}); });
   }
 
+  /** Calls the change listeners when another process (a probe) recorded facts. */
   watchFactStore(intervalMilliseconds: number): () => void {
     return this.dependencies.factStore.watch(() => { this.notifyChange(); }, intervalMilliseconds);
   }
@@ -438,11 +445,6 @@ export class CapabilityReporter implements AgentObservations {
   /** The permission modes the agent's latest session offered (TA-3); empty before one was observed. */
   agentPermissionModes(agentId: string): readonly PermissionMode[] {
     return this.agents.get(agentId)?.permissionModes ?? [];
-  }
-
-  /** What the connector found of the agent's program, for the PC's own page and the tray (O-3). */
-  agentProgram(agentId: string): AgentProgramCheck | null {
-    return this.agents.get(agentId)?.program ?? null;
   }
 
   /** "Check again" (O-3): every agent looked for, probed and reported anew. */

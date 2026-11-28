@@ -45,6 +45,7 @@ import { ProcessLock } from "./processLock.js";
 import { runningStatus, type ConnectorStatus } from "./runtimeStatus.js";
 import { RuntimeAgentControl } from "./runtimeAgentControl.js";
 import { runtimeToolControl } from "./runtimeToolControl.js";
+import { repeatWithoutOverlap } from "../timing/repeating.js";
 
 export interface ConnectorRuntimeInput {
   readonly configuration: ConnectorConfiguration;
@@ -87,6 +88,8 @@ const statusCheckMilliseconds = 2000;
 const factStoreCheckMilliseconds = 2000;
 /** How often it looks whether an agent's program was installed, removed or updated (a stat each). */
 const agentProgramCheckMilliseconds = 30_000;
+/** How often an idle agent's LLMs and the API routes' listings are checked for newly released ones. */
+const modelCheckMilliseconds = 60 * 60_000;
 
 /** The stdio MCP bridge is this program, started again with `mcp-bridge` (CN-7). */
 function mcpBridgeCommand(): { command: string; args: string[] } {
@@ -268,6 +271,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // A `capabilities probe` in another terminal, or a turn's observation, reaches the server.
     const stopWatchingFacts = reporter.watchFactStore(factStoreCheckMilliseconds);
     const stopWatchingPrograms = reporter.watchAgentPrograms(agentProgramCheckMilliseconds);
+    // LLMs released while it runs reach the pickers without a refresh: idle agents probed again,
+    // and GTA asked, which lists a route anew once its own recheck time passed. Half the interval
+    // as the age, so a probe that ended just after one check is due at the next (Sol R1 S4).
+    const stopWatchingModels = repeatWithoutOverlap(modelCheckMilliseconds, async () => {
+      await reporter.observeStaleModels(modelCheckMilliseconds / 2);
+      await reporter.refreshApiRoutes(false, true);
+    }, () => { logger.log("warn", "model_check_failed", {}); });
     let hubState: HubConnectionState = "idle";
     hub.onStateChange((state) => {
       hubState = state;
@@ -382,6 +392,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     stopPublishingStatus();
     stopWatchingFacts();
     stopWatchingPrograms();
+    stopWatchingModels();
     stopWorkspaces();
     if (reason === "authentication_refused" || reason === "revoked") recordPairingEnd(input.serverDirectory, input.pairing.connector_id, reason);
     logger.log("info", "connector_stopping", { reason, connector_id: input.pairing.connector_id });

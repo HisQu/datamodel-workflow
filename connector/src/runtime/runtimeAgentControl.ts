@@ -59,7 +59,7 @@ export class RuntimeAgentControl implements AgentControl {
     for (const [agentId, agent] of Object.entries(this.input.configuration.agents)) {
       const pinned = agent === undefined ? null : this.pinnedFor(agentId);
       if (agent === undefined || pinned === null || this.input.downloads.status(pinned).state !== "idle") continue;
-      if (downloadsByItself(agent, this.reporter?.agentProgram(agentId) ?? null)) this.downloadProgram(agentId);
+      if (downloadsByItself(agent, this.reporter?.discoveredProgram(agentId) ?? null)) this.downloadProgram(agentId);
     }
   }
 
@@ -75,7 +75,7 @@ export class RuntimeAgentControl implements AgentControl {
         };
       }
       const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
-      const program = this.reporter?.agentProgram(agentId) ?? null;
+      const program = this.reporter?.discoveredProgram(agentId) ?? null;
       const programMissing = programMissingOf(program);
       return {
         agent_id: agentId,
@@ -185,7 +185,7 @@ export class RuntimeAgentControl implements AgentControl {
   useTestedProgram(agentId: string): AgentProgramChoice {
     // The report says only whether the pinned program is here or can be fetched; the choice is
     // the saved one, which the switch reads and this connector then runs.
-    const bundled = this.stopping ? null : (this.reporter?.agentProgram(agentId)?.bundled ?? null);
+    const bundled = this.stopping ? null : (this.reporter?.discoveredProgram(agentId)?.bundled ?? null);
     const pinned = this.pinnedFor(agentId);
     if (bundled === null || pinned === null) return "not_available";
     // Not here and not to be fetched: refused before anything is switched.
@@ -226,7 +226,7 @@ export class RuntimeAgentControl implements AgentControl {
 
   downloadProgram(agentId: string): boolean {
     const agent = this.input.configuration.agents[agentId];
-    const check = this.reporter?.agentProgram(agentId) ?? null;
+    const check = this.reporter?.discoveredProgram(agentId) ?? null;
     const reporter = this.reporter;
     if (this.stopping || agent === undefined || reporter === null || check?.choice !== "bundled" || check.bundled?.downloadable !== true || check.bundled.present) return false;
     return this.startDownload(agentId);
