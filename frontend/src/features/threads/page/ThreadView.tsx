@@ -213,6 +213,11 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const [sentEntry, setSentEntry] = useState<number | null>(null);
   // Where the log keeps the view: a waiting step holds it until the viewer asks something after it asked (26 Nov).
   const logFollow = logFollowPlace(requestInStep, entries, people.currentUserId);
+  // The Run page in its scroll pane and its message box below the steps.
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
+  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
+  // While a review waits, the review has the room: the message box comes back as `useReviewComposer` says (#255).
+  const reviewComposer = useReviewComposer(requestInStep, overview.needs.llm, overview.projectId, page, composer);
   const context: ThreadContextValue = {
     threadId,
     overview,
@@ -241,6 +246,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     changeSetOutputAt,
     stepNameIn,
     currentStep,
+    showComposer: reviewComposer.open,
   };
 
   // Margins beside the steps, while a step asks for them: the steps then span the pane, as margin, column, margin,
@@ -262,13 +268,9 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   // margin's pane (usability round 5: at full width it covered the outline's and the context's ends at 1,277 px).
   const marginsGrid = withMargins ? { ...paneWide, gridTemplateColumns: RUN_MARGINS_COLUMNS, columnGap: RUN_MARGINS_GAP } : undefined;
   // The message box's height, so a margin's pane ends above it (usability round 4: it covered the panes' ends).
-  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const composerHeight = useElementHeight(composer);
   // The height of the scroll pane the Run page sits in, which a margin's pane fits within, not the window's (Sol R13).
-  const [page, setPage] = useState<HTMLDivElement | null>(null);
   const paneHeight = useScrollPaneHeight(page);
-  // While a review waits, the review has the room: the message box comes back as `useReviewComposer` says (#255).
-  const reviewComposer = useReviewComposer(requestInStep, overview.projectId, page, composer);
   return (
     <ThreadContext.Provider value={context}>
       {/* The Run default's one Runs with, for the header, a failed step and the composer of this view only (S12, #234). */}
@@ -309,7 +311,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
               so a draft and the chat's destination for "Ask a question" stay (TR-B3-03). */}
           {reviewComposer.shown ? null : (
             <div className={classNames("flex justify-end pb-2", withMargins && "col-start-2 min-w-0")}>
-              <AppButton variant="secondary" size="sm" aria-expanded={false} className="pointer-events-auto" onClick={reviewComposer.open}>
+              <AppButton variant="secondary" size="sm" aria-expanded={false} className="pointer-events-auto" onClick={() => { reviewComposer.open("button"); }}>
                 <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
                 {t("threads.composer.show")}
               </AppButton>
