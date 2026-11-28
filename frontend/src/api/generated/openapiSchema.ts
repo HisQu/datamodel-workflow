@@ -8859,6 +8859,11 @@ export interface components {
              */
             index: "ready" | "preparing";
             /**
+             * Next Offset
+             * @description The `offset` of the next page; null when no more can be listed: every hit is, or the next lies beyond `content.maximum_listed_items`.
+             */
+            next_offset?: number | null;
+            /**
              * Total
              * @description How many hits match in all, beyond this page (v1's total).
              * @default 0
@@ -17607,7 +17612,7 @@ export interface components {
         SearchSnippetBody: {
             /**
              * Matches
-             * @description `[start, end)` character offsets into `text`, in order, never overlapping.
+             * @description `[start, end)` offsets into `text` in Unicode code points, in order, never overlapping.
              */
             matches: [
                 number,

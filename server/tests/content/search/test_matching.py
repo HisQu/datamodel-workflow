@@ -53,7 +53,7 @@ def test_a_partial_hit_names_the_segment_it_matches_in() -> None:
     located = locate_hit(document, _query(PartialWord("fried")), segment_type=None)
 
     assert str(located.segment_path) == "subentry.1"
-    assert marked(located.snippet) == "Asks [Friedhelm] for protection"
+    assert marked(located.snippet) == "Asks [Friedhelm] for protection."
 
 
 def test_a_snippet_keeps_the_texts_own_brackets_as_text() -> None:
@@ -61,5 +61,13 @@ def test_a_snippet_keeps_the_texts_own_brackets_as_text() -> None:
     snippet = text_snippet(_query(PartialWord("granted")), "Seal [sic] granted.")
 
     assert snippet is not None
-    assert snippet.text == "Seal [sic] granted"  # a snippet ends at its last word
+    assert snippet.text == "Seal [sic] granted."
     assert [snippet.text[start:end] for start, end in snippet.matches] == ["granted"]
+
+
+def test_a_snippet_at_the_texts_start_keeps_its_first_bracket() -> None:
+    """Sol r1 F7: an excerpt that reaches the text's start begins there, not at its first word."""
+    snippet = text_snippet(_query(PhraseTerm("[sic] granted")), "[sic] granted")
+
+    assert snippet is not None
+    assert marked(snippet) == "[[sic] granted]"

@@ -135,7 +135,8 @@ follows.
    its pieces, the first on a tie; its snippet is cut around the piece holding most
    (`matching.locate_hit`). It names the segment; it does not reorder hits.
 6. **R-6 · A unit's own text first.** A unit hit matches in its own text or its context; a
-   match in its own text ranks above one only in the context. MongoDB Search scores the query
+   match in its own text scores higher than one only in the context, a preference, not a
+   strict order (term frequency and length still count). MongoDB Search scores the query
    on the unit's own text again (`compound.should`); light mode weighs its two columns 1 and
    0.5 (`_UNIT_WEIGHTS`). Built provisionally, to be measured with judged probes.
 

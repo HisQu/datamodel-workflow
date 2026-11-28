@@ -14,7 +14,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("the corpus search request", () => {
   it("repeats corpus and version, and leaves out what is not asked", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "ready" });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, next_offset: null, index: "ready" });
     await searchCorpora("project /", {
       query: '"fictional abbey" OR charter',
       scope: { corpusIds: ["letters", "charters"], versions: [{ collectionId: "rolls", commit: COMMIT }] },
@@ -38,7 +38,7 @@ describe("the corpus search request", () => {
   // Spec: Simeon's scoring choice: `constant` is sent; BM25, the server's default, is left out so the
   // field's `/scoring:` may choose; a `/clear` answer says so.
   it("sends constant scoring and reads a cleared answer", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], cleared: true, total: 0, index: "ready" });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], cleared: true, total: 0, next_offset: null, index: "ready" });
     const result = await searchCorpora("project", { query: "/clear", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "constant", unit: null, offset: 0, limit: 5 });
     expect(urlOf().searchParams.get("scoring")).toBe("constant");
     expect(result.cleared).toBe(true);
@@ -47,7 +47,7 @@ describe("the corpus search request", () => {
   // Spec: F141 with Simeon's "Search T-/A-boxes" (CO-12, amended 2 Nov): a search in attached statements
   // says so as the server takes it (`search_in=statements`), and names no kind of segment, which is the text's.
   it("sends a search in attached statements without a kind of segment", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "ready" });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, next_offset: null, index: "ready" });
     await searchCorpora("project", { query: "abbess", scope: ALL_CORPORA, searchIn: { kind: "statements" }, attached: ANY_ATTACHED, scoring: "bm25", unit: null, offset: 0, limit: 5 });
     expect(urlOf().searchParams.get("search_in")).toBe("statements");
     expect(urlOf().searchParams.has("segment_type")).toBe(false);
@@ -55,7 +55,7 @@ describe("the corpus search request", () => {
 
   // Spec: F88, F91: the search carries the attached-data filters, each named as the server takes it.
   it("sends the attached-data filter, and 'none' alone for nothing attached", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "ready" });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, next_offset: null, index: "ready" });
     const annotation = "https://w3id.org/hisqu/dmw/process#Annotation";
     await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "with", kinds: [annotation], labels: ["list-1#person"], terms: ["https://example.invalid/model#Abbot"], acceptedOnly: true }, scoring: "bm25", unit: null, offset: 0, limit: 5 });
     await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "nothing", acceptedOnly: false }, scoring: "bm25", unit: null, offset: 0, limit: 5 });
@@ -73,6 +73,7 @@ describe("the corpus search request", () => {
         { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", short_key: null, unit: null, snippet: { text: "", matches: [] }, context: null, context_segment: null, score: 0.5, attached: [], by_key: false },
       ],
       total: 41,
+      next_offset: 2,
       index: "ready",
     });
     const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: { kind: "text", segmentType: "part" }, attached: ANY_ATTACHED, scoring: "bm25", unit: null, offset: 0, limit: 5 });
@@ -86,6 +87,8 @@ describe("the corpus search request", () => {
     expect(result.cleared).toBe(false);
     // v1's total: how many documents match beyond the page.
     expect(result.total).toBe(41);
+    // Where the next page starts, as the server says (Sol r1 F5).
+    expect(result.nextOffset).toBe(2);
     // F136: each hit carries its key's short form as the server writes it, or none.
     expect(result.hits.map((hit) => hit.shortKey)).toEqual(["L/1", null]);
     expect(result.hits.map((hit) => hit.attached)).toEqual([[{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], []]);
@@ -95,7 +98,7 @@ describe("the corpus search request", () => {
   // Spec: SG-8, Johannes 16 Nov ("120 Sekunden" is not usable): a search whose index the server is
   // still preparing answers at once and says so, so the screen can say it instead of "Nothing found."
   it("reads that the search index is being prepared", async () => {
-    stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "preparing" });
+    stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, next_offset: null, index: "preparing" });
     const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "bm25", unit: null, offset: 0, limit: 5 });
     expect(result.index).toBe("preparing");
   });
@@ -113,6 +116,7 @@ describe("the corpus search request", () => {
         context: { text: "Hugo Klammer", matches: [] }, context_segment: `doc-1@${BLOB}#head`, score: 1, attached: [], by_key: false,
       }],
       total: 21,
+      next_offset: null,
       index: "ready",
     });
     const result = await searchCorpora("project", { query: "granted", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "bm25", unit: "subentry", offset: 20, limit: 20 });
@@ -122,8 +126,17 @@ describe("the corpus search request", () => {
     expect(hit?.snippet).toEqual({ text: "Seal [sic] granted", matches: [[11, 18]] });
   });
 
+  // Spec: Sol r1 F7: the server counts spans in Unicode code points; a character beyond the BMP before
+  // a match still marks the match, not a letter beside it.
+  it("marks a match after a character beyond the BMP", async () => {
+    stubFetch({ corpus_versions: [], engine: ENGINE, hits: [{ corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: null, unit: null, document_key: "L", short_key: null, snippet: { text: "\u{1F4DC} charter", matches: [[2, 9]] }, context: null, context_segment: null, score: 1, attached: [], by_key: false }], total: 1, next_offset: null, index: "ready" });
+    const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "bm25", unit: null, offset: 0, limit: 5 });
+    const snippet = result.hits[0]?.snippet;
+    expect(snippet?.matches.map(([start, end]) => snippet.text.slice(start, end))).toEqual(["charter"]);
+  });
+
   it("refuses a match span outside its snippet", async () => {
-    stubFetch({ corpus_versions: [], engine: ENGINE, hits: [{ corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: null, unit: null, document_key: "L", short_key: null, snippet: { text: "ab", matches: [[1, 5]] }, context: null, context_segment: null, score: 1, attached: [], by_key: false }], total: 1, index: "ready" });
+    stubFetch({ corpus_versions: [], engine: ENGINE, hits: [{ corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: null, unit: null, document_key: "L", short_key: null, snippet: { text: "ab", matches: [[1, 5]] }, context: null, context_segment: null, score: 1, attached: [], by_key: false }], total: 1, next_offset: null, index: "ready" });
     await expect(searchCorpora("project", { query: "a", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "bm25", unit: null, offset: 0, limit: 5 })).rejects.toThrow();
   });
 });

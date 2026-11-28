@@ -1,7 +1,7 @@
 import { formatCollectionVersionRef, parseCollectionVersionRef, parseContentAddress, type CollectionVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { JsonContractError, readArray, readBoolean, readInteger, readIntegerRecord, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readBoolean, readInteger, readIntegerRecord, readNullableInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readStringList } from "./contentDecoders";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
@@ -14,7 +14,7 @@ import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 /** An excerpt shown for a hit, and where the query matches in it. */
 export interface SearchSnippet {
   readonly text: string;
-  /** `[start, end)` character offsets into `text`, in order, never overlapping. */
+  /** `[start, end)` offsets into `text` as JavaScript counts them (UTF-16 units), in order, never overlapping. */
   readonly matches: readonly (readonly [number, number])[];
 }
 
@@ -196,6 +196,8 @@ export interface CorpusSearchResult {
   readonly cleared: boolean;
   /** How many hits match in all, beyond this page (v1's total). */
   readonly total: number;
+  /** Where the next page starts; `null` when no more can be listed. */
+  readonly nextOffset: number | null;
   /** `preparing`: a corpus version's search index is still being prepared, so the words were not searched; key matches are listed. */
   readonly index: SearchIndexState;
 }
@@ -261,6 +263,7 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
         hits: readArray(result["hits"], "search hits", (value) => decodeHit(readObject(value, "search hit"))),
         cleared: result["cleared"] === true,
         total: readInteger(result, "total"),
+        nextOffset: readNullableInteger(result, "next_offset"),
         index: readOneOf(result, "index", SEARCH_INDEX_STATES),
       };
     },
@@ -312,18 +315,23 @@ function decodeSegmentPath(segment: string | null): string | null {
   return segmentPath;
 }
 
-/** A snippet as the server writes it, its spans checked against its text. */
+/**
+ * A snippet as the server writes it, its spans checked against its text. The server counts in
+ * Unicode code points; JavaScript strings in UTF-16 units, so a character beyond the BMP (📜) counts
+ * twice here and each offset is moved past those before it.
+ */
 export function readSearchSnippet(value: unknown): SearchSnippet {
   const snippet = readObject(value, "snippet");
   const text = readString(snippet, "text");
+  const unitsBefore = [0];
+  for (const character of text) unitsBefore.push((unitsBefore.at(-1) ?? 0) + character.length);
+  const inUnits = (offset: number | undefined) => (offset === undefined ? undefined : unitsBefore[offset]);
   const matches = readArray(snippet["matches"], "snippet matches", (span) => {
     const [start, end] = readArray(span, "match span", (offset) => {
-      if (typeof offset !== "number" || !Number.isInteger(offset)) throw new JsonContractError("Expected a match offset.");
+      if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) throw new JsonContractError("Expected a match offset.");
       return offset;
-    });
-    if (start === undefined || end === undefined || start < 0 || end <= start || end > text.length) {
-      throw new JsonContractError("Expected a match span within the snippet.");
-    }
+    }).map(inUnits);
+    if (start === undefined || end === undefined || end <= start) throw new JsonContractError("Expected a match span within the snippet.");
     return [start, end] as const;
   });
   return { text, matches };

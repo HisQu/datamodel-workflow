@@ -25,6 +25,15 @@ import { findNamedAddress, type NamedAddress } from "./documentAddress";
 /** Hits per page: the first, and each "Show more" after it. */
 const HITS_PER_STEP = 20;
 const NO_HITS: readonly CorpusSearchHit[] = [];
+
+/** The pages shown before the one asked for: of one search, as typed and scoped, over the corpus versions its first page found. */
+interface EarlierPages {
+  readonly search: string;
+  readonly versions: string;
+  readonly hits: readonly CorpusSearchHit[];
+}
+const NO_PAGES: EarlierPages = { search: "", versions: "", hits: NO_HITS };
+const versionsOf = (result: CorpusSearchResult) => result.corpusVersions.map(formatCollectionVersionRef).join(" ");
 /** How soon a search whose index is being prepared runs again (the server prepares it in the background). */
 const PREPARING_RETRY_MS = 5000;
 const NO_CORPORA: readonly CorpusSummary[] = [];
@@ -137,9 +146,9 @@ export function useCorpusSearch(
   const excluded = hosted?.excluded ?? ownExcluded;
   const [ownFilters, setOwnFilters] = useState<SearchFilters>(NO_SEARCH_FILTERS);
   const filters = hostedFilters?.value ?? ownFilters;
-  // The hits of the pages before the one asked for; any change of what is searched starts at the first again.
-  const [earlier, setEarlier] = useState<readonly CorpusSearchHit[]>(NO_HITS);
-  const offset = earlier.length;
+  // The pages before the one asked for count only for the search they came from: any change of what is
+  // searched, wherever it comes from (the host's corpora, its filters, the field), starts at the first again.
+  const [earlierPages, setEarlierPages] = useState<EarlierPages>(NO_PAGES);
   const searched = useQueryAfterTypingPause(query);
   const engine = useLoad(readSearchEngine).state;
   const hostedCorpora = hosted !== undefined;
@@ -155,6 +164,10 @@ export function useCorpusSearch(
     const exact = parseCollectionVersionRef(versionKey);
     return exact === null ? null : { corpusIds: [], versions: [exact] };
   }, [corpusList, excluded, versionKey]);
+  const searchIdentity = JSON.stringify([searched, scope, filters, opensResults]);
+  const earlier = earlierPages.search === searchIdentity ? earlierPages.hits : NO_HITS;
+  const offset = earlier.length;
+  const earlierVersions = earlierPages.versions;
   const searchedCorpora = corpusList.filter((corpus) =>
     versionKey === null ? !excluded.has(corpus.corpusId) : corpus.corpusId === version?.collectionId);
   // The field's `/clear` (Simeon's command): the server reads it and answers `cleared`; the search
@@ -170,15 +183,22 @@ export function useCorpusSearch(
       if (named !== null) return { kind: "named", named };
       const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, scoring: filters.scoring, unit: filters.unit, offset, limit: HITS_PER_STEP };
       const result = await searchCorpora(projectId, request, signal);
+      // A later page over other corpus versions than the first (an import meanwhile) starts the list again.
+      if (offset > 0 && versionsOf(result) !== earlierVersions) {
+        if (!signal.aborted) setEarlierPages(NO_PAGES);
+        return null;
+      }
       if (result.cleared && !signal.aborted) clearAnswered.current(searched);
       return { kind: "hits", result };
     },
-    [projectId, searched, scope, filters, offset, opensResults],
+    [projectId, searched, scope, filters, offset, earlierVersions, opensResults],
   );
   const { state: results, reload, refresh } = useLoad(load);
   const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value, earlier) : null;
   const total = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result.total : null;
-  const hasMore = results.status === "loaded" && results.value?.kind === "hits" && offset + results.value.result.hits.length < results.value.result.total;
+  const shownPage = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result : null;
+  // The server says where the next page starts, within what a search may list.
+  const hasMore = shownPage?.nextOffset != null;
   const indexPreparing = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.index === "preparing";
   // Nobody waits on a request for the index (SG-8): the search asks again, keeping what it
   // shows, until the server has prepared it.
@@ -201,9 +221,8 @@ export function useCorpusSearch(
     if (typed === searched && results.status !== "loading") activateFirst();
     else enterPressedFor.current = typed;
   };
-  const firstPage = () => { setEarlier(NO_HITS); };
-  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); firstPage(); enterPressedFor.current = null; };
-  const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); firstPage(); };
+  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); enterPressedFor.current = null; };
+  const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); };
   useEffect(() => {
     clearAnswered.current = (cleared) => {
       if (query.trim() === cleared) { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); }
@@ -219,7 +238,7 @@ export function useCorpusSearch(
     filters,
     changeFilters,
     excluded,
-    changeExcluded: (next) => { setExcluded(next); firstPage(); },
+    changeExcluded: setExcluded,
     corpora,
     corpusList,
     searchedCorpora,
@@ -230,7 +249,11 @@ export function useCorpusSearch(
     total: indexPreparing ? null : total,
     indexPreparing,
     hasMore,
-    showMore: () => { if (rows !== null) setEarlier(rows.flatMap((row) => (row.hit === null ? [] : [row.hit]))); },
+    showMore: () => {
+      if (rows === null || shownPage === null) return;
+      const hits = rows.flatMap((row) => (row.hit === null ? [] : [row.hit]));
+      setEarlierPages({ search: searchIdentity, versions: offset === 0 ? versionsOf(shownPage) : earlierVersions, hits });
+    },
     reload,
   };
 }

@@ -150,6 +150,8 @@ class CorpusSearchResult:
     """The query was `/clear`: the screen clears its search settings; nothing was searched."""
     total: int = 0
     """How many hits match in all, beyond the page (v1's total)."""
+    next_offset: int | None = None
+    """Where the next page starts; `None` when no more can be listed."""
     index: SearchIndexState = SearchIndexState.READY
     """`PREPARING`: the words were not searched yet; key matches are still listed."""
 

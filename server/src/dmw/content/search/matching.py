@@ -296,10 +296,13 @@ def _snippet(text: str, words: Sequence[_Word], spans: Sequence[tuple[int, int]]
     start = max(0, first_match - _WORDS_BEFORE_MATCH)
     end = min(len(words), start + SNIPPET_WORDS)
     marked = sorted({(first, last) for first, last in spans if first >= start and last <= end})
+    # Where the excerpt reaches the text's start or end, it keeps the text's own edge, so
+    # `[sic]` there stays whole; elsewhere it is cut at a word and says so.
+    first = 0 if start == 0 else words[start].start
+    last = len(text) if end == len(words) else words[end - 1].end
     lead = "…" if start > 0 else ""
-    origin = words[start].start - len(lead)
-    excerpt = lead + text[words[start].start : words[end - 1].end]
-    excerpt += "…" if end < len(words) else ""
+    origin = first - len(lead)
+    excerpt = lead + text[first:last] + ("…" if end < len(words) else "")
     return SearchSnippet(
         excerpt,
         tuple(

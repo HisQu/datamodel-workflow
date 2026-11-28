@@ -123,7 +123,7 @@ beforeEach(async () => {
   // Nothing holds the project's Runs, unless a test says otherwise.
   vi.mocked(readStartHold).mockResolvedValue(null);
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
-  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, index: "ready", hits: [HIT] });
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [HIT] });
   // Module B's answer for a start from documents: only the annotation takes one.
   vi.mocked(listStartWorkflows).mockResolvedValue(new Set(["annotate@1"]));
   container = document.createElement("div");

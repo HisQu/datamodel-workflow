@@ -179,7 +179,7 @@ describe("Documents sidebar with several corpora", () => {
 
   // Spec: F20, F31: the one search sits in the Documents sidebar, over the corpora switched on, and a hit opens its document.
   it("searches the shown corpora from the sidebar and opens a hit", async () => {
-    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [LETTER_HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, index: "ready", hits: [LETTER_HIT] });
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [LETTER_HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [LETTER_HIT] });
     window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["plays"]));
     await render();
     await search("charter");
@@ -195,7 +195,7 @@ describe("Documents sidebar with several corpora", () => {
   // field holds a query, the corpora's lists step aside, so nothing but the results is there to pick;
   // cleared, the lists are back as they were. Previous, random and next stay at the top.
   it("sets the corpora's lists aside while the field holds a query", async () => {
-    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, index: "ready", hits: [] });
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [] });
     await render();
     const lists = () => [...host.querySelectorAll<HTMLElement>("section[aria-label]")];
     expect(lists().every((section) => section.closest("[hidden]") === null)).toBe(true);
@@ -250,7 +250,7 @@ describe("Documents sidebar with several corpora", () => {
 
   // Spec: F20 with WA-12: the search follows the sidebar's corpora, also one an import in the other pane just made.
   it("searches a corpus the other pane just imported", async () => {
-    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, index: "ready", hits: [] });
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [] });
     window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["letters", "plays"]));
     await render();
     vi.mocked(corporaApi.listCorpora).mockResolvedValueOnce([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays"), corpusOf("charters", "Fictional charters")]);
@@ -271,7 +271,7 @@ describe("Documents sidebar with several corpora", () => {
   // search's hits show in that form, as the server writes it, and the choice stays. A corpus without a
   // short form offers no such choice.
   it("shows keys in their corpus's short form once chosen, in the lists and the hits, and keeps the choice", async () => {
-    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [LETTER_HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, index: "ready", hits: [LETTER_HIT] });
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [LETTER_HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [LETTER_HIT] });
     await render();
     await unfoldCorpus("Fictional plays");
     expect(corpusSection("Fictional plays")?.querySelector("input[type=checkbox]")).toBeNull();

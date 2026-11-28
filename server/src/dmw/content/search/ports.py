@@ -108,8 +108,9 @@ class CorpusSearch(Protocol):
         segments; a phrase stands within one segment. With `segment_type`, only segments of
         that type count. With `unit_type`, a hit is one unit of that type instead
         (`segment_texts.IndexedUnit`): an alternative's every term occurs in the unit or its
-        context, a phrase within one segment, and a match in the unit's own text ranks
-        above one only in its context; `segment_type` is then `None`. With `restriction`,
+        context, a phrase within one segment, and a match in the unit's own text scores
+        higher than one only in its context, so it tends to rank above it (R-6);
+        `segment_type` is then `None`. With `restriction`,
         only the documents it leaves (an `OnlyDocuments` is never empty). Every corpus is
         prepared (`unprepared` names none of them); a search never indexes. The caller
         checks `query` against `description.features` first."""

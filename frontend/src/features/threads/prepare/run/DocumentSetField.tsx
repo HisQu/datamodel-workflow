@@ -8,7 +8,7 @@ import { CorpusSearch, type CorpusSearchHit } from "../../../search";
 import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
-import { addEntry, entryReference, MAXIMUM_ENTRIES, segmentEntries, selectionError } from "./entrySelection";
+import { addEntry, entryReference, MAXIMUM_ENTRIES, segmentEntries, selectionError, type SelectionError } from "./entrySelection";
 
 const NO_CORPORA = [] as const;
 
@@ -46,10 +46,17 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
     const chosen = new Set(entries.map(entryReference));
     const [unit, ...lead] = segmentEntries(found, hit.contextPath === null ? [] : [hit.contextPath]);
     const candidates = [unit, ...lead.filter((each) => !chosen.has(entryReference(each)))];
-    const error = candidates.map((candidate) => selectionError(entries, candidate)).find((each) => each !== null) ?? null;
+    // The unit and its head come together or not at all: each is checked against what is chosen with the one before.
+    let chosenNext = entries;
+    let error: SelectionError | null = null;
+    for (const candidate of candidates) {
+      error = selectionError(chosenNext, candidate);
+      if (error !== null) break;
+      chosenNext = addEntry(chosenNext, candidate);
+    }
     setMessage(error === null ? null : t(`threads.prepare.documents.${error}`, { count: MAXIMUM_ENTRIES }));
     if (error === null) {
-      onChange(candidates.reduce(addEntry, entries), hit.corpusVersion);
+      onChange(chosenNext, hit.corpusVersion);
       setSearchRound((round) => round + 1);
     }
   };

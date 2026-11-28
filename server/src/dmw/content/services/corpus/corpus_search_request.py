@@ -15,12 +15,21 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class SearchPage:
+    """The hits asked for, `limit` after the first `offset`, within the first `reach`."""
+
     offset: int
     limit: int
+    reach: int
 
     @property
     def end(self) -> int:
         return self.offset + self.limit
+
+    def next_offset(self, listed: int, total: int) -> int | None:
+        """Where the next page starts, or `None` when none can be listed: every hit is,
+        or the next lies beyond the search's reach (`content.maximum_listed_items`)."""
+        after = self.offset + listed
+        return after if listed and after < min(total, self.reach) else None
 
 
 @dataclass(frozen=True, slots=True)

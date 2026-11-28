@@ -228,8 +228,6 @@ class MongoCorpusSearch:
                 for record_id, record in known.items()
                 if record.get("format") != _FORMAT
             }
-            if outdated:
-                await self._documents.delete_many({"_id": {"$in": list(outdated)}})
             new = [
                 document
                 for document in batch
@@ -237,7 +235,18 @@ class MongoCorpusSearch:
                 or _record_id(collection_id, document.blob) in outdated
             ]
             written = await asyncio.to_thread(_records, collection_id, new, outdated)
-            await self._documents.insert_many(written)
+            # A blob's units go first and its document record last, the mark that all of it is
+            # written: a write stopped part way leaves no current document record, so the next
+            # preparation writes the blob again, its stray units first removed. Preparations
+            # run one at a time (`version_preparation.py`).
+            rewritten = list(dict.fromkeys(str(record["document_record"]) for record in written))
+            await self._documents.delete_many(
+                {"document_record": {"$in": rewritten}, "unit_path": {"$exists": True}}
+            )
+            await self._documents.insert_many([each for each in written if "unit_path" in each])
+            if outdated:
+                await self._documents.delete_many({"_id": {"$in": list(outdated)}})
+            await self._documents.insert_many([each for each in written if "unit_path" not in each])
             await self._documents.update_many(
                 {"document_record": {"$in": ids}}, {"$addToSet": {"version_keys": key}}
             )

@@ -11,9 +11,10 @@
 - R-5 · Within a hit, the segment shown is the one holding most terms
   (`matching.locate_hit`).
 - R-6 · A unit hit (#218) matches in its own text or its context; a match in its own text
-  ranks above one only in the context: MongoDB Search adds the unit's own text as a scoring
-  clause (`mongo_query.unit_operator`), light mode weighs its columns
-  (`sqlite_corpus_search._UNIT_WEIGHTS`). Built provisionally, to be measured.
+  scores higher than one only in the context, a preference, not a strict order: MongoDB
+  Search scores the query on the unit's own text again (`mongo_query.corpus_operator`),
+  light mode weighs its columns (`sqlite_corpus_search._UNIT_WEIGHTS`). Built
+  provisionally, to be measured.
 """
 
 from __future__ import annotations

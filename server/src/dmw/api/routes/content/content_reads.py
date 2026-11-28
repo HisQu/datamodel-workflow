@@ -130,6 +130,11 @@ class CorpusSearchResultBody(_Body):
     total: int = Field(
         default=0, description="How many hits match in all, beyond this page (v1's total)."
     )
+    next_offset: int | None = Field(
+        default=None,
+        description="The `offset` of the next page; null when no more can be listed: every "
+        "hit is, or the next lies beyond `content.maximum_listed_items`.",
+    )
     index: Literal["ready", "preparing"] = Field(
         default="ready",
         description="`preparing`: a corpus version's search index is still being prepared in "
@@ -144,6 +149,7 @@ class CorpusSearchResultBody(_Body):
             engine=SearchEngineBody.of(engine),
             cleared=result.cleared,
             total=result.total,
+            next_offset=result.next_offset,
             index=result.index.value,
             hits=[
                 CorpusSearchHitBody(

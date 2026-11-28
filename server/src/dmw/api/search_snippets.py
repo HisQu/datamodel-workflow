@@ -17,7 +17,8 @@ class SearchSnippetBody(BaseModel):
 
     text: str
     matches: list[tuple[int, int]] = Field(
-        description="`[start, end)` character offsets into `text`, in order, never overlapping."
+        description="`[start, end)` offsets into `text` in Unicode code points, in order, "
+        "never overlapping."
     )
 
     @classmethod

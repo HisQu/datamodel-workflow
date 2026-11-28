@@ -114,7 +114,7 @@ def corpus_operator(  # noqa: PLR0913 - the query, its unit, and how it is narro
     Document records hold no `unit_type`; a unit's record does (`segment_texts.IndexedUnit`).
     A unit matches when the query holds over its own texts and its context together, each
     phrase within one text; the query on its own texts alone scores again, so a unit whose
-    own text matches ranks above one that matches only in its context (R-6)."""
+    own text matches tends to rank above one that matches only in its context (R-6)."""
     filters: list[object] = [{"in": {"path": "version_keys", "value": list(version_keys)}}]
     excluded: list[object] = []
     compound: Document = {"filter": filters}
