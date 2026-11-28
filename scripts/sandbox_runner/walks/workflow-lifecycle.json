@@ -126,13 +126,23 @@
         {"until": "This project ·", "wait": 1000, "within": 60000},
         {"click": "/^This project ·/", "role": "button", "wait": 800},
         {"until": "Briefe lesen, neu", "within": 20000},
-        {"gone": true, "shot": "15-chooser-without-retired", "until": "Briefe lesen, alt", "within": 5000},
+        {
+          "gone": true,
+          "shot": "15-chooser-without-retired",
+          "until": "Briefe lesen, alt",
+          "within": 5000
+        },
         {"goto": "@newer"},
         {"click": "/^Runs \\(101\\)$/", "role": "link", "wait": 2000},
         {"shot": "16-filtered-past-the-page", "until": "Runs of", "wait": 1500, "within": 30000},
         {"click": "Neu gelesen, Durchlauf 101", "role": "link", "wait": 2000},
         {"press": "Reload", "wait": 2000},
-        {"shot": "17-reloaded-keeps-filter", "until": "Neu gelesen, Durchlauf 101", "wait": 1500, "within": 60000},
+        {
+          "shot": "17-reloaded-keeps-filter",
+          "until": "Neu gelesen, Durchlauf 101",
+          "wait": 1500,
+          "within": 60000
+        },
         {"until": "Runs of", "within": 10000}
       ],
       "as": "administrator",
