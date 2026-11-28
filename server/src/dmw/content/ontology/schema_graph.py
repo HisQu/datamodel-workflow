@@ -225,7 +225,7 @@ def _restriction_edges(
         # An anonymous class expression (an intersection of restrictions, say): look inside.
         for triple in objects:
             if triple.predicate in _EXPRESSION_LISTS:
-                for item in _list_items(triple.object, by_subject):
+                for item in list_items(triple.object, by_subject):
                     if isinstance(item, BlankNode):
                         yield from _restriction_edges(source, item, by_subject)
         return
@@ -254,12 +254,13 @@ def _members(term: Term, by_subject: Mapping[Subject, list[RdfTriple]]) -> tuple
     found: list[str] = []
     for triple in by_subject.get(term, []):
         if triple.predicate in _EXPRESSION_LISTS:
-            for item in _list_items(triple.object, by_subject):
+            for item in list_items(triple.object, by_subject):
                 found.extend(_members(item, by_subject))
     return tuple(dict.fromkeys(found))
 
 
-def _list_items(head: Term, by_subject: Mapping[Subject, list[RdfTriple]]) -> Iterator[Term]:
+def list_items(head: Term, by_subject: Mapping[Subject, list[RdfTriple]]) -> Iterator[Term]:
+    """The items of the RDF list starting at `head`, in order; a cycle ends it."""
     seen: set[Term] = set()
     node = head
     while isinstance(node, BlankNode) and node not in seen:

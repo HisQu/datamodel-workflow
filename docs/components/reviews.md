@@ -223,22 +223,41 @@ show this; nothing stores it.
 Runs on every change-set head right after its check run (same triggers as D-13), and on
 request. It is a pure function of five inputs, gathered by the service:
 
-1. **Term changes.** For every term in a triple that differs between the data model graphs (all
-   ontology modules, so a triple that only moved between modules is no change) at the diff
-   base and at the head, outside the W3C and SKOS vocabularies (D-12's touched terms,
-   data model-wide):
+1. **Term changes.** For every term that a triple differing between the data model graphs
+   (all ontology modules, so a triple that only moved between modules is no change) at the
+   diff base and at the head is *about*, outside the W3C and SKOS vocabularies (data
+   model-wide). A triple is about its subject, and about its object too when it is
+   symmetric (`owl:equivalentClass`, `owl:equivalentProperty`, `owl:disjointWith`,
+   `owl:propertyDisjointWith`, `owl:inverseOf`, `owl:sameAs`). A term a triple only names
+   (another term's parent, domain, range, type, restriction filler or annotation value, or
+   its predicate) is not changed by it: a new subclass or a new property pointing to a used
+   term leaves that term unchanged (#250). A blank-node axiom (a restriction, a list) is
+   about the named terms it hangs from and the symmetric ends of its statements; an n-ary
+   axiom (`owl:AllDisjointClasses`, `owl:AllDisjointProperties`, `owl:AllDifferent`) is
+   about all its members; an `owl:Axiom` annotation is about its `owl:annotatedSource`; an
+   axiom that hangs from no named term is about every term in it.
    - `removed`: declared at the base, not at the head; `renamed` when a term declared only
      at the head has the same label (ignoring case) — reported with `renamed_to`.
    - `added`: declared at the head only.
    - otherwise one or more of: `signature_changed` (a changed triple about the term with
-     `rdf:type`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:propertyChainAxiom`,
-     `owl:equivalentProperty`, `owl:disjointWith`, or any triple of a restriction or other
-     blank-node axiom the term appears in: cardinality, value and datatype restrictions),
-     `hierarchy_changed` (`rdfs:subClassOf` or `rdfs:subPropertyOf` to a named term,
-     `owl:equivalentClass` to a named term, either direction: a parent or child added or
-     removed, so splits and merges show), `label_changed` (`rdfs:label`, `skos:prefLabel`,
-     `skos:altLabel`), `definition_changed` (`skos:definition`, IAO definition,
-     `rdfs:comment`), `other_changed`.
+     `rdf:type`, `owl:inverseOf`, `owl:propertyChainAxiom`, `owl:equivalentProperty`,
+     `owl:disjointWith`, a blank-node axiom about it: cardinality, value and datatype
+     restrictions, or a domain or range that admits less), `hierarchy_changed` (its own
+     `rdfs:subClassOf`, `rdfs:subPropertyOf` or `owl:equivalentClass` to a named term
+     changed; a merge shows as the merged term removed), `label_changed` (`rdfs:label`,
+     `skos:prefLabel`, `skos:altLabel`), `definition_changed` (`skos:definition`, IAO
+     definition, `rdfs:comment`), `other_changed` (also `owl:deprecated`).
+   - A domain or range is compared by what it admits: each `rdfs:domain` (or `rdfs:range`)
+     statement admits a named class or the named classes of an `owl:unionOf`, several
+     statements all hold, and any other class expression equals only itself. A head that
+     admits everything the base admitted (a wider union, a superclass by the head's named
+     `rdfs:subClassOf` statements, `owl:Thing`, a statement dropped) is no change; anything
+     else is `signature_changed`, whether or not the compared graphs declare the property.
+
+   The version bump of an ontology module (ADR-0033) reads the same term changes of that
+   module alone, so a widened domain or a new subclass of a kept term proposes a minor
+   version, not a major. A widening that rests on a superclass another module states still
+   proposes a major one: the module alone does not know it.
 2. **Connected items** at the head and the terms each uses (IRIs outside the W3C and SKOS
    vocabularies):
 
@@ -248,7 +267,7 @@ request. It is a pure function of five inputs, gathered by the service:
    | `competency_question` | every IRI of its SPARQL: `<…>` and prefixed names of declared prefixes, outside strings and comments |
    | `shapes` | every IRI of the shapes graph |
    | `label_list` | the labels' `ontology_terms` |
-   | `ontology_module` | every IRI of its graph, except for terms whose change happened in this module's own diff |
+   | `ontology_module` | every IRI of its graph, except for terms its own change changes (by the rule above, so a term it only newly points to stays used) |
    | `prompt` | touched terms whose full IRI occurs in its text |
    | `step`, `workflow` | connected *through* what they pin: a step whose prompt is connected, a Workflow whose step is; reported with `via` |
 
