@@ -174,6 +174,22 @@ async def test_no_token_is_minted_where_the_app_is_not_installed(
 
 
 @pytest.mark.asyncio
+async def test_anonymously_a_renamed_repository_is_not_taken_for_a_hidden_one(
+    provider: GitHubAppProvider, fake: FakeGitHub
+) -> None:
+    # #227, Sol r1 1: Git follows the rename, so an anonymous read cannot tell; a connection
+    # binds only the address the person entered.
+    fake.renamed["hisqu-fictional/old-letters"] = PUBLIC_REPOSITORY
+    old = provider.locate(fake.remote("hisqu-fictional/old-letters"))
+    assert old is not None
+    with pytest.raises(DmwError) as untold:
+        await provider.inspect(old, None)
+    assert untold.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    tokens = (await _connect(provider, fake)).tokens
+    assert await provider.inspect(old, tokens.access_token) is None
+
+
+@pytest.mark.asyncio
 async def test_a_repository_of_another_organisation_is_read_through_its_own_installation(
     provider: GitHubAppProvider, fake: FakeGitHub
 ) -> None:

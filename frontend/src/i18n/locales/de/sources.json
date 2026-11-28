@@ -167,7 +167,6 @@
       "private": {
         "checkAgain": "Erneut prüfen",
         "checking": "Das Repository wird geprüft …",
-        "connect": "{{repository}} ist privat oder existiert nicht. Verbinden Sie sich mit {{provider}}, damit DMW es lesen kann, und importieren Sie dann erneut.",
         "connectAction": "Mit {{provider}} verbinden",
         "consent": "Alle in diesem Projekt dürfen lesen, was DMW daraus kopiert, samt Verlauf. Ich darf es mit ihnen teilen.",
         "installAction": "Zugriff auf {{provider}} freigeben",

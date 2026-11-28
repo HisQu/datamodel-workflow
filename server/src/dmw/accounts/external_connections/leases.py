@@ -119,7 +119,9 @@ class RepositoryLeases:
             if still is None or still.state is not BindingState.ACTIVE:
                 raise access_refused(provider.kind, "binding")
             facts = await credentials.inspect(current, provider, repository, tokens)
-            if facts is None or facts.repository_id != binding.repository_id:
+            if facts is None:
+                raise repository_not_granted(provider.kind, repository.full_name)
+            if facts.repository_id != binding.repository_id:
                 raise access_refused(provider.kind, "upstream_access")
             access = await provider.repository_access(repository, binding.repository_id)
             return RepositoryLease(

@@ -25,8 +25,8 @@ export function RepositoryStepNotice({ step }: { step: RepositoryStep }) {
       </StatusMessage>
     );
   }
-  // Not granted: the same words as the refusal every import form gets (#227).
-  const text = current.outcome === "not_visible"
+  // Not granted, or not connected: the same words as the refusal every import form gets (#227).
+  const text = current.outcome === "not_visible" || current.outcome === "connect"
     ? t("errors.problem.permission_denied.reasons.repository_not_granted.message", { name: repository })
     : t(`sources.import.cloud.private.${current.outcome}`, { repository, provider });
   return <StatusMessage tone={current.outcome === "not_configured" ? "info" : "warning"}>{text}</StatusMessage>;

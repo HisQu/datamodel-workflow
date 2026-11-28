@@ -267,8 +267,8 @@
           "title": "Not below your highest group"
         },
         "repository_not_granted": {
-          "message": "Neither your GitHub connection nor an installation of DMW's App grants access to {{name}}, or it does not exist. Connect GitHub on your account page; whoever manages the repository's account or organisation adds it to DMW's App on GitHub. Or check the address.",
-          "title": "DMW may not read this repository"
+          "message": "DMW cannot read {{name}}. A private repository needs your GitHub connection, made on your account page, and DMW's App installed on it by whoever manages its account or organisation on GitHub. Or check the address.",
+          "title": "DMW cannot read this repository"
         }
       },
       "title": "Not allowed"

@@ -56,17 +56,17 @@ def provider_display_name(kind: str) -> str:
 
 
 def repository_not_granted(provider: str, repository: str) -> DmwError:
-    """The one denial of an import from a repository that no one granted DMW (#227): the
-    person's connection does not see it and no installation of DMW's App covers it, or it
-    does not exist. Every import form gets it, whichever check finds it; the web app words
-    its `reason` with the remedy."""
+    """The one denial of an import from a repository DMW may not read (#227): private, and
+    not both seen through the person's connection and covered by an installation of DMW's
+    App (ADR-0035 D5), or missing. It names what a private repository needs without saying
+    which part is missing, which DMW cannot always tell. Every import form gets it, whichever
+    check finds it; the web app words its `reason` with the remedy."""
     name = provider_display_name(provider)
     return DmwError(
         ErrorCode.PERMISSION_DENIED,
-        f"DMW may not read {repository}: no {name} connection of yours and no installation"
-        f" of DMW's App grants access to it, or it does not exist. Connect {name} on your"
-        " account page; whoever manages the repository's account or organisation adds it to"
-        " DMW's App there. Or check the address.",
+        f"DMW cannot read {repository}. A private repository needs your {name} connection,"
+        " made on your account page, and DMW's App installed on it by whoever manages its"
+        " account or organisation. Or check the address.",
         details={"provider": provider, "name": repository, "reason": REPOSITORY_NOT_GRANTED},
     )
 

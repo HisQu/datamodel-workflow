@@ -232,7 +232,12 @@ class GitHubAppProvider:
         response = await self._api("GET", _repository_path(repository), bearer=access_token)
         if response.status == 401 and access_token is not None:
             raise GrantRefusedError
-        if response.status in {301, 302, 307, 404}:
+        moved = response.status in {301, 302, 307}
+        if moved and access_token is None:
+            # Renamed: anyone may still read it through Git, which follows the redirect, so an
+            # anonymous caller cannot tell whether it is hidden (#227, Sol r1 1).
+            raise provider_unavailable(PROVIDER_NAME)
+        if moved or response.status == 404:
             # Not visible, or renamed: GitHub redirects a renamed repository, and DMW only
             # binds the address the person entered.
             return None
@@ -240,6 +245,8 @@ class GitHubAppProvider:
             raise provider_unavailable(PROVIDER_NAME)
         found = response.parsed(_Repository, provider=PROVIDER_NAME)
         if found.full_name.lower() != repository.full_name.lower():
+            if access_token is None:
+                raise provider_unavailable(PROVIDER_NAME)  # renamed, as above
             return None
         return RepositoryFacts(str(found.id), found.full_name, private=found.private)
 

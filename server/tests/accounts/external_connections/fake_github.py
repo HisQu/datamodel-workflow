@@ -108,6 +108,8 @@ class FakeGitHub:
     port: int = 0
     redirect_git_to: str | None = None
     """An address an authorized Git request is sent on to (`301`), as a moved repository is."""
+    renamed: dict[str, str] = field(default_factory=dict)
+    """Old `owner/name` to new: the REST read of the old one answers `301`, as GitHub's does."""
 
     # ------------------------------------------------------------ set-up
 
@@ -266,14 +268,12 @@ class FakeGitHub:
         return _json(HTTPStatus.OK, {"id": USER_ID, "login": USER_LOGIN})
 
     def _repository(self, handler: _Handler, rest: str) -> tuple[int, dict[str, str], bytes]:
-        installation = rest.endswith("/installation")
         repository = self.repositories.get(rest.removesuffix("/installation").lower())
-        if installation:
-            if not self._app_jwt_valid(handler):
-                return _json(HTTPStatus.UNAUTHORIZED, {"message": "A JSON web token is required"})
-            if repository is None or not repository.installed:
-                return _json(HTTPStatus.NOT_FOUND, {"message": "Not Found"})
-            return _json(HTTPStatus.OK, {"id": repository.installation_id})
+        if rest.endswith("/installation"):
+            return self._installation(handler, repository)
+        if rest.lower() in self.renamed:
+            new = self.renamed[rest.lower()]
+            return HTTPStatus.MOVED_PERMANENTLY, {"Location": f"{self.api_url}/repos/{new}"}, b""
         user = self._user_token_valid(handler)
         if user is False:
             return _json(HTTPStatus.UNAUTHORIZED, {"message": "Bad credentials"})
@@ -291,6 +291,15 @@ class FakeGitHub:
                 "private": repository.private,
             },
         )
+
+    def _installation(
+        self, handler: _Handler, repository: FakeRepository | None
+    ) -> tuple[int, dict[str, str], bytes]:
+        if not self._app_jwt_valid(handler):
+            return _json(HTTPStatus.UNAUTHORIZED, {"message": "A JSON web token is required"})
+        if repository is None or not repository.installed:
+            return _json(HTTPStatus.NOT_FOUND, {"message": "Not Found"})
+        return _json(HTTPStatus.OK, {"id": repository.installation_id})
 
     def _app_jwt_valid(self, handler: _Handler) -> bool:
         presented = _bearer(handler)

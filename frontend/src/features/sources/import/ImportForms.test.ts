@@ -400,7 +400,7 @@ describe("Cloud, private repository (ADR-0035)", () => {
     // may not be possible, and where it is allowed, in plain words.
     expect(document.body.textContent).toContain("First allow DMW to read the repository.");
     // #227: the same words as the refusal every import form gets.
-    expect(document.body.textContent).toContain("Neither your GitHub connection nor an installation of DMW's App grants access to team/letters");
+    expect(document.body.textContent).toContain("DMW cannot read team/letters. A private repository needs your GitHub connection");
     const allow = [...document.body.querySelectorAll("a")].find((link) => link.textContent === "Allow access on GitHub");
     expect(allow?.getAttribute("href")).toBe("https://github.example.invalid/apps/dmw/installations/new");
 
@@ -418,7 +418,8 @@ describe("Cloud, private repository (ADR-0035)", () => {
     await click("Connect and run the import");
 
     expect(hostingApi.importFromCloud).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain("team/letters is private or does not exist. Connect GitHub");
+    // #227 (Sol r1 2): the same words as the refusal of every import form, beside the Connect action.
+    expect(document.body.textContent).toContain("DMW cannot read team/letters. A private repository needs your GitHub connection");
     expect([...document.body.querySelectorAll("button")].some((button) => button.textContent === "Connect GitHub")).toBe(true);
   });
 });
