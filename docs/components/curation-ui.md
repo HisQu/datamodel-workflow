@@ -106,7 +106,7 @@ avatars of the curators who can approve it, ticked when they did on this head.
 Filters: **All**, **Needs me** (units I curate without my mark, plus candidates and
 pending label terms I may resolve), **Open** (not marked by anyone on this head),
 **Uncertain** (the units CU-9 leaves out of a bulk Mark OK: a finding above `info`, an
-open candidate or a failing check; each is marked on its own and stays unmarked until
+open candidate at or above `review_threshold` (CU-6) or a failing check; each is marked on its own and stays unmarked until
 then, while a low-scored candidate among them may still be kept in bulk under CU-9's Keep
 new, #180 and Johannes's "6. Yes" of 13 Nov 19:58), **Possible duplicates**, and a text
 filter (`/`).
@@ -315,7 +315,7 @@ labelled region; every key has a visible button.
 
 | Bulk action | Allowed on | Never on |
 |---|---|---|
-| Mark OK | selected units with no finding above `info`, no open candidate and no failing check | units with `conflict` or `check` findings |
+| Mark OK | selected units with no finding above `info`, no open candidate at or above `review_threshold` and no failing check | units with `conflict` or `check` findings |
 | Keep new | candidate proposals with `total` below `bulk_keep_threshold` (0.5) | proposals at or above it |
 | Include or exclude | any selection of pending label terms, with one reason | `orphaned` adjustments (each needs its own target) |
 | Merge into X | — | always one by one: it rewrites uses |
@@ -569,7 +569,9 @@ request or decide in bulk are provisional too.
   of an item of every chosen unit) and `POST …/candidates/bulk-keep` (needs
   `propose_change`, a reason). The pure rule `reviews/bulk.py` refuses the whole selection,
   with the reasons per unit, if any unit is not a term or item unit, has a `conflict` or
-  `check` finding, an open candidate proposal, or a failing check of its items; keeping in
+  `check` finding, an open candidate proposal that needs a resolution
+  (`TermCandidate.needs_resolution`, the rule the counter and chips use), or a failing
+  check of its items; keeping in
   bulk refuses proposals that are not open or score at or above `bulk_keep_threshold`
   (now in the candidate listing). Each unit gets its own mark and each proposal its own
   resolution. The conversation unit offers both, as a list to narrow and confirm. Bulk
