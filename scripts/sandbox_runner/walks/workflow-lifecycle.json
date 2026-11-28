@@ -88,7 +88,7 @@
         {
           "full": true,
           "shot": "12-retired-360-retro",
-          "until": "Ersetzt durch",
+          "until": "Grund: Merged into Briefe lesen",
           "wait": 2000,
           "within": 60000
         }
