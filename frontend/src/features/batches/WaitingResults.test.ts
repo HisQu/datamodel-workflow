@@ -119,12 +119,15 @@ it("says why each result the decision did not reach stays open", async () => {
     ],
   });
   await openAccept();
+  // Sol P2: decided meanwhile on its own screen, run-2 is no longer read as waiting; the outcome still names it.
+  vi.mocked(readBatchAcceptances).mockResolvedValue({ ...READ, results: [waiting("run-3", "uncertain_statement")] });
 
   await click("batches.acceptances.confirmAccept");
 
-  const status = container.querySelector('[role="status"]')?.textContent ?? "";
-  expect(status).toContain("batches.acceptances.leftOut:refusals.fails_its_checks");
-  expect(status).toContain("batches.acceptances.leftOut:refusals.closes_other_proposals");
+  const status = container.querySelector('[role="status"]');
+  expect(status?.textContent).toContain("batches.acceptances.leftOut:refusals.fails_its_checks");
+  expect(status?.textContent).toContain("batches.acceptances.leftOut:refusals.closes_other_proposals");
+  expect([...(status?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"))).toEqual(["/threads/run-1", "/threads/run-2"]);
 });
 
 // Spec: #100 ("öffnen von review dialog jeweils") and #180 (a filter for the uncertain ones). A result left out of the

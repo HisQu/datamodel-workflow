@@ -195,7 +195,7 @@ function matches(row: OutlineRow, filter: OutlineFilter, text: string): boolean 
     case "open":
       return row.markedBy.length === 0 && row.unit.kind !== "conversation";
     case "uncertain":
-      // A change module B's bulk rule leaves to be decided on its own (#180; Johannes, 13 Nov: it stays unresolved).
+      // A change module B's bulk mark leaves to be marked on its own (#180; Johannes, 13 Nov: it stays unresolved).
       return row.unit.bulkRefusal !== null && row.unit.bulkRefusal !== "not_a_change";
     case "duplicates":
       return row.candidatesToResolve > 0;

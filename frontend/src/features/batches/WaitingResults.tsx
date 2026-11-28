@@ -99,7 +99,8 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   const offers = useRef<Record<Choice, HTMLDivElement | null>>({ accept: null, reject: null });
   const refocus = useRef<Choice | null>(null);
   const [pending, setPending] = useState<Decision | null>(null);
-  const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome } | null>(null);
+  // With the results it was sent for: one decided meanwhile is no longer read as waiting, and is still named (Sol P2).
+  const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome; chosen: readonly WaitingAcceptance[] } | null>(null);
   const checking = useSubmission();
   const deciding = useSubmission();
   // The check holds while the same results wait, also across a read that finds them again; once they change it is gone,
@@ -119,7 +120,6 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   // A result the last decision left open is counted there, not again here.
   const reported = new Set(outcome?.outcome.leftOpen.map((left) => left.threadId));
   const leftOut = groupBy(shown.results.flatMap((result) => (result.bulkRefusal === null || reported.has(result.threadId) ? [] : [[result.bulkRefusal, leftResult(result)] as const])));
-  const listed = new Map(shown.results.map((result) => [result.threadId, leftResult(result)]));
   const checkable = waiting.results.filter((result) => result.bulkRefusal === null).length;
   const mayCheck = current === null || current.read.results.some((result) => result.bulkRefusal === "checks_cannot_run");
   if (shown.results.length === 0 && elsewhere === 0 && outcome === null && pending === null) return null;
@@ -128,7 +128,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
     deciding.submit(async () => {
       const decided = await decideBatchAcceptances(batchId, decision.chosen, decision.choice, decision.comment, decision.key);
       setPending(null);
-      setOutcome({ choice: decision.choice, outcome: decided });
+      setOutcome({ choice: decision.choice, outcome: decided, chosen: decision.chosen });
       onChanged();
     });
   };
@@ -218,7 +218,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
       {outcome === null ? null : (
         <div role="status" className="space-y-1">
           <p>{t(outcome.choice === "accept" ? "batches.acceptances.accepted" : "batches.acceptances.rejected", { count: outcome.outcome.decided })}</p>
-          <LeftOpen groups={groupBy(outcome.outcome.leftOpen.map((left) => [leftOpenReason(left), listed.get(left.threadId) ?? { threadId: left.threadId, unit: null }] as const))} waitingElsewhere={0} />
+          <LeftOpen groups={groupBy(outcome.outcome.leftOpen.map((left) => [leftOpenReason(left), sentResult(outcome.chosen, left.threadId)] as const))} waitingElsewhere={0} />
         </div>
       )}
     </Section>
@@ -237,6 +237,12 @@ function unitOf(result: WaitingAcceptance): string {
 
 function leftResult(result: WaitingAcceptance): LeftResult {
   return { threadId: result.threadId, unit: unitOf(result) };
+}
+
+/** A result a decision was sent for, by its Run: one Run waits with one result. */
+function sentResult(chosen: readonly WaitingAcceptance[], threadId: string): LeftResult {
+  const sent = chosen.find((result) => result.threadId === threadId);
+  return sent === undefined ? { threadId, unit: null } : leftResult(sent);
 }
 
 /** Why a result the decision reached stays open. */
