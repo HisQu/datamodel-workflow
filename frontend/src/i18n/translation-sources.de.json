@@ -3854,8 +3854,6 @@
   "threads.start.noProject": "cd5c938a058addbd",
   "threads.status.approval.explanation": "00ee0143bc506f46",
   "threads.status.approval.label": "147fb813a2515718",
-  "threads.status.cancelled.explanation": "018f93933cb9a75f",
-  "threads.status.cancelled.label": "4f1247abc9692ce5",
   "threads.status.closed.explanation": "58d3c29d2db845a4",
   "threads.status.closed.label": "c21ead0614e7e1b7",
   "threads.status.done.explanation": "42189a414e9d8364",

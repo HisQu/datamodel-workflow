@@ -1142,16 +1142,7 @@ export type StepKey10 = string;
  * like some spillover has happened"; accepted 09:41 and 09:43).
  */
 export type ThreadDisplayStatus =
-  | "closed"
-  | "approval"
-  | "waiting"
-  | "offline"
-  | "working"
-  | "input"
-  | "ready"
-  | "failed"
-  | "cancelled"
-  | "done";
+  "closed" | "approval" | "waiting" | "offline" | "working" | "input" | "ready" | "failed" | "done";
 /**
  * Who may answer it (W-22 slice 1).
  */

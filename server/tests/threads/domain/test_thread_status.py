@@ -233,7 +233,7 @@ def test_a_completed_turn_without_its_required_output_fails_its_step() -> None:
 
 def test_a_step_a_person_cancelled_reads_cancelled_and_its_run_no_failure() -> None:
     """run-view-polish, fault 1 (28 Nov image review): the step said Failed, its turn Cancelled.
-    Step and Run read cancelled, no failure; it reruns as a failed step, which clears it."""
+    The step reads cancelled; its Run no failure, as T3 Code shows an interrupted turn."""
     log = LogBuilder().started(workflow=True)
     log.attached()
 
@@ -246,7 +246,7 @@ def test_a_step_a_person_cancelled_reads_cancelled_and_its_run_no_failure() -> N
         return shown, display_status(folded, open_turn_state=None, waits=())
 
     step, run = StepDisplayState, ThreadDisplayStatus
-    assert ends(TurnOutcome.CANCELLED) == (step.CANCELLED, run.CANCELLED)
+    assert ends(TurnOutcome.CANCELLED) == (step.CANCELLED, run.READY)
     assert ends(TurnOutcome.FAILED) == (step.FAILED, run.FAILED)
 
 

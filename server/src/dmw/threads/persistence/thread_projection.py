@@ -29,7 +29,8 @@ PROJECTION_VERSION: Final = 6
 and the current step's missing inputs; 4: those missing inputs from module B's plan with what
 has run (WD-1+3 S1b), so a Run whose missing inputs changed with it is written again; 5: with
 the change set an open review request decides (P3, batch 73); 6: a step a person cancelled
-reads cancelled, no failure (`StepProgress.cancelled`), so its Run is written again."""
+is no failed step (`workflow_step_failed`, `StepProgress.cancelled`), so a Run stored with
+one is written again. No field is added: an older server reads a version-6 record as it is."""
 
 
 class StoredStep(BaseModel):
@@ -40,14 +41,10 @@ class StoredStep(BaseModel):
     lacks_input: bool
     """Written for records of version 2 and older; `missing_inputs` decides from version 3."""
     missing_inputs: tuple[str, ...] = ()
-    cancelled: bool = False
 
     def folded(self) -> FoldedStep:
         return FoldedStep(
-            step_key=self.step_key,
-            progress=self.progress,
-            missing_inputs=self.missing_inputs,
-            cancelled=self.cancelled,
+            step_key=self.step_key, progress=self.progress, missing_inputs=self.missing_inputs
         )
 
 
@@ -140,7 +137,6 @@ def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]
                 progress=current.progress,
                 lacks_input=current.lacks_input,
                 missing_inputs=current.missing_inputs,
-                cancelled=current.cancelled,
             ).model_dump(mode="json")
             if current is not None
             else None

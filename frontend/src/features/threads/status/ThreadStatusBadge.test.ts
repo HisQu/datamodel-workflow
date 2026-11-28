@@ -86,18 +86,15 @@ describe("the badge says a Run's progress in his colours", () => {
   });
 });
 
-// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working, Failed, Done while unseen;
-// nothing for ready, closed and offline (the connection shows apart). A turn not started yet waits, as its step says, the
-// way T3 Code names a session still connecting apart from Working (run-view-polish, fault 2 of the 28 Nov image review:
-// "Arbeitet" while the step said "Wartet auf den Start").
+// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working (a turn not started yet
+// too: T3 Code's Connecting ranks and colours as Working, a21d7887 Sidebar.logic.ts), Failed, Done while unseen; nothing
+// for ready, closed and offline (the connection shows apart). F54's set holds at the Run level (the orchestrator, 28 Nov).
 describe("the T3 labels a Run row shows", () => {
   it.each([
     ["input", "Eingabe", "Input"],
     ["working", "Arbeitet", "Working"],
-    ["waiting", "Wartet", "Waiting"],
+    ["waiting", "Arbeitet", "Working"],
     ["failed", "Fehlgeschlagen", "Failed"],
-    // Its person cancelled its step: the word its step and that turn's ending say (run-view-polish, Sol r1 finding 1).
-    ["cancelled", "Abgebrochen", "Cancelled"],
     ["closed", "", ""],
     ["offline", "", ""],
   ] as const)("shows %s as %j / %j", async (status, de, en) => {

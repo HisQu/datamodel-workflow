@@ -806,10 +806,6 @@
       "explanation": "A tool waits for the owner of the PC this Run runs on to approve it. Its step runs once it is approved.",
       "label": "Approval"
     },
-    "cancelled": {
-      "explanation": "Its person cancelled its step; nothing failed. It waits for someone to go on.",
-      "label": "$t(threads.turn.outcomes.cancelled)"
-    },
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
     "done": {
       "explanation": "Its process schema is done, or its agent answered; nothing waits.",

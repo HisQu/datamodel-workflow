@@ -2597,7 +2597,6 @@
         "input",
         "ready",
         "failed",
-        "cancelled",
         "done"
       ],
       "title": "ThreadDisplayStatus",

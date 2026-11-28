@@ -11,19 +11,7 @@
         {"exact": true, "role": "button", "until": "Erneut versuchen", "within": 30000},
         {"dump": true, "full": true, "shot": "03-cancelled", "wait": 1000},
         {"click": "Details", "nth": 2, "wait": 1000},
-        {"dump": true, "full": true, "shot": "04-request-details", "wait": 500},
-        {"full": true, "goto": "@document", "wait": 4000},
-        {"click": "Subentry 2", "exact": true, "role": "link", "wait": 3000},
-        {
-          "click": "Durchlauf mit diesem Segment starten",
-          "exact": true,
-          "role": "button",
-          "wait": 4000
-        },
-        {"click": "Annotate a chosen focus", "nth": 0, "wait": 4000},
-        {"dump": true, "full": true, "shot": "05-start-missing-focus", "wait": 500},
-        {"dump": true, "full": true, "goto": "@review", "shot": "06-review", "wait": 4000},
-        {"dump": true, "full": true, "goto": "@run", "shot": "07-run-change-set", "wait": 4000}
+        {"full": true, "shot": "04-request-details", "wait": 500}
       ],
       "as": "administrator",
       "locale": "de-DE",
@@ -31,52 +19,11 @@
     },
     {
       "actions": [
-        {"full": true, "goto": "@failed", "shot": "11-cancelled-380", "wait": 4000},
-        {"full": true, "goto": "@document", "wait": 4000},
-        {"click": "Subentry 2", "exact": true, "role": "link", "wait": 3000},
-        {
-          "click": "Durchlauf mit diesem Segment starten",
-          "exact": true,
-          "role": "button",
-          "wait": 4000
-        },
-        {"click": "Annotate a chosen focus", "nth": 0, "wait": 4000},
-        {"full": true, "shot": "12-start-380", "wait": 500},
-        {"full": true, "goto": "@review", "shot": "13-review-380", "wait": 4000},
-        {"full": true, "goto": "@run", "shot": "14-run-change-set-380", "wait": 4000}
+        {"dump": true, "full": true, "goto": "@failed", "shot": "11-cancelled-380", "wait": 4000}
       ],
       "as": "administrator",
       "locale": "de-DE",
       "theme": "light",
-      "width": 380
-    },
-    {
-      "actions": [
-        {"full": true, "goto": "@failed", "shot": "21-cancelled-dark", "wait": 4000},
-        {"full": true, "goto": "@document", "wait": 4000},
-        {"click": "Subentry 2", "exact": true, "role": "link", "wait": 3000},
-        {
-          "click": "Durchlauf mit diesem Segment starten",
-          "exact": true,
-          "role": "button",
-          "wait": 4000
-        },
-        {"click": "Annotate a chosen focus", "nth": 0, "wait": 4000},
-        {"full": true, "shot": "22-start-dark", "wait": 500},
-        {"full": true, "goto": "@review", "shot": "23-review-dark", "wait": 4000}
-      ],
-      "as": "administrator",
-      "locale": "de-DE",
-      "theme": "dark"
-    },
-    {
-      "actions": [
-        {"full": true, "goto": "@failed", "shot": "31-cancelled-dark-380", "wait": 4000},
-        {"full": true, "goto": "@run", "shot": "32-run-change-set-dark-380", "wait": 4000}
-      ],
-      "as": "administrator",
-      "locale": "de-DE",
-      "theme": "dark",
       "width": 380
     }
   ]

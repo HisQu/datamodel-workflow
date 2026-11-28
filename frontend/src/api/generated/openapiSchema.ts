@@ -19478,7 +19478,7 @@ export interface components {
          *     like some spillover has happened"; accepted 09:41 and 09:43).
          * @enum {string}
          */
-        ThreadDisplayStatus: "closed" | "approval" | "waiting" | "offline" | "working" | "input" | "ready" | "failed" | "cancelled" | "done";
+        ThreadDisplayStatus: "closed" | "approval" | "waiting" | "offline" | "working" | "input" | "ready" | "failed" | "done";
         /**
          * ThreadEntry
          * @description One entry of a Thread's log.
