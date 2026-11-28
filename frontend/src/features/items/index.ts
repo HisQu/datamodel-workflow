@@ -6,7 +6,7 @@
 export { default as ItemNameProvider } from "./ItemNameProvider";
 export { default as ItemReferenceName } from "./ItemReferenceName";
 /** A process item's lifecycle and what replaces it (PG-6), for a page or a change that shows it. */
-export { default as ItemLifecycleBadge } from "./ItemLifecycleBadge";
+export { default as CurrentItemLifecycle } from "./CurrentItemLifecycle";
 export { default as ReplacementLine } from "./ReplacementLine";
 export { isVersionReference } from "./itemReferences";
 export type { ItemNameCache } from "./itemNameCache";

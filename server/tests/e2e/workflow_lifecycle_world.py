@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 from dmw.kernel.json_forms import compact_json_text
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 from tests.e2e.sandbox_seed import (
     ADA,
     Seed,
@@ -78,7 +79,18 @@ def _merged(api: DmwApiClient, project: str, title: str, commits: list[list[Json
     head = text_at(view, "head")
     reviewed = f"/content/change-sets/{change_set}"
     api.json("POST", f"{reviewed}/decisions", json_body={"kind": "approve", "reviewed_head": head})
-    api.json("POST", f"{reviewed}/merge", json_body={"reviewed_head": head, "reason": title})
+    # The copies are alike: the curator acknowledges what the review finds, as in the app.
+    seen = api.json("GET", review_path(change_set), query=WITHOUT_BLOCKS)
+    acknowledgement: JsonValue = {
+        "check_run_id": nested_value(seen, "review", "checks", "check_run_id"),
+        "conflict_check_id": nested_value(seen, "conflict_check", "conflict_check_id"),
+        "note": "Fictional copies of one Workflow, alike on purpose.",
+    }
+    api.json(
+        "POST",
+        f"{reviewed}/merge",
+        json_body={"reviewed_head": head, "reason": title, "acknowledgement": acknowledgement},
+    )
 
 
 def _stage(api: DmwApiClient, setup_token: str) -> Seed:

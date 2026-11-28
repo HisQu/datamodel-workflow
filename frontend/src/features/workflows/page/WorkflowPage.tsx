@@ -14,7 +14,7 @@ import ProcessView from "../view/ProcessView";
 import { useProcessViewChoices } from "../view/useProcessViewChoices";
 import WorkflowActions from "./WorkflowActions";
 import WorkflowStar from "../list/WorkflowStar";
-import { ItemLifecycleBadge } from "../../items";
+import { CurrentItemLifecycle } from "../../items";
 import { WorkflowRunsLink } from "../../threads";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { WorkspaceLink, usePaneRedirect, useTabTitle } from "../../../shell/workspace";
@@ -77,8 +77,8 @@ function WorkflowViewOf({ reference }: { reference: string }) {
               <CopyReference value={reference} />
               {projectId === null ? null : <WorkflowRunsLink projectId={projectId} workflow={reference} className="app-link ml-2 underline" />}
             </p>
-            {/* Retired or deprecated, it says so and links what replaces it (#251, PG-6). */}
-            <ItemLifecycleBadge projectId={projectId} lifecycle={state.value.workflow.lifecycle ?? null} />
+            {/* Retired or deprecated now, it says so and links what replaces it, also at an older version's address (#251, PG-6). */}
+            {projectId === null ? null : <CurrentItemLifecycle projectId={projectId} reference={reference} />}
             {projectId === null ? null : (
               <WorkflowActions projectId={projectId} reference={reference} name={state.value.workflow.name} />
             )}

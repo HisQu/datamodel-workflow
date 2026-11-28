@@ -75,7 +75,9 @@ function button(label: string): HTMLButtonElement {
 
 // Spec: F116 with #251 ("Klare Aktionen neue Version und ableiten"): running first, then a new version or a derived
 // Workflow by hand, then editing with the agent.
-it("puts running first, then a new version, deriving, and editing with the agent", () => {
+it("puts running first, then a new version, deriving, and editing with the agent", async () => {
+  // New version waits for module B's word (Sol P2-7).
+  await act(async () => { await Promise.resolve(); });
   expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run", "workflows.edit.newVersion", "workflows.edit.derive", "workflows.edit.inThread"]);
 });
 

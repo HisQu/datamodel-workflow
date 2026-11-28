@@ -99,3 +99,17 @@ it("writes nothing for an edit its Run saved before", async () => {
   expect(commitToChangeSet).not.toHaveBeenCalled();
   expect(answer).not.toHaveBeenCalled();
 });
+
+// Spec: Sol on 1c37973bb (P2-2), with ADR-0031 D2: a save of several commits whose first opened the change set and a later
+// one failed goes on in that change set next time, so the draft saved then is what it holds, never a replay of the first.
+it("goes on in the change set a failed save of several commits opened", async () => {
+  vi.mocked(commitToChangeSet)
+    .mockImplementationOnce((_project, _choice, _builders, _key, onOpened) => { onOpened?.("cs-1"); return Promise.reject(new Error("conflict")); })
+    .mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1" });
+  const answer = vi.fn().mockResolvedValue("thread-1");
+  const step = answeringStep(answer, null);
+  const commit: CommitBuilder = () => Promise.resolve([]);
+  await expect(step.save("fictional-project", NEW, [commit, commit])).rejects.toThrow("conflict");
+  expect(await step.save("fictional-project", NEW, [commit])).toEqual({ kind: "answered", changeSetId: "cs-1", threadId: "thread-1" });
+  expect(vi.mocked(commitToChangeSet).mock.calls[1]?.[1]).toEqual({ kind: "existing", changeSetId: "cs-1" });
+});

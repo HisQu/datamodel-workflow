@@ -4,6 +4,7 @@ import { getWorkflowEditChoice } from "../../../api/content/versionsApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import BlockedState from "../../../ui/feedback/BlockedState";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { requirementOf } from "../../../ui/feedback/requirement";
 import { appPaths } from "../../../shared/routing/appPaths";
 import NewThreadBlocked from "../../threads/list/NewThreadBlocked";
@@ -41,8 +42,9 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   const returnTo = appPaths.workflow(reference);
   const edit = (way: EditWay, derive = false) => { preparation.prepare(editIntent(projectId, { itemKind: "workflow", name, reference }, returnTo, derive ? { way, within: reference } : { way })); };
   const loadChoice = useCallback((signal: AbortSignal) => getWorkflowEditChoice(projectId, reference, null, signal), [projectId, reference]);
-  const choice = useLoad(loadChoice).state;
-  const noNewVersion = choice.status === "loaded" ? choice.value.updateUnavailable : null;
+  const { state: choice, reload: readChoiceAgain } = useLoad(loadChoice);
+  // Until module B has said whether a new version can be made, New version waits, so it never opens a copy (Sol P2-7).
+  const noNewVersion = choice.status !== "loaded" ? t("versions.edit.loading") : choice.value.updateUnavailable === null ? null : t(`versions.edit.unavailable.${choice.value.updateUnavailable}`);
   if (newThread.status === "coreReadOnly") return <NewThreadBlocked status="coreReadOnly" decision={newThread.decision} />;
   const edits = requirementOf(t, newThread.decision);
   const locked = edits.shown ? edits.blocked : null;
@@ -58,13 +60,14 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
           {runButton}
           {locked === null ? (
             <>
-              <AppButton variant="secondary" size="sm" requires={newThread.decision} unavailable={noNewVersion === null ? undefined : t(`versions.edit.unavailable.${noNewVersion}`)} onClick={() => { edit("by_hand"); }}>{t("workflows.edit.newVersion")}</AppButton>
+              <AppButton variant="secondary" size="sm" requires={newThread.decision} unavailable={noNewVersion ?? undefined} onClick={() => { edit("by_hand"); }}>{t("workflows.edit.newVersion")}</AppButton>
               <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("by_hand", true); }}>{t("workflows.edit.derive")}</AppButton>
               <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("with_the_agent"); }}>{t("workflows.edit.inThread")}</AppButton>
             </>
           ) : null}
         </div>
       )}
+      {choice.status === "failed" ? <LoadStatus state={choice} loadingLabel={t("versions.edit.loading")} onRetry={readChoiceAgain} compact={true} /> : null}
       {runLocked === null || alike ? null : <BlockedState decision={runLocked} action={t("workflows.view.running")} />}
       {locked === null ? null : <BlockedState decision={locked} action={t(alike ? "workflows.view.runningOrEditing" : "workflows.view.editing")} />}
     </div>

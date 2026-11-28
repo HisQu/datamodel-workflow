@@ -43,8 +43,9 @@ export default function ThreadsSidebar() {
   const people = useMemberNames(projectId);
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
-  // The filter stays while the person opens one of its Runs, whose address no longer names it.
-  const [searchParams] = useSearchParams();
+  // The filter stays while the person opens one of its Runs, whose address no longer names it;
+  // removing it also removes it from the address, so a reload doesn't bring it back (Sol P2-6).
+  const [searchParams, setSearchParams] = useSearchParams();
   const named = searchParams.get(RUNS_OF_WORKFLOW_PARAMETER);
   const [workflow, setWorkflow] = useState<string | null>(named);
   const [seen, setSeen] = useState(named);
@@ -88,7 +89,10 @@ export default function ThreadsSidebar() {
       {workflow === null || searching ? null : (
         <p className={chipClassName("neutral", "regular")}>
           <span className="truncate">{t("threads.list.ofWorkflow")} <ItemReferenceName reference={workflow} link={false} showVersion={false} /></span>
-          <IconButton label={t("threads.list.allRuns")} className="h-4 w-4 shrink-0" onClick={() => { setWorkflow(null); }}>
+          <IconButton label={t("threads.list.allRuns")} className="h-4 w-4 shrink-0" onClick={() => {
+            setWorkflow(null);
+            if (named !== null) setSearchParams((current) => { current.delete(RUNS_OF_WORKFLOW_PARAMETER); return current; }, { replace: true });
+          }}>
             <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </IconButton>
         </p>
@@ -164,7 +168,8 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
           pinned={placement?.pinnedAt != null}
           onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
           drag={
-            section === "working"
+            // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
+            section === "working" || workflow !== null
               ? undefined
               : {
                   onStart: () => { setDragged(summary.threadId); },

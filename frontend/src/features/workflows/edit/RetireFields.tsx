@@ -22,7 +22,7 @@ interface RetireFieldsProps {
 
 /**
  * Retire the Workflow (#251, PG-6): it starts no new work, work already running finishes, and
- * its page points to what replaces it, one of the project's Workflows, or says nothing does.
+ * its page points to what replaces it, one of the project's own Workflows, or says nothing does.
  * The save is reviewed like every change (`retirementSaves`). Only a project's own active or
  * deprecated Workflow is retired here.
  */
@@ -32,7 +32,8 @@ export default function RetireFields({ projectId, itemId, base, draft, onChange 
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state, reload } = useLoad(load);
   if (!retirable(base)) return null;
-  const others = state.status === "loaded" ? state.value.workflows.filter((workflow) => itemIdOf(workflow.reference) !== itemId) : [];
+  // The project's own Workflows: its page links a replacement it holds (Sol P2-3).
+  const others = state.status === "loaded" ? state.value.workflows.filter((workflow) => workflow.library === null && itemIdOf(workflow.reference) !== itemId) : [];
   return (
     <div className="space-y-2">
       <OptionLabel>
