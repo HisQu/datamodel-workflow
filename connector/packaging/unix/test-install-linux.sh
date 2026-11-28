@@ -296,6 +296,8 @@ api -fsS -o /dev/null -X DELETE "$origin/api/connectors/$connector_id"
 install_and_approve "$work/refused-at-start.log"
 grep -q "Already paired with $origin as $connector_id" "$work/refused-at-start.log" || fail "the stopped connector didn't know of its revocation yet"
 grep -q "The server ended this PC's pairing" "$work/refused-at-start.log" || fail "the refusal at start didn't lead to a new pairing"
+connector_id=$(sed -n 's/^Paired\. Connector ID \(.*\)\.$/\1/p' "$work/refused-at-start.log")
+[ -n "$connector_id" ] || fail "the installer didn't pair a new connector"
 pass "a refusal at the service's start paired this PC again, the service runs, online"
 
 step "2d. Another server active: this server's command makes it the active one again (F118, 26 Nov)"
