@@ -302,7 +302,10 @@ sequenceDiagram
   `DMW_MODEL_ENDPOINT` and a per-run token. Keys never enter the tool process: the
   loopback endpoint forwards to the step's LLM route (CN-6) and counts usage.
 - **Limits:** wall time (process tree killed: `tool_timed_out`), heap, output size
-  (`tool_output_too_large`), stderr capped and kept in the local log only.
+  (`tool_output_too_large`), stderr capped and kept in the local log only. The one
+  exception is a tool's refusal in its own words, where its runtime has such a way: a Python
+  tool's `SystemExit(message)` (exit 1, no trace) gives `tool_failed` its last stderr line,
+  one line of at most 400 characters with control characters made inert (E13).
 - **Result:** `turn_finished` holds per output either the inline value (small) or a
   `derived` manifest and digest (P-7); the runtime identity (runtime kind and version, SDK
   version); usage of inference calls; `memoized: true|false`; `provider_contact` as for agent

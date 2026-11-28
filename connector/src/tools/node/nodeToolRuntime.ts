@@ -20,6 +20,8 @@ const nodeLauncher: RunFolderSupportFile = {
 const nodeFailureMarkers: FailureMarkers = {
   memoryExhausted: ["JavaScript heap out of memory", "Reached heap limit"],
   accessDenied: ["ERR_ACCESS_DENIED"],
+  // The Node SDK refuses by throwing, whose trace quotes the tool's source: never shown.
+  refusal: null,
 };
 
 /**

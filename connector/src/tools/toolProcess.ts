@@ -43,7 +43,7 @@ export async function runToolProcess(launch: ProcessLaunch, supervision: ToolPro
   try {
     child = spawnProcessTree(launch);
   } catch {
-    return { started: false, exitCode: null, signal: null, stoppedBy: null, stderr: stderr.findings, stderrTail: "", stdoutBytes: 0 };
+    return { started: false, exitCode: null, signal: null, stoppedBy: null, stderr: stderr.findingsAt(null), stderrTail: "", stdoutBytes: 0 };
   }
 
   const stop = (reason: ToolProcessStop): void => {
@@ -71,7 +71,7 @@ export async function runToolProcess(launch: ProcessLaunch, supervision: ToolPro
 
   try {
     const exit = await ended;
-    return { ...exit, stoppedBy, stderr: stderr.findings, stderrTail: stderr.tailText, stdoutBytes };
+    return { ...exit, stoppedBy, stderr: stderr.findingsAt(exit.exitCode), stderrTail: stderr.tailText, stdoutBytes };
   } finally {
     clearTimeout(timer);
     outputWatch.close();

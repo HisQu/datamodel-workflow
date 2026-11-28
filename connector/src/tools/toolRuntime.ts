@@ -26,6 +26,12 @@ export interface RunAccess {
 export interface FailureMarkers {
   readonly memoryExhausted: readonly string[];
   readonly accessDenied: readonly string[];
+  /**
+   * How the runtime's tools refuse in their own words, or `null` where they have no such way
+   * (E13). A run that exits with `exitCode`, and whose stderr never showed one of `unlessSeen`
+   * (a crash's trace), ends with its refusal as the last line of stderr.
+   */
+  readonly refusal: { readonly exitCode: number; readonly unlessSeen: readonly string[] } | null;
 }
 
 /** A runtime made ready for one tool version: its identity and how to start the process. */
