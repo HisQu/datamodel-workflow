@@ -54,6 +54,8 @@ REPLY: Final = "Ich gebe die Korrektur an den Agenten weiter, der das Ergebnis g
 CORRECTED: Final = "Den vollen Namen eingetragen: Ortwin Fabelmann."
 QUESTION: Final = "Woran erkennt man, dass Ortwin hier eine Person ist?"
 ANSWER: Final = "Der Text nennt ihn als Zeugen; Zeugen sind Personen."
+ONTOLOGY_LOOKUP: Final = "01a15806-d722-75c5-a78e-28c4184a6f2b"
+"""The shipped library's `ontology-lookup` skill (seed/library/items/skills)."""
 
 
 def _waiting_review(
@@ -151,10 +153,10 @@ def _stage(client: TestClient) -> Seed:
         "asked": f"/threads/{asked}",
         "started": f"/threads/{started}",
         "document": f"/documents/{demo.entry}",
-        # The corrected result Ada's PC made, and the project's new step form, which lists the
-        # pinned library's tools and skills (ui-text-fixes, 28 Nov).
+        # The corrected result Ada's PC made, and the pinned library's "Ontology lookup" skill,
+        # named by its title, not its key (ui-text-fixes, 28 Nov).
         "result": "/data-model/instances/{}/{}".format(*result.split("#")),
-        "new-step": f"/p/{quote(demo.project_id, safe='@')}/workflows/new/step",
+        "skill": f"/items/{quote(project.library_reference(ONTOLOGY_LOOKUP), safe='@')}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
     return Seed({"administrator": ada}, pages)

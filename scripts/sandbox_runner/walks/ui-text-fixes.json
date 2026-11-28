@@ -22,13 +22,10 @@
           "wait": 1500,
           "within": 60000
         },
-        {"goto": "@new-step"},
-        {"until": "Agentenschritt", "wait": 1000, "within": 60000},
-        {"click": "Agentenschritt", "exact": true, "nth": 0, "role": "button", "wait": 1000},
+        {"goto": "@skill"},
         {
           "dump": true,
-          "full": true,
-          "shot": "03-agent-step-tools-and-skills",
+          "shot": "03-skill-by-its-title",
           "until": "Ontology lookup",
           "wait": 1500,
           "within": 60000
