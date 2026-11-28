@@ -29,7 +29,9 @@
         {"dump": true, "full": true, "shot": "09-failed-twice-open", "wait": 500},
         {"dump": true, "full": true, "goto": "@failed", "shot": "10-reloaded", "wait": 4000},
         {"click": "/^Automatisch ausgefüllt/", "wait": 1000},
-        {"dump": true, "full": true, "shot": "10-reloaded-open", "wait": 500}
+        {"dump": true, "full": true, "shot": "10-reloaded-open", "wait": 500},
+        {"click": "Details", "nth": 2, "wait": 1000},
+        {"dump": true, "full": true, "shot": "10-second-request-details", "wait": 500}
       ],
       "as": "administrator",
       "locale": "de-DE"
