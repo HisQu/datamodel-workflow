@@ -77,6 +77,18 @@ export interface OntologyModule {
   readonly core: boolean;
   /** The pinned library it comes from, such as the DMW basis; `null` for the project's own. */
   readonly library: { readonly projectId: string; readonly version: string } | null;
+  /** The release its own file names (`owl:versionInfo`), such as `0.8.1`; `null` for none. */
+  readonly release: string | null;
+  /** The upstream file the project pins it to (checks.md TA-2); `null` for a module the project writes. */
+  readonly upstream: UpstreamPin | null;
+}
+
+/** Where a pinned module comes from: one file of a repository at one commit. */
+export interface UpstreamPin {
+  readonly repository: string;
+  readonly commit: string;
+  readonly path: string;
+  readonly licence: string | null;
 }
 
 /** A namespace the model's modules declare (their `@prefix`), a namespace with no term yet too. */
@@ -178,6 +190,8 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
                 const pinned = readObject(library, "module library");
                 return { projectId: readString(pinned, "project_id"), version: readString(pinned, "version") };
               })(),
+        release: readNullableString(module, "release"),
+        upstream: module["upstream"] == null ? null : readUpstreamPin(module["upstream"]),
       };
     }),
     terms: readArray(listing["terms"], "terms", readTermCard),
@@ -189,6 +203,11 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
             return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
           }),
   };
+}
+
+function readUpstreamPin(value: unknown): UpstreamPin {
+  const pin = readObject(value, "upstream pin");
+  return { repository: readString(pin, "repository"), commit: readString(pin, "commit"), path: readString(pin, "path"), licence: readNullableString(pin, "licence") };
 }
 
 /** Terms whose label or IRI contains `query`, best matches first. */

@@ -72,6 +72,7 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool("select_ontology_slice", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("read_term_cards", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("find_term_usage", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("list_ontology_modules", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("read_competency_questions", submits=None, resource=ToolResource.MODEL),
             CatalogueTool(
                 "search_reference_vocabularies",

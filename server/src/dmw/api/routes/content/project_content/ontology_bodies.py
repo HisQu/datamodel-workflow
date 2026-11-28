@@ -21,7 +21,7 @@ from dmw.content.public.project import (
 
 if TYPE_CHECKING:
     from dmw.content.public.project import OntologyTerm, TermRestriction, TermStatement
-    from dmw.content.public.reviews import ItemUsage
+    from dmw.content.public.reviews import ItemUsage, UpstreamModule, UpstreamModules
     from dmw.content.public.services import (
         BoundVocabularies,
         OntologyTermDetails,
@@ -70,6 +70,17 @@ class ModuleLibraryBody(_Body):
     version: str = Field(description="The pinned library version: <collection id>@<commit>.")
 
 
+class UpstreamPinBody(_Body):
+    repository: str
+    commit: str
+    path: str
+    licence: str | None
+
+    @classmethod
+    def of(cls, pin: UpstreamModule) -> Self:
+        return cls(repository=pin.repository, commit=pin.commit, path=pin.path, licence=pin.licence)
+
+
 class OntologyModuleBody(_Body):
     reference: str
     item_id: str
@@ -83,6 +94,12 @@ class OntologyModuleBody(_Body):
     core: bool = Field(
         description="Whether it is the version's DMW process ontology, which its process "
         "checks read; its library is the project's DMW basis."
+    )
+    release: str | None = Field(
+        description="The release the module names for itself (owl:versionInfo); null for none."
+    )
+    upstream: UpstreamPinBody | None = Field(
+        description="The upstream file the project pins it to (TA-2); null for an unpinned module."
     )
 
 
@@ -101,7 +118,7 @@ class OntologyTermListingBody(_Body):
     )
 
     @classmethod
-    def of(cls, listing: OntologyTermListing) -> Self:
+    def of(cls, listing: OntologyTermListing, pins: UpstreamModules | None) -> Self:
         return cls(
             version=str(listing.content_version),
             modules=[
@@ -117,6 +134,10 @@ class OntologyTermListingBody(_Body):
                         project_id=str(module.origin.library.project_id),
                         version=str(module.origin.library.version),
                     ),
+                    release=module.release,
+                    upstream=None
+                    if pins is None or (pin := pins.pin_of(str(module.reference.item_id))) is None
+                    else UpstreamPinBody.of(pin),
                 )
                 for module in listing.modules
             ],

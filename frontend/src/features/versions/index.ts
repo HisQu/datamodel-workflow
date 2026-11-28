@@ -4,5 +4,6 @@
  */
 export { labelOf, useVersionLabels } from "./labels/useVersionLabels";
 export { default as ContentVersionName } from "./labels/ContentVersionName";
+export { useContentVersionName } from "./labels/useContentVersionName";
 /** A version as a choice in a list: its label, its time and its marks. */
 export { versionOptionText } from "./labels/versionText";

@@ -30,8 +30,9 @@ it.each([[RELEASED, "1.3.0"], [DRAFT, "Oct 19, 2026"], ["a".repeat(40), "1.3.0"]
       await Promise.resolve();
     });
     expect(host.textContent).toContain(expected);
-    // The link names the version's own project (Q-37): it opens there from a page in any other project.
-    expect(host.querySelector("a")?.getAttribute("href")).toBe(`/p/bound-project/data-model/${reference.split("@").at(-1) ?? ""}`);
+    // The link names the version's own project (Q-37): it opens there from a page in any other project, at the
+    // version's overview, which says what the version holds (issue #247).
+    expect(host.querySelector("a")?.getAttribute("href")).toBe(`/p/bound-project/data-model/${reference.split("@").at(-1) ?? ""}/overview`);
     expect(host.textContent).not.toContain("Internal commit subject");
     expect(host.textContent).not.toContain("@aaaa");
     expect(host.textContent).not.toContain("@bbbb");
