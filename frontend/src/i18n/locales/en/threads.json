@@ -530,6 +530,7 @@
       "notFilled": "Not filled yet"
     },
     "producer": {
+      "cancelled": "“{{step}}” was cancelled and needs another try",
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
       "needs": "“{{step}}” needs input first",
@@ -824,12 +825,13 @@
     },
     "ready": {"explanation": "Nothing runs: it waits for a person to go on.", "label": "Input"},
     "waiting": {
-      "explanation": "Its turn waits for free capacity on the PC it runs on and starts by itself once there is some.",
+      "explanation": "Its turn hasn't started yet: it waits to start or for free capacity on the PC it runs on, and starts by itself.",
       "label": "Waiting"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "stepStates": {
+    "cancelled": "Cancelled",
     "deferred": "Deferred",
     "done": "Done",
     "failed": "Failed",
@@ -1142,7 +1144,8 @@
     "unknown": "unknown"
   },
   "versions": {
-    "compaction": "Shortened",
+    "compaction": "Input shortened",
+    "compactionTokens": "from about {{before}} to {{after}} tokens, to fit its budget",
     "corpusVersion": "Corpus version",
     "historyPreamble": "History method",
     "inputEntries": "Input entries",

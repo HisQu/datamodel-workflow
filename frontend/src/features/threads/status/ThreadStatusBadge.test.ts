@@ -86,13 +86,15 @@ describe("the badge says a Run's progress in his colours", () => {
   });
 });
 
-// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working (queued for a slot too),
-// Failed, Done while unseen; nothing for ready, closed and offline (the connection shows apart).
+// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working, Failed, Done while unseen;
+// nothing for ready, closed and offline (the connection shows apart). A turn not started yet waits, as its step says, the
+// way T3 Code names a session still connecting apart from Working (run-view-polish, fault 2 of the 28 Nov image review:
+// "Arbeitet" while the step said "Wartet auf den Start").
 describe("the T3 labels a Run row shows", () => {
   it.each([
     ["input", "Eingabe", "Input"],
     ["working", "Arbeitet", "Working"],
-    ["waiting", "Arbeitet", "Working"],
+    ["waiting", "Wartet", "Waiting"],
     ["failed", "Fehlgeschlagen", "Failed"],
     ["closed", "", ""],
     ["offline", "", ""],

@@ -2369,6 +2369,7 @@ export const serverToBrowserSchema: object = {
         "running",
         "done",
         "failed",
+        "cancelled",
         "skipped",
         "deferred"
       ],

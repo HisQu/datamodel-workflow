@@ -165,8 +165,11 @@ class SelectorReader:
                     numbered = selector.model_copy(
                         update={"render": SubjectRendering.NUMBERED_SEGMENTS}
                     )
+                    # The heading names the entry; its document's reference stands on its own line,
+                    # as an anchor names it, apart from the text (each segment is numbered in it).
                     blocks = [
-                        f"## Entry {index} · {entry.document.key} ({entry.reference})\n\n"
+                        f"## Entry {index} · {entry.document.key}\n"
+                        f"Document: {entry.document_reference}\n\n"
                         + subject_text(entry.document, entry.segment, entry.path, numbered)
                         for index, entry in enumerate(entries, start=1)
                     ]

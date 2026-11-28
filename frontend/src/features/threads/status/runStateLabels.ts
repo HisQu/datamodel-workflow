@@ -22,7 +22,7 @@ export const RUN_STATE_LABELS: Readonly<Record<ThreadDisplayStatus, RunStateLabe
   approval: { word: "approval", tone: "info" },
   input: { word: "input", tone: "info" },
   working: { word: "working", tone: "info", spinning: true },
-  waiting: { word: "working", tone: "info" },
+  waiting: { word: "waiting", tone: "info" },
   failed: { word: "failed", tone: "danger" },
   done: { word: "done", tone: "success", unseenOnly: true },
   ready: null,

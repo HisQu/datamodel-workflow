@@ -23,12 +23,13 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.persistence.thread_records import ThreadRecord
 
-PROJECTION_VERSION: Final = 5
+PROJECTION_VERSION: Final = 6
 """0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status;
 2: with the Workflow's completion entry and outcome; 3: with the open request's response kind
 and the current step's missing inputs; 4: those missing inputs from module B's plan with what
 has run (WD-1+3 S1b), so a Run whose missing inputs changed with it is written again; 5: with
-the change set an open review request decides (P3, batch 73)."""
+the change set an open review request decides (P3, batch 73); 6: a step a person cancelled
+reads cancelled, no failure (`StepProgress.cancelled`), so its Run is written again."""
 
 
 class StoredStep(BaseModel):
@@ -39,10 +40,14 @@ class StoredStep(BaseModel):
     lacks_input: bool
     """Written for records of version 2 and older; `missing_inputs` decides from version 3."""
     missing_inputs: tuple[str, ...] = ()
+    cancelled: bool = False
 
     def folded(self) -> FoldedStep:
         return FoldedStep(
-            step_key=self.step_key, progress=self.progress, missing_inputs=self.missing_inputs
+            step_key=self.step_key,
+            progress=self.progress,
+            missing_inputs=self.missing_inputs,
+            cancelled=self.cancelled,
         )
 
 
@@ -135,6 +140,7 @@ def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]
                 progress=current.progress,
                 lacks_input=current.lacks_input,
                 missing_inputs=current.missing_inputs,
+                cancelled=current.cancelled,
             ).model_dump(mode="json")
             if current is not None
             else None

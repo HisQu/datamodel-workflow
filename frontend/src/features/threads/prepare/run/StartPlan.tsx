@@ -45,6 +45,7 @@ export default function StartPlan({ projectId, state, values, onValuesChange, di
           pickItemsIn={projectId}
           pickResultsIn={projectId}
           keyOf={(input) => (byName.has(input) ? input.name : input.destination)}
+          missingNamedByAction={true}
         />
       )}
       <details>

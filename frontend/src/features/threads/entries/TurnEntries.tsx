@@ -16,6 +16,7 @@ import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
+import { stepStopped } from "../page/currentStep/stepFocus";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryReplyAgain, TryWithDmwOnly } from "./AgentSetupView";
 import EntryLink from "./EntryLink";
@@ -181,7 +182,7 @@ function IncompleteAnswer({ reason, stepKey }: { reason: IncompleteReason; stepK
   const { t } = useTranslation();
   const { overview } = useThreadContext();
   const current = overview.projection.current_step ?? null;
-  const retryAtStep = stepKey !== null && current?.step_key === stepKey && current.display_state === "failed";
+  const retryAtStep = stepKey !== null && current?.step_key === stepKey && stepStopped(current.display_state);
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-sm">
       <span>{t(`threads.turn.stopReasons.${reason}`)}</span>

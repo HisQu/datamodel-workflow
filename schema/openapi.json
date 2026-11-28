@@ -20904,6 +20904,7 @@
           "running",
           "done",
           "failed",
+          "cancelled",
           "skipped",
           "deferred"
         ],

@@ -1,5 +1,6 @@
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import { chipToneClass, type ChipTone } from "../../../ui/styles/chipStyles";
+import { TURN_OUTCOME_TONE } from "./turnOutcomeTone";
 
 /** The chip tone of a step's state as module C shows it (W-22), wherever a step's state is shown. */
 export const STEP_STATE_TONE: Readonly<Record<StepDisplayState, ChipTone>> = {
@@ -14,6 +15,7 @@ export const STEP_STATE_TONE: Readonly<Record<StepDisplayState, ChipTone>> = {
   running: "info",
   done: "success",
   failed: "danger",
+  cancelled: TURN_OUTCOME_TONE.cancelled,
   skipped: "warning",
   deferred: "neutral",
 };
@@ -34,6 +36,7 @@ export const STEP_STATE_CHIP: Readonly<Record<StepDisplayState, string>> = {
   running: chipToneClass(STEP_STATE_TONE.running),
   done: chipToneClass(STEP_STATE_TONE.done),
   failed: chipToneClass(STEP_STATE_TONE.failed),
+  cancelled: chipToneClass(STEP_STATE_TONE.cancelled),
   skipped: chipToneClass(STEP_STATE_TONE.skipped),
   deferred: chipToneClass(STEP_STATE_TONE.deferred),
 };

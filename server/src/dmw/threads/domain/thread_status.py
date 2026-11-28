@@ -42,7 +42,8 @@ class ThreadDisplayStatus(StrEnum):
     """A tool waits for its PC owner to approve its version (TR-B1-01), the agent's tool runs
     included: a person has to act."""
     WAITING = "waiting"
-    """The open turn waits for a free slot on the host's PC (X-2); it starts by itself."""
+    """The open turn has not started yet: it waits to be sent on, or for a free slot on the
+    host's PC (X-2); it starts by itself."""
     OFFLINE = "offline"
     """The open turn waits for the host's PC: the Run is saved, so it can't start (WD-4 L-2a,
     taste r1 T1-2)."""
@@ -80,6 +81,8 @@ class StepDisplayState(StrEnum):
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
+    CANCELLED = "cancelled"
+    """Failed because a person cancelled its turn: its turn's ending says so in the same word."""
     SKIPPED = "skipped"
     DEFERRED = "deferred"
     """A review passed over that a later step takes up: the step that accepts the result
@@ -99,6 +102,8 @@ class FoldedStep:
     """Due, and the runner waits for a person to give these inputs (`PersonInputs`)."""
     deferred: bool = False
     """Skipped, and a later step takes its review up (`WorkflowOutline.takes_up_review`)."""
+    cancelled: bool = False
+    """Failed because a person cancelled its turn (`StepProgress.cancelled`)."""
 
     @property
     def lacks_input(self) -> bool:
@@ -131,6 +136,7 @@ class FoldedStatus:
     """The last finished turn failed, and no turn was requested since; an agent's own tool
     runs (`run_tool`) are no turn of the Thread's."""
     step_failed: bool
+    """A step failed; one a person cancelled is no failure to look at (it reads cancelled)."""
     workflow: FoldedWorkflow | None
     current_step: FoldedStep | None
     """The step the Thread is at (`current_step`)."""
@@ -173,6 +179,7 @@ def folded_steps(
             else (),
             deferred=progress.state is StepProgressState.SKIPPED
             and outline.takes_up_review(step.key),
+            cancelled=progress.cancelled,
         )
         for step in outline.steps
         if (progress := view.step_progress.get(step.key)) is not None
@@ -193,7 +200,8 @@ def folded_status(
         open_human_step=view.open_human_step,
         last_turn_failed=view.last_turn_outcome is TurnOutcome.FAILED,
         step_failed=any(
-            progress.state is StepProgressState.FAILED for progress in view.step_progress.values()
+            progress.state is StepProgressState.FAILED and not progress.cancelled
+            for progress in view.step_progress.values()
         ),
         workflow=(
             FoldedWorkflow(
@@ -252,10 +260,11 @@ def display_status(
         open_turn_state is not None and open_turn_state.is_final
     )
     if turn_open and (folded.state is ThreadState.LIVE or open_turn_on_server):
-        waits_for_slot = any(
-            wait.kind is WaitKind.SLOT and wait.turn_id == folded.open_turn_id for wait in waits
-        )
-        return ThreadDisplayStatus.WAITING if waits_for_slot else ThreadDisplayStatus.WORKING
+        own = frozenset(wait.kind for wait in waits if wait.turn_id == folded.open_turn_id)
+        shown = turn_display_state(open_turn_state, own, host_offline=False)
+        # Working once it runs; until then it waits, as its step says (the one turn rule).
+        working = shown is StepDisplayState.RUNNING
+        return ThreadDisplayStatus.WORKING if working else ThreadDisplayStatus.WAITING
     if folded.open_human_step is not None:
         return ThreadDisplayStatus.INPUT
     if turn_open:
@@ -290,6 +299,18 @@ _SETTLED: dict[StepProgressState, StepDisplayState] = {
 }
 
 
+_ENDED: Final[Mapping[TurnOutcome, StepDisplayState]] = {
+    TurnOutcome.COMPLETED: StepDisplayState.DONE,
+    TurnOutcome.FAILED: StepDisplayState.FAILED,
+    TurnOutcome.CANCELLED: StepDisplayState.CANCELLED,
+}
+
+
+def ended_display_state(outcome: TurnOutcome) -> StepDisplayState:
+    """What a step's ended turn or tool run shows: its outcome, in the step's word for it."""
+    return _ENDED[outcome]
+
+
 def turn_wait_kinds(
     turn_id: str, waits: Sequence[TurnWait], asked: Collection[str] = ()
 ) -> frozenset[WaitKind]:
@@ -311,11 +332,10 @@ def turn_display_state(
     to act; then the host's PC offline, which keeps it from starting, a free slot or not
     (taste r1 T1-2); then a free slot; then whether it was sent on. A record that already ended
     while the path still names the turn open (a cancel publishes before its result entry) reads
-    as it ended, a cancelled one failed as a step's does, never running (Sol code review c1,
-    C1-03). `record_state`: its record's, `None` while that is written."""
+    as it ended, never running (Sol code review c1, C1-03), in the step's words for that
+    ending. `record_state`: its record's, `None` while that is written."""
     if record_state is not None and record_state.is_final:
-        completed = record_state is TurnState.COMPLETED
-        return StepDisplayState.DONE if completed else StepDisplayState.FAILED
+        return ended_display_state(TurnOutcome(record_state.value))
     if WaitKind.APPROVAL in waits:
         return StepDisplayState.APPROVAL
     if host_offline:
@@ -339,7 +359,7 @@ def step_display_state(
     answer. `open_turn_on_server`, as for `display_status`."""
     if step.deferred:
         return StepDisplayState.DEFERRED
-    settled = _SETTLED.get(step.progress)
+    settled = StepDisplayState.CANCELLED if step.cancelled else _SETTLED.get(step.progress)
     if settled is not None:
         return settled
     if step.progress is StepProgressState.DUE:

@@ -44,11 +44,18 @@ const OFFERED: Readonly<Record<StepDisplayState, CurrentStepState | null>> = {
   queued: "running",
   running: "running",
   failed: "failed",
+  // Stopped by its person: it offers what a failed step offers, Try again and Change step.
+  cancelled: "failed",
   upcoming: null,
   done: null,
   skipped: null,
   deferred: null,
 };
+
+/** Whether a step C shows has stopped and waits for its person to try again: failed or cancelled. */
+export function stepStopped(state: StepDisplayState): boolean {
+  return OFFERED[state] === "failed";
+}
 
 /** The current step C names, with what it offers. Pure, so each state is tested in one place. */
 export function stepFocus({ order, current, planLacksInput }: StepFocusFacts): StepFocus {

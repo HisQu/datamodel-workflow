@@ -19,6 +19,7 @@ const PRODUCER_WORD: Partial<Readonly<Record<StepDisplayState, string>>> = {
   queued: "queued",
   running: "running",
   failed: "failed",
+  cancelled: "cancelled",
 };
 
 interface StepReadinessProps {

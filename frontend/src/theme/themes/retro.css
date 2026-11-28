@@ -8,7 +8,9 @@
   --app-mark-stroke: 75%;
   --app-text: #3f382b;
   --app-text-muted: #5c5548;
-  --app-text-faint: #7b7262;
+  /* Faint text is body text too: 5.01:1 on the page, 4.70:1 on muted panels (run-view-polish, image review of
+     28 Nov: #7b7262 read 3.94:1 on the page). */
+  --app-text-faint: #6a6253;
   --app-text-inverse: #f7f2e6;
   --app-border: #b8ad8e;
   --app-border-strong: #9f9476;

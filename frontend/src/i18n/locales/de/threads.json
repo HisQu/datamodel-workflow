@@ -530,6 +530,7 @@
       "notFilled": "Noch nicht ausgefüllt"
     },
     "producer": {
+      "cancelled": "„{{step}}“ wurde abgebrochen und braucht einen neuen Versuch",
       "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
       "input": "„{{step}}“ wartet auf eine Antwort",
       "needs": "„{{step}}“ braucht zuerst Eingaben",
@@ -827,12 +828,13 @@
       "label": "Eingabe"
     },
     "waiting": {
-      "explanation": "Sein Zug wartet auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst, sobald sie da ist.",
+      "explanation": "Sein Zug hat noch nicht begonnen: Er wartet auf den Start oder auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst.",
       "label": "Wartet"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
+    "cancelled": "Abgebrochen",
     "deferred": "Zurückgestellt",
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",
@@ -1149,7 +1151,8 @@
     "unknown": "unbekannt"
   },
   "versions": {
-    "compaction": "Gekürzt",
+    "compaction": "Eingabe gekürzt",
+    "compactionTokens": "von etwa {{before}} auf {{after}} Tokens, damit sie ins Budget passt",
     "corpusVersion": "Korpusversion",
     "historyPreamble": "Verlaufsmethode",
     "inputEntries": "Eingabe-Einträge",
