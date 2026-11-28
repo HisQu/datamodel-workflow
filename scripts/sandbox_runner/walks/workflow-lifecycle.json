@@ -123,7 +123,7 @@
         {"shot": "14-list-retired-replaced", "until": "Replaced by", "wait": 1500, "within": 30000},
         {"goto": "@runs"},
         {"click": "New run", "nth": 0, "role": "button", "wait": 2000},
-        {"until": "This project ·", "wait": 1000, "within": 60000},
+        {"until": "Start work", "wait": 1000, "within": 60000},
         {"fill": "Briefe lesen", "label": "Search process schemas", "wait": 1000},
         {"role": "radio", "until": "/Briefe lesen, neu/", "within": 20000},
         {
