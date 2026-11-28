@@ -641,7 +641,10 @@ starts, `"…"` is a phrase of whole words, `OR` separates alternatives (`AND` b
 matches when an alternative's every term occurs in it, in any segments; a phrase stays within
 one segment** (as v1; this replaces the earlier rule of every word in one segment). With a
 segment type, only segments of that type count. A hit is a document, with the segment where it
-matches most and a snippet with the matches in `[` `]`, found the same way for every engine.
+matches most and a snippet with its matches as character spans, found the same way for every
+engine. With a hit unit (#218, built provisionally: documents stay the default), a hit is one
+segment of a kind that repeats, with the segment that leads it as context, and the words must
+hold in that pair (the guide's SG-9).
 How it is built, ranked, run and measured: [the search guide](content-search.md).
 
 The engine sits behind the `CorpusSearch` port and is an installation setting,

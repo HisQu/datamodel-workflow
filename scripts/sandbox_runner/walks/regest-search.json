@@ -6,7 +6,7 @@
         {"goto": "@documents", "shot": "01-documents", "wait": 4000},
         {"fill": "Klammer", "label": "Text oder Schlüssel suchen", "wait": 1500},
         {"click": "Filter", "exact": true, "role": "button", "wait": 1000},
-        {"label": "Treffer", "select": "subentry", "wait": 1500},
+        {"select": "subentry", "selector": "select[data-filter='unit']", "wait": 1500},
         {"until": "24 gefunden", "within": 180000},
         {"dump": true, "full": true, "shot": "02-regests-page-1", "wait": 500},
         {"click": "Mehr zeigen", "exact": true, "role": "button", "wait": 2500},
