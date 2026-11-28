@@ -3,16 +3,28 @@
   "segments": [
     {
       "actions": [
-        {"goto": "@additive", "wait": 4000, "full": true, "shot": "en-01-additive-review", "dump": true},
-        {"goto": "@real", "wait": 4000, "full": true, "shot": "en-02-real-change-review", "dump": true}
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@additive",
+          "shot": "en-01-additive-review",
+          "wait": 4000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@real",
+          "shot": "en-02-real-change-review",
+          "wait": 4000
+        }
       ],
       "as": "administrator",
       "locale": "en-GB"
     },
     {
       "actions": [
-        {"goto": "@additive", "wait": 4000, "full": true, "shot": "de-01-additive-review"},
-        {"goto": "@real", "wait": 4000, "full": true, "shot": "de-02-real-change-review"}
+        {"full": true, "goto": "@additive", "shot": "de-01-additive-review", "wait": 4000},
+        {"full": true, "goto": "@real", "shot": "de-02-real-change-review", "wait": 4000}
       ],
       "as": "administrator",
       "locale": "de-DE"
