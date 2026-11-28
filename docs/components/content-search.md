@@ -25,7 +25,9 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | State and request | `features/search/corpus/useCorpusSearch.ts` | Query, scope, filters, the request, Enter's wait for the answer |
 | Client | `api/content/searchApi.ts` (`searchCorpora`) | `GET /api/projects/{project}/search` and its decoding |
 | Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
-| Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
+| Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies, their merge and the page |
+| The request | `content/services/corpus/corpus_search_request.py` | The page, the hit unit and the scoring, checked first |
+| Hit reading | `content/services/corpus/corpus_search_hits.py` (`read_hit`) | Each hit read from its document: segment, snippet, a unit's context |
 | The search language | `content/search/query_language/` | The query parser and the command grammar, engine-neutral (import contract `search-language-stands-alone`) |
 | Syntax | `content/search/query.py` | The typed query DMW reads from the parser's tree |
 | Search-field commands | `content/search/commands.py` | What `/type:`, `/scoring:`, `/search_ontology`, `/header_label:`, `/subentry_label:` and `/clear` mean here |
@@ -35,12 +37,12 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Preparing ahead | `content/services/corpus/version_preparation.py` (`SearchPreparation`) | Each corpus version made searchable in the background (SG-8) |
 | Light mode, what it is asked | `content/search/sqlite_query.py` | The FTS5 `MATCH` expression |
 | Light mode, the adapter | `content/search/sqlite_corpus_search.py` | One FTS5 file per corpus; the search run |
-| Indexed texts | `content/search/segment_texts.py` (`indexed_texts`) | What both engines store per document |
+| Indexed texts | `content/search/segment_texts.py` (`indexed_texts`, `indexed_units`) | What both engines store per document and per hit unit (SG-9) |
 | Ranking | `content/search/ranking.py` | Fusion, keys first, statements by matched terms |
-| Hit locator | `content/search/matching.py` (`locate_hit`) | The segment and snippet shown, matches in `[` `]` |
+| Hit locator | `content/search/matching.py` (`locate_hit`, `locate_unit`) | The segment and snippet shown, matches as character spans |
 | Statements | `content/search/statement_search.py` | Which documents' statements say the words (F141) |
 | Attached-data filter | `content/search/attached.py` | Which documents a filter leaves |
-| Snippet display | `features/search/query/HighlightedSnippet.tsx`, `snippetParts.ts` | Splits `[` `]` into marks |
+| Snippet display | `features/search/query/HighlightedSnippet.tsx` | Marks the spans the server names; the text's own brackets stay text |
 
 The agents' `search_corpus` tool (`api/mcp/tools/corpus.py`) calls the same operation. The
 package's front page, `content/search/__init__.py`, lists the same files.
@@ -122,13 +124,20 @@ follows.
    MongoDB Search ranks all corpora in one query, so it needs no fusion.
 3. **R-3 · A key first.** The documents whose key the whole query is, in full or in a short
    form the corpus declares, come first (`keys_first`, score 0, `by_key`), then the strategy's
-   hits without them again. Then the list is cut to `limit`.
+   hits without them again: the engine is asked with those documents left out, so its pages
+   and its count need no correction. A page is `offset` and `limit` over that sequence, as deep
+   as `content.maximum_listed_items`. With a hit unit (SG-9) a key still finds its document,
+   as a document hit, and its units stay hits.
 4. **R-4 · Statements by matched terms.** A search in statements scores each document by the
    distinct terms its best statement holds, most first, then by key (`most_matched_first`).
    `segment_type` is not used there.
 5. **R-5 · The segment shown** for a text hit is the one holding most distinct terms over all
    its pieces, the first on a tie; its snippet is cut around the piece holding most
    (`matching.locate_hit`). It names the segment; it does not reorder hits.
+6. **R-6 · A unit's own text first.** A unit hit matches in its own text or its context; a
+   match in its own text ranks above one only in the context. MongoDB Search scores the query
+   on the unit's own text again (`compound.should`); light mode weighs its two columns 1 and
+   0.5 (`_UNIT_WEIGHTS`). Built provisionally, to be measured with judged probes.
 
 **How Boolean queries and filters change scores.**
 
@@ -267,6 +276,30 @@ flowchart TB
   Web["web app search"] --> API
   Cases["search_behaviour_cases.toml"] -. "runs on" .-> Mongo & Lite
 ```
+
+## SG-9 · Hits below the document (#218)
+
+A hit is a whole document by default. With `unit` (a kind of segment a corpus's rules repeat,
+its `unit_types`, such as a register's `subentry`), each hit is one such segment, with the
+segment that leads its siblings (the `head`) as its context: "Paaren aus Head + Subentry X"
+(#167). The same rule picks what a Run started on that segment reads with it
+(`entrySelection.segmentEntries`, #104), so a hit opens its unit and a Run starts there.
+
+- **Matching:** an alternative's every term holds in the unit or its context; a phrase stays
+  in one segment; words in two sibling units are no unit hit (behaviour cases U-1 to U-7).
+- **Identity:** corpus version, document version and the unit's segment path, through fusion
+  (R-2), the API (`unit`) and the web app's rows and links.
+- **Index:** both engines keep one record per unit beside each document's
+  (`segment_texts.indexed_units`): MongoDB Search a record with `unit_type`, `segments` and
+  `context` in the same collection and index, light mode a row in `unit_texts`. Derived data:
+  a projection format (`_FORMAT`) or schema version (`_SCHEMA_VERSION`) newer than a
+  prepared version's makes it unprepared, and SG-8 prepares it again in the background.
+- **Refused:** a unit with a kind of segment, a search in statements or labels alone; those
+  find documents.
+- **Highlighting:** snippets carry their matches as character spans for every caller (the
+  corpus search, the library search and Run inputs); nothing writes marks into a text.
+- **Open:** whether hits default to documents or units (a project setting) is Johannes's
+  decision; units for corpora whose segments come from the input wait for J-4.
 
 ## SG-8 · Nobody waits for an index
 

@@ -96,22 +96,39 @@ class DocumentListingEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class SearchSnippet:
+    """An excerpt shown for a hit, and where the query matches in it: character ranges, so
+    a text's own brackets stay text (#218)."""
+
+    text: str
+    matches: tuple[tuple[int, int], ...] = ()
+    """Ranges `[start, end)` of `text`, in order, never overlapping."""
+
+
+@dataclass(frozen=True, slots=True)
 class CorpusSearchHit:
-    """A document version that matches a search, with the segment where it matches most
-    (`None`: the document's own text, outside every segment below it)."""
+    """A document version that matches a search, or one unit of it (#218), with the segment
+    where it matches most (`None`: the document's own text, outside every segment below it).
+    Its identity is its corpus version, its document and its unit."""
 
     corpus_version: CollectionVersionRef
     document: VersionRef
     segment: SegmentRef | None
     document_key: str
-    snippet: str
-    """The matching text around the hit, with matches in `[` `]`."""
+    snippet: SearchSnippet
     score: float
     """Higher is better; comparable within one search only."""
     by_key: bool = False
     """The query is this document's key, as the corpus writes it in full or short."""
     short_key: str | None = None
     """The key as the corpus version's first key form writes it short (F136), if one does."""
+    unit: SegmentRef | None = None
+    """The hit unit, where a hit is one (`segment_texts.IndexedUnit`): what the hit opens
+    and a Run started from it works on (#104). `None`: the whole document."""
+    context: SearchSnippet | None = None
+    """A unit hit's context, as the head of a register entry is each subentry's."""
+    context_segment: SegmentRef | None = None
+    """The segment `context` is from: what a Run started on the unit reads with it (#104)."""
 
 
 class SearchIndexState(StrEnum):
@@ -132,7 +149,7 @@ class CorpusSearchResult:
     cleared: bool = False
     """The query was `/clear`: the screen clears its search settings; nothing was searched."""
     total: int = 0
-    """How many documents match in all, beyond the page (v1's total)."""
+    """How many hits match in all, beyond the page (v1's total)."""
     index: SearchIndexState = SearchIndexState.READY
     """`PREPARING`: the words were not searched yet; key matches are still listed."""
 

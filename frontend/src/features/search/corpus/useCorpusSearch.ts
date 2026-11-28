@@ -22,8 +22,9 @@ import { NO_SEARCH_FILTERS, type SearchFilters } from "../filters/searchFilters"
 import type { FuzzySupport } from "../query/SearchSyntaxHelp";
 import { findNamedAddress, type NamedAddress } from "./documentAddress";
 
-/** Hits per "Show more". */
+/** Hits per page: the first, and each "Show more" after it. */
 const HITS_PER_STEP = 20;
+const NO_HITS: readonly CorpusSearchHit[] = [];
 /** How soon a search whose index is being prepared runs again (the server prepares it in the background). */
 const PREPARING_RETRY_MS = 5000;
 const NO_CORPORA: readonly CorpusSummary[] = [];
@@ -81,7 +82,7 @@ export interface CorpusSearchState {
   readonly fuzzy: FuzzySupport;
   readonly results: LoadState<Found | null>;
   readonly rows: readonly ResultRow[] | null;
-  /** How many documents the search matches in all; `null` without hits to count. */
+  /** How many hits the search matches in all; `null` without hits to count. */
   readonly total: number | null;
   /** The server is still preparing a corpus version's search index: only key matches are listed, and the search runs again by itself. */
   readonly indexPreparing: boolean;
@@ -97,15 +98,19 @@ function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string
   return corpusIds.length === 0 ? null : { corpusIds, versions: [] };
 }
 
-/** A hit opens its whole document, at the version found (F140), never only its best segment. */
-function rowsOf(found: Found): readonly ResultRow[] {
+/**
+ * A document hit opens its whole document, at the version found (F140), never only its best
+ * segment; a unit hit opens its unit (#218), where a Run started from it works on it with its
+ * head (#104). A hit is its corpus version, its document and its unit.
+ */
+function rowsOf(found: Found, earlier: readonly CorpusSearchHit[]): readonly ResultRow[] {
   if (found.kind === "named") {
     const { address, documentKey, hit } = found.named;
     return [{ id: "named", address, key: documentKey, shortKey: hit?.shortKey ?? null, hit }];
   }
-  return found.result.hits.map((hit) => ({
-    id: `${hit.document.documentId}@${hit.document.version}`,
-    address: { document: hit.document, segmentPath: null },
+  return [...earlier, ...found.result.hits].map((hit) => ({
+    id: `${formatCollectionVersionRef(hit.corpusVersion)} ${hit.document.documentId}@${hit.document.version}#${hit.unitPath ?? ""}`,
+    address: { document: hit.document, segmentPath: hit.unitPath },
     key: hit.documentKey,
     shortKey: hit.shortKey,
     hit,
@@ -116,7 +121,7 @@ function rowsOf(found: Found): readonly ResultRow[] {
  * The state, request and Enter handling of DMW's one search (content.md D-16; the search guide,
  * `docs/components/content-search.md`): the query after a typing pause, the corpora and filters a
  * host holds or the search keeps, `GET /projects/{project}/search` through `searchCorpora`, and
- * "Show more" as a larger limit. Where results open (`opensResults`), a key or reference with a
+ * "Show more" as the next page after the hits shown, which stay. Where results open (`opensResults`), a key or reference with a
  * version or segment names that part, as the one result (F135). `activate` does what a result
  * does; Enter takes the first result of what was typed, never of an older query.
  */
@@ -132,7 +137,9 @@ export function useCorpusSearch(
   const excluded = hosted?.excluded ?? ownExcluded;
   const [ownFilters, setOwnFilters] = useState<SearchFilters>(NO_SEARCH_FILTERS);
   const filters = hostedFilters?.value ?? ownFilters;
-  const [limit, setLimit] = useState(HITS_PER_STEP);
+  // The hits of the pages before the one asked for; any change of what is searched starts at the first again.
+  const [earlier, setEarlier] = useState<readonly CorpusSearchHit[]>(NO_HITS);
+  const offset = earlier.length;
   const searched = useQueryAfterTypingPause(query);
   const engine = useLoad(readSearchEngine).state;
   const hostedCorpora = hosted !== undefined;
@@ -161,17 +168,17 @@ export function useCorpusSearch(
         ? await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal)
         : null;
       if (named !== null) return { kind: "named", named };
-      const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, scoring: filters.scoring, limit };
+      const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, scoring: filters.scoring, unit: filters.unit, offset, limit: HITS_PER_STEP };
       const result = await searchCorpora(projectId, request, signal);
       if (result.cleared && !signal.aborted) clearAnswered.current(searched);
       return { kind: "hits", result };
     },
-    [projectId, searched, scope, filters, limit, opensResults],
+    [projectId, searched, scope, filters, offset, opensResults],
   );
   const { state: results, reload, refresh } = useLoad(load);
-  const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value) : null;
+  const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value, earlier) : null;
   const total = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result.total : null;
-  const hasMore = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.hits.length >= limit;
+  const hasMore = results.status === "loaded" && results.value?.kind === "hits" && offset + results.value.result.hits.length < results.value.result.total;
   const indexPreparing = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.index === "preparing";
   // Nobody waits on a request for the index (SG-8): the search asks again, keeping what it
   // shows, until the server has prepared it.
@@ -194,8 +201,9 @@ export function useCorpusSearch(
     if (typed === searched && results.status !== "loading") activateFirst();
     else enterPressedFor.current = typed;
   };
-  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
-  const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); setLimit(HITS_PER_STEP); };
+  const firstPage = () => { setEarlier(NO_HITS); };
+  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); firstPage(); enterPressedFor.current = null; };
+  const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); firstPage(); };
   useEffect(() => {
     clearAnswered.current = (cleared) => {
       if (query.trim() === cleared) { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); }
@@ -211,7 +219,7 @@ export function useCorpusSearch(
     filters,
     changeFilters,
     excluded,
-    changeExcluded: (next) => { setExcluded(next); setLimit(HITS_PER_STEP); },
+    changeExcluded: (next) => { setExcluded(next); firstPage(); },
     corpora,
     corpusList,
     searchedCorpora,
@@ -222,7 +230,7 @@ export function useCorpusSearch(
     total: indexPreparing ? null : total,
     indexPreparing,
     hasMore,
-    showMore: () => { setLimit(limit + HITS_PER_STEP); },
+    showMore: () => { if (rows !== null) setEarlier(rows.flatMap((row) => (row.hit === null ? [] : [row.hit]))); },
     reload,
   };
 }

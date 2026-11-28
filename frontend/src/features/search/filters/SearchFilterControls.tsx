@@ -2,7 +2,7 @@ import { ChevronDownIcon, ChevronUpDownIcon, ChevronUpIcon, FunnelIcon, XMarkIco
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { termLabel } from "../../../api/content/processTermWords";
-import type { AttachedFilter, SearchIn, SearchScoring } from "../../../api/content/searchApi";
+import { WHOLE_TEXT, type AttachedFilter, type SearchIn, type SearchScoring } from "../../../api/content/searchApi";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
@@ -42,6 +42,8 @@ interface SearchFilterControlsProps {
   filters: SearchFilters;
   /** The kinds of segment the corpora searched declare (F141); without any, no such choice. */
   segmentTypes: readonly string[];
+  /** The kinds of segment that repeat there, what a hit can be (#218); without any, hits are documents. */
+  unitTypes: readonly string[];
   onFiltersChange: (filters: SearchFilters) => void;
 }
 
@@ -53,7 +55,7 @@ interface SearchFilterControlsProps {
  * does in a mark beside its name (Johannes, 16 Nov). Kinds are named by the DMW process ontology;
  * segment types as the corpus names them.
  */
-export default function SearchFilterControls({ projectId, filters, segmentTypes, onFiltersChange }: SearchFilterControlsProps) {
+export default function SearchFilterControls({ projectId, filters, segmentTypes, unitTypes, onFiltersChange }: SearchFilterControlsProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -74,12 +76,12 @@ export default function SearchFilterControls({ projectId, filters, segmentTypes,
           </AppButton>
         )}
       </div>
-      {open ? <FilterPanel id={panelId} projectId={projectId} filters={filters} segmentTypes={segmentTypes} onFiltersChange={onFiltersChange} /> : null}
+      {open ? <FilterPanel id={panelId} projectId={projectId} filters={filters} segmentTypes={segmentTypes} unitTypes={unitTypes} onFiltersChange={onFiltersChange} /> : null}
     </div>
   );
 }
 
-function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: SearchFilterControlsProps & { id: string }) {
+function FilterPanel({ id, projectId, filters, segmentTypes, unitTypes, onFiltersChange }: SearchFilterControlsProps & { id: string }) {
   const { t } = useTranslation();
   const { state, reload } = useAttachedChoices(projectId);
   const changeAttached = (attached: AttachedFilter) => { onFiltersChange({ ...filters, attached }); };
@@ -87,8 +89,13 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
   const offersStatements = filters.searchIn.kind === "statements" || (state.status === "loaded" && state.value.statedDocuments > 0);
   return (
     <div id={id} role="group" aria-label={t("search.attached.filters")} className="app-surface space-y-3 rounded border p-2">
+      {unitTypes.length === 0 && filters.unit === null ? null : (
+        // A hit unit is found by its whole text and its context, so it searches the whole document's text.
+        <HitUnitField unitTypes={unitTypes} unit={filters.unit} onChange={(unit) => { onFiltersChange({ ...filters, unit, searchIn: unit === null ? filters.searchIn : WHOLE_TEXT }); }} />
+      )}
       {segmentTypes.length === 0 && !offersStatements ? null : (
-        <SearchInField segmentTypes={segmentTypes} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn }); }} />
+        // A kind of segment or the statements find whole documents (#218), so either sets the hits back to documents.
+        <SearchInField segmentTypes={segmentTypes} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn, unit: searchIn.kind === "text" && searchIn.segmentType === null ? filters.unit : null }); }} />
       )}
       {filters.searchIn.kind === "statements" ? null : (
         <OrderField scoring={filters.scoring} onChange={(scoring) => { onFiltersChange({ ...filters, scoring }); }} />
@@ -135,6 +142,21 @@ function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: S
           <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocument")}</option>
           {segmentTypes.map((each) => <option key={each} value={each}>{each}</option>)}
           {offersStatements ? <option value={STATEMENTS}>{t("search.filters.statements")}</option> : null}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+/** What one hit is (#218): the whole document, or one segment of a kind that repeats, as a register's subentry with its head. */
+function HitUnitField({ unitTypes, unit, onChange }: { unitTypes: readonly string[]; unit: string | null; onChange: (unit: string | null) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Field label={t("search.filters.hits")} explanation={t("search.filters.hitsAbout")}>
+      {(control) => (
+        <select {...control} data-filter="unit" value={unit ?? WHOLE_DOCUMENT} className={FORM_COMPACT_CONTROL_CLASS} onChange={(event) => { onChange(event.target.value === WHOLE_DOCUMENT ? null : event.target.value); }}>
+          <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocuments")}</option>
+          {unitTypes.map((each) => <option key={each} value={each}>{each}</option>)}
         </select>
       )}
     </Field>

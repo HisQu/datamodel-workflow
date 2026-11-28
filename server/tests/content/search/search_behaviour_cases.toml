@@ -7,7 +7,8 @@
 # another engine's owner can run the same cases in its own language.
 #
 # A case lists the keys a query must find, in any order (`hits`), or, for an order, the key
-# that must come first (`first`). `refused` expects a plain refusal; `cleared` expects the
+# that must come first (`first`). With `unit`, a hit is one segment of that kind with the
+# segment that leads it as context (#218), written `<key>#<segment path>`. `refused` expects a plain refusal; `cleared` expects the
 # search to clear the screen's settings and find nothing. `red` names the engines that do
 # not mean this yet, with `red_because`; the runner expects those to fail and fails when one
 # passes.
@@ -44,6 +45,11 @@ subentries = ["Asks for a benefice; refused."]
 key = "b/6"
 head = "Benefice, benefice, benefice."
 subentries = []
+
+[[corpus.entries]]
+key = "b/7"
+head = "Hugo Klammer, notary [sic] of Irgendwo."
+subentries = ["Asks for a seal.", "Seal [sic] granted."]
 
 [[corpus.entries]]
 key = "folder/letter"
@@ -374,3 +380,55 @@ id = "K-2"
 meaning = "A key that ends in a command (`/clear`) is found as a key; `/clear` clears only when nothing else is typed."
 query = "folder/clear"
 hits = ["folder/clear"]
+
+# Units: one subentry with its head (#218, #167: "Paaren aus Head + Subentry X")
+
+[[cases]]
+id = "U-1"
+meaning = "With units, every word holds in one subentry or the head that leads it."
+query = "Erdacht dispensation"
+unit = "subentry"
+hits = ["b/1#subentry.2"]
+
+[[cases]]
+id = "U-2"
+meaning = "With units, a phrase stays within one segment and finds only the subentry that holds it."
+query = '"a dispensation"'
+unit = "subentry"
+hits = ["b/1#subentry.2"]
+
+[[cases]]
+id = "U-3"
+meaning = "With units, AND joins the head and one subentry, never two subentries."
+query = "Nirgendwo AND refused"
+unit = "subentry"
+hits = ["b/1#subentry.2"]
+
+[[cases]]
+id = "U-4"
+meaning = "A word only in the head matches each subentry it leads."
+query = "Erdacht"
+unit = "subentry"
+hits = ["b/1#subentry.1", "b/1#subentry.2"]
+
+[[cases]]
+id = "U-5"
+meaning = "Words in two subentries of one entry make no unit hit, though the entry matches."
+query = "granted dispensation"
+unit = "subentry"
+hits = []
+
+[[cases]]
+id = "U-6"
+meaning = "A literal bracket in a phrase is no syntax: the words around it are found."
+query = '"[sic] granted"'
+unit = "subentry"
+hits = ["b/7#subentry.2"]
+
+[[cases]]
+id = "U-7"
+meaning = "Labels alone find whole documents, so a unit search by labels alone is refused."
+query = "/header_label:person"
+unit = "subentry"
+hits = []
+refused = true

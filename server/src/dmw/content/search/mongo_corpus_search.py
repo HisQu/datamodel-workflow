@@ -13,6 +13,11 @@ date and runs the search.
   created or brought to today's definition, the version's new blobs are written, every blob
   it holds is marked with it, and once `mongot` counts all of them the versions collection
   records it. A search asks `unprepared` first and never waits for `mongot`.
+- Beside each document record, one record per hit unit (`segment_texts.IndexedUnit`, #218):
+  its own texts as `segments`, its context's as `context`, its `unit_type` and `unit_path`.
+  A document search leaves the unit records out (`mongo_query.corpus_operator`).
+- Records carry the projection's format (`_FORMAT`). A version prepared for an older format
+  is prepared again: its blobs' records are written anew, keeping the versions that hold them.
 - What is prepared survives a restart: the versions collection says which versions, and
   `mongot` says whether the index serves today's definition. A new definition makes every
   version unprepared until `mongot` has rebuilt the index from the records, which stay.
@@ -35,15 +40,15 @@ from dmw.content.search.ports import (
     SearchFeature,
     SearchScoring,
 )
-from dmw.content.search.segment_texts import indexed_texts
+from dmw.content.search.segment_texts import indexed_texts, indexed_units
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.persistence.documents import SEARCH_SCORE_FIELD, SearchIndexDefinition
-from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
 
     from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import IndexedDocument, SearchedCorpus
@@ -63,7 +68,17 @@ _ASKED_AT_ONCE_SECONDS: Final = 2.0
 _DESCRIPTION: Final = SearchEngineDescription(
     SearchEngine.MONGODB_SEARCH, frozenset({SearchFeature.FUZZY})
 )
-_MATCH_FIELDS: Final = ("collection_id", "blob", "item_id", "document_key", "version_keys")
+_MATCH_FIELDS: Final = (
+    "collection_id",
+    "blob",
+    "item_id",
+    "document_key",
+    "version_keys",
+    "unit_path",
+)
+_FORMAT: Final = 2
+"""The projection's format: 2 added the unit records. Kept in each document record and in
+the versions collection's IDs, so an older version is prepared again, never half read."""
 
 
 @final
@@ -104,6 +119,8 @@ class MongoCorpusSearch:
         *,
         segment_type: str | None,
         limit: int,
+        offset: int = 0,
+        unit_type: str | None = None,
         restriction: DocumentRestriction | None = None,
         scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
@@ -114,9 +131,10 @@ class MongoCorpusSearch:
             version_keys=selected,
             restriction=restriction,
             scoring=scoring,
+            unit_type=unit_type,
         )
         found = await self._documents.search(
-            SEARCH_INDEX.name, operator, limit=limit, fields=_MATCH_FIELDS
+            SEARCH_INDEX.name, operator, offset=offset, limit=limit, fields=_MATCH_FIELDS
         )
         return [_match(record, selected) for record in found]
 
@@ -126,11 +144,16 @@ class MongoCorpusSearch:
         query: SearchQuery,
         *,
         segment_type: str | None,
+        unit_type: str | None = None,
         restriction: DocumentRestriction | None = None,
     ) -> int:
         selected = {_version_key(corpus.version): corpus.version for corpus in corpora}
         operator = corpus_operator(
-            query, segment_type=segment_type, version_keys=selected, restriction=restriction
+            query,
+            segment_type=segment_type,
+            version_keys=selected,
+            restriction=restriction,
+            unit_type=unit_type,
         )
         return await self._documents.search_count(SEARCH_INDEX.name, operator)
 
@@ -139,7 +162,7 @@ class MongoCorpusSearch:
     ) -> frozenset[CollectionVersionRef]:
         if not await self._serves_at_once():
             return frozenset(versions)
-        unknown = {_version_key(version): version for version in versions}
+        unknown = {_prepared_id(version): version for version in versions}
         for key in self._prepared_keys.intersection(unknown):
             del unknown[key]
         if unknown:
@@ -158,7 +181,7 @@ class MongoCorpusSearch:
         if not await self.unprepared([corpus.version]):
             return
         await self._ensure_version(corpus)
-        self._prepared_keys.add(_version_key(corpus.version))
+        self._prepared_keys.add(_prepared_id(corpus.version))
 
     async def _serves(self) -> bool:
         """Whether `mongot` serves today's definition, READY and queryable."""
@@ -184,25 +207,47 @@ class MongoCorpusSearch:
         key = _version_key(corpus.version)
         listed = await asyncio.to_thread(corpus.documents)
         collection_id = str(corpus.version.collection_id)
+        records_by_blob: dict[str, int] = {}  # a document record's ID: its records, units included
         for start in range(0, len(listed), _BATCH):
             batch = listed[start : start + _BATCH]
-            ids = [_record_id(collection_id, document.blob) for document in batch]
+            ids = list(
+                dict.fromkeys(_record_id(collection_id, document.blob) for document in batch)
+            )
             known = {
-                record["_id"]
+                str(record["_id"]): record
                 for record in await self._documents.find_many(
-                    {"_id": {"$in": ids}}, sort=(), limit=None, fields=("_id",)
+                    {"_id": {"$in": ids}},
+                    sort=(),
+                    limit=None,
+                    fields=("_id", "format", "units", "version_keys"),
                 )
             }
+            # An older format's record is written anew, keeping the versions that hold it.
+            outdated = {
+                record_id: record
+                for record_id, record in known.items()
+                if record.get("format") != _FORMAT
+            }
+            if outdated:
+                await self._documents.delete_many({"_id": {"$in": list(outdated)}})
             new = [
                 document
                 for document in batch
                 if _record_id(collection_id, document.blob) not in known
+                or _record_id(collection_id, document.blob) in outdated
             ]
-            await self._documents.insert_many(await asyncio.to_thread(_records, collection_id, new))
+            written = await asyncio.to_thread(_records, collection_id, new, outdated)
+            await self._documents.insert_many(written)
             await self._documents.update_many(
-                {"_id": {"$in": ids}}, {"$addToSet": {"version_keys": key}}
+                {"document_record": {"$in": ids}}, {"$addToSet": {"version_keys": key}}
             )
-        expected = len({document.blob for document in listed})  # one record per blob
+            for record in written:
+                if "unit_path" not in record:
+                    records_by_blob[str(record["_id"])] = 1 + int(str(record["units"]))
+            for record_id, record in known.items():
+                if record_id not in outdated:
+                    records_by_blob[record_id] = 1 + int(str(record.get("units", 0)))
+        expected = sum(records_by_blob.values())
         visible: Document = {"in": {"path": "version_keys", "value": [key]}}
 
         async def all_visible() -> bool:
@@ -210,7 +255,7 @@ class MongoCorpusSearch:
 
         await self._wait_until(all_visible, what=f"corpus version {corpus.version}")
         # A duplicate is a second preparation of the same version that ended first.
-        await self._versions.insert_one({"_id": key, "documents": expected})
+        await self._versions.insert_one({"_id": _prepared_id(corpus.version), "records": expected})
 
     async def _wait_until(self, ready: _Check, *, what: str) -> None:
         """Poll `ready` until it says yes; the timeout also stops a check that hangs."""
@@ -235,25 +280,48 @@ class MongoCorpusSearch:
 type _Check = Callable[[], Awaitable[bool]]
 
 
-def _records(collection_id: str, documents: Sequence[IndexedDocument]) -> list[Document]:
-    """The projection records of documents not yet indexed for this corpus."""
+def _records(
+    collection_id: str, documents: Sequence[IndexedDocument], outdated: Mapping[str, Document]
+) -> list[Document]:
+    """The projection records of documents not yet indexed for this corpus in this format: a
+    document record, then one per unit. A rewritten record keeps the versions holding it."""
     records: list[Document] = []
     for indexed in documents:
         document = indexed.read()
         texts = indexed_texts(document)
+        units = [unit for unit in indexed_units(document) if unit.texts or unit.context_texts]
+        record_id = _record_id(collection_id, indexed.blob)
+        held = outdated.get(record_id, {}).get("version_keys", [])
+        common: Document = {
+            "collection_id": collection_id,
+            "blob": str(indexed.blob),
+            "item_id": str(document.item_id),
+            "document_key": document.key,
+            "document_record": record_id,
+            "version_keys": list(held) if isinstance(held, list) else [],
+        }
         records.append(
             {
-                "_id": _record_id(collection_id, indexed.blob),
-                "collection_id": collection_id,
-                "blob": str(indexed.blob),
-                "item_id": str(document.item_id),
-                "document_key": document.key,
+                "_id": record_id,
+                **common,
+                "format": _FORMAT,
+                "units": len(units),
                 "segments": list(texts.texts),
                 "segments_by_type": {
                     segment_type: list(typed) for segment_type, typed in texts.texts_by_type.items()
                 },
-                "version_keys": [],
             }
+        )
+        records.extend(
+            {
+                "_id": f"{record_id}#{unit.segment_path}",
+                **common,
+                "unit_type": unit.segment_type,
+                "unit_path": str(unit.segment_path),
+                "segments": list(unit.texts),
+                "context": list(unit.context_texts),
+            }
+            for unit in units
         )
     return records
 
@@ -270,11 +338,19 @@ def _match(record: Document, selected: dict[str, CollectionVersionRef]) -> Docum
         ),
         document_key=str(record["document_key"]),
         score=float(score) if isinstance(score, (int, float)) else 0.0,
+        unit_path=SegmentPath.parse(str(unit_path))
+        if (unit_path := record.get("unit_path"))
+        else None,
     )
 
 
 def _version_key(version: CollectionVersionRef) -> str:
     return str(version)
+
+
+def _prepared_id(version: CollectionVersionRef) -> str:
+    """The versions collection's ID for a version prepared in today's format."""
+    return f"{_version_key(version)}@{_FORMAT}"
 
 
 def _record_id(collection_id: str, blob: GitObjectId) -> str:

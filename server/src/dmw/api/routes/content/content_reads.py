@@ -18,6 +18,7 @@ from dmw.api.routes.content.attached_bodies import (
     attached_forms,
 )
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.search_snippets import SearchSnippetBody
 from dmw.content.public.corpus import (
     CorpusSearchResult,
     SearchEngineDescription,
@@ -56,6 +57,13 @@ class CorpusSearchQuery(AttachedFilterFields):
         default_factory=list, description="Exact corpus versions (`<corpus>@<commit>`) to search."
     )
     segment_type: str | None = Field(default=None, description="Only segments of this type.")
+    unit: str | None = Field(
+        default=None,
+        description="A kind of segment that repeats (a corpus's `unit_types`): each hit is one "
+        "such segment, matched with the segment that leads it as context, instead of the whole "
+        "document. Not with `segment_type`, `statements` or labels alone.",
+    )
+    offset: int = Field(default=0, ge=0, description="How many hits to skip: the page's start.")
     search_in: Literal["text", "statements"] = Field(
         default="text",
         description="Where the words are matched: the documents' `text`, or the `statements` "
@@ -78,7 +86,17 @@ class CorpusSearchHitBody(_Body):
         description="The key as the corpus version's first key form writes it short, such as "
         "`3/58` for `10300058` (`key_forms`); null if no form writes it."
     )
-    snippet: str
+    unit: str | None = Field(
+        description="The hit's own segment where a hit is one (`unit`): what it opens and a Run "
+        "started from it works on. Null for a whole document."
+    )
+    snippet: SearchSnippetBody
+    context: SearchSnippetBody | None = Field(
+        description="A unit hit's context: the segment that leads it, around its match."
+    )
+    context_segment: str | None = Field(
+        description="The segment `context` is from, which a Run started on the unit reads with it."
+    )
     score: float
     attached: list[AttachedFormBody] = Field(
         description="Data attached to the document, the most developed first; empty if raw."
@@ -110,7 +128,7 @@ class CorpusSearchResultBody(_Body):
         description="The query was `/clear`: clear the search settings; nothing was searched.",
     )
     total: int = Field(
-        default=0, description="How many documents match in all, beyond these hits (v1's total)."
+        default=0, description="How many hits match in all, beyond this page (v1's total)."
     )
     index: Literal["ready", "preparing"] = Field(
         default="ready",
@@ -134,7 +152,12 @@ class CorpusSearchResultBody(_Body):
                     segment=str(hit.segment) if hit.segment is not None else None,
                     document_key=hit.document_key,
                     short_key=hit.short_key,
-                    snippet=hit.snippet,
+                    unit=str(hit.unit) if hit.unit is not None else None,
+                    snippet=SearchSnippetBody.of(hit.snippet),
+                    context=None if hit.context is None else SearchSnippetBody.of(hit.context),
+                    context_segment=(
+                        None if hit.context_segment is None else str(hit.context_segment)
+                    ),
                     score=hit.score,
                     attached=attached_forms(result.attachments.get(hit.document.item_id)),
                     by_key=hit.by_key,
@@ -165,6 +188,8 @@ async def search_corpora(
         search.query,
         segment_type=search.segment_type,
         limit=search.limit,
+        offset=search.offset,
+        unit_type=search.unit,
         attached=search.attached_filter(),
         target=SearchTarget(search.search_in),
         scoring=None if search.scoring is None else SearchScoring(search.scoring),

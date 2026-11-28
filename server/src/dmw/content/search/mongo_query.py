@@ -21,7 +21,7 @@ from dmw.content.search.ports import SearchScoring
 from dmw.content.search.query import to_v1_tree
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.query import SearchQuery
@@ -79,6 +79,9 @@ SEARCH_INDEX_DEFINITION: Final[Document] = {
             "segments": _TEXT_FIELD,
             # One array of texts per segment type; types are each corpus's own.
             "segments_by_type": {"type": "document", "dynamic": {"typeSet": _SEGMENT_TEXTS}},
+            # A hit unit's record (#218): its type, and the texts of its context.
+            "unit_type": {"type": "token"},
+            "context": _TEXT_FIELD,
             "version_keys": {"type": "token"},
             # The attached-data filters name documents (`attached.py`).
             "item_id": {"type": "token"},
@@ -96,28 +99,41 @@ def text_path(segment_type: str | None) -> str:
     return "segments" if segment_type is None else f"segments_by_type.{segment_type}"
 
 
-def corpus_operator(
+def corpus_operator(  # noqa: PLR0913 - the query, its unit, and how it is narrowed and scored
     query: SearchQuery,
     *,
     segment_type: str | None,
     version_keys: Iterable[str],
     restriction: DocumentRestriction | None,
     scoring: SearchScoring = SearchScoring.BM25,
+    unit_type: str | None = None,
 ) -> Document:
     """The whole `$search` operator: the query on its field, within the versions searched,
-    narrowed by the attached-data filter. Filters don't score; only the query does."""
+    narrowed by the attached-data filter. Filters don't score; only the query does.
+
+    Document records hold no `unit_type`; a unit's record does (`segment_texts.IndexedUnit`).
+    A unit matches when the query holds over its own texts and its context together, each
+    phrase within one text; the query on its own texts alone scores again, so a unit whose
+    own text matches ranks above one that matches only in its context (R-6)."""
     filters: list[object] = [{"in": {"path": "version_keys", "value": list(version_keys)}}]
-    compound: Document = {
-        "must": [search_operator(query, text_path(segment_type), scoring)],
-        "filter": filters,
-    }
+    excluded: list[object] = []
+    compound: Document = {"filter": filters}
+    if unit_type is None:
+        compound["must"] = [search_operator(query, text_path(segment_type), scoring)]
+        excluded.append({"exists": {"path": "unit_type"}})
+    else:
+        compound["must"] = [_on_paths(query, ("segments", "context"), scoring)]
+        compound["should"] = [search_operator(query, "segments", scoring)]
+        filters.append({"in": {"path": "unit_type", "value": [unit_type]}})
     match restriction:
         case OnlyDocuments(item_ids=item_ids):
             filters.append(documents_operator(item_ids))
         case ExceptDocuments(item_ids=item_ids) if item_ids:
-            compound["mustNot"] = [documents_operator(item_ids)]
+            excluded.append(documents_operator(item_ids))
         case _:
             pass
+    if excluded:
+        compound["mustNot"] = excluded
     return {"compound": compound}
 
 
@@ -126,9 +142,14 @@ def search_operator(
 ) -> Document:
     """The query on `path`, by his mapping, with partial words; BM25 scores, or with
     `constant` his score of 1 for each matching term."""
+    return _on_paths(query, (path,), scoring)
+
+
+def _on_paths(query: SearchQuery, paths: Sequence[str], scoring: SearchScoring) -> Document:
+    """The query on `paths`: each word in any of them, each phrase within one text."""
     return query_to_mongodb(
         to_v1_tree(query),
-        path=[path],
+        path=list(paths),
         exact_analyzer=EXACT,
         partial_words=True,
         scoring_option=None if scoring is SearchScoring.BM25 else scoring.value,

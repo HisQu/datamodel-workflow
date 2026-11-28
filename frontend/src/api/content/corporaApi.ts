@@ -26,6 +26,8 @@ export interface CorpusSummary {
   readonly segmentation: SegmentationConfigurationInput;
   /** The kinds of segment below the document, shallowest first: what a search can be limited to (F141). */
   readonly segmentTypes: readonly string[];
+  /** The kinds of segment that repeat, shallowest first: what a search hit can be instead of the whole document (#218). */
+  readonly unitTypes: readonly string[];
   /** Whether `latestVersion` declares other ways to write its keys (`key_forms`), so its keys have a short form (F136). */
   readonly writesShortKeys: boolean;
 }
@@ -167,6 +169,7 @@ function decodeCorpus(corpus: JsonObject): CorpusSummary {
     latestVersion: readCollectionVersionRef(corpus, "latest_version"),
     segmentation,
     segmentTypes: readStringList(corpus, "segment_types"),
+    unitTypes: readStringList(corpus, "unit_types"),
     writesShortKeys: Array.isArray(keyForms) && keyForms.length > 0,
   };
 }

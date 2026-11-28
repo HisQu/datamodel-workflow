@@ -100,6 +100,11 @@ class CorpusBody(_Body):
         description="The kinds of segment below the document that its rules make, by depth: "
         "what a search can be limited to (`segment_type`)."
     )
+    unit_types: list[str] = Field(
+        description="The kinds of segment that repeat below the document, by depth: what a "
+        "search hit can be instead of the whole document (`unit`), with the segment that "
+        "leads them as context."
+    )
 
     @classmethod
     def of(cls, overview: CorpusOverview) -> Self:
@@ -113,6 +118,7 @@ class CorpusBody(_Body):
             latest_version=str(overview.latest_version),
             segmentation=overview.segmentation,
             segment_types=list(overview.segmentation.segment_types_below_document),
+            unit_types=list(overview.segmentation.unit_segment_types),
         )
 
 

@@ -304,6 +304,21 @@ class ExceptDocuments:
 type DocumentRestriction = OnlyDocuments | ExceptDocuments
 
 
+def without_documents(
+    restriction: DocumentRestriction | None, item_ids: frozenset[ItemId]
+) -> DocumentRestriction | None:
+    """`restriction` that also leaves out `item_ids`; an `OnlyDocuments` may end empty."""
+    match restriction:
+        case _ if not item_ids:
+            return restriction
+        case OnlyDocuments(item_ids=only):
+            return OnlyDocuments(only - item_ids)
+        case ExceptDocuments(item_ids=excepted):
+            return ExceptDocuments(excepted | item_ids)
+        case None:
+            return ExceptDocuments(item_ids)
+
+
 def restriction_of(
     attached: Sequence[AttachedData], wanted: AttachedFilter, *, segment_type: str | None = None
 ) -> DocumentRestriction:

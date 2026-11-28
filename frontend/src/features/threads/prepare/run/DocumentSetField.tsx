@@ -8,7 +8,7 @@ import { CorpusSearch, type CorpusSearchHit } from "../../../search";
 import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
-import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError } from "./entrySelection";
+import { addEntry, entryReference, MAXIMUM_ENTRIES, segmentEntries, selectionError } from "./entrySelection";
 
 const NO_CORPORA = [] as const;
 
@@ -39,12 +39,17 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
   // A new search after each pick: the results close once their entry is chosen (TR-A2-07).
   const [searchRound, setSearchRound] = useState(0);
 
+  // A unit hit, such as one regest, comes with the segment that leads it, as a start from it on its document does (#104, #218).
   const add = (hit: CorpusSearchHit) => {
-    const candidate: ThreadSubject = { document: hit.document, label: hit.documentKey, passage: hit.snippet };
-    const error = selectionError(entries, candidate);
+    const found: ThreadSubject = { document: hit.document, label: hit.documentKey, passage: hit.snippet, ...(hit.unitPath === null ? {} : { segmentPath: hit.unitPath }) };
+    // A head another regest of its vita brought along already is not added twice.
+    const chosen = new Set(entries.map(entryReference));
+    const [unit, ...lead] = segmentEntries(found, hit.contextPath === null ? [] : [hit.contextPath]);
+    const candidates = [unit, ...lead.filter((each) => !chosen.has(entryReference(each)))];
+    const error = candidates.map((candidate) => selectionError(entries, candidate)).find((each) => each !== null) ?? null;
     setMessage(error === null ? null : t(`threads.prepare.documents.${error}`, { count: MAXIMUM_ENTRIES }));
     if (error === null) {
-      onChange(addEntry(entries, candidate), hit.corpusVersion);
+      onChange(candidates.reduce(addEntry, entries), hit.corpusVersion);
       setSearchRound((round) => round + 1);
     }
   };

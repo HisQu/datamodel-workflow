@@ -8581,6 +8581,11 @@ export interface components {
             segment_types: string[];
             /** @description The segmentation configuration of `latest_version`. */
             segmentation: components["schemas"]["SegmentationConfiguration"];
+            /**
+             * Unit Types
+             * @description The kinds of segment that repeat below the document, by depth: what a search hit can be instead of the whole document (`unit`), with the segment that leads them as context.
+             */
+            unit_types: string[];
         };
         /** CorpusChangeSetBody */
         CorpusChangeSetBody: {
@@ -8804,6 +8809,13 @@ export interface components {
              * @description The query is this document's key, in full or in a short form its corpus declares (`key_forms`); such hits come first.
              */
             by_key: boolean;
+            /** @description A unit hit's context: the segment that leads it, around its match. */
+            context: components["schemas"]["SearchSnippetBody"] | null;
+            /**
+             * Context Segment
+             * @description The segment `context` is from, which a Run started on the unit reads with it.
+             */
+            context_segment: string | null;
             /** Corpus Version */
             corpus_version: string;
             /** Document */
@@ -8819,8 +8831,12 @@ export interface components {
              * @description The key as the corpus version's first key form writes it short, such as `3/58` for `10300058` (`key_forms`); null if no form writes it.
              */
             short_key: string | null;
-            /** Snippet */
-            snippet: string;
+            snippet: components["schemas"]["SearchSnippetBody"];
+            /**
+             * Unit
+             * @description The hit's own segment where a hit is one (`unit`): what it opens and a Run started from it works on. Null for a whole document.
+             */
+            unit: string | null;
         };
         /** CorpusSearchResultBody */
         CorpusSearchResultBody: {
@@ -8844,7 +8860,7 @@ export interface components {
             index: "ready" | "preparing";
             /**
              * Total
-             * @description How many documents match in all, beyond these hits (v1's total).
+             * @description How many hits match in all, beyond this page (v1's total).
              * @default 0
              */
             total: number;
@@ -12881,11 +12897,8 @@ export interface components {
             schema: string | null;
             /** Score */
             score: number;
-            /**
-             * Snippet
-             * @description The body around its first match, matches in `[` `]`.
-             */
-            snippet: string | null;
+            /** @description The body around its first match. */
+            snippet: components["schemas"]["SearchSnippetBody"] | null;
         };
         /**
          * LifecycleState
@@ -17585,6 +17598,23 @@ export interface components {
             thread_id: string;
             /** Thread Title */
             thread_title: string;
+        };
+        /**
+         * SearchSnippetBody
+         * @description An excerpt, and where the query matches in it, as character spans: the text's own
+         *     brackets stay text.
+         */
+        SearchSnippetBody: {
+            /**
+             * Matches
+             * @description `[start, end)` character offsets into `text`, in order, never overlapping.
+             */
+            matches: [
+                number,
+                number
+            ][];
+            /** Text */
+            text: string;
         };
         /** SeedSource */
         SeedSource: {
@@ -43573,6 +43603,10 @@ export interface operations {
                 version?: string[];
                 /** @description Only segments of this type. */
                 segment_type?: string | null;
+                /** @description A kind of segment that repeats (a corpus's `unit_types`): each hit is one such segment, matched with the segment that leads it as context, instead of the whole document. Not with `segment_type`, `statements` or labels alone. */
+                unit?: string | null;
+                /** @description How many hits to skip: the page's start. */
+                offset?: number;
                 /** @description Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text. */
                 search_in?: "text" | "statements";
                 /** @description How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order. */

@@ -7,9 +7,16 @@ import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
 /**
  * DMW's one search (`docs/components/content.md` D-16, "As built: one search"): the project's
- * corpora in one query, and the library's items in the same syntax (F20, F31, F38). Matches
- * in a snippet are marked with `[` `]`.
+ * corpora in one query, and the library's items in the same syntax (F20, F31, F38). A snippet
+ * names its matches as character spans, so a text's own brackets stay text (#218).
  */
+
+/** An excerpt shown for a hit, and where the query matches in it. */
+export interface SearchSnippet {
+  readonly text: string;
+  /** `[start, end)` character offsets into `text`, in order, never overlapping. */
+  readonly matches: readonly (readonly [number, number])[];
+}
 
 /** The engine this installation runs and what queries may use beyond words, phrases, AND, OR. */
 export interface SearchEngine {
@@ -154,10 +161,14 @@ export interface CorpusSearchRequest {
   readonly searchIn: SearchIn;
   readonly attached: AttachedFilter;
   readonly scoring: SearchScoring;
+  /** A kind of segment that repeats (a corpus's `unitTypes`): each hit is one such segment, with the segment that leads it as context (#218); `null` for whole documents. */
+  readonly unit: string | null;
+  /** How many hits come before the page. */
+  readonly offset: number;
   readonly limit: number;
 }
 
-/** One document found, with the segment where it matches most, if the engine names one. */
+/** One document found, or one unit of it (#218), with the segment where it matches most, if the engine names one. */
 export interface CorpusSearchHit {
   readonly corpusVersion: CollectionVersionRef;
   readonly document: DocumentVersionRef;
@@ -165,7 +176,13 @@ export interface CorpusSearchHit {
   readonly documentKey: string;
   /** The key as its corpus's key forms write it short, such as `3/57` (F136); `null` if none does. */
   readonly shortKey: string | null;
-  readonly snippet: string;
+  /** The hit's own segment where a hit is one: what it opens and a Run started from it works on (#104); `null` for a whole document. */
+  readonly unitPath: string | null;
+  readonly snippet: SearchSnippet;
+  /** A unit hit's context, the segment that leads it, around its match. */
+  readonly context: SearchSnippet | null;
+  /** The segment `context` is from, which a Run started on the unit reads with it (#104). */
+  readonly contextPath: string | null;
   readonly attached: readonly AttachedForm[];
   /** The query is this document's key, in full or in a short form its corpus declares; such hits come first. */
   readonly byKey: boolean;
@@ -177,7 +194,7 @@ export interface CorpusSearchResult {
   readonly hits: readonly CorpusSearchHit[];
   /** The query was the field's `/clear`: the search's settings are cleared; nothing was searched. */
   readonly cleared: boolean;
-  /** How many documents match in all, beyond these hits (v1's total). */
+  /** How many hits match in all, beyond this page (v1's total). */
   readonly total: number;
   /** `preparing`: a corpus version's search index is still being prepared, so the words were not searched; key matches are listed. */
   readonly index: SearchIndexState;
@@ -204,7 +221,7 @@ export interface LibrarySearchItem {
   /** An artifact's content type, such as `markdown`; `null` for other kinds. */
   readonly contentType: string | null;
   /** The body around its first match; `null` for a blank query or a match in the name only. */
-  readonly snippet: string | null;
+  readonly snippet: SearchSnippet | null;
 }
 
 /** The library search answers with at most this many items. */
@@ -230,6 +247,8 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
       search_in: request.searchIn.kind === "text" ? null : request.searchIn.kind,
       // BM25 is the server's default; left out, the field's `/scoring:` may choose.
       scoring: request.scoring === "bm25" ? null : request.scoring,
+      unit: request.unit,
+      offset: request.offset === 0 ? null : request.offset,
       limit: request.limit,
       ...attachedFilterQuery(request.attached),
     }),
@@ -265,7 +284,7 @@ export function searchLibrary(projectId: string, request: LibrarySearchRequest, 
         reference: readString(item, "reference"),
         name: readString(item, "name"),
         contentType: readNullableString(item, "schema"),
-        snippet: readNullableString(item, "snippet"),
+        snippet: item["snippet"] === null ? null : readSearchSnippet(item["snippet"]),
       };
     }),
   });
@@ -293,6 +312,23 @@ function decodeSegmentPath(segment: string | null): string | null {
   return segmentPath;
 }
 
+/** A snippet as the server writes it, its spans checked against its text. */
+export function readSearchSnippet(value: unknown): SearchSnippet {
+  const snippet = readObject(value, "snippet");
+  const text = readString(snippet, "text");
+  const matches = readArray(snippet["matches"], "snippet matches", (span) => {
+    const [start, end] = readArray(span, "match span", (offset) => {
+      if (typeof offset !== "number" || !Number.isInteger(offset)) throw new JsonContractError("Expected a match offset.");
+      return offset;
+    });
+    if (start === undefined || end === undefined || start < 0 || end <= start || end > text.length) {
+      throw new JsonContractError("Expected a match span within the snippet.");
+    }
+    return [start, end] as const;
+  });
+  return { text, matches };
+}
+
 function decodeHit(hit: JsonObject): CorpusSearchHit {
   return {
     corpusVersion: readCollectionVersionRef(hit, "corpus_version"),
@@ -300,7 +336,10 @@ function decodeHit(hit: JsonObject): CorpusSearchHit {
     segmentPath: decodeSegmentPath(readNullableString(hit, "segment")),
     documentKey: readString(hit, "document_key"),
     shortKey: readNullableString(hit, "short_key"),
-    snippet: readString(hit, "snippet"),
+    unitPath: decodeSegmentPath(readNullableString(hit, "unit")),
+    snippet: readSearchSnippet(hit["snippet"]),
+    context: hit["context"] === null ? null : readSearchSnippet(hit["context"]),
+    contextPath: decodeSegmentPath(readNullableString(hit, "context_segment")),
     attached: readAttachedForms(hit),
     byKey: readBoolean(hit, "by_key"),
   };

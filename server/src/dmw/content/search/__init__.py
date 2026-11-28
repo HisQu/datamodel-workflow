@@ -3,7 +3,7 @@ engines, the ranking order and the hit locator. The operation that drives them i
 `services/corpus/corpus_search.py`; the guide is `docs/components/content-search.md`.
 
 The guide follows a search from the field to the engine and back, lists the ranking order
-R-1 to R-5 and says how to run and measure it. The operation, `CorpusSearchService.search`
+R-1 to R-6, hits below the document (SG-9) and says how to run and measure it. The operation, `CorpusSearchService.search`
 in `content/services/corpus/corpus_search.py`, drives the parts below;
 `GET /api/projects/{project}/search` (`api/routes/content/content_reads.py`) and the
 agents' `search_corpus` tool call it.

@@ -16,7 +16,7 @@ import SourcesSidebar from "./SourcesSidebar";
 // The letters declare a short form for their keys (`key_forms`), the plays none.
 const corpusOf = (corpusId: string, name: string) => ({
   corpusId, name, latestVersion: { collectionId: corpusId, commit: "v1" }, segmentation: {},
-  segmentTypes: ["head", "subentry"], writesShortKeys: corpusId === "letters",
+  segmentTypes: ["head", "subentry"], unitTypes: [], writesShortKeys: corpusId === "letters",
 });
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
@@ -311,7 +311,7 @@ describe("Documents sidebar with several corpora", () => {
 
 const LETTER_HIT = {
   corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null,
-  documentKey: "letters 1", shortKey: "L/1", snippet: "a [charter]", attached: [], byKey: false,
+  documentKey: "letters 1", shortKey: "L/1", snippet: { text: "a charter", matches: [[2, 9] as const] }, unitPath: null, context: null, contextPath: null, attached: [], byKey: false,
 };
 async function search(text: string) {
   const field = host.querySelector<HTMLInputElement>("input[type=search]");

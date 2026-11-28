@@ -1,7 +1,8 @@
 """A typed query matched against plain text in Python, the same way for every engine.
 
 The engines find and rank documents. This module shows where a found document matches:
-the segment and a snippet with the matches in `[` `]`. Artifact search uses it to match
+the segment and a snippet with its matches as character spans, never as marks in the text,
+since texts hold brackets of their own (#218). Artifact search uses it to match
 the few items of a model version, which need no index. Words are compared case- and
 accent-folded, as the engines' analyzers fold them; fuzzy words allow the query's edits
 (insertions, deletions, substitutions and adjacent transpositions); a partial word matches
@@ -16,8 +17,9 @@ import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.domain.documents import SearchSnippet
 from dmw.content.search.query import FuzzyTerm, PartialWord, PhraseTerm
-from dmw.content.search.segment_texts import own_segment_texts
+from dmw.content.search.segment_texts import own_segment_texts, pieces_within
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -47,7 +49,15 @@ class _Word:
 class LocatedHit:
     segment_path: SegmentPath | None
     """`None`: the match is in the document's own text, outside every segment below it."""
-    snippet: str
+    snippet: SearchSnippet
+
+
+@dataclass(frozen=True, slots=True)
+class LocatedUnit:
+    """A unit hit's snippet and its context's, each from its piece holding most terms."""
+
+    snippet: SearchSnippet
+    context: SearchSnippet | None
 
 
 def fold(text: str) -> str:
@@ -96,12 +106,12 @@ def matched_terms(query: SearchQuery, text: str) -> int:
     return len(_terms_found(query, [text]))
 
 
-def text_start(text: str) -> str:
+def text_start(text: str) -> SearchSnippet:
     """A snippet of `text`'s first words, nothing marked: for a hit found without words."""
     return _snippet(text, _words(text), [])
 
 
-def text_snippet(query: SearchQuery, text: str) -> str | None:
+def text_snippet(query: SearchQuery, text: str) -> SearchSnippet | None:
     """A snippet of `text` around its first match, or `None` if no term occurs in it."""
     words = _words(text)
     spans = [
@@ -124,6 +134,37 @@ def locate_hit(
     ]
     if not pieces:
         return LocatedHit(None, _snippet(document.text, _words(document.text), []))
+    best = _best_piece(pieces, query)
+    return LocatedHit(best.piece.segment_path, _snippet(best.piece.text, best.words, best.spans))
+
+
+def locate_unit(
+    document: CorpusDocument,
+    unit: SegmentPath,
+    context: SegmentPath | None,
+    query: SearchQuery,
+) -> LocatedUnit:
+    """A unit hit's snippet from its own text, and its context's (R-5 within each); the
+    context is `None` where the unit has none."""
+    pieces = tuple(own_segment_texts(document))
+    unit_pieces = pieces_within(pieces, unit)
+    context_pieces = () if context is None else pieces_within(pieces, context)
+    return LocatedUnit(
+        snippet=_best_snippet(unit_pieces, query),
+        context=_best_snippet(context_pieces, query) if context_pieces else None,
+    )
+
+
+def _best_snippet(pieces: Sequence[SegmentText], query: SearchQuery) -> SearchSnippet:
+    if not pieces:
+        return SearchSnippet("", ())
+    best = _best_piece(pieces, query)
+    return _snippet(best.piece.text, best.words, best.spans)
+
+
+def _best_piece(pieces: Sequence[SegmentText], query: SearchQuery) -> _PieceMatch:
+    """The piece holding most terms of the segment holding most (the first on a tie); the
+    first piece, unmatched, if none holds a term an engine's analyzer saw."""
     terms = tuple(dict.fromkeys(_prepared(term) for term in query.terms))
     by_segment: dict[str, list[SegmentText]] = {}
     for piece in pieces:
@@ -139,10 +180,9 @@ def locate_hit(
             if best_count == len(terms):
                 break  # no later segment can hold more
     if best is None:
-        return LocatedHit(
-            pieces[0].segment_path, _snippet(pieces[0].text, _words(pieces[0].text), [])
-        )
-    return LocatedHit(best.piece.segment_path, _snippet(best.piece.text, best.words, best.spans))
+        first = pieces[0]
+        return _PieceMatch(first, _words(first.text), [], frozenset())
+    return best
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,26 +287,26 @@ def _within_edits(found: str, wanted: str, edits: int) -> bool:
     return previous[-1] <= edits
 
 
-def _snippet(text: str, words: Sequence[_Word], spans: Sequence[tuple[int, int]]) -> str:
-    """About `SNIPPET_WORDS` words from just before the first match, matches bracketed."""
+def _snippet(text: str, words: Sequence[_Word], spans: Sequence[tuple[int, int]]) -> SearchSnippet:
+    """About `SNIPPET_WORDS` words from just before the first match, with the matches'
+    character spans in the excerpt."""
     if not words:
-        return text[:200]
+        return SearchSnippet(text[:200], ())
     first_match = min((first for first, _ in spans), default=0)
     start = max(0, first_match - _WORDS_BEFORE_MATCH)
     end = min(len(words), start + SNIPPET_WORDS)
     marked = sorted({(first, last) for first, last in spans if first >= start and last <= end})
-    pieces: list[str] = []
-    position = words[start].start
-    for first, last in _merged(marked):
-        pieces += [
-            text[position : words[first].start],
-            "[",
-            text[words[first].start : words[last - 1].end],
-            "]",
-        ]
-        position = words[last - 1].end
-    pieces.append(text[position : words[end - 1].end])
-    return ("…" if start > 0 else "") + "".join(pieces) + ("…" if end < len(words) else "")
+    lead = "…" if start > 0 else ""
+    origin = words[start].start - len(lead)
+    excerpt = lead + text[words[start].start : words[end - 1].end]
+    excerpt += "…" if end < len(words) else ""
+    return SearchSnippet(
+        excerpt,
+        tuple(
+            (words[first].start - origin, words[last - 1].end - origin)
+            for first, last in _merged(marked)
+        ),
+    )
 
 
 def _merged(spans: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:

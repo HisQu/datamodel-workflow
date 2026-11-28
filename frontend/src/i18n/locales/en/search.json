@@ -27,13 +27,16 @@
   },
   "filters": {
     "bestFirst": "Best first",
+    "hits": "Hits",
+    "hitsAbout": "Whole documents: each hit is one document. A kind of segment that repeats, such as subentry: each hit is one such segment, and its words count in it or in the segment that leads it, such as the head. A phrase stays within one segment.",
     "order": "Order",
     "orderAbout": "Best first (BM25): a document tends to rank higher the more often the words occur in it and the shorter the text they occur in. Unweighted: each matching word counts once, however often it occurs and however long the text; equal matches come in no particular order. The light search keeps the order of Best first. Either way, a document whose key you typed comes first.",
     "segment": "Search in",
     "segmentAbout": "Whole document: every segment of each document. A kind of segment, such as head: only the text in segments of that kind. Attached statements: what the statements attached to the documents say, instead of their text.",
     "statements": "Attached statements",
     "unranked": "Unweighted",
-    "wholeDocument": "Whole document"
+    "wholeDocument": "Whole document",
+    "wholeDocuments": "Whole documents"
   },
   "fuzzyRefused": "Fuzzy words such as word~1 need the full search. This installation runs the light search. Remove the ~ and search again.",
   "help": {
