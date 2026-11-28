@@ -167,6 +167,27 @@ async def test_a_new_class_nobody_uses_is_info(
 
 
 @pytest.mark.asyncio
+async def test_an_update_that_only_adds_and_widens_tells_no_item_of_a_change(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    """#250: a new subclass and a new property point to used terms, and a used property's
+    domain is widened; none of the used terms changed."""
+    additive = CORE.replace(
+        "rdfs:domain ex:Person ;",
+        "rdfs:domain [ a owl:Class ; owl:unionOf ( ex:Person ex:Abbot ) ] ;",
+    ) + (
+        'ex:Abbot a owl:Class ; rdfs:label "Abbot"@en ; rdfs:subClassOf ex:Monk .\n'
+        "ex:governs a owl:ObjectProperty ; rdfs:domain ex:Abbot ; rdfs:range ex:Monastery .\n"
+    )
+
+    run = await _conflicts_of(content_module, content_records, additive)
+
+    assert [f for f in run.outcome.findings if f.kind is FindingKind.TERM_USED] == []
+    assert {change.iri for change in run.outcome.term_changes} == {f"{EX}Abbot", f"{EX}governs"}
+    assert run.outcome.counts[ConflictLevel.CONFLICT] == 0
+
+
+@pytest.mark.asyncio
 async def test_skos_annotations_change_the_annotated_term_not_the_skos_properties(
     content_module: ContentModule, content_records: InMemoryContentRecords
 ) -> None:

@@ -167,6 +167,12 @@ BASE_MODEL: Final = 'ex:Person a owl:Class ; rdfs:label "Person"@en .\n'
             ChangeKind.DATA_MODEL,
         ),
         (
+            BASE_MODEL
+            + 'ex:Monk a owl:Class ; rdfs:label "Monk"@en ; rdfs:subClassOf ex:Person .\n',
+            VersionBump.MINOR,
+            ChangeKind.DATA_MODEL,
+        ),
+        (
             'ex:Place a owl:Class ; rdfs:label "Place"@en .\n',
             VersionBump.MAJOR,
             ChangeKind.DATA_MODEL,

@@ -1,14 +1,26 @@
 """How each changed term of a model changed between two versions (reviews.md R-5). Pure.
 
 The model diff is the set difference of both models' triples (all ontology modules), so a
-triple that only moved from one module to another is no change. Every domain term of a
-changed triple (not RDF, RDFS, OWL, XSD, SHACL or SKOS) is a changed term: a new
-`skos:definition` changes the term it annotates. A term declared only at the base
-is `removed` (or `renamed`, if a term declared only at the head shares a label with it); one
-declared only at the head, or not named by any triple of the base (an ontology's own IRI in
-a first model), is `added`. Any other term gets one kind per aspect its changed triples
-touch. Triples that share blank nodes are one axiom (a restriction, a list): every
-term in a changed axiom has its signature changed.
+triple that only moved from one module to another is no change. A changed triple changes the
+domain term (not RDF, RDFS, OWL, XSD, SHACL or SKOS) it is about, its subject: a new
+`skos:definition` changes the term it annotates, and a new subclass changes the subclass,
+not its parent. A term that a changed triple only names, as another term's parent, domain,
+range, type or annotation value, or as its predicate, is not changed by it (#250). Symmetric
+statements (`owl:equivalentClass`, `owl:disjointWith`, `owl:inverseOf`, ...) change both
+ends. Triples that share blank nodes are one axiom (a restriction, a list): it changes the
+signature of the named terms it hangs from, or of every term in it when it hangs from none
+(`owl:AllDisjointClasses`).
+
+A property's domain and range are compared by what they admit. Each `rdfs:domain` (or
+`rdfs:range`) statement admits a named class or the named classes of a union; several
+statements must all hold; any other class expression is equal only to itself. A head that
+admits everything the base admitted (a wider union, a superclass at the head, a statement
+dropped) leaves the property unchanged; any other change changes its signature.
+
+A term declared only at the base is `removed` (or `renamed`, if a term declared only at the
+head shares a label with it); one declared only at the head, or not named by any triple of
+the base (an ontology's own IRI in a first model), is `added`. Any other term gets one kind
+per aspect its changed triples touch.
 """
 
 from __future__ import annotations
@@ -24,13 +36,22 @@ from dmw.content.ontology.model_graph import (
     RDFS_LABEL,
     RDFS_RANGE,
 )
-from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, SKOS_NAMESPACE, BlankNode, Iri
+from dmw.content.ontology.schema_graph import list_items
+from dmw.content.rdf.terms import (
+    OWL_NAMESPACE,
+    RDF_TYPE,
+    RDFS_NAMESPACE,
+    SKOS_NAMESPACE,
+    BlankNode,
+    Iri,
+    Literal,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from dmw.content.ontology.model_graph import ModelGraph, TermLabel
-    from dmw.content.rdf.terms import RdfTriple
+    from dmw.content.rdf.terms import RdfTriple, Subject, Term
 
 _SIGNATURE_PREDICATES: Final = frozenset(
     {
@@ -54,13 +75,31 @@ _DEFINITION_PREDICATES: Final = frozenset(
         RDFS_COMMENT,
     }
 )
+_SYMMETRIC_PREDICATES: Final = frozenset(
+    {
+        Iri(f"{OWL_NAMESPACE}{name}")
+        for name in ("equivalentClass", "equivalentProperty", "disjointWith", "inverseOf", "sameAs")
+    }
+)
+_BOUND_PREDICATES: Final = frozenset({RDFS_DOMAIN, RDFS_RANGE})
+_UNION_OF: Final = Iri(f"{OWL_NAMESPACE}unionOf")
+_OWL_CLASS: Final = Iri(f"{OWL_NAMESPACE}Class")
+_ADMITS_EVERYTHING: Final = frozenset({f"{OWL_NAMESPACE}Thing", f"{RDFS_NAMESPACE}Resource"})
 _KIND_ORDER: Final = tuple(TermChangeKind)
+
+type _Bound = frozenset[str] | BlankNode | Literal
+"""What one domain or range statement admits: the named classes of a union (one, for a named
+class), or a class expression equal only to itself (its canonical blank node)."""
+type _Bounds = Mapping[tuple[str, Iri], frozenset[_Bound]]
+"""Per property and `rdfs:domain` or `rdfs:range`, its statements, which all hold."""
 
 
 def term_changes(base: ModelGraph, head: ModelGraph) -> tuple[TermChange, ...]:
     """Every changed term, by IRI."""
     changed = (base.triples - head.triples) | (head.triples - base.triples)
     aspects = _aspects_by_term(changed)
+    for iri in _narrowed_bounds(base, head):
+        aspects.setdefault(iri, set()).add(TermChangeKind.SIGNATURE_CHANGED)
     head_only = [iri for iri in head.terms if iri not in base.terms]
     named_at_base = _named_iris(base.triples)
     changes: list[TermChange] = []
@@ -104,30 +143,107 @@ def _aspects_by_term(changed: Iterable[RdfTriple]) -> dict[str, set[TermChangeKi
     for triple in changed:
         (axioms if triple.blank_nodes() else ground).append(triple)
     for triple in ground:
-        for iri, kind in _ground_aspects(triple):
-            aspects[iri].add(kind)
+        if triple.predicate in _BOUND_PREDICATES:
+            continue  # compared by what they admit: `_narrowed_bounds`
+        aspect = _subject_aspect(triple.predicate)
+        for iri in _changed_ends(triple):
+            aspects[iri].add(aspect)
     for component in _blank_node_components(axioms):
-        for iri in _domain_iris(component):
+        for iri in _axiom_owners(component):
             aspects[iri].add(TermChangeKind.SIGNATURE_CHANGED)
     return dict(aspects)
 
 
-def _ground_aspects(triple: RdfTriple) -> list[tuple[str, TermChangeKind]]:
-    """The aspect a triple without blank nodes changes, for each domain term in it."""
-    predicate = triple.predicate
-    aspects: list[tuple[str, TermChangeKind]] = []
-    if isinstance(triple.subject, Iri) and triple.subject.is_domain_term():
-        aspects.append((triple.subject.value, _subject_aspect(predicate)))
-    if isinstance(triple.object, Iri) and triple.object.is_domain_term():
-        object_aspect = (
-            TermChangeKind.HIERARCHY_CHANGED
-            if predicate in _HIERARCHY_PREDICATES
-            else TermChangeKind.OTHER_CHANGED
-        )
-        aspects.append((triple.object.value, object_aspect))
-    if predicate.is_domain_term():
-        aspects.append((predicate.value, TermChangeKind.OTHER_CHANGED))
-    return aspects
+def _changed_ends(triple: RdfTriple) -> list[str]:
+    """The domain terms a triple is about: its subject, and its object if it is symmetric."""
+    ends = (
+        (triple.subject, triple.object)
+        if triple.predicate in _SYMMETRIC_PREDICATES
+        else (triple.subject,)
+    )
+    return [end.value for end in ends if isinstance(end, Iri) and end.is_domain_term()]
+
+
+def _axiom_owners(component: list[RdfTriple]) -> set[str]:
+    """The named terms an axiom hangs from (a domain or range is left to `_narrowed_bounds`),
+    or every domain term in it if it hangs from none."""
+    named = [triple for triple in component if isinstance(triple.subject, Iri)]
+    if not named:
+        return _domain_iris(component)
+    return {
+        iri
+        for triple in named
+        if triple.predicate not in _BOUND_PREDICATES
+        for iri in _changed_ends(triple)
+    }
+
+
+def _narrowed_bounds(base: ModelGraph, head: ModelGraph) -> set[str]:
+    """The properties of both versions whose head domain or range admits less than its base
+    one, judged by the head's class hierarchy."""
+    at_base = _bounds(base.triples)
+    at_head = _bounds(head.triples)
+    return {
+        iri
+        for key in at_base.keys() | at_head.keys()
+        if (iri := key[0]) in base.terms
+        and iri in head.terms
+        and not _admits_all(at_base.get(key, frozenset()), at_head.get(key, frozenset()), head)
+    }
+
+
+def _bounds(triples: frozenset[RdfTriple]) -> _Bounds:
+    by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
+    for triple in triples:
+        by_subject[triple.subject].append(triple)
+    bounds: defaultdict[tuple[str, Iri], set[_Bound]] = defaultdict(set)
+    for triple in triples:
+        subject = triple.subject
+        if triple.predicate in _BOUND_PREDICATES and isinstance(subject, Iri):
+            bounds[subject.value, triple.predicate].add(_bound(triple.object, by_subject))
+    return {key: frozenset(found) for key, found in bounds.items()}
+
+
+def _bound(term: Term, by_subject: Mapping[Subject, list[RdfTriple]]) -> _Bound:
+    if isinstance(term, Iri):
+        return frozenset({term.value})
+    if isinstance(term, BlankNode):
+        statements = [
+            triple
+            for triple in by_subject.get(term, [])
+            if not (triple.predicate == RDF_TYPE and triple.object == _OWL_CLASS)
+        ]
+        if len(statements) == 1 and statements[0].predicate == _UNION_OF:
+            members = list(list_items(statements[0].object, by_subject))
+            if members and all(isinstance(member, Iri) for member in members):
+                return frozenset(member.value for member in members if isinstance(member, Iri))
+    return term
+
+
+def _admits_all(base: frozenset[_Bound], head: frozenset[_Bound], model: ModelGraph) -> bool:
+    """Whether every head statement holds wherever the base's statements all hold: each is
+    implied by one of them."""
+    return all(any(_within(narrow, wide, model) for narrow in base) for wide in head)
+
+
+def _within(narrow: _Bound, wide: _Bound, model: ModelGraph) -> bool:
+    if not isinstance(narrow, frozenset) or not isinstance(wide, frozenset):
+        return narrow == wide
+    if wide & _ADMITS_EVERYTHING:
+        return True
+    return all(wide & ({iri} | _ancestors(iri, model)) for iri in narrow)
+
+
+def _ancestors(iri: str, model: ModelGraph) -> set[str]:
+    found: set[str] = set()
+    pending = [iri]
+    while pending:
+        term = model.terms.get(pending.pop())
+        for parent in term.parents if term is not None else ():
+            if parent not in found:
+                found.add(parent)
+                pending.append(parent)
+    return found
 
 
 def _subject_aspect(predicate: Iri) -> TermChangeKind:
