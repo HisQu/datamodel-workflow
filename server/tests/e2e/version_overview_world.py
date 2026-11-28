@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 
 PINS: Final = "01a1c0de-0247-7000-8000-000000000247"
 """The pins artifact's item ID, fictional."""
+BINDINGS: Final = "01a1c0de-0247-7000-8000-000000000248"
 ONTOLOGY_IRI: Final = "http://example.invalid/petitions"
 REPOSITORY: Final = "https://example.invalid/valdoria/petitions-ontology"
 FIRST_COMMIT: Final = "1" * 40
@@ -77,7 +78,8 @@ def _pins(commit: str) -> JsonValue:
 
 
 def _bound_pins(demo: Demo) -> JsonValue:
-    """The project's bindings artifact, now also binding the pins to `upstream_modules`."""
+    """The edit that binds the pins to `upstream_modules`: the project's bindings artifact with
+    the role added, or, as in the fictional demo, which binds nothing yet, a new one."""
     for entry in demo.api.items(demo.project_id, demo.latest().split("@")[1]):
         if entry.kind != "artifact":
             continue
@@ -94,8 +96,19 @@ def _bound_pins(demo: Demo) -> JsonValue:
                     mode="json", by_alias=True
                 ),
             }
-    message = "The demo project has no bindings artifact."
-    raise AssertionError(message)
+    return {
+        "operation": "create",
+        "item_id": BINDINGS,
+        "content": {
+            "kind": "artifact",
+            "name": "Petitions bindings",
+            "description": "Binds the pins of the petitions module.",
+            "media_type": "application/json",
+            "schema": BINDINGS_SCHEMA,
+            "derived_from": [],
+            "content": {"module": "project", "roles": {"upstream_modules": PINS}},
+        },
+    }
 
 
 def _merged(demo: Demo, title: str, edits: list[JsonValue]) -> None:
