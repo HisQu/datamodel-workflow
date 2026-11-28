@@ -1,1 +1,8 @@
-{"connection_id": "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c9227", "installation_url": null, "outcome": "ready", "provider": "github", "provider_name": "GitHub", "repository": "another-org-fictional/registers"}
+{
+  "connection_id": "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c9227",
+  "installation_url": null,
+  "outcome": "ready",
+  "provider": "github",
+  "provider_name": "GitHub",
+  "repository": "another-org-fictional/registers"
+}
