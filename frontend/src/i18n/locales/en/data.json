@@ -124,6 +124,8 @@
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
     "entry": "Run entry {{entry}}",
+    "person": "{{name}}",
+    "person_you": "you",
     "recordedOnly": "Recorded by DMW.",
     "review": "Review by {{name}}",
     "review_you": "Your review",
@@ -133,7 +135,7 @@
       "curator": "Curator",
       "finished": "Finished",
       "generatedBy": "Produced by",
-      "host": "Ran on the PC of",
+      "host": "Ran on",
       "inputDigest": "Input digest",
       "mapping": "Provenance mapping",
       "model": "LLM",

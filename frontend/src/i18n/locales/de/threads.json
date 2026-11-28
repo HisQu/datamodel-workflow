@@ -133,6 +133,8 @@
     "free": "Ohne Prozessschema.",
     "fromOffer": "wie in Eintrag {{entry}} angeboten",
     "hostChanged": "Jetzt von {{to}} ausgeführt, vorher von {{from}}.",
+    "hostChanged_fromYou": "Jetzt von {{to}} ausgeführt, vorher von Ihnen.",
+    "hostChanged_toYou": "Jetzt von Ihnen ausgeführt, vorher von {{from}}.",
     "hosting": {
       "closed": "Geschlossen",
       "reopened": "Wieder geöffnet",
@@ -892,9 +894,9 @@
   },
   "talk": {
     "answered": "Der Agent antwortete:",
-    "asked": "Ihre Frage:",
     "cancel": "Abbrechen",
     "correction": "Ihre Korrektur für den Agenten",
+    "message": "Ihre Nachricht an den Agenten:",
     "noAnswer": "Der Agent gab keine Antwort.",
     "open": "Mit dem Agenten sprechen",
     "renews": {

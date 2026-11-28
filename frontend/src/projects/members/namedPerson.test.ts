@@ -10,12 +10,16 @@ it("names the viewer in a result's sentences as German and English say it, and a
   const people = { nameOf: (userId: string) => (userId === "viewer" ? i18n.getFixedT("de")("threads.people.you") : "Anna Fiktiv"), currentUserId: "viewer" };
   const values = { time: "vor 3 Min.", statements: 2, newer: 0 };
   const german = i18n.getFixedT("de");
-  for (const key of ["data.lineage.workingState", "data.curation.by", "data.lineage.pending", "data.lineage.newer", "data.lineage.inboxEntry"]) {
+  for (const key of ["data.lineage.workingState", "data.curation.by", "data.lineage.pending", "data.lineage.newer", "data.lineage.inboxEntry", "data.provenance.person", "discussion.openedBy"]) {
     expect(german(key, { ...values, ...namedPerson(people, "viewer") })).toMatch(/\bvon Ihnen\b/);
     expect(german(key, { ...values, ...namedPerson(people, "someone") })).toContain("Anna Fiktiv");
   }
   expect(german("data.provenance.review", namedPerson(people, "viewer"))).toBe("Ihr Review");
   expect(german("data.provenance.review", namedPerson(people, "someone"))).toContain("Anna Fiktiv");
+  // Sentences naming two people say which one is the viewer by their own form (28 Nov review: "von Sie").
+  expect(german("threads.events.hostChanged", { to: "Sie", from: "Anna Fiktiv", context: "toYou" })).toBe("Jetzt von Ihnen ausgeführt, vorher von Anna Fiktiv.");
+  expect(german("threads.events.hostChanged", { to: "Anna Fiktiv", from: "Sie", context: "fromYou" })).toBe("Jetzt von Anna Fiktiv ausgeführt, vorher von Ihnen.");
+  expect(german("reviews.collaboration.requests.asked", { from: "Sie", to: "Anna Fiktiv", context: "you" })).toBe("Sie baten Anna Fiktiv");
   const english = i18n.getFixedT("en");
   expect(english("data.lineage.workingState", namedPerson({ ...people, nameOf: () => "you" }, "viewer"))).toBe("Your working state");
   expect(english("data.provenance.review", namedPerson({ ...people, nameOf: () => "you" }, "viewer"))).toBe("Your review");

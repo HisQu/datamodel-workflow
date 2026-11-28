@@ -124,6 +124,8 @@
   "openResearchSpace": "In ResearchSpace öffnen",
   "provenance": {
     "entry": "Durchlauf-Eintrag {{entry}}",
+    "person": "{{name}}",
+    "person_you": "Ihnen",
     "recordedOnly": "Von DMW erfasst.",
     "review": "Review von {{name}}",
     "review_you": "Ihr Review",
@@ -133,7 +135,7 @@
       "curator": "Kuratierung",
       "finished": "Beendet",
       "generatedBy": "Erzeugt durch",
-      "host": "Lief auf dem PC von",
+      "host": "Lief auf",
       "inputDigest": "Prüfsumme der Eingabe",
       "mapping": "Herkunftsabbildung",
       "model": "LLM",
