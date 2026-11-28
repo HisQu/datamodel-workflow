@@ -166,6 +166,25 @@ export function setupFailureOf(uvMessage: string, dependencies: readonly string[
   return null;
 }
 
+/** Each uv step of a tool's setup, as the Run names it when uv's words name no known cause. */
+const setupSteps = {
+  venv: { failed: "uv could not make the tool's Python environment on this PC.", doing: "making the tool's Python environment" },
+  compile: { failed: "uv could not resolve the packages the tool pins.", doing: "resolving the tool's packages" },
+  sync: { failed: "uv could not install the packages the tool pins.", doing: "installing the tool's packages" },
+} as const;
+
+/**
+ * A failed uv step for a tool whose message `setupFailureOf` knows no cause in: the Run is told
+ * which step failed, or that it ran past this PC's limit, never uv's words (D-4, #207).
+ */
+export function unrecognisedSetupFailure(uvArguments: readonly string[], timedOutAfterSeconds: number | null, uvMessage: string): ToolSetupFailure {
+  const step = setupSteps[uvArguments[0] === "venv" ? "venv" : uvArguments[1] === "compile" ? "compile" : "sync"];
+  const message = timedOutAfterSeconds === null
+    ? step.failed
+    : `uv did not finish ${step.doing} within ${String(timedOutAfterSeconds)} s, this PC's limit (\`[tool_runtimes.python] install_timeout_seconds\`).`;
+  return new ToolSetupFailure(message, null, uvMessage);
+}
+
 function normalizedName(name: string): string {
   return name.toLowerCase().replaceAll(/[-_.]+/g, "-");
 }
@@ -295,8 +314,14 @@ export class PythonEnvironments {
           resolve();
           return;
         }
-        const known = this.options.purpose === "tools" ? setupFailureOf(stderr, dependencies) : null;
-        reject(known ?? new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${stderr.trim().slice(-2000) || error.message}`));
+        const uvMessage = stderr.trim().slice(-2000) || error.message;
+        if (this.options.purpose !== "tools") {
+          reject(new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${uvMessage}`));
+          return;
+        }
+        // execFile's own timeout kills uv; a stop the caller asked for is not the PC's limit.
+        const timedOut = error.killed === true && !signal.aborted ? this.options.installTimeoutMilliseconds / 1000 : null;
+        reject((timedOut === null ? setupFailureOf(stderr, dependencies) : null) ?? unrecognisedSetupFailure(args, timedOut, uvMessage));
       });
     });
   }

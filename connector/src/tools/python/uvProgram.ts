@@ -123,7 +123,10 @@ export class UvProgram implements UvCommand {
     await untilAborted(this.downloads.ended(pinned), signal);
     const downloaded = pinnedProgramPath(pinned);
     if (downloaded === null) {
-      throw new ToolSetupFailure(`uv ${pinned.version} could not be downloaded to this PC; the connector's log says why.`, null, this.downloads.status(pinned).problem ?? "unknown");
+      // The Run gets the kind of failure (D-4); the download's own words stay in the log and on the PC's page.
+      const { failure, problem } = this.downloads.status(pinned);
+      const why = failure === "network" ? "the network did not answer" : failure === "digest" ? "it does not match the digest DMW pins" : "the PC's DMW Connector log says why";
+      throw new ToolSetupFailure(`uv ${pinned.version} could not be downloaded to this PC: ${why}.`, failure === "network" ? "network" : null, problem ?? "unknown");
     }
     return downloaded;
   }

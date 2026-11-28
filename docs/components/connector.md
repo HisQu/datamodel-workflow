@@ -940,12 +940,15 @@ release carries, the carried wheel wins over a `find_links` file of that version
 has other bytes); two different `find_links` files of a version nothing carries still count as
 ambiguous, and the tool is refused. A tool whose environment can't be set up fails before it
 runs, with `tool_environment_failed`, whose message says the cause in DMW's words, never uv's
-or another program's (their text stays in the PC's log; an error the connector does not know
-gets "the connector's log says why"), and whose `details.reason` names the kind the Run has
-its own text for (#206, #207, #214): `tool_pin` (a pinned package has no wheel, or is on no
-index), `package_not_carried` (a first-party package this connector carries no wheel of, named
-with the version the tool pins) and `network` (uv could not reach a package source), the only
-one told to check the internet. Any other cause has no reason. The environment's Python version
+or another program's (their text stays in the PC's log). A uv step whose message names no
+known cause is named by its step (making the Python environment, resolving or installing the
+packages) or by this PC's `install_timeout_seconds` it ran past; a pinned uv that could not be
+downloaded says whether the network did not answer or the bytes were not the pinned ones. Its
+`details.reason` names the kind the Run has its own text for (#206, #207, #214): `tool_pin` (a
+pinned package has no wheel, or is on no index), `package_not_carried` (a first-party package
+this connector carries no wheel of, named with the version the tool pins) and `network` (uv, or
+the download of the pinned uv, could not reach its source), the only one told to check the
+internet. Any other cause has no reason. The environment's Python version
 comes from `pyvenv.cfg` (`version` or `version_info`, two components or three). The connector's own GTA environment (`gta-environments/`)
 is different: the connector installs it, not a tool, from `git+ssh` with the SSH variables,
 and it may build; the GTA process itself runs without them.

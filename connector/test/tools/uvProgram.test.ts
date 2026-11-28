@@ -85,11 +85,20 @@ describe("uv on demand (plan CI-4.6)", () => {
     const uv = new UvProgram(pinned, new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar }));
     // The Run gets DMW's sentence; the cause stays on the PC, in the log and on the page (D-4).
     await expect(uv.ensure(new AbortController().signal)).rejects.toMatchObject({
-      message: "uv 0.0.1 could not be downloaded to this PC; the connector's log says why.",
+      message: "uv 0.0.1 could not be downloaded to this PC: it does not match the digest DMW pins.",
+      setupCause: null,
       uvMessage: expect.stringMatching(/does not match its pinned digest/) as unknown,
     });
     expect(uv.readiness()).toMatchObject({ kind: "failed", problem: expect.stringMatching(/does not match its pinned digest/) as unknown });
     expect(fs.existsSync(pinned?.folder ?? "")).toBe(false);
+  });
+
+  // Spec: #206, #207: only a download that could not reach the network tells the Run to check the internet.
+  it("tells a uv download the network did not reach from a refused one", async () => {
+    const bytes = fictionalRelease();
+    const offline = vi.fn(() => Promise.reject(new TypeError("fetch failed", { cause: new Error("getaddrinfo ENOTFOUND github.com") })));
+    const uv = new UvProgram(pinnedUvOf(temporaryDirectory("uv-offline"), versionsPinning(bytes)), new PinnedDownloads({ logger: silentLogger, fetch: offline, tar }));
+    await expect(uv.ensure(new AbortController().signal)).rejects.toMatchObject({ message: "uv 0.0.1 could not be downloaded to this PC: the network did not answer.", setupCause: "network" });
   });
 
   // Johannes, 17 Nov 09:07: the connector always uses its own pinned uv, never the PC's.
