@@ -1,0 +1,48 @@
+import { killEveryProcessTree, liveProcessTreeCount } from "../childProcess/processTree.js";
+import type { Logger } from "../logging/logger.js";
+
+/**
+ * How long a stopped connector may take to end its turns, sessions and programs (E1, 26 Nov:
+ * Quit left `run --tray` and a hung adapter running). Below the tray's 10 s, after which it
+ * kills the connector alone, so that the connector ends its own programs first.
+ */
+export const stopDeadlineMilliseconds = 7000;
+/** How long the last step waits for the killed programs to exit. */
+const killWaitMilliseconds = 2000;
+
+export interface BoundedEnd {
+  /** The stop was asked for: from now on the run has `stopDeadlineMilliseconds` to end. */
+  start(): void;
+  /** The run ended: programs nothing waited for, such as a probe's adapter, are ended. */
+  finished(): Promise<void>;
+}
+
+/**
+ * Bounds the one stop path of `run`. Past the deadline the end is overdue: every program the
+ * connector started is killed with its tree and the process exits, whatever it still waited for.
+ * Once the run ended, the deadline no longer keeps the process alive, but still ends one that
+ * something else keeps alive.
+ */
+export function boundedEnd(logger: Logger, exit: (code: number) => void = (code) => { process.exit(code); }): BoundedEnd {
+  let timer: NodeJS.Timeout | null = null;
+  return {
+    start: () => {
+      if (timer !== null) return;
+      timer = setTimeout(() => {
+        logger.log("warn", "connector_stop_overdue", { programs_running: liveProcessTreeCount() });
+        void killEveryProcessTree(killWaitMilliseconds).then((left) => {
+          if (left > 0) logger.log("error", "connector_programs_not_ended", { programs_running: left });
+          exit(0);
+        });
+      }, stopDeadlineMilliseconds);
+    },
+    finished: async () => {
+      timer?.unref();
+      const running = liveProcessTreeCount();
+      if (running === 0) return;
+      logger.log("info", "connector_ending_programs", { programs_running: running });
+      const left = await killEveryProcessTree(killWaitMilliseconds);
+      if (left > 0) logger.log("error", "connector_programs_not_ended", { programs_running: left });
+    },
+  };
+}

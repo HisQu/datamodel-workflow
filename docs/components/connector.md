@@ -488,6 +488,13 @@ flowchart TB
   `failed`, `turn_interrupted`, `provider_contact: possible`. Their agent processes died
   with the connector; children are started so that they do. Sessions are gone; the
   server makes the next turn `fresh`.
+- **A stop is bounded** (E1, 26 Nov: the tray's Quit left `run` and a hung adapter running).
+  Once a stop is asked for (the tray's Quit or Pause, the end of its channel, Ctrl+C), `run`
+  has 7 s to end its turns, sessions and programs, below the tray's 10 s. It tells the tray
+  what it waits for ("Stopping…", with the running turns and programs it started). Past the
+  7 s, every program it started (`spawnProcessTree`: adapters, probes, tools, GTA, logins) is
+  killed with its tree, the log keeps `connector_stop_overdue`, and the process exits. A
+  probe's adapter, which the end does not wait for, is killed once the run ended.
 - **Agent crash** during a turn: `failed`, `agent_failed`, `provider_contact: possible`;
   `session.closed` is sent for the lost session.
 - **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.

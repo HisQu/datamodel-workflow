@@ -42,7 +42,9 @@ import { connectorVersion } from "../config/connectorVersion.js";
 import { selfCommand } from "../packaged/packagedRuntime.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { ProcessLock } from "./processLock.js";
-import { runningStatus, type ConnectorStatus } from "./runtimeStatus.js";
+import { runningStatus, stoppingStatus, type ConnectorStatus } from "./runtimeStatus.js";
+import { stopDeadlineMilliseconds } from "./boundedEnd.js";
+import { liveProcessTreeCount } from "../childProcess/processTree.js";
 import { RuntimeAgentControl } from "./runtimeAgentControl.js";
 import { runtimeToolControl } from "./runtimeToolControl.js";
 import { repeatWithoutOverlap } from "../timing/repeating.js";
@@ -124,7 +126,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const handled: Promise<void> = task.catch(() => { logger.log("error", event); }).finally(() => { background.delete(handled); });
     background.add(handled);
   };
-  // The one exception: an agent probe has no stop yet and may wait 30 s a step, past the tray's 10 s, so the end does not wait for it; it goes once probes take the runtime's stop.
+  // The one exception: an agent probe may wait 30 s a step, past the tray's 10 s, so the end does not wait for it; `run` kills its adapter once the run ended (boundedEnd).
   const agentProbeInBackground = (task: Promise<void>, event: string): void => { task.catch(() => { logger.log("error", event); }); };
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
@@ -390,6 +392,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     if (stopSignal.aborted) hub.stop("shutdown");
     const reason = await hub.stopped();
     stopPublishingStatus();
+    // What the end waits for, so a tray that waits says it (E1).
+    input.tray?.publish(stoppingStatus({ server: input.origin, turnsRunning: turnRunner.runningTurns().length, programsRunning: liveProcessTreeCount(), withinSeconds: stopDeadlineMilliseconds / 1000, logFolder: path.join(input.dataDirectory, "logs") }));
     stopWatchingFacts();
     stopWatchingPrograms();
     stopWatchingModels();

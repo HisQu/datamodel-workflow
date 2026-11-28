@@ -19,7 +19,7 @@ export interface ProcessLaunch {
  * end of input (CN-12, "children are started so that they do").
  */
 export function spawnProcessTree(launch: ProcessLaunch): PipedChildProcess {
-  return spawn(launch.command, [...launch.args], {
+  const child = spawn(launch.command, [...launch.args], {
     cwd: launch.cwd,
     env: launch.environment,
     stdio: ["pipe", "pipe", "pipe"],
@@ -27,6 +27,32 @@ export function spawnProcessTree(launch: ProcessLaunch): PipedChildProcess {
     windowsHide: true,
     windowsVerbatimArguments: launch.windowsVerbatimArguments === true,
   });
+  liveTrees.add(child);
+  const forget = (): void => { liveTrees.delete(child); };
+  child.once("exit", forget);
+  child.once("error", forget);
+  return child;
+}
+
+/** Every child `spawnProcessTree` started that has not exited: the adapters, tools, GTA and logins of this connector. */
+const liveTrees = new Set<ChildProcess>();
+
+/** How many programs the connector started still run. */
+export function liveProcessTreeCount(): number {
+  return liveTrees.size;
+}
+
+/**
+ * The connector's last step (E1): kills every program it started that still runs, each with
+ * its tree, and waits for them at most `withinMilliseconds`. Resolves with how many still run.
+ */
+export async function killEveryProcessTree(withinMilliseconds: number): Promise<number> {
+  const killed = Promise.all([...liveTrees].map((child) => killProcessTree(child)));
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, withinMilliseconds);
+    void killed.then(() => { clearTimeout(timer); resolve(); });
+  });
+  return liveTrees.size;
 }
 
 export function hasExited(child: { readonly exitCode: number | null; readonly signalCode: NodeJS.Signals | null }): boolean {
