@@ -10,7 +10,13 @@
         {"goto": "@own"},
         {"until": "Start a Run", "wait": 1500, "within": 60000},
         {"click": "Add Briefe lesen to favourites", "role": "button", "wait": 1500},
-        {"shot": "03-starred", "until": "Remove Briefe lesen from favourites", "within": 20000},
+        {
+          "nth": 0,
+          "role": "button",
+          "shot": "03-starred",
+          "until": "Remove Briefe lesen from favourites",
+          "within": 20000
+        },
         {"click": "/^Runs \\(1\\)$/", "role": "link", "wait": 2000},
         {"shot": "04-runs-of-workflow", "until": "Runs of", "wait": 1000, "within": 30000},
         {"goto": "@own"},
