@@ -91,7 +91,7 @@
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
   "overview": {
-    "allItems": "Ihre weiteren Elemente ({{count}})",
+    "allItems": "Weitere Elemente ({{count}})",
     "changed": "Geändert seit {{previous}}",
     "comparedWith": "Verglichen mit <previous>{{previous}}</previous>",
     "copyPin": "Die genau gepinnte Datei kopieren",
@@ -99,9 +99,8 @@
     "nothingChanged": "Kein weiteres Element hat sich geändert.",
     "open": "Was diese Version enthält",
     "pinnedFrom": "Übernommen aus",
-    "release": "Version {{release}}",
-    "terms": "Ihre Begriffe ansehen",
-    "title": "Datenmodell {{version}}"
+    "release": "Dateiversion {{release}}",
+    "terms": "Begriffe dieser Version ansehen"
   },
   "pages": {"overview": "Versionsübersicht", "release": "Veröffentlichung", "result": "Ergebnis"},
   "parents": "Übergeordnet",

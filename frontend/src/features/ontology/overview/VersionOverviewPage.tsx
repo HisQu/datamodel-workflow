@@ -3,8 +3,9 @@ import { Trans, useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { listProjectItems, type ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
 import { listOntologyTerms, type OntologyModule } from "../../../api/content/ontologyApi";
+import { processTerm } from "../../../api/content/processTerms";
 import type { ContentVersion } from "../../../api/content/workflowsApi";
-import { WorkspaceLink } from "../../../shell/workspace";
+import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ChangeRow from "../../../ui/content/ChangeRow";
@@ -17,7 +18,7 @@ import ListCard from "../../../ui/layout/ListCard";
 import { ItemReferenceName } from "../../items";
 import { upstreamLink } from "../../sources";
 import { labelOf, useContentVersionName, useVersionLabels } from "../../versions";
-import { itemKindText } from "../../workflows";
+import { classText, itemKindText } from "../../workflows";
 import { useDataModel } from "../page/dataModelContext";
 import { changedItems, compareModules, itemsByKind, pinSource, releaseMoved, type Compared } from "./versionComparison";
 
@@ -64,6 +65,9 @@ function Overview({ projectId, commit, previous, previousName }: OverviewProps) 
   const { name, reference } = useContentVersionName(projectId, commit);
   const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: reference === null ? [] : [reference] });
   const changeLine = labelOf(labels, reference)?.changeLine ?? null;
+  // Named as the result's provenance names it (P-E): the content version, by its release number.
+  const title = `${classText(processTerm("ContentVersion"), t)} ${name}`;
+  useTabTitle({ kind: "other", name: title });
   const previousCommit = previous?.commit ?? null;
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -75,7 +79,7 @@ function Overview({ projectId, commit, previous, previousName }: OverviewProps) 
   const records = useLoad(load);
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
-      <Section title={t("ontologyViewer.overview.title", { version: name })} hint={changeLine ?? undefined}>
+      <Section title={title} hint={changeLine ?? undefined}>
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span>
             {previous === null || previousName === null ? (
@@ -171,7 +175,7 @@ function ModuleRow({ compared }: { compared: Compared<OntologyModule> }) {
       {module.library === null ? null : <span className="app-text-muted"> · {t(module.core ? "ontologyViewer.modules.dmwBasis" : "ontologyViewer.modules.library")}</span>}
       {pin === null ? null : (
         <span className="app-text-muted flex flex-wrap items-center gap-x-1 break-all pl-4 text-xs">
-          {t("ontologyViewer.overview.pinnedFrom")} {link === null ? pin.repository : <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>} · {pin.path}
+          {t("ontologyViewer.overview.pinnedFrom")} {link === null ? pin.repository : <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>}
           <CopyReference value={pinSource(module) ?? ""} label={t("ontologyViewer.overview.copyPin")} />
         </span>
       )}

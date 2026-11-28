@@ -22,7 +22,7 @@
           "wait": 5000
         },
         {
-          "click": "/^(Its other items|Ihre weiteren Elemente)/",
+          "click": "/^(Other items|Weitere Elemente)/",
           "full": true,
           "shot": "en-desktop-3-other-items",
           "wait": 1500
@@ -61,7 +61,7 @@
           "wait": 5000
         },
         {
-          "click": "/^(Its other items|Ihre weiteren Elemente)/",
+          "click": "/^(Other items|Weitere Elemente)/",
           "full": true,
           "shot": "de-desktop-3-other-items",
           "wait": 1500
@@ -100,7 +100,7 @@
           "wait": 5000
         },
         {
-          "click": "/^(Its other items|Ihre weiteren Elemente)/",
+          "click": "/^(Other items|Weitere Elemente)/",
           "full": true,
           "shot": "en-380-3-other-items",
           "wait": 1500
@@ -139,7 +139,7 @@
           "wait": 5000
         },
         {
-          "click": "/^(Its other items|Ihre weiteren Elemente)/",
+          "click": "/^(Other items|Weitere Elemente)/",
           "full": true,
           "shot": "de-380-3-other-items",
           "wait": 1500

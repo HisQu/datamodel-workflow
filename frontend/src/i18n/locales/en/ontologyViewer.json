@@ -91,7 +91,7 @@
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",
   "overview": {
-    "allItems": "Its other items ({{count}})",
+    "allItems": "Other items ({{count}})",
     "changed": "Changed since {{previous}}",
     "comparedWith": "Compared with <previous>{{previous}}</previous>",
     "copyPin": "Copy the exact pinned file",
@@ -99,9 +99,8 @@
     "nothingChanged": "No other item changed.",
     "open": "What this version holds",
     "pinnedFrom": "Taken from",
-    "release": "version {{release}}",
-    "terms": "Browse its terms",
-    "title": "Data model {{version}}"
+    "release": "file version {{release}}",
+    "terms": "Browse its terms"
   },
   "pages": {"overview": "Version overview", "release": "Release", "result": "Result"},
   "parents": "Parents",
