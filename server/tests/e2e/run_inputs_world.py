@@ -213,9 +213,12 @@ def _publish_guided(client: TestClient, world: ApiWorld) -> tuple[str, str]:
     ), f"{content['collection_id']}@{view['head']}"
 
 
-def _publish_choosing(client: TestClient, world: ApiWorld) -> tuple[str, str]:
+def _publish_choosing(
+    client: TestClient, world: ApiWorld, *, scope: str = "document"
+) -> tuple[str, str]:
     """A one-step Workflow whose step's prompt reads a required focus, picked among the values
-    its declared input names: the Workflow and the content version holding it."""
+    its declared input names, and the subject at `scope` (`selection`: every entry): the
+    Workflow and the content version holding it."""
     view = _ok(
         client.post(
             f"/api/projects/{world.project_id}/content/change-sets",
@@ -240,6 +243,15 @@ def _publish_choosing(client: TestClient, world: ApiWorld) -> tuple[str, str]:
     placeholders = definition["placeholders"]
     assert isinstance(placeholders, dict)
     definition["name"] = "Annotate the chosen focus"
+    placeholders["document"] = {
+        "source": "selector",
+        "selector": {
+            "kind": "subject_text",
+            "version": 1,
+            "scope": scope,
+            "render": "numbered_segments",
+        },
+    }
     definition["placeholders"] = {**placeholders, "focus": {"source": "input", "input": "focus"}}
     # The slot is optional, so no Workflow binds it (W-7); the declared input asks for it.
     definition["inputs"] = {"focus": {"accepts": ["text"], "required": False}}
