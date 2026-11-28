@@ -143,7 +143,9 @@ async def test_the_workflow_listing_says_a_retired_workflow_starts_no_new_work(
     version = await _set_lifecycle(
         world, str(pipeline.workflow), pipeline.content, DEPRECATED, replaced
     )
-    listing = await world.content.process_contracts.list_workflows(version, text_filter=None)
+    listing = await world.content.process_lifecycles.current_workflows(
+        await world.content.process_contracts.list_workflows(version, text_filter=None)
+    )
     (entry,) = [e for e in listing.workflows if e.reference.item_id == pipeline.workflow.item_id]
     served = WorkflowListingEntryBody.of(entry, None, None)
     assert served.lifecycle.state is LifecycleState.RETIRED

@@ -157,9 +157,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflows = listing.status === "loaded"
     ? (listing.value?.workflows ?? []).filter((candidate) => {
         const item = itemIdOf(candidate.reference);
-        // An abstract Workflow runs only nested in one that binds its steps (ADR-0043 D1); a retired one starts none (#251).
-        const offered = candidate.startsNewWork && !candidate.abstract && (candidate.purpose === null || STARTS_HERE.has(candidate.purpose));
-        return item === askedFor || item === pickedItem || (offered && fits(candidate));
+        // An abstract Workflow runs only nested in one that binds its steps (ADR-0043 D1). A retired one starts none,
+        // even asked for or picked at an earlier content version (#251; Sol on 7b1777aa8, P2-3).
+        const offered = !candidate.abstract && (candidate.purpose === null || STARTS_HERE.has(candidate.purpose));
+        return candidate.startsNewWork && (item === askedFor || item === pickedItem || (offered && fits(candidate)));
       })
     : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);

@@ -53,7 +53,18 @@ it("lists a Workflow's Runs as read, kept current by the followed list", () => {
       run("other", { reference: `${OTHER}@${"a".repeat(40)}`, active: true }, "2026-10-04T09:00:00Z"),
     ],
   };
-  expect(shownRunsOfWorkflow(read, followed, version)?.map((shown) => shown.threadId)).toEqual(["just-started", "old"]);
-  expect(shownRunsOfWorkflow(read, undefined, version)?.map((shown) => shown.threadId)).toEqual(["switches-away", "old"]);
-  expect(shownRunsOfWorkflow(null, followed, version)).toBeNull();
+  expect(shownRunsOfWorkflow(read, followed, version, 3)?.map((shown) => shown.threadId)).toEqual(["just-started", "old"]);
+  expect(shownRunsOfWorkflow(read, undefined, version, 3)?.map((shown) => shown.threadId)).toEqual(["switches-away", "old"]);
+  expect(shownRunsOfWorkflow(null, followed, version, 3)).toBeNull();
+});
+
+// Spec: #192 (Sol on 7b1777aa8, P2-4): a read Run the followed list no longer holds, though it covers its time, was
+// erased or left: it goes; while the followed list holds all the project's Runs, every Run it lacks went.
+it("drops a read Run the followed list dropped within the time it covers", () => {
+  const version = `${ITEM}@${"a".repeat(40)}`;
+  const read = [run("erased", { reference: version, active: true }, "2026-10-03T09:00:00Z"), run("old", { reference: version, active: true }, "2026-09-01T09:00:00Z")];
+  const threads = [run("newest", { reference: version, active: true }, "2026-10-05T09:00:00Z"), run("other", null, "2026-10-01T09:00:00Z")];
+  const followed: ProjectThreadList = { projectId: "fictional-project", delivery: "following", placementsChanged: 0, threads };
+  expect(shownRunsOfWorkflow(read, followed, version, 2)?.map((shown) => shown.threadId)).toEqual(["newest", "old"]);
+  expect(shownRunsOfWorkflow(read, followed, version, 3)?.map((shown) => shown.threadId)).toEqual(["newest"]);
 });

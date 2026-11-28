@@ -132,8 +132,8 @@ class WorkflowListingEntry:
     translations: Mapping[str, Translation] = MappingProxyType({})
     """Its name and description in more languages, by language (P-21)."""
     lifecycle: ItemLifecycle = ACTIVE
-    """Its lifecycle as the listed version says it (PG-6): at the latest version, the current
-    word; a retired one starts no new work and names what replaces it (#251)."""
+    """Its lifecycle (PG-6) as the listed version says it; what a list serves is the current
+    word, at its project's `main` (`current_workflows`, #251)."""
     abstract: bool = False
     """It leaves a required step abstract (ADR-0043 D1): it never starts a Run, so no entry
     point offers it; the library shows it under the Workflows that use it (`part_of`)."""

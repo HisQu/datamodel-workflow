@@ -37,6 +37,6 @@ export function useProjectThreads(projectId: string, workflow: string | null = n
   }, [following, refresh]);
 
   const read = state.status === "loaded" ? state.value : null;
-  const threads = workflow === null ? shownThreads(read, followed) : shownRunsOfWorkflow(read, followed, workflow);
+  const threads = workflow === null ? shownThreads(read, followed) : shownRunsOfWorkflow(read, followed, workflow, THREAD_LIST_LIMIT);
   return { state: threads === null ? state : { status: "loaded", value: threads }, reload };
 }

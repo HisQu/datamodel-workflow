@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { countRunsOfWorkflow } from "../../../api/threads/threadsApi";
 import { WorkspaceLink } from "../../../shell/workspace";
@@ -14,9 +14,18 @@ import { useProjectThreads } from "../data/useProjectThreads";
 export default function WorkflowRunsLink({ projectId, workflow, className }: { projectId: string; workflow: string; className?: string }) {
   const { t } = useTranslation();
   const { state } = useProjectThreads(projectId, workflow);
+  const runs = state.status === "loaded" ? state.value : [];
   const count = useCallback((signal: AbortSignal) => countRunsOfWorkflow(projectId, workflow, signal), [projectId, workflow]);
-  const { state: counted } = useLoad(count);
-  const latest = state.status === "loaded" ? state.value[0] : undefined;
+  const { state: counted, refresh } = useLoad(count);
+  // Counted again, keeping the label meanwhile, whenever the live list's Runs of it change (Sol on 7b1777aa8, P2-5).
+  const members = runs.map((run) => run.threadId).join(" ");
+  const counting = useRef(members);
+  useEffect(() => {
+    if (counting.current === members) return;
+    counting.current = members;
+    refresh();
+  }, [members, refresh]);
+  const latest = runs[0];
   if (latest === undefined || counted.status !== "loaded") return null;
   return (
     <WorkspaceLink route={appPaths.runOfWorkflow(latest.threadId, workflow)} className={className}>
