@@ -13,7 +13,7 @@ import NewThreadButton from "./NewThreadButton";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
 import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
 import WaitingItemRow from "./WaitingItemRow";
-import SidebarShelf from "./SidebarShelf";
+import SidebarShelf from "../../../ui/layout/SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
