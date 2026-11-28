@@ -23,6 +23,7 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
 import { allows, type DecisionAction } from "../state/decisionRules";
+import { findingUnits } from "../state/findingUnits";
 import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
@@ -174,13 +175,16 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
       if (loaded === null || row === undefined) {
         return;
       }
+      // Done with a unit, the reviewer lands on the next unresolved one, as `n` goes there (#238); clearing a mark stays.
+      const next = verdict === "cleared" ? null : nextUnresolved(rows, row.key, 1);
       marking.submit(async () => {
         await markUnit(changeSetId, { head: loaded.head, unitKey: row.key, verdict, note });
         units.refresh();
         discussion.refresh();
+        if (next !== row.key) select(next);
       });
     },
-    [loaded, row, marking, changeSetId, units, discussion],
+    [loaded, row, rows, marking, changeSetId, units, discussion, select],
   );
 
   // The unit's discussion is in the context column: open it first, then focus once it shows.
@@ -366,10 +370,12 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         unmarked={unmarked}
         prefill={prefill}
         requested={requested}
+        findings={findingUnits(value, rows).map((entry) => ({ key: entry.key, name: entry.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : entry.name }))}
         onChanged={reloadAll}
         onNextOpen={() => {
           select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
+        onOpenUnit={select}
       />
       {evidence ?? null}
       {presence.newHead ? (
@@ -464,6 +470,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           >
             <ContextPane
               unit={row.unit}
+              name={row.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : row.name}
               review={value}
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}

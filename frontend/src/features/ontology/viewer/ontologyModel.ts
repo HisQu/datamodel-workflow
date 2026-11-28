@@ -126,3 +126,23 @@ export function orderedLabels(labels: readonly TermLabel[], preferredLanguage: s
 function primaryLanguage(tag: string): string {
   return tag.toLowerCase().split("-")[0] ?? tag;
 }
+
+/**
+ * One kind's tree narrowed to `iris` and the ancestors that place them (#240: a change shows in the existing hierarchy):
+ * the root, those terms and their parents up to it, each keeping only children that stay. Empty if none of `iris` is here.
+ */
+export function narrowedTree(entities: readonly OntologyEntity[], iris: ReadonlySet<string>): OntologyEntity[] {
+  const byIri = new Map(entities.map((entity) => [entity.iri, entity]));
+  const kept = new Set<string>();
+  const pending = entities.filter((entity) => iris.has(entity.iri)).map((entity) => entity.iri);
+  if (pending.length === 0) return [];
+  for (let iri = pending.pop(); iri !== undefined; iri = pending.pop()) {
+    if (kept.has(iri)) continue;
+    kept.add(iri);
+    const entity = byIri.get(iri);
+    // A term below no declared parent hangs below the root, which names no parent of its own.
+    const parents = entity === undefined ? [] : entity.parents.length > 0 ? entity.parents : entities.filter((other) => other.children.includes(iri)).map((other) => other.iri);
+    pending.push(...parents);
+  }
+  return entities.filter((entity) => kept.has(entity.iri)).map((entity) => ({ ...entity, children: entity.children.filter((child) => kept.has(child)) }));
+}
