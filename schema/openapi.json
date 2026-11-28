@@ -18944,6 +18944,15 @@
         "title": "RuleSetBody",
         "type": "object"
       },
+      "RunCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {"title": "Count", "type": "integer"}
+        },
+        "required": ["count"],
+        "title": "RunCountBody",
+        "type": "object"
+      },
       "RunErasureBody": {
         "additionalProperties": false,
         "properties": {
@@ -26616,6 +26625,10 @@
             "description": "The library project the Workflow comes from; `null` for the project's own.",
             "title": "Library"
           },
+          "lifecycle": {
+            "$ref": "#/components/schemas/ItemLifecycle",
+            "description": "Its lifecycle as this model version says it (process-governance.md PG-6): its state, why, and what replaces it."
+          },
           "name": {"title": "Name", "type": "string"},
           "outputs": {
             "description": "Its exports.",
@@ -26652,6 +26665,11 @@
             "title": "Search Text",
             "type": "string"
           },
+          "starts_new_work": {
+            "description": "Its state lets a new Run start with it: a retired or withdrawn Workflow starts none, so no start chooser offers it (#251). What it runs is checked at the start.",
+            "title": "Starts New Work",
+            "type": "boolean"
+          },
           "step_count": {
             "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
             "title": "Step Count",
@@ -26676,7 +26694,9 @@
           "inputs",
           "outputs",
           "kind_class",
-          "search_text"
+          "search_text",
+          "lifecycle",
+          "starts_new_work"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
@@ -50118,6 +50138,20 @@
             "name": "limit",
             "required": false,
             "schema": {"default": 100, "minimum": 1, "title": "Limit", "type": "integer"}
+          },
+          {
+            "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+              "title": "Workflow"
+            }
           }
         ],
         "responses": {
@@ -50273,6 +50307,86 @@
           }
         },
         "summary": "Start a Thread, free or from a Workflow version",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/count": {
+      "get": {
+        "operationId": "count_runs_api_projects__project_id__threads_count_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+            "in": "query",
+            "name": "workflow",
+            "required": true,
+            "schema": {
+              "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+              "title": "Workflow",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RunCountBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "How many of a project's Runs follow one Workflow now, whatever a page holds",
         "tags": ["threads"]
       }
     },

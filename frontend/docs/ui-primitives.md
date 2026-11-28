@@ -218,7 +218,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `ItemNameProvider` | `features/items/ItemNameProvider.tsx` | **No doc comment.** | — | 1 |
 | `ItemPage` | `features/items/ItemPage.tsx` | `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its comments and issues (FR-VERSION-6). | — | 1 |
 | `ItemReferenceName` | `features/items/ItemReferenceName.tsx` | **No doc comment.** | — | 17 |
-| `ReplacementLine` | `features/items/ReplacementLine.tsx` | "Replaced by" and the replacing item by name, linked at its latest version. | — | 2 |
+| `ReplacementLine` | `features/items/ReplacementLine.tsx` | "Replaced by" and the replacing item by name, linked at its latest version. | — | 3 |
 | `FieldChangeList` | `features/items/changes/FieldChangeList.tsx` | A field-level diff as `path: old → new`, one line per leaf (AU-8). | — | 3 |
 | `ABoxView` | `features/knowledgeData/abox/ABoxView.tsx` | The one view of instance data (F84 H-21, F154): its document's regest, each statement beside the part of the text that says it (`TextWithStatements`, the Documents page's view), a proposal's statements drawn apart from accepted ones; the Turtle one click away; and, for a recorded result, its provenance. | — | 4 |
 | `StatementSummary` | `features/knowledgeData/abox/StatementSummary.tsx` | One statement as a historian reads it (F94, O-1): the class of what it is about and its name, then one row per property under the data model's label. | — | 1 |
@@ -297,7 +297,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `NewThreadButton` | `features/threads/list/NewThreadButton.tsx` | New Run in the chosen project, where any page offers one: the Runs sidebar's, and a page whose next step is a Run (the empty Data model, REV-07). | — | 2 |
 | `ThreadsHome` | `features/threads/list/ThreadsHome.tsx` | `/threads` with no Thread open (F108, built provisionally: Johannes, 29 Oct, "The sidebar IS the Inbox", and "just do what t3 code does in the absence of better direction for threads"). | — | 1 |
 | `ThreadsSidebar` | `features/threads/list/ThreadsSidebar.tsx` | The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you; F108, "The sidebar IS the Inbox") and the project's Threads by section, Shared among them (F109). | — | 1 |
-| `WorkflowRunsLink` | `features/threads/list/WorkflowRunsLink.tsx` | The way from a Workflow to its Runs (#192): a link, with how many follow it now, that opens the latest of them with the Runs sidebar listing only this Workflow's Runs. | — | 1 |
+| `WorkflowRunsLink` | `features/threads/list/WorkflowRunsLink.tsx` | The way from a Workflow to its Runs (#192): a link, with how many follow it now as module C counts them, that opens the latest of them with the Runs sidebar listing only this Workflow's Runs. | — | 1 |
 | `ThreadLiveProvider` | `features/threads/live/ThreadLiveProvider.tsx` | One live client for the signed-in app; it connects only while a Thread is watched. | — | 1 |
 | `LlmPicker` | `features/threads/llmChoice/LlmPicker.tsx` | The one LLM picker (F106, Design C), for an agent step and for the Thread's default, built like T3 Code's: search, a Starred tab and All, grouped by PC and agent or API key. | — | 6 |
 | `ThreadPage` | `features/threads/page/ThreadPage.tsx` | `/threads/<id>[#<entry>]`, and `/threads/<id>/host-offers/<offer>` for a host offer's recipient. | — | 1 |

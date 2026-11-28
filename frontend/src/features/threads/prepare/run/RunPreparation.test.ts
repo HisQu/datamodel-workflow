@@ -39,12 +39,13 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
     workflows: [
-      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "accept@1", name: "Fictional acceptance", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "accept_results", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "edit@1", name: "Fictional item edit", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "edit_item", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "develop@1", name: "Fictional skeleton", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: true, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "", lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true },
+      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "", lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true },
+      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "", lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true },
+      { reference: "accept@1", name: "Fictional acceptance", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "accept_results", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "", lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true },
+      { reference: "edit@1", name: "Fictional item edit", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "edit_item", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "", lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true },
+      { reference: "old@1", name: "Fictional retired reading", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "", lifecycle: { state: "retired", reason: "Fictional: merged.", replacedBy: "guideline" }, startsNewWork: false },
+      { reference: "develop@1", name: "Fictional skeleton", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: true, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "", lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true },
     ],
   }),
   openProjectContent: vi.fn(),
@@ -338,6 +339,11 @@ it("offers the acceptance Workflow, whose result is picked here, and not one tha
 // Spec: ADR-0043 D1, an abstract Workflow never starts a Run; entry points leave it out.
 it("does not offer an abstract Workflow", () => {
   expect(container.querySelector("fieldset")?.textContent ?? "").not.toContain("Fictional skeleton");
+});
+
+// Spec: #251, PG-6: a retired Workflow starts no new Run, so the chooser leaves it out, as module B's listing says.
+it("does not offer a retired Workflow", () => {
+  expect(container.querySelector("fieldset")?.textContent ?? "").not.toContain("Fictional retired reading");
 });
 
 // Spec: F97: the chooser is every Workflow list (`WorkflowGroupList`, its own test); each Workflow's card carries its marks.

@@ -1,10 +1,11 @@
 import { expect, it } from "vitest";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { runsOfWorkflow } from "./workflowRuns";
+import type { ProjectThreadList } from "./projectThreads";
+import { runsOfWorkflow, shownRunsOfWorkflow } from "./workflowRuns";
 
 const ITEM = "01a15806-0000-7000-8000-000000000001";
 const OTHER = "01a15806-0000-7000-8000-000000000002";
-const run = (threadId: string, workflow: { reference: string; active: boolean } | null): ThreadSummary => ({
+const run = (threadId: string, workflow: { reference: string; active: boolean } | null, lastEntryAt = "2026-10-01T09:00:00Z"): ThreadSummary => ({
   threadId,
   projectId: "fictional-project",
   title: `Fictional ${threadId}`,
@@ -13,7 +14,7 @@ const run = (threadId: string, workflow: { reference: string; active: boolean } 
   host: "ada",
   createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
   lastEntryNumber: 3,
-  lastEntryAt: "2026-10-01T09:00:00Z",
+  lastEntryAt,
   attachedConnector: null,
   projection: { revision: 1, through_entry: 1, display_status: "done", ...(workflow === null ? {} : { workflow: { ...workflow, completed: false } }) },
   canSettleOrSnooze: true,
@@ -31,4 +32,28 @@ it("finds the Runs that follow any version of a Workflow now", () => {
     run("older-version", { reference: `${ITEM}@${"a".repeat(40)}`, active: true }),
   ];
   expect(runsOfWorkflow(runs, `${ITEM}@${"a".repeat(40)}`).map((found) => found.threadId)).toEqual(["newer-version", "older-version"]);
+});
+
+// Spec: #192: filtered by a Workflow, the sidebar lists that Workflow's Runs as the server reads them, beyond the
+// project's newest page, and stays live: the followed list is newer for the Runs it holds, adds a Run just started,
+// and drops one that switched away; another Workflow's Run never shows.
+it("lists a Workflow's Runs as read, kept current by the followed list", () => {
+  const version = `${ITEM}@${"a".repeat(40)}`;
+  const read = [
+    run("switches-away", { reference: version, active: true }, "2026-10-03T09:00:00Z"),
+    run("old", { reference: version, active: true }, "2026-09-01T09:00:00Z"),
+  ];
+  const followed: ProjectThreadList = {
+    projectId: "fictional-project",
+    delivery: "following",
+    placementsChanged: 0,
+    threads: [
+      run("just-started", { reference: version, active: true }, "2026-10-05T09:00:00Z"),
+      run("switches-away", { reference: version, active: false }, "2026-10-04T09:00:00Z"),
+      run("other", { reference: `${OTHER}@${"a".repeat(40)}`, active: true }, "2026-10-04T09:00:00Z"),
+    ],
+  };
+  expect(shownRunsOfWorkflow(read, followed, version)?.map((shown) => shown.threadId)).toEqual(["just-started", "old"]);
+  expect(shownRunsOfWorkflow(read, undefined, version)?.map((shown) => shown.threadId)).toEqual(["switches-away", "old"]);
+  expect(shownRunsOfWorkflow(null, followed, version)).toBeNull();
 });

@@ -38,7 +38,8 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   const { t } = useTranslation();
   const preparation = useThreadPreparation();
   const newThread = useNewThread(projectId);
-  const starting = useEntryStartDecision(projectId, reference);
+  const entry = useEntryStartDecision(projectId, reference);
+  const starting = entry?.startsNewWork === true ? entry.decision : null;
   const returnTo = appPaths.workflow(reference);
   const edit = (way: EditWay, derive = false) => { preparation.prepare(editIntent(projectId, { itemKind: "workflow", name, reference }, returnTo, derive ? { way, within: reference } : { way })); };
   const loadChoice = useCallback((signal: AbortSignal) => getWorkflowEditChoice(projectId, reference, null, signal), [projectId, reference]);
@@ -52,7 +53,8 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   const runLocked = run?.shown === true ? run.blocked : null;
   // Refused for one permission, running and editing are one sentence; for two, each says its own (Sol on de7371b62, S5).
   const alike = locked !== null && runLocked !== null && runLocked.remedy?.needs === locked.remedy?.needs;
-  const runButton = runLocked === null ? <AppButton variant="primary" size="sm" requires={starting ?? undefined} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [], corpusVersion: null }); }}>{t("workflows.view.run")}</AppButton> : null;
+  // A retired Workflow starts no Run: its page says so and links what replaces it (#251).
+  const runButton = runLocked === null && entry?.startsNewWork !== false ? <AppButton variant="primary" size="sm" requires={starting ?? undefined} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [], corpusVersion: null }); }}>{t("workflows.view.run")}</AppButton> : null;
   return (
     <div className="space-y-2 pt-1">
       {runButton === null && locked !== null ? null : (

@@ -41,7 +41,11 @@ vi.mock("../../../projects/projectContext", () => ({
 }));
 vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
 vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "ada", nameOf: (id: string) => chosen.names[id] ?? id }) }));
-vi.mock("../data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: { status: "loaded", value: chosen.threads }, reload: vi.fn() }) }));
+// The reader filters by Workflow (#192); this one as module C does, by what each Run follows now.
+vi.mock("../data/useProjectThreads", async () => {
+  const { runsOfWorkflow } = await import("./workflowRuns");
+  return { useProjectThreads: (_project: string, workflow: string | null = null) => ({ state: { status: "loaded", value: workflow === null ? chosen.threads : runsOfWorkflow(chosen.threads, workflow) }, reload: vi.fn() }) };
+});
 vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
 vi.mock("../../reviews", () => ({
   revalidateReviewInbox: vi.fn(), reviewAddress: () => appPaths.review("shared-proposal"),
@@ -182,8 +186,11 @@ it("lists only a Workflow's Runs for an address that names it, until all Runs ar
   const listed = () => [...host.querySelectorAll("nav a")].map((link) => link.textContent).filter((text) => ["first", "free", "second"].some((title) => text.includes(title)));
   expect(host.textContent).toContain("threads.list.ofWorkflow");
   expect(listed()).toHaveLength(2);
+  // A Run opened from the filtered list keeps the filter in its address, so a reload shows the same list (#192).
+  expect(host.querySelector(`a[href="${appPaths.runOfWorkflow("second", `${item}@${"a".repeat(40)}`)}"]`)).not.toBeNull();
   const all = [...host.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "threads.list.allRuns");
   act(() => { all?.click(); });
   expect(listed()).toHaveLength(3);
   expect(host.textContent).not.toContain("threads.list.ofWorkflow");
+  expect(host.querySelector(`a[href="${appPaths.thread("second")}"]`)).not.toBeNull();
 });

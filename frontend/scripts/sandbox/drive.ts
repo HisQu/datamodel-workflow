@@ -18,7 +18,7 @@
 // Actions, in order, one per object; any may add "wait": ms (a pause after it), "shot": "name"
 // ("full": true grows the window to the tallest scrolling pane first, since the app scrolls
 // inside its panes) and "dump": true:
-//   {"goto": "/path" or "@page", a page the seed names}  {"press": "Enter"; "Back": the browser's}  {"wait": ms}
+//   {"goto": "/path" or "@page", a page the seed names}  {"press": "Enter"; "Back", "Reload": the browser's}  {"wait": ms}
 //   {"click": "text or /regex/i", "role"?: "button|link|tab|option|menuitem|checkbox|radio",
 //    "nth"?: 0, "exact"?: false, "optional"?: false}, or {"click": true, "selector": "css", ...}
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
@@ -422,7 +422,10 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       await page.goto(addressIn(origin, address), { waitUntil: "networkidle", timeout: GOTO_TIMEOUT });
       return;
     }
-    case "press": await (todo.key === "Back" ? page.goBack() : page.keyboard.press(todo.key)); return;
+    case "press":
+      if (todo.key === "Reload") networkChanged.delete(page);
+      await (todo.key === "Back" ? page.goBack() : todo.key === "Reload" ? page.reload({ waitUntil: "networkidle", timeout: GOTO_TIMEOUT }) : page.keyboard.press(todo.key));
+      return;
     case "wait": await page.waitForTimeout(todo.ms); return;
     case "click":
       try {

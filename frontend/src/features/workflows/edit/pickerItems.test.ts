@@ -17,6 +17,8 @@ function workflow(reference: string): WorkflowSummary {
     readsSourceVersion: false,
     runsInProject: true,
     abstract: false,
+    lifecycle: { state: "active", reason: null, replacedBy: null },
+    startsNewWork: true,
     inputs: [],
     purpose: null,
     library: null,

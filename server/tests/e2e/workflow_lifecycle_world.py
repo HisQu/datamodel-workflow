@@ -7,8 +7,10 @@ is installed, and her project "Letters of Sonstwo". The project holds three copi
 library Workflow that serves a work area and needs no input to start, so each sits in a folded
 category of the Workflow lists: "Briefe lesen", "Briefe lesen, neu" and "Briefe lesen, alt",
 the last retired with "Briefe lesen" as its replacement, committed deprecated then retired as
-the lifecycle requires. One Run follows "Briefe lesen". Pages: the project's Workflows, the
-Workflow page of "Briefe lesen" and of the retired one. Fictional people and texts only.
+the lifecycle requires. One Run follows "Briefe lesen", then 101 follow "Briefe lesen, neu":
+more than a page of the Runs list holds, so the first Run is past the newest 100. Pages: the
+project's Workflows, its Runs, the Workflow page of "Briefe lesen", of "Briefe lesen, neu" and
+of the retired one. Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -37,6 +39,8 @@ if TYPE_CHECKING:
 OWN: Final = "Briefe lesen"
 NEWER: Final = "Briefe lesen, neu"
 OLD: Final = "Briefe lesen, alt"
+NEWER_RUNS: Final = 101
+"""One more than the Runs list's page (`THREAD_LIST_LIMIT`)."""
 
 
 def _listed(api: DmwApiClient, project: str) -> list[JsonValue]:
@@ -134,31 +138,40 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         [replaced("deprecated", old_blob), replaced("retired", None)],
     )
     own = _named(administrator, project, OWN)
+    newer = _named(administrator, project, NEWER)
     versions = administrator.json("GET", f"/projects/{project}/content/versions")
     assert isinstance(versions, list), versions
-    administrator.json(
-        "POST",
-        f"/projects/{project}/threads",
-        json_body={
-            "title": "Briefe lesen, erster Durchlauf",
-            "workflow": own,
-            "bindings": {
-                "content_version": text_at(versions[0], "reference"),
-                "context_outputs": [],
-                "corpus_version": None,
-                "selection": [],
-                "subject": None,
+
+    def started(workflow: str, title: str, key: str) -> None:
+        administrator.json(
+            "POST",
+            f"/projects/{project}/threads",
+            json_body={
+                "title": title,
+                "workflow": workflow,
+                "bindings": {
+                    "content_version": text_at(versions[0], "reference"),
+                    "context_outputs": [],
+                    "corpus_version": None,
+                    "selection": [],
+                    "subject": None,
+                },
+                "settings": None,
+                "client_request_id": key,
+                "input_values": {},
             },
-            "settings": None,
-            "client_request_id": "workflow-lifecycle-run",
-            "input_values": {},
-        },
-    )
+        )
+
+    started(own, "Briefe lesen, erster Durchlauf", "workflow-lifecycle-run")
+    for number in range(1, NEWER_RUNS + 1):
+        started(newer, f"Neu gelesen, Durchlauf {number:03}", f"workflow-lifecycle-newer-{number}")
     address = f"/p/{quote(project, safe='@')}"
     retired = _named(administrator, project, OLD)
     pages = {
         "workflows": f"{address}/workflows",
+        "runs": f"{address}/threads",
         "own": f"{address}/workflows/{quote(own, safe='@')}",
+        "newer": f"{address}/workflows/{quote(newer, safe='@')}",
         "retired": f"{address}/workflows/{quote(retired, safe='@')}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages

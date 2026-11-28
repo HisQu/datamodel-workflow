@@ -24,6 +24,7 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
 from dmw.content.process.graph.item_classes import WORK_AREAS
 from dmw.content.process.graph.item_terms import version_class
+from dmw.content.process.lifecycle import ACTIVE, ItemLifecycle, lifecycle_of
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import every_text
@@ -130,6 +131,9 @@ class WorkflowListingEntry:
     none."""
     translations: Mapping[str, Translation] = MappingProxyType({})
     """Its name and description in more languages, by language (P-21)."""
+    lifecycle: ItemLifecycle = ACTIVE
+    """Its lifecycle as the listed version says it (PG-6): at the latest version, the current
+    word; a retired one starts no new work and names what replaces it (#251)."""
     abstract: bool = False
     """It leaves a required step abstract (ADR-0043 D1): it never starts a Run, so no entry
     point offers it; the library shows it under the Workflows that use it (`part_of`)."""
@@ -366,6 +370,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         kind_of=_general_item(workflow.kind_of, read),
         theme=None if workflow.theme is None else WORK_AREAS[workflow.theme].value,
         translations=MappingProxyType(dict(workflow.translations or {})),
+        lifecycle=lifecycle_of(workflow.lifecycle),
         abstract=workflow.is_abstract,
     )
 

@@ -9,7 +9,9 @@ import { classNames } from "../../../ui/styles/classNames";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { ReplacementLine } from "../../items";
 import WorkflowGroupList from "../list/WorkflowGroupList";
+import { NO_REPLACEMENT } from "../model/workflowRetirement";
 
 /**
  * The project's Workflows at its latest model version (FR-WF-1), in the Workflows
@@ -33,17 +35,20 @@ export default function WorkflowLibrary({ projectId }: { projectId: string }) {
           projectId={projectId}
           workflows={state.value.workflows}
           current={workflowAddress}
-          row={(workflow, marks) => <WorkflowRow key={workflow.reference} workflow={workflow} current={workflowAddress === workflow.reference} marks={marks} />}
+          row={(workflow, marks) => <WorkflowRow key={workflow.reference} projectId={projectId} workflow={workflow} current={workflowAddress === workflow.reference} marks={marks} />}
         />
       )}
     </div>
   );
 }
 
-/** One Workflow to open, its marks on their own line below the link, so the star is never inside it
- * and a long "Part of …" never squeezes the name in the narrow sidebar (Sol S4). */
-function WorkflowRow({ workflow, current, marks }: { workflow: WorkflowSummary; current: boolean; marks: ReactNode }) {
+/** One Workflow to open, its marks on their own line below the link, so the star is never inside it and a long "Part of …"
+ * never squeezes the name in the narrow sidebar (Sol S4); then what replaces a retired one. */
+function WorkflowRow({ projectId, workflow, current, marks }: { projectId: string; workflow: WorkflowSummary; current: boolean; marks: ReactNode }) {
   const { t } = useTranslation();
+  // A retired one names what replaces it, as its page does (#251).
+  const replacedBy = workflow.startsNewWork ? null : workflow.lifecycle.replacedBy;
+  const replacement = replacedBy === NO_REPLACEMENT ? null : replacedBy;
   return (
     <div className={classNames("app-card space-y-1 p-2 hover:shadow", current ? "app-nav-item-active" : "")}>
       <WorkspaceLink route={appPaths.workflow(workflow.reference)} aria-current={current ? "page" : undefined} className="block space-y-1">
@@ -57,6 +62,7 @@ function WorkflowRow({ workflow, current, marks }: { workflow: WorkflowSummary; 
         )}
       </WorkspaceLink>
       <span className="flex min-w-0 flex-wrap items-center gap-1">{marks}</span>
+      {replacement === null ? null : <div className="text-xs"><ReplacementLine projectId={projectId} itemId={replacement} /></div>}
     </div>
   );
 }

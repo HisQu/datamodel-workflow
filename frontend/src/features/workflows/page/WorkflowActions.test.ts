@@ -16,7 +16,7 @@ const dialogs = vi.hoisted((): { prepare: ReturnType<typeof vi.fn>; starting: { 
 }));
 // The key, and the action a refusal names, so a test sees which action the sentence is about.
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { action?: string }) => (values?.action === undefined ? key : `${key}(${values.action})`), i18n: { resolvedLanguage: "en" } }), Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey }));
-vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }), useEntryStartDecision: () => dialogs.starting.current }));
+vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }), useEntryStartDecision: () => (dialogs.starting.current === "retired" ? { startsNewWork: false } : { startsNewWork: true, decision: dialogs.starting.current }) }));
 /** Module B's word on updating this Workflow: a library's can't be (ADR-0033 D4). */
 const editChoice = vi.hoisted(() => ({ updateUnavailable: null as string | null }));
 vi.mock("../../../api/content/versionsApi", () => ({
@@ -37,7 +37,7 @@ const OWN_PROJECT: ProjectSummary = { projectId: "fictional-own", name: "Fiction
 
 /** The actions in the fictional project, where the person's decision on proposing a change is `proposing`, and on
  * starting this Workflow `starting`. */
-async function show(proposing: Decision<AccessRefusal>, core = false, starting: Decision<AccessRefusal> = proposing): Promise<void> {
+async function show(proposing: Decision<AccessRefusal>, core = false, starting: Decision<AccessRefusal> | "retired" = proposing): Promise<void> {
   dialogs.starting.current = starting;
   const decisions: AccessDecisions = new Map([["propose_change", proposing]]);
   const chosen = chosenProject("fictional-project", decisions);
@@ -184,4 +184,11 @@ it("offers nothing that writes in DMW's own project and says it is read-only", a
   await show({ refusal: "dmw_core", concern: "state", remedy: null, projectId: "fictional-project" }, true);
   expect(container.querySelectorAll("button")).toHaveLength(0);
   expect(container.textContent).toContain("threads.start.coreReadOnly");
+});
+
+// Spec: #251, PG-6: a retired Workflow starts no new Run, so its page offers none; editing stays.
+it("offers no Run of a retired Workflow", async () => {
+  await show(ALLOWED, false, "retired");
+  expect(() => button("workflows.view.run")).toThrow();
+  expect(button("workflows.edit.derive")).toBeDefined();
 });

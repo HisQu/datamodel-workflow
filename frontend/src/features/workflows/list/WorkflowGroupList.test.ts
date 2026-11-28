@@ -129,3 +129,11 @@ it("leads with the recently started Workflows that aren't starred, after the fav
   await act(async () => { notifyThreadListChanged(); await Promise.resolve(); await Promise.resolve(); });
   expect(recentRows()).toEqual(["prepare"]);
 });
+
+// Spec: #251: a list shows a retired Workflow as retired; an active one carries no state.
+it("marks a retired Workflow as retired", async () => {
+  const retired = listedWorkflow("old", { startsNewWork: false, lifecycle: { state: "retired", reason: "Fictional: merged.", replacedBy: "own" } });
+  await render([listedWorkflow("own"), retired]);
+  expect(row("old")?.textContent).toContain("reviews.lifecycle.state.retired");
+  expect(row("own")?.textContent).not.toContain("reviews.lifecycle.state");
+});

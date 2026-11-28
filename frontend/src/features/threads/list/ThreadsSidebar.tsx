@@ -25,7 +25,6 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
-import { runsOfWorkflow } from "./workflowRuns";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
@@ -119,7 +118,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   const threadMatch = useMatch(ROUTE_PATTERNS.thread);
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
-  const { state, reload } = useProjectThreads(projectId);
+  const { state, reload } = useProjectThreads(projectId, workflow);
   const placements = useThreadPlacements(projectId);
   // One Run is one row (Johannes, 4 Nov 23:04); what waits for the person and belongs to no listed Run is a row too.
   const inbox = useReviewInbox(projectId);
@@ -129,8 +128,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const read = inbox?.status === "loaded" ? inbox.value : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
-  const listed = workflow === null ? state.value : runsOfWorkflow(state.value, workflow);
-  const sections = threadSections(listed, placements.byThread, placements.now, currentUserId, waitingRuns);
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
   // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35).
   const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
   // Filtered by a Workflow, the list holds its Runs only: what belongs to no Run waits in the unfiltered list.
@@ -142,7 +140,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
       {(open) => (open ? <ul className="space-y-0.5">{proposals.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul> : null)}
     </SidebarShelf>
   );
-  if (listed.length === 0) {
+  if (state.value.length === 0) {
     return waiting === null && mine === null ? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p> : <>{waiting}{mine}</>;
   }
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
@@ -161,6 +159,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
           key={summary.threadId}
           summary={summary}
           waitsForMe={waitingRuns?.has(summary.threadId) === true}
+          ofWorkflow={workflow}
           hostName={summary.host === currentUserId ? null : nameOf(summary.host)}
           selected={summary.threadId === selectedThreadId}
           place={place}

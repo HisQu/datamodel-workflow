@@ -11,6 +11,9 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.api.routes.content.project_content.process_listing_bodies import (
+    WorkflowListingEntryBody,
+)
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.public.process import StepContent
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,6 +58,7 @@ class _Pipeline:
     version: CollectionVersionRef
     prompt: str
     review: str
+    content: ItemContent
 
 
 async def _pipeline(world: World) -> _Pipeline:
@@ -67,9 +71,10 @@ async def _pipeline(world: World) -> _Pipeline:
         )
     )
     review = await proposal.add(REVIEW_STEP)
-    pipeline = await proposal.add(workflow([use("annotate", step), use("review", review)]))
+    content = workflow([use("annotate", step), use("review", review)])
+    pipeline = await proposal.add(content)
     version = await proposal.merge()
-    return _Pipeline(VersionRef.parse(pipeline), version, prompt, review)
+    return _Pipeline(VersionRef.parse(pipeline), version, prompt, review, content)
 
 
 def _with_lifecycle(content: ItemContent, lifecycle: ItemLifecycle) -> ItemContent:
@@ -81,13 +86,13 @@ def _with_lifecycle(content: ItemContent, lifecycle: ItemLifecycle) -> ItemConte
 
 async def _set_lifecycle(
     world: World, reference: str, content: ItemContent, *lifecycles: ItemLifecycle
-) -> None:
-    """One reviewed change set, one commit per transition."""
+) -> CollectionVersionRef:
+    """One reviewed change set, one commit per transition; the version it merges."""
     change = Proposal(world)
     item_id = VersionRef.parse(reference).item_id
     for lifecycle in lifecycles:
         await change.replace(item_id, _with_lifecycle(content, lifecycle))
-    await change.merge()
+    return await change.merge()
 
 
 async def _start(world: World, pipeline: _Pipeline, key: str = "start") -> LoadedThread:
@@ -126,6 +131,24 @@ async def _mark_and_finish(
 async def _problems(world: World, loaded: LoadedThread) -> list[ProblemPayload]:
     entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
     return [entry.payload for entry in entries if isinstance(entry.payload, ProblemPayload)]
+
+
+async def test_the_workflow_listing_says_a_retired_workflow_starts_no_new_work(
+    world: World,
+) -> None:
+    """#251: the lists mark a retired Workflow and link its replacement, and the start
+    choosers leave it out, by what module B's listing serves."""
+    pipeline = await _pipeline(world)
+    replaced = RETIRED.model_copy(update={"replaced_by": "none"})
+    version = await _set_lifecycle(
+        world, str(pipeline.workflow), pipeline.content, DEPRECATED, replaced
+    )
+    listing = await world.content.process_contracts.list_workflows(version, text_filter=None)
+    (entry,) = [e for e in listing.workflows if e.reference.item_id == pipeline.workflow.item_id]
+    served = WorkflowListingEntryBody.of(entry, None, None)
+    assert served.lifecycle.state is LifecycleState.RETIRED
+    assert served.lifecycle.replaced_by == "none"
+    assert served.starts_new_work is False
 
 
 async def test_a_running_thread_finishes_after_a_retirement(world: World) -> None:

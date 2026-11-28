@@ -190,13 +190,21 @@ class ThreadRepository:
         )
         return [ThreadId.parse(str(document["_id"])) for document in found]
 
-    async def list_of_project(self, project_id: ProjectId, *, limit: int) -> list[ThreadRecord]:
+    async def list_of_project(
+        self, project_id: ProjectId, *, limit: int, following: ItemId | None = None
+    ) -> list[ThreadRecord]:
+        """The project's Threads, most recently active first; with `following`, only those
+        that follow that Workflow now (`_following`)."""
         found = await self._collection.find_many(
-            {"project_id": project_id.value},
+            _following(project_id, following),
             sort=[("last_entry_at", SortDirection.DESCENDING)],
             limit=limit,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
+
+    async def count_following(self, project_id: ProjectId, workflow: ItemId) -> int:
+        """How many of the project's Threads follow the Workflow `workflow` now."""
+        return await self._collection.count(_following(project_id, workflow))
 
     async def recent_workflow_items(
         self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int
@@ -351,3 +359,13 @@ def activity_field(entry: ThreadEntry) -> str | None:
             return "latest_person_written_at"
         case _:
             return None
+
+
+def _following(project_id: ProjectId, workflow: ItemId | None) -> Document:
+    """The project's Threads; with `workflow`, those whose projection follows it now, at any
+    of its versions: one that switched away (F126) or ended its Workflow does not (#192)."""
+    query: Document = {"project_id": project_id.value}
+    if workflow is not None:
+        query["workflow"] = {"$regex": f"^{re.escape(str(workflow))}@"}
+        query["workflow_active"] = True
+    return query

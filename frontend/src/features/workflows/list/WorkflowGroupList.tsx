@@ -103,7 +103,8 @@ interface WorkflowMarksProps {
   marked: boolean;
 }
 
-/** What a Workflow is part of, its origin mark where its group's heading doesn't say it, and its star.
+/** What a Workflow is part of, its origin mark where its group's heading doesn't say it, a retired or withdrawn one's
+ * state (#251), and its star.
  * A starred part still says it is one (Sol S3). */
 function WorkflowMarks({ workflow, marked }: WorkflowMarksProps) {
   const { t } = useTranslation();
@@ -112,6 +113,7 @@ function WorkflowMarks({ workflow, marked }: WorkflowMarksProps) {
     <>
       {partOf.length === 0 ? null : <Chip size="compact" className="max-w-full">{t("workflows.list.partOf", { workflows: namesText(partOf, t) })}</Chip>}
       {marked ? <Chip size="compact">{t(workflow.fromBasis ? "workflows.list.groups.basis" : "workflows.list.groups.project")}</Chip> : null}
+      {workflow.startsNewWork ? null : <Chip size="compact">{t(`reviews.lifecycle.state.${workflow.lifecycle.state}`)}</Chip>}
       <WorkflowStar reference={workflow.reference} name={workflow.name} />
     </>
   );
