@@ -1,4 +1,4 @@
-import { isJsonObject, type JsonObject } from "../../api/http/jsonDecoding";
+import { isJsonObject, type JsonObject } from "../http/jsonDecoding";
 
 const STATES = ["draft", "active", "deprecated", "retired", "withdrawn"] as const;
 export type LifecycleState = (typeof STATES)[number];

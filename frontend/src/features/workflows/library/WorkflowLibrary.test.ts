@@ -42,8 +42,8 @@ afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
 // (`WorkflowGroupList`, its own test), not a second, flat one. The open Workflow, read from the address, is marked and its folded group open.
 it("groups the sidebar's Workflows as every Workflow list, each a link with its star beside it, the open one marked", async () => {
   await renderAt("/workflows/prepare@1");
-  expect(container.querySelector("details")?.open).toBe(true);
-  expect(container.querySelector('details a[aria-current="page"]')?.textContent).toContain("prepare");
+  // The folded parts still show the open one (#251).
+  expect(container.querySelector('section a[aria-current="page"]')?.textContent).toContain("prepare");
   const links = [...container.querySelectorAll("a")];
   expect(links.map((link) => link.parentElement?.querySelectorAll("button[aria-pressed]").length)).toEqual([1, 1, 1]);
   // A star is a button beside the Workflow's link, never inside it.

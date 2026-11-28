@@ -1,6 +1,6 @@
 import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { DragEvent, ReactNode } from "react";
-import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
+import { useStoredOpen } from "./useStoredOpen";
 
 interface SidebarShelfProps {
   /** Where this browser keeps it open or closed. */
@@ -14,8 +14,9 @@ interface SidebarShelfProps {
 }
 
 /**
- * One of the Threads sidebar's shelves, as T3 Code's: a group under the active list,
- * collapsed until opened, kept open or closed in this browser (F44, F108).
+ * A sidebar's shelf, as T3 Code's: a group of rows collapsed until opened, kept open or closed
+ * in this browser (F44, F108): the Runs sidebar's shelves and the categories of a Workflow
+ * list (#251). Closed, the rows a caller still shows, such as the open one, stay.
  */
 export default function SidebarShelf({ storageKey, title, dropZone, children }: SidebarShelfProps) {
   const [open, setOpen] = useStoredOpen(storageKey, false);

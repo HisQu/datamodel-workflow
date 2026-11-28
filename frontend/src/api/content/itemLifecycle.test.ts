@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCheckRun } from "../../api/content/reviewDecoders";
+import { readCheckRun } from "./reviewDecoders";
 import { itemLifecycle } from "./itemLifecycle";
 
 describe("the lifecycle of a process item", () => {

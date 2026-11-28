@@ -50,6 +50,7 @@ vi.mock("../../reviews", () => ({
   } satisfies Inbox }),
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
+vi.mock("../../items", async (original) => ({ ...await original<object>(), ItemReferenceName: () => "Fictional Workflow" }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -164,4 +165,25 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
   act(() => { groups[0]?.click(); });
   expect(host.querySelector(`a[href="${appPaths.thread("cy-run")}"]`)).toBeNull();
   expect(host.querySelector(`a[href="${appPaths.thread("bo-other")}"]`)).not.toBeNull();
+});
+
+// Spec: #192 ("alle Threads die zu diesem Workflow gehören") and IM-THREADS (filtering lives in the sidebar): an address
+// naming a Workflow lists only the Runs that follow it, at any version, until the person asks for all Runs again.
+it("lists only a Workflow's Runs for an address that names it, until all Runs are asked for", () => {
+  const item = "01a15806-0000-7000-8000-000000000001";
+  const run = (threadId: string, workflow: string | null) => ({
+    threadId, projectId: "project", title: threadId, host: "ada", state: "saved" as const, attachedConnector: null, parent: null,
+    canSettleOrSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: "2026-11-05T12:00:00Z",
+    latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
+    projection: { revision: 1, through_entry: 1, display_status: "done" as const, ...(workflow === null ? {} : { workflow: { reference: workflow, active: true, completed: false } }) },
+  });
+  chosen.threads = [run("first", `${item}@${"a".repeat(40)}`), run("free", null), run("second", `${item}@${"b".repeat(40)}`)];
+  show(appPaths.runOfWorkflow("first", `${item}@${"a".repeat(40)}`));
+  const listed = () => [...host.querySelectorAll("nav a")].map((link) => link.textContent).filter((text) => ["first", "free", "second"].some((title) => text.includes(title)));
+  expect(host.textContent).toContain("threads.list.ofWorkflow");
+  expect(listed()).toHaveLength(2);
+  const all = [...host.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "threads.list.allRuns");
+  act(() => { all?.click(); });
+  expect(listed()).toHaveLength(3);
+  expect(host.textContent).not.toContain("threads.list.ofWorkflow");
 });

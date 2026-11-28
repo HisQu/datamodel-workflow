@@ -43,7 +43,7 @@ export interface WorkflowGroup {
  * a kind the project runs before one it doesn't, as for the Workflows themselves. A
  * Workflow's kind is the general Workflow it is a kind of, else its class where that is
  * narrower than `dmwp:Workflow`. The list titles these groups with the server's words and
- * holds no list of areas or kinds.
+ * holds no list of areas or kinds. Each area or kind is a category, folded until opened (#251).
  */
 export function workflowGroups(workflows: readonly WorkflowSummary[], favourites: ReadonlySet<string>, recent: readonly string[], themeTitle: (theme: string) => string): readonly WorkflowGroup[] {
   const ordered = [...workflows.filter((workflow) => workflow.runsInProject), ...workflows.filter((workflow) => !workflow.runsInProject)];
@@ -94,7 +94,8 @@ function byKind(name: WorkflowGroupName, workflows: readonly WorkflowSummary[], 
     .toSorted((first, second) => first.title.localeCompare(second.title));
   return [
     { name, kind: null, workflows: plain, folded: false, marksOrigin: false },
-    ...[...themes, ...found.filter((group) => !("theme" in group.kind))].map((group) => ({ name, kind: group.kind, workflows: group.workflows, folded: false, marksOrigin: false })),
+    // A category is folded until opened (#251), so the list shows its groups first.
+    ...[...themes, ...found.filter((group) => !("theme" in group.kind))].map((group) => ({ name, kind: group.kind, workflows: group.workflows, folded: true, marksOrigin: false })),
   ];
 }
 

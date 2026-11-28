@@ -1,4 +1,5 @@
 import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
+import type { LifecycleState } from "../../../api/content/itemLifecycle";
 import { isSubWorkflowUse, referenceOf, type Binding, type StepStart, type WorkflowRole, type WorkflowStepEntry } from "./workflowDraft";
 
 /**
@@ -34,6 +35,8 @@ export type WorkflowChange =
   | { readonly kind: "exportChanged"; readonly name: string; readonly before: Binding; readonly after: Binding }
   /** The Workflow's own name or description, in a language (WD-1+3 D-9). */
   | { readonly kind: "textsChanged" }
+  /** Its lifecycle (PG-6): retired, say, and what replaces it, an item ID, `"none"` or `null` (#251). */
+  | { readonly kind: "lifecycleChanged"; readonly state: LifecycleState; readonly replacedBy: string | null }
   /** The Workflow default of a step input, by its destination (`<key>.<input>`, WD-1+3 S4-G1). */
   | { readonly kind: "defaultAdded"; readonly destination: string; readonly value: unknown }
   | { readonly kind: "defaultChanged"; readonly destination: string; readonly before: unknown; readonly after: unknown }
@@ -43,6 +46,9 @@ export function workflowChanges(before: WorkflowContent, after: WorkflowContent)
   const changes: WorkflowChange[] = [];
   if (before.name !== after.name || before.description !== after.description || JSON.stringify(before.translations ?? null) !== JSON.stringify(after.translations ?? null)) {
     changes.push({ kind: "textsChanged" });
+  }
+  if (JSON.stringify(before.lifecycle ?? null) !== JSON.stringify(after.lifecycle ?? null)) {
+    changes.push({ kind: "lifecycleChanged", state: after.lifecycle?.state ?? "active", replacedBy: after.lifecycle?.replaced_by ?? null });
   }
   const beforeByKey = new Map(before.steps.map((step) => [step.key, step]));
   const afterKeys = new Set(after.steps.map((step) => step.key));

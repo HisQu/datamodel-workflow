@@ -342,7 +342,10 @@ it("does not offer an abstract Workflow", () => {
 
 // Spec: F97: the chooser is every Workflow list (`WorkflowGroupList`, its own test); each Workflow's card carries its marks.
 it("groups the Workflows as every Workflow list, each card with its marks (F97)", () => {
-  const card = [...container.querySelectorAll("fieldset details label")].find((label) => label.textContent.includes("Fictional expansion"));
+  // The parts are folded until opened, as in every Workflow list (#251).
+  const parts = [...container.querySelectorAll<HTMLButtonElement>("fieldset button[aria-expanded]")].find((toggle) => toggle.textContent.includes("workflows.list.groups.parts"));
+  act(() => { parts?.click(); });
+  const card = [...container.querySelectorAll("fieldset section label")].find((label) => label.textContent.includes("Fictional expansion"));
   expect(card?.textContent).toContain("workflows.list.partOf");
   expect(card?.textContent).toContain("workflows.list.groups.basis");
   // The star's click itself is checked in a browser (the capture): happy-dom activates a label's radio for a button inside it.
