@@ -271,6 +271,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const composerHeight = useElementHeight(composer);
   // The height of the scroll pane the Run page sits in, which a margin's pane fits within, not the window's (Sol R13).
   const paneHeight = useScrollPaneHeight(page);
+  // The strip the message box sits on; with margins, the middle column only.
+  const composerStrip = withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2";
   return (
     <ThreadContext.Provider value={context}>
       {/* The Run default's one Runs with, for the header, a failed step and the composer of this view only (S12, #234). */}
@@ -306,18 +308,19 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04); with margins, only
             the middle column is, and the margins' panes beside it stay visible and clickable. */}
-        <div ref={setComposer} className={classNames("sticky bottom-0 z-10", withMargins && "grid justify-center", (withMargins || !reviewComposer.shown) && "pointer-events-none")} style={marginsGrid}>
-          {/* Collapsed, only its button shows, over the review, which stays clickable around it; the box stays mounted,
-              so a draft and the chat's destination for "Ask a question" stay (TR-B3-03). */}
+        <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
+          {/* Collapsed during a review, only its button shows, on the same opaque strip, so nothing scrolls under a bare
+              button (image review, 380 px); the box stays mounted, so a draft and the chat's destination for "Ask a
+              question" stay (TR-B3-03). */}
           {reviewComposer.shown ? null : (
-            <div className={classNames("flex justify-end pb-2", withMargins && "col-start-2 min-w-0")}>
-              <AppButton variant="secondary" size="sm" aria-expanded={false} className="pointer-events-auto" onClick={() => { reviewComposer.open("button"); }}>
+            <div className={classNames(composerStrip, "flex justify-end")}>
+              <AppButton variant="secondary" size="sm" aria-expanded={false} onClick={() => { reviewComposer.open("button"); }}>
                 <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
                 {t("threads.composer.show")}
               </AppButton>
             </div>
           )}
-          <div className={classNames(withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2", !reviewComposer.shown && "hidden")}>
+          <div className={classNames(composerStrip, !reviewComposer.shown && "hidden")}>
           {/* The message field for an agent, only where an agent answers (module C's `needs`, IM-THREAD). */}
           {!overview.needs.llm ? (
             <WithoutAgent mayFork={mayFork} atEntry={lastEntryNumber} onFork={() => { forkAt(lastEntryNumber); }} />
