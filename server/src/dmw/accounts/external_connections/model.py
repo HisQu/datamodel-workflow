@@ -212,9 +212,12 @@ class RepositoryBinding:
 
 @dataclass(frozen=True, slots=True)
 class RepositoryLease:
-    """Access to one bound repository for one fetch, and what it was granted under."""
+    """Access to one repository for one fetch, and what it was granted under."""
 
-    binding_id: RepositoryBindingId
+    binding_id: RepositoryBindingId | None
+    """The project's binding; `None` for a person's own connection, lent for one read."""
+    connection_id: ExternalConnectionId
+    project_id: ProjectId
     connection_generation: int
     remote: str
     """The only Git address the credential is given for."""

@@ -181,8 +181,11 @@ def _parameter_problems(
 
 
 def _revision_problems(path: str, interface: ToolInterface) -> list[DefinitionProblem]:
-    """A `change_set` output revises a change set the step is given, so the tool takes one."""
-    if any(ValueKind.CHANGE_SET in given.accepts for given in interface.inputs.values()):
+    """A `change_set` output revises a change set the step is given, so the tool takes one,
+    unless the tool opens its own (`ToolInterface.opens_change_set`)."""
+    if interface.opens_change_set or any(
+        ValueKind.CHANGE_SET in given.accepts for given in interface.inputs.values()
+    ):
         return []
     return [
         DefinitionProblem(

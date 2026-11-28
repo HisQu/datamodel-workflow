@@ -30,6 +30,7 @@ from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.workflows import StepStart, StepUse, SubWorkflowUse, WorkflowContent
 from dmw.kernel.refs import VersionRef
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 
 if TYPE_CHECKING:
@@ -40,6 +41,9 @@ if TYPE_CHECKING:
 LIBRARY_ITEMS: Final = Path(__file__).resolve().parents[2] / "seed" / "library" / "items"
 RUN_CHECKS: Final = "builtin:run_checks@1"
 MERGE_CHANGE_SET: Final = "builtin:merge_change_set@1"
+OPENING_TOOLS: Final = frozenset(
+    str(reference) for reference, tool in BUILTIN_TOOLS.items() if tool.opens_change_set
+)
 TAIL: Final = ("run_checks", "review_change_set", "merge_change_set")
 WITHOUT_TAIL: Final = {
     "Ingest text documents": (
@@ -96,13 +100,13 @@ def _library() -> tuple[dict[str, StepDefinition], tuple[WorkflowContent, ...]]:
 
 
 def _proposes(definition: StepDefinition) -> bool:
-    """The step proposes a change set: an agent's change-set output, a tool's proposal or a
-    person's edit."""
+    """The step proposes a change set: an agent's change-set output, a tool's proposal or the
+    change set a built-in opens itself, or a person's edit."""
     match definition:
         case AgentStepDefinition(output=ChangeSetOutput()):
             return True
-        case ToolStepDefinition(propose=propose):
-            return propose is not None
+        case ToolStepDefinition(propose=propose, tool=tool):
+            return propose is not None or str(tool) in OPENING_TOOLS
         case HumanStepDefinition(response=ProposeChangeResponse()):
             return True
         case _:
