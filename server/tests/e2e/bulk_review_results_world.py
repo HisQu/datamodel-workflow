@@ -121,31 +121,32 @@ def _stage(client: TestClient) -> Seed:
     content_version = change_set.version()
     corpus_version = _imported(world)
     keys = [key for key, _ in ENTRIES]
-    facts = facts_of(world.thread_body)
-    planned = _ok(
-        client.post(
-            f"/api/projects/{world.project_id}/batches",
-            json={
-                "title": "Extract the fictional entries",
-                "workflow": workflow,
-                "content_version": content_version,
-                "corpus_version": corpus_version,
-                "scope": {"documents": keys},
-                "settings": {
-                    "concurrency": 1,
-                    "human_steps": "skip",
-                    "change_sets": {"mode": "per_item"},
-                },
-                "thread_settings": facts["settings"],
-                "connector_id": world.connector_id,
-                "client_request_id": "bulk-review-results",
-            },
-            headers=world.headers,
-        ),
-        201,
-    )
-    batch_id = str(planned["batch_id"])
     with connected_connector(world) as connector:
+        # A batch is planned on a connector that has reported to the server.
+        facts = facts_of(world.thread_body)
+        planned = _ok(
+            client.post(
+                f"/api/projects/{world.project_id}/batches",
+                json={
+                    "title": "Extract the fictional entries",
+                    "workflow": workflow,
+                    "content_version": content_version,
+                    "corpus_version": corpus_version,
+                    "scope": {"documents": keys},
+                    "settings": {
+                        "concurrency": 1,
+                        "human_steps": "skip",
+                        "change_sets": {"mode": "per_item"},
+                    },
+                    "thread_settings": facts["settings"],
+                    "connector_id": world.connector_id,
+                    "client_request_id": "bulk-review-results",
+                },
+                headers=world.headers,
+            ),
+            201,
+        )
+        batch_id = str(planned["batch_id"])
         _ok(client.post(f"/api/batches/{batch_id}/start", headers=world.headers))
         for number in range(len(keys)):
             _extracts(world, connector, uncertain=number % 2 == 1)
