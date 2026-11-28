@@ -1,0 +1,35 @@
+{
+  "seed": "staged:tests.e2e.review_path_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@review", "shot": "01-two-findings-named", "wait": 8000},
+        {"click": "Monastery", "exact": true, "nth": 0, "role": "button", "shot": "02-finding-opens-its-unit", "wait": 1500},
+        {"click": "Gesichtet", "exact": true, "role": "button", "dump": true, "shot": "03-mark-advances-to-next", "wait": 2500},
+        {"click": "/^Keine Dublette/", "role": "button", "wait": 500},
+        {"fill": "Fiktive Kirche, ein Gebäude, keine Pfarrei.", "label": "Warum es keine Dublette ist"},
+        {"click": "Zurückweisen", "exact": true, "role": "button", "shot": "04-one-finding-left", "wait": 3000},
+        {"click": "Gesichtet", "exact": true, "role": "button", "wait": 2500},
+        {"click": "/^Keine Dublette/", "role": "button", "wait": 500},
+        {"fill": "Fiktive Gründung, ein eigenes Kloster.", "label": "Warum es keine Dublette ist"},
+        {"click": "Zurückweisen", "exact": true, "role": "button", "dump": true, "shot": "05-count-cleared", "wait": 3000},
+        {"click": "Änderungssatz übernehmen", "exact": true, "role": "button", "wait": 1500},
+        {"fill": "Zwei fiktive Klassen, beide geprüft.", "label": "Warum diesen Änderungssatz übernehmen?"},
+        {"click": "Änderungssatz übernehmen", "exact": true, "nth": 1, "role": "button", "wait": 8000},
+        {"dump": true, "full": true, "goto": "@run", "shot": "06-run-log-hierarchy-and-link", "wait": 8000},
+        {"click": "Review und Entscheidungen ansehen", "exact": true, "nth": 0, "role": "link", "wait": 6000},
+        {"dump": true, "full": true, "shot": "07-reopened-review-decisions", "wait": 1000}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@run", "shot": "m380-01-run-log", "wait": 8000},
+        {"click": "Review und Entscheidungen ansehen", "exact": true, "nth": 0, "role": "link", "wait": 6000},
+        {"full": true, "shot": "m380-02-reopened-review", "wait": 1000}
+      ],
+      "as": "administrator",
+      "width": 380
+    }
+  ]
+}
