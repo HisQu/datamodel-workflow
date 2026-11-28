@@ -15,6 +15,7 @@ from rdflib.namespace import OWL, RDF
 
 from dmw.accounts import AccountRole, Principal
 from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tools import process_discovery
 from dmw.api.mcp.tools.data_types import ReadDataType, ReadDataTypeInput
 from dmw.api.mcp.tools.process_discovery import (
     FindProcessItems,
@@ -485,9 +486,18 @@ async def test_validation_sees_the_change_set_a_thread_is_bound_to(world: World)
 
 
 async def test_the_process_graph_reads_the_bound_version_whole_or_about_one_item(
-    world: World,
+    world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # The bound is the tool's, not the library's size: a graph within it reads whole, one
+    # beyond it is refused with a pointer to `about`, and `about` reads one item either way.
     context, _loaded, skill = await _context(world)
+    monkeypatch.setattr(process_discovery, "MAXIMUM_GRAPH_CHARACTERS", 1)
+    with pytest.raises(DmwError) as refused:
+        await ReadProcessGraph().run(context, ReadProcessGraphInput())
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    assert refused.value.details["field"] == "about"
+    size = refused.value.details["characters"]
+    monkeypatch.setattr(process_discovery, "MAXIMUM_GRAPH_CHARACTERS", size)
     whole = await ReadProcessGraph().run(context, ReadProcessGraphInput())
     body = whole.output.model_dump()
     assert body["content_version"] == context.loaded.view.bindings.content_version
