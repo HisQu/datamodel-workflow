@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
-import { changedItems, compareVersions, itemsByKind, releaseMoved } from "./versionComparison";
+import { changedItems, compareModules, compareVersions, itemsByKind, releaseMoved } from "./versionComparison";
 
 const item = (itemId: string, kind: ListedProjectItem["kind"], blob: string, name = itemId): ListedProjectItem => ({ itemId, kind, name, reference: `${itemId}@${blob}` });
 const module = (itemId: string, blob: string, release: string | null): OntologyModule => ({
@@ -46,5 +46,15 @@ describe("what a version holds against the version before (issue #247)", () => {
 
     expect(moved !== undefined && releaseMoved(moved)).toBe(true);
     expect(edited !== undefined && releaseMoved(edited)).toBe(false);
+  });
+
+  it("marks a module changed when only its pin moved to another upstream commit", () => {
+    const pinned = (commit: string): OntologyModule => ({
+      ...module("harbour-core", "a", "0.8.0"),
+      upstream: { repository: "https://example.invalid/harbour/ontology", commit, path: "src/core.ttl", licence: null },
+    });
+
+    expect(compareModules([pinned("2".repeat(40))], [pinned("1".repeat(40))]).map(({ change }) => change)).toEqual(["changed"]);
+    expect(compareModules([pinned("1".repeat(40))], [pinned("1".repeat(40))]).map(({ change }) => change)).toEqual(["unchanged"]);
   });
 });

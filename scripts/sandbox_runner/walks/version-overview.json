@@ -8,7 +8,7 @@
         {
           "hover": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "en-desktop-1-result-basis-line",
           "wait": 500
         },
@@ -17,7 +17,7 @@
           "dump": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "en-desktop-2-version-overview",
           "wait": 5000
         },
@@ -31,7 +31,7 @@
           "click": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "en-desktop-4-previous-version",
           "wait": 4000
         }
@@ -47,7 +47,7 @@
         {
           "hover": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "de-desktop-1-result-basis-line",
           "wait": 500
         },
@@ -56,7 +56,7 @@
           "dump": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "de-desktop-2-version-overview",
           "wait": 5000
         },
@@ -70,7 +70,7 @@
           "click": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "de-desktop-4-previous-version",
           "wait": 4000
         }
@@ -86,7 +86,7 @@
         {
           "hover": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "en-380-1-result-basis-line",
           "wait": 500
         },
@@ -95,7 +95,7 @@
           "dump": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "en-380-2-version-overview",
           "wait": 5000
         },
@@ -109,7 +109,7 @@
           "click": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "en-380-4-previous-version",
           "wait": 4000
         }
@@ -125,7 +125,7 @@
         {
           "hover": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "de-380-1-result-basis-line",
           "wait": 500
         },
@@ -134,7 +134,7 @@
           "dump": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "de-380-2-version-overview",
           "wait": 5000
         },
@@ -148,7 +148,7 @@
           "click": true,
           "full": true,
           "nth": 0,
-          "selector": "a[href*='/overview']",
+          "selector": "a[href*='/overview']:visible",
           "shot": "de-380-4-previous-version",
           "wait": 4000
         }

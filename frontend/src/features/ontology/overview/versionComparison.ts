@@ -52,7 +52,20 @@ export function itemsByKind(items: readonly ListedProjectItem[]): readonly (read
   return [...kinds];
 }
 
-/** Whether a module's release or pin moved, which a changed module shows as "old → new". */
+/** The upstream file a pin names, as text: a pin moved where it differs (`upstream_modules.UpstreamModule.source`). */
+export function pinSource(module: OntologyModule): string | null {
+  const pin = module.upstream;
+  return pin === null ? null : `${pin.repository}@${pin.commit}:${pin.path}`;
+}
+
+/** The modules compared, where a module whose file stayed but whose pin moved changed too. */
+export function compareModules(current: readonly OntologyModule[], previous: readonly OntologyModule[] | null): readonly Compared<OntologyModule>[] {
+  return compareVersions(current, previous).map((compared) =>
+    compared.change === "unchanged" && compared.previous !== null && pinSource(compared.previous) !== pinSource(compared.current) ? { ...compared, change: "changed" } : compared,
+  );
+}
+
+/** Whether a module's release moved, which a changed module shows as "old → new". */
 export function releaseMoved(compared: Compared<OntologyModule>): boolean {
   return compared.previous !== null && compared.previous.release !== compared.current.release;
 }

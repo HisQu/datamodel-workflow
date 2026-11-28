@@ -8,6 +8,7 @@ import { WorkspaceLink } from "../../../shell/workspace";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ChangeRow from "../../../ui/content/ChangeRow";
+import CopyReference from "../../../ui/content/CopyReference";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
@@ -18,7 +19,7 @@ import { upstreamLink } from "../../sources";
 import { labelOf, useContentVersionName, useVersionLabels } from "../../versions";
 import { itemKindText } from "../../workflows";
 import { useDataModel } from "../page/dataModelContext";
-import { changedItems, compareVersions, itemsByKind, releaseMoved, type Compared } from "./versionComparison";
+import { changedItems, compareModules, itemsByKind, pinSource, releaseMoved, type Compared } from "./versionComparison";
 
 interface VersionRecords {
   readonly items: readonly ListedProjectItem[];
@@ -102,7 +103,7 @@ function Overview({ projectId, commit, previous, previousName }: OverviewProps) 
 function Records({ projectId, current, before, previousName }: { projectId: string; current: VersionRecords; before: VersionRecords | null; previousName: string | null }) {
   const { t } = useTranslation();
   const [allShown, setAllShown] = useState(false);
-  const modules = compareVersions(current.modules, before?.modules ?? null);
+  const modules = compareModules(current.modules, before?.modules ?? null);
   const changed = before === null ? [] : changedItems(current.items, before.items);
   // At most one page of labels: the server owns how many references it takes.
   const changedReferences = changed.flatMap(({ current: now, previous }) => [now.reference, ...(previous === null ? [] : [previous.reference])]).slice(0, 100);
@@ -169,8 +170,9 @@ function ModuleRow({ compared }: { compared: Compared<OntologyModule> }) {
       {release === null ? null : <span> · {t("ontologyViewer.overview.release", { release })}</span>}
       {module.library === null ? null : <span className="app-text-muted"> · {t(module.core ? "ontologyViewer.modules.dmwBasis" : "ontologyViewer.modules.library")}</span>}
       {pin === null ? null : (
-        <span className="app-text-muted block break-all pl-4 text-xs" title={t("ontologyViewer.overview.pinTitle", { commit: pin.commit })}>
+        <span className="app-text-muted flex flex-wrap items-center gap-x-1 break-all pl-4 text-xs">
           {t("ontologyViewer.overview.pinnedFrom")} {link === null ? pin.repository : <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>} · {pin.path}
+          <CopyReference value={pinSource(module) ?? ""} label={t("ontologyViewer.overview.copyPin")} />
         </span>
       )}
     </ChangeRow>
