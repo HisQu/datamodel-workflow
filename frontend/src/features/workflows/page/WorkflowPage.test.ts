@@ -110,7 +110,7 @@ it("opens a Run's old address on the Workflow page as that Run's graph, without 
 // Spec: #251: the Workflow's own page has its star, and a retired Workflow says so and points to what replaces it, by the
 // item's current lifecycle (Sol P2-4: an older version's address too).
 it("stars the Workflow on its page and points a retired one to its replacement", async () => {
-  stored.lifecycle = { state: "retired", reason: "Merged into a newer one", replacedBy: "01a15806-0000-7000-8000-000000000009" };
+  stored.lifecycle = { state: "retired", replacedBy: "01a15806-0000-7000-8000-000000000009" };
   const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], { initialEntries: [`/workflows/${REFERENCE}`] });
   await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
   expect(container.querySelector("button[aria-pressed]")?.getAttribute("aria-label")).toBe("workflows.list.star");
