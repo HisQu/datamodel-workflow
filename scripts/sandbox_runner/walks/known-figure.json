@@ -9,10 +9,22 @@
         {"goto": "@misquoted", "wait": 3000},
         {"click": "/^Prüfungen: /", "role": "button", "wait": 500},
         {"until": "Nicht bereit:", "within": 180000},
-        {"dump": true, "full": true, "shot": "2-misquoted-refused", "until": "Evidence:", "within": 5000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "2-misquoted-refused",
+          "until": "Evidence:",
+          "within": 5000
+        },
         {"goto": "@without-amount", "wait": 3000},
         {"click": "/^Prüfungen: /", "role": "button", "wait": 500},
-        {"dump": true, "full": true, "shot": "3-without-amount-refused", "until": "Nicht bereit:", "within": 180000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "3-without-amount-refused",
+          "until": "Nicht bereit:",
+          "within": 180000
+        },
         {"goto": "@repaired", "wait": 3000},
         {"click": "/^Prüfungen: /", "role": "button", "wait": 500},
         {"full": true, "shot": "4-repaired-ready", "until": "Bereit für diese", "within": 180000}
