@@ -1,0 +1,54 @@
+{
+  "seed": "staged:tests.e2e.chat_correction_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "goto": "@waiting", "shot": "01-review-waits", "wait": 6000},
+        {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
+        {
+          "click": "Korrektur anfordern",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "02-correction-chosen",
+          "wait": 1500
+        },
+        {"click": "Abbrechen", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"hover": true, "selector": "button:text-is('Bestätigen')", "wait": 500},
+        {"press": "PageUp", "wait": 500},
+        {
+          "click": "Nachricht an den Agenten",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 500
+        },
+        {
+          "fill": "Woran erkennt man, dass Ortwin hier eine Person ist?",
+          "nth": 0,
+          "selector": "textarea[placeholder^='Nachricht an den Agenten']"
+        },
+        {
+          "click": "Senden",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "03-question-sent",
+          "wait": 3000
+        },
+        {"dump": true, "goto": "@asked", "shot": "04-answered-opened", "wait": 6000},
+        {"full": true, "shot": "05-answered-full", "wait": 500}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"goto": "@asked", "shot": "en-360-answered-opened", "wait": 6000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 // code!"; HisQu/datamodel-workflow#204): only the reader ends following, never the log's growth; coming back to the end
 // after leaving it, or asking for the end, resumes it (T3 Code timelineViewport.ts, timelineScrollTarget.ts).
 import { expect, it } from "vitest";
-import { FOLLOWING, nextLogFollow, readMove, type LogFollow, type LogFollowEvent } from "./logFollow";
+import { atFollowedEnd, FOLLOWING, pastLogEnd, nextLogFollow, readMove, type LogFollow, type LogFollowEvent } from "./logFollow";
 
 const after = (events: readonly LogFollowEvent[], from: LogFollow = FOLLOWING) => events.reduce(nextLogFollow, from);
 
@@ -29,4 +29,21 @@ it("counts a move up, a slow one too, and one while content shrank, but not the 
   const slow = readMove(at(500, 900), at(499.5, 900));
   expect(slow.up).toBe(false);
   expect(readMove(slow.spot, at(498.5, 900)).up).toBe(true);
+});
+
+// Spec: WA-14 T6 with T9 (Sol r1 P2-3, r2): above a waiting step the end is the log's own, just above the message box
+// (here 100 px of a 400 px pane), within T3 Code's 40 px band; coming back there resumes following, and moving down past
+// it into the step ends following, so the next reply doesn't pull the reader out of the step.
+it("measures the end following keeps above a waiting step, and a move down past it into the step", () => {
+  const box = (top: number, bottom: number) => ({ getBoundingClientRect: () => ({ top, bottom }) });
+  const pane = { ...box(0, 400), scrollHeight: 2000, clientHeight: 400, scrollTop: 300 } as unknown as HTMLElement;
+  const end = (bottom: number) => box(bottom - 1, bottom) as unknown as HTMLElement;
+  expect(atFollowedEnd(pane, end(284), "paneEnd", 100)).toBe(false);
+  expect(atFollowedEnd(pane, end(284), "newestEntry", 100)).toBe(true);
+  expect(atFollowedEnd(pane, end(380), "newestEntry", 100)).toBe(false);
+  expect(atFollowedEnd(pane, end(120), "newestEntry", 100)).toBe(false);
+  expect(pastLogEnd(pane, end(120), "newestEntry", 100)).toBe(true);
+  expect(pastLogEnd(pane, end(284), "newestEntry", 100)).toBe(false);
+  expect(pastLogEnd(pane, end(120), "paneEnd", 100)).toBe(false);
+  expect(after(["movedPastEnd"])).toEqual({ mode: "released", atEnd: true });
 });

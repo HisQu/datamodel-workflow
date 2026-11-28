@@ -132,6 +132,7 @@
     "requests": {
       "ask": "Ask someone to look",
       "asked": "{{from}} asked {{to}}",
+      "asked_you": "You asked {{to}}",
       "choose": "Choose a member",
       "curates": "{{name}}, curates {{items}}",
       "decline": "Decline",
@@ -304,7 +305,8 @@
         "all": "All",
         "duplicates": "Possible duplicates",
         "needs_me": "Needs me",
-        "open": "Open"
+        "open": "Open",
+        "uncertain": "Uncertain"
       },
       "filters": "Show",
       "groups": {
@@ -429,6 +431,7 @@
     "decidedIn": "Decided in its Run",
     "elsewhere": "Another Run decides this change set; answers are given there.",
     "noChangeSet": "This review step's input names no change set yet.",
+    "openDecided": "See the review and its decisions",
     "openOwner": "Open that Run"
   },
   "index": {
@@ -571,9 +574,7 @@
       "merged": "Findings below are as they were at the merge.",
       "scrapped": "A contributor can reopen it."
     },
-    "nothingBlocking": "No conflicts and no failing checks",
-    "openItems_one": "{{count}} item to look at",
-    "openItems_other": "{{count}} items to look at"
+    "nothingBlocking": "No conflicts and no failing checks"
   },
   "termChanges": {
     "added": "new",

@@ -31,10 +31,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(marks: readonly ReviewMark[], unit: ReviewUnit = UNIT) {
+function show(marks: readonly ReviewMark[], unit: ReviewUnit = UNIT, name = "Fictional unit") {
   act(() => {
     root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ContextPane, {
       unit,
+      name,
       review: fictionalReview(),
       marks,
       discussion: null,
@@ -55,6 +56,12 @@ it("shows no empty Marks section", () => {
   show([]);
   expect(host.textContent).not.toContain("reviews.curation.context.marks");
   expect(host.textContent).not.toContain("reviews.curation.context.noMarks");
+});
+
+// Spec: #238: two classes of one module had the same context, so switching between them looked stuck.
+it("names the unit its context is about", () => {
+  show([], UNIT, "Fictional chapel");
+  expect(host.querySelector("aside")?.firstElementChild?.textContent).toBe("Fictional chapel");
 });
 
 it("shows the marks there are", () => {

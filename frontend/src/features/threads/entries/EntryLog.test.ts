@@ -15,6 +15,7 @@ import { NO_PROGRESS } from "../live/turnProgress";
 import { entryAnchor } from "./entryAnchors";
 import EntryLog from "./EntryLog";
 import { entry, message, THREAD } from "./logFixtures";
+import type { LogFollowPlace } from "./logFollow";
 
 vi.mock("./ThreadEntryView", () => ({
   default: ({ entry: shown }: { entry: { number: number } }) => createElement("li", { id: entryAnchor(shown.number) }, `entry ${String(shown.number)}`),
@@ -49,9 +50,9 @@ async function readerMovesUp(pixels: number, reported: boolean): Promise<void> {
 
 const offers = (text: RegExp) => [...host.querySelectorAll("button")].filter((button) => text.test(button.textContent));
 
-async function show(snapshot: LiveThreadSnapshot | undefined, highlightedEntry: number | null, addressKey: string, followEnd = false): Promise<void> {
+async function show(snapshot: LiveThreadSnapshot | undefined, highlightedEntry: number | null, addressKey: string, follow: LogFollowPlace = "held", sentEntry: number | null = null): Promise<void> {
   await act(async () => {
-    root.render(createElement(ThreadLiveContext.Provider, { value: client }, createElement(EntryLog, { threadId: THREAD, live: snapshot, highlightedEntry, addressKey, followEnd })));
+    root.render(createElement(ThreadLiveContext.Provider, { value: client }, createElement(EntryLog, { threadId: THREAD, live: snapshot, highlightedEntry, addressKey, follow, sentEntry })));
     await Promise.resolve();
   });
   vi.advanceTimersToNextFrame();
@@ -118,11 +119,11 @@ it("lands on an entry before the log once the earlier entries are read in", asyn
 // Spec: Johannes 12 Nov 13:56-14:08, "same behaviour as t3 code!" (#204): a reader who moved up is never moved, also
 // when output arrives before the browser reports the move; new output is offered once, and the offer resumes following.
 it("keeps a reader who moved up where they are and offers one jump to the end that resumes following", async () => {
-  await show(live(1, 5), null, "opened", true);
+  await show(live(1, 5), null, "opened", "paneEnd");
   await readerMovesUp(60, false);
   scroll.mockClear();
-  await show(live(1, 6), null, "opened", true);
-  await show(live(1, 7), null, "opened", true);
+  await show(live(1, 6), null, "opened", "paneEnd");
+  await show(live(1, 7), null, "opened", "paneEnd");
   expect(scroll).not.toHaveBeenCalled();
   const jumps = offers(/New entries|Neue Einträge/);
   expect(jumps).toHaveLength(1);
@@ -131,20 +132,20 @@ it("keeps a reader who moved up where they are and offers one jump to the end th
   expect(end).toBeInstanceOf(HTMLElement);
   expect(offers(/New entries|Neue Einträge/)).toHaveLength(0);
   scroll.mockClear();
-  await show(live(1, 8), null, "opened", true);
+  await show(live(1, 8), null, "opened", "paneEnd");
   expect(scroll.mock.contexts).toEqual([end]);
 });
 
 it("follows again once the reader scrolls back to the end, and offers nothing for earlier entries", async () => {
-  await show(live(6, 9), null, "opened", true);
+  await show(live(6, 9), null, "opened", "paneEnd");
   await readerMovesUp(300, true);
   scroll.mockClear();
-  await show(live(1, 9), null, "opened", true);
+  await show(live(1, 9), null, "opened", "paneEnd");
   expect(scroll).not.toHaveBeenCalled();
   expect(offers(/New entries|Neue Einträge/)).toHaveLength(0);
   pane.top = 600;
   await act(async () => { host.dispatchEvent(new Event("scroll")); await Promise.resolve(); });
-  await show(live(1, 10), null, "opened", true);
+  await show(live(1, 10), null, "opened", "paneEnd");
   expect(scroll).toHaveBeenCalledTimes(1);
   expect(offers(/New entries|Neue Einträge/)).toHaveLength(0);
 });
@@ -152,15 +153,15 @@ it("follows again once the reader scrolls back to the end, and offers nothing fo
 // Spec: #209 item 4.2, provisional where T3 Code has no answer: a following reader is shown a recorded problem; a reader
 // elsewhere is not moved, and the offer names the problem and leads to it.
 it("shows a following reader a recorded problem and offers it to a reader elsewhere", async () => {
-  await show(live(1, 5), null, "opened", true);
+  await show(live(1, 5), null, "opened", "paneEnd");
   scroll.mockClear();
-  await show(live(1, 6, 6), null, "opened", true);
+  await show(live(1, 6, 6), null, "opened", "paneEnd");
   expect(scroll.mock.contexts).toEqual([entryElement(6)]);
   expect(scroll.mock.calls[0]?.[0]).toEqual({ block: "center" });
 
   await readerMovesUp(300, true);
   scroll.mockClear();
-  await show(live(1, 7, 7), null, "opened", true);
+  await show(live(1, 7, 7), null, "opened", "paneEnd");
   expect(scroll).not.toHaveBeenCalled();
   const jumps = offers(/What went wrong|Was schiefging/);
   expect(jumps).toHaveLength(1);
@@ -169,13 +170,58 @@ it("shows a following reader a recorded problem and offers it to a reader elsewh
   expect(document.activeElement).toBe(entryElement(7));
 });
 
-it("keeps the address and followEnd=false ahead of automatic end following", async () => {
-  await show(live(1, 5), null, "opened", true);
+it("keeps the address and a step holding the view ahead of automatic end following", async () => {
+  await show(live(1, 5), null, "opened", "paneEnd");
   scroll.mockClear();
-  await show(live(1, 6), 3, "entry link", true);
+  await show(live(1, 6), 3, "entry link", "paneEnd");
   expect(scroll.mock.contexts).toEqual([entryElement(3)]);
   expect(document.activeElement).toBe(entryElement(3));
   scroll.mockClear();
-  await show(live(1, 7), null, "step", false);
+  await show(live(1, 7), null, "step", "held");
   expect(scroll).not.toHaveBeenCalled();
+});
+
+// Spec: Bärbel's session, 26 Nov (IM-THREAD), WA-14 T9: a question sent from this page's message box shows, with its
+// answer, also after the reader read elsewhere, while a step below waits, or after an address's jump landed (Sol r1
+// P2-1); the newest entry then stays above the message box. A message from another tab moves no one (P2-2).
+it("follows the end again when this page sends a message, keeping the newest entry above the message box", async () => {
+  await show(live(1, 5), null, "opened", "held");
+  await readerMovesUp(300, true);
+  scroll.mockClear();
+  await show(live(1, 6), null, "opened", "newestEntry", null);
+  expect(scroll).not.toHaveBeenCalled();
+  await show(live(1, 6), null, "opened", "newestEntry", 6);
+  const end = scroll.mock.contexts.at(-1);
+  expect(end).toBeInstanceOf(HTMLElement);
+  expect((end as HTMLElement).className).toContain("--run-composer-height");
+  expect(offers(/New entries|Neue Einträge/)).toHaveLength(0);
+  scroll.mockClear();
+  await show(live(1, 7), null, "opened", "newestEntry", 6);
+  expect(scroll.mock.contexts).toEqual([end]);
+});
+
+it("follows a send past an address whose entry it has shown", async () => {
+  await show(live(1, 5), null, "opened", "paneEnd");
+  await show(live(1, 5), 3, "entry link", "paneEnd");
+  expect(document.activeElement).toBe(entryElement(3));
+  scroll.mockClear();
+  await show(live(1, 6), 3, "entry link", "paneEnd");
+  expect(scroll).not.toHaveBeenCalled();
+  await show(live(1, 7), 3, "entry link", "paneEnd", 7);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  expect(scroll.mock.contexts[0]).not.toBe(entryElement(3));
+});
+
+it("keeps a send made while the address's entry is still read in until the jump to it has landed", async () => {
+  await show(live(6, 9), null, "opened", "paneEnd");
+  await show(live(6, 10), 3, "entry link", "paneEnd", 10);
+  scroll.mockClear();
+  await show(live(1, 10), 3, "entry link", "paneEnd", 10);
+  expect(document.activeElement).toBe(entryElement(3));
+  // The jump up to the address's entry is a move up, as the browser reports it.
+  await readerMovesUp(400, true);
+  scroll.mockClear();
+  await show(live(1, 11), 3, "entry link", "paneEnd", 10);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  expect(scroll.mock.contexts[0]).not.toBe(entryElement(3));
 });

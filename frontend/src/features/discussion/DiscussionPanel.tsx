@@ -20,7 +20,8 @@ import AppButton from "../../ui/buttons/AppButton";
 import ImageStrip from "../../ui/content/ImageStrip";
 import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
-import { useMemberNames } from "../../projects/members/useMemberNames";
+import { useMemberNames, type MemberNames } from "../../projects/members/useMemberNames";
+import { namedPerson } from "../../projects/members/namedPerson";
 import Chip from "../../ui/feedback/Chip";
 import OptionLabel from "../../ui/forms/OptionLabel";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -102,7 +103,7 @@ function DiscussionEntries({
   onChanged: () => void;
 }) {
   const { i18n } = useTranslation();
-  const nameOf = useDiscussionNames(projectId, discussion);
+  const { nameOf } = useDiscussionNames(projectId, discussion);
   const loose = discussion.comments.filter((comment) => comment.issueId === null);
   // No comments: the form below is the way in, without a filler sentence (F145, usability round 4).
   if (discussion.comments.length === 0 && discussion.issues.length === 0) return null;
@@ -150,7 +151,7 @@ function IssueBlock({
 }) {
   const { t } = useTranslation();
   const { projectId, subject, changeSetId } = context;
-  const nameOf = useDiscussionNames(projectId, discussion);
+  const people = useDiscussionNames(projectId, discussion);
   const submission = useSubmission();
   const projects = useProjects();
   const comments = discussion.comments.filter((comment) => comment.issueId === issue.issueId);
@@ -176,7 +177,7 @@ function IssueBlock({
           </AppButton>
         ) : null}
       </p>
-      <p className="app-text-muted text-xs">{t("discussion.openedBy", { name: nameOf(issue.openedBy) })}</p>
+      <p className="app-text-muted text-xs">{t("discussion.openedBy", namedPerson(people, issue.openedBy))}</p>
       {comments.map((comment) => (
         <div key={comment.commentId} className="border-l-2 pl-2 text-sm">
           <MarkdownRenderer content={comment.body} />
@@ -268,7 +269,8 @@ function CommentForm({
  * read with the discussion, which covers non-members such as a problem's reporter (W-08c),
  * else the project's members.
  */
-function useDiscussionNames(projectId: string, discussion: Discussion): (userId: string) => string {
+function useDiscussionNames(projectId: string, discussion: Discussion): Pick<MemberNames, "nameOf" | "currentUserId"> {
   const people = useMemberNames(projectId);
-  return (userId) => (userId === people.currentUserId ? people.nameOf(userId) : (discussion.names.get(userId) ?? people.nameOf(userId)));
+  const nameOf = (userId: string) => (userId === people.currentUserId ? people.nameOf(userId) : (discussion.names.get(userId) ?? people.nameOf(userId)));
+  return { nameOf, currentUserId: people.currentUserId };
 }

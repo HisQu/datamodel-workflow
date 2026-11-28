@@ -16,7 +16,7 @@ import type { TurnProgressView } from "../live/turnProgress";
 import { scrollPaneOf } from "../page/runMargins";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
-import { atEndOf, FOLLOWING, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type PaneSpot } from "./logFollow";
+import { atFollowedEnd, FOLLOWING, pastLogEnd, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type LogFollowPlace, type PaneSpot } from "./logFollow";
 import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolCallGroupView from "./ToolCallGroupView";
@@ -30,10 +30,12 @@ interface EntryLogProps {
   /** This navigation to the address, new each time a link is followed, also to the same address (F164). */
   addressKey: string;
   /**
-   * Whether new entries keep the view at the log's end; not while the current step below asks the
-   * viewer something, which then keeps the view (usability round 2, 4 Nov).
+   * Where following keeps the view (`logFollowPlace`): the pane's end; the log's newest entry, above a waiting step the
+   * viewer asked a question at; or nowhere while that step holds the view (usability round 2, 4 Nov).
    */
-  followEnd: boolean;
+  follow: LogFollowPlace;
+  /** The entry this page's message box last posted: it asks for the end again, as sending does in T3 Code's chat. */
+  sentEntry: number | null;
 }
 
 /**
@@ -42,7 +44,7 @@ interface EntryLogProps {
  * new output keeps the view there, as T3 Code's chat does (logFollow.ts, web-app.md WA-14);
  * the entries shown count as read.
  */
-export default function EntryLog({ threadId, live, highlightedEntry, addressKey, followEnd }: EntryLogProps) {
+export default function EntryLog({ threadId, live, highlightedEntry, addressKey, follow: place, sentEntry }: EntryLogProps) {
   const { t } = useTranslation();
   const client = useThreadLiveClient();
   const connection = useLiveConnectionState();
@@ -58,6 +60,12 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   // shows its entry without taking focus from where the person is (F164; Sol r1 S2, S4).
   const jumpedFor = useRef<string | null>(null);
   const openedWith = useRef(addressKey);
+  // The sent entry that asked for the end already, and the address whose jump a send then follows past (Sol r1 P2-1).
+  const rearmedFor = useRef<number | null>(null);
+  const followedPast = useRef<string | null>(null);
+  // Where the end is, for the scroll listener: above a waiting step, the log's own end, not the pane's (Sol r1 P2-3).
+  const placeRef = useRef(place);
+  useLayoutEffect(() => { placeRef.current = place; }, [place]);
   // Earlier entries read in for an address before the log change where it starts, not its last number (Sol r1 S3).
   const base = live?.log.base ?? 0;
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
@@ -78,7 +86,9 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     spot.current = spotOf(pane);
     const onScroll = () => {
       if (readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
-      applyFollow(follow, atEndOf(pane) ? "reachedEnd" : "leftEnd", setOffer);
+      const cover = composerCover(endRef.current);
+      if (pastLogEnd(pane, endRef.current, placeRef.current, cover)) applyFollow(follow, "movedPastEnd", setOffer);
+      applyFollow(follow, atFollowedEnd(pane, endRef.current, placeRef.current, cover) ? "reachedEnd" : "leftEnd", setOffer);
     };
     const onInput = (event: Event) => {
       if (startsMoveUp(event, pane)) applyFollow(follow, "movedUp", setOffer);
@@ -98,10 +108,20 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     const prepended = base < previous.current.base && !appended;
     const streamed = openProgress !== previous.current.openProgress && openProgress !== undefined;
     const problem = appended ? newestProblem(entries ?? [], previous.current.lastNumber) : null;
+    // This page's own message, once held, asks for the end again, also after reading elsewhere or following an address
+    // that has landed (Bärbel's session, 26 Nov); another tab's send moves no one (Sol r1 P2-2).
+    // A send while an address's entry is still being read waits until the jump to it has landed (Sol r2).
+    const addressPending = highlightedEntry !== null && jumpedFor.current !== addressKey;
+    const sent = !addressPending && sentEntry !== null && sentEntry <= lastNumber && rearmedFor.current !== sentEntry;
+    if (sent) rearmedFor.current = sentEntry;
     previous.current = { lastNumber, base, openProgress };
     const pane = paneRef.current;
     // A move up no scroll event has reported yet still wins over the output that arrives with it.
     if (pane !== null && readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
+    if (sent) {
+      applyFollow(follow, "followEnd", setOffer);
+      if (highlightedEntry !== null) followedPast.current = addressKey;
+    }
     if ((appended || streamed) && follow.current.mode === "released") {
       setOffer((shown) => (problem !== null ? { kind: "problem", entry: problem } : shown ?? { kind: "end" }));
     }
@@ -110,11 +130,13 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       const element = logRef.current?.querySelector<HTMLElement>(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
       if (element !== null) {
         jumpedFor.current = addressKey;
-        jumpTo(element, "center", { takeFocus: addressKey !== openedWith.current });
+        // In the middle; an entry taller than the log's pane from its top, so its beginning, such as a decided review's
+        // decisions, is what the reader lands on (#242 at 380 px).
+        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight ? "start" : "center", { takeFocus: addressKey !== openedWith.current });
         return;
       }
     }
-    if (!prepended && follow.current.mode === "following" && followEnd && highlightedEntry === null) {
+    if (!prepended && follow.current.mode === "following" && place !== "held" && (highlightedEntry === null || followedPast.current === addressKey)) {
       // A recorded problem's explanation is shown, not scrolled past to the steps below it; the reader then reads it
       // (#209 4.2). In the middle, so a tall entry or the message box can't hide it.
       const shown = problem === null ? null : explanationOf(logRef.current, problem);
@@ -128,8 +150,8 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       if (pane !== null) spot.current = spotOf(pane);
     }
     // Output that arrives while the reader is elsewhere moves the end away from them.
-    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atEndOf(pane) ? "reachedEnd" : "leftEnd", setOffer);
-  }, [lastNumber, base, highlightedEntry, addressKey, openProgress, followEnd, entries]);
+    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atFollowedEnd(pane, endRef.current, place, composerCover(endRef.current)) ? "reachedEnd" : "leftEnd", setOffer);
+  }, [lastNumber, base, highlightedEntry, addressKey, openProgress, place, sentEntry, entries]);
 
   useEffect(() => {
     if (lastNumber > 0 && document.visibilityState === "visible") {
@@ -206,8 +228,9 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
           </AppButton>
         </div>
       )}
-      {/* The composer below sticks over the end; a large scroll margin scrolls past it. */}
-      <div ref={endRef} aria-hidden="true" className="h-px scroll-mb-[100vh]" />
+      {/* The composer below sticks over the end: a large scroll margin scrolls past it to the steps below; above a
+          waiting step, one the composer's height keeps the newest entry in view just above it. */}
+      <div ref={endRef} aria-hidden="true" className={place === "newestEntry" ? "h-px scroll-mb-[calc(var(--run-composer-height,0px)+1rem)]" : "h-px scroll-mb-[100vh]"} />
     </div>
   );
 }
@@ -283,4 +306,11 @@ function LiveTurnProgress({ progress }: { progress: TurnProgressView }) {
       )}
     </div>
   );
+}
+
+/** The message box's height over the pane's bottom, as the Run page sets it (`--run-composer-height`); 0 without one. */
+function composerCover(end: HTMLElement | null): number {
+  if (end === null) return 0;
+  const height = Number.parseFloat(getComputedStyle(end).getPropertyValue("--run-composer-height"));
+  return Number.isFinite(height) ? height : 0;
 }

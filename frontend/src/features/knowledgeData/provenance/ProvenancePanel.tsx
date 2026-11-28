@@ -79,7 +79,11 @@ function Shown({ shown, projectId, runNamed, people, versionOf }: ShownProps) {
     case "modelVersion":
       return <ContentVersionName projectId={projectId} reference={shown.reference} />;
     case "person":
-      return <>{people.nameOf(shown.userId)}</>;
+      // Its row's label ends in "von" / "by", so the viewer reads "von Ihnen" (F155).
+      return <>{t("data.provenance.person", namedPerson(people, shown.userId))}</>;
+    case "pc":
+      // After "Lief auf": "Ihrem PC" / "dem PC von Anna" (F155).
+      return <>{t("data.provenance.pc", namedPerson(people, shown.host))}</>;
     case "review":
       return <>{t("data.provenance.review", namedPerson(people, shown.reviewer))}</>;
     case "curation":

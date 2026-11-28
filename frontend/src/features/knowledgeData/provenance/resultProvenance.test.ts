@@ -87,7 +87,7 @@ describe("resultProvenance", () => {
     expect(byKey.get("step")?.shown).toEqual({ kind: "item", reference: body.facts.generation.step });
     expect(byKey.get("contentVersion")?.shown).toEqual({ kind: "modelVersion", reference: body.facts.generation.content_version });
     expect(byKey.get("model")?.shown).toEqual({ kind: "text", text: "fictional-model-1" });
-    expect(byKey.get("host")?.shown).toEqual({ kind: "person", userId: HOST });
+    expect(byKey.get("host")?.shown).toEqual({ kind: "pc", host: HOST });
     expect(byKey.get("curator")?.shown).toEqual({ kind: "curation", curator: CURATOR, decision: "accept" });
     expect(byKey.has("workflow")).toBe(false);
     // A step key, a digest and the mapping are recorded facts, not names: Technical details alone show them.

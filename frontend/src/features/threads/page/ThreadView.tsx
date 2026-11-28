@@ -1,4 +1,5 @@
 import { actionDecision, allows } from "./viewerActions";
+import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import RunDefaultRouteProvider from "../llmChoice/RunDefaultRouteProvider";
@@ -40,6 +41,10 @@ import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
 import { stepOfDestination } from "./switch/switchWords";
 import { inputLabel } from "../../processAuthoring";
 import { useStepFocus } from "./currentStep/useStepFocus";
+import { logFollowPlace } from "./currentStep/stepFocus";
+import { useReviewComposer } from "./currentStep/reviewComposer";
+import AppButton from "../../../ui/buttons/AppButton";
+import { classNames } from "../../../ui/styles/classNames";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { useAcknowledgeWoke } from "../data/useThreadPlacements";
@@ -79,7 +84,7 @@ export default function ThreadView(props: ThreadViewProps) {
 
 function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
   // Step names and input labels in the reader's language.
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
@@ -204,6 +209,15 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const changeSetOutputAt = useCallback((changeSetId: string) => changeSetOutputByIds.get(changeSetId) ?? null, [changeSetOutputByIds]);
   const requestInStep = followsWorkflow && focus.current?.state === "waitingForYou" ? focus.waitingRequest : null;
   const outputsInStep = useMemo(() => new Set(requestInStep?.payload.kind === "human_step_requested" ? requestInStep.payload.inputs.flatMap((input) => input.from_entry ?? []) : []), [requestInStep]);
+  // The entry this page's message box last posted, which the log follows to (WA-14 T9).
+  const [sentEntry, setSentEntry] = useState<number | null>(null);
+  // Where the log keeps the view: a waiting step holds it until the viewer asks something after it asked (26 Nov).
+  const logFollow = logFollowPlace(requestInStep, entries, people.currentUserId);
+  // The Run page in its scroll pane and its message box below the steps.
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
+  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
+  // While a review waits, the review has the room: the message box comes back as `useReviewComposer` says (#255).
+  const reviewComposer = useReviewComposer(requestInStep, overview.needs.llm, overview.projectId, page, composer);
   const context: ThreadContextValue = {
     threadId,
     overview,
@@ -211,6 +225,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     currentUserId: people.currentUserId,
     viewerIsHost,
     highlightedEntry,
+    logFollow,
     addressedHostOffer: hostOfferId,
     onForkAt: mayFork ? forkAt : null,
     forks,
@@ -231,6 +246,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     changeSetOutputAt,
     stepNameIn,
     currentStep,
+    showComposer: reviewComposer.open,
   };
 
   // Margins beside the steps, while a step asks for them: the steps then span the pane, as margin, column, margin,
@@ -252,11 +268,11 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   // margin's pane (usability round 5: at full width it covered the outline's and the context's ends at 1,277 px).
   const marginsGrid = withMargins ? { ...paneWide, gridTemplateColumns: RUN_MARGINS_COLUMNS, columnGap: RUN_MARGINS_GAP } : undefined;
   // The message box's height, so a margin's pane ends above it (usability round 4: it covered the panes' ends).
-  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const composerHeight = useElementHeight(composer);
   // The height of the scroll pane the Run page sits in, which a margin's pane fits within, not the window's (Sol R13).
-  const [page, setPage] = useState<HTMLDivElement | null>(null);
   const paneHeight = useScrollPaneHeight(page);
+  // The strip the message box sits on; with margins, the middle column only.
+  const composerStrip = withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2";
   return (
     <ThreadContext.Provider value={context}>
       {/* The Run default's one Runs with, for the header, a failed step and the composer of this view only (S12, #234). */}
@@ -268,7 +284,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div ref={log} className="flex-1">
-          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} followEnd={requestInStep === null} />
+          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} follow={logFollow} sentEntry={sentEntry} />
         </div>
         {/* The steps with the Run page's margins beside them, where the step in view puts its side panes (Johannes, 4 Nov). */}
         <RunMarginsRequestContext.Provider value={requestMargins}>
@@ -293,7 +309,18 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04); with margins, only
             the middle column is, and the margins' panes beside it stay visible and clickable. */}
         <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
-          <div className={withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2"}>
+          {/* Collapsed during a review, only its button shows, on the same opaque strip, so nothing scrolls under a bare
+              button (image review, 380 px); the box stays mounted, so a draft and the chat's destination for "Ask a
+              question" stay (TR-B3-03). */}
+          {reviewComposer.shown ? null : (
+            <div className={classNames(composerStrip, "flex justify-end")}>
+              <AppButton variant="secondary" size="sm" aria-expanded={false} onClick={() => { reviewComposer.open("button"); }}>
+                <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
+                {t("threads.composer.show")}
+              </AppButton>
+            </div>
+          )}
+          <div className={classNames(composerStrip, !reviewComposer.shown && "hidden")}>
           {/* The message field for an agent, only where an agent answers (module C's `needs`, IM-THREAD). */}
           {!overview.needs.llm ? (
             <WithoutAgent mayFork={mayFork} atEntry={lastEntryNumber} onFork={() => { forkAt(lastEntryNumber); }} />
@@ -311,6 +338,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
               openTurnWaitsForSlot: openTurn?.displayState === "slot",
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
+            onSent={setSentEntry}
           />}
           </div>
         </div>

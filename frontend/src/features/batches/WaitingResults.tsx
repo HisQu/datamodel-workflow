@@ -19,8 +19,19 @@ import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import ConfirmChecklist from "../../ui/forms/ConfirmChecklist";
 import Section from "../../ui/forms/Section";
+import { appPaths } from "../../shared/routing/appPaths";
+import { WorkspaceLink } from "../../shell/workspace";
 
 type Choice = "accept" | "reject";
+
+/** Why a result stays open: module D's rule, its checks, or its step's own refusal. */
+type LeftOpenReason = BulkRefusal | "step_refused";
+
+/** A result left open, with its entry where the read names it, to open its own review. */
+interface LeftResult {
+  readonly threadId: string;
+  readonly unit: string | null;
+}
 
 /** One decision together as it was sent: a retry after a lost answer sends exactly this again, under its key. */
 interface Decision {
@@ -88,7 +99,8 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   const offers = useRef<Record<Choice, HTMLDivElement | null>>({ accept: null, reject: null });
   const refocus = useRef<Choice | null>(null);
   const [pending, setPending] = useState<Decision | null>(null);
-  const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome } | null>(null);
+  // With the results it was sent for: one decided meanwhile is no longer read as waiting, and is still named (Sol P2).
+  const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome; chosen: readonly WaitingAcceptance[] } | null>(null);
   const checking = useSubmission();
   const deciding = useSubmission();
   // The check holds while the same results wait, also across a read that finds them again; once they change it is gone,
@@ -107,7 +119,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   const decidable = shown.results.filter((result) => result.bulkRefusal === null);
   // A result the last decision left open is counted there, not again here.
   const reported = new Set(outcome?.outcome.leftOpen.map((left) => left.threadId));
-  const leftOut = countBy(shown.results.flatMap((result) => (result.bulkRefusal === null || reported.has(result.threadId) ? [] : [result.bulkRefusal])));
+  const leftOut = groupBy(shown.results.flatMap((result) => (result.bulkRefusal === null || reported.has(result.threadId) ? [] : [[result.bulkRefusal, leftResult(result)] as const])));
   const checkable = waiting.results.filter((result) => result.bulkRefusal === null).length;
   const mayCheck = current === null || current.read.results.some((result) => result.bulkRefusal === "checks_cannot_run");
   if (shown.results.length === 0 && elsewhere === 0 && outcome === null && pending === null) return null;
@@ -116,7 +128,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
     deciding.submit(async () => {
       const decided = await decideBatchAcceptances(batchId, decision.chosen, decision.choice, decision.comment, decision.key);
       setPending(null);
-      setOutcome({ choice: decision.choice, outcome: decided });
+      setOutcome({ choice: decision.choice, outcome: decided, chosen: decision.chosen });
       onChanged();
     });
   };
@@ -126,7 +138,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
     return Promise.resolve();
   };
   const options = decidable.map((result) => {
-    const unit = result.segmentPath === null ? result.documentKey : `${result.documentKey} #${result.segmentPath}`;
+    const unit = unitOf(result);
     return { id: result.threadId, label: result.statements === null ? unit : t("batches.acceptances.row", { unit, count: result.statements }) };
   });
   const minimum = { count: 2, note: t("batches.acceptances.decideAlone") };
@@ -202,11 +214,11 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
           ))}
         </div>
       ) : null}
-      <LeftOpen counts={leftOut} waitingElsewhere={elsewhere} />
+      <LeftOpen groups={leftOut} waitingElsewhere={elsewhere} />
       {outcome === null ? null : (
         <div role="status" className="space-y-1">
           <p>{t(outcome.choice === "accept" ? "batches.acceptances.accepted" : "batches.acceptances.rejected", { count: outcome.outcome.decided })}</p>
-          <LeftOpen counts={countBy(outcome.outcome.leftOpen.map(leftOpenReason))} waitingElsewhere={0} />
+          <LeftOpen groups={groupBy(outcome.outcome.leftOpen.map((left) => [leftOpenReason(left), sentResult(outcome.chosen, left.threadId)] as const))} waitingElsewhere={0} />
         </div>
       )}
     </Section>
@@ -218,25 +230,52 @@ function waitingKey(waiting: BatchAcceptances): string {
   return waiting.results.map((result) => `${result.threadId}:${result.requestEntry}:${result.bulkRefusal ?? ""}`).join("|");
 }
 
-/** Why a result the decision reached stays open: module D's rule, its checks, or its step's own refusal. */
-function leftOpenReason(left: BulkOutcome["leftOpen"][number]): BulkRefusal | "step_refused" {
+/** The entry a result is about, and its segment. */
+function unitOf(result: WaitingAcceptance): string {
+  return result.segmentPath === null ? result.documentKey : `${result.documentKey} #${result.segmentPath}`;
+}
+
+function leftResult(result: WaitingAcceptance): LeftResult {
+  return { threadId: result.threadId, unit: unitOf(result) };
+}
+
+/** A result a decision was sent for, by its Run: one Run waits with one result. */
+function sentResult(chosen: readonly WaitingAcceptance[], threadId: string): LeftResult {
+  const sent = chosen.find((result) => result.threadId === threadId);
+  return sent === undefined ? { threadId, unit: null } : leftResult(sent);
+}
+
+/** Why a result the decision reached stays open. */
+function leftOpenReason(left: BulkOutcome["leftOpen"][number]): LeftOpenReason {
   if (left.refusal !== null) return left.refusal;
   return left.code === "acceptance_blocked_by_checks" ? "fails_its_checks" : "step_refused";
 }
 
-function countBy<Key extends string>(keys: readonly Key[]): ReadonlyMap<Key, number> {
-  const counts = new Map<Key, number>();
-  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
-  return counts;
+function groupBy<Key extends string>(entries: readonly (readonly [Key, LeftResult])[]): ReadonlyMap<Key, readonly LeftResult[]> {
+  const groups = new Map<Key, LeftResult[]>();
+  for (const [key, result] of entries) groups.set(key, [...(groups.get(key) ?? []), result]);
+  return groups;
 }
 
-function LeftOpen({ counts, waitingElsewhere }: { counts: ReadonlyMap<BulkRefusal | "step_refused", number>; waitingElsewhere: number }) {
+/**
+ * What stays open, by why (#180: the uncertain ones listed apart), each result with the way to its own review, where it
+ * is decided alone (#100).
+ */
+function LeftOpen({ groups, waitingElsewhere }: { groups: ReadonlyMap<LeftOpenReason, readonly LeftResult[]>; waitingElsewhere: number }) {
   const { t } = useTranslation();
-  if (counts.size === 0 && waitingElsewhere === 0) return null;
+  if (groups.size === 0 && waitingElsewhere === 0) return null;
   return (
     <ul className="app-text-muted space-y-0.5 text-xs">
-      {[...counts].map(([reason, count]) => (
-        <li key={reason}>{t("batches.acceptances.leftOut", { count, reason: t(`refusals.${reason}`) })}</li>
+      {[...groups].map(([reason, results]) => (
+        <li key={reason}>
+          {t("batches.acceptances.leftOut", { count: results.length, reason: t(`refusals.${reason}`) })}
+          {results.filter((result) => result.unit !== null).map((result) => (
+            <span key={result.threadId}>
+              {" "}
+              <WorkspaceLink route={appPaths.thread(result.threadId)} className="app-link underline">{result.unit}</WorkspaceLink>
+            </span>
+          ))}
+        </li>
       ))}
       {waitingElsewhere > 0 ? <li>{t("batches.acceptances.waitingElsewhere", { count: waitingElsewhere })}</li> : null}
     </ul>

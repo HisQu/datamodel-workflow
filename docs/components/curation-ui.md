@@ -105,7 +105,11 @@ avatars of the curators who can approve it, ticked when they did on this head.
 
 Filters: **All**, **Needs me** (units I curate without my mark, plus candidates and
 pending label terms I may resolve), **Open** (not marked by anyone on this head),
-**Possible duplicates**, and a text filter (`/`).
+**Uncertain** (the units CU-9 leaves out of a bulk Mark OK: a finding above `info`, an
+open candidate or a failing check; each is marked on its own and stays unmarked until
+then, while a low-scored candidate among them may still be kept in bulk under CU-9's Keep
+new, #180 and Johannes's "6. Yes" of 13 Nov 19:58), **Possible duplicates**, and a text
+filter (`/`).
 
 Grouping by term is what condenses the page: a module with 40 changed triples about 6
 terms becomes 6 short rows, each with its own conflicts and duplicates, instead of one

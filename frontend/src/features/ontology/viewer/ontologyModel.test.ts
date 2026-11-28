@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OntologyTermListing, TermCard } from "../../../api/content/ontologyApi";
-import { buildOntologyViewerModel, orderedLabels } from "./ontologyModel";
+import { buildOntologyViewerModel, narrowedTree, orderedLabels } from "./ontologyModel";
 import { ONTOLOGY_ROOT_IRIS } from "./types";
 
 const EX = "http://example.invalid/fictional#";
@@ -77,5 +77,31 @@ describe("orderedLabels", () => {
 
     expect(orderedLabels(labels, "de-DE").map((label) => label.value)).toEqual(["Mönch", "Monk", "monachus", "moine"]);
     expect(orderedLabels(labels, "fr").map((label) => label.value)).toEqual(["moine", "Monk", "monachus", "Mönch"]);
+  });
+});
+
+// Spec: #240: a change set's terms show in the existing hierarchy, placed by their ancestors, not as raw triples.
+describe("narrowedTree", () => {
+  const classes = buildOntologyViewerModel(
+    listing([card("Person", "class"), card("Monk", "class", ["Person"]), card("Abbot", "class", ["Monk"]), card("Nun", "class", ["Person"]), card("Abbey", "class")]),
+    "en",
+  ).entitiesByType.classes;
+
+  it("keeps the changed terms, their ancestors and the root, and only the children that stay", () => {
+    const tree = narrowedTree(classes, new Set([`${EX}Abbot`, `${EX}Abbey`]));
+    expect(tree.map((entity) => entity.iri).toSorted()).toEqual([ONTOLOGY_ROOT_IRIS.classes, `${EX}Abbey`, `${EX}Abbot`, `${EX}Monk`, `${EX}Person`].toSorted());
+    expect(childrenOf(tree, `${EX}Person`)).toEqual([`${EX}Monk`]);
+    expect(childrenOf(tree, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}Abbey`, `${EX}Person`]);
+  });
+
+  it("keeps the root that holds a cycle of parents, so a term in it still shows", () => {
+    const cycle = buildOntologyViewerModel(listing([card("Alpha", "class", ["Beta"]), card("Beta", "class", ["Alpha"])]), "en").entitiesByType.classes;
+    const tree = narrowedTree(cycle, new Set([`${EX}Alpha`]));
+    expect(tree.some((entity) => entity.iri === ONTOLOGY_ROOT_IRIS.classes)).toBe(true);
+    expect(childrenOf(tree, ONTOLOGY_ROOT_IRIS.classes)?.length).toBe(1);
+  });
+
+  it("is empty when no changed term is of this kind", () => {
+    expect(narrowedTree(classes, new Set([`${EX}livesIn`]))).toEqual([]);
   });
 });
