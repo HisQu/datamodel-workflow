@@ -3,9 +3,9 @@ import type { OutlineRow } from "../outline/reviewOutline";
 
 /**
  * Where each open finding the decision bar counts (`blockingCount`) is shown and cleared (#241): a failing or
- * unrunnable check at its check's unit, a question that checks nothing at its question's unit, a conflict at its
- * term's or item's unit, an open possible duplicate at its term's unit. A missing run, or a finding no unit shows,
- * at the overview, which lists every check and conflict. Each unit once, in the outline's order. Pure.
+ * unrunnable check at its check's unit, a conflict at its term's or item's unit, an open possible duplicate at its
+ * term's unit. A question that checks nothing, a missing run, or a finding no unit shows, at the overview, which
+ * lists every check and conflict. Each unit once, in the outline's order. Pure.
  */
 export function findingUnits(review: Review, rows: readonly OutlineRow[]): readonly OutlineRow[] {
   const open = review.openFindings;
@@ -17,11 +17,8 @@ export function findingUnits(review: Review, rows: readonly OutlineRow[]): reado
   };
   const byKey = (key: string) => rows.find((row) => row.key === key);
   for (const checkId of [...open.failingCheckIds, ...open.notRunnableCheckIds]) add(byKey(`check:${checkId}`));
-  for (const checkId of open.uncheckedQuestionIds) {
-    // A question's check is named by the question's version reference.
-    const itemId = checkId.split("@")[0] ?? checkId;
-    add(rows.find((row) => row.unit.kind === "item" && row.unit.key === `item:${itemId}`));
-  }
+  // A question that checks nothing has no check unit (only failing and unrunnable ones do): its result is the overview's.
+  if (open.uncheckedQuestionIds.length > 0) add(undefined);
   if (open.conflictFindingCount > 0) {
     const conflicts = (review.conflictCheck?.findings ?? []).filter((finding) => finding.level === "conflict");
     if (conflicts.length === 0) add(undefined);

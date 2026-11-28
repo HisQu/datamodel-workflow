@@ -39,8 +39,9 @@ describe("findingUnits (#241: every counted finding shows where it is cleared)",
   it("names the unit of each kind of finding, every unit once", () => {
     const { count, keys } = keysFor({ failingCheckIds: ["shapes@b"], uncheckedQuestionIds: ["question@b"], conflictFindingCount: 1, openCandidateCount: 1 });
     expect(count).toBe(4);
-    // The fixture's conflict is about Monk; the open duplicate is Abbey's.
-    expect(keys).toEqual([`term:${EX}Abbey`, `term:${EX}Monk`, "item:question", "check:shapes@b"]);
+    // The fixture's conflict is about Monk; the open duplicate is Abbey's; a question that checks nothing shows its
+    // result only in the overview's checks, not at its item.
+    expect(keys).toEqual(["conversation", `term:${EX}Abbey`, `term:${EX}Monk`, "check:shapes@b"]);
   });
 
   it("sends a missing run, or a finding no unit shows, to the overview", () => {

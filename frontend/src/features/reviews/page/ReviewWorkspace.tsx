@@ -175,16 +175,19 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
       if (loaded === null || row === undefined) {
         return;
       }
-      // Done with a unit, the reviewer lands on the next unresolved one, as `n` goes there (#238); clearing a mark stays.
-      const next = verdict === "cleared" ? null : nextUnresolved(rows, row.key, 1);
       marking.submit(async () => {
-        await markUnit(changeSetId, { head: loaded.head, unitKey: row.key, verdict, note });
+        const answer = await markUnit(changeSetId, { head: loaded.head, unitKey: row.key, verdict, note });
         units.refresh();
         discussion.refresh();
-        if (next !== row.key) select(next);
+        // Done with a unit, the reviewer lands on the next unresolved one, as `n` goes there (#238), chosen from the
+        // marks this write answered with, so a second mark sent before the reload counts; clearing a mark stays.
+        if (verdict !== "cleared" && inputs !== null) {
+          const next = nextUnresolved(outlineRows({ ...inputs, units: answer.units, marks: answer.marks }), row.key, 1);
+          if (next !== row.key) select(next);
+        }
       });
     },
-    [loaded, row, rows, marking, changeSetId, units, discussion, select],
+    [loaded, row, inputs, marking, changeSetId, units, discussion, select],
   );
 
   // The unit's discussion is in the context column: open it first, then focus once it shows.

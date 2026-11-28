@@ -94,6 +94,13 @@ describe("narrowedTree", () => {
     expect(childrenOf(tree, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}Abbey`, `${EX}Person`]);
   });
 
+  it("keeps the root that holds a cycle of parents, so a term in it still shows", () => {
+    const cycle = buildOntologyViewerModel(listing([card("Alpha", "class", ["Beta"]), card("Beta", "class", ["Alpha"])]), "en").entitiesByType.classes;
+    const tree = narrowedTree(cycle, new Set([`${EX}Alpha`]));
+    expect(tree.some((entity) => entity.iri === ONTOLOGY_ROOT_IRIS.classes)).toBe(true);
+    expect(childrenOf(tree, ONTOLOGY_ROOT_IRIS.classes)?.length).toBe(1);
+  });
+
   it("is empty when no changed term is of this kind", () => {
     expect(narrowedTree(classes, new Set([`${EX}livesIn`]))).toEqual([]);
   });
