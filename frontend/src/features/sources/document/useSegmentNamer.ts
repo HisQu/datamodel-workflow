@@ -1,7 +1,7 @@
 import { useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { CorpusSelectionContext } from "../corpus/corpusSelectionContext";
-import { segmentDisplayName, segmentLabelIn } from "./documentNames";
+import { segmentNamer } from "../../../shared/formatting/segmentNames";
 
 /**
  * Names segment paths with the corpus's own names for its kinds of segment in the reader's language
@@ -14,9 +14,8 @@ export function useSegmentNamer(corpusId?: string | null): (segmentPath: string)
   const selection = useContext(CorpusSelectionContext);
   const corpora = selection?.corpora?.status === "loaded" ? selection.corpora.value : null;
   const language = i18n.language;
-  return useMemo(() => {
-    const ordered = (corpora ?? []).filter((corpus) => corpusId == null || corpus.corpusId === corpusId);
-    const labelOf = (segmentType: string) => ordered.map((corpus) => segmentLabelIn(corpus.segmentLabels[segmentType], language)).find((label) => label !== undefined);
-    return (segmentPath: string) => segmentDisplayName(segmentPath, labelOf);
-  }, [corpora, corpusId, language]);
+  return useMemo(
+    () => segmentNamer((corpora ?? []).filter((corpus) => corpusId == null || corpus.corpusId === corpusId), language),
+    [corpora, corpusId, language],
+  );
 }

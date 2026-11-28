@@ -1,7 +1,7 @@
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { partitionDisplaySources } from "../../../../api/content/documentSegments";
 import type { RecordedRegest } from "../../../../api/knowledgeData/regestApi";
-import { segmentDisplayName } from "../documentNames";
+import { segmentDisplayName } from "../../../../shared/formatting/segmentNames";
 
 /**
  * The text a recorded regest's graph carries, as display parts with document-wide offsets, and
