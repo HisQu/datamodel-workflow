@@ -119,17 +119,18 @@
       "actions": [
         {"goto": "@workflows"},
         {"until": "This project ·", "wait": 1500, "within": 60000},
-        {"click": "/^This project ·/", "role": "button", "wait": 800},
+        {"fill": "Briefe lesen", "label": "Search process schemas", "wait": 1000},
         {"shot": "14-list-retired-replaced", "until": "Replaced by", "wait": 1500, "within": 30000},
         {"goto": "@runs"},
         {"click": "New run", "nth": 0, "role": "button", "wait": 2000},
         {"until": "This project ·", "wait": 1000, "within": 60000},
-        {"click": "/^This project ·/", "role": "button", "wait": 800},
-        {"until": "Briefe lesen, neu", "within": 20000},
+        {"fill": "Briefe lesen", "label": "Search process schemas", "wait": 1000},
+        {"role": "radio", "until": "/Briefe lesen, neu/", "within": 20000},
         {
           "gone": true,
+          "role": "radio",
           "shot": "15-chooser-without-retired",
-          "until": "Briefe lesen, alt",
+          "until": "/Briefe lesen, alt/",
           "within": 5000
         },
         {"goto": "@newer"},
