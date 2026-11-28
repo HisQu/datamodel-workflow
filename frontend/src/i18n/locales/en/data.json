@@ -61,6 +61,8 @@
     "replaces": "Replaces earlier result: {{sources}}",
     "versionFacts_one": "{{count}} result, by {{name}}, {{time}}",
     "versionFacts_other": "{{count}} results, by {{name}}, {{time}}",
+    "versionFacts_you_one": "{{count}} result, by you, {{time}}",
+    "versionFacts_you_other": "{{count}} results, by you, {{time}}",
     "versions": "Versions",
     "versionsImmutable": "A version never changes: it downloads as the same bytes every time."
   },
@@ -124,6 +126,8 @@
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
     "entry": "Run entry {{entry}}",
+    "pc": "{{name}}'s PC",
+    "pc_you": "your PC",
     "person": "{{name}}",
     "person_you": "you",
     "recordedOnly": "Recorded by DMW.",

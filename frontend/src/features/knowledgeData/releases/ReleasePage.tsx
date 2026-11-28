@@ -12,6 +12,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { useMemberNames } from "../../../projects/members/useMemberNames";
+import { namedPerson } from "../../../projects/members/namedPerson";
 import ResearchSpaceLink from "../ResearchSpaceLink";
 import VersionChecks from "../datasets/VersionChecks";
 import PublishToResearchSpace from "./PublishToResearchSpace";
@@ -112,7 +113,7 @@ function VersionList({ data, onPublished }: { data: ReleasePageData; onPublished
               <span className="app-text-muted block text-xs">
                 {t("data.dataset.versionFacts", {
                   count: version.members,
-                  name: people.nameOf(version.createdBy),
+                  ...namedPerson(people, version.createdBy),
                   time: formatTimeAgo(version.createdAt, i18n.resolvedLanguage),
                 })}
               </span>

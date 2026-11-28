@@ -7,8 +7,9 @@ type AnsweredTalk = NonNullable<HumanStepRequestedPayload["answered_talk"]>;
 /**
  * What the person asked the agent and what it answered, at the top of the review the talk
  * renewed (F105, TR-B1b-04): the answer sits where the person reviews again, not up the log.
- * The talk records no purpose, and a question, a "Korrektur anfordern" and a chat correction
- * all renew the review, so its heading names it as the person's message.
+ * The talk records neither its purpose nor its author, and a question, a "Korrektur anfordern"
+ * and a chat correction all renew the review, so its heading names it as a message to the
+ * agent, true for everyone who reads the review.
  */
 export default function TalkAnswer({ talk }: { talk: AnsweredTalk }) {
   const { t } = useTranslation();

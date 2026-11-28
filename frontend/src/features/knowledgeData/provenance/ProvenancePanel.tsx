@@ -82,8 +82,8 @@ function Shown({ shown, projectId, runNamed, people, versionOf }: ShownProps) {
       // Its row's label ends in "von" / "by", so the viewer reads "von Ihnen" (F155).
       return <>{t("data.provenance.person", namedPerson(people, shown.userId))}</>;
     case "pc":
-      // The words of the Run's own hosting line: "Ihrem PC" / "PC von Anna".
-      return <>{shown.host === people.currentUserId ? t("threads.header.yourPc") : t("threads.header.theirPc", { host: people.nameOf(shown.host) })}</>;
+      // After "Lief auf": "Ihrem PC" / "dem PC von Anna" (F155).
+      return <>{t("data.provenance.pc", namedPerson(people, shown.host))}</>;
     case "review":
       return <>{t("data.provenance.review", namedPerson(people, shown.reviewer))}</>;
     case "curation":
