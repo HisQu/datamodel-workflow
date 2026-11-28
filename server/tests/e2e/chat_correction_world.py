@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import sys
 from typing import TYPE_CHECKING, Final
+from urllib.parse import quote
 
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.library_extraction import seed_library
@@ -39,7 +40,7 @@ from tests.e2e.acceptance_demo import (
 from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector, pinned_project
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
 from tests.e2e.test_library_redesign_knowledge_runs import ORTWIN, UNIT, _examples_ranked
-from tests.support import at
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -139,12 +140,21 @@ def _stage(client: TestClient) -> Seed:
         started = project.start(UNIT, "Extract Ortwin, not yet run")
     for thread in (waiting, corrected, asked):
         demo.post(f"/threads/{thread}/detach", None, status=200)
+    listing = demo.get(f"/projects/{demo.project_id}/knowledge-data/extractions")
+    results = [str(at(summary, "source")) for summary in each(listing, "items")]
+    corrected_results = [source for source in results if source.startswith(f"{corrected}#")]
+    assert corrected_results, results
+    result = max(corrected_results, key=lambda source: int(source.split("#")[1]))
     pages = {
         "waiting": f"/threads/{waiting}",
         "corrected": f"/threads/{corrected}",
         "asked": f"/threads/{asked}",
         "started": f"/threads/{started}",
         "document": f"/documents/{demo.entry}",
+        # The corrected result Ada's PC made, and the project's new step form, which lists the
+        # pinned library's tools and skills (ui-text-fixes, 28 Nov).
+        "result": "/data-model/instances/{}/{}".format(*result.split("#")),
+        "new-step": f"/p/{quote(demo.project_id, safe='@')}/workflows/new/step",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
     return Seed({"administrator": ada}, pages)
