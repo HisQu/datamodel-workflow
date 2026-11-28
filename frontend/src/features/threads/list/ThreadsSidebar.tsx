@@ -1,8 +1,12 @@
+import { XMarkIcon } from "@heroicons/react/20/solid";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "react-router";
-import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
+import { useMatch, useSearchParams } from "react-router";
+import { ROUTE_PATTERNS, RUNS_OF_WORKFLOW_PARAMETER } from "../../../shared/routing/appPaths";
+import IconButton from "../../../ui/buttons/IconButton";
+import { chipClassName } from "../../../ui/styles/chipStyles";
+import { ItemReferenceName } from "../../items";
 import { useProjects } from "../../../projects/projectContext";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../../../projects/members/useMemberNames";
@@ -21,6 +25,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
+import { runsOfWorkflow } from "./workflowRuns";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
@@ -28,7 +33,8 @@ const MINIMUM_QUERY_LENGTH = 2;
 /**
  * The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you;
  * F108, "The sidebar IS the Inbox") and the project's Threads by section, Shared among them
- * (F109).
+ * (F109). An address that names a Workflow (`appPaths.runOfWorkflow`) lists only its Runs, by
+ * section, until the person removes that filter (#192; IM-THREADS: filtering lives here).
  */
 export default function ThreadsSidebar() {
   const { t } = useTranslation();
@@ -37,6 +43,15 @@ export default function ThreadsSidebar() {
   const people = useMemberNames(projectId);
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
+  // The filter stays while the person opens one of its Runs, whose address no longer names it.
+  const [searchParams] = useSearchParams();
+  const named = searchParams.get(RUNS_OF_WORKFLOW_PARAMETER);
+  const [workflow, setWorkflow] = useState<string | null>(named);
+  const [seen, setSeen] = useState(named);
+  if (named !== seen) {
+    setSeen(named);
+    if (named !== null) setWorkflow(named);
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -70,10 +85,18 @@ export default function ThreadsSidebar() {
         )}
       </Field>
       <HostOfferInbox />
+      {workflow === null || searching ? null : (
+        <p className={chipClassName("neutral", "regular")}>
+          <span className="truncate">{t("threads.list.ofWorkflow")} <ItemReferenceName reference={workflow} link={false} showVersion={false} /></span>
+          <IconButton label={t("threads.list.allRuns")} className="h-4 w-4 shrink-0" onClick={() => { setWorkflow(null); }}>
+            <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          </IconButton>
+        </p>
+      )}
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
-        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} />
+        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} workflow={workflow} />
       )}
     </div>
   );
@@ -83,9 +106,11 @@ interface ProjectThreadsProps {
   projectId: string;
   currentUserId: string | null;
   nameOf: (userId: string) => string;
+  /** Only the Runs of this Workflow, by one of its versions; `null` for all. */
+  workflow: string | null;
 }
 
-function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProps) {
+function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectThreadsProps) {
   const { t } = useTranslation();
   const threadMatch = useMatch(ROUTE_PATTERNS.thread);
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
@@ -100,18 +125,20 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const read = inbox?.status === "loaded" ? inbox.value : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
+  const listed = workflow === null ? state.value : runsOfWorkflow(state.value, workflow);
+  const sections = threadSections(listed, placements.byThread, placements.now, currentUserId, waitingRuns);
   // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35).
   const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
-  const runless = read === null ? [] : runlessWaiting(read, new Set(inView));
+  // Filtered by a Workflow, the list holds its Runs only: what belongs to no Run waits in the unfiltered list.
+  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView));
   const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
-  const proposals = read === null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
+  const proposals = read === null || workflow !== null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
   const mine = proposals.length === 0 ? null : (
     <SidebarShelf storageKey="dmw.threads.shelf.myOpenProposals" title={t("reviews.collaboration.inbox.sections.myOpenProposals.shelf", { count: proposals.length })}>
       {(open) => (open ? <ul className="space-y-0.5">{proposals.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul> : null)}
     </SidebarShelf>
   );
-  if (state.value.length === 0) {
+  if (listed.length === 0) {
     return waiting === null && mine === null ? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p> : <>{waiting}{mine}</>;
   }
   const pins = sections.pinned.map((pin) => pin.summary.threadId);

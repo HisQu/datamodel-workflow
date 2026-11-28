@@ -9,6 +9,8 @@ export { readPreparationAddress } from "./prepare/intentAddress";
 /** Starting work on an item (WA-11): how a form hands its draft or its item to the agent. */
 export { editIntent, useHerePath, useThreadPreparation } from "./prepare";
 export { useProjectThreads } from "./data/useProjectThreads";
+/** A Workflow's way to its Runs (#192), for its page. */
+export { default as WorkflowRunsLink } from "./list/WorkflowRunsLink";
 /** The window's live socket and its context, for a host that gives its own (a test's); the app's is `ThreadLiveProvider`. */
 export { ThreadLiveClient } from "./live/threadLiveClient";
 export { ThreadLiveContext } from "./live/threadLiveContext";

@@ -1,3 +1,7 @@
+import type { LifecycleState } from "../../../api/content/itemLifecycle";
+import { useProjects } from "../../../projects/projectContext";
+import { ReplacementLine } from "../../items";
+import { NO_REPLACEMENT } from "../model/workflowRetirement";
 import type { ReactElement } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
@@ -26,6 +30,7 @@ const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   exportRemoved: "removed",
   exportChanged: "changed",
   textsChanged: "changed",
+  lifecycleChanged: "changed",
   defaultAdded: "added",
   defaultChanged: "changed",
   defaultRemoved: "removed",
@@ -104,6 +109,8 @@ function ChangeText({ change, before, after }: { change: WorkflowChange; before:
       return line({ before: source(change.before, before), after: source(change.after) }, { name: change.name });
     case "textsChanged":
       return <>{t("workflows.changes.textsChanged")}</>;
+    case "lifecycleChanged":
+      return <LifecycleChangeText state={change.state} replacedBy={change.replacedBy} />;
     case "defaultAdded":
     case "defaultRemoved":
       return line({ target: destination(change.destination, change.kind === "defaultRemoved" ? before : after) }, { value: shownValue(change.value) });
@@ -133,4 +140,16 @@ function abstractStepName(use: GraphNode | undefined, abstractStep: string): Rea
 function BoundName({ reference }: { reference: string | null }) {
   const { t } = useTranslation();
   return reference === null ? <>{t("workflows.changes.unbound")}</> : <ItemReferenceName reference={reference} />;
+}
+
+/** A lifecycle change in the badge's words: the state reached, and what replaces the Workflow (#251, PG-6). */
+function LifecycleChangeText({ state, replacedBy }: { state: LifecycleState; replacedBy: string | null }) {
+  const { t } = useTranslation();
+  const projectId = useProjects().selectedProjectId;
+  return (
+    <>
+      {t(`reviews.lifecycle.state.${state}`)}
+      {replacedBy === NO_REPLACEMENT ? <> · {t("reviews.lifecycle.noReplacement")}</> : replacedBy === null ? null : <ReplacementLine projectId={projectId} itemId={replacedBy} />}
+    </>
+  );
 }

@@ -1,3 +1,4 @@
+import type { ItemLifecycle } from "./itemLifecycle";
 import { VERSION_SEPARATOR } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import type { InputSlot, Selector, ValueKind } from "./authoring/selectorDecoders";
@@ -37,6 +38,8 @@ export interface WorkflowDefinition {
   readonly exports: Readonly<Record<string, OutputPartReference>>;
   /** The step inputs its start form fills, as `<step key>.<input>` (`declared_inputs[].destination`); absent where it declares none. */
   readonly startInputs?: readonly string[];
+  /** Its stored lifecycle (PG-6): retired, deprecated, what replaces it; `null` or absent for active. */
+  readonly lifecycle?: ItemLifecycle | null;
 }
 
 /** A Workflow's step: one pinned step, one pinned sub-workflow, or an abstract step (P-13, ADR-0043 D1). */

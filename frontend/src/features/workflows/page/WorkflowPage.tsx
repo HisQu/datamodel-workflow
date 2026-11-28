@@ -13,12 +13,16 @@ import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../view/processDisplay";
 import ProcessView from "../view/ProcessView";
 import { useProcessViewChoices } from "../view/useProcessViewChoices";
 import WorkflowActions from "./WorkflowActions";
+import WorkflowStar from "../list/WorkflowStar";
+import { ItemLifecycleBadge } from "../../items";
+import { WorkflowRunsLink } from "../../threads";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { WorkspaceLink, usePaneRedirect, useTabTitle } from "../../../shell/workspace";
 
 /**
- * `/workflows/<item id>@<version>`: one Workflow version, pipeline first (P-14). A Run of it
- * has its own graph (`/threads/<id>/graph`, WD-4); the old `?thread=<id>` address opens that.
+ * `/workflows/<item id>@<version>`: one Workflow version, pipeline first (P-14), with its star,
+ * its Runs and, once retired, what replaces it (#251, #192). A Run of it has its own graph
+ * (`/threads/<id>/graph`, WD-4); the old `?thread=<id>` address opens that.
  */
 export default function WorkflowPage() {
   const { workflowAddress = "" } = useParams();
@@ -63,12 +67,18 @@ function WorkflowViewOf({ reference }: { reference: string }) {
       {state.status === "loaded" ? (
         <>
           <header className="space-y-1">
-            <h2 className="app-title text-xl font-bold">{state.value.workflow.name}</h2>
+            <div className="flex items-center gap-1">
+              <h2 className="app-title text-xl font-bold">{state.value.workflow.name}</h2>
+              <WorkflowStar reference={reference} name={state.value.workflow.name} />
+            </div>
             {state.value.workflow.description === "" ? null : <p className="app-text-muted max-w-3xl text-sm">{state.value.workflow.description}</p>}
             <p className="app-text-muted flex items-center gap-1 text-xs">
               <WorkspaceLink route={appPaths.item(reference)} className="app-link underline">{t("workflows.view.definition")}</WorkspaceLink>
               <CopyReference value={reference} />
+              {projectId === null ? null : <WorkflowRunsLink projectId={projectId} workflow={reference} className="app-link ml-2 underline" />}
             </p>
+            {/* Retired or deprecated, it says so and links what replaces it (#251, PG-6). */}
+            <ItemLifecycleBadge projectId={projectId} lifecycle={state.value.workflow.lifecycle ?? null} />
             {projectId === null ? null : (
               <WorkflowActions projectId={projectId} reference={reference} name={state.value.workflow.name} />
             )}

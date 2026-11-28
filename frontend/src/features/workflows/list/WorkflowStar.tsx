@@ -3,7 +3,7 @@ import { StarIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import IconButton from "../../../ui/buttons/IconButton";
-import { changePreferences, useUserPreferences } from "../../profile/preferences/userPreferences";
+import { changePreferences, useUserPreferences } from "../../profile";
 
 /**
  * A Workflow's star (F97, #251): pressed, it keeps the Workflow among the person's favourites,
