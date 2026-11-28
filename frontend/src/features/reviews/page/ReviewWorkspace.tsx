@@ -193,6 +193,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   // The unit's discussion is in the context column: open it first, then focus once it shows.
   // This review's own column, not one of a review in another tab (ADR-0039).
   const discussionSection = useRef<HTMLElement>(null);
+  const focusRegion = useRef<HTMLDivElement>(null);
   const openDiscussion = useCallback(
     (scroll: boolean) => {
       setContextOpen(true);
@@ -378,7 +379,8 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         onNextOpen={() => {
           select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
-        onOpenUnit={select}
+        // Where the unit shows below the outline (a narrow window), the reader is taken there, not left at the top.
+        onOpenUnit={(key) => { select(key); requestAnimationFrame(() => { focusRegion.current?.scrollIntoView({ block: "nearest" }); }); }}
       />
       {evidence ?? null}
       {presence.newHead ? (
@@ -429,7 +431,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           </CollapsibleColumn>
           }
           focus={
-          <div className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
+          <div ref={focusRegion} className="app-card min-w-0 scroll-mt-40 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
             <FocusPane
               key={`${row.key}:${value.head}`}
               row={row}

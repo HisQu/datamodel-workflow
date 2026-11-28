@@ -130,7 +130,9 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       const element = logRef.current?.querySelector<HTMLElement>(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
       if (element !== null) {
         jumpedFor.current = addressKey;
-        jumpTo(element, "center", { takeFocus: addressKey !== openedWith.current });
+        // In the middle; an entry taller than the log's pane from its top, so its beginning, such as a decided review's
+        // decisions, is what the reader lands on (#242 at 380 px).
+        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight ? "start" : "center", { takeFocus: addressKey !== openedWith.current });
         return;
       }
     }

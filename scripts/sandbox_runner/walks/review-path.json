@@ -11,7 +11,16 @@
           "role": "button",
           "shot": "m380-02-finding-opens-its-unit",
           "wait": 1500
-        }
+        },
+        {
+          "click": "Gesichtet",
+          "exact": true,
+          "role": "button",
+          "shot": "m380-03-mark-advances-to-next",
+          "wait": 2500
+        },
+        {"click": "Monastery", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {"click": "/rückgängig$/", "role": "button", "wait": 2500}
       ],
       "as": "administrator",
       "width": 380
@@ -96,7 +105,7 @@
     },
     {
       "actions": [
-        {"full": true, "goto": "@run", "shot": "m380-03-run-log", "wait": 8000},
+        {"full": true, "goto": "@run", "shot": "m380-04-run-log", "wait": 8000},
         {
           "click": "Review und Entscheidungen ansehen",
           "exact": true,
@@ -104,7 +113,7 @@
           "role": "link",
           "wait": 3000
         },
-        {"shot": "m380-04-reopened-in-the-run", "wait": 500}
+        {"shot": "m380-05-reopened-in-the-run", "wait": 500}
       ],
       "as": "administrator",
       "width": 380
