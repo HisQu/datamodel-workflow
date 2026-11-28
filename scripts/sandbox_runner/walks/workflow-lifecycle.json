@@ -46,7 +46,13 @@
           "wait": 1500
         },
         {"click": "Add to change set", "nth": 0, "role": "button", "wait": 2000},
-        {"shot": "08-retire-saved", "until": "Review the change", "wait": 3000, "within": 60000},
+        {
+          "role": "button",
+          "shot": "08-retire-saved",
+          "until": "Merge this version",
+          "wait": 3000,
+          "within": 60000
+        },
         {"goto": "@retired"},
         {
           "shot": "09-retired-points-to-replacement",
