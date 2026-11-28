@@ -99,6 +99,10 @@ describe("uv on demand (plan CI-4.6)", () => {
     const offline = vi.fn(() => Promise.reject(new TypeError("fetch failed", { cause: new Error("getaddrinfo ENOTFOUND github.com") })));
     const uv = new UvProgram(pinnedUvOf(temporaryDirectory("uv-offline"), versionsPinning(bytes)), new PinnedDownloads({ logger: silentLogger, fetch: offline, tar }));
     await expect(uv.ensure(new AbortController().signal)).rejects.toMatchObject({ message: "uv 0.0.1 could not be downloaded to this PC: the network did not answer.", setupCause: "network" });
+    // A host that answered is not the PC's internet: the Run gets its status, a checked number.
+    const refusing = vi.fn(() => Promise.resolve(new Response(null, { status: 403 })));
+    const refused = new UvProgram(pinnedUvOf(temporaryDirectory("uv-refused"), versionsPinning(bytes)), new PinnedDownloads({ logger: silentLogger, fetch: refusing, tar }));
+    await expect(refused.ensure(new AbortController().signal)).rejects.toMatchObject({ message: "uv 0.0.1 could not be downloaded to this PC: its host answered HTTP 403.", setupCause: null });
   });
 
   // Johannes, 17 Nov 09:07: the connector always uses its own pinned uv, never the PC's.

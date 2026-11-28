@@ -5,7 +5,7 @@ import { parse as parseToml } from "smol-toml";
 
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
 import { releaseVersionOf } from "../../protocol/identifiers.js";
-import { pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
+import { pinnedProgramPath, type DownloadFailure, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
 import { ToolSetupFailure, type UvCommand } from "./pythonEnvironments.js";
 
 /** Where the uv the connector downloaded lives, below its data folder. */
@@ -125,10 +125,23 @@ export class UvProgram implements UvCommand {
     if (downloaded === null) {
       // The Run gets the kind of failure (D-4); the download's own words stay in the log and on the PC's page.
       const { failure, problem } = this.downloads.status(pinned);
-      const why = failure === "network" ? "the network did not answer" : failure === "digest" ? "it does not match the digest DMW pins" : "the PC's DMW Connector log says why";
-      throw new ToolSetupFailure(`uv ${pinned.version} could not be downloaded to this PC: ${why}.`, failure === "network" ? "network" : null, problem ?? "unknown");
+      throw new ToolSetupFailure(`uv ${pinned.version} could not be downloaded to this PC: ${downloadFailureWords(failure)}.`, failure?.kind === "network" ? "network" : null, problem ?? "unknown");
     }
     return downloaded;
+  }
+}
+
+/** A failed download's kind in DMW's words, with only its checked fields (D-4). */
+function downloadFailureWords(failure: DownloadFailure | null): string {
+  switch (failure?.kind) {
+    case "network":
+      return "the network did not answer";
+    case "answered":
+      return `its host answered HTTP ${String(failure.status)}`;
+    case "digest":
+      return "it does not match the digest DMW pins";
+    default:
+      return "the PC's DMW Connector log says why";
   }
 }
 

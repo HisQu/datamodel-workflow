@@ -50,8 +50,15 @@ export interface DownloadStatus {
   readonly failure: DownloadFailure | null;
 }
 
-/** The network did not answer, the bytes were not the pinned ones, or any other cause. */
-export type DownloadFailure = "network" | "digest" | "other";
+/**
+ * The request got no answer, the host answered with an error status, the bytes were not the
+ * pinned ones, or any other cause (a body that broke off or didn't unpack among them).
+ */
+export type DownloadFailure =
+  | { readonly kind: "network" }
+  | { readonly kind: "answered"; readonly status: number }
+  | { readonly kind: "digest" }
+  | { readonly kind: "other" };
 
 /** A failed download whose kind is known where it failed. */
 class DownloadFailed extends Error {
@@ -111,10 +118,10 @@ export async function downloadPinned(download: PinnedDownload, options: Download
 async function fetchVerified(download: PinnedDownload, archive: string, options: DownloadOptions): Promise<void> {
   const pinned = /^(sha256|sha512)-([A-Za-z0-9+/]+=*)$/.exec(download.integrity);
   if (pinned?.[1] === undefined) throw new Error(`${download.name} ${download.version} has no sha256 or sha512 pin`);
-  const response = await overTheNetwork((options.fetch ?? fetch)(download.url, {
+  const response = await unanswered((options.fetch ?? fetch)(download.url, {
     signal: AbortSignal.any([options.signal, AbortSignal.timeout(downloadDeadlineMilliseconds)]),
   }), options.signal);
-  if (!response.ok || response.body === null) throw new Error(`the download answered ${String(response.status)}`);
+  if (!response.ok || response.body === null) throw new DownloadFailed(`the download answered ${String(response.status)}`, { kind: "answered", status: response.status });
   const total = contentLength(response);
   const hash = createHash(pinned[1]);
   const file = fs.openSync(archive, "w");
@@ -122,7 +129,7 @@ async function fetchVerified(download: PinnedDownload, archive: string, options:
   try {
     const reader = response.body.getReader();
     for (;;) {
-      const reading = await overTheNetwork(reader.read(), options.signal);
+      const reading = await reader.read();
       if (reading.done) break;
       const chunk = reading.value as Uint8Array;
       hash.update(chunk);
@@ -134,15 +141,15 @@ async function fetchVerified(download: PinnedDownload, archive: string, options:
     fs.closeSync(file);
   }
   if (`${pinned[1]}-${hash.digest("base64")}` !== download.integrity) {
-    throw new DownloadFailed(`${download.name} ${download.version} does not match its pinned digest`, "digest");
+    throw new DownloadFailed(`${download.name} ${download.version} does not match its pinned digest`, { kind: "digest" });
   }
 }
 
-/** A request or read that failed without an answer is the network's failure, unless the caller stopped it. */
-function overTheNetwork<T>(request: Promise<T>, stop: AbortSignal): Promise<T> {
+/** A request that failed before any answer is the network's failure, unless the caller stopped it. */
+function unanswered(request: Promise<Response>, stop: AbortSignal): Promise<Response> {
   return request.catch((error: unknown) => {
     if (stop.aborted) throw error;
-    throw new DownloadFailed(error instanceof Error ? error.message : String(error), "network", { cause: error });
+    throw new DownloadFailed(error instanceof Error ? error.message : String(error), { kind: "network" }, { cause: error });
   });
 }
 
@@ -247,7 +254,7 @@ export class PinnedDownloads {
       },
       (error: unknown) => {
         const problem = error instanceof Error ? error.message : String(error);
-        const failure = error instanceof DownloadFailed ? error.failure : "other";
+        const failure: DownloadFailure = error instanceof DownloadFailed ? error.failure : { kind: "other" };
         running.status = { ...running.status, state: downloadStates.assertTransition(running.status.state, "failed"), problem, failure };
         logger.log("warn", "pinned_download_failed", { ...fields, problem });
       },

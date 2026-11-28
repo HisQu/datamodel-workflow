@@ -943,7 +943,8 @@ runs, with `tool_environment_failed`, whose message says the cause in DMW's word
 or another program's (their text stays in the PC's log). A uv step whose message names no
 known cause is named by its step (making the Python environment, resolving or installing the
 packages) or by this PC's `install_timeout_seconds` it ran past; a pinned uv that could not be
-downloaded says whether the network did not answer or the bytes were not the pinned ones. Its
+downloaded says whether the network did not answer, its host answered an error status (named) or
+the bytes were not the pinned ones. Its
 `details.reason` names the kind the Run has its own text for (#206, #207, #214): `tool_pin` (a
 pinned package has no wheel, or is on no index), `package_not_carried` (a first-party package
 this connector carries no wheel of, named with the version the tool pins) and `network` (uv, or

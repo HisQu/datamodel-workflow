@@ -42,11 +42,13 @@ session = urllib.request.Request(
 with urllib.request.urlopen(session, timeout=30) as response:
     token = json.load(response)["session_token"]
 
-# A fictional tool that needs the reviewed first-party package, and refuses when asked to.
-PACKAGE_TOOL = f'''# /// dmw-tool
+
+def package_tool(item_id, name, requires_python):
+    """A fictional tool that needs the reviewed first-party package, and refuses when asked to."""
+    return f'''# /// dmw-tool
 # format = "dmw-tool/1"
-# item_id = "01a159ea-48b7-7c0d-9e8f-6f6fca061206"
-# name = "fictional_reviewed_package_check"
+# item_id = "{item_id}"
+# name = "{name}"
 # description = "Ranks one fictional reference once the reviewed embedding package is set up."
 # runtime = "python"
 # model_use = "none"
@@ -70,7 +72,7 @@ PACKAGE_TOOL = f'''# /// dmw-tool
 # output_megabytes = 2
 # ///
 # /// script
-# requires-python = "==3.12.*"
+# requires-python = "{requires_python}"
 # dependencies = ["embedding==0.5.1"]
 # [tool.uv]
 # exclude-newer = "2026-10-20T00:00:00Z"
@@ -217,35 +219,60 @@ elif sys.argv[1] == "package-start":
         "id"
     ]
     curate_seeded_kinds(api, project, user, {"tool"})
-    item = read_item_file(PACKAGE_TOOL.encode())
-    edit = {
-        "operation": "create",
-        "item_id": str(item.item_id),
-        "content": item.content.model_dump(mode="json"),
-    }
+    # The second asks for a Python no one offers: a uv step whose words name no known cause.
+    items = [
+        read_item_file(package_tool(item_id, name, python).encode())
+        for item_id, name, python in (
+            (
+                "01a159ea-48b7-7c0d-9e8f-6f6fca061206",
+                "fictional_package_check",
+                "==3.12.*",
+            ),
+            (
+                "01a159ea-48b7-7c0d-9e8f-6f6fca061207",
+                "fictional_python_check",
+                "==3.99.*",
+            ),
+        )
+    ]
+    edits = [
+        {
+            "operation": "create",
+            "item_id": str(item.item_id),
+            "content": item.content.model_dump(mode="json"),
+        }
+        for item in items
+    ]
     proposed = api.propose_change_set(
-        project, "A fictional tool needing a reviewed package", [edit]
+        project, "Fictional tools needing their setup", edits
     )
     merge_loader_change_set(
-        api, proposed.change_set.change_set_id, "The install test's fictional tool."
+        api, proposed.change_set.change_set_id, "The install test's fictional tools."
     )
-    tool = api.item_reference(project, str(item.item_id))
-    assert tool, "The fictional tool is not in the project after its merge"
+    tools = {
+        name: api.item_reference(project, str(item.item_id))
+        for name, item in zip(("package", "python"), items, strict=True)
+    }
+    assert all(tools.values()), (
+        "The fictional tools are not in the project after their merge"
+    )
     thread = new_thread(
         project, "Check a reviewed package", "packaged-package-thread", sys.argv[2]
     )
-    PACKAGE_STATE.write_text(json.dumps({"thread": thread, "tool": tool}))
-    run_step(thread, tool, "packaged-package-run-1", {"refuse": 0}, {})
+    PACKAGE_STATE.write_text(json.dumps({"thread": thread, "tools": tools}))
+    run_step(thread, tools["package"], "packaged-package-run-1", {"refuse": 0}, {})
+    tool = tools["package"]
     print(
         f"Requested the fictional tool {tool}, which pins embedding==0.5.1", flush=True
     )
 elif sys.argv[1] == "package-run":
     state = json.loads(PACKAGE_STATE.read_text())
+    # package-run <run number> <package|python> <refuse 0|1>
     run_step(
         state["thread"],
-        state["tool"],
+        state["tools"][sys.argv[3]],
         f"packaged-package-run-{sys.argv[2]}",
-        {"refuse": int(sys.argv[3])},
+        {"refuse": int(sys.argv[4])},
         {},
     )
 elif sys.argv[1] == "package-finish":
@@ -267,6 +294,14 @@ elif sys.argv[1] == "package-finish":
         print(
             "PASS the step names the missing reviewed package embedding 0.5.1 and its remedy"
         )
+    elif expected == "no_python":
+        # A uv step with no known cause names that step, not "the log says why" (#207, D-4).
+        assert result["outcome"] == "failed", "The tool without its Python did not fail"
+        assert problem.get("code") == "tool_environment_failed", problem
+        assert problem.get("detail") == (
+            "uv could not make the tool's Python environment on this PC."
+        ), problem
+        print("PASS a setup step uv gives no known cause for is named in DMW's words")
     elif expected == "completed":
         assert result["outcome"] == "completed", (
             "The step did not start after the repair"
