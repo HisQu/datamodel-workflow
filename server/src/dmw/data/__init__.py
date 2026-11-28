@@ -117,6 +117,7 @@ from dmw.data.knowledge.graphs.release_graphs import (
     SourceDocument,
     SourceSegment,
     source_graph_quads,
+    source_segment_paths,
 )
 from dmw.data.knowledge.module import KnowledgeData
 from dmw.data.knowledge.researchspace.domain import Publication, PublicationState
@@ -255,5 +256,6 @@ __all__ = [
     "regest_sources",
     "replay_refusal",
     "source_graph_quads",
+    "source_segment_paths",
     "uses_by_document",
 ]

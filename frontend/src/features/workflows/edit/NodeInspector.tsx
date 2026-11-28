@@ -156,7 +156,7 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
                   value={stored?.default ?? null}
                   // An emptied field gives no default: the input is open again.
                   onChange={(given) => { dispatch({ type: "setDefault", destination, value: given === "" ? null : given, declared: declaredInputs }); }}
-                  pickedIn={{ results: projectId }}
+                  pickedIn={{ items: projectId, results: projectId }}
                   itemName={null}
                 />
               ) : null}

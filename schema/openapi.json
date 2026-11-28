@@ -17162,6 +17162,13 @@
             "title": "Parents",
             "type": "array"
           },
+          "segment_path": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Path"
+          },
           "start": {
             "anyOf": [
               {"type": "integer"},

@@ -47,7 +47,7 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
   contextParts?: boolean;
   /**
    * The project whose library an editable `item` input picks from (F38), and whose items the
-   * cards show by class, version and origin (F61); none where items are not picked, as at a start.
+   * cards show by class, version and origin (F61); none where nothing is edited.
    */
   pickItemsIn?: string;
   /** The project whose undecided results an editable recorded-result input picks from (A8). */
