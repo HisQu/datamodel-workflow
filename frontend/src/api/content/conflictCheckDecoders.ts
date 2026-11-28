@@ -130,7 +130,8 @@ export function readConflictCheck(value: unknown): ConflictCheck {
         message: finding["message"] === undefined ? null : readNullableString(finding, "message"),
       };
     }),
-    dependents: readArray(run["dependents"], "dependents", (item) => {
+    // A server from before #247 sends no dependents: none were read with its check.
+    dependents: run["dependents"] === undefined ? [] : readArray(run["dependents"], "dependents", (item) => {
       const dependent = readObject(item, "dependent");
       return {
         level: readOneOf(dependent, "level", CONFLICT_LEVELS),

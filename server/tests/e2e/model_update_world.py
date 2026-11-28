@@ -147,8 +147,8 @@ def _merged_base(world: ApiWorld) -> str:
 
 
 def _accepted_result(world: ApiWorld, ada: Account) -> None:
-    """An accepted result on the world's one document, recorded and accepted as module D
-    does: the first segment says a grant and its petitioner."""
+    """An accepted result of the world's Run on its one document, recorded and accepted as
+    module D does: the first segment says a grant and its petitioner."""
     client, headers = world.client, world.headers
     project = world.project_id
     [corpus] = client.get(f"/api/projects/{project}/corpora", headers=headers).json()
@@ -186,6 +186,7 @@ def _accepted_result(world: ApiWorld, ada: Account) -> None:
     facts = sample.model_copy(
         update={
             "project_id": project,
+            "thread_id": world.thread_id,
             "document": document,
             "annotations": (),
             "labels": (),

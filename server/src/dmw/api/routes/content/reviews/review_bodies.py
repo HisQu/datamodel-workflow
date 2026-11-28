@@ -299,7 +299,9 @@ class ConflictCheckBody(_Body):
     ran_at: datetime
     rules_version: str
     base_checked: bool = Field(description="Whether regressions against the base were checked.")
-    counts: dict[ConflictLevel, int]
+    counts: dict[ConflictLevel, int] = Field(
+        description="The findings by level as the run stored them, without `dependents`."
+    )
     term_changes: list[TermChangeBody]
     findings: list[ConflictFindingBody]
     dependents: list[DependentFindingBody] = Field(

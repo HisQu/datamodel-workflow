@@ -41,7 +41,9 @@ export function blockingCount(review: Review): number {
     open.uncheckedQuestionIds.length +
     open.openCandidateCount +
     (open.checkRunMissing ? 1 : 0) +
-    (open.conflictCheckMissing ? 1 : 0)
+    (open.conflictCheckMissing ? 1 : 0) +
+    // Accepted results in conflict with the change (#247): read with the review, so not in the check's stored count.
+    (review.conflictCheck?.dependents.filter((dependent) => dependent.level === "conflict").length ?? 0)
   );
 }
 

@@ -16,7 +16,8 @@
           "goto": "@real",
           "shot": "de-02-real-change-affected-work",
           "wait": 4000
-        }
+        },
+        {"click": "1/1", "shot": "de-03-result-opened", "wait": 4000}
       ],
       "as": "administrator",
       "height": 1600,

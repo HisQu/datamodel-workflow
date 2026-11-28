@@ -8184,7 +8184,10 @@ export interface components {
             base_commit: string;
             /** Conflict Check Id */
             conflict_check_id: string;
-            /** Counts */
+            /**
+             * Counts
+             * @description The findings by level as the run stored them, without `dependents`.
+             */
             counts: {
                 [key: string]: number;
             };
