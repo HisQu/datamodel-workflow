@@ -2,10 +2,12 @@
 """A gate's lanes as one of the fleet's own sets (`fleet submit SET`, `fleet wait set:ID`), asked
 once per question (the gate-reattach brief, 7 Nov 2026, after DMW held 37 fleet jobs).
 
-One owner, one commit and one plan make the same set file every time: nothing in it is random or
-read from the clock, and the fleet answers the same file with the same set (its request token is
-the payload's digest). So `just gate` again, after a waiter that was killed, re-attaches to the
-lanes already queued, keeping their place and their aging, or reports their end. Waiting never
+One owner, one commit and one plan make the same set id every time: nothing digested into it is
+random or read from the clock. So `just gate` again, after a waiter that was killed, finds the set
+the fleet holds under that id and waits on it, keeping its lanes' place and aging, or reports their
+end; nothing is submitted again. The fleet's own replay can't serve here: it answers only the very
+same file (its request token digests the whole body), and the hosts `fleet check` names, which
+keep a set off the hosts DMW avoids, may differ by the rerun (29 Nov 2026). Waiting never
 decides a lane's fate: the fleet ends it, by its start deadline (the queue), its step deadline
 (the run), a merge gate's `stop-rest`, or someone's `fleet cancel`."""
 
@@ -28,6 +30,7 @@ from .plan import LANES, Purpose
 from .snapshot import held_lock
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Iterator, Mapping, Sequence
 
     from .confirm import Confirmation
@@ -164,11 +167,51 @@ class SubmittedSet:
         return f"{fleet.SET_PREFIX}{self.id}"
 
 
+def set_id(payload: dict[str, object]) -> str:
+    header = payload["set"]
+    assert isinstance(header, dict)  # noqa: S101 - gate_set builds it
+    return str(header["id"])
+
+
+def held_set(answer: subprocess.CompletedProcess[str], named: str) -> SubmittedSet | None:
+    """The set `fleet status set:ID --json` says the fleet holds under the id `named`, running or
+    ended, as a rerun's answer; None when it holds none. Raises when the answer says neither."""
+    address = f"{fleet.SET_PREFIX}{named}"
+    if answer.returncode != 0:
+        if f"no job {address}" in answer.stdout + answer.stderr:
+            return None
+        detail = answer.stderr.strip() or answer.stdout.strip()[:200] or answer.returncode
+        message = f"the fleet can't say whether it holds {address} ({detail}); nothing submitted"
+        raise fleet.FleetError(message)
+    try:
+        members = tuple(str(member["id"]) for member in json.loads(answer.stdout)["members"])
+    except (ValueError, KeyError, TypeError) as error:
+        message = f"`fleet status {address}` gave no set to read; nothing submitted"
+        raise fleet.FleetError(message) from error
+    return SubmittedSet(named, members, replayed=True)
+
+
+def holding_its_lanes(submitted: SubmittedSet, payload: dict[str, object]) -> SubmittedSet:
+    """`submitted`, once its members are `payload`'s lanes in their order."""
+    jobs = payload["job"]
+    assert isinstance(jobs, list)  # noqa: S101 - gate_set builds it
+    if list(submitted.members) != [job["id"] for job in jobs]:
+        message = f"{submitted.address} holds {list(submitted.members)}, not this gate's lanes"
+        raise fleet.FleetError(message)
+    return submitted
+
+
 def submit_set(cli: str, payload: dict[str, object]) -> SubmittedSet | None:
-    """The set the fleet holds for `payload`, new or the one it answered the same file with
-    before, its jobs kept off the hosts DMW avoids (avoiding); None when the coordinator can't be
-    reached (the CLI's exit 4 after its ride-out). A set only avoided hosts can take is refused
-    before it is submitted."""
+    """The set the fleet holds for `payload`: the one it holds under its id already (held_set),
+    else a new one, its jobs kept off the hosts DMW avoids (avoiding); None when the coordinator
+    can't be reached (the CLI's exit 4 after its ride-out). A set only avoided hosts can take is
+    refused before it is submitted."""
+    named = set_id(payload)
+    looked = fleet.call(cli, "status", f"{fleet.SET_PREFIX}{named}", "--json")
+    if looked.returncode == COORDINATOR_UNREACHABLE:
+        return None
+    if (held := held_set(looked, named)) is not None:
+        return holding_its_lanes(held, payload)
     try:
         kept = avoiding(cli, payload)
     except avoided_hosts.OnlyAvoidedHostsError as error:
@@ -185,8 +228,8 @@ def submit_set(cli: str, payload: dict[str, object]) -> SubmittedSet | None:
     if answer.returncode != 0:
         detail = answer.stderr.strip() or answer.stdout.strip()
         message = f"the fleet refused the gate's set: {detail}"
-        if "duplicate" in detail.lower():
-            message += " (the same gate, ended longer ago than the fleet keeps requests: --again)"
+        if "id exists" in detail:
+            message += " (a lane of the same gate, whose set the fleet no longer holds: --again)"
         raise SetRefused(message)
     try:
         held = json.loads(answer.stdout)
@@ -198,12 +241,7 @@ def submit_set(cli: str, payload: dict[str, object]) -> SubmittedSet | None:
             "with the same options asks the same and re-attaches"
         )
         raise fleet.FleetError(message) from error
-    jobs = payload["job"]
-    assert isinstance(jobs, list)  # noqa: S101 - gate_set builds it
-    if list(submitted.members) != [job["id"] for job in jobs]:
-        message = f"{submitted.address} holds {list(submitted.members)}, not this gate's lanes"
-        raise fleet.FleetError(message)
-    return submitted
+    return holding_its_lanes(submitted, payload)
 
 
 def reattach(submitted: SubmittedSet, *, asked_anew: bool) -> str:
@@ -269,9 +307,7 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identities
     coordinator can't be reached before anything was queued."""
     payload = gate_set(units, checkout, deadlines, again=again, tracks=tracks, confirms=confirms)
     shipped = checked_out(payload)
-    header = payload["set"]
-    assert isinstance(header, dict)  # noqa: S101 - gate_set builds it
-    tracked = tracks.replace(SET_SLOT, str(header["id"]).rsplit("-", 1)[1])
+    tracked = tracks.replace(SET_SLOT, set_id(payload).rsplit("-", 1)[1])
     proof = tracked.startswith(fleet.PROOF_REFS)
     # Moving the ref, submitting and cancelling what it supersedes, one gate of a worktree at a
     # time: no other gate moves the ref between this one's reading and its cancel (Sol r2).

@@ -18,6 +18,7 @@ from tests.setup.fleet_support import (
     OWNER,
     FakeFleet,
     bounds,
+    completed,
     ended,
     gate_ref,
     member_ids,
@@ -133,6 +134,66 @@ def test_a_rerun_waits_on_the_set_the_first_run_submitted(
     assert waited == first
     assert first[0].startswith("set:dmw-gate-")
     assert "holds this gate already" in capsys.readouterr().out
+
+
+# Spec: the gate's own word to a waiter ("`just gate` again with the same options waits on it
+# again"), broken on 29 Nov: after a T3 restart killed its waiter, `just gate` again was refused
+# with "set:dmw-gate-c8a2f128-ff1b68d3: a job with this id exists" (the orchestrator's gate-resume
+# brief). The fleet replays only the very same file (fleet-scheduler sets_cli.rs: its request token
+# digests the whole body), but the hosts `fleet check` names, which keep a set off the hosts DMW
+# avoids, may change between two runs. So the same commit and options wait on the set the fleet
+# holds, running or ended, and submit nothing new.
+def test_a_rerun_after_a_dead_waiter_waits_on_the_held_set_whatever_the_hosts_say_now(
+    owned: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fleet = owned
+    fake = FakeFleet()
+    monkeypatch.setattr(fleet, "capture", fake)
+    monkeypatch.setattr(SETS.avoided_hosts, "AVOIDED_HOSTS", {"host-avoided": "fictional word"})
+    fake.hosts = [{"host": "host-fictional", "verdict": "now"}]
+
+    def dead_waiter(_cli: str, target: str, _deadline: float) -> dict[str, str]:
+        message = f"`fleet wait {target}` gave no answer"
+        raise fleet.FleetError(message)
+
+    monkeypatch.setattr(fleet, "wait", dead_waiter)
+    units = [gate_unit("static")]
+    assert SETS.run_set("fleet", units, CHECKOUT, bounds(fleet)) == 1
+    (held,) = fake.payloads
+
+    fake.hosts = [*fake.hosts, {"host": "host-avoided", "verdict": "later"}]
+    waited: list[str] = []
+
+    def wait(_cli: str, target: str, _deadline: float) -> dict[str, str]:
+        waited.append(target)
+        return ended(target)
+
+    monkeypatch.setattr(fleet, "wait", wait)
+    monkeypatch.setattr(fleet, "report", lambda _job, _ended: 0)
+
+    assert SETS.run_set("fleet", units, CHECKOUT, bounds(fleet)) == 0
+    assert fake.payloads == [held]
+    assert waited == [f"set:{SETS.set_id(held)}", *member_ids(held)]
+
+
+# Spec: a missing reading fails closed (Lords rule.remote-calls-have-deadlines): when the fleet
+# can't say whether it holds the set, the gate submits nothing rather than risk a second set.
+def test_a_gate_the_fleet_cant_answer_about_its_set_submits_nothing(
+    owned: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fleet = owned
+    fake = FakeFleet()
+
+    def capture(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "status":
+            return completed(1, "", "response body is larger than request limit")
+        return fake(argv, **kwargs)
+
+    monkeypatch.setattr(fleet, "capture", capture)
+
+    with pytest.raises(fleet.FleetError, match="can't say whether it holds"):
+        SETS.run_set("fleet", [gate_unit("static")], CHECKOUT, bounds(fleet))
+    assert fake.verbs("submit") == []
 
 
 # Spec: the orchestrator, 7 Nov 11:31 (dmw-gate-focused-04b488fd-e3f2 and five others cancelled at
