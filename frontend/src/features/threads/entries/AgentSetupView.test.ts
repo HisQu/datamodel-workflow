@@ -113,7 +113,7 @@ describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
 describe("a failed turn in the log", () => {
   const problem = { code: "fictional_failure", title: "Fictional failure", status: 500, detail: "The fictional turn failed.", details: {} };
   it("says its failure once, in the problem's notice", () => {
-    const shown = renderTurn({ ...finished("failed", null), problem } as TurnFinishedPayload);
+    const shown = renderTurn({ ...finished("failed", null), problem });
     expect(shown).toContain("Fictional failure");
     expect(shown).not.toContain(i18n.t("threads.turn.outcomes.failed"));
   });
