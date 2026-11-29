@@ -1,0 +1,14 @@
+{
+  "code": "permission_denied",
+  "detail": "DMW cannot read another-org-fictional/registers. A private repository needs your GitHub connection, made on your account page, and DMW's App installed on it by whoever manages its account or organisation. Or check the address.",
+  "details": {
+    "name": "another-org-fictional/registers",
+    "provider": "github",
+    "reason": "repository_not_granted"
+  },
+  "instance": "/api/projects/fictional/source-imports",
+  "request_id": "fictional-walk",
+  "status": 403,
+  "title": "Permission denied",
+  "type": "urn:dmw:error:permission_denied"
+}

@@ -175,8 +175,9 @@ export const REASONS_WITH_OWN_TEXT = {
   tool_failed: ["memory_exhausted"],
   // A turn ended because its host may no longer read the project, not the reader's role (SOT-01b);
   // a person or group not below one's highest group, whatever one holds (GS-3, `outranked`);
-  // a review decision on items none of which one curates, the refusal the review serves (audit C2).
-  permission_denied: ["project_access_ended", "rank", "curates_none"],
+  // a review decision on items none of which one curates, the refusal the review serves (audit C2);
+  // an import from a repository no connection or App installation grants, on every import form (#227).
+  permission_denied: ["project_access_ended", "rank", "curates_none", "repository_not_granted"],
   // A project held for its move to a new DMW process ontology: not a format problem of the item (audit B14);
   // a new Workflow or copy under a name the project or the chosen change set holds (E3, 25 Nov): another name, or edit that one.
   definition_invalid: ["process_ontology_upgrade", "workflow_name_held"],

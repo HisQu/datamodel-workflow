@@ -16,12 +16,13 @@ from dmw.accounts.external_connections.model import ProviderOff, RemoteRevocatio
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
 from dmw.kernel.config import GitHubAppSettings
 from dmw.kernel.errors import DmwError, ErrorCode
-from tests.accounts.external_connections.fake_github import USER_LOGIN
+from tests.accounts.external_connections.fake_github import SECOND_INSTALLATION_ID, USER_LOGIN
 from tests.accounts.external_connections.support import (
     APP_ID,
     CLIENT_ID,
     PRIVATE_REPOSITORY,
     PUBLIC_REPOSITORY,
+    SECOND_INSTALLATION_REPOSITORY,
     UNINSTALLED_REPOSITORY,
     fake_github,
     write_secret_files,
@@ -164,7 +165,47 @@ async def test_no_token_is_minted_where_the_app_is_not_installed(
     with pytest.raises(DmwError) as refused:
         await provider.repository_access(uninstalled, "9002")
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert refused.value.details == {
+        "provider": "github",
+        "name": UNINSTALLED_REPOSITORY,
+        "reason": "repository_not_granted",
+    }, "the one denial every import form gets (#227)"
     assert fake.installation_tokens() == []
+
+
+@pytest.mark.asyncio
+async def test_anonymously_a_renamed_repository_is_not_taken_for_a_hidden_one(
+    provider: GitHubAppProvider, fake: FakeGitHub
+) -> None:
+    # #227, Sol r1 1: Git follows the rename, so an anonymous read cannot tell; a connection
+    # binds only the address the person entered.
+    fake.renamed["hisqu-fictional/old-letters"] = PUBLIC_REPOSITORY
+    old = provider.locate(fake.remote("hisqu-fictional/old-letters"))
+    assert old is not None
+    with pytest.raises(DmwError) as untold:
+        await provider.inspect(old, None)
+    assert untold.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    tokens = (await _connect(provider, fake)).tokens
+    assert await provider.inspect(old, tokens.access_token) is None
+
+
+@pytest.mark.asyncio
+async def test_a_repository_of_another_organisation_is_read_through_its_own_installation(
+    provider: GitHubAppProvider, fake: FakeGitHub
+) -> None:
+    # #227: not only the organisation DMW's App was first installed in.
+    tokens = (await _connect(provider, fake)).tokens
+    elsewhere = provider.locate(fake.remote(SECOND_INSTALLATION_REPOSITORY))
+    assert elsewhere is not None
+    facts = await provider.inspect(elsewhere, tokens.access_token)
+    assert facts is not None
+
+    access = await provider.repository_access(elsewhere, facts.repository_id)
+    assert fake.installation_tokens() == [access.password.get_secret_value()]
+    assert any(
+        request.path == f"/api/app/installations/{SECOND_INSTALLATION_ID}/access_tokens"
+        for request in fake.requests
+    )
 
 
 @pytest.mark.asyncio

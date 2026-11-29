@@ -47,6 +47,28 @@ if TYPE_CHECKING:
 REFRESH_MARGIN: Final = timedelta(minutes=1)
 """A user token this close to its expiry is refreshed before use."""
 _SWAP_ATTEMPTS: Final = 3
+_DISPLAY_NAMES: Final = {"github": "GitHub"}
+REPOSITORY_NOT_GRANTED: Final = "repository_not_granted"
+
+
+def provider_display_name(kind: str) -> str:
+    return _DISPLAY_NAMES.get(kind, kind)
+
+
+def repository_not_granted(provider: str, repository: str) -> DmwError:
+    """The one denial of an import from a repository DMW may not read (#227): private, and
+    not both seen through the person's connection and covered by an installation of DMW's
+    App (ADR-0035 D5), or missing. It names what a private repository needs without saying
+    which part is missing, which DMW cannot always tell. Every import form gets it, whichever
+    check finds it; the web app words its `reason` with the remedy."""
+    name = provider_display_name(provider)
+    return DmwError(
+        ErrorCode.PERMISSION_DENIED,
+        f"DMW cannot read {repository}. A private repository needs your {name} connection,"
+        " made on your account page, and DMW's App installed on it by whoever manages its"
+        " account or organisation. Or check the address.",
+        details={"provider": provider, "name": repository, "reason": REPOSITORY_NOT_GRANTED},
+    )
 
 
 def access_refused(provider: str, rule: str) -> DmwError:

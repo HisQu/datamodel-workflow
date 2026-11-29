@@ -167,12 +167,10 @@
       "private": {
         "checkAgain": "Check again",
         "checking": "Checking the repository…",
-        "connect": "{{repository}} is private or does not exist. Connect {{provider}} so DMW can read it, then import again.",
         "connectAction": "Connect {{provider}}",
         "consent": "Everyone in this project may read what DMW copies from it, with its history. I may share it with them.",
         "installAction": "Allow access on {{provider}}",
         "not_configured": "If {{repository}} is private: {{provider}} connection not configured. A public repository imports as usual.",
-        "not_visible": "DMW's App was not given {{repository}}. An administrator of its {{provider}} account or organisation can add it on {{provider}} if this server's App is offered to that account; or check the address.",
         "ready": "{{repository}} is private. DMW reads it through your {{provider}} connection.",
         "reconnect": "Your {{provider}} connection needs to be made again before DMW can read {{repository}}.",
         "reconnectAction": "Connect {{provider}} again"

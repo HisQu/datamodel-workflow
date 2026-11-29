@@ -18,6 +18,8 @@ from tests.accounts.external_connections.support import (
     FIRST_FILE,
     PRIVATE_REPOSITORY,
     PUBLIC_REPOSITORY,
+    SECOND_INSTALLATION_REPOSITORY,
+    UNINSTALLED_REPOSITORY,
     fake_github,
 )
 from tests.accounts.external_connections.test_private_cloud_import import (
@@ -40,6 +42,15 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 PATHS: Final = ("letter.txt",)
+
+
+def _not_granted(repository: str) -> tuple[ErrorCode, dict[str, str]]:
+    """The one denial of an import from a repository no one granted (#227)."""
+    return ErrorCode.PERMISSION_DENIED, {
+        "provider": "github",
+        "name": repository,
+        "reason": "repository_not_granted",
+    }
 
 
 @pytest.fixture
@@ -97,13 +108,16 @@ def test_a_private_repository_is_read_through_the_importers_own_connection(
         administrator = own_user_id(live, live.administrator)
 
         unconnected = _refusal(live, tmp_path, administrator, private)
-        assert unconnected.code is ErrorCode.DEPENDENCY_UNAVAILABLE
-        assert "connect GitHub on your account page" in unconnected.message
+        assert (unconnected.code, unconnected.details) == _not_granted(PRIVATE_REPOSITORY)
 
         _connect(live, fake, f"/projects/{live.project_id}/sources")
         read = _read(live, tmp_path, administrator, private)
         assert dict(read.files) == {"letter.txt": FIRST_FILE}
         assert _read(live, tmp_path, administrator, public).files, "a public one, without"
+        elsewhere = fake.remote(SECOND_INSTALLATION_REPOSITORY)
+        assert _read(live, tmp_path, administrator, elsewhere).files, "another installation's"
+        uninstalled = _refusal(live, tmp_path, administrator, fake.remote(UNINSTALLED_REPOSITORY))
+        assert (uninstalled.code, uninstalled.details) == _not_granted(UNINSTALLED_REPOSITORY)
 
         outsider_headers = second_user(live)
         _connect(live, fake, "/", headers=outsider_headers)
@@ -117,7 +131,13 @@ def test_a_private_repository_is_read_through_the_importers_own_connection(
         assert fake.installation_tokens(), "the read used an installation token"
         for token in fake.installation_tokens():
             assert all(
-                request.path.startswith((f"/{PRIVATE_REPOSITORY}.git/", "/api/installation/token"))
+                request.path.startswith(
+                    (
+                        f"/{PRIVATE_REPOSITORY}.git/",
+                        f"/{SECOND_INSTALLATION_REPOSITORY}.git/",
+                        "/api/installation/token",
+                    )
+                )
                 for request in fake.requests_with(token)
             ), "only to the repository's Git address"
         assert list((tmp_path / "reads" / ".upstream-reads").iterdir()) == []

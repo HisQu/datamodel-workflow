@@ -1,0 +1,79 @@
+{
+  "seed": "staged-over-api:tests.e2e.import_self_service_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@import", "wait": 2000},
+        {"until": "Textdokumente einlesen", "within": 180000},
+        {"click": "Cloud", "exact": true, "wait": 1000},
+        {"label": "Korpus", "select": "Letters"},
+        {
+          "method": "POST",
+          "respond": "/repository-checks",
+          "with": "import-access/check-public.json"
+        },
+        {
+          "fill": "https://github.com/open-fictional/letters.git",
+          "label": "Adresse des Repositorys"
+        },
+        {"press": "Tab", "shot": "de-01-public", "wait": 1500},
+        {
+          "method": "POST",
+          "respond": "/repository-checks",
+          "with": "import-access/check-second-installation.json"
+        },
+        {
+          "fill": "https://github.com/another-org-fictional/registers.git",
+          "label": "Adresse des Repositorys"
+        },
+        {"press": "Tab", "wait": 1500},
+        {
+          "shot": "de-02-second-installation-ready",
+          "until": "DMW liest es über Ihre GitHub-Verbindung",
+          "within": 10000
+        },
+        {
+          "method": "POST",
+          "respond": "/repository-checks",
+          "with": "import-access/check-denied.json"
+        },
+        {
+          "fill": "https://github.com/another-org-fictional/drafts.git",
+          "label": "Adresse des Repositorys"
+        },
+        {"press": "Tab", "wait": 1500},
+        {
+          "shot": "de-03-denied-at-the-check",
+          "until": "DMW kann another-org-fictional/drafts nicht lesen",
+          "within": 10000
+        },
+        {
+          "method": "POST",
+          "respond": "/repository-checks",
+          "with": "import-access/check-second-installation.json"
+        },
+        {
+          "method": "POST",
+          "respond": "/source-imports",
+          "status": 403,
+          "with": "import-access/import-denied.json"
+        },
+        {
+          "fill": "https://github.com/another-org-fictional/registers.git",
+          "label": "Adresse des Repositorys"
+        },
+        {"press": "Tab", "wait": 1500},
+        {"click": "Ich darf es mit ihnen teilen.", "wait": 500},
+        {"click": "Verbinden und Import ausführen", "role": "button"},
+        {
+          "shot": "de-04-denied-on-import",
+          "until": "DMW kann dieses Repository nicht lesen",
+          "within": 20000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    }
+  ]
+}
