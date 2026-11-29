@@ -164,7 +164,8 @@ describe("Thread annotation entries", () => {
     await render(createElement("div", null,
       createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }),
       createElement(HumanStepInputs, { payload })));
-    expect(host.querySelectorAll("section")).toHaveLength(2);
+    // Each view heads its set with one line naming the document and label list.
+    expect(host.querySelectorAll("section > div > p")).toHaveLength(2);
     expect(readSourceDocument).toHaveBeenCalledTimes(1);
   });
 
