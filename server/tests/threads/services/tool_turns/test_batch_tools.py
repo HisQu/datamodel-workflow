@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from hashlib import sha256
 from typing import TYPE_CHECKING, Final
 from unittest.mock import AsyncMock, Mock
@@ -50,6 +49,7 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _entries, _start
 from tests.threads.tool_turn_log import built_in_tool_request
+from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -178,11 +178,11 @@ async def _plan(
     loaded = await _start(world, pipeline, await proposal.merge())
     async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        for _ in range(100):
-            entries = await _entries(world, loaded)
-            if any(isinstance(e.payload, ToolTurnFinishedPayload) for e in entries):
-                break
-            await asyncio.sleep(0.02)
+        await wait_for_item(
+            lambda: _entries(world, loaded),
+            lambda e: isinstance(e.payload, ToolTurnFinishedPayload),
+            "the built-in tool run to finish",
+        )
         assert not socket.of_type("turn.start"), "built-ins never reach the connector"
     entries = await _entries(world, loaded)
     finished = next(e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))

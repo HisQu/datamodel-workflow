@@ -22,7 +22,7 @@ from dmw.content.public.process import (
     TalkStepDefinition,
     TextResponse,
 )
-from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
+from dmw.kernel.ids import AgentSessionKey, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import (
     BatchRequest,
@@ -42,7 +42,7 @@ from tests.threads.fictional_threads import (
     finished_payload,
 )
 from tests.threads.process_support import Proposal, use, workflow
-from tests.threads.waiting import wait_until
+from tests.threads.waiting import CONDITION_TIMEOUT_SECONDS, turn_in_state
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -245,7 +245,7 @@ async def annotate_and_finish(
     session = at(start, "agent_session", "key")
     turn_id = str(start["turn_id"])
     socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-    await _until_running(world, turn_id)
+    await turn_in_state(world, turn_id, TurnState.RUNNING)
     active = await world.threads.tool_support.active_turn(
         thread_id, AgentSessionKey.parse(str(session))
     )
@@ -255,14 +255,6 @@ async def annotate_and_finish(
     await finish(socket, turn_id)
 
 
-async def _until_running(world: World, turn_id: str, within: float = 5) -> None:
-    async def running() -> bool | None:
-        turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
-        return True if turn is not None and turn.state is TurnState.RUNNING else None
-
-    await wait_until(running, f"turn {turn_id} to run", within=within)
-
-
 async def settle(world: World, socket: FakeConnectorSocket | None = None) -> None:
     """Wait until the hub has handled what the fake connector sent, and nothing is left in
     the background: neither the work a batch round left there nor a runner advance woken
@@ -270,7 +262,7 @@ async def settle(world: World, socket: FakeConnectorSocket | None = None) -> Non
     if socket is not None:
         await socket.until_handled()
     threads = world.threads
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(CONDITION_TIMEOUT_SECONDS):
         while not (threads.batches.background.idle and threads.wakes.idle):
             await threads.batches.background.wait()
             await threads.wakes.settled()

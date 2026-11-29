@@ -8,7 +8,6 @@ data only."""
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
 from datetime import timedelta
 from typing import TYPE_CHECKING
@@ -29,6 +28,7 @@ from dmw.threads.services.turns.turn_results import turn_finished_key
 from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
+from tests.threads.waiting import turn_in_state
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -91,15 +91,6 @@ def _no_free_slot(socket: FakeConnectorSocket, start: object) -> None:
     )
 
 
-async def _record(world: World, turn_id: str, state: TurnState) -> TurnRecord:
-    for _ in range(100):
-        turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
-        if turn is not None and turn.state is state:
-            return turn
-        await asyncio.sleep(0.02)
-    pytest.fail(f"the turn never reached {state.value}")
-
-
 async def _run(socket: FakeConnectorSocket, start: object) -> None:
     """The connector accepts the turn and answers it, paid (`confirmed`)."""
     turn_id = str(at(start, "turn_id"))
@@ -123,8 +114,9 @@ async def test_a_turn_with_no_free_slot_waits_says_since_when_and_starts_once_ac
         turn_id = str(at(first, "turn_id"))
         before = world.clock.now()
         _no_free_slot(socket, first)
+        await socket.until_handled()  # its hold-back counts from before the clock moves
 
-        waiting = await _record(world, turn_id, TurnState.QUEUED)
+        waiting = await turn_in_state(world, turn_id, TurnState.QUEUED)
         since = waiting.waiting_for_slot_since
         assert since is not None
         assert since > before
@@ -149,7 +141,7 @@ async def test_a_turn_with_no_free_slot_waits_says_since_when_and_starts_once_ac
         assert at(again, "turn_id") == turn_id
         _no_free_slot(socket, again)
         await socket.until_handled()
-        still = await _record(world, turn_id, TurnState.QUEUED)
+        still = await turn_in_state(world, turn_id, TurnState.QUEUED)
         assert still.waiting_for_slot_since == since
 
         # A slot is free: the third offer is accepted, and the turn waits no more.
@@ -158,7 +150,7 @@ async def test_a_turn_with_no_free_slot_waits_says_since_when_and_starts_once_ac
         await socket.wait_for("turn.start", count=3)
         third = at(socket.of_type("turn.start")[2], "payload")
         socket.push("turn.accepted", {"turn_id": turn_id, "attempt": at(third, "attempt")})
-        running = await _record(world, turn_id, TurnState.RUNNING)
+        running = await turn_in_state(world, turn_id, TurnState.RUNNING)
 
     assert running.waiting_for_slot_since is None
     facts = thread_facts(await world.threads.reads.overview(thread_id))
@@ -264,7 +256,8 @@ async def _waiting(world: World, socket: FakeConnectorSocket, thread_id: ThreadI
     await socket.wait_for("turn.start")
     start = at(socket.of_type("turn.start")[0], "payload")
     _no_free_slot(socket, start)
-    queued = await _record(world, str(at(start, "turn_id")), TurnState.QUEUED)
+    await socket.until_handled()  # its hold-back counts from before the clock moves
+    queued = await turn_in_state(world, str(at(start, "turn_id")), TurnState.QUEUED)
     world.clock.advance(timedelta(minutes=1))
     return queued
 
@@ -308,7 +301,7 @@ async def test_a_waiting_turn_cancelled_while_its_failure_is_written_ends_as_wri
         _before_its_result(monkeypatch, queued.turn_id, cancel)
         lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
         await world.threads.results.fail(queued, lost)
-    failed = await _record(world, str(queued.turn_id), TurnState.FAILED)
+    failed = await turn_in_state(world, str(queued.turn_id), TurnState.FAILED)
     (result,) = await _results(world, thread_id)
     assert failed.finished_entry is not None
     assert (result.outcome, result.provider_contact) == (TurnOutcome.FAILED, ProviderContact.NONE)
@@ -334,9 +327,9 @@ async def test_a_final_rejection_whose_result_is_not_written_is_recorded_at_star
             {"turn_id": turn_id, "attempt": 1, "retriable": False, "problem": refusal},
         )
         await socket.until_handled()
-    assert (await _record(world, turn_id, TurnState.DISPATCHED)).finished_entry is None
+    assert (await turn_in_state(world, turn_id, TurnState.DISPATCHED)).finished_entry is None
     await world.restarted().recover()
-    assert (await _record(world, turn_id, TurnState.FAILED)).finished_entry is not None
+    assert (await turn_in_state(world, turn_id, TurnState.FAILED)).finished_entry is not None
     (result,) = await _results(world, thread_id)
     assert result.provider_contact is ProviderContact.NONE
 
@@ -374,7 +367,7 @@ async def test_a_cancel_the_server_stopped_in_is_completed_at_startup(
         with pytest.raises(DmwError):
             await world.threads.conversation.cancel_turn(thread_id, queued.turn_id, world.host)
     await world.restarted().recover()
-    turn = await _record(world, str(queued.turn_id), TurnState.CANCELLED)
+    turn = await turn_in_state(world, str(queued.turn_id), TurnState.CANCELLED)
     assert turn.finished_entry is not None
     (result,) = await _results(world, thread_id)
     assert (result.outcome, result.provider_contact) == (
