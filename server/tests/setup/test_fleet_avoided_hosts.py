@@ -34,8 +34,11 @@ def checked(job_id: str, verdicts: dict[str, str]) -> dict[str, object]:
     return {"jobs": [{"id": job_id, "hosts": hosts}]}
 
 
+REQUIRES: dict[str, object] = {"os": "linux", "cores": 2, "ram_gb": 4}
+
+
 def job(job_id: str = "dmw-job-1", **extra: object) -> dict[str, object]:
-    return {"id": job_id, "requires": {"os": "linux", "cores": 2, "ram_gb": 4}, **extra}
+    return {"id": job_id, "requires": dict(REQUIRES), **extra}
 
 
 class CheckingFleet:
@@ -75,7 +78,7 @@ def test_an_avoided_host_never_appears_in_the_hosts_a_job_may_take() -> None:
 
     (kept,) = AVOIDED.kept_off([job()], answer, FICTIONAL_AVOIDED)
 
-    assert kept["requires"] == {**job()["requires"], "hosts": ["host-a", "host-b"]}
+    assert kept["requires"] == {**REQUIRES, "hosts": ["host-a", "host-b"]}
     assert kept["pin_reason"] == f"DMW avoids host-avoided ({WORD})"
 
 
@@ -127,7 +130,7 @@ def test_a_submitted_job_is_kept_off_the_avoided_host_and_an_all_avoided_one_is_
     monkeypatch.setattr(fleet, "capture", fake)
 
     assert fleet.submit("fleet", job()) == "dmw-job-1"
-    assert [each["requires"]["hosts"] for each in fake.submitted()] == [["host-a"]]
+    assert [each["requires"] for each in fake.submitted()] == [{**REQUIRES, "hosts": ["host-a"]}]
 
     only_avoided = CheckingFleet({"host-avoided": "now"})
     monkeypatch.setattr(fleet, "capture", only_avoided)
