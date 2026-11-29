@@ -8200,10 +8200,18 @@ export interface components {
             base_commit: string;
             /** Conflict Check Id */
             conflict_check_id: string;
-            /** Counts */
+            /**
+             * Counts
+             * @description The findings by level as the run stored them, without `dependents`.
+             */
             counts: {
                 [key: string]: number;
             };
+            /**
+             * Dependents
+             * @description What other modules keep that uses a changed term, read with the review.
+             */
+            dependents: components["schemas"]["DependentFindingBody"][];
             /** Findings */
             findings: components["schemas"]["ConflictFindingBody"][];
             /**
@@ -9502,6 +9510,33 @@ export interface components {
              * @description The Workflow version left.
              */
             workflow: string;
+        };
+        /**
+         * DependentFindingBody
+         * @description Work another module keeps that uses a changed term: an accepted result (#247).
+         */
+        DependentFindingBody: {
+            /**
+             * Document
+             * @description The document version it rests on, which names it.
+             */
+            document: string;
+            /**
+             * Identifier
+             * @description The owning module's key: a result's `<thread>#<entry>`.
+             */
+            identifier: string;
+            /** Kind */
+            kind: string;
+            level: components["schemas"]["ConflictLevel"];
+            /** Module */
+            module: string;
+            /** Renamed To */
+            renamed_to: string | null;
+            /** Term */
+            term: string;
+            /** Term Change Kinds */
+            term_change_kinds: components["schemas"]["TermChangeKind"][];
         };
         /**
          * DeriveItemBody

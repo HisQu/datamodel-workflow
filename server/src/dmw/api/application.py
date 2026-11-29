@@ -243,7 +243,9 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             connect_publishing_rules(accounts, data.knowledge, events)
             # Each module erases what it holds at a project's purge, through its own purger.
             accounts.project_lifecycle.attach_purgers([], unpurged=UNPURGED_PROJECT_DATA)
-            content.impact.add_source(KnowledgeImpact(data.knowledge, content))
+            knowledge_impact = KnowledgeImpact(data.knowledge, content)
+            content.impact.add_source(knowledge_impact)
+            content.impact.add_term_source(knowledge_impact)
             session_tokens = AccountsSessionTokens(
                 accounts,
                 lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),

@@ -287,6 +287,15 @@ for steps and Workflows, `via`. A touched term no item uses gets one finding wit
 `check_regressed` with the check ID. Findings are sorted by level, then item kind in the
 table's order, then name.
 
+**Accepted results** (#247). Other modules' work that uses a touched term is listed beside
+the findings when the review is read, not stored with the run. Module D answers through
+B's `TermDependentSource` port (`api/knowledge_impact.py`, registered on the impact
+service like its corpus `DependentSource`): each lineage's accepted head whose statements'
+classes and properties, or whose labels' terms, include a touched term. Each gets one
+dependent finding per touched term it uses, at that term's level by the run's rules, and
+links to the result. A touched term a result uses is no longer listed as unused. Queuing a
+re-check of these results needs a stored form that is not decided yet; nothing is queued.
+
 **Rules as configuration** (§6.10: "configuration, not code"). Section
 `[content.conflict_rules]`; each run stores the rules it used (`rules_version` and every
 level), so a run says what produced it (NFR-4):

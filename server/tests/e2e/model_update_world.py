@@ -1,25 +1,32 @@
-"""Two data-model updates under review, for the walk of what the conflict check tells (#250),
-staged for `just sandbox walk`.
+"""Two data-model updates under review, for the walk of what the conflict check tells (#250)
+and which accepted results they affect (#247), staged for `just sandbox walk`.
 
     python -m tests.e2e.model_update_world --sandbox-stage
 
 A merged fictional model with an example and a competency question that use its grant,
-petitioner, value state and estimated value, then two proposed updates of the model:
+petitioner, value state and estimated value, and an accepted result on the world's one
+document that says a grant and its petitioner; then two proposed updates of the model:
 - "additive": a new subclass of a used class, a new property pointing to used classes, and the
   estimated value's domain widened to a union; no term the items use changes;
 - "real": the petitioner's range narrowed to a new subclass of person and the grant relabelled;
-  both items use both terms.
+  both items and the result use both terms.
 The stage's administrator, Ada Fictional, proposes both. Fictional people, texts and terms only.
 """
 
 from __future__ import annotations
 
 import sys
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
+from dmw.api.resources import ApplicationResources
+from dmw.data import CurationDecisionKind, InstanceDataFacts, RecordedEvidence, RecordedStatement
+from dmw.kernel.ids import UserId
 from dmw.kernel.json_forms import compact_json_text
-from tests.api.threads_setup import _ok, build_api_world
-from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
+from dmw.kernel.rdf_vocabularies import RDF_TYPE
+from tests.api.threads_setup import ENTRY, _ok, build_api_world
+from tests.data.knowledge.fictional_facts import agent_facts
+from tests.e2e.sandbox_seed import Account, Seed, administrator, staged_in_process, text_at
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -139,6 +146,79 @@ def _merged_base(world: ApiWorld) -> str:
     return module
 
 
+def _accepted_result(world: ApiWorld, ada: Account) -> None:
+    """An accepted result of the world's Run on its one document, recorded and accepted as
+    module D does: the first segment says a grant and its petitioner."""
+    client, headers = world.client, world.headers
+    project = world.project_id
+    [corpus] = client.get(f"/api/projects/{project}/corpora", headers=headers).json()
+    corpus_version = text_at(corpus, "latest_version")
+    listing = _ok(
+        client.get(
+            f"/api/corpora/{text_at(corpus, 'corpus_id')}/versions/"
+            f"{corpus_version.split('@')[1]}/documents",
+            headers=headers,
+        )
+    )
+    document = text_at(next(iter(each(listing, "documents"))), "reference")
+    opened = _ok(client.get(f"/api/content/documents/{document}", headers=headers))
+    segment = next(iter(each(opened, "segments", "children")))
+    start, end = int(str(at(segment, "start"))), int(str(at(segment, "end")))
+    model = text_at(
+        _ok(client.get(f"/api/projects/{project}/content", headers=headers)), "latest_version"
+    )
+    sample = agent_facts(output_entry=7)
+    statement = RecordedStatement(
+        triples=(
+            f"<urn:dmw:entity:grant> <{RDF_TYPE.value}> <{EX}Grant> .",
+            f"<urn:dmw:entity:grant> <{EX}petitioner> <urn:dmw:entity:ortwin> .",
+        ),
+        evidence=(
+            RecordedEvidence(
+                segment=f"{document}#{text_at(segment, 'path')}",
+                start=start,
+                end=end,
+                quote=ENTRY[start:end],
+            ),
+        ),
+        note="",
+    )
+    facts = sample.model_copy(
+        update={
+            "project_id": project,
+            "thread_id": world.thread_id,
+            "document": document,
+            "annotations": (),
+            "labels": (),
+            "label_list": None,
+            "instance_data": InstanceDataFacts(model=model, statements=(statement,)),
+            "generation": sample.generation.model_copy(
+                update={
+                    "host": ada.user_id,
+                    "subject": document,
+                    "content_version": model,
+                    "corpus_version": corpus_version,
+                    "references_read": (document,),
+                }
+            ),
+        }
+    )
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    extractions = resources.knowledge.extractions
+    client.portal.call(extractions.record, facts)
+    client.portal.call(
+        partial(
+            extractions.decide,
+            facts.source,
+            kind=CurationDecisionKind.ACCEPT,
+            comment="Fictional accepted result",
+            curator=UserId.parse(ada.user_id),
+        )
+    )
+
+
 def _update(world: ApiWorld, module: str, title: str, patch: tuple[str, str]) -> str:
     item_id, blob = module.split("@")
     add, remove = patch
@@ -163,6 +243,7 @@ def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
     ada = administrator(world)
     module = _merged_base(world)
+    _accepted_result(world, ada)
     additive = _update(world, module, "Add mandates and joint values", ADDITIVE)
     real = _update(world, module, "Petitioners are clerics", REAL)
     pages = {"additive": f"/reviews/{additive}", "real": f"/reviews/{real}"}

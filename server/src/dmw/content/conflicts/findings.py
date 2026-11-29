@@ -1,7 +1,8 @@
 """Findings and their levels, from term changes, item usages and check results (R-5). Pure.
 
 One finding per connected item and changed term it uses; one per changed term nobody uses;
-one per check that passed at the base and fails at the head. Levels come from the rules
+one per check that passed at the base and fails at the head; one per other module's
+dependent and changed term it uses (`dependent_findings`). Levels come from the rules
 only. Findings are sorted by level, item kind (examples first), item name and term.
 """
 
@@ -14,6 +15,7 @@ from dmw.content.conflicts.model import (
     ConflictFinding,
     ConflictLevel,
     ConflictOutcome,
+    DependentFinding,
     FindingKind,
 )
 from dmw.content.project.check_requests import check_key
@@ -24,7 +26,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.content.conflicts.item_usage import ItemUsage
-    from dmw.content.conflicts.model import ConflictRules, FindingItem, TermChange
+    from dmw.content.conflicts.model import (
+        ConflictRules,
+        FindingItem,
+        TermChange,
+        TermDependent,
+    )
     from dmw.kernel.checks import CheckReport
 
 _ITEM_KIND_ORDER: Final = (
@@ -145,6 +152,52 @@ def conflict_outcome(  # noqa: PLR0913 - the inputs and bounds of one pure check
         findings=tuple(findings[:maximum_listed]),
         counts=counts,
         regression_counts={level: count for level, count in regression_counts.items() if count},
+    )
+
+
+def dependent_findings(
+    term_changes: Sequence[TermChange],
+    dependents: Sequence[TermDependent],
+    *,
+    rules: ConflictRules,
+) -> tuple[DependentFinding, ...]:
+    """One finding per dependent and changed term it uses, at the level of that term's
+    change, as for a connected item; most severe first, then by dependent and term."""
+    changes = {change.iri: change for change in term_changes}
+    findings = [
+        DependentFinding(
+            level=rules.level_of(change.kinds),
+            dependent=dependent,
+            term=term,
+            term_change_kinds=change.kinds,
+            renamed_to=change.renamed_to,
+        )
+        for dependent in dependents
+        for term in sorted(dependent.terms)
+        if (change := changes.get(term)) is not None
+    ]
+    findings.sort(
+        key=lambda finding: (
+            -finding.level.severity,
+            finding.dependent.module,
+            finding.dependent.kind,
+            finding.dependent.identifier,
+            finding.term,
+        )
+    )
+    return tuple(findings)
+
+
+def findings_beside(
+    outcome: ConflictOutcome, dependents: Sequence[DependentFinding]
+) -> tuple[ConflictFinding, ...]:
+    """The run's findings as listed beside these dependents: a changed term a dependent
+    uses is no longer one that nothing uses."""
+    used = {finding.term for finding in dependents}
+    return tuple(
+        finding
+        for finding in outcome.findings
+        if finding.kind is not FindingKind.UNUSED_TERM_CHANGED or finding.term not in used
     )
 
 

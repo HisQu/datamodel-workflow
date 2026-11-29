@@ -4416,9 +4416,16 @@
           "conflict_check_id": {"title": "Conflict Check Id", "type": "string"},
           "counts": {
             "additionalProperties": {"type": "integer"},
+            "description": "The findings by level as the run stored them, without `dependents`.",
             "propertyNames": {"$ref": "#/components/schemas/ConflictLevel"},
             "title": "Counts",
             "type": "object"
+          },
+          "dependents": {
+            "description": "What other modules keep that uses a changed term, read with the review.",
+            "items": {"$ref": "#/components/schemas/DependentFindingBody"},
+            "title": "Dependents",
+            "type": "array"
           },
           "findings": {
             "items": {"$ref": "#/components/schemas/ConflictFindingBody"},
@@ -4443,7 +4450,8 @@
           "base_checked",
           "counts",
           "term_changes",
-          "findings"
+          "findings",
+          "dependents"
         ],
         "title": "ConflictCheckBody",
         "type": "object"
@@ -6490,6 +6498,50 @@
         },
         "required": ["workflow", "after_step"],
         "title": "Departure",
+        "type": "object"
+      },
+      "DependentFindingBody": {
+        "additionalProperties": false,
+        "description": "Work another module keeps that uses a changed term: an accepted result (#247).",
+        "properties": {
+          "document": {
+            "description": "The document version it rests on, which names it.",
+            "title": "Document",
+            "type": "string"
+          },
+          "identifier": {
+            "description": "The owning module's key: a result's `<thread>#<entry>`.",
+            "title": "Identifier",
+            "type": "string"
+          },
+          "kind": {"title": "Kind", "type": "string"},
+          "level": {"$ref": "#/components/schemas/ConflictLevel"},
+          "module": {"title": "Module", "type": "string"},
+          "renamed_to": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Renamed To"
+          },
+          "term": {"title": "Term", "type": "string"},
+          "term_change_kinds": {
+            "items": {"$ref": "#/components/schemas/TermChangeKind"},
+            "title": "Term Change Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "module",
+          "kind",
+          "identifier",
+          "document",
+          "term",
+          "term_change_kinds",
+          "renamed_to"
+        ],
+        "title": "DependentFindingBody",
         "type": "object"
       },
       "DeriveItemBody": {

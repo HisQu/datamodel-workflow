@@ -46,3 +46,18 @@ describe("review merge blocks", () => {
     expect(() => readReview({ ...response(), merge_blocks })).toThrow(JsonContractError);
   });
 });
+
+// #247: a conflict check from a server before results were read with it has no dependents.
+describe("review conflict check dependents", () => {
+  const check = { conflict_check_id: "c", version: "v", base_commit: "b", ran_at: "t", rules_version: "default@1", base_checked: true, counts: { conflict: 0, check: 0, info: 0 }, term_changes: [], findings: [] };
+  const dependent = { level: "conflict", module: "data", kind: "result", identifier: "thread#7", document: "doc@1", term: "urn:fictional:Benefice", term_change_kinds: ["removed"], renamed_to: null };
+
+  it("reads an older body without dependents as none", () => {
+    expect(readReview({ ...response(), conflict_check: check }).conflictCheck?.dependents).toEqual([]);
+  });
+
+  it("reads the dependents a body carries and rejects malformed ones", () => {
+    expect(readReview({ ...response(), conflict_check: { ...check, dependents: [dependent] } }).conflictCheck?.dependents.map((d) => d.identifier)).toEqual(["thread#7"]);
+    expect(() => readReview({ ...response(), conflict_check: { ...check, dependents: [{ ...dependent, level: "severe" }] } })).toThrow(JsonContractError);
+  });
+});

@@ -40,6 +40,7 @@ from dmw.content.services.corpus.impact import (
     ImpactFinding,
     ImpactReport,
     ImpactReportService,
+    TermDependentSource,
 )
 from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.maintained_verdicts import (
@@ -230,6 +231,7 @@ __all__ = [
     "SystemMergeStanding",
     "TermAlignmentService",
     "TermCardReads",
+    "TermDependentSource",
     "TermSearchResult",
     "TermSummary",
     "TypeContract",
