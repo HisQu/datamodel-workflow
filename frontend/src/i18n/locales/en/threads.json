@@ -492,10 +492,7 @@
   "output": {
     "annotationAdd": "Add annotation",
     "annotationDelete": "Delete annotation",
-    "annotationDetails": "Details",
-    "annotationDocument": "Document version",
     "annotationLabel": "Label",
-    "annotationLabelList": "Label list version",
     "annotationsInSegment": "Annotations in {{segment}}",
     "annotationsInText": "Annotations in the text",
     "annotationsLoading": "Loading the annotated text …",
