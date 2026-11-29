@@ -234,6 +234,12 @@ class TermAlignmentService:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(lambda: project_trigger_properties(self._context, version))
 
+    async def upstream_pins(self, version: CollectionVersionRef) -> UpstreamModules | None:
+        """Where the project's pinned modules come from at a version (TA-2); `None` if it
+        pins none or the pins cannot be read."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+        return await in_worker_thread(lambda: upstream_modules(self._context, version))
+
     async def change_set_alignments(self, change_set_id: ChangeSetId) -> ChangeSetAlignments:
         compared = await self._change_sets.compared_versions(change_set_id)
         await self._context.collection(compared.collection_id, CollectionKind.PROJECT_CONTENT)

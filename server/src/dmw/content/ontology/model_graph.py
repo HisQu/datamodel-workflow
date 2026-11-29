@@ -48,6 +48,8 @@ DEFINITION_PREDICATES: Final = (
 )
 PARENT_PREDICATES: Final = frozenset({RDFS_SUBCLASS_OF, RDFS_SUBPROPERTY_OF})
 OWL_DEPRECATED: Final = Iri(f"{OWL_NAMESPACE}deprecated")
+OWL_ONTOLOGY: Final = Iri(f"{OWL_NAMESPACE}Ontology")
+OWL_VERSION_INFO: Final = Iri(f"{OWL_NAMESPACE}versionInfo")
 _KIND_OF_TYPE: Final = {
     Iri(f"{OWL_NAMESPACE}Class"): OntologyTermKind.CLASS,
     Iri(f"{RDFS_NAMESPACE}Class"): OntologyTermKind.CLASS,
@@ -140,6 +142,27 @@ def declared_iris(module: ModuleGraph) -> frozenset[str]:
         for triple in module.graph.triples
         if isinstance(triple.subject, Iri) and _declared_kind(triple) is not None
     )
+
+
+def module_release(module: ModuleGraph) -> str | None:
+    """The release the module names for itself: the `owl:versionInfo` of the one ontology it
+    declares, such as `0.8.1`; `None` where it declares no ontology, several, or no single
+    version. Its owner writes it, so it holds for the pinned file (Daniel's D-4)."""
+    ontologies = {
+        triple.subject
+        for triple in module.graph.triples
+        if triple.predicate == RDF_TYPE and triple.object == OWL_ONTOLOGY
+    }
+    if len(ontologies) != 1:
+        return None
+    versions = {
+        triple.object.lexical_form
+        for triple in module.graph.triples
+        if triple.subject in ontologies
+        and triple.predicate == OWL_VERSION_INFO
+        and isinstance(triple.object, Literal)
+    }
+    return next(iter(versions)) if len(versions) == 1 else None
 
 
 def _declared_kind(triple: RdfTriple) -> OntologyTermKind | None:

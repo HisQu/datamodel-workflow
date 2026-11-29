@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.item_usage import connected_item_usages
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.ontology.model_graph import ModuleGraph, model_graph
+from dmw.content.ontology.model_graph import ModuleGraph, model_graph, module_release
 from dmw.content.ontology.reads import matching_terms, ontology_slice
 from dmw.content.ontology.schema_graph import schema_graph
 from dmw.content.ontology.slice.render import slice_text
@@ -83,6 +83,8 @@ class OntologyModuleSummary:
     reference: VersionRef
     name: str
     origin: ModuleOrigin
+    release: str | None
+    """The release the module names for itself (`model_graph.module_release`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,6 +212,7 @@ class OntologyService:
                     reference=module.reference,
                     name=module.name,
                     origin=viewed.origins[module.reference],
+                    release=module_release(module),
                 )
                 for module in model.modules
             ),

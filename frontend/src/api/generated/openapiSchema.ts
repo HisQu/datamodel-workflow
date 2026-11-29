@@ -13768,6 +13768,13 @@ export interface components {
             name: string;
             /** Reference */
             reference: string;
+            /**
+             * Release
+             * @description The release the module names for itself (owl:versionInfo); null for none.
+             */
+            release: string | null;
+            /** @description The upstream file the project pins it to (TA-2); null for an unpinned module. */
+            upstream: components["schemas"]["UpstreamPinBody"] | null;
         };
         /** OntologyModuleContent */
         OntologyModuleContent: {
@@ -21179,6 +21186,17 @@ export interface components {
              * @description The import Workflow every upload runs, '<item>@<blob>'.
              */
             workflow: string;
+        };
+        /** UpstreamPinBody */
+        UpstreamPinBody: {
+            /** Commit */
+            commit: string;
+            /** Licence */
+            licence: string | null;
+            /** Path */
+            path: string;
+            /** Repository */
+            repository: string;
         };
         /** UsageBody */
         UsageBody: {

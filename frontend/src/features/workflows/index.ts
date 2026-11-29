@@ -5,7 +5,7 @@
 export { useItemFacts } from "./inputCards/itemFacts";
 export { default as InputCard } from "./inputCards/InputCard";
 export { CardMetaLine } from "./inputCards/CardParts";
-export { itemKindText, kindsText, spaced, stepKindText, typesHint } from "./inputCards/typeWords";
+export { classText, itemKindText, kindsText, spaced, stepKindText, typesHint } from "./inputCards/typeWords";
 export { editViewsOf } from "./presentation/resolvePresentation";
 export { RunStepDetails } from "./graph/runStepDetails";
 export { default as WorkflowsSidebar } from "./library/WorkflowsSidebar";

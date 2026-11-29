@@ -10,5 +10,6 @@ export type { PlacedStatement, RegestResult } from "./document/regest/regestPart
 export { SourceDocumentContext, useDocumentName, useSourceDocument } from "./document/useSourceDocument";
 export { useDocumentLabel } from "./document/useDocumentLabel";
 export { useSegmentNamer } from "./document/useSegmentNamer";
+export { upstreamLink } from "./connections/upstreamLink";
 /** The document reader without a cache, for a host that gives none (a test's). */
 export { READ_THROUGH } from "./document/sourceDocumentCache";

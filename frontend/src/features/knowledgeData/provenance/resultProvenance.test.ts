@@ -3,6 +3,7 @@ import { readExtraction } from "../../../api/knowledgeData/knowledgeDataDecoders
 import { resultProvenance } from "./resultProvenance";
 
 const DOCUMENT = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@1111111111111111111111111111111111111111";
+const GUIDELINE = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b@2222222222222222222222222222222222222222";
 const THREAD = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b";
 const HOST = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9c";
 const CURATOR = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9d";
@@ -37,7 +38,7 @@ const body = {
       content_version: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8ba2@7777777777777777777777777777777777777777",
       corpus_version: null,
       subject: DOCUMENT,
-      references_read: [DOCUMENT],
+      references_read: [DOCUMENT, GUIDELINE],
       input_entries: [],
       input_digest: `sha256:${"a".repeat(64)}`,
       route: { kind: "agent", name: "fake-agent", requested_model: null },
@@ -90,6 +91,8 @@ describe("resultProvenance", () => {
     expect(byKey.get("host")?.shown).toEqual({ kind: "pc", host: HOST });
     expect(byKey.get("curator")?.shown).toEqual({ kind: "curation", curator: CURATOR, decision: "accept" });
     expect(byKey.has("workflow")).toBe(false);
+    // What produced it (issue #247): the items it read by name, not the subject it read them for.
+    expect(byKey.get("referencesRead")?.shown).toEqual({ kind: "itemsRead", references: [GUIDELINE] });
     // A step key, a digest and the mapping are recorded facts, not names: Technical details alone show them.
     for (const key of ["stepKey", "inputDigest", "mapping"] as const) expect(byKey.get(key)?.shown).toBeNull();
     expect(byKey.get("inputDigest")?.recorded).toBe(`sha256:${"a".repeat(64)}`);

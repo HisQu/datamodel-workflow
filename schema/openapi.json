@@ -13231,9 +13231,33 @@
             "description": "The pinned library it comes from; null for the project's own."
           },
           "name": {"title": "Name", "type": "string"},
-          "reference": {"title": "Reference", "type": "string"}
+          "reference": {"title": "Reference", "type": "string"},
+          "release": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The release the module names for itself (owl:versionInfo); null for none.",
+            "title": "Release"
+          },
+          "upstream": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpstreamPinBody"},
+              {"type": "null"}
+            ],
+            "description": "The upstream file the project pins it to (TA-2); null for an unpinned module."
+          }
         },
-        "required": ["reference", "item_id", "name", "graph", "library", "core"],
+        "required": [
+          "reference",
+          "item_id",
+          "name",
+          "graph",
+          "library",
+          "core",
+          "release",
+          "upstream"
+        ],
         "title": "OntologyModuleBody",
         "type": "object"
       },
@@ -25443,6 +25467,24 @@
         },
         "required": ["source", "connection_id", "workflow"],
         "title": "UploadSourceBody",
+        "type": "object"
+      },
+      "UpstreamPinBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {"title": "Commit", "type": "string"},
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Licence"
+          },
+          "path": {"title": "Path", "type": "string"},
+          "repository": {"title": "Repository", "type": "string"}
+        },
+        "required": ["repository", "commit", "path", "licence"],
+        "title": "UpstreamPinBody",
         "type": "object"
       },
       "UsageBody": {

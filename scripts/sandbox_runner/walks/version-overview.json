@@ -1,0 +1,161 @@
+{
+  "seed": "staged:tests.e2e.version_overview_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "en-desktop-1-result-basis-line",
+          "wait": 500
+        },
+        {
+          "click": true,
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "en-desktop-2-version-overview",
+          "wait": 5000
+        },
+        {
+          "click": "/^(Other items|Weitere Elemente)/",
+          "full": true,
+          "shot": "en-desktop-3-other-items",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "en-desktop-4-previous-version",
+          "wait": 4000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "de-desktop-1-result-basis-line",
+          "wait": 500
+        },
+        {
+          "click": true,
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "de-desktop-2-version-overview",
+          "wait": 5000
+        },
+        {
+          "click": "/^(Other items|Weitere Elemente)/",
+          "full": true,
+          "shot": "de-desktop-3-other-items",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "de-desktop-4-previous-version",
+          "wait": 4000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "en-380-1-result-basis-line",
+          "wait": 500
+        },
+        {
+          "click": true,
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "en-380-2-version-overview",
+          "wait": 5000
+        },
+        {
+          "click": "/^(Other items|Weitere Elemente)/",
+          "full": true,
+          "shot": "en-380-3-other-items",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "en-380-4-previous-version",
+          "wait": 4000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 380
+    },
+    {
+      "actions": [
+        {"goto": "@result", "wait": 6000},
+        {"click": "/^(Provenance|Herkunft)$/", "role": "tab", "wait": 2000},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "de-380-1-result-basis-line",
+          "wait": 500
+        },
+        {
+          "click": true,
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "de-380-2-version-overview",
+          "wait": 5000
+        },
+        {
+          "click": "/^(Other items|Weitere Elemente)/",
+          "full": true,
+          "shot": "de-380-3-other-items",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "full": true,
+          "nth": 0,
+          "selector": "a[href*='/overview']:visible",
+          "shot": "de-380-4-previous-version",
+          "wait": 4000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 380
+    }
+  ]
+}

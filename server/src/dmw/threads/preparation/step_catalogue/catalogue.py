@@ -76,6 +76,7 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool("select_ontology_slice", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("read_term_cards", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("find_term_usage", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("list_ontology_modules", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("read_competency_questions", submits=None, resource=ToolResource.MODEL),
             CatalogueTool(
                 "search_reference_vocabularies",
@@ -161,6 +162,12 @@ SKILL_TOOLS: Final = tuple(
 checked against the turn's skills."""
 
 
+ONTOLOGY_READS: Final = frozenset(
+    name for name, tool in DMW_TOOLS.items() if tool.resource is ToolResource.MODEL
+)
+"""The reads of the Thread's model version; a step with one may read them all."""
+
+
 def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
     """The DMW tools a turn of `step` may call: the ones it names, and the skill tools if
     it uses skills."""
@@ -168,6 +175,10 @@ def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
     if "list_process_items" in tools:
         # Existing authoring steps gain discovery under the same read-project grant.
         tools.update(dict.fromkeys(("find_process_items", "item_usages", "read_process_graph")))
+    if not ONTOLOGY_READS.isdisjoint(tools):
+        # A step that reads the ontology may also read which modules and releases it holds,
+        # under the same grant, so no guideline has to name them (Daniel's D-4, issue #247).
+        tools.update(dict.fromkeys(("list_ontology_modules",)))
     if step.skills:
         tools.update(dict.fromkeys(SKILL_TOOLS))
     return list(tools)
