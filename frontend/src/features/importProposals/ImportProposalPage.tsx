@@ -44,6 +44,7 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
   const { t, i18n } = useTranslation();
   const people = useMemberNames(value.changeSet.projectId);
   const changeSet = value.changeSet;
+  const time = formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage);
   return (
     <header className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -52,7 +53,7 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
       </div>
       <p className="app-text-muted text-sm">
         {t("importProposals.page.into", { corpus: value.corpusName })} ·{" "}
-        {t("reviews.page.proposed", { name: people.nameOf(changeSet.openedBy), time: formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage) })} ·{" "}
+        {changeSet.openedBy === people.currentUserId ? t("reviews.page.proposedByYou", { time }) : t("reviews.page.proposed", { name: people.nameOf(changeSet.openedBy), time })} ·{" "}
         <ReferenceDisplay kind="gitObject" value={value.head} copy={t("reviews.page.copyHead")} className="text-xs" />
       </p>
       {changeSet.originThreadEntries.map((reference) => {

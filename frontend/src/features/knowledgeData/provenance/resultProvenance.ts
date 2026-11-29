@@ -16,6 +16,8 @@ export type ProvenanceShown =
   | { readonly kind: "item"; readonly reference: string }
   | { readonly kind: "modelVersion"; readonly reference: string }
   | { readonly kind: "person"; readonly userId: string }
+  /** The PC a step ran on, by its host: "your PC" where that is the viewer. */
+  | { readonly kind: "pc"; readonly host: string }
   | { readonly kind: "review"; readonly reviewer: string }
   | { readonly kind: "curation"; readonly curator: string; readonly decision: CurationDecisionKind | "carried_forward" }
   | { readonly kind: "generation"; readonly generation: "agent_turn" | "carried_forward" }
@@ -110,7 +112,7 @@ function generationRows(extraction: Extraction): ProvenanceRow[] {
     ...optional("model", ran?.model ?? generation.route.requestedModel ?? null, text),
     ...optional("agent", agent, text),
     row("route", text(route), route),
-    row("host", person(generation.host), generation.host),
+    row("host", { kind: "pc", host: generation.host }, generation.host),
     ...optional("requestedBy", generation.requestedBy, person),
     ...optional("started", generation.startedAt, time),
     ...optional("finished", generation.finishedAt, time),

@@ -133,6 +133,8 @@
     "free": "without a process schema.",
     "fromOffer": "as offered in entry {{entry}}",
     "hostChanged": "Now run by {{to}}, before by {{from}}.",
+    "hostChanged_fromYou": "Now run by {{to}}, before by you.",
+    "hostChanged_toYou": "Now run by you, before by {{from}}.",
     "hosting": {
       "closed": "Closed",
       "reopened": "Reopened",
@@ -889,9 +891,9 @@
   },
   "talk": {
     "answered": "The agent answered:",
-    "asked": "You asked:",
     "cancel": "Cancel",
     "correction": "Your correction for the agent",
+    "message": "Message to the agent:",
     "noAnswer": "The agent gave no answer.",
     "open": "Talk with the agent",
     "renews": {

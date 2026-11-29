@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import sys
 from typing import TYPE_CHECKING, Final
+from urllib.parse import quote
 
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.library_extraction import seed_library
@@ -39,7 +40,7 @@ from tests.e2e.acceptance_demo import (
 from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector, pinned_project
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
 from tests.e2e.test_library_redesign_knowledge_runs import ORTWIN, UNIT, _examples_ranked
-from tests.support import at
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -53,6 +54,8 @@ REPLY: Final = "Ich gebe die Korrektur an den Agenten weiter, der das Ergebnis g
 CORRECTED: Final = "Den vollen Namen eingetragen: Ortwin Fabelmann."
 QUESTION: Final = "Woran erkennt man, dass Ortwin hier eine Person ist?"
 ANSWER: Final = "Der Text nennt ihn als Zeugen; Zeugen sind Personen."
+ONTOLOGY_LOOKUP: Final = "01a15806-d722-75c5-a78e-28c4184a6f2b"
+"""The shipped library's `ontology-lookup` skill (seed/library/items/skills)."""
 
 
 def _waiting_review(
@@ -139,12 +142,21 @@ def _stage(client: TestClient) -> Seed:
         started = project.start(UNIT, "Extract Ortwin, not yet run")
     for thread in (waiting, corrected, asked):
         demo.post(f"/threads/{thread}/detach", None, status=200)
+    listing = demo.get(f"/projects/{demo.project_id}/knowledge-data/extractions")
+    results = [str(at(summary, "source")) for summary in each(listing, "items")]
+    corrected_results = [source for source in results if source.startswith(f"{corrected}#")]
+    assert corrected_results, results
+    result = max(corrected_results, key=lambda source: int(source.split("#")[1]))
     pages = {
         "waiting": f"/threads/{waiting}",
         "corrected": f"/threads/{corrected}",
         "asked": f"/threads/{asked}",
         "started": f"/threads/{started}",
         "document": f"/documents/{demo.entry}",
+        # The corrected result Ada's PC made, and the pinned library's "Ontology lookup" skill,
+        # named by its title, not its key (ui-text-fixes, 28 Nov).
+        "result": "/data-model/instances/{}/{}".format(*result.split("#")),
+        "skill": f"/items/{quote(project.library_reference(ONTOLOGY_LOOKUP), safe='@')}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
     return Seed({"administrator": ada}, pages)

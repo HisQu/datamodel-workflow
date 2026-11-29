@@ -132,6 +132,7 @@
     "requests": {
       "ask": "Ask someone to look",
       "asked": "{{from}} asked {{to}}",
+      "asked_you": "You asked {{to}}",
       "choose": "Choose a member",
       "curates": "{{name}}, curates {{items}}",
       "decline": "Decline",

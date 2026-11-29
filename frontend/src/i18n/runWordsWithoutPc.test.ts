@@ -19,6 +19,8 @@ const ON_EVERY_RUN = [
   "refusals.host_lacks_permission",
   "threads.waits.hostLacks",
   "threads.events.hostChanged",
+  "threads.events.hostChanged_fromYou",
+  "threads.events.hostChanged_toYou",
   "threads.events.hostingReasons.reopened_by_host",
   "threads.fork.explanation",
   "threads.handOff.kinds.fork.description",
