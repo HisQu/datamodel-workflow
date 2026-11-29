@@ -208,7 +208,7 @@ def run_ttl_pass() -> None:
             if time.monotonic() > deadline:
                 message = f"MongoDB's TTL monitor made no pass in {TTL_PASS_DEADLINE_SECONDS} s."
                 raise TimeoutError(message)
-            time.sleep(0.1)
+            time.sleep(0.05)
     finally:
         admin.command({"setParameter": 1, "ttlMonitorSleepSecs": sleep})
 
