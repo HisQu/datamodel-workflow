@@ -86,15 +86,14 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // an entry or a step leads instead (Sol review 2, R4), as does the log once the viewer asked something since the step
   // asked, so the answer is found also when the Run opens again (Bärbel's session, 26 Nov).
   const addressed = highlightedEntry !== null || addressedStep !== null || logFollow === "newestEntry";
-  // A failed step opens at its top the same way, once for each failure, so its problem is not above the view (#209 4.2).
-  const needsYou = addressed ? null : focused?.state === "waitingForYou" ? (focus.waitingRequest?.number ?? null) : focused?.state === "failed" ? focus.failedAttempt : null;
+  const waitingRequest = focused?.state === "waitingForYou" && !addressed ? (focus.waitingRequest?.number ?? null) : null;
   const shownRequest = useRef<number | null>(null);
   useEffect(() => {
-    if (needsYou === null || shownRequest.current === needsYou) return;
-    shownRequest.current = needsYou;
+    if (waitingRequest === null || shownRequest.current === waitingRequest) return;
+    shownRequest.current = waitingRequest;
     // After the log has followed its end on this render, so the step wins.
     requestAnimationFrame(() => { section.current?.scrollIntoView({ block: "start" }); });
-  }, [needsYou, section]);
+  }, [waitingRequest, section]);
   const { current, values: runValues, plan: draftPlan, pending: draftPending } = draft;
   // What an agent step's prompt fills itself, before it runs (F148): as its run would fill it with the typed values.
   const agentStep = current !== null && focus.plans.get(current.stepKey)?.stepKind === "agent" && current.state !== "running";

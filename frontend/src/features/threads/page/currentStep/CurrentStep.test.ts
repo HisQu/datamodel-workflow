@@ -473,24 +473,6 @@ it("opens a step that waits for you at its top, once for each request, not at th
   scrolled.mockRestore();
 });
 
-it("brings a failed step into view at its top, once for each failure, so its problem is not above the view (#209 4.2)", async () => {
-  // Spec: #209 4.2, "On error, bring the explanatory message into view"; the problem is said on the step (#209 2.3).
-  const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
-  const nextFrame = () => act(async () => { await new Promise((resolve) => { requestAnimationFrame(() => { resolve(undefined); }); }); });
-  const value = { ...context, currentStep: { current: null } } as unknown as ThreadContextValue;
-  const failed = (attempt: number) => ({ current: { stepKey: "extract", position: 1, state: "failed" as const, shown: "failed" as const }, failedAttempt: attempt });
-  await show(failed(9), value);
-  await nextFrame();
-  await show(failed(9), value);
-  await nextFrame();
-  expect(scrolled).toHaveBeenCalledTimes(1);
-  expect(scrolled).toHaveBeenCalledWith({ block: "start" });
-  await show(failed(14), value);
-  await nextFrame();
-  expect(scrolled).toHaveBeenCalledTimes(2);
-  scrolled.mockRestore();
-});
-
 // Spec: Sol review 2, R4 (4 Nov): a result's "Open Run" link names its entry (#12); the Run opens there. Bärbel's session,
 // 26 Nov (IM-THREAD): once the viewer asked since the step asked, the answer is found when the Run opens again (F5).
 it.each([["an address that names an entry", { highlightedEntry: 12 }], ["the log's newest entry, once the viewer asked since the step asked", { logFollow: "newestEntry" }]])("leaves the view to %s, when a step waits for you", async (_, leads) => {
