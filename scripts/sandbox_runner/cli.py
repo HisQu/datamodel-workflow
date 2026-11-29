@@ -21,9 +21,10 @@ import secrets
 import sys
 import time
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
-from gate_runner import fleet
+from gate_runner import avoided_hosts, fleet
 from gate_runner.common import ROOT, GateError, capture, run, tool
 from worktree_guards import Refused, worktree_root
 
@@ -226,11 +227,18 @@ def walk(options: argparse.Namespace) -> int:
         job.spec(batch, sources(options.commit, recipe(seed)), options.decides, options.on)
         for seed, batch in batches.items()
     ]
-    if options.dry_run:
-        for spec in jobs:
-            print(fleet.job_text(spec))
-        return 0
     cli = fleet_cli()
+    if options.dry_run:
+        # Each job as fleet.submit sends it, kept off the hosts DMW avoids by a `fleet check`.
+        for spec in jobs:
+            kept = avoided_hosts.avoiding(partial(fleet.call, cli), [spec], fleet.job_text(spec))
+            if kept is None:
+                message = (
+                    "the fleet's coordinator can't be reached, so no `fleet check` names hosts"
+                )
+                raise SandboxError(message)
+            print(fleet.job_text(kept[0]))
+        return 0
     results = options.results or run_folder()
     # The gate's job set: submitted together, waited for side by side, cancelled together on an
     # interrupt or once one of them fails.

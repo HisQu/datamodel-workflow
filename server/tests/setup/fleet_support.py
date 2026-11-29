@@ -42,6 +42,17 @@ def ended(job_id: str, state: str = "done") -> dict[str, str]:
     return {"id": job_id, "state": state, "note": "", "results": ""}
 
 
+def check_answer(argv: list[str]) -> subprocess.CompletedProcess[str]:
+    """`fleet check --json` of the job or set file `argv[2]`: a fictional host, none DMW avoids,
+    can take each of its jobs now (test_fleet_avoided_hosts.py checks the avoiding)."""
+    payload = json.loads(Path(argv[2]).read_text(encoding="utf-8"))
+    jobs = payload.get("job", [payload])
+    hosts = [{"host": "host-fictional", "verdict": "now"}]
+    return completed(
+        0, compact_json_text({"jobs": [{"id": j["id"], "hosts": hosts} for j in jobs]})
+    )
+
+
 class FakeFleet:
     """The fleet CLI as `capture` runs it: a set file answered as the fleet answers it (a replay
     when it saw that file before), `list --mine` and `show` from what a test gives, every call
@@ -70,6 +81,8 @@ class FakeFleet:
                 "warnings": [],
             }
             return completed(0, compact_json_text(answer))
+        if verb == "check":
+            return check_answer(argv)
         if verb == "list":
             return completed(0, compact_json_text(self.mine))
         if verb == "show":

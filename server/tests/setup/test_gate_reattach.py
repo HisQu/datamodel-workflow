@@ -271,7 +271,7 @@ def test_head_merged_onto_integration_is_the_same_commit_on_every_run(
 # ref to the one commit its lanes check out, the carrier of the commit it gates with the GTA that
 # commit pins (test_gate_gta_input.py), so the fleet's stale mark compares the ref with what each
 # job runs; it declares 40 minutes as each lane's run and the start deadline as its queue wait; a
-# dry run moves nothing (PI-5).
+# dry run moves nothing and only asks `fleet check` (PI-5; test_fleet_avoided_hosts.py).
 @pytest.mark.parametrize("dry_run", [True, False])
 def test_the_gate_moves_its_ref_and_declares_its_bounds(
     shared: Path,
@@ -317,7 +317,8 @@ def test_the_gate_moves_its_ref_and_declares_its_bounds(
     if dry_run:
         out = capsys.readouterr().out
         printed = json.loads(out[out.index("\n{") + 1 :])
-        assert fake.calls == []
+        # Only the `fleet check` that keeps it off the hosts DMW avoids: nothing submitted.
+        assert [call[1] for call in fake.calls] == ["check"]
         assert gate_ref(shared) == ""
     else:
         (printed,) = fake.payloads
