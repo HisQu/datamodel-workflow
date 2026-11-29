@@ -1,4 +1,5 @@
-import type { ProjectedStep, StepDisplayState } from "../../../../api/threads/liveMessages";
+import type { ProjectedStep, StepDisplayState, ThreadEntry } from "../../../../api/threads/liveMessages";
+import type { LogFollowPlace } from "../../entries/logFollow";
 
 /**
  * What the current step offers (F33, R-4): Run when Ready, a question when it needs input, the
@@ -56,6 +57,23 @@ export function stepFocus({ order, current, planLacksInput }: StepFocusFacts): S
   if (current === null || offered === null || position < 0) return { current: null };
   const state = offered === "ready" && planLacksInput(current.step_key) ? "needsInput" : offered;
   return { current: { stepKey: current.step_key, position: position + 1, state, shown: current.display_state } };
+}
+
+/**
+ * Where the log's following keeps the view (`LogFollowPlace`). Without a waiting person step, the pane's end. While one
+ * waits (`request`), it holds the view, so new entries don't move it (usability round 2, 4 Nov), until `viewer` asks the
+ * agent something after it asked: that question and its answer, which the log adds above the step, are then kept in
+ * view (Bärbel's session, 26 Nov). A step that asks anew is a newer request, which holds the view again.
+ */
+export function logFollowPlace(request: ThreadEntry | null, entries: readonly ThreadEntry[], viewer: string | null): LogFollowPlace {
+  if (request === null) return "paneEnd";
+  const asked = entries.some((entry) => entry.number > request.number && isMessageBy(entry, viewer));
+  return asked ? "newestEntry" : "held";
+}
+
+/** A message `viewer` wrote. */
+function isMessageBy(entry: ThreadEntry, viewer: string | null): boolean {
+  return entry.payload.kind === "message" && entry.author.kind === "user" && entry.author.user_id === viewer;
 }
 
 /**

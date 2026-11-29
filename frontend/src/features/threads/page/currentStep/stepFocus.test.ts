@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { ProjectedStep, StepDisplayState } from "../../../../api/threads/liveMessages";
-import { stepFocus, withDraft, type StepFocusFacts } from "./stepFocus";
+import type { ThreadEntry } from "../../../../api/threads/liveMessages";
+import { stepFocus, logFollowPlace, withDraft, type StepFocusFacts } from "./stepFocus";
 
 // Spec: W-22 P7 (D10): module C names the Run's current step and its state; the Run view only chooses what the step offers.
 const ORDER = ["extract", "review", "build"];
@@ -43,4 +44,22 @@ it("lets changed values make a step Ready or Needs input only as module B answer
   expect(withDraft(failed, true, 1)).toEqual({ current: failed, pending: false });
   // Review P2-01: Try again waits for the plan of the values changed for it, as Run does.
   expect(withDraft(failed, true, null)).toEqual({ current: failed, pending: true });
+});
+
+// Spec: Bärbel's session, 26 Nov (IM-THREAD): a question asked in the chat while a person step waits, and its answer, stay
+// in view; the step holds the view again once it asks anew. Fictional entries only.
+it("keeps a question the viewer asked after the waiting step asked in view with its answer, until the step asks again", () => {
+  const entry = (number: number, author: ThreadEntry["author"], kind: string) => ({ number, author, payload: { kind } }) as unknown as ThreadEntry;
+  const ada = { kind: "user", user_id: "ada" } as ThreadEntry["author"];
+  const konrad = { kind: "user", user_id: "konrad" } as ThreadEntry["author"];
+  const agent = { kind: "agent" } as unknown as ThreadEntry["author"];
+  const request = entry(21, agent, "human_step_requested");
+  expect(logFollowPlace(request, [request], "ada")).toBe("held");
+  expect(logFollowPlace(request, [entry(20, ada, "message"), request], "ada")).toBe("held");
+  expect(logFollowPlace(request, [request, entry(22, konrad, "message")], "ada")).toBe("held");
+  expect(logFollowPlace(request, [request, entry(22, ada, "message"), entry(24, agent, "message")], "ada")).toBe("newestEntry");
+  // The step asks anew: a newer request holds the view again.
+  const renewed = entry(26, agent, "human_step_requested");
+  expect(logFollowPlace(renewed, [request, entry(22, ada, "message"), renewed], "ada")).toBe("held");
+  expect(logFollowPlace(null, [], "ada")).toBe("paneEnd");
 });

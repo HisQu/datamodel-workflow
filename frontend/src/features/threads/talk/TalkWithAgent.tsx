@@ -61,8 +61,9 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
     });
   };
   return (
-    <div ref={form} className="space-y-2">
-      <Field label={t("threads.talk.request")} hint={t(`threads.talk.renews.${renewedItem(reviewed)}`)}>
+    // The chosen action, outlined so it is easy to see (Bärbel's session, 26 Nov).
+    <div ref={form} className="app-chosen-action space-y-2 rounded p-2">
+      <Field label={t(opening === undefined ? "threads.talk.request" : "threads.talk.correction")} hint={t(`threads.talk.renews.${renewedItem(reviewed)}`)}>
         {(control) => (
           <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={request} disabled={settled} onChange={(event) => { setRequest(event.target.value); }} />
         )}

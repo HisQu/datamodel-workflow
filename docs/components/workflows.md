@@ -1571,9 +1571,12 @@ reviewed item, after any review step.
   shows the question and the agent's answer first, whatever it reviews (`WaitingStepView`).
 - **TA-8 · Correct a statement** (Johannes, 25 Nov 15:16, N-A, "Yes!"). On a result waiting
   for acceptance whose review offers a talk the viewer may start, a chosen statement's action
-  is "Mit dem Agenten korrigieren", not "Im Chat fragen": it opens that talk begun with the
+  is "Korrektur anfordern", not "Frage stellen": it opens that talk begun with the
   statement's words (`chatReferences/statementCorrection`). A selection's question still
-  goes to the chat.
+  goes to the chat, whose box then says it holds a question. The chosen action, the talk
+  opened or the chat holding a question, is outlined in the theme's red (Bärbel's session,
+  26 Nov: the two former names, "Mit dem Agenten korrigieren" and "Im Chat fragen", read as
+  contradicting each other).
 - **Rejected:** keeping isolated sessions alive for a later talk (one adapter process per
   waiting item, lost on a connector restart; E-5 says isolated steps reuse processes, never
   sessions), and "Run again with a note" (his "No", F105).

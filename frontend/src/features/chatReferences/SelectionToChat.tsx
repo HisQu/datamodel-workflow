@@ -18,7 +18,7 @@ interface SelectionToChatProps {
   projectId: string;
   /** What a selection inside points at: the selected text becomes its quote. */
   subject: Omit<ChatReference, "quote">;
-  /** Offered beside "Ask in chat" when the selected thing can be edited in place. */
+  /** Offered beside "Ask a question" when the selected thing can be edited in place. */
   onEdit?: (() => void) | undefined;
   className?: string;
   children: ReactNode;
@@ -31,7 +31,7 @@ interface Selected {
 
 /**
  * Select text in what an agent or a person made, and ask about it (F96): a selection inside
- * shows "Ask in chat", which sends `subject` with the selected text to the chat
+ * shows "Ask a question", which sends `subject` with the selected text to the chat
  * (`referenceTray`), as selecting text in T3 fills its message box; and "Edit" where the
  * thing can be edited in place. Nested subjects narrow it: a span in an annotation set's
  * segment goes as the segment, quoted, and the set goes with it, so the agent reads the labels

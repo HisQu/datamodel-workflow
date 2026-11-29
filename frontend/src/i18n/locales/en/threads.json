@@ -890,6 +890,7 @@
     "answered": "The agent answered:",
     "asked": "You asked:",
     "cancel": "Cancel",
+    "correction": "Your correction for the agent",
     "noAnswer": "The agent gave no answer.",
     "open": "Talk with the agent",
     "renews": {
