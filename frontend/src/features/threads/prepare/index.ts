@@ -10,4 +10,4 @@ export { useEntryStartDecision } from "./run/startCheck";
 export type { AuthorIntent, EditIntent, EditWay, ForkIntent, ImportIntent, MemoryIntent, PrepareOptions, ReleaseIntent, RunIntent, ThreadIntent, ThreadPreparation, ThreadSubject } from "./threadIntent";
 /** Choosing the entry a Thread works on, at a start or later, when a step asks for it (F56). */
 export { default as DocumentSetField } from "./run/DocumentSetField";
-export { entryReference } from "./run/entrySelection";
+export { entryReference, segmentEntries } from "./run/entrySelection";

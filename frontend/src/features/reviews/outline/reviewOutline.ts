@@ -22,8 +22,9 @@ export interface OutlineRow {
   readonly group: OutlineGroupKey;
   readonly name: string;
   readonly level: ConflictLevel | null;
-  /** Open candidate proposals for the unit's term. */
-  readonly openCandidates: number;
+  /** Possible duplicates of the unit's term that module B says need a resolution (`needsResolution`, its review
+   * threshold): the same ones its open findings count, so the decision count and the finding count agree (#241). */
+  readonly candidatesToResolve: number;
   readonly myMark: MarkVerdict | null;
   readonly markedBy: readonly string[];
   /** I curate an item of the unit and have not marked it, or a proposal waits for me. */
@@ -167,7 +168,7 @@ export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
   return inputs.units.map((unit) => {
     const marks = inputs.marks.filter((mark) => mark.unitKey === unit.key && mark.current);
     const mine = marks.find((mark) => mark.reviewer === inputs.viewer);
-    const openCandidates = unit.term === null ? 0 : inputs.candidates.filter((view) => view.candidate.term === unit.term && view.candidate.state === "open").length;
+    const candidatesToResolve = unit.term === null ? 0 : inputs.candidates.filter((view) => view.candidate.term === unit.term && view.needsResolution).length;
     const curated = unit.items.some((item) => covered.has(item.itemId));
     return {
       key: unit.key,
@@ -175,10 +176,10 @@ export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
       group: groupOf(unit),
       name: unitName(unit, inputs),
       level: unitLevel(unit, inputs.review),
-      openCandidates,
+      candidatesToResolve,
       myMark: mine?.verdict ?? null,
       markedBy: marks.map((mark) => mark.reviewer),
-      needsMe: (curated && mine === undefined) || (openCandidates > 0 && inputs.viewerCanEdit),
+      needsMe: (curated && mine === undefined) || (candidatesToResolve > 0 && inputs.viewerCanEdit),
     };
   });
 }
@@ -199,7 +200,7 @@ function matches(row: OutlineRow, filter: OutlineFilter, text: string): boolean 
     case "open":
       return row.markedBy.length === 0 && row.unit.kind !== "conversation";
     case "duplicates":
-      return row.openCandidates > 0;
+      return row.candidatesToResolve > 0;
   }
 }
 
@@ -214,7 +215,7 @@ export function reviewOutline(inputs: OutlineInputs, filter: OutlineFilter = "al
 
 /** Open decisions, as v1's counter: open proposals, and units I curate without my mark. */
 export function openDecisionCount(rows: readonly OutlineRow[]): number {
-  return rows.reduce((count, row) => count + row.openCandidates + (row.needsMe && row.openCandidates === 0 ? 1 : 0), 0);
+  return rows.reduce((count, row) => count + row.candidatesToResolve + (row.needsMe && row.candidatesToResolve === 0 ? 1 : 0), 0);
 }
 
 /**
@@ -223,7 +224,7 @@ export function openDecisionCount(rows: readonly OutlineRow[]): number {
  */
 export function nextUnresolved(rows: readonly OutlineRow[], current: string | null, direction: 1 | -1 = 1): string | null {
   const open = rows
-    .filter((row) => row.needsMe || row.openCandidates > 0 || (row.level !== null && row.level !== "info" && row.markedBy.length === 0))
+    .filter((row) => row.needsMe || row.candidatesToResolve > 0 || (row.level !== null && row.level !== "info" && row.markedBy.length === 0))
     .sort((left, right) => rank(right) - rank(left));
   if (open.length === 0) {
     return null;

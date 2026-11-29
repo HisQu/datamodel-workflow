@@ -86,8 +86,9 @@ describe("the badge says a Run's progress in his colours", () => {
   });
 });
 
-// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working (queued for a slot too),
-// Failed, Done while unseen; nothing for ready, closed and offline (the connection shows apart).
+// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working (a turn not started yet
+// too: T3 Code's Connecting ranks and colours as Working, a21d7887 Sidebar.logic.ts), Failed, Done while unseen; nothing
+// for ready, closed and offline (the connection shows apart). F54's set holds at the Run level (the orchestrator, 28 Nov).
 describe("the T3 labels a Run row shows", () => {
   it.each([
     ["input", "Eingabe", "Input"],

@@ -17,6 +17,9 @@ class RegestSource:
     parents: tuple[str, ...]
     kind: str | None = None
     ordinal: int | None = None
+    segment_path: str | None = None
+    """The read document's segment this source is, by its path; `None` for the document itself
+    and for a source that is none of its segments."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -47,13 +47,16 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
   contextParts?: boolean;
   /**
    * The project whose library an editable `item` input picks from (F38), and whose items the
-   * cards show by class, version and origin (F61); none where items are not picked, as at a start.
+   * cards show by class, version and origin (F61); none where nothing is edited.
    */
   pickItemsIn?: string;
   /** The project whose undecided results an editable recorded-result input picks from (A8). */
   pickResultsIn?: string;
   /** Opens the edit Thread on an item picked here (F51); none where nothing is edited. */
   onEditItem?: ((item: ItemAtVersion) => void) | null;
+  /** The action below names every missing value (the start form's line beside Start, F101): a field then says no
+   * "Please choose a value" of its own, so it is said once (run-view-polish, image review of 28 Nov). */
+  missingNamedByAction?: boolean;
 }
 
 /**
@@ -67,7 +70,7 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  * A recorded result is picked among those the person may decide, never typed (A8).
  * Required ones first (R-5).
  */
-export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, contextParts = prompt !== null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
+export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, contextParts = prompt !== null, pickItemsIn, pickResultsIn, onEditItem = null, missingNamedByAction = false }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
   // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
   // A part the step reads from the project (Q1 option A) holds the version its prompt read: the one the card shows.
@@ -172,7 +175,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             {unfilledOf(input).map((part) => <Unfilled key={part.name} part={part} />)}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {given === undefined ? (
-                ownEditor && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />
+                (ownEditor || missingNamedByAction) && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />
               ) : (
                 <>
                   <Chip tone="info" size="compact">{t("threads.current.inputs.changed")}</Chip>

@@ -231,7 +231,27 @@ def test_a_completed_turn_without_its_required_output_fails_its_step() -> None:
     assert display_status(folded, open_turn_state=None, waits=()) is ThreadDisplayStatus.FAILED
 
 
+def test_a_step_a_person_cancelled_reads_cancelled_and_its_run_no_failure() -> None:
+    """run-view-polish, fault 1 (28 Nov image review): the step said Failed, its turn Cancelled.
+    The step reads cancelled; its Run no failure, as T3 Code shows an interrupted turn."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+
+    def ends(outcome: TurnOutcome) -> tuple[object, object]:
+        turn = TurnId.generate()
+        log.finished(turn, log.requested(turn, step_key="annotate"), outcome=outcome)
+        folded, steps = _status(log)
+        assert steps["annotate"].progress is StepProgressState.FAILED, "it stops as a failed one"
+        shown = step_display_state(steps["annotate"], folded, open_turn_state=None, waits=())
+        return shown, display_status(folded, open_turn_state=None, waits=())
+
+    step, run = StepDisplayState, ThreadDisplayStatus
+    assert ends(TurnOutcome.CANCELLED) == (step.CANCELLED, run.READY)
+    assert ends(TurnOutcome.FAILED) == (step.FAILED, run.FAILED)
+
+
 def test_the_open_turn_reads_slot_queued_or_running_by_its_record() -> None:
+    """run-view-polish, fault 2: a Run whose turn has not started waits, as its step says."""
     log = LogBuilder().started(workflow=True)
     log.attached()
     turn = TurnId.generate()
@@ -248,7 +268,8 @@ def test_the_open_turn_reads_slot_queued_or_running_by_its_record() -> None:
         )
 
     assert read(TurnState.QUEUED, (slot,)) == (ThreadDisplayStatus.WAITING, StepDisplayState.SLOT)
-    assert read(None) == (ThreadDisplayStatus.WORKING, StepDisplayState.QUEUED)
+    assert read(None) == (ThreadDisplayStatus.WAITING, StepDisplayState.QUEUED)
+    assert read(TurnState.QUEUED) == (ThreadDisplayStatus.WAITING, StepDisplayState.QUEUED)
     assert read(TurnState.RUNNING) == (ThreadDisplayStatus.WORKING, StepDisplayState.RUNNING)
 
 
@@ -365,9 +386,9 @@ def test_one_rule_names_every_open_turn_a_step_its_run_and_an_agents_tool_run() 
 
 def test_a_record_that_ended_before_its_result_reads_as_it_ended_never_running() -> None:
     """Sol code review c1, C1-03: a cancel publishes the state before its result entry; the
-    turn, still open on the path, reads failed as a cancelled step does."""
+    turn, still open on the path, reads cancelled as its step then does."""
     assert turn_display_state(TurnState.CANCELLED, (), host_offline=False) is (
-        StepDisplayState.FAILED
+        StepDisplayState.CANCELLED
     )
     assert turn_display_state(TurnState.FAILED, (), host_offline=True) is StepDisplayState.FAILED
     assert turn_display_state(TurnState.COMPLETED, (), host_offline=False) is (

@@ -7,8 +7,8 @@ import { editViewsOf } from "../../workflows";
  * The control one typed step value is given in, from its types' views (ADR-0032 D8) and what its
  * tool parameter declares (#230): one of the declared values (`choice`), yes or no, a number, a
  * whole number, `text` (a string: it may take sentences and line breaks, so it wraps and
- * grows), or `line`: one line that wraps, for a reference a picker gives where its picker isn't
- * offered and a type with no view. A list (`none`), such as annotations, takes no typed text,
+ * grows), or `line`: one line that wraps, for a type with no view; an item is picked in the library,
+ * never typed (`PlannedValueField`, #230). A list (`none`), such as annotations, takes no typed text,
  * so nothing is typed; an earlier step's output fills it.
  */
 export type ValueControl = "choice" | "checkbox" | "number" | "integer" | "text" | "line" | "none";

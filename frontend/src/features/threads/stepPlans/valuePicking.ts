@@ -3,7 +3,7 @@ import { pickViewsOf } from "../../workflows/presentation/resolvePresentation";
 
 /** Where a value field picks: items in a project's library, recorded results in a project. */
 export interface PickedIn {
-  /** The project whose library an `item` input picks from (F38); none where items are not picked, as at a start. */
+  /** The project whose library an `item` input picks from (F38): wherever a value is given, a start too (#230). */
   readonly items?: string | undefined;
   /** The project whose undecided results a recorded-result input picks from (A8). */
   readonly results?: string | undefined;

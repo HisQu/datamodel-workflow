@@ -439,6 +439,7 @@
     "decidedIn": "In seinem Durchlauf entschieden",
     "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Durchlauf; dort wird geantwortet.",
     "noChangeSet": "Die Eingabe dieses Review-Schritts nennt noch keinen Änderungssatz.",
+    "openDecided": "Review und Entscheidungen ansehen",
     "openOwner": "Diesen Durchlauf öffnen"
   },
   "index": {
@@ -581,9 +582,7 @@
       "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
       "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
     },
-    "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen",
-    "openItems_one": "{{count}} Element zum Ansehen",
-    "openItems_other": "{{count}} Elemente zum Ansehen"
+    "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen"
   },
   "termChanges": {
     "added": "neu",

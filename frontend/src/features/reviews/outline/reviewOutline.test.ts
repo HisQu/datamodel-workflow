@@ -36,6 +36,7 @@ const UNITS: readonly ReviewUnit[] = [
 
 const ABBEY_CANDIDATE = {
   candidate: { term: `${EX}Abbey`, state: "open" },
+  needsResolution: true,
 } as unknown as CandidateView;
 
 function inputs(marks: readonly ReviewMark[] = []) {
@@ -73,6 +74,13 @@ describe("reviewOutline", () => {
     const rows = outlineRows({ ...inputs(), review: withResult });
     expect(rows.find((row) => row.key === `term:${EX}livesIn`)?.level).toBe("conflict");
     expect(outlineRows(inputs()).find((row) => row.key === `term:${EX}livesIn`)?.level).toBeNull();
+  });
+
+  // Spec: #241: "Nächster offener" and the finding count count the same duplicates, those module B says need a resolution.
+  it("counts no possible duplicate below module B's review threshold as open", () => {
+    const below = { ...ABBEY_CANDIDATE, needsResolution: false } as CandidateView;
+    const rows = outlineRows({ ...inputs(), candidates: [below] });
+    expect(rows.find((row) => row.key === `term:${EX}Abbey`)?.candidatesToResolve).toBe(0);
   });
 
   it("steps to the next unresolved unit and wraps round", () => {

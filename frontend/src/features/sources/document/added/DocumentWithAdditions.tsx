@@ -175,6 +175,9 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const textView = loaded === null || projected === null ? null : <TextWithStatements
     document={projected.document}
     partNames={projected.names}
+    partPaths={projected.paths}
+    // On the Documents page a part's name opens the part here, where its work starts (F27, #104).
+    segmentLinks="local"
     project={projectId}
     results={accepted}
     annotations={drawn}

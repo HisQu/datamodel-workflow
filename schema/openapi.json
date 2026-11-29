@@ -17267,6 +17267,13 @@
             "title": "Parents",
             "type": "array"
           },
+          "segment_path": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Path"
+          },
           "start": {
             "anyOf": [
               {"type": "integer"},
@@ -21035,6 +21042,7 @@
           "running",
           "done",
           "failed",
+          "cancelled",
           "skipped",
           "deferred"
         ],

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon, ChevronRightIcon, ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 import type {
   OntologyEntity,
@@ -17,13 +17,17 @@ interface OntologyHierarchyTreeProps {
   entities: OntologyEntity[];
   entityType: OntologyEntityType;
   selectedIri: string | null;
-  storageKey: string;
+  /** Where the open branches are kept; `null` opens every branch and keeps nothing, for a tree of a few terms shown in place. */
+  storageKey: string | null;
   onSelect: (iri: string) => void;
   /** Terms a failing check names: each gets a marker. */
   failingIris: ReadonlySet<string> | null;
+  /** What follows a term's name, such as how a change set changes it. */
+  trailing?: (iri: string) => ReactNode;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
+/** One kind of term as the Data model's tree (F77): each term below its parents, branches to open and close, a term to pick. */
 export default function OntologyHierarchyTree({
   entities,
   entityType,
@@ -31,6 +35,7 @@ export default function OntologyHierarchyTree({
   storageKey,
   onSelect,
   failingIris,
+  trailing,
   t,
 }: OntologyHierarchyTreeProps) {
   const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
@@ -41,7 +46,7 @@ export default function OntologyHierarchyTree({
   const topLevel = useMemo(() => topLevelEntities(entities, entityType), [entities, entityType]);
 
   const [expanded, setExpanded] = useState<Set<string>>(
-    () => readStoredStringSet(storageKey) ?? new Set([ONTOLOGY_ROOT_IRIS[entityType]]),
+    () => (storageKey === null ? new Set(entities.map((entity) => entity.iri)) : (readStoredStringSet(storageKey) ?? new Set([ONTOLOGY_ROOT_IRIS[entityType]]))),
   );
 
   // When the entity type or the selection changes, open the root and the selected entity's
@@ -53,7 +58,7 @@ export default function OntologyHierarchyTree({
   }
 
   useEffect(() => {
-    writeStoredStringSet(storageKey, expanded);
+    if (storageKey !== null) writeStoredStringSet(storageKey, expanded);
   }, [expanded, storageKey]);
 
   useEffect(() => {
@@ -126,11 +131,15 @@ export default function OntologyHierarchyTree({
             title={entity.iri}
             onClick={() => { onSelect(entity.iri); }}
           >
-            <span className="flex min-w-0 items-center gap-1">
-              <span className="truncate">{entityDisplayName(entity)}</span>
+            {/* A tree of a few terms in place wraps a long name rather than cut it (380 px, #240's Run card): its marks
+                go to the next line first, and a name breaks inside a word only where the word alone is wider than the line
+                ("Monastery" broke mid-word, image review of 28 Nov). */}
+            <span className={classNames("flex min-w-0 items-center gap-1", storageKey === null && "flex-wrap")}>
+              <span className={storageKey === null ? "min-w-0 break-words" : "truncate"}>{entityDisplayName(entity)}</span>
               {failingIris?.has(entity.iri) === true ? (
                 <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0 text-[var(--app-danger)]" aria-label={t("ontologyViewer.checks.failsHere")} role="img" />
               ) : null}
+              {trailing?.(entity.iri)}
             </span>
           </button>
         </div>

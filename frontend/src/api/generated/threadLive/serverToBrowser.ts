@@ -976,6 +976,7 @@ export type StepDisplayState =
   | "running"
   | "done"
   | "failed"
+  | "cancelled"
   | "skipped"
   | "deferred";
 /**
@@ -1006,6 +1007,7 @@ export type StepDisplayState1 =
   | "running"
   | "done"
   | "failed"
+  | "cancelled"
   | "skipped"
   | "deferred";
 export type RequestEntry2 = number;
@@ -1027,6 +1029,7 @@ export type StepDisplayState2 =
   | "running"
   | "done"
   | "failed"
+  | "cancelled"
   | "skipped"
   | "deferred";
 /**

@@ -50,6 +50,16 @@ describe("stepInputs (F56)", () => {
     expect(split.folded.map((input) => input.name)).toEqual(["tone"]);
   });
 
+  // Spec: #230, 28 Nov: after a failed attempt, the value the person picked for this Run shows as theirs, not as filled automatically.
+  it("shows a value given for this Run with what a person gives, not folded as filled automatically", () => {
+    const picked: PlannedInput = { ...optionalTone, source: "run_value", value: "places" };
+    const failed: StepPlan = { ...fitting, inputs: [missingNotes, picked] };
+    const split = stepInputs(failed, failed);
+    expect(split.asked.map((input) => input.name)).toEqual(["notes", "tone"]);
+    expect(split.folded).toEqual([]);
+    expect(split.filledCount).toBe(1);
+  });
+
   it("asks Which entry? for the input the plan says a person picks the entry for, and answers its missing_context (F-2)", () => {
     const units: PlannedInput = { ...missingNotes, name: "units", label: "Units", takesValue: false, asksPerson: false, asksEntry: true };
     const corpus: PlannedInput = { ...units, name: "corpus", label: "Corpus", asksEntry: false };

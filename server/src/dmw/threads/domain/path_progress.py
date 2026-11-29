@@ -227,5 +227,7 @@ class WorkflowProgress:
                 f"The path names step key '{key}', which its Workflow lacks.",
             )
         self.steps[key] = StepProgress(
-            state=apply_step(progress.state, event), automatic_eligible=False
+            state=apply_step(progress.state, event),
+            automatic_eligible=False,
+            cancelled=event is StepProgressEvent.TURN_CANCELLED,
         )

@@ -16310,6 +16310,8 @@ export interface components {
             ordinal?: number | null;
             /** Parents */
             parents: string[];
+            /** Segment Path */
+            segment_path?: string | null;
             /** Start */
             start: number | null;
             /** Text */
@@ -18649,7 +18651,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped" | "deferred";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "cancelled" | "skipped" | "deferred";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */

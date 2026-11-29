@@ -77,18 +77,27 @@ def compact(
     render: Callable[[Mapping[str, int]], str],
     *,
     characters_per_token: int,
+    exempt_characters: int = 0,
 ) -> tuple[dict[str, int], CompactionReport]:
     """The reduction level per placeholder, and the report. `ladders` says how many
-    levels each placeholder has; `render` renders the input at given levels."""
+    levels each placeholder has; `render` renders the input at given levels.
+    `exempt_characters`: what the input carries beside its text, such as the references a
+    selection names its entries by, which the budget doesn't measure and nothing reduces. A
+    level that leaves the input as it was is no reduction: it is reported as level 0."""
+
+    def estimate_at(chosen: Mapping[str, int]) -> int:
+        measured = render(chosen)
+        return math.ceil(max(len(measured) - exempt_characters, 0) / characters_per_token)
+
     levels = dict.fromkeys(ladders, 0)
-    before = estimated_tokens(render(levels), characters_per_token)
+    before = estimate_at(levels)
     if (method.method, method.version) == (FIT_TO_BUDGET, 1):
         budget = _budget(method.parameters)
         estimate = before
         for name in _order(method.parameters):
             while estimate > budget and levels.get(name, 0) + 1 < ladders.get(name, 1):
                 levels[name] += 1
-                estimate = estimated_tokens(render(levels), characters_per_token)
+                estimate = estimate_at(levels)
         if estimate > budget:
             raise DmwError(
                 ErrorCode.CONTEXT_LIMIT_EXCEEDED,
@@ -101,7 +110,11 @@ def compact(
             f"The compaction method {method.method}@{method.version} is unknown.",
             details={"method": method.method, "version": method.version},
         )
-    after = estimated_tokens(render(levels), characters_per_token)
+    final = render(levels)
+    for name in [name for name, level in levels.items() if level > 0]:
+        if render({**levels, name: 0}) == final:
+            levels[name] = 0  # its text was the same at every level it went down: nothing shortened
+    after = estimate_at(levels)
     return levels, CompactionReport(
         method=method.method,
         version=method.version,
