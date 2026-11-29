@@ -107,3 +107,17 @@ describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
     expect(renderTurn(finished("failed", null))).not.toContain("Try again");
   });
 });
+
+// Spec: IM-THREAD "A Run says a thing once" (#209 residual, status focus): a failed turn's recorded problem already says,
+// in its notice, that the turn failed; no outcome chip repeats it under the notice. Without a problem the chip says it.
+describe("a failed turn in the log", () => {
+  const problem = { code: "fictional_failure", title: "Fictional failure", status: 500, detail: "The fictional turn failed.", details: {} };
+  it("says its failure once, in the problem's notice", () => {
+    const shown = renderTurn({ ...finished("failed", null), problem } as TurnFinishedPayload);
+    expect(shown).toContain("Fictional failure");
+    expect(shown).not.toContain(i18n.t("threads.turn.outcomes.failed"));
+  });
+  it("names the outcome where no problem says it", () => {
+    expect(renderTurn(finished("cancelled", null))).toContain(i18n.t("threads.turn.outcomes.cancelled"));
+  });
+});
