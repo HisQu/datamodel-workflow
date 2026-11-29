@@ -24,7 +24,8 @@ export default function ProvenancePanel({ extraction }: { extraction: Extraction
   const { t } = useTranslation();
   const people = useMemberNames(extraction.projectId);
   const rows = resultProvenance(extraction);
-  const items = rows.flatMap((row) => (row.shown?.kind === "item" ? [row.shown.reference] : []));
+  // One page of labels at most: the server owns how many references it takes.
+  const items = rows.flatMap((row) => (row.shown?.kind === "item" ? [row.shown.reference] : row.shown?.kind === "itemsRead" ? row.shown.references : [])).slice(0, 100);
   const labels = useVersionLabels(extraction.projectId, { itemVersions: items, collectionVersions: [] });
   const label = (row: ProvenanceRow) => (row.key === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`data.provenance.rows.${row.key}`));
   const named = rows.flatMap((row) => (row.shown === null ? [] : [{ row, shown: row.shown }]));
@@ -76,10 +77,23 @@ function Shown({ shown, projectId, runNamed, people, versionOf }: ShownProps) {
       const version = versionOf(shown.reference);
       return <><ItemReferenceName reference={shown.reference} showVersion={false} />{version === null ? null : <span className="app-text-muted"> {version}</span>}</>;
     }
+    case "itemsRead":
+      return (
+        <ul className="flex flex-wrap gap-x-3 gap-y-0.5">
+          {shown.references.map((reference) => {
+            const version = versionOf(reference);
+            return <li key={reference}><ItemReferenceName reference={reference} showVersion={false} />{version === null ? null : <span className="app-text-muted"> {version}</span>}</li>;
+          })}
+        </ul>
+      );
     case "modelVersion":
       return <ContentVersionName projectId={projectId} reference={shown.reference} />;
     case "person":
-      return <>{people.nameOf(shown.userId)}</>;
+      // Its row's label ends in "von" / "by", so the viewer reads "von Ihnen" (F155).
+      return <>{t("data.provenance.person", namedPerson(people, shown.userId))}</>;
+    case "pc":
+      // After "Lief auf": "Ihrem PC" / "dem PC von Anna" (F155).
+      return <>{t("data.provenance.pc", namedPerson(people, shown.host))}</>;
     case "review":
       return <>{t("data.provenance.review", namedPerson(people, shown.reviewer))}</>;
     case "curation":

@@ -68,6 +68,7 @@ export const ROUTE_SCOPES: Readonly<Record<RouteKey, RouteScope>> = {
   ontology: "section",
   ontologyVersion: dataModelVersion,
   ontologyTerm: dataModelVersion,
+  ontologyVersionOverview: dataModelVersion,
   instances: "section",
   extraction: run,
   formerChecks: "section",

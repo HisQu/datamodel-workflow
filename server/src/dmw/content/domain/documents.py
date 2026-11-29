@@ -131,8 +131,9 @@ class CorpusSearchHit:
     short_key: str | None = None
     """The key as the corpus version's first key form writes it short (F136), if one does."""
     unit: SegmentRef | None = None
-    """The hit unit, where a hit is one (`segment_texts.IndexedUnit`): what the hit opens
-    and a Run started from it works on (#104). `None`: the whole document."""
+    """The hit unit, where a hit is one: what the hit opens and a Run started from it works on
+    (#104). A unit searched for (`segment_texts.IndexedUnit`, #218), or the part the query cites
+    in one of the corpus's citation forms (F140). `None`: the whole document."""
     context: SearchSnippet | None = None
     """A unit hit's context, as the head of a register entry is each subentry's."""
     context_segment: SegmentRef | None = None

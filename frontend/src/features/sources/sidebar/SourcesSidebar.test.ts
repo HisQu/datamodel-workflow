@@ -16,7 +16,7 @@ import SourcesSidebar from "./SourcesSidebar";
 // The letters declare a short form for their keys (`key_forms`), the plays none.
 const corpusOf = (corpusId: string, name: string) => ({
   corpusId, name, latestVersion: { collectionId: corpusId, commit: "v1" }, segmentation: {},
-  segmentTypes: ["head", "subentry"], unitTypes: [], writesShortKeys: corpusId === "letters",
+  segmentTypes: ["head", "subentry"], unitTypes: [], writesShortKeys: corpusId === "letters", segmentLabels: {},
 });
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),

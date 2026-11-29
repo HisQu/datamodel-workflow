@@ -7897,6 +7897,22 @@ export interface components {
             mode: "chunked";
         };
         /**
+         * CitationForm
+         * @description One way people cite a segment: a written document key, a separator, a number.
+         */
+        CitationForm: {
+            /**
+             * First
+             * @description The number of the document's first part: `0` if the leading part, such as the head, is 0 and the repeated parts count from 1.
+             */
+            first: number;
+            /**
+             * Short
+             * @description `{document}`, a separator of characters that are no digit, space or brace, then `{segment}`, such as `{document}/{segment}` for `3/58/1`.
+             */
+            short: string;
+        };
+        /**
          * ClaimKind
          * @description What a statement of instance data claims about its passage (R6, WI-9.4: extraction is
          *     not interpretation). Module B's instance-data check refuses an interpretive statement
@@ -8184,10 +8200,18 @@ export interface components {
             base_commit: string;
             /** Conflict Check Id */
             conflict_check_id: string;
-            /** Counts */
+            /**
+             * Counts
+             * @description The findings by level as the run stored them, without `dependents`.
+             */
             counts: {
                 [key: string]: number;
             };
+            /**
+             * Dependents
+             * @description What other modules keep that uses a changed term, read with the review.
+             */
+            dependents: components["schemas"]["DependentFindingBody"][];
             /** Findings */
             findings: components["schemas"]["ConflictFindingBody"][];
             /**
@@ -8834,7 +8858,7 @@ export interface components {
             snippet: components["schemas"]["SearchSnippetBody"];
             /**
              * Unit
-             * @description The hit's own segment where a hit is one (`unit`): what it opens and a Run started from it works on. Null for a whole document.
+             * @description The hit's own segment where a hit is one: what it opens and a Run started from it works on. A unit searched for (`unit`), or the part the query cites in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`. Null for a whole document.
              */
             unit: string | null;
         };
@@ -9502,6 +9526,33 @@ export interface components {
              * @description The Workflow version left.
              */
             workflow: string;
+        };
+        /**
+         * DependentFindingBody
+         * @description Work another module keeps that uses a changed term: an accepted result (#247).
+         */
+        DependentFindingBody: {
+            /**
+             * Document
+             * @description The document version it rests on, which names it.
+             */
+            document: string;
+            /**
+             * Identifier
+             * @description The owning module's key: a result's `<thread>#<entry>`.
+             */
+            identifier: string;
+            /** Kind */
+            kind: string;
+            level: components["schemas"]["ConflictLevel"];
+            /** Module */
+            module: string;
+            /** Renamed To */
+            renamed_to: string | null;
+            /** Term */
+            term: string;
+            /** Term Change Kinds */
+            term_change_kinds: components["schemas"]["TermChangeKind"][];
         };
         /**
          * DeriveItemBody
@@ -13730,6 +13781,13 @@ export interface components {
             name: string;
             /** Reference */
             reference: string;
+            /**
+             * Release
+             * @description The release the module names for itself (owl:versionInfo); null for none.
+             */
+            release: string | null;
+            /** @description The upstream file the project pins it to (TA-2); null for an unpinned module. */
+            upstream: components["schemas"]["UpstreamPinBody"] | null;
         };
         /** OntologyModuleContent */
         OntologyModuleContent: {
@@ -17690,6 +17748,16 @@ export interface components {
          * @enum {string}
          */
         SegmentChangeKind: "added" | "modified" | "removed" | "unchanged";
+        /**
+         * SegmentLabel
+         * @description A corpus's name for a kind of segment in one language, such as `Kopf` for `head`.
+         */
+        SegmentLabel: {
+            /** Language */
+            language: string;
+            /** Text */
+            text: string;
+        };
         /** SegmentRefsScope */
         SegmentRefsScope: {
             /** Segment Refs */
@@ -17741,6 +17809,12 @@ export interface components {
          * @description A corpus's segment types, from the document down. Types without a rule are leaves.
          */
         SegmentationConfiguration: {
+            /**
+             * Citation Forms
+             * @description Ways people cite one part of a document, such as `3/58/1` (`segment_citations.py`); the search takes them and opens that part.
+             * @default []
+             */
+            citation_forms: components["schemas"]["CitationForm"][];
             /** @description Type of the segment that is the whole document, such as `entry`. */
             document_segment_type: components["schemas"]["SegmentTypeName"];
             /**
@@ -17760,6 +17834,13 @@ export interface components {
              */
             rules: {
                 [key: string]: components["schemas"]["SplitRule"];
+            };
+            /**
+             * Segment Labels
+             * @description The corpus's own name for each kind of segment, per language, such as `Regest` for `subentry`; a kind without one shows its type.
+             */
+            segment_labels?: {
+                [key: string]: components["schemas"]["SegmentLabel"][];
             };
             /**
              * @description `rules`: segments are cut by the rules. `input`: every imported document carries its own segment tree, whose top segment has `document_segment_type`.
@@ -21143,6 +21224,17 @@ export interface components {
              */
             workflow: string;
         };
+        /** UpstreamPinBody */
+        UpstreamPinBody: {
+            /** Commit */
+            commit: string;
+            /** Licence */
+            licence: string | null;
+            /** Path */
+            path: string;
+            /** Repository */
+            repository: string;
+        };
         /** UsageBody */
         UsageBody: {
             /** Cost */
@@ -21823,7 +21915,7 @@ export interface components {
              * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
              */
             part_of?: components["schemas"]["ParentWorkflowBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -21887,7 +21979,7 @@ export interface components {
          *     Workflows explicitly; built provisionally, awaiting acceptance).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "present_documents";
+        WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "present_documents";
         /**
          * WorkflowRole
          * @enum {string}

@@ -19,6 +19,10 @@ it reads only, so it is run again after a stop.
 change set, which `ToolProposals.revise` commits or proposes (`save_annotations_tool.py`); it
 writes nothing itself, so it is run again after a stop.
 
+`builtin:import_upstream_modules@1` reads the project's pinned upstream files at a newer
+version and proposes the changed modules and pins as a change set under its step's key
+(`upstream_import_tool.py`), so a run after a stop finds the same one.
+
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
 
@@ -75,6 +79,9 @@ from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
 )
 from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import SELECT_ONTOLOGY_SLICE
 from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOOLS
+from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (
+    IMPORT_UPSTREAM_MODULES,
+)
 from dmw.threads.protocol.tool_turns import ToolValue
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
@@ -96,6 +103,7 @@ from dmw.threads.services.tool_turns.tool_turn_results import (
     TOOL_OUTPUT_KEY_PREFIX,
     tool_turn_request,
 )
+from dmw.threads.services.tool_turns.upstream_import_tool import upstream_import_outputs
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 
 if TYPE_CHECKING:
@@ -126,6 +134,7 @@ _RECONCILED_BY_OWNER: Final = frozenset(
         RUN_CHECKS,
         CHECK_ANNOTATIONS,
         SAVE_ANNOTATIONS,
+        IMPORT_UPSTREAM_MODULES,
         MERGE_CHANGE_SET,
         SELECT_ONTOLOGY_SLICE,
         RUN_PLAN_UNITS,
@@ -401,6 +410,7 @@ _CONTENT_TOOLS: Final[Mapping[BuiltinToolRef, _ContentTool]] = MappingProxyType(
         ),
         PUBLISH_DERIVED_RECORDS: publish_derived_records_outputs,
         SAVE_ANNOTATIONS: _save_annotations,
+        IMPORT_UPSTREAM_MODULES: upstream_import_outputs,
     }
 )
 """The built-ins that only read or stage through the content module: by tool, each run with

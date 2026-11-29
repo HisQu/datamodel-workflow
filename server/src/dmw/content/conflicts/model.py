@@ -114,6 +114,34 @@ class ConflictFinding:
 
 
 @dataclass(frozen=True, slots=True)
+class TermDependent:
+    """Work another module keeps that uses terms of a project's data model, such as an
+    accepted result (module D's). A data-model change set's review lists it beside the
+    connected items; it is read with the review, never stored with the check (#247)."""
+
+    module: str
+    kind: str
+    identifier: str
+    """The owning module's key for it: a result's key."""
+    document: VersionRef
+    """The document version it rests on, which names it on screen."""
+    terms: frozenset[str]
+    """The terms it uses among those asked for."""
+
+
+@dataclass(frozen=True, slots=True)
+class DependentFinding:
+    """A dependent that uses a changed term, at the level the rules give that change. The
+    unit a later re-check would queue; how that is stored is still open (#247)."""
+
+    level: ConflictLevel
+    dependent: TermDependent
+    term: str
+    term_change_kinds: tuple[TermChangeKind, ...]
+    renamed_to: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class ConflictOutcome:
     """What the pure check computes; the run adds where and when."""
 

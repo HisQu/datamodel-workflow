@@ -55,13 +55,15 @@ def _upstream(tmp_path: Path) -> Path:
     return tmp_path / "upstream"
 
 
-def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
+def _seed(
+    tmp_path: Path, commit: str, *, all_records: bool, segmentation: bytes | None = None
+) -> Path:
     directory = tmp_path / "seed"
     (directory / "items/tools").mkdir(parents=True)
     tool = SEED_DIRECTORY.parent / "rg/items/tools/convert-rg-source.py"
     shutil.copyfile(tool, directory / "items/tools/converter.py")
     (directory / "corpus").mkdir()
-    segmentation = (SEED_DIRECTORY / "corpus/segmentation.json").read_bytes()
+    segmentation = segmentation or (SEED_DIRECTORY / "corpus/segmentation.json").read_bytes()
     (directory / "corpus/segmentation.json").write_bytes(segmentation)
     payload = (
         b'{"key":"fictional-1","text":"Fabelbach, a fictional entry.","metadata":{"volume":"1"}}\n'
@@ -371,3 +373,41 @@ def test_a_load_moves_the_corpus_to_another_source_commit_only_when_asked(
     assert OTHER_COMMIT in moved.corpus.source_provenance
     assert again.corpus is not None
     assert again.corpus.corpus_version == moved.corpus.corpus_version
+
+
+@pytest.mark.mongo_integration
+def test_a_reload_from_the_recorded_source_applies_the_seeds_segmentation(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """Spec (D-7; Sol round 1, P1, 26 Nov): settings a seed adds to its corpus's segmentation,
+    such as `segment_labels` (Johannes, 26 Nov 13:40), reach a corpus already loaded by a reload
+    from the source commit it records: the load applies the seed's segmentation in a
+    version-checked import, so the provenance it then records matches the corpus."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    first = seed_processes(
+        api,
+        read_process_seed(_seed(tmp_path / "before", RECORDED_COMMIT, all_records=False)),
+        project_name="Fictional source seed",
+        user=user,
+    )
+    base = json.loads((SEED_DIRECTORY / "corpus/segmentation.json").read_bytes())
+    label = {"language": "de", "text": "Eintrag"}
+    named = {**base, "segment_labels": {base["document_segment_type"]: [label]}}
+    written = readable_json_bytes(named)
+    seed = _seed(tmp_path / "after", RECORDED_COMMIT, all_records=False, segmentation=written)
+
+    again = seed_processes(
+        api, read_process_seed(seed), project_name="Fictional source seed", user=user
+    )
+
+    assert again.corpus is not None
+    assert again.corpus.source_provenance is not None
+    assert RECORDED_COMMIT in again.corpus.source_provenance
+    corpora = api.json("GET", f"/projects/{first.project_id}/corpora")
+    assert isinstance(corpora, list)
+    [corpus] = corpora
+    assert isinstance(corpus, dict)
+    segmentation = corpus["segmentation"]
+    assert isinstance(segmentation, dict)
+    assert segmentation["segment_labels"] == named["segment_labels"]

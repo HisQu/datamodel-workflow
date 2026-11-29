@@ -132,6 +132,7 @@
     "requests": {
       "ask": "Jemanden um Durchsicht bitten",
       "asked": "{{from}} bat {{to}}",
+      "asked_you": "Sie baten {{to}}",
       "choose": "Mitglied wählen",
       "curates": "{{name}}, kuratiert {{items}}",
       "decline": "Ablehnen",

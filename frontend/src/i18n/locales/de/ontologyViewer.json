@@ -90,7 +90,19 @@
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
-  "pages": {"release": "Veröffentlichung", "result": "Ergebnis"},
+  "overview": {
+    "allItems": "Weitere Elemente ({{count}})",
+    "changed": "Geändert seit {{previous}}",
+    "comparedWith": "Verglichen mit <previous>{{previous}}</previous>",
+    "copyPin": "Die genau gepinnte Datei kopieren",
+    "noPrevious": "Keine frühere Version zum Vergleich aufgeführt.",
+    "nothingChanged": "Kein weiteres Element hat sich geändert.",
+    "open": "Was diese Version enthält",
+    "pinnedFrom": "Übernommen aus",
+    "release": "Dateiversion {{release}}",
+    "terms": "Begriffe dieser Version ansehen"
+  },
+  "pages": {"overview": "Versionsübersicht", "release": "Veröffentlichung", "result": "Ergebnis"},
   "parents": "Übergeordnet",
   "predicates": {
     "altLabel": "weitere Bezeichnung",

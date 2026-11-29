@@ -116,8 +116,10 @@ export function WorkflowEventBody({ payload, byRunner }: { payload: WorkflowEven
 
 export function HostChangedBody({ payload }: { payload: HostChangedPayload }) {
   const { t } = useTranslation();
-  const { nameOf } = useThreadContext();
-  return <>{t("threads.events.hostChanged", { from: nameOf(payload.from_user), to: nameOf(payload.to_user) })}</>;
+  const { nameOf, currentUserId } = useThreadContext();
+  // The viewer reads "von Ihnen", never "von Sie" (F155).
+  const context = payload.to_user === currentUserId ? "toYou" : payload.from_user === currentUserId ? "fromYou" : undefined;
+  return <>{t("threads.events.hostChanged", { from: nameOf(payload.from_user), to: nameOf(payload.to_user), context })}</>;
 }
 
 /** What became of a change set this Thread proposed or reviews (ADR-0026 slice 2c). */

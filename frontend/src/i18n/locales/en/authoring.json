@@ -120,6 +120,7 @@
   "ask": {
     "aboutDraft": "Please write this {{kind}} for me and propose it in a change set. My draft so far (“{{name}}”):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "About the {{kind}} “{{name}}” @ {{reference}}: ",
+    "aboutItemDraft": "Please propose my changes to the {{kind}} “{{name}}” @ {{reference}} in a change set. {{target}}My current draft of it, with changes not yet saved:\n\n```json\n{{draft}}\n```\n\n",
     "aboutItemWithin": "About the {{kind}} “{{name}}” @ {{reference}}, as used in the process schema @ {{within}}: ",
     "button": "Ask the agent",
     "kinds": {
@@ -136,7 +137,9 @@
       "tool": "tool",
       "workflow": "Process schema"
     },
-    "newItem": "Please write a new {{kind}} for this project and propose it in a change set: "
+    "newItem": "Please write a new {{kind}} for this project and propose it in a change set: ",
+    "saveAsChange": "Save them as the next version of this project's item. ",
+    "saveAsCopy": "Save them as a copy in this project; the version above stays as it is. "
   },
   "bilingual": {
     "blocked": "Write the name and the description in each language you started, or clear that language.",

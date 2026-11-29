@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../../annotation";
 import { DescriptionRows, TermLink, useCardMore, type EntityGroupShape, type NestedDescription } from "../../../../knowledgeData";
 import { orderedLabels, termName, type TermCards } from "../../../../ontology";
-import { segmentDisplayName } from "../../documentNames";
+import { useSegmentNamer } from "../../useSegmentNamer";
 import { StatementChip, type StatementLinking } from "../StatementLinks";
 import TextFocusButton from "../TextFocusButton";
 import type { EntityCard, EntityGroup } from "./regestEntities";
@@ -65,6 +65,7 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
 
 function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer();
   const description = describe?.(card.individual.iri);
   const { level, button } = useCardMore(description !== undefined && description.rows.length > 0);
   // Its kind is the class its group gathers it by, as its marks name it (Daniel's `entity_kind`: "Pfründe", "Diözese").

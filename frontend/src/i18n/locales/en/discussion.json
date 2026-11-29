@@ -7,6 +7,7 @@
   "noIssues": "No issues yet.",
   "openIssue": "Open issue",
   "openedBy": "Opened by {{name}}",
+  "openedBy_you": "Opened by you",
   "placeholder": "Write a comment (Markdown)",
   "replyPlaceholder": "Reply to this issue",
   "send": "Comment",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ConflictFinding } from "../../../api/content/reviewDecoders";
+import type { ConflictFinding, DependentFinding } from "../../../api/content/reviewDecoders";
 import { EX } from "../state/reviewFixtures";
 import { conflictRows, specificChangeKinds } from "./conflictRows";
 
@@ -59,6 +59,27 @@ describe("conflictRows", () => {
     // ADR-0044: an artifact nobody keeps up to date, built from what the change changes.
     const derived: ConflictFinding = { ...uses("a", "Monk", []), kind: "derived_source_changed", term: null, level: "check" };
     expect(conflictRows([duplicate, unused, regressed, derived]).map((row) => row.kind)).toEqual(["single", "single", "single", "single"]);
+  });
+
+  it("lists an accepted result after the items, one row naming every changed term it uses (#247)", () => {
+    const result = (term: string): DependentFinding => ({
+      level: "conflict",
+      module: "data",
+      kind: "result",
+      identifier: "thread#7",
+      document: "doc@1",
+      term: `${EX}${term}`,
+      termChangeKinds: ["renamed", "other_changed"],
+      renamedTo: null,
+    });
+    const rows = conflictRows([uses("a", "Monk", ["removed"])], [result("Monk"), result("livesIn")]);
+    expect(rows.map((row) => row.kind)).toEqual(["item_relies_on", "dependent_relies_on"]);
+    const resultRow = rows[1];
+    expect(resultRow?.kind === "dependent_relies_on" ? [resultRow.identifier, resultRow.terms.map((term) => term.iri), resultRow.changeKinds] : null).toEqual([
+      "thread#7",
+      [`${EX}Monk`, `${EX}livesIn`],
+      ["renamed"],
+    ]);
   });
 });
 

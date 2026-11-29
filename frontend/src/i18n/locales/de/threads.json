@@ -23,6 +23,7 @@
     "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
+    "show": "Nachricht an den Agenten",
     "suggestions": {
       "kinds": {
         "artifact": "Artefakt",
@@ -132,6 +133,8 @@
     "free": "Ohne Prozessschema.",
     "fromOffer": "wie in Eintrag {{entry}} angeboten",
     "hostChanged": "Jetzt von {{to}} ausgeführt, vorher von {{from}}.",
+    "hostChanged_fromYou": "Jetzt von {{to}} ausgeführt, vorher von Ihnen.",
+    "hostChanged_toYou": "Jetzt von Ihnen ausgeführt, vorher von {{from}}.",
     "hosting": {
       "closed": "Geschlossen",
       "reopened": "Wieder geöffnet",
@@ -596,8 +599,8 @@
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
-      "messageHint": "Wird als erste Nachricht des Durchlaufs gesendet.",
       "newTitle": "Neu: {{name}}",
+      "noAgentWorkflow": "Hier kann der Agent kein Element ({{kind}}) vorschlagen: Die DMW-Basis dieses Projekts hat kein Prozessschema dafür. Wählen Sie einen anderen Weg.",
       "noEditWorkflow": "Die DMW-Basis dieses Projekts hat kein Prozessschema „Element bearbeiten“, daher lässt sich dieses Element hier nicht von Hand bearbeiten. Der Agent kann Ihre Änderung stattdessen vorschlagen, als Projektkopie in „{{project}}“ zum Review. Von Hand bearbeiten geht wieder, sobald das Projekt eine DMW-Basis mit diesem Prozessschema übernimmt.",
       "openForm": "Formular öffnen",
       "startAgent": "Mit dem Agenten starten"
@@ -891,8 +894,9 @@
   },
   "talk": {
     "answered": "Der Agent antwortete:",
-    "asked": "Ihre Frage:",
     "cancel": "Abbrechen",
+    "correction": "Ihre Korrektur für den Agenten",
+    "message": "Nachricht an den Agenten:",
     "noAnswer": "Der Agent gab keine Antwort.",
     "open": "Mit dem Agenten sprechen",
     "renews": {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateView, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { TermLabel } from "../../../api/content/ontologyApi";
-import type { Review } from "../../../api/content/reviewDecoders";
+import type { DependentFinding, Review } from "../../../api/content/reviewDecoders";
 import { reviewTermNames } from "../conflicts/conflictTermNames";
 import { EX, fictionalReview } from "../state/reviewFixtures";
 import { nextUnresolved, openDecisionCount, outlineRows, reviewOutline, unitName } from "./reviewOutline";
@@ -62,6 +62,17 @@ describe("reviewOutline", () => {
     expect(rows.find((row) => row.key === `term:${EX}Monk`)?.needsMe).toBe(false);
     // Abbey: 1 proposal; livesIn: unmarked.
     expect(openDecisionCount(rows)).toBe(2);
+  });
+
+  it("gives a term an accepted result relies on that result's level, so Next unresolved reaches it (#247)", () => {
+    const review = fictionalReview();
+    const check = review.conflictCheck;
+    if (check === null) throw new Error("the fixture has a conflict check");
+    const result: DependentFinding = { level: "conflict", module: "data", kind: "result", identifier: "thread#7", document: "doc@1", term: `${EX}livesIn`, termChangeKinds: ["removed"], renamedTo: null };
+    const withResult = { ...review, conflictCheck: { ...check, dependents: [result] } };
+    const rows = outlineRows({ ...inputs(), review: withResult });
+    expect(rows.find((row) => row.key === `term:${EX}livesIn`)?.level).toBe("conflict");
+    expect(outlineRows(inputs()).find((row) => row.key === `term:${EX}livesIn`)?.level).toBeNull();
   });
 
   it("steps to the next unresolved unit and wraps round", () => {

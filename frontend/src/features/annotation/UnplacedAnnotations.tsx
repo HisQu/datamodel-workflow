@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { parseContentAddress } from "../../shared/references/contentReferences";
-import { segmentDisplayName } from "../sources/document/documentNames";
+import { useSegmentNamer } from "../sources/document/useSegmentNamer";
 import type { IndexedAnnotation } from "./annotationPlacement";
 import { SpanProblems } from "./AnnotationSpanList";
 
@@ -13,6 +13,7 @@ interface UnplacedAnnotationsProps {
 /** Annotations the text can't show: their label, quote and segment, as v1 listed them. */
 export default function UnplacedAnnotations({ annotations, labelNames, problems }: UnplacedAnnotationsProps) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer();
   if (annotations.length === 0) {
     return null;
   }

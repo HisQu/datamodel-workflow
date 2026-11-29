@@ -48,13 +48,15 @@ async def list_ontology_terms(
 ) -> OntologyTermListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
     listing = await caller.content.ontology.terms(
-        await caller.model_version(project, version),
+        model_version,
         term_kinds=ALL_TERM_KINDS,
         modules=[ItemId.parse(item_id) for item_id in module] if module else None,
         view=ClosureView.WHOLE,
     )
-    return OntologyTermListingBody.of(listing)
+    pins = await caller.content.term_alignments.upstream_pins(model_version)
+    return OntologyTermListingBody.of(listing, pins)
 
 
 @ontology_router.get(

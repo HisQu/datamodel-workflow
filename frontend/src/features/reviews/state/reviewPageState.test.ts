@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ConflictLevel, DependentFinding } from "../../../api/content/reviewDecoders";
 import { plainTriple } from "../diff/plainTriples";
 import {
   INITIAL_REVIEW_PAGE_STATE,
@@ -29,6 +30,14 @@ describe("review page state", () => {
 
   it("counts open possible duplicates as blocking", () => {
     expect(blockingCount(review({ openFindings: { ...review().openFindings, openCandidateCount: 2 } }))).toBe(3);
+  });
+
+  it("counts an accepted result in conflict with the change as needing attention (#247)", () => {
+    const checked = review();
+    if (checked.conflictCheck === null) throw new Error("the fixture has a conflict check");
+    const result = (level: ConflictLevel): DependentFinding => ({ level, module: "data", kind: "result", identifier: "thread#7", document: "doc@1", term: `${EX}livesIn`, termChangeKinds: ["removed"], renamedTo: null });
+    const dependents = [result("conflict"), result("check")];
+    expect(blockingCount({ ...checked, conflictCheck: { ...checked.conflictCheck, dependents } })).toBe(blockingCount(checked) + 1);
   });
 
   it("counts the questions a change brings that check nothing as blocking", () => {

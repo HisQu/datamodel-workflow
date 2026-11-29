@@ -109,8 +109,9 @@ function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string
 
 /**
  * A document hit opens its whole document, at the version found (F140), never only its best
- * segment; a unit hit opens its unit (#218), where a Run started from it works on it with its
- * head (#104). A hit is its corpus version, its document and its unit.
+ * segment; a unit hit opens its unit: the unit searched for (#218), where a Run started from it
+ * works on it with its head (#104), or the part a citation names (F140). A hit is its corpus
+ * version, its document and its unit.
  */
 function rowsOf(found: Found, earlier: readonly CorpusSearchHit[]): readonly ResultRow[] {
   if (found.kind === "named") {

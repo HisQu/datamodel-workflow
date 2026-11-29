@@ -1,9 +1,21 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "A GitHub link, or a branch, tag or commit; empty takes the branch or tag the pins follow.",
+      "destination": "import.version",
+      "label": "Version to import",
+      "name": "version",
+      "required": false
+    }
+  ],
   "derived_from": null,
-  "description": "Import or update another team’s ontology files from a local Git clone, bound to their commit and file checksums, for curator review.",
+  "description": "Import a newer version of another team’s ontology files straight from their repository, pinned by commit and file checksums, for curator review.",
   "exports": {
-    "proposal": {"from_step": "propose_modules", "part": "result"},
-    "report": {"from_step": "read_files", "part": "report"}
+    "proposal": {"from_step": "import", "part": "change_set"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15b43-5293-75c7-aaba-5d84084f72a8",
@@ -15,34 +27,14 @@
   "steps": [
     {
       "input_bindings": {},
-      "key": "name_manifest",
+      "key": "import",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d81af3b6eb5@181420823fb08bf47e988dc65a5c38262470063c"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@5cccf42636b51dc18de0af7542a1b5b091ae1175"
     },
     {
       "input_bindings": {
-        "manifest": {"from_step": "name_manifest", "part": "comment"}
-      },
-      "key": "read_files",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@dbeab0acd28bbb3f8bd6d986b9e326e320e68e36"
-    },
-    {
-      "input_bindings": {
-        "modules": {"from_step": "read_files", "part": "modules"},
-        "pins": {"from_step": "read_files", "part": "pins"},
-        "report": {"from_step": "read_files", "part": "report"}
-      },
-      "key": "propose_modules",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@d045ae49c7709a8bb00db47f1eca7773cfd5253f"
-    },
-    {
-      "input_bindings": {
-        "change_set": {"from_step": "propose_modules", "part": "result"}
+        "change_set": {"from_step": "import", "part": "change_set"}
       },
       "key": "check",
       "role": "main",
@@ -51,7 +43,7 @@
     },
     {
       "input_bindings": {
-        "change_set": {"from_step": "propose_modules", "part": "result"}
+        "change_set": {"from_step": "import", "part": "change_set"}
       },
       "key": "review",
       "role": "main",
@@ -72,7 +64,8 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Importieren oder aktualisieren Sie Ontologiedateien eines anderen Teams aus einem lokalen Git-Klon, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
+      "description": "Importiert eine neuere Version der Ontologiedateien eines anderen Teams direkt aus ihrem Repository, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
+      "input_labels": {"version": "Zu importierende Version"},
       "name": "Gepinnte Ontologiemodule importieren"
     }
   }

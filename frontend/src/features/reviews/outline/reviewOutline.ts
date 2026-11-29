@@ -141,7 +141,7 @@ export function unitName(unit: ReviewUnit, { review, language, termNames, unname
   return item?.name ?? finding?.item?.name ?? id;
 }
 
-/** The worst conflict-check level about the unit; `check` for a failing check. */
+/** The worst conflict-check level about the unit, a term's accepted results included (#247); `check` for a failing check. */
 export function unitLevel(unit: ReviewUnit, review: Review): ConflictLevel | null {
   if (unit.kind === "check") {
     return "check";
@@ -152,6 +152,11 @@ export function unitLevel(unit: ReviewUnit, review: Review): ConflictLevel | nul
     const about = unit.term !== null ? finding.term === unit.term : finding.item?.itemId === id;
     if (about && (level === null || SEVERITY[finding.level] > SEVERITY[level])) {
       level = finding.level;
+    }
+  }
+  for (const dependent of review.conflictCheck?.dependents ?? []) {
+    if (dependent.term === unit.term && (level === null || SEVERITY[dependent.level] > SEVERITY[level])) {
+      level = dependent.level;
     }
   }
   return level;

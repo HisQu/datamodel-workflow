@@ -8,8 +8,8 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import { useSegmentNamer } from "./useSegmentNamer";
 
 interface SegmentFocusProps {
   document: DocumentVersionRef;
@@ -30,19 +30,15 @@ export default function SegmentFocus({ document, segmentPath }: SegmentFocusProp
     [documentId, version, segmentPath],
   );
   const { state: segment, reload } = useLoad(load);
-  const title = t("sources.segment.title", { segmentPath });
+  // The part by its corpus's own name ("Regest 1", "Kopf"), never its path or type (P-F).
+  const title = useSegmentNamer()(segmentPath);
 
   return (
     <section className="app-card mx-4 space-y-2 p-4 sm:mx-0" aria-label={title}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="app-title text-base font-semibold">{title}</h3>
-          {segment.status === "loaded" ? (
-            <>
-              <Chip>{segment.value.segmentType}</Chip>
-              <CopyReference value={segment.value.reference} />
-            </>
-          ) : null}
+          {segment.status === "loaded" ? <CopyReference value={segment.value.reference} /> : null}
         </div>
         <AppButton variant="ghost" size="sm" className="shrink-0" onClick={() => void navigate(appPaths.sourceDocument({ documentId, version }), { replace: true })}>
           <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />

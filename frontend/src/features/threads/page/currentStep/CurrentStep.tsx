@@ -60,7 +60,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section, highlightedEntry } = useThreadContext();
+  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section, highlightedEntry, logFollow } = useThreadContext();
   const refusalWords = useRunRefusalText();
   const preparation = useThreadPreparation();
   const here = useHerePath();
@@ -82,8 +82,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   }, [addressedHere, section]);
   // A step that waits for you opens at its top, once for each request, not at the log's end above it (usability round
   // 1, 4 Nov: the first screen showed the log's tail and one line of what the step asks to check). An address that names
-  // an entry or a step leads instead (Sol review 2, R4).
-  const addressed = highlightedEntry !== null || addressedStep !== null;
+  // an entry or a step leads instead (Sol review 2, R4), as does the log once the viewer asked something since the step
+  // asked, so the answer is found also when the Run opens again (Bärbel's session, 26 Nov).
+  const addressed = highlightedEntry !== null || addressedStep !== null || logFollow === "newestEntry";
   const waitingRequest = focused?.state === "waitingForYou" && !addressed ? (focus.waitingRequest?.number ?? null) : null;
   const shownRequest = useRef<number | null>(null);
   useEffect(() => {

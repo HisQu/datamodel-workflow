@@ -23,7 +23,7 @@ const COMMIT = "c".repeat(40);
 const ENTRY = "01a18493-50f0-74d0-babc-ae9d8bf1d34e";
 const BLOB = "b".repeat(40);
 const VERSION = "d".repeat(40);
-const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, segmentTypes: [], unitTypes: [], writesShortKeys: false });
+const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, segmentTypes: [], unitTypes: [], writesShortKeys: false, segmentLabels: {} });
 /** As the Documents sidebar opens what the search names. */
 const OPEN: CorpusHitAction = { kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" };
 const keyHit = (documentKey: string, documentId = ENTRY): CorpusSearchHit => ({
@@ -141,6 +141,17 @@ it("opens a hit's whole document beside on a plain click, and offers a new tab h
   expect(host.querySelector('li button[aria-label="Open beside"]')).toBeNull();
   await act(async () => { host.querySelector<HTMLButtonElement>('li button[aria-label="Open in new tab"]')?.click(); await Promise.resolve(); });
   expect(workspaceOpen.mock.lastCall).toEqual([whole, { placement: "newTab" }]);
+});
+
+// Spec: Johannes, 26 Nov 13:28 ("search for for example 1/234/5 for the subentries"): a hit the query
+// cites at one part, in its corpus's citation form, opens that part; its best segment alone never does
+// (the test above). The server gives the cited part as the hit's unit (#218), what every hit opens.
+it("opens the part a citation names, as the hit's unit", async () => {
+  const cited = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "subentry.1", documentKey: "Letter 1", shortKey: null, snippet: { text: "1. Asks", matches: [] }, unitPath: "subentry.1", context: null, contextPath: null, attached: [], byKey: true };
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [cited.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 1, nextOffset: null, index: "ready", hits: [cited] });
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("L/1/1");
+  expect(rowLinks()[0]?.getAttribute("href")).toBe(appPaths.sourceDocument(cited.document, "subentry.1"));
 });
 
 // Spec: F135 (Johannes, 2 Nov: "one combined smart search field"): the field opens what it names, as an

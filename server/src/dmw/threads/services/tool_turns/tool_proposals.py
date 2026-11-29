@@ -68,7 +68,7 @@ from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.tool_turns.change_set_keys import (
     commit_key,
     head_left_by_step,
-    step_change_set_key,
+    opened_change_set_key,
 )
 from dmw.threads.services.tool_turns.item_outputs import item_output_content, not_an_item
 
@@ -176,8 +176,8 @@ class ToolProposals:
     async def revise(self, run: ProposedRun, *, output: str, value: JsonValue) -> ChangeSetResult:
         """Commit a `change_set` output, a staged revision, on the change set it names: one
         the run was given from this Thread's log, at the head it was given or at the head
-        this step's own earlier revision in this Run left, or the one this step opened in
-        this Run (`step_change_set_key`), as one new revision by module B's edit path, which
+        this step's own earlier revision in this Run left, or the one this step or turn
+        opened (`opened_change_set_key`), as one new revision by module B's edit path, which
         checks it again (G-C1, R1). Keyed by Run, step, output and turn (`commit_key`), so a
         recovery that finds its own commit makes none. No edits leave it. A revision naming
         no change set opens one (`_open`)."""
@@ -228,7 +228,7 @@ class ToolProposals:
         self, run: ProposedRun, output: str, change_set_id: ChangeSetId, head: str, key: str
     ) -> tuple[ChangeSetRecord, CollectionRecord]:
         """The change set's record, if the run may revise it at this head: given from this
-        Thread's log at this head, opened under this step's own key in this Run, or given at
+        Thread's log at this head, opened under this step's or turn's own key, or given at
         an earlier head and left at this one by this step's own earlier revision, or by this
         turn's commit (`key`) that a recovery finds."""
         refused = DmwError(
@@ -239,8 +239,6 @@ class ToolProposals:
         )
         given = _was_given(run.request, str(change_set_id), head)
         step_key = run.request.step_key
-        if not given and step_key is None:
-            raise refused
         try:
             record, collection = await self._content.project_change_sets.project_change_set(
                 change_set_id
@@ -249,10 +247,11 @@ class ToolProposals:
             if given or error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
             raise refused from error
-        if given or step_key is None:
+        opened = opened_change_set_key(run.thread_id, step_key, output, run.turn_id)
+        if given or record.client_key == opened:
             return record, collection
-        if record.client_key == step_change_set_key(run.thread_id, step_key, output):
-            return record, collection
+        if step_key is None:
+            raise refused
         own = record.last_keyed_commit is not None and record.last_keyed_commit.client_key == key
         if _was_given(run.request, str(change_set_id)) and (
             own or head_left_by_step(record, run.thread_id, step_key, output) == head
@@ -273,24 +272,14 @@ class ToolProposals:
                 "A tool given a change set revises that one; it opens no other.",
                 details={"output": output},
             )
-        step_key = run.request.step_key
-        origin = tuple(
-            dict.fromkeys(
-                ThreadEntryRef(thread_id=run.thread_id, entry_number=use.input_entry)
-                for use in run.request.versions_used.inputs
-                if use.input_entry is not None
-            )
-        )
         view = await self._content.project_change_sets.propose_change_set(
             project_id=run.project_id,
             title=str(staged.title),
             edits=[edit.to_edit() for edit in staged.edits],
             actor=run.host,
-            origin=ChangeSetOrigin(thread_entries=origin) if origin else None,
-            client_key=(
-                step_change_set_key(run.thread_id, step_key, output)
-                if step_key is not None
-                else f"tool-turn:{run.turn_id}:{output}"
+            origin=run_origin(run.thread_id, run.request),
+            client_key=opened_change_set_key(
+                run.thread_id, run.request.step_key, output, run.turn_id
             ),
             admit_pins=self._admission(run),
         )
@@ -490,3 +479,15 @@ def _derivation_sources(request: ToolTurnRequestedPayload) -> tuple[str, ...]:
                 sources.append(reference)
                 break
     return tuple(dict.fromkeys(sources))
+
+
+def run_origin(thread_id: ThreadId, request: ToolTurnRequestedPayload) -> ChangeSetOrigin | None:
+    """A change set a tool run opens comes from the entries the run read (reviews.md R-8)."""
+    origin = tuple(
+        dict.fromkeys(
+            ThreadEntryRef(thread_id=thread_id, entry_number=use.input_entry)
+            for use in request.versions_used.inputs
+            if use.input_entry is not None
+        )
+    )
+    return ChangeSetOrigin(thread_entries=origin) if origin else None

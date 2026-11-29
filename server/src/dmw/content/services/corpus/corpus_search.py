@@ -18,7 +18,7 @@ from dmw.content.corpus.corpus_repository import (
     read_corpus_manifest,
 )
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.domain.document_keys import keys_written, short_key
+from dmw.content.domain.document_keys import short_key
 from dmw.content.domain.documents import (
     CorpusSearchHit,
     CorpusSearchResult,
@@ -45,6 +45,7 @@ from dmw.content.search.query import SearchQuery, parse_search_query
 from dmw.content.search.ranking import keys_first, most_matched_first
 from dmw.content.search.statement_search import statement_matches
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.corpus.corpus_keys import cited_hit, documents_by_key
 from dmw.content.services.corpus.corpus_search_hits import document_start, key_query, read_hit
 from dmw.content.services.corpus.corpus_search_request import (
     SearchPage,
@@ -112,12 +113,14 @@ class CorpusSearchService:
         matches' spans and what is attached to its document. A hit is a document, or with
         `unit_type` one unit of that type (#218; `segment_texts.IndexedUnit`), with its
         context's snippet. With `attached`, only the documents that filter leaves. Three
-        strategies, merged in the search guide's ranking order: `_by_key`, a query that is a
-        document's key finds it even where it isn't search syntax (`Letter~1`), as a document
-        hit; then `text_page`, or with `SearchTarget.STATEMENTS` `_in_statements`, where the
-        words are matched in what the documents' statements say (F141) and `segment_type`
-        is unused. `scoring` is how the text's matches are scored (R-1); BM25 by default
-        (built provisionally, awaiting Johannes; v1's default is `constant`).
+        strategies, merged in the search guide's ranking order: `documents_by_key`, a query
+        that is a document's key finds it even where it isn't search syntax (`Letter~1`), as a
+        document hit, and one that cites one of its parts finds that part as the hit's unit
+        (`corpus_keys.py`); then `text_page`, or with `SearchTarget.STATEMENTS`
+        `_in_statements`, where the words are matched in what the documents' statements say
+        (F141) and `segment_type` is unused. `scoring` is how the text's matches are scored
+        (R-1); BM25 by default (built provisionally, awaiting Johannes; v1's default is
+        `constant`).
 
         The query's search-field commands (`commands.py`) add to these settings; `/clear`
         searches nothing. Labels named there need no words (Simeon's labels alone)."""
@@ -171,7 +174,9 @@ class CorpusSearchService:
             )
             return _result(versions, labelled, attachments, total, page)
         # A key is the whole text typed, commands or not (`folder/clear`, F135).
-        keyed = await in_worker_thread(lambda: self._by_key(corpora, forms, typed, restriction))
+        keyed = await in_worker_thread(
+            lambda: documents_by_key(self._context, corpora, segmentations, typed, restriction)
+        )
         if parsed is None and refusal is not None and not keyed:
             raise refusal
         in_text = versions if parsed is not None and target is SearchTarget.TEXT else ()
@@ -206,19 +211,29 @@ class CorpusSearchService:
         hits = await in_worker_thread(
             lambda: [
                 replace(
-                    read_hit(
-                        self._store_of(match),
-                        match,
-                        searched or key_query(match.document_key),
-                        segment_type,
+                    self._read_hit(
+                        match, searched or key_query(match.document_key), segment_type, keyed
                     ),
-                    by_key=match.unit_path is None and match in keyed,
+                    by_key=match in keyed,
                     short_key=short_key(match.document_key, forms[match.corpus_version]),
                 )
                 for match in found.matches
             ]
         )
         return replace(_result(versions, hits, attachments, found.total, page), index=index)
+
+    def _read_hit(
+        self,
+        match: DocumentMatch,
+        query: SearchQuery,
+        segment_type: str | None,
+        keyed: Sequence[DocumentMatch],
+    ) -> CorpusSearchHit:
+        """A key's match at the part a citation names is that part, its unit (F140); any other
+        match is read as the words find it (`read_hit`)."""
+        if match.unit_path is not None and match in keyed:
+            return cited_hit(self._context, match, match.unit_path)
+        return read_hit(self._store_of(match), match, query, segment_type)
 
     def _in_statements(  # noqa: PLR0913 - the corpora, their key forms, the query and its filter
         self,
@@ -308,7 +323,7 @@ class CorpusSearchService:
     ) -> list[CorpusSearchHit]:
         return [
             replace(
-                read_hit(self._store_of(match), match, query, None),
+                self._read_hit(match, query, None, keyed),
                 by_key=True,
                 short_key=short_key(match.document_key, forms[match.corpus_version]),
             )
@@ -340,33 +355,6 @@ class CorpusSearchService:
         """How the corpus version segments its documents and writes its keys short."""
         store = self._context.open_store(corpus.version.collection_id)
         return read_corpus_manifest(store, corpus.version.commit).segmentation
-
-    def _by_key(
-        self,
-        corpora: Sequence[SearchedCorpus],
-        forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
-        query: str,
-        restriction: DocumentRestriction | None,
-    ) -> list[DocumentMatch]:
-        """The documents whose key the whole query is, in full or in a short form its corpus
-        declares (`document_keys.py`; TR-B5-02, TR-B4-03): they come first."""
-        found: list[DocumentMatch] = []
-        for corpus in corpora:
-            for key in keys_written(query, forms[corpus.version]):
-                listing = self._context.corpus_entry_index.search_entries(
-                    corpus.version,
-                    corpus.documents,
-                    query=key,
-                    offset=0,
-                    limit=1,
-                    restriction=restriction,
-                )
-                found.extend(
-                    DocumentMatch(corpus.version, entry.reference, entry.key, score=0.0)
-                    for entry in listing.documents
-                    if entry.key == key
-                )
-        return found
 
     def _check_length(self, query: str) -> None:
         """Refused before anything is looked up, keys included: no lookup ran, so this is

@@ -87,8 +87,10 @@ class CorpusSearchHitBody(_Body):
         "`3/58` for `10300058` (`key_forms`); null if no form writes it."
     )
     unit: str | None = Field(
-        description="The hit's own segment where a hit is one (`unit`): what it opens and a Run "
-        "started from it works on. Null for a whole document."
+        description="The hit's own segment where a hit is one: what it opens and a Run started "
+        "from it works on. A unit searched for (`unit`), or the part the query cites in one of "
+        "the corpus's citation forms (`citation_forms`), such as `3/58/1`. Null for a whole "
+        "document."
     )
     snippet: SearchSnippetBody
     context: SearchSnippetBody | None = Field(

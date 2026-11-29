@@ -176,7 +176,11 @@ export interface CorpusSearchHit {
   readonly documentKey: string;
   /** The key as its corpus's key forms write it short, such as `3/57` (F136); `null` if none does. */
   readonly shortKey: string | null;
-  /** The hit's own segment where a hit is one: what it opens and a Run started from it works on (#104); `null` for a whole document. */
+  /**
+   * The hit's own segment where a hit is one: what it opens and a Run started from it works on
+   * (#104), a unit searched for (#218) or the part a citation names (`3/58/1`, F140); `null` for a
+   * whole document.
+   */
   readonly unitPath: string | null;
   readonly snippet: SearchSnippet;
   /** A unit hit's context, the segment that leads it, around its match. */

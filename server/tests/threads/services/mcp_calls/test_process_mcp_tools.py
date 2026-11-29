@@ -7,14 +7,13 @@ Fictional data only."""
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pytest
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF
 
-from dmw.accounts import AccountRole, Principal
-from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tools import process_discovery
 from dmw.api.mcp.tools.data_types import ReadDataType, ReadDataTypeInput
 from dmw.api.mcp.tools.process_discovery import (
     FindProcessItems,
@@ -46,8 +45,6 @@ from dmw.content.public.process import (
     ArtifactContent,
     ArtifactMediaType,
     ModuleKind,
-    PromptContent,
-    StepContent,
     StepStart,
 )
 from dmw.content.public.project import (
@@ -58,7 +55,7 @@ from dmw.content.public.project import (
     ShapesContent,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ItemId, ProjectId, ThreadId, TurnId
+from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
 from tests.content.fictional_definitions import REVIEW_STEP, new_reference
@@ -67,27 +64,20 @@ from tests.content.process.test_project_libraries import (
     fictional_library,
     merged,
 )
-from tests.support import FakePins, at, each
 from tests.threads.hub_support import connected
-from tests.threads.process_support import Proposal, lookup_skill, use, workflow
-from tests.threads.waiting import wait_until
+from tests.threads.process_support import Proposal, lookup_skill
+from tests.threads.services.mcp_calls.process_tools_support import (
+    EX,
+    MODEL,
+    accepted,
+    started_thread,
+    tool_context,
+)
 
 if TYPE_CHECKING:
-    from dmw.threads import LoadedThread
-    from tests.threads.support import FakeConnectorSocket, World
+    from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
-
-EX: Final = "https://example.invalid/fictional#"
-MODEL: Final = f"""@prefix ex: <{EX}> .
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-ex:Person a owl:Class ; rdfs:label "Person"@en ; skos:altLabel "Human"@en .
-ex:Monk a owl:Class ; rdfs:label "Monk"@en ; rdfs:subClassOf ex:Person .
-ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
-ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
-"""
 
 
 @pytest.fixture
@@ -95,119 +85,20 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-def _agent_step(prompt: str, skill: str) -> StepContent:
-    return StepContent.model_validate(
-        {
-            "kind": "step",
-            "definition": {
-                "kind": "agent",
-                "name": "Model with the lookup skill",
-                "description": "",
-                "prompt": prompt,
-                "placeholders": {
-                    "document": {
-                        "source": "selector",
-                        "selector": {
-                            "kind": "subject_text",
-                            "version": 1,
-                            "scope": "document",
-                            "render": "plain",
-                        },
-                    }
-                },
-                "inputs": {},
-                "skills": [{"skill": skill, "use": "requested"}],
-                "tools": {
-                    "dmw": ["read_term_cards"],
-                    "item_tools": [],
-                    "skill_servers": [],
-                },
-                "output": {"kind": "text"},
-                "session": {"mode": "isolated"},
-                "context_compaction": {"method": "none", "version": 1, "parameters": {}},
-                "requirements": [
-                    {"capability": "text", "equals": True},
-                    {"capability": "tools", "equals": True},
-                ],
-                "limits": None,
-            },
-        }
-    )
-
-
-async def _started_thread(world: World, start: StepStart) -> tuple[LoadedThread, str]:
-    """A Thread on a one-step Workflow whose agent step uses the lookup skill."""
-    proposal = Proposal(world)
-    await proposal.add(
-        OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=MODEL)
-    )
-    prompt = await proposal.add(
-        PromptContent(kind="prompt", name="Model", text="Model this entry: {document}")
-    )
-    skill = await proposal.add(lookup_skill())
-    step = await proposal.add(_agent_step(prompt, skill))
-    pipeline = await proposal.add(workflow([use("model", step, start=start.value)]))
-    version = await proposal.merge()
-    loaded = await world.threads.starts.start(
-        project_id=world.project_id,
-        title="Talk about the process",
-        workflow=VersionRef.parse(pipeline),
-        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
-        settings=world.settings(),
-        actor=world.host,
-        client_key="start",
-    )
-    return loaded, skill
-
-
-async def _accepted(world: World, socket: FakeConnectorSocket) -> tuple[AgentSessionKey, TurnId]:
-    """Accept the first turn the connector was sent and wait until tools may use it."""
-    await socket.wait_for("turn.start")
-    start = at(socket.of_type("turn.start")[0], "payload")
-    note = str(each(start, "input")[-1])
-    assert "ontology-lookup" in note, "the turn note names the requested skill"
-    assert "Use the skill ontology-lookup" in note
-    socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
-    turn_id = TurnId.parse(str(at(start, "turn_id")))
-    key = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
-    thread_id = ThreadId.parse(str(at(start, "thread_id")))
-    await wait_until(
-        lambda: world.threads.tool_support.active_turn(thread_id, key),
-        f"turn {turn_id} to accept tool calls",
-        within=2,
-    )
-    return key, turn_id
-
-
-async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
-    loaded, skill = await _started_thread(world, StepStart.AUTOMATIC)
-    async with connected(world) as socket:
-        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        key, _turn_id = await _accepted(world, socket)
-        active = await world.threads.tool_support.active_turn(loaded.thread.thread_id, key)
-    reloaded = await world.threads.runner.load(loaded.thread.thread_id)
-    context = ToolContext(
-        content=world.content,
-        threads=world.threads,
-        loaded=reloaded,
-        active=active,
-        principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
-        pins=FakePins(),
-        settings=world.threads.settings.mcp_endpoint,
-    )
-    return context, loaded, skill
-
-
 async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: World) -> None:
-    context, _loaded, skill = await _context(world)
+    context, _loaded, skill = await tool_context(world)
 
     assert context.active.request.tools.dmw == [
         "read_term_cards",
+        "list_ontology_modules",
         "list_skills",
         "read_skill",
         "read_skill_file",
         "save_memory",
-    ], "P-10 adds skill reads; D-4 adds saving by the host's KEEP preference"
+    ], (
+        "an ontology read brings the module list (Daniel's D-4, #247); P-10 adds skill reads; "
+        "D-4 adds saving by the host's KEEP preference"
+    )
     await world.threads.tool_support.check_tool(context.active, "read_skill", "fictional-token")
 
     listed = await ListSkills().run(context, ListSkillsInput())
@@ -233,7 +124,7 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
 async def test_a_token_may_make_its_calls_per_minute_and_no_more(world: World) -> None:
     """`calls_per_minute_per_token` (mcp-endpoint.md): counted per token, in a window of
     one minute; another token, or the same one a minute later, is admitted."""
-    context, _loaded, _skill = await _context(world)
+    context, _loaded, _skill = await tool_context(world)
     tools = world.threads.tool_support
     for _call in range(world.threads.settings.mcp_endpoint.calls_per_minute_per_token):
         await tools.check_tool(context.active, "read_skill", "fictional-token-a")
@@ -247,7 +138,7 @@ async def test_a_token_may_make_its_calls_per_minute_and_no_more(world: World) -
 
 
 async def test_a_step_a_participant_starts_may_call_its_tools(world: World) -> None:
-    loaded, _skill = await _started_thread(world, StepStart.ON_REQUEST)
+    loaded, _skill = await started_thread(world, StepStart.ON_REQUEST)
     thread_id = loaded.thread.thread_id
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
@@ -261,14 +152,14 @@ async def test_a_step_a_participant_starts_may_call_its_tools(world: World) -> N
             client_key="run-model",
             actor=world.host,
         )
-        key, turn_id = await _accepted(world, socket)
+        key, turn_id = await accepted(world, socket)
 
         active = await world.threads.tool_support.active_turn(thread_id, key)
     assert active.turn.turn_id == turn_id, "the MCP endpoint finds the requested turn running"
 
 
 async def test_term_cards_and_usage_read_the_bound_version_and_record_it(world: World) -> None:
-    context, _loaded, _skill = await _context(world)
+    context, _loaded, _skill = await tool_context(world)
     version = context.loaded.view.bindings.content_version
 
     cards = await ReadTermCards().run(
@@ -308,7 +199,7 @@ async def test_term_cards_and_usage_read_the_bound_version_and_record_it(world: 
 async def test_process_items_are_listed_read_and_validated_without_a_commit(
     world: World,
 ) -> None:
-    context, _loaded, skill = await _context(world)
+    context, _loaded, skill = await tool_context(world)
 
     listed = await ListProcessItems().run(context, ListProcessItemsInput(kinds=None, text=None))
     kinds = {item["kind"] for item in listed.output.model_dump()["items"]}
@@ -362,7 +253,7 @@ async def test_authoring_reads_examples_and_shapes_but_ontology_keeps_its_own_re
         ShapesContent(kind="shapes", name="Fictional shapes", turtle=MODEL)
     )
     await proposal.merge()
-    context, _loaded, _skill = await _context(world)
+    context, _loaded, _skill = await tool_context(world)
     tool = ReadProcessItem()
     with pytest.raises(DmwError) as refused:
         await tool.run(context, ReadProcessItemInput(item=ontology))
@@ -414,7 +305,7 @@ async def test_exact_reads_refuse_foreign_items_and_still_read_pinned_library_it
         bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
     )
     await proposal.merge()
-    context, _loaded, _skill = await _context(world)
+    context, _loaded, _skill = await tool_context(world)
     tool = ReadProcessItem()
     with pytest.raises(DmwError) as refused:
         await tool.run(context, ReadProcessItemInput(item=foreign_ref))
@@ -435,7 +326,7 @@ async def test_exact_reads_refuse_foreign_items_and_still_read_pinned_library_it
 
 
 async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: World) -> None:
-    context, _loaded, skill = await _context(world)
+    context, _loaded, skill = await tool_context(world)
     found = await FindProcessItems().run(
         context,
         FindProcessItemsInput(query="lookup", limit=5),
@@ -485,9 +376,18 @@ async def test_validation_sees_the_change_set_a_thread_is_bound_to(world: World)
 
 
 async def test_the_process_graph_reads_the_bound_version_whole_or_about_one_item(
-    world: World,
+    world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    context, _loaded, skill = await _context(world)
+    # The bound is the tool's, not the library's size: a graph within it reads whole, one
+    # beyond it is refused with a pointer to `about`, and `about` reads one item either way.
+    context, _loaded, skill = await tool_context(world)
+    monkeypatch.setattr(process_discovery, "MAXIMUM_GRAPH_CHARACTERS", 1)
+    with pytest.raises(DmwError) as refused:
+        await ReadProcessGraph().run(context, ReadProcessGraphInput())
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    assert refused.value.details["field"] == "about"
+    size = refused.value.details["characters"]
+    monkeypatch.setattr(process_discovery, "MAXIMUM_GRAPH_CHARACTERS", size)
     whole = await ReadProcessGraph().run(context, ReadProcessGraphInput())
     body = whole.output.model_dump()
     assert body["content_version"] == context.loaded.view.bindings.content_version

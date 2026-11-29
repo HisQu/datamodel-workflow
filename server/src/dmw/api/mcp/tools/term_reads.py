@@ -1,5 +1,7 @@
-"""`read_term_cards` and `find_term_usage` (processes.md P-11): what the `ontology-lookup`
-skill asks the ontology for, step by step, at the Thread's model version."""
+"""`read_term_cards`, `find_term_usage` and `list_ontology_modules` (processes.md P-11): what
+the `ontology-lookup` skill asks the ontology for, step by step, at the Thread's model version.
+The modules' versions come from the modules and their pins, never from a guideline's text
+(Daniel's D-4, issue #247)."""
 
 from __future__ import annotations
 
@@ -177,4 +179,79 @@ class FindTermUsage(TypedTool[TermUsageInput]):
                 "items": len(items),
             },
             references_read=(str(version), *(item.reference for item in items)),
+        )
+
+
+class ListOntologyModulesInput(McpToolSchema):
+    pass
+
+
+class UpstreamPin(McpToolSchema):
+    repository: str
+    commit: str
+    path: str
+
+
+class ListedModule(McpToolSchema):
+    name: str
+    module: OntologyModuleVersion
+    release: str | None
+    """The release the module's own file names (owl:versionInfo): the version to quote."""
+    upstream: UpstreamPin | None
+    """The upstream file the project pins it to; `None` for a module the project writes."""
+
+
+class ListOntologyModulesOutput(McpToolSchema):
+    content_version: str
+    modules: list[ListedModule]
+
+
+class ListOntologyModules(TypedTool[ListOntologyModulesInput]):
+    name: ClassVar[str] = "list_ontology_modules"
+    description: ClassVar[str] = (
+        "List the ontology modules at the Thread's model version: each one's release as its "
+        "own file names it, and the upstream file it is pinned to. Quote these versions, "
+        "not versions a guideline's text names."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Listed the ontology modules → {modules:module|modules}",
+        de="Ontologiemodule aufgelistet → {modules:Modul|Module}",
+    )
+
+    @property
+    @override
+    def input_model(self) -> type[ListOntologyModulesInput]:
+        return ListOntologyModulesInput
+
+    @property
+    @override
+    def output_model(self) -> type[McpToolSchema]:
+        return ListOntologyModulesOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ListOntologyModulesInput) -> ToolResult:
+        version = _content_version(context)
+        listing = await context.content.ontology.terms(
+            version, term_kinds=frozenset(), modules=None
+        )
+        pins = await context.content.term_alignments.upstream_pins(version)
+        modules: list[ListedModule] = []
+        for module in listing.modules:
+            pin = None if pins is None else pins.pin_of(str(module.reference.item_id))
+            modules.append(
+                ListedModule(
+                    name=module.name,
+                    module=OntologyModuleVersion.of(module.reference),
+                    release=module.release,
+                    upstream=None
+                    if pin is None
+                    else UpstreamPin(repository=pin.repository, commit=pin.commit, path=pin.path),
+                )
+            )
+        return ToolResult(
+            output=ListOntologyModulesOutput(content_version=str(version), modules=modules),
+            recorded_arguments={},
+            result_summary={"modules": len(modules)},
+            references_read=(str(version), *(str(module) for module in listing.modules_read)),
         )

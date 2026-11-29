@@ -24,7 +24,8 @@ from dmw.kernel.refs import VersionRef
 from tests.content.process.test_project_libraries import merged
 from tests.support import at, each
 from tests.threads.preparation.test_question_rendering import _question
-from tests.threads.services.mcp_calls.test_process_mcp_tools import EX, _context, world
+from tests.threads.services.mcp_calls.process_tools_support import EX, tool_context
+from tests.threads.services.mcp_calls.test_process_mcp_tools import world
 
 if TYPE_CHECKING:
     from tests.threads.support import World
@@ -46,7 +47,7 @@ async def test_questions_keep_creation_order_across_shards(world: World) -> None
             )
         ],
     )
-    context, _, _ = await _context(world)
+    context, _, _ = await tool_context(world)
     for limit, expected in ((2, ["First question?", "Second question?"]), (1, ["First question?"])):
         result = await ReadCompetencyQuestions().run(context, QuestionsInput(limit=limit))
         assert [
@@ -55,7 +56,7 @@ async def test_questions_keep_creation_order_across_shards(world: World) -> None
 
 
 async def test_a_passage_selects_its_terms_parents_and_properties(world: World) -> None:
-    context, _loaded, _skill = await _context(world)
+    context, _loaded, _skill = await tool_context(world)
     version = context.loaded.view.bindings.content_version
 
     result = await SelectOntologySlice().run(
@@ -85,7 +86,7 @@ async def test_a_passage_selects_its_terms_parents_and_properties(world: World) 
 
 
 async def test_a_walk_follows_relations_and_connects_terms(world: World) -> None:
-    context, _loaded, _skill = await _context(world)
+    context, _loaded, _skill = await tool_context(world)
 
     by_domain = await ReadOntologySlice().run(
         context,

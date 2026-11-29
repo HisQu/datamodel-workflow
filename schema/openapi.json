@@ -4001,6 +4001,29 @@
         "title": "ChunkedChangeSets",
         "type": "object"
       },
+      "CitationForm": {
+        "additionalProperties": false,
+        "description": "One way people cite a segment: a written document key, a separator, a number.",
+        "properties": {
+          "first": {
+            "description": "The number of the document's first part: `0` if the leading part, such as the head, is 0 and the repeated parts count from 1.",
+            "maximum": 9,
+            "minimum": 0,
+            "title": "First",
+            "type": "integer"
+          },
+          "short": {
+            "description": "`{document}`, a separator of characters that are no digit, space or brace, then `{segment}`, such as `{document}/{segment}` for `3/58/1`.",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Short",
+            "type": "string"
+          }
+        },
+        "required": ["short", "first"],
+        "title": "CitationForm",
+        "type": "object"
+      },
       "ClaimKind": {
         "description": "What a statement of instance data claims about its passage (R6, WI-9.4: extraction is\nnot interpretation). Module B's instance-data check refuses an interpretive statement\nbefore acceptance.",
         "enum": ["explicit", "interpretive", "unresolved"],
@@ -4393,9 +4416,16 @@
           "conflict_check_id": {"title": "Conflict Check Id", "type": "string"},
           "counts": {
             "additionalProperties": {"type": "integer"},
+            "description": "The findings by level as the run stored them, without `dependents`.",
             "propertyNames": {"$ref": "#/components/schemas/ConflictLevel"},
             "title": "Counts",
             "type": "object"
+          },
+          "dependents": {
+            "description": "What other modules keep that uses a changed term, read with the review.",
+            "items": {"$ref": "#/components/schemas/DependentFindingBody"},
+            "title": "Dependents",
+            "type": "array"
           },
           "findings": {
             "items": {"$ref": "#/components/schemas/ConflictFindingBody"},
@@ -4420,7 +4450,8 @@
           "base_checked",
           "counts",
           "term_changes",
-          "findings"
+          "findings",
+          "dependents"
         ],
         "title": "ConflictCheckBody",
         "type": "object"
@@ -5517,7 +5548,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The hit's own segment where a hit is one (`unit`): what it opens and a Run started from it works on. Null for a whole document.",
+            "description": "The hit's own segment where a hit is one: what it opens and a Run started from it works on. A unit searched for (`unit`), or the part the query cites in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`. Null for a whole document.",
             "title": "Unit"
           }
         },
@@ -6502,6 +6533,50 @@
         },
         "required": ["workflow", "after_step"],
         "title": "Departure",
+        "type": "object"
+      },
+      "DependentFindingBody": {
+        "additionalProperties": false,
+        "description": "Work another module keeps that uses a changed term: an accepted result (#247).",
+        "properties": {
+          "document": {
+            "description": "The document version it rests on, which names it.",
+            "title": "Document",
+            "type": "string"
+          },
+          "identifier": {
+            "description": "The owning module's key: a result's `<thread>#<entry>`.",
+            "title": "Identifier",
+            "type": "string"
+          },
+          "kind": {"title": "Kind", "type": "string"},
+          "level": {"$ref": "#/components/schemas/ConflictLevel"},
+          "module": {"title": "Module", "type": "string"},
+          "renamed_to": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Renamed To"
+          },
+          "term": {"title": "Term", "type": "string"},
+          "term_change_kinds": {
+            "items": {"$ref": "#/components/schemas/TermChangeKind"},
+            "title": "Term Change Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "module",
+          "kind",
+          "identifier",
+          "document",
+          "term",
+          "term_change_kinds",
+          "renamed_to"
+        ],
+        "title": "DependentFindingBody",
         "type": "object"
       },
       "DeriveItemBody": {
@@ -13190,9 +13265,33 @@
             "description": "The pinned library it comes from; null for the project's own."
           },
           "name": {"title": "Name", "type": "string"},
-          "reference": {"title": "Reference", "type": "string"}
+          "reference": {"title": "Reference", "type": "string"},
+          "release": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The release the module names for itself (owl:versionInfo); null for none.",
+            "title": "Release"
+          },
+          "upstream": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpstreamPinBody"},
+              {"type": "null"}
+            ],
+            "description": "The upstream file the project pins it to (TA-2); null for an unpinned module."
+          }
         },
-        "required": ["reference", "item_id", "name", "graph", "library", "core"],
+        "required": [
+          "reference",
+          "item_id",
+          "name",
+          "graph",
+          "library",
+          "core",
+          "release",
+          "upstream"
+        ],
         "title": "OntologyModuleBody",
         "type": "object"
       },
@@ -19499,6 +19598,21 @@
         "title": "SegmentChangeKind",
         "type": "string"
       },
+      "SegmentLabel": {
+        "additionalProperties": false,
+        "description": "A corpus's name for a kind of segment in one language, such as `Kopf` for `head`.",
+        "properties": {
+          "language": {
+            "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$",
+            "title": "Language",
+            "type": "string"
+          },
+          "text": {"maxLength": 80, "minLength": 1, "title": "Text", "type": "string"}
+        },
+        "required": ["language", "text"],
+        "title": "SegmentLabel",
+        "type": "object"
+      },
       "SegmentRefsScope": {
         "additionalProperties": false,
         "properties": {
@@ -19585,6 +19699,14 @@
         "additionalProperties": false,
         "description": "A corpus's segment types, from the document down. Types without a rule are leaves.",
         "properties": {
+          "citation_forms": {
+            "default": [],
+            "description": "Ways people cite one part of a document, such as `3/58/1` (`segment_citations.py`); the search takes them and opens that part.",
+            "items": {"$ref": "#/components/schemas/CitationForm"},
+            "maxItems": 10,
+            "title": "Citation Forms",
+            "type": "array"
+          },
           "document_segment_type": {
             "$ref": "#/components/schemas/SegmentTypeName",
             "description": "Type of the segment that is the whole document, such as `entry`."
@@ -19603,6 +19725,16 @@
             "description": "Split rule per segment type. Empty for a flat corpus, and for a corpus whose segments come from the input.",
             "propertyNames": {"$ref": "#/components/schemas/SegmentTypeName"},
             "title": "Rules",
+            "type": "object"
+          },
+          "segment_labels": {
+            "additionalProperties": {
+              "items": {"$ref": "#/components/schemas/SegmentLabel"},
+              "type": "array"
+            },
+            "description": "The corpus's own name for each kind of segment, per language, such as `Regest` for `subentry`; a kind without one shows its type.",
+            "propertyNames": {"$ref": "#/components/schemas/SegmentTypeName"},
+            "title": "Segment Labels",
             "type": "object"
           },
           "source": {
@@ -25410,6 +25542,24 @@
         "title": "UploadSourceBody",
         "type": "object"
       },
+      "UpstreamPinBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {"title": "Commit", "type": "string"},
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Licence"
+          },
+          "path": {"title": "Path", "type": "string"},
+          "repository": {"title": "Repository", "type": "string"}
+        },
+        "required": ["repository", "commit", "path", "licence"],
+        "title": "UpstreamPinBody",
+        "type": "object"
+      },
       "UsageBody": {
         "additionalProperties": false,
         "properties": {
@@ -26713,7 +26863,7 @@
               {"$ref": "#/components/schemas/WorkflowPurpose"},
               {"type": "null"}
             ],
-            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow."
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
@@ -26806,6 +26956,7 @@
         "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; built provisionally, awaiting acceptance).",
         "enum": [
           "edit_item",
+          "change_process",
           "keep_memory",
           "review_memories",
           "draft_questions",

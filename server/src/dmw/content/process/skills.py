@@ -124,6 +124,15 @@ class SkillContent(DefinitionModel):
     def item_kind(self) -> ProjectItemKind:
         return ProjectItemKind.SKILL
 
+    @property
+    def title(self) -> str:
+        """The skill as people read its name: its instructions' first level-one heading
+        (`# Ontology lookup`), else its `name`, which is a key an agent calls it by."""
+        for line in self.body.splitlines():
+            if line.startswith("# ") and line[2:].strip():
+                return line[2:].strip()
+        return self.name
+
 
 @dataclass(frozen=True, slots=True)
 class StoredSkill:

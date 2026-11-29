@@ -23,6 +23,7 @@
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
+    "show": "Message the agent",
     "suggestions": {
       "kinds": {
         "artifact": "artifact",
@@ -132,6 +133,8 @@
     "free": "without a process schema.",
     "fromOffer": "as offered in entry {{entry}}",
     "hostChanged": "Now run by {{to}}, before by {{from}}.",
+    "hostChanged_fromYou": "Now run by {{to}}, before by you.",
+    "hostChanged_toYou": "Now run by you, before by {{from}}.",
     "hosting": {
       "closed": "Closed",
       "reopened": "Reopened",
@@ -596,8 +599,8 @@
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
-      "messageHint": "Sent as the Run's first message.",
       "newTitle": "New: {{name}}",
+      "noAgentWorkflow": "The agent can’t propose a {{kind}} here: this project’s DMW basis has no process schema for it. Choose another way.",
       "noEditWorkflow": "This project’s DMW basis has no “Edit an item” process schema, so this item can’t be edited by hand here. The agent can propose your change instead, as a project copy in “{{project}}” for review. Hand editing returns once the project takes a DMW basis that has the process schema.",
       "openForm": "Open the form",
       "startAgent": "Start with the agent"
@@ -888,8 +891,9 @@
   },
   "talk": {
     "answered": "The agent answered:",
-    "asked": "You asked:",
     "cancel": "Cancel",
+    "correction": "Your correction for the agent",
+    "message": "Message to the agent:",
     "noAnswer": "The agent gave no answer.",
     "open": "Talk with the agent",
     "renews": {

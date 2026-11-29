@@ -14,6 +14,10 @@ class WorkflowPurpose(StrEnum):
 
     EDIT_ITEM = "edit_item"
     """"Edit an item": a person edits one item version; its review tail decides (D2)."""
+    CHANGE_PROCESS = "change_process"
+    """"Improve this process": a person says what should change, an agent proposes it as one
+    change set, and its review tail decides; what "Ask the agent" on an item or a form starts
+    (D3, F37)."""
     KEEP_MEMORY = "keep_memory"
     """"Keep a memory": a person keeps passages as a memory; the policy decides a review
     (D5)."""

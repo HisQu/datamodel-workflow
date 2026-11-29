@@ -15,6 +15,7 @@ import { parseCollectionVersionRef } from "../../../shared/references/contentRef
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import { appPaths, PREPARATION_INTENT_PARAMETER, PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
 import type { AppPath } from "../../../shell/workspace";
+import { keepPreparedDraft, readPreparedDraft } from "./preparedAnswer";
 import type { EditWay, EntryPassageRef, RunEntries, ThreadIntent, ThreadIntentKind, ThreadSubject } from "./threadIntent";
 
 /**
@@ -22,7 +23,9 @@ import type { EditWay, EntryPassageRef, RunEntries, ThreadIntent, ThreadIntentKi
  * intent travels in the address because the view may open in the other pane, another window
  * (WA-10's frame), and so that Back and reload show the same preparation. `request` is the
  * idempotency key of its Start: made once when `prepare` is called, so a second Start after
- * Back or reload returns the Thread the first one made, never a second one.
+ * Back or reload returns the Thread the first one made, never a second one. A form's unsaved
+ * draft stays out of the address: this tab keeps it under the request key (`preparedAnswer`),
+ * so a long draft loads and a copied address carries none.
  */
 export interface PreparationAddress {
   readonly intent: ThreadIntent;
@@ -31,8 +34,11 @@ export interface PreparationAddress {
 
 const INTENT_KINDS = ["run", "author", "edit", "import", "batch", "fork", "memory", "release"] as const satisfies readonly ThreadIntentKind[];
 
-export function preparationPath(address: PreparationAddress): AppPath {
-  return appPaths.threadPreparation(JSON.stringify(address.intent), address.requestKey);
+export function preparationPath({ intent, requestKey }: PreparationAddress): AppPath {
+  if (intent.kind !== "author" && intent.kind !== "edit") return appPaths.threadPreparation(JSON.stringify(intent), requestKey);
+  const { draft, ...addressed } = intent;
+  if (draft !== null && draft !== undefined) keepPreparedDraft(requestKey, draft);
+  return appPaths.threadPreparation(JSON.stringify(addressed), requestKey);
 }
 
 /** The preparation an address names, or `null` when the address holds no valid intent. */
@@ -43,14 +49,16 @@ export function readPreparationAddress(search: URLSearchParams): PreparationAddr
     return null;
   }
   try {
-    return { intent: readIntent(JSON.parse(intentText) as unknown), requestKey };
+    return { intent: readIntent(JSON.parse(intentText) as unknown, requestKey), requestKey };
   } catch {
     return null;
   }
 }
 
-function readIntent(value: unknown): ThreadIntent {
+function readIntent(value: unknown, requestKey: string): ThreadIntent {
   const intent = readObject(value, "Thread intent");
+  // An address written before drafts stayed in the tab still carries its draft.
+  const draft = intent["draft"] ?? readPreparedDraft(requestKey);
   const base = { projectId: readString(intent, "projectId"), returnTo: readReturnTo(intent) };
   const kind = readOneOf(intent, "kind", INTENT_KINDS);
   switch (kind) {
@@ -66,7 +74,7 @@ function readIntent(value: unknown): ThreadIntent {
     }
     case "author": {
       const message = readOptionalString(intent, "message");
-      return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: intent["draft"] ?? null, name: readString(intent, "name"), ...(message === undefined ? {} : { message }) };
+      return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: draft ?? null, name: readString(intent, "name"), ...(message === undefined ? {} : { message }) };
     }
     case "edit": {
       const carry = readOptionalString(intent, "carry");
@@ -80,6 +88,8 @@ function readIntent(value: unknown): ThreadIntent {
         ...editWayOf(intent),
         ...(carry === undefined ? {} : { carry }),
         ...(within === undefined ? {} : { within }),
+        ...(draft === undefined ? {} : { draft }),
+        ...(intent["saveAs"] === "copy" || intent["saveAs"] === "change" ? { saveAs: intent["saveAs"] } : {}),
       };
     }
     case "import":

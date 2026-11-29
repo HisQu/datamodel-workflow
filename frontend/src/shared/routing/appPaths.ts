@@ -82,6 +82,9 @@ export const ROUTE_PATTERNS = {
   ontology: "/data-model",
   ontologyVersion: "/data-model/:ontologyVersion",
   ontologyTerm: "/data-model/:ontologyVersion/terms/:termIri",
+  /** What a version is (issue #247): its modules with their pins, its items, and what changed
+   * against the version before; the basis line of a result links here. */
+  ontologyVersionOverview: "/data-model/:ontologyVersion/overview",
   /** One extraction result, below the old Instances address (H-21: the list went; the bare
    * address opens the review inbox), so links shared before keep working (NFR-16). */
   instances: "/data-model/instances",
@@ -294,6 +297,8 @@ export const appPaths = {
     const versionPath = `${ROUTE_PATTERNS.ontology}/${encodePathSegment(location.version)}`;
     return location.termIri ? `${versionPath}/terms/${encodePathSegment(location.termIri)}` : versionPath;
   },
+  /** The overview of one model version, by its commit. */
+  ontologyVersionOverview: (version: string) => `${ROUTE_PATTERNS.ontology}/${encodePathSegment(version)}/overview`,
   threads: () => ROUTE_PATTERNS.threads,
   /** The Thread view preparing work: open it through `threads.prepare(intent)`, never directly. */
   threadPreparation: (intentJson: string, requestKey: string) =>
