@@ -1,0 +1,86 @@
+{
+  "connectors": ["administrator"],
+  "minutes": 60,
+  "seed": "staged-over-api:tests.e2e.hand_authoring_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@library-artifact-edit"},
+        {"until": "Ask the agent", "within": 60000},
+        {
+          "fill": "The exact formats of DMW's process items, for agents and people who read, validate and propose them. It also names the three ways one item refers to another: pinned, floating and a pinned selector.",
+          "label": "Description"
+        },
+        {"click": "Ask the agent", "role": "button", "wait": 1500},
+        {
+          "role": "button",
+          "shot": "en-01-artifact-ask-with-draft",
+          "until": "Start with the agent",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Start with the agent", "role": "button", "wait": 3000},
+        {
+          "exact": true,
+          "role": "button",
+          "shot": "en-02-artifact-answer-prepared",
+          "until": "Answer",
+          "wait": 1500,
+          "within": 120000
+        },
+        {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
+        {
+          "dump": true,
+          "full": true,
+          "role": "button",
+          "shot": "en-03-artifact-change-set-review",
+          "until": "Send back",
+          "wait": 3000,
+          "within": 1200000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@new-step"},
+        {"until": "Write it with the agent instead", "within": 60000},
+        {"fill": "Summarise a letter", "label": "Name", "nth": 0},
+        {
+          "fill": "An agent step that reads one letter's text and writes a one-sentence summary of it as Markdown.",
+          "label": "Description (one sentence)"
+        },
+        {"click": "Write it with the agent instead", "role": "button", "wait": 1500},
+        {
+          "role": "button",
+          "shot": "en-11-new-step-ask",
+          "until": "Start with the agent",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Start with the agent", "role": "button", "wait": 3000},
+        {
+          "exact": true,
+          "role": "button",
+          "shot": "en-12-new-step-answer-prepared",
+          "until": "Answer",
+          "wait": 1500,
+          "within": 120000
+        },
+        {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
+        {
+          "dump": true,
+          "full": true,
+          "role": "button",
+          "shot": "en-13-new-step-change-set-review",
+          "until": "Send back",
+          "wait": 3000,
+          "within": 1200000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

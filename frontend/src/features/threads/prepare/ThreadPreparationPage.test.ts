@@ -6,10 +6,11 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ChangeSetStepContext } from "../../processAuthoring/draft/changeSetStep";
 import { allowing } from "../../../api/access/decisionFixtures";
-import { listContentVersions, listWorkflows } from "../../../api/content/workflowsApi";
+import { listContentVersions, listWorkflows, listWorkflowsGiving } from "../../../api/content/workflowsApi";
 import { inChosenProject } from "../../../projects/projectContextFixture";
 import { answerHumanStep, postMessage, requestTurn, startThread } from "../../../api/threads/threadsApi";
 import { preparationPath } from "./intentAddress";
+import { readPreparedAnswer } from "./preparedAnswer";
 import type { ThreadIntent } from "./threadIntent";
 import ThreadPreparationPage from "./ThreadPreparationPage";
 
@@ -24,6 +25,7 @@ vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelecti
 vi.mock("../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
   listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] }),
+  listWorkflowsGiving: vi.fn().mockResolvedValue(new Set()),
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../api/threads/threadsApi", async () => ({
@@ -46,7 +48,8 @@ vi.mock("../../../api/threads/startDecisionApi", async (original) => {
 });
 // Nothing holds the fictional project's Runs.
 vi.mock("../../../api/threads/startHoldApi", () => ({ readStartHold: () => Promise.resolve(null) }));
-vi.mock("../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: () => Promise.resolve() }));
+// Every item kind has its served class here, so the preparation asks which Workflows make it.
+vi.mock("../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: () => Promise.resolve(), itemKindClass: () => "https://w3id.org/hisqu/dmw/process#Item" }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
 vi.mock("../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn().mockResolvedValue("head-1") }));
@@ -139,14 +142,22 @@ it("starts on the model version the intent names, not the newest", async () => {
   expect(vi.mocked(startThread).mock.calls[0]?.[0].bindings.content_version).toBe("project@older");
 });
 
-it("asks the agent in a free Thread: the prepared message is sent once the Thread exists", async () => {
+// Spec: F37 and ADR-0031 D3, asking the agent about an item starts the Run of the Workflow whose proposal step gives
+// the change set to review ("Improve this process", purpose `change_process`); the prepared message waits as the
+// answer to its first person step. No free Run: its reply turn proposes nothing (the 25 Nov audit's finding 1).
+it("asks the agent in the process change Workflow: its first step's answer waits prepared, nothing goes to a chat", async () => {
+  const listing = { version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "change_process" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] };
+  vi.mocked(listWorkflows).mockResolvedValueOnce(listing);
+  vi.mocked(listWorkflowsGiving).mockResolvedValueOnce(new Set(["improve@1"]));
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
   await act(async () => {
     button("threads.prepare.author.startAgent").click();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: null, clientRequestId: "request-1" }));
-  expect(postMessage).toHaveBeenCalledExactlyOnceWith("thread-1", expect.objectContaining({ text: "authoring.ask.aboutItem", clientMessageId: "request-1-message" }));
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "improve@1", clientRequestId: "request-1" }));
+  expect(postMessage).not.toHaveBeenCalled();
+  expect(readPreparedAnswer("thread-1")).toBe("authoring.ask.aboutItem");
+  expect(workspace.open).toHaveBeenCalledExactlyOnceWith("/threads/thread-1");
 });
 
 it("gives the title owner its preparation heading and item name separately (F116, T-S1)", async () => {

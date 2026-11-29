@@ -1,7 +1,9 @@
 {
   "derived_from": null,
   "description": "Describe what should change in your team’s process; the assistant checks its edits and proposes them for curator review.",
-  "exports": {},
+  "exports": {
+    "change_set": {"from_step": "propose", "part": "result"}
+  },
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bea5f6905b",
   "name": "Improve this process",
@@ -9,6 +11,7 @@
     {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
   ],
+  "purpose": "change_process",
   "steps": [
     {
       "input_bindings": {},
@@ -24,7 +27,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@a0b1e6bf0bb294cb3d524820945df72885780358"
+      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@493b195ea46427592b2684614c324a8148aa3e03"
     },
     {
       "input_bindings": {

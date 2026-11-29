@@ -34,8 +34,12 @@ vi.mock("../useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepa
 // The installation's decision on making a project, as the session serves it.
 vi.mock("../../../../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
 vi.mock("../../../../session/sessionMachine", () => ({ sessionDecision: () => creating.decision }));
-vi.mock("../../../../api/content/workflowsApi", () => ({ listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [] }), listWorkflowsGiving: vi.fn() }));
-vi.mock("../../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: () => null }));
+// Every project here pins "Improve this process", which proposes steps: the agent's way.
+vi.mock("../../../../api/content/workflowsApi", () => ({
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "change_process", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] }),
+  listWorkflowsGiving: vi.fn().mockResolvedValue(new Set(["improve@1"])),
+}));
+vi.mock("../../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: () => "https://w3id.org/hisqu/dmw/process#Step" }));
 vi.mock("../../../../api/threads/threadsApi", () => ({ newClientKey: () => "fresh-key", startThread: vi.fn(), postMessage: vi.fn().mockResolvedValue({}) }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
 // The project chosen pins an older version of the DMW item than DMW's own project shows.

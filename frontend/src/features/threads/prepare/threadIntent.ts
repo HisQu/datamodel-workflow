@@ -74,6 +74,9 @@ export interface AuthorIntent extends IntentBase {
 /** How an item is edited: by hand in its editor, or with the agent in a Thread (F116, ADR-0031 D2). */
 export type EditWay = "by_hand" | "with_the_agent";
 
+/** Where a form saves a stored item's draft, as Content decides it (E3). */
+export type EditSaveTarget = "copy" | "change";
+
 export interface EditIntent extends IntentBase {
   readonly kind: "edit";
   readonly itemKind: ItemKind;
@@ -86,6 +89,10 @@ export interface EditIntent extends IntentBase {
   readonly carry?: string;
   /** The Workflow version the item is changed in, as a Run runs it: a version the project doesn't hold is derived within it (ADR-0037 D7). */
   readonly within?: string;
+  /** The form's content as the person left it, unsaved edits included, beside the pinned `item`. */
+  readonly draft?: unknown;
+  /** Where the form saves that draft, as it shows it (E3): a copy in this project, or the next version of the project's own item. */
+  readonly saveAs?: EditSaveTarget;
 }
 
 /** Import into the project's documents (WA-12, SB-15). */

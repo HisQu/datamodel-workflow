@@ -85,9 +85,13 @@ BASICS: Final = {
     "review_memories": "Review memories",
 }
 """The Workflows every version of the DMW library ships, by purpose (ADR-0037 D3)."""
-ENTRY_POINTS: Final = {**BASICS, "draft_questions": "Draft competency questions"}
-"""Every Workflow the web app finds by its purpose: the basics, and the one a modelling
-Thread forks into at its reviewed annotations (D-05)."""
+ENTRY_POINTS: Final = {
+    **BASICS,
+    "draft_questions": "Draft competency questions",
+    "change_process": "Improve this process",
+}
+"""Every Workflow the web app finds by its purpose: the basics, the one a modelling Thread
+forks into at its reviewed annotations (D-05), and the one "Ask the agent" starts (F37)."""
 SHAPES: Final = (
     LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl",
     LIBRARY / "items" / "shapes" / "dmw-process-cardinalities.ttl",

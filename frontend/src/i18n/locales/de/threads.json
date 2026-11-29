@@ -596,8 +596,8 @@
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
-      "messageHint": "Wird als erste Nachricht des Durchlaufs gesendet.",
       "newTitle": "Neu: {{name}}",
+      "noAgentWorkflow": "Hier kann der Agent kein Element ({{kind}}) vorschlagen: Die DMW-Basis dieses Projekts hat kein Prozessschema dafür. Wählen Sie einen anderen Weg.",
       "noEditWorkflow": "Die DMW-Basis dieses Projekts hat kein Prozessschema „Element bearbeiten“, daher lässt sich dieses Element hier nicht von Hand bearbeiten. Der Agent kann Ihre Änderung stattdessen vorschlagen, als Projektkopie in „{{project}}“ zum Review. Von Hand bearbeiten geht wieder, sobald das Projekt eine DMW-Basis mit diesem Prozessschema übernimmt.",
       "openForm": "Formular öffnen",
       "startAgent": "Mit dem Agenten starten"

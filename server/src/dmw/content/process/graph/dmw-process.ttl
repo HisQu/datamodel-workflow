@@ -482,6 +482,15 @@ dmwp:EditItemWorkflow a owl:Class ;
         "ex:items/wf-edit/v1 a dmwp:EditItemWorkflow . „Ein Element bearbeiten“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:ChangeProcessWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "process change Workflow"@en , "Workflow zur Prozessänderung"@de ;
+    obo:IAO_0000115 "A Workflow in which a person says what should change in the team's process, an agent proposes it as one change set, and its review decides the change."@en ,
+        "Ein Workflow, in dem eine Person sagt, was sich am Prozess des Teams ändern soll, ein Agent dies als einen Änderungssatz vorschlägt und dessen Prüfung über die Änderung entscheidet."@de ;
+    obo:IAO_0000112 "ex:items/wf-improve/v1 a dmwp:ChangeProcessWorkflow . \"Improve this process\"."@en ,
+        "ex:items/wf-improve/v1 a dmwp:ChangeProcessWorkflow . „Diesen Prozess verbessern“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 dmwp:KeepMemoryWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "memory keeping Workflow"@en , "Workflow zum Festhalten von Erinnerungen"@de ;
@@ -1715,6 +1724,8 @@ dmwp:Workflow skos:prefLabel "process schema"@en , "Prozessschema"@de .
 dmwp:WorkflowStep skos:prefLabel "process schema step"@en , "Prozessschemaschritt"@de .
 
 dmwp:EditItemWorkflow skos:prefLabel "item edit process schema"@en , "Prozessschema zur Elementbearbeitung"@de .
+
+dmwp:ChangeProcessWorkflow skos:prefLabel "process change process schema"@en , "Prozessschema zur Prozessänderung"@de .
 
 dmwp:KeepMemoryWorkflow skos:prefLabel "memory keeping process schema"@en , "Prozessschema zum Festhalten von Erinnerungen"@de .
 

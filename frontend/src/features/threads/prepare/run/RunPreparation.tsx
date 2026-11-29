@@ -43,7 +43,7 @@ const FREE_THREAD = "";
 const NO_VALUES: Readonly<Record<string, unknown>> = {};
 const NO_ENTRIES: readonly ThreadSubject[] = [];
 /** Shipped Workflows' purposes whose inputs are all chosen in this preparation, so they start here as well. */
-const STARTS_HERE: ReadonlySet<WorkflowPurpose> = new Set<WorkflowPurpose>(["accept_results"]);
+const STARTS_HERE: ReadonlySet<WorkflowPurpose> = new Set<WorkflowPurpose>(["accept_results", "change_process"]);
 
 /** The entries and the corpus version that holds them; the corpus is `null` exactly when there are no entries. */
 interface EntrySelection {

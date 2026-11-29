@@ -26,14 +26,18 @@ vi.mock("../../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
-    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
+    workflows: [
+      { reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "change_process", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+    ],
   }),
-  listWorkflowsGiving: vi.fn().mockResolvedValue(new Set()),
+  // "Improve this process" proposes every kind these tests make, as its proposal step declares.
+  listWorkflowsGiving: vi.fn().mockResolvedValue(new Set(["improve@1"])),
 }));
-// The served class of a prompt (`GET /content/process-terms`); other kinds wait for none here.
+// The served classes of the kinds (`GET /content/process-terms`).
 vi.mock("../../../../api/content/processTermWords", async (original) => {
-  const prompt = (await import("../../../../api/content/processTerms")).processTerm("Prompt");
-  return { ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: (kind: string) => (kind === "prompt" ? prompt : null) };
+  const { processTerm } = await import("../../../../api/content/processTerms");
+  return { ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: (kind: string) => processTerm(kind === "prompt" ? "Prompt" : "Item") };
 });
 vi.mock("../../../../api/threads/threadsApi", async () => ({
   newClientKey: () => "fresh-key",
@@ -185,7 +189,7 @@ it("offers for a new prompt the Workflows module B would start that make one, af
 // pinned DMW basis has no "Edit an item" says why, shows no editor, and leaves the agent chosen with its message.
 it("says why an edit by hand is missing and offers the agent where the project runs no \"Edit an item\" Workflow", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.mocked(listWorkflows).mockResolvedValueOnce({ version: "project@model", workflows: [] });
+  vi.mocked(listWorkflows).mockResolvedValueOnce({ version: "project@model", workflows: [listedWorkflow("improve", { purpose: "change_process" })] });
   const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "tool", item: "tool-1@a", name: "Fictional tool", way: "by_hand" } as const;
   const router = createMemoryRouter([
     { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-6", onStarted: () => undefined })) },
@@ -198,6 +202,30 @@ it("says why an edit by hand is missing and offers the agent where the project r
     expect([...container.querySelectorAll("button")].some((candidate) => candidate.textContent === "type")).toBe(false);
     expect(container.textContent).not.toContain("threads.prepare.author.byHand");
     expect(container.textContent).toContain("threads.prepare.author.message");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
+
+// Spec: F37 and ADR-0031 D3, the agent's way is a Workflow whose output is the item kind; a free Run's reply turn has no
+// proposal tool, so it would answer in prose with nothing to review (the 25 Nov audit's finding 1). Where the project's
+// DMW basis has no process change Workflow that proposes the kind, the agent is not offered: the view says why, with the
+// basis update where one waits, and nothing can start as the agent.
+it("offers no agent where no process change Workflow proposes the kind, and says why", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(listWorkflowsGiving).mockResolvedValueOnce(new Set());
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "capability_overrides", item: "overrides-1@a", name: "Fictional overrides", way: "with_the_agent" } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-7", onStarted: () => undefined })) },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", MAY_PROPOSE)); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.textContent).toContain("threads.prepare.author.noAgentWorkflow");
+    expect([...container.querySelectorAll("label")].some((label) => label.textContent.includes("threads.prepare.author.agent"))).toBe(false);
+    expect(button(container, "threads.prepare.author.startAgent").disabled).toBe(true);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

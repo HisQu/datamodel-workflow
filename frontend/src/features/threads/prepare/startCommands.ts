@@ -1,6 +1,6 @@
 import { openProjectContent } from "../../../api/content/workflowsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { forkThread, postMessage, prepareStart, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
+import { forkThread, prepareStart, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
 import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from "../../memories/keep/passageInput";
 import { EDITED_ITEM_INPUT } from "../entries/humanStepResponse";
 import type { EntryPassageRef } from "./threadIntent";
@@ -53,14 +53,15 @@ export async function startRun(start: RunStart): Promise<ThreadOverview> {
 export interface AuthoringStart {
   readonly projectId: string;
   readonly title: string;
-  readonly workflow: string | null;
+  /** The Workflow that makes the item: a free Run's reply turn proposes nothing to review. */
+  readonly workflow: string;
   readonly contentVersion: string;
-  /** The prepared first message: sent in a free Thread, the first person step's answer in a Workflow. */
+  /** The prepared first message: the answer to the Workflow's first person step. */
   readonly message: string;
   readonly requestKey: string;
 }
 
-/** A Thread about an item (F37, AU-2): free, or on a Workflow whose first step asks a person. */
+/** A Run about an item (F37, AU-2), on a Workflow whose first step asks a person. */
 export async function startAuthoring(start: AuthoringStart): Promise<ThreadOverview> {
   const thread = await startThread({
     projectId: start.projectId,
@@ -69,11 +70,7 @@ export async function startAuthoring(start: AuthoringStart): Promise<ThreadOverv
     bindings: { content_version: start.contentVersion, corpus_version: null, subject: null },
     clientRequestId: start.requestKey,
   });
-  if (start.workflow === null) {
-    await postMessage(thread.threadId, { text: start.message, mentions: [], clientMessageId: `${start.requestKey}-message` });
-  } else {
-    keepPreparedAnswer(thread.threadId, start.message);
-  }
+  keepPreparedAnswer(thread.threadId, start.message);
   notifyThreadListChanged();
   return thread;
 }
