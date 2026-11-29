@@ -52,7 +52,7 @@ describe("findingUnits (#241: every counted finding shows where it is cleared)",
   it("names a conflict about an item outside the change set at that item's unit", () => {
     const review = fictionalReview({
       openFindings: { ...NOTHING_OPEN, conflictFindingCount: 1 },
-      conflictCheck: { conflictCheckId: "c", rulesVersion: "r", baseChecked: true, counts: { conflict: 1, check: 0, info: 0 }, findings: [{ ...termUsedFinding("example", "conflict"), term: null }], termLabels: {} },
+      conflictCheck: { conflictCheckId: "c", rulesVersion: "r", baseChecked: true, counts: { conflict: 1, check: 0, info: 0 }, findings: [{ ...termUsedFinding("example", "conflict"), term: null }], termLabels: {}, dependents: [] },
     });
     expect(findingUnits(review, [...ROWS, row("affected:example", "affected")]).map((entry) => entry.key)).toEqual(["affected:example"]);
   });
