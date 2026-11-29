@@ -21,7 +21,7 @@ export type RecordedResult = AcceptedResult & { readonly accepted: boolean; read
 const strings = (value: unknown) => readArray(value, "strings", (item) => readString({ item }, "item"));
 function readSource(value: unknown): RegestSource {
   const source = readObject(value, "source");
-  return { key: readString(source, "key"), text: readString(source, "text"), start: readNullableInteger(source, "start"), end: readNullableInteger(source, "end"), parents: strings(source["parents"]), kind: readNullableString(source, "kind"), ordinal: readNullableInteger(source, "ordinal") };
+  return { key: readString(source, "key"), text: readString(source, "text"), start: readNullableInteger(source, "start"), end: readNullableInteger(source, "end"), parents: strings(source["parents"]), kind: readNullableString(source, "kind"), ordinal: readNullableInteger(source, "ordinal"), segment_path: readNullableString(source, "segment_path") };
 }
 function readAnchor(value: unknown): RegestAnchor {
   const anchor = readObject(value, "anchor");

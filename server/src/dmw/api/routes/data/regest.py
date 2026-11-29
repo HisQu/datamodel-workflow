@@ -35,6 +35,7 @@ from dmw.data import (
     recorded_statements,
     regest_sources,
     source_graph_quads,
+    source_segment_paths,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
@@ -108,7 +109,12 @@ async def read_regest(
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No result belongs to this project.")
     source = await ContentReleaseSources(content.content).source_document(reference)
     source_quads = source_graph_quads(source, knowledge.iris)
-    texts = regest_sources(_graph(canonical_n_triples(source_quads)))
+    # Each source names the segment it is, so the reader opens and starts work on it (#104).
+    paths = source_segment_paths(source, knowledge.iris)
+    texts = tuple(
+        replace(text, segment_path=paths.get(text.key))
+        for text in regest_sources(_graph(canonical_n_triples(source_quads)))
+    )
     bounds = {text.key: text for text in texts}
     results: list[RegestRecordedResultBody] = []
     for record in records:

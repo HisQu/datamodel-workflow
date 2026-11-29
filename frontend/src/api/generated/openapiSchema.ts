@@ -16310,6 +16310,8 @@ export interface components {
             ordinal?: number | null;
             /** Parents */
             parents: string[];
+            /** Segment Path */
+            segment_path?: string | null;
             /** Start */
             start: number | null;
             /** Text */
