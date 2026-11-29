@@ -12,7 +12,7 @@ import { parseNTriple } from "../../../shared/rdf/nTriples";
  */
 
 export type OutlineGroupKey = "conversation" | "classes" | "properties" | "individuals" | "terms" | "items" | "affected" | "checks";
-export type OutlineFilter = "all" | "needs_me" | "open" | "duplicates";
+export type OutlineFilter = "all" | "needs_me" | "open" | "uncertain" | "duplicates";
 
 export const OUTLINE_GROUPS: readonly OutlineGroupKey[] = ["conversation", "classes", "properties", "individuals", "terms", "items", "affected", "checks"];
 
@@ -199,6 +199,9 @@ function matches(row: OutlineRow, filter: OutlineFilter, text: string): boolean 
       return row.needsMe;
     case "open":
       return row.markedBy.length === 0 && row.unit.kind !== "conversation";
+    case "uncertain":
+      // A change module B's bulk mark leaves to be marked on its own (#180; Johannes, 13 Nov: it stays unresolved).
+      return row.unit.bulkRefusal !== null && row.unit.bulkRefusal !== "not_a_change";
     case "duplicates":
       return row.candidatesToResolve > 0;
   }

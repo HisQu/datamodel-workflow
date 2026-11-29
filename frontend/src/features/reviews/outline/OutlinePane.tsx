@@ -7,11 +7,11 @@ import type { OutlineFilter, OutlineGroup, OutlineRow } from "./reviewOutline";
 import Chip from "../../../ui/feedback/Chip";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
-const FILTERS: readonly OutlineFilter[] = ["all", "needs_me", "open", "duplicates"];
+const FILTERS: readonly OutlineFilter[] = ["all", "needs_me", "open", "uncertain", "duplicates"];
 
 /**
  * The outline (curation-ui.md CU-2): one row per review unit, grouped, worst first, with
- * the filters All, Needs me, Open and Possible duplicates and a text filter (`/`). An ARIA
+ * the filters All, Needs me, Open, Uncertain and Possible duplicates and a text filter (`/`). An ARIA
  * tree; the row in focus is the unit the focus pane shows.
  */
 export default function OutlinePane({

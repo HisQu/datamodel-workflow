@@ -352,7 +352,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `AppShell` | `shell/AppShell.tsx` | The working app (web-app.md WA-10, F90): one top bar over the whole width and the work tabs in groups under it; each tab draws its own section's sidebar in its pane. | — | 1 |
 | `NewTabPage` | `shell/workspace/NewTabPage.tsx` | The new tab's choices (SH-1a); /threads owns starting a new Thread and its permission checks. | — | 1 |
 | `TabOpenActions` | `shell/workspace/TabOpenActions.tsx` | "Open in new tab" and "Open beside" for a result that opens a page (F90 Q2, TR-B4-02): the same as Ctrl+click and Alt+click on its link, for those who don't know the keys. | — | 1 |
-| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 76 |
+| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 77 |
 | `ThemeProvider` | `theme/ThemeProvider.tsx` | **No doc comment.** | — | 1 |
 
 <!-- catalogue:end -->

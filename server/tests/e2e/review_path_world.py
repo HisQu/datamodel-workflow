@@ -51,7 +51,15 @@ TWO_CLASSES: Final = (
 """Two new classes whose labels equal those of the seed's `pet:Monastery` and `pet:Church`."""
 
 
-def _propose(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
+def propose_classes(
+    demo: Demo,
+    connector: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    *,
+    turtle: str = TWO_CLASSES,
+    title: str = "Two fictional classes",
+) -> None:
+    """The agent's proposal: `turtle` added to the seed's ontology module."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
     edits: list[JsonValue] = [
@@ -60,15 +68,13 @@ def _propose(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonV
             "kind": "ontology_module",
             "item_id": ONTOLOGY,
             "based_on": demo.reference(ONTOLOGY).split("@")[1],
-            "add_turtle": TWO_CLASSES,
+            "add_turtle": turtle,
             "remove_turtle": "",
         }
     ]
-    proposed = call(
-        demo, start, "propose_change_set", {"title": "Two fictional classes", "edits": edits}
-    )
+    proposed = call(demo, start, "propose_change_set", {"title": title, "edits": edits})
     assert proposed["outcome"] == "proposed", proposed
-    finish_agent(connector, start, "Proposed two classes.")
+    finish_agent(connector, start, f"Proposed: {title}.")
 
 
 def _stage(client: TestClient) -> Seed:
@@ -79,7 +85,7 @@ def _stage(client: TestClient) -> Seed:
         thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model two fictional classes")
         annotate(demo, connector, attach(demo, thread, connector))
         confirm_annotations(demo, thread)
-        _propose(demo, connector, demo.next_start(connector))
+        propose_classes(demo, connector, demo.next_start(connector))
         check_report(demo, thread)
     change_set = proposed_change_set(demo, thread)
     review = client.get(f"/api/content/change-sets/{change_set}/review", headers=world.headers)

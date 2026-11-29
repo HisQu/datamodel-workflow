@@ -206,8 +206,7 @@ class CandidateService:
                         if is_open
                         else ()
                     ),
-                    needs_resolution=is_open
-                    and candidate.scores.total >= settings.review_threshold,
+                    needs_resolution=candidate.needs_resolution(settings.review_threshold),
                     suggests_merge=is_open
                     and candidate.scores.total >= settings.suggest_merge_threshold,
                 )

@@ -305,7 +305,8 @@
         "all": "All",
         "duplicates": "Possible duplicates",
         "needs_me": "Needs me",
-        "open": "Open"
+        "open": "Open",
+        "uncertain": "Uncertain"
       },
       "filters": "Show",
       "groups": {
