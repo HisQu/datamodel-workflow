@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -18,20 +17,23 @@ from dmw.threads.batches import BatchRequest, BatchSettings, HumanStepHandling, 
 from dmw.threads.batches.domain.source import PlanBatchSource
 from dmw.threads.batches.domain.states import BatchItemState
 from dmw.threads.batches.persistence.batches import BatchRepository
+from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.services.output_checks.instance_data_submission import (
     EvidenceDraft,
     StatementDraft,
 )
 from tests.support import at
-from tests.threads.batch_support import _until_running, finish, settle, started_turns
+from tests.threads.batch_support import finish, settle, started_turns
 from tests.threads.fictional_threads import instance_data_step
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, use, workflow
 from tests.threads.services.tool_turns.test_batch_tools import _content, _plan
+from tests.threads.waiting import turn_in_state, wait_until
 
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.threads import LoadedThread
     from dmw.threads.batches import BatchRecord
     from tests.threads.support import FakeConnectorSocket, World
 
@@ -155,7 +157,7 @@ async def planned(
 async def submit(world: World, socket: FakeConnectorSocket, start: dict[str, object]) -> None:
     turn = str(start["turn_id"])
     socket.push("turn.accepted", {"turn_id": turn, "attempt": 1})
-    await _until_running(world, turn)
+    await turn_in_state(world, turn, TurnState.RUNNING)
     thread = ThreadId.parse(str(start["thread_id"]))
     loaded = await world.threads.runner.load(thread)
     active = await world.threads.tool_support.active_turn(
@@ -359,11 +361,13 @@ async def test_plan_source_accepts_confirmed_review_entry(processes_world: World
     )
     async with connected(world, features=[TOOL_RUNS]):
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        for _ in range(100):
-            loaded = await world.threads.runner.load(loaded.thread.thread_id)
-            if loaded.view.open_human_step is not None:
-                break
-            await asyncio.sleep(0.02)
+        thread_id = loaded.thread.thread_id
+
+        async def at_review() -> LoadedThread | None:
+            current = await world.threads.runner.load(thread_id)
+            return current if current.view.open_human_step is not None else None
+
+        loaded = await wait_until(at_review, "the plan's review step to open")
         assert loaded.view.open_human_step is not None
         result = loaded.view.outputs[("plan", "plan")].structured
         assert result is not None

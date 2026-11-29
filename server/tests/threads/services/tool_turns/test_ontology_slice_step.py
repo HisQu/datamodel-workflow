@@ -4,7 +4,6 @@ terms as cards, which the Data model view browses as the slice (F95)."""
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -13,6 +12,7 @@ from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from tests.threads.process_support import Proposal, tool_step, use, workflow
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from tests.threads.support import World
@@ -66,18 +66,17 @@ async def test_the_slice_step_selects_the_terms_the_entry_names(processes_world:
         client_key="slice",
     )
 
-    outputs: dict[str, object] = {}
-    for _ in range(100):
+    async def both_outputs() -> dict[str, object] | None:
         entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
-        outputs = {
+        outputs: dict[str, object] = {
             e.payload.part: e.payload.output.value
             for e in entries
             if isinstance(e.payload, StepOutputPayload)
             and isinstance(e.payload.output, ToolValueOutput)
         }
-        if {"slice", "terms"} <= outputs.keys():
-            break
-        await asyncio.sleep(0.05)
+        return outputs if {"slice", "terms"} <= outputs.keys() else None
+
+    outputs = await wait_until(both_outputs, "the slice and its terms")
     text, cards = outputs.get("slice"), outputs.get("terms")
 
     # The fictional entry names a cleric, a diocese and a benefice; not a lantern.

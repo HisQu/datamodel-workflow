@@ -114,6 +114,9 @@ async def test_a_run_stays_on_its_agent_turns_connector_when_the_thread_moves(
         tool_start = await nth_turn_start(first, 2)
         assert at(tool_start, "called_in") == str(agent_turn)
         _busy(first, tool_start)
+        # The hub sets the busy hold-back after the stored requeue: move the clock only once
+        # it has handled the rejection, or the hold-back counts from the later time.
+        await first.until_handled()
         await reached(world, tool_start, "queued")
         world.clock.advance(timedelta(minutes=1))
         await world.threads.connector_hub.dispatch_thread(thread_id)

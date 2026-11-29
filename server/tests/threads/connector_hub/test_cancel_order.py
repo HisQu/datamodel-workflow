@@ -19,10 +19,10 @@ from tests.threads.connector_hub.test_agent_slot_wait import (
     _FIRST_QUESTION,
     _ask,
     _free_thread,
-    _record,
     _results,
 )
 from tests.threads.hub_support import connected
+from tests.threads.waiting import turn_in_state
 
 if TYPE_CHECKING:
     from dmw.threads import TurnRecord
@@ -91,10 +91,10 @@ async def test_only_an_unknown_answer_to_this_connections_cancel_ends_the_turn_u
         unknown = {"turn_id": turn_id, "state": "unknown"}
         socket.push("turn.cancel.ack", unknown, in_reply_to=str(generate_uuid7()))
         await socket.until_handled()
-        assert (await _record(world, turn_id, TurnState.CANCELLING)).finished_entry is None
+        assert (await turn_in_state(world, turn_id, TurnState.CANCELLING)).finished_entry is None
 
         socket.push("turn.cancel.ack", unknown)  # the answer to the cancel sent
-        cancelled = await _record(world, turn_id, TurnState.CANCELLED)
+        cancelled = await turn_in_state(world, turn_id, TurnState.CANCELLED)
     assert cancelled.finished_entry is not None
     (result,) = await _results(world, thread_id)
     assert (result.outcome, result.provider_contact) == (

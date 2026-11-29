@@ -3,27 +3,24 @@ what its fake connector is sent and answers. Fictional data only."""
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING
-
-import pytest
 
 from dmw.accounts import AccountRole, Principal
 from dmw.api.mcp.tool_framework import ToolContext
 from dmw.content.public.process import PromptContent, StepContent
-from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import VersionRef
+from dmw.threads import TurnState
 from tests.support import FakePins, at
 from tests.threads.process_support import Proposal, expand_tool, guideline_tool, use, workflow
 from tests.threads.tool_run_support import run_finished
-from tests.threads.waiting import wait_until
+from tests.threads.waiting import turn_in_state
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import AgentSessionKey
+    from dmw.kernel.ids import AgentSessionKey, TurnId
     from dmw.threads import LoadedThread, ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
     from tests.threads.support import FakeConnectorSocket, World
@@ -91,13 +88,8 @@ async def tool_thread(
 
 
 async def reached(world: World, start: object, state: str = "running") -> TurnId:
-    turn_id = TurnId.parse(str(at(start, "turn_id")))
-
-    async def observed() -> TurnId | None:
-        turn = await world.threads.storage.turns.find(turn_id)
-        return turn_id if turn is not None and turn.state.value == state else None
-
-    return await wait_until(observed, f"turn {turn_id} to be {state}")
+    record = await turn_in_state(world, str(at(start, "turn_id")), TurnState(state))
+    return record.turn_id
 
 
 async def tool_context(world: World, loaded: LoadedThread, key: AgentSessionKey) -> ToolContext:
@@ -115,12 +107,8 @@ async def tool_context(world: World, loaded: LoadedThread, key: AgentSessionKey)
 
 async def nth_turn_start(socket: FakeConnectorSocket, count: int) -> object:
     """The `count`-th `turn.start` the connector was sent, once it arrives."""
-    for _ in range(200):
-        starts = socket.of_type("turn.start")
-        if len(starts) >= count:
-            return at(starts[count - 1], "payload")
-        await asyncio.sleep(0.02)
-    pytest.fail("the tool run was never sent to the connector")
+    await socket.wait_for("turn.start", count)
+    return at(socket.of_type("turn.start")[count - 1], "payload")
 
 
 def push_finished_run(

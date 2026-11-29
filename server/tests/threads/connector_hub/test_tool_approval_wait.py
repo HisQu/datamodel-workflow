@@ -39,6 +39,7 @@ from tests.threads.services.mcp_calls.run_tool_support import (
     tool_thread,
     units,
 )
+from tests.threads.waiting import turn_in_state, wait_until
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
@@ -99,24 +100,17 @@ def _not_approved(
 
 
 async def _record(world: World, start: object, state: TurnState) -> TurnRecord:
-    turn_id = TurnId.parse(str(at(start, "turn_id")))
-    for _ in range(100):
-        turn = await world.threads.storage.turns.find(turn_id)
-        if turn is not None and turn.state is state:
-            return turn
-        await asyncio.sleep(0.02)
-    pytest.fail(f"the turn never reached {state.value}")
+    return await turn_in_state(world, str(at(start, "turn_id")), state)
 
 
 async def _placement(world: World, thread_id: ThreadId, state: PlacementState) -> PlacementState:
-    """The host's placement of the Thread once it is `state`, or as it stays."""
-    placement = await world.threads.storage.placements.find(world.host, thread_id)
-    for _ in range(100):
-        if placement.state is state:
-            break
-        await asyncio.sleep(0.02)
+    """The host's placement of the Thread once it is `state`."""
+
+    async def observed() -> PlacementState | None:
         placement = await world.threads.storage.placements.find(world.host, thread_id)
-    return placement.state
+        return placement.state if placement.state is state else None
+
+    return await wait_until(observed, f"the Thread's placement to be {state.value}")
 
 
 async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
@@ -170,6 +164,7 @@ async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it
         await socket.wait_for("turn.start")
         first = at(socket.of_type("turn.start")[0], "payload")
         _not_approved(socket, first)
+        await socket.until_handled()  # its hold-back counts from before the clock moves
 
         waiting = await _record(world, first, TurnState.QUEUED)
         assert waiting.awaiting_approval
@@ -249,6 +244,7 @@ async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_record
         await socket.wait_for("turn.start")
         first = at(socket.of_type("turn.start")[0], "payload")
         _not_approved(socket, first, pending=_pending_approval(first, request_id))
+        await socket.until_handled()  # its hold-back is set before the answer lifts it
         waiting = await _record(world, first, TurnState.QUEUED)
         assert waiting.pending_approval is not None
         assert waiting.pending_approval.request_id == request_id
