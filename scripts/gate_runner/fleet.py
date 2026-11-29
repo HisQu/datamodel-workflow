@@ -131,9 +131,12 @@ def owned_argv(cli: str, *arguments: str) -> list[str]:
     return [cli, *arguments, *(["--owner", named] if named else [])]
 
 
-def call(cli: str, *arguments: str) -> subprocess.CompletedProcess[str]:
-    """One fleet CLI call, naming its owner, and its outcome whatever its exit code."""
-    return capture(owned_argv(cli, *arguments))
+def call(
+    cli: str, *arguments: str, timeout: float | None = None
+) -> subprocess.CompletedProcess[str]:
+    """One fleet CLI call, naming its owner, and its outcome whatever its exit code; past
+    `timeout` seconds the CLI is stopped (subprocess.TimeoutExpired)."""
+    return capture(owned_argv(cli, *arguments), timeout=timeout)
 
 
 @dataclass(frozen=True, slots=True)

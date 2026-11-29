@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import time
@@ -30,7 +31,6 @@ from .plan import LANES, Purpose
 from .snapshot import held_lock
 
 if TYPE_CHECKING:
-    import subprocess
     from collections.abc import Iterator, Mapping, Sequence
 
     from .confirm import Confirmation
@@ -38,6 +38,9 @@ if TYPE_CHECKING:
 
 # How long reading one ended member's answer may take once its set has ended.
 MEMBER_READ_SECONDS: Final = 300
+# How long the look for a set held already may take: the CLI's own ride-out of an unreachable
+# coordinator (120 s, `fleet wait`) and a margin.
+LOOKUP_SECONDS: Final = 180
 SUFFIX_LENGTH: Final = 8
 # In a ref a set tracks, the place of the set's own suffix: a proof's ref is its set's alone.
 SET_SLOT: Final = "{set}"
@@ -181,7 +184,8 @@ def held_set(answer: subprocess.CompletedProcess[str], named: str) -> SubmittedS
         if f"no job {address}" in answer.stdout + answer.stderr:
             return None
         detail = answer.stderr.strip() or answer.stdout.strip()[:200] or answer.returncode
-        message = f"the fleet can't say whether it holds {address} ({detail}); nothing submitted"
+        message = f"the fleet can't say whether it holds {address} ({detail}); nothing submitted "
+        message += "and nothing run here (`just gate --local` runs it on this PC)"
         raise fleet.FleetError(message)
     try:
         members = tuple(str(member["id"]) for member in json.loads(answer.stdout)["members"])
@@ -204,12 +208,17 @@ def holding_its_lanes(submitted: SubmittedSet, payload: dict[str, object]) -> Su
 def submit_set(cli: str, payload: dict[str, object]) -> SubmittedSet | None:
     """The set the fleet holds for `payload`: the one it holds under its id already (held_set),
     else a new one, its jobs kept off the hosts DMW avoids (avoiding); None when the coordinator
-    can't be reached (the CLI's exit 4 after its ride-out). A set only avoided hosts can take is
+    can't be reached once the fleet said it holds no such set (the CLI's exit 4 after its
+    ride-out). A lookup that can't say, unreachable included, fails: the set may be held, so
+    neither a submit nor a gate here may answer for it. A set only avoided hosts can take is
     refused before it is submitted."""
     named = set_id(payload)
-    looked = fleet.call(cli, "status", f"{fleet.SET_PREFIX}{named}", "--json")
-    if looked.returncode == COORDINATOR_UNREACHABLE:
-        return None
+    address = f"{fleet.SET_PREFIX}{named}"
+    try:
+        looked = fleet.call(cli, "status", address, "--json", timeout=LOOKUP_SECONDS)
+    except subprocess.TimeoutExpired as error:
+        message = f"`fleet status {address}`: no answer in {LOOKUP_SECONDS} s; nothing submitted"
+        raise fleet.FleetError(message) from error
     if (held := held_set(looked, named)) is not None:
         return holding_its_lanes(held, payload)
     try:

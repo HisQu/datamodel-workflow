@@ -177,21 +177,26 @@ def test_a_rerun_after_a_dead_waiter_waits_on_the_held_set_whatever_the_hosts_sa
 
 
 # Spec: a missing reading fails closed (Lords rule.remote-calls-have-deadlines): when the fleet
-# can't say whether it holds the set, the gate submits nothing rather than risk a second set.
+# can't say whether it holds the set (another error, its coordinator unreachable, no answer in
+# time), the set may be held, so the gate neither submits nor runs here (run_set's None).
+@pytest.mark.parametrize("answer", ["error", "unreachable", "silent"])
 def test_a_gate_the_fleet_cant_answer_about_its_set_submits_nothing(
-    owned: ModuleType, monkeypatch: pytest.MonkeyPatch
+    owned: ModuleType, monkeypatch: pytest.MonkeyPatch, answer: str
 ) -> None:
     fleet = owned
     fake = FakeFleet()
 
     def capture(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        if argv[1] == "status":
-            return completed(1, "", "response body is larger than request limit")
-        return fake(argv, **kwargs)
+        if argv[1] != "status":
+            return fake(argv, **kwargs)
+        if answer == "silent":
+            raise SETS.subprocess.TimeoutExpired(argv, SETS.LOOKUP_SECONDS)
+        code = 1 if answer == "error" else SETS.COORDINATOR_UNREACHABLE
+        return completed(code, "", "response body is larger than request limit")
 
     monkeypatch.setattr(fleet, "capture", capture)
 
-    with pytest.raises(fleet.FleetError, match="can't say whether it holds"):
+    with pytest.raises(fleet.FleetError, match="nothing submitted"):
         SETS.run_set("fleet", [gate_unit("static")], CHECKOUT, bounds(fleet))
     assert fake.verbs("submit") == []
 
