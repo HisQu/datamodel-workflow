@@ -22,11 +22,10 @@ from tests.threads.connector_hub.test_agent_slot_wait import (
     _FIRST_QUESTION,
     _ask,
     _free_thread,
-    _record,
     _run,
 )
 from tests.threads.hub_support import connected
-from tests.threads.waiting import wait_until
+from tests.threads.waiting import turn_in_state, wait_until
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -82,7 +81,7 @@ async def test_a_browser_that_stops_reading_holds_up_no_connector(world: World) 
 
             await _run(socket, start)
 
-            await _record(world, str(at(start, "turn_id")), TurnState.COMPLETED)
+            await turn_in_state(world, str(at(start, "turn_id")), TurnState.COMPLETED)
         finally:
             browser.end_test()
     world.threads.live.close(following)
