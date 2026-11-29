@@ -34,3 +34,24 @@ describe("a person step's request in the log", () => {
     expect(markup).toContain(instructions);
   });
 });
+
+// Spec: F104 and IM-THREAD ("A Run says a thing once"; "nothing twice between the log and the step card"): a review
+// request's input made by an earlier entry of this Run is drawn there; the request names it and links to it, once.
+describe("a person step's request in the log, reviewing an earlier entry's result", () => {
+  const reviewing = {
+    kind: "human_step_requested", step_key: "review", instructions, response: { kind: "review_output", input: "notes" },
+    inputs: [{ slot: "notes", label: "Notes", from_entry: 2, part: "result", text: "The fictional agent's notes.", value: { output_kind: "value", value_kind: "text", digest: "d", value: "The fictional agent's notes." } }],
+  } as unknown as HumanStepRequestedPayload;
+  const context = {
+    overview: { viewer: { actions: [] }, projection: { open_human_step: null } },
+    nameOf: () => "Hanna", viewerIsHost: true, openHumanStepEntry: null, requestInStep: null, supersededRequests: new Set(),
+  } as unknown as ThreadContextValue;
+
+  it("names the input and its entry without drawing the result again", () => {
+    const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepRequestedBody, { entry, payload: reviewing }))));
+    expect(markup).toContain("Notes");
+    expect(markup).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 2 }));
+    expect(markup).not.toContain("The fictional agent&#x27;s notes.");
+    expect(markup).not.toContain("The fictional agent's notes.");
+  });
+});
