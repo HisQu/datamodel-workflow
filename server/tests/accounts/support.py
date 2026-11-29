@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
 from urllib.parse import parse_qs, urlsplit
 
@@ -25,6 +24,7 @@ from dmw.accounts import (
     RecordingEmailSender,
     SecretToken,
     SessionTransport,
+    SystemClock,
     build_accounts_module,
 )
 from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
@@ -55,6 +55,7 @@ def signal_acquire_attempt(
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+    from datetime import datetime, timedelta
     from pathlib import Path
 
     import pytest
@@ -117,10 +118,12 @@ class DeliveringEmailSender:
 
 
 class ControlledClock:
-    """A `Clock` that moves only when told to."""
+    """A `Clock` that moves only when told to. It starts at the real time: MongoDB's TTL
+    indexes delete by the real time, so a fixed start in the past made every stored expiry
+    overdue, and a pending link could vanish mid-test at the next TTL pass."""
 
     def __init__(self) -> None:
-        self._now = datetime(2026, 10, 19, 9, 0, tzinfo=UTC)
+        self._now = SystemClock().now()
 
     def now(self) -> datetime:
         return self._now
