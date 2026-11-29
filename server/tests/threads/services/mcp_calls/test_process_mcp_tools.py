@@ -90,11 +90,15 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
 
     assert context.active.request.tools.dmw == [
         "read_term_cards",
+        "list_ontology_modules",
         "list_skills",
         "read_skill",
         "read_skill_file",
         "save_memory",
-    ], "P-10 adds skill reads; D-4 adds saving by the host's KEEP preference"
+    ], (
+        "an ontology read brings the module list (Daniel's D-4, #247); P-10 adds skill reads; "
+        "D-4 adds saving by the host's KEEP preference"
+    )
     await world.threads.tool_support.check_tool(context.active, "read_skill", "fictional-token")
 
     listed = await ListSkills().run(context, ListSkillsInput())
