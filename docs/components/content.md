@@ -565,7 +565,8 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
     whether the document is another project's or does not exist: not anchored,
     `not_checked`. A source version not found, or a store that cannot be read, is
     `cannot_run`. An example naming no passage, or a composition without module C, is
-    `not_checked`;
+    `not_checked`. A `not_checked` case that people can resolve says how (P-B): name the
+    passage as the example's source in a new version, or import the source's document;
   - a negative example must report exactly its violations;
   - a question must give its expected answer; one naming an example the version lacks
     cannot run; a zero-answer question passes as a negative test. A witness question

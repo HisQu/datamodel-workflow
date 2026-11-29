@@ -106,6 +106,19 @@ DMW does not guess. The annual-report steps need 32,000 to 128,000 tokens.
    SPARQL as one change set, and runs the checks (about 4 minutes).
 4. **Reviews**: the curator reads the change set, its checks and conflicts; **Approve**,
    **Merge this version**.
+5. **Data model → Checks → Ready for its examples.** Green checks and a question that
+   expects no answer on an empty sample do not show that a figure can be extracted
+   (ADR-0045). The version is ready only once a reviewed example states a known figure
+   with its amount, currency, scale and fiscal year, its quote is found in the passage it
+   names, and its question finds those values. Whether the quote says that figure is the
+   reviewers' check, not DMW's. The live model of this section has no such example yet, so
+   it reads "not shown yet". The prepared layer holds one (640 million EUR of
+   development-cost additions, FY2025) without a passage, and says so. Naming the passage of
+   your own report takes a change set to that example; the page has no example editor yet.
+   A wrong quote or a missing value is refused with its reason; a change that breaks the
+   example is refused at the merge already. A repair is a new data model version: check it
+   there, then start a **new** Run bound to it; a Run pinned to the old version keeps the
+   old data model.
 
 ## 5. Versioned artifacts and a checklist from Codex (6 min)
 
