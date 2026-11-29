@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Final, TextIO, override
 from . import avoided_hosts
 from .common import CHECK_OUTPUTS_RESULT, COORDINATOR_UNREACHABLE, GateError, capture
 from .memory import memory_sampled
-from .plan import LANES, UNIT_VARIABLE, Need, Purpose, declared_containers
+from .plan import LANES, SHARD_ASKS, UNIT_VARIABLE, Need, Purpose, declared_containers
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -178,7 +178,7 @@ def job(
     adds its own suffix (fleet_set.py). Without a worker count, the gate uses as many workers as
     the job asks cores."""
     lane = LANES[unit.lane]
-    needs, ask = lane.needs, lane.ask
+    needs, ask = lane.needs, SHARD_ASKS.get(unit.shard, lane.ask)
     kind = KINDS[needs]
     if unit.purpose is Purpose.MERGE:
         kind = MERGE_TWINS.get(kind, kind)
