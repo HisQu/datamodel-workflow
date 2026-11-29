@@ -184,7 +184,7 @@ it("lets a hit be one segment of a kind that repeats, and a limit to one kind se
   await render({ ...NO_SEARCH_FILTERS, searchIn: { kind: "text", segmentType: "head" } });
   await openPanel();
   const hits = host.querySelector<HTMLSelectElement>("select[data-filter='unit']");
-  expect([...hits?.options ?? []].map((option) => option.text)).toEqual(["Whole documents", "subentry"]);
+  expect([...hits?.options ?? []].map((option) => option.text)).toEqual(["Whole documents", "Subentry"]);
   await act(async () => {
     if (hits !== null) { hits.value = "subentry"; hits.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
