@@ -172,11 +172,11 @@ async def test_bulk_decisions_take_only_the_safe_units_and_low_scored_proposals(
     _, view = await _proposal(content_module)
     change_set, head = view.record.change_set_id, view.diff.head
 
-    async def propose(total: float) -> None:
+    async def propose(term: str, total: float) -> None:
         await content_module.candidates.propose(
             change_set,
             head=head,
-            term=f"{EX}Abbey",
+            term=f"{EX}{term}",
             target=f"{EX}Monastery",
             scores=CandidateScores(total=total),
             evidence=(),
@@ -184,7 +184,10 @@ async def test_bulk_decisions_take_only_the_safe_units_and_low_scored_proposals(
             actor=ADA,
         )
 
-    await propose(0.3)
+    # Spec: CU-6: only a proposal at or above the review threshold (0.85) needs a decision,
+    # so only Abbey's holds its class back; Priory's, scored low, doesn't.
+    await propose("Abbey", 0.9)
+    await propose("Priory", 0.3)
     bulk = content_module.bulk_decisions
     state = await content_module.review_marks.review_state(change_set)
     with pytest.raises(DmwError) as refused:
@@ -224,11 +227,12 @@ async def test_bulk_decisions_take_only_the_safe_units_and_low_scored_proposals(
     marks = await bulk.mark_ok(change_set, state=state, head=head, unit_keys=[PRIORY], actor=ADA)
     assert [(m.unit_key, m.verdict) for m in marks] == [(PRIORY, MarkVerdict.OK)]
 
-    candidate = (await content_module.candidates.list_candidates(change_set)).candidates[0]
+    listing = await content_module.candidates.list_candidates(change_set)
+    low = next(view for view in listing.candidates if view.candidate.scores.total < 0.5)
     kept = await bulk.keep_new(
         change_set,
         expected_head=head,
-        candidate_ids=[candidate.candidate.candidate_id],
+        candidate_ids=[low.candidate.candidate_id],
         reason="Different houses.",
         actor=ADA,
     )

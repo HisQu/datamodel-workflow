@@ -18,11 +18,12 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from . import fleet, gta_input, supersede
-from .common import run, tool
+from . import avoided_hosts, fleet, gta_input, supersede
+from .common import COORDINATOR_UNREACHABLE, run, tool
 from .plan import LANES, Purpose
 from .snapshot import held_lock
 
@@ -118,6 +119,25 @@ def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identitie
     return {"set": header, "job": jobs}
 
 
+def avoiding(cli: str, payload: dict[str, object]) -> dict[str, object] | None:
+    """The set file with its jobs kept off the hosts DMW avoids (avoided_hosts.py), as it is
+    submitted and as a dry run prints it; None when the coordinator can't be reached."""
+    jobs = payload["job"]
+    assert isinstance(jobs, list)  # noqa: S101 - gate_set builds it
+    kept = avoided_hosts.avoiding(partial(fleet.call, cli), jobs, set_text(payload))
+    return None if kept is None else {**payload, "job": kept}
+
+
+def dry_run(cli: str, payload: dict[str, object]) -> int:
+    """Print the set file as the gate would submit it, kept off the hosts DMW avoids by a
+    `fleet check` (avoiding); nothing is submitted."""
+    if (kept := avoiding(cli, payload)) is None:
+        message = "the fleet's coordinator can't be reached, so no `fleet check` names the hosts"
+        raise fleet.FleetError(message)
+    print(f"Fleet set (a dry run submits nothing):\n{set_text(kept)}")
+    return 0
+
+
 def checked_out(payload: dict[str, object]) -> str:
     """The one commit a set file's jobs check out (gate_set)."""
     jobs = payload["job"]
@@ -146,12 +166,21 @@ class SubmittedSet:
 
 def submit_set(cli: str, payload: dict[str, object]) -> SubmittedSet | None:
     """The set the fleet holds for `payload`, new or the one it answered the same file with
-    before; None when the coordinator can't be reached (the CLI's exit 4 after its ride-out)."""
+    before, its jobs kept off the hosts DMW avoids (avoiding); None when the coordinator can't be
+    reached (the CLI's exit 4 after its ride-out). A set only avoided hosts can take is refused
+    before it is submitted."""
+    try:
+        kept = avoiding(cli, payload)
+    except avoided_hosts.OnlyAvoidedHostsError as error:
+        raise SetRefused(str(error)) from error
+    if kept is None:
+        return None
+    payload = kept
     with tempfile.TemporaryDirectory(prefix="dmw-gate-set-") as folder:
         path = Path(folder) / "set.json"
         path.write_text(set_text(payload), encoding="utf-8")
         answer = fleet.call(cli, "submit", str(path), "--json")
-    if answer.returncode == fleet.COORDINATOR_UNREACHABLE:
+    if answer.returncode == COORDINATOR_UNREACHABLE:
         return None
     if answer.returncode != 0:
         detail = answer.stderr.strip() or answer.stdout.strip()

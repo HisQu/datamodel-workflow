@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.candidates.model import CandidateState
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.project.item_kinds import ItemLocation
@@ -43,7 +42,7 @@ async def open_candidate_count(context: ContentContext, change_set_id: ChangeSet
     return sum(
         1
         for candidate in await context.records.term_candidates.list_for(change_set_id)
-        if candidate.state is CandidateState.OPEN and candidate.scores.total >= threshold
+        if candidate.needs_resolution(threshold)
     )
 
 

@@ -38,7 +38,7 @@ CLASSES: Final = (
 
 def _stage(client: TestClient) -> Seed:
     world, document, failed = staged_runs(client)
-    run, change_set = staged_review(world, CLASSES)
+    run, change_set = staged_review(world, turtle=CLASSES)
     pages = {
         "document": f"/documents/{quote(document, safe='@')}",
         "failed": f"/threads/{failed}",

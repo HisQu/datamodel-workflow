@@ -25,10 +25,12 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TextIO, override
 
-from .common import CHECK_OUTPUTS_RESULT, GateError, capture
+from . import avoided_hosts
+from .common import CHECK_OUTPUTS_RESULT, COORDINATOR_UNREACHABLE, GateError, capture
 from .memory import memory_sampled
 from .plan import LANES, UNIT_VARIABLE, Need, Purpose, declared_containers
 
@@ -39,8 +41,6 @@ if TYPE_CHECKING:
 
 # The fleet CLI: `FLEET_CLI`, else `fleet` on PATH (fleet-scheduler/skills/fleet-jobs/SKILL.md).
 CLI_VARIABLE: Final = "FLEET_CLI"
-# The CLI's exit status when it can't reach the coordinator; during `wait` it means "wait again".
-COORDINATOR_UNREACHABLE: Final = 4
 # The state of a job whose steps all ended well; `fleet wait --json` names any other end.
 DONE: Final = "done"
 CANCELLED: Final = "cancelled"
@@ -234,7 +234,11 @@ def job_text(spec: dict[str, object]) -> str:
 
 
 def submit(cli: str, spec: dict[str, object]) -> str | None:
-    """The job's id, or None when the coordinator can't be reached."""
+    """The job's id, kept off the hosts DMW avoids (avoided_hosts.py), or None when the
+    coordinator can't be reached."""
+    if (kept := avoided_hosts.avoiding(partial(call, cli), [spec], job_text(spec))) is None:
+        return None
+    (spec,) = kept
     with tempfile.TemporaryDirectory(prefix="dmw-gate-job-") as folder:
         path = Path(folder) / "job.json"
         path.write_text(job_text(spec), encoding="utf-8")

@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content.candidates.model import CandidateState
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.library_edits import library_edits
@@ -116,13 +115,15 @@ class ReviewMarkService:
         self, change_set_id: ChangeSetId, state: ReviewUnitsState, units: Sequence[ReviewUnit]
     ) -> Mapping[str, BulkRefusal]:
         """Which of `units` aren't marked OK in bulk at `state`'s head, and why: what the
-        units read serves and what the bulk command refuses with, from one rule."""
+        units read serves and what the bulk command refuses with, from one rule. Only a
+        proposal that needs a decision holds its term back (CU-6)."""
         candidates = await self._context.records.term_candidates.list_for(change_set_id)
+        threshold = self._context.candidates.review_threshold
         return bulk_mark_refusals(
             units,
             findings=state.findings,
             check_results=state.check_results,
-            open_candidate_terms={c.term for c in candidates if c.state is CandidateState.OPEN},
+            open_candidate_terms={c.term for c in candidates if c.needs_resolution(threshold)},
         )
 
     async def units(self, change_set_id: ChangeSetId) -> tuple[GitObjectId, tuple[ReviewUnit, ...]]:

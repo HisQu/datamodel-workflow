@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from . import fleet
+from .avoided_hosts import NEVER
 from .common import GateError
 
 if TYPE_CHECKING:
@@ -29,8 +30,6 @@ if TYPE_CHECKING:
 # The fleet's job spec that reads `repair` (its F3); a job declaring a later one keeps it.
 REPAIR_SPEC: Final = 12
 FAILED: Final = "failed"
-# `fleet check`'s verdict for a host that can't take the job at all; `now` and `later` can.
-NEVER: Final = "never"
 
 
 @dataclass(frozen=True, slots=True)

@@ -14,7 +14,8 @@ anstatt die alte Version zu überschreiben.
 Die **Zusammenfassung** enthält die wichtigsten Details.
 
 - **Die Gliederung** listet die Review-Abschnitte: die Review-Übersicht, dann jedes geänderte
-  Element oder jeden Begriff. Filtern Sie nach **Braucht mich**, **Offen** oder **Mögliche Dubletten**.
+  Element oder jeden Begriff. Filtern Sie nach **Braucht mich**, **Offen**, **Unsicher** oder **Mögliche Dubletten**.
+  **Unsicher** listet die Änderungen, die nicht gemeinsam mit anderen als gesichtet markiert werden: jede wird einzeln markiert.
 - **Die Mitte** zeigt den gewählten Abschnitt: was sich ändert, Feld für Feld, vorher und
   nachher.
 - **Der Kontext** sagt, wer entscheidet, und enthält die Diskussion.

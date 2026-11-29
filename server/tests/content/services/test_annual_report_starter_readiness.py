@@ -12,6 +12,12 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.domain.project_items import RdfItemVersion
+from dmw.content.public.corpus import (
+    CorpusImportRecord,
+    CorpusImportRequest,
+    ImportMode,
+    SegmentationConfiguration,
+)
 from dmw.content.public.project import (
     CreateItem,
     FewShotExampleContent,
@@ -22,11 +28,24 @@ from dmw.content.public.project import (
 from dmw.content.public.services import ReadinessCaseKind
 from dmw.kernel.checks import CheckStatus, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
-from tests.seed.annual_reports_files import PREPARED_DIRECTORY, STARTER_DIRECTORY, loaded_items
+from tests.seed.annual_reports_files import (
+    PREPARED_DIRECTORY,
+    SEED_DIRECTORY,
+    STARTER_DIRECTORY,
+    fixture_document,
+    loaded_items,
+)
+from tests.seed.known_figure_versions import (
+    CHAPTER,
+    PASSAGE,
+    KnownFigureVersion,
+    merge_known_figure_versions,
+)
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.public.services import DataModelReadiness
     from dmw.kernel.refs import CollectionVersionRef
 
 AUTHOR: Final = UserId.generate()
@@ -64,9 +83,8 @@ def _data_model_edits() -> list[CreateItem]:
     return edits
 
 
-async def _starter_version(content: ContentModule) -> CollectionVersionRef:
-    """A project whose data model is the starter's, merged as one change set."""
-    project = ProjectId.generate()
+async def _starter_version(content: ContentModule, project: ProjectId) -> CollectionVersionRef:
+    """`project`'s data model as the starter's, merged as one change set."""
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
         title="The annual-report starter's data model",
@@ -85,7 +103,7 @@ async def test_the_starter_holds_a_known_figure_that_waits_only_for_its_passage(
     content_module: ContentModule,
 ) -> None:
     content = content_module
-    version = await _starter_version(content)
+    version = await _starter_version(content, ProjectId.generate())
     checks = await content.project_change_sets.model_version_checks(version)
 
     readiness = await content.data_model_readiness.readiness(version, checks.model)
@@ -100,9 +118,77 @@ async def test_the_starter_holds_a_known_figure_that_waits_only_for_its_passage(
     (evidence,) = (c for c in readiness.cases if c.kind is ReadinessCaseKind.EVIDENCE_REHEARSAL)
     assert (evidence.status, evidence.summary) == (
         CheckStatus.NOT_CHECKED,
-        "Not tested: the example names no passage its text is quoted from.",
+        "Not tested: the example names no passage its text is quoted from. Give it the passage "
+        "that says it as its source, in a new version of the data model.",
     )
     assert readiness.status is CheckStatus.NOT_CHECKED
+
+
+@pytest.mark.asyncio
+async def test_the_known_figure_quoted_from_its_chapter_is_ready_and_each_fault_is_refused(
+    content_module: ContentModule,
+) -> None:
+    """D2, D4, D11: with the passage of the project's own chapter named, the right figure
+    and quote are ready; a wrong quote and the figure without its amount are refused, each
+    with its reason; the repair is a new version that is ready, and the faulty versions keep
+    their own verdicts."""
+    content = content_module
+    project = ProjectId.generate()
+    await _starter_version(content, project)
+    passage = await _chapter_passage(content, project)
+
+    versions = await merge_known_figure_versions(content, project, passage, AUTHOR)
+    verdicts = {name: await _readiness(content, at) for name, at in versions.items()}
+
+    for ready in (KnownFigureVersion.QUOTED, KnownFigureVersion.REPAIRED):
+        assert verdicts[ready].status is CheckStatus.PASSED, verdicts[ready].summary
+    assert _failed(verdicts[KnownFigureVersion.MISQUOTED]) == [
+        (ReadinessCaseKind.EVIDENCE_REHEARSAL, "Evidence: ")
+    ]
+    without_amount = _failed(verdicts[KnownFigureVersion.WITHOUT_AMOUNT])
+    assert (ReadinessCaseKind.POSITIVE_EXAMPLE, "") in without_amount
+    (refused,) = (
+        case
+        for case in verdicts[KnownFigureVersion.WITHOUT_AMOUNT].cases
+        if case.kind is ReadinessCaseKind.POSITIVE_EXAMPLE
+    )
+    assert any("amount" in finding for finding in refused.findings), refused.findings
+
+
+async def _chapter_passage(content: ContentModule, project: ProjectId) -> str:
+    """The known figure's passage in the chapter, imported into a corpus of the project."""
+    corpus = await content.corpora.create_corpus(
+        project_id=project,
+        name="Annual reports",
+        segmentation=SegmentationConfiguration.model_validate_json(
+            (SEED_DIRECTORY / "corpus" / "segmentation.json").read_bytes()
+        ),
+        actor=AUTHOR,
+    )
+    record = CorpusImportRecord.model_validate(fixture_document(CHAPTER).import_record())
+    imported = await content.corpora.import_documents(
+        corpus_id=corpus.record.collection_id,
+        request=CorpusImportRequest(records=(record,), mode=ImportMode.UPSERT, segmentation=None),
+        expected_version=None,
+        actor=AUTHOR,
+    )
+    (document,) = imported.added_item_ids
+    chapter = (await content.corpora.latest_document_version(document)).reference
+    return f"{chapter}#{PASSAGE}"
+
+
+async def _readiness(content: ContentModule, version: CollectionVersionRef) -> DataModelReadiness:
+    checks = await content.project_change_sets.model_version_checks(version)
+    return await content.data_model_readiness.readiness(version, checks.model)
+
+
+def _failed(readiness: DataModelReadiness) -> list[tuple[ReadinessCaseKind, str]]:
+    """Each failing case's kind and the start of its reason: "Evidence: " for a quote."""
+    return [
+        (case.kind, "Evidence: " if case.summary.startswith("Evidence: ") else "")
+        for case in readiness.cases
+        if case.status is CheckStatus.FAILED
+    ]
 
 
 @pytest.mark.asyncio
@@ -113,7 +199,7 @@ async def test_every_starter_example_states_only_what_admission_accepts(
     data model does not declare. Its examples now name individuals `entity:<local name>`
     and quote their passages instead, so the terms gate accepts each one."""
     content = content_module
-    version = await _starter_version(content)
+    version = await _starter_version(content, ProjectId.generate())
     outputs = {
         edit.content.name: edit.content.output_turtle
         for edit in _data_model_edits()

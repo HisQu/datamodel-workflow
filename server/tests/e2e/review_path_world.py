@@ -53,8 +53,13 @@ TWO_CLASSES: Final = (
 
 
 def _propose(
-    demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue], classes: str
+    demo: Demo,
+    connector: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    turtle: str,
+    title: str,
 ) -> None:
+    """The agent's proposal: `turtle` added to the seed's ontology module."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
     edits: list[JsonValue] = [
@@ -63,26 +68,26 @@ def _propose(
             "kind": "ontology_module",
             "item_id": ONTOLOGY,
             "based_on": demo.reference(ONTOLOGY).split("@")[1],
-            "add_turtle": classes,
+            "add_turtle": turtle,
             "remove_turtle": "",
         }
     ]
-    proposed = call(
-        demo, start, "propose_change_set", {"title": "Two fictional classes", "edits": edits}
-    )
+    proposed = call(demo, start, "propose_change_set", {"title": title, "edits": edits})
     assert proposed["outcome"] == "proposed", proposed
-    finish_agent(connector, start, "Proposed two classes.")
+    finish_agent(connector, start, f"Proposed: {title}.")
 
 
-def staged_review(world: ApiWorld, classes: str = TWO_CLASSES) -> tuple[str, str]:
-    """A modelling Run in a seeded project of `world` whose change set adds `classes` (Turtle
-    on the seed's `pet:` prefix): the Run and its change set."""
+def staged_review(
+    world: ApiWorld, *, turtle: str = TWO_CLASSES, title: str = "Two fictional classes"
+) -> tuple[str, str]:
+    """A modelling Run in a seeded project of `world` whose change set, titled `title`, adds
+    `turtle` (classes on the seed's `pet:` prefix): the Run and its change set."""
     demo = seed_demo(world)
     with connected_connector(world) as connector:
-        thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model two fictional classes")
+        thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), f"Model {title.lower()}")
         annotate(demo, connector, attach(demo, thread, connector))
         confirm_annotations(demo, thread)
-        _propose(demo, connector, demo.next_start(connector), classes)
+        _propose(demo, connector, demo.next_start(connector), turtle, title)
         check_report(demo, thread)
     return thread, proposed_change_set(demo, thread)
 
