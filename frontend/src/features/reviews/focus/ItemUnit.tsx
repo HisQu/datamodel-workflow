@@ -9,6 +9,7 @@ import { changedTextFields } from "../diff/textFields";
 import DefinitionDiff from "../page/DefinitionDiff";
 import TextFieldDiffs from "../page/TextFieldDiffs";
 import TripleList from "../page/TripleList";
+import ChangedTermsTree from "../diff/ChangedTermsTree";
 import Chip from "../../../ui/feedback/Chip";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
@@ -49,7 +50,9 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
         </p>
         <p className="text-base [overflow-wrap:anywhere]">{item.name}</p>
       </div>
-      {item.triples !== null ? (
+      {item.triples !== null && item.kind === "ontology_module" ? (
+        <ChangedTermsTree review={review} triples={item.triples} labels={labels} />
+      ) : item.triples !== null ? (
         <>
           <TripleList title={t("reviews.item.added", { count: item.triples.addedCount })} lines={item.triples.added} labels={labels} tone="added" />
           <TripleList title={t("reviews.item.removed", { count: item.triples.removedCount })} lines={item.triples.removed} labels={labels} tone="removed" />
