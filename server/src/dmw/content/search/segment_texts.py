@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from dmw.kernel.refs import SegmentPath
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterator, Mapping, Sequence
 
     from dmw.content.domain.documents import CorpusDocument, Segment
     from dmw.kernel.refs import SegmentStep
@@ -46,6 +46,69 @@ def indexed_texts(document: CorpusDocument) -> IndexedTexts:
         texts=tuple(piece.text for piece in pieces),
         texts_by_type={segment_type: tuple(texts) for segment_type, texts in by_type.items()},
     )
+
+
+@dataclass(frozen=True, slots=True)
+class IndexedUnit:
+    """One hit unit an engine indexes beside its document (#218): a segment that repeats
+    among its siblings, as a register's subentry does, with the segment that leads those
+    siblings as its context, as the register's head leads each subentry (`Segment.units`)."""
+
+    segment_path: SegmentPath
+    segment_type: str
+    texts: tuple[str, ...]
+    """The unit's own pieces and its children's; a phrase stays within one."""
+    context_path: SegmentPath | None
+    context_texts: tuple[str, ...]
+
+
+def indexed_units(document: CorpusDocument) -> tuple[IndexedUnit, ...]:
+    """Every unit, in text order, each with the sibling that leads it as its context, if
+    it has one (`Segment.units`)."""
+    pieces = tuple(own_segment_texts(document))
+    units: list[IndexedUnit] = []
+    _collect_units(document.root_segment, (), pieces, units)
+    return tuple(units)
+
+
+def _collect_units(
+    segment: Segment,
+    path: tuple[SegmentStep, ...],
+    pieces: tuple[SegmentText, ...],
+    units: list[IndexedUnit],
+) -> None:
+    units_here = {child.step: leading for child, leading in segment.units()}
+    for child in segment.children:
+        child_path = SegmentPath((*path, child.step))
+        if child.step in units_here:
+            leading = units_here[child.step]
+            context_path = None if leading is None else SegmentPath((*path, leading.step))
+            units.append(
+                IndexedUnit(
+                    segment_path=child_path,
+                    segment_type=child.segment_type,
+                    texts=_texts_within(pieces, child_path),
+                    context_path=context_path,
+                    context_texts=(
+                        () if context_path is None else _texts_within(pieces, context_path)
+                    ),
+                )
+            )
+        _collect_units(child, child_path.steps, pieces, units)
+
+
+def pieces_within(pieces: Sequence[SegmentText], path: SegmentPath) -> tuple[SegmentText, ...]:
+    """The pieces of the segment at `path` and of its children."""
+    depth = len(path.steps)
+    return tuple(
+        piece
+        for piece in pieces
+        if piece.segment_path is not None and piece.segment_path.steps[:depth] == path.steps
+    )
+
+
+def _texts_within(pieces: Sequence[SegmentText], path: SegmentPath) -> tuple[str, ...]:
+    return tuple(piece.text for piece in pieces_within(pieces, path))
 
 
 def own_segment_texts(document: CorpusDocument) -> Iterator[SegmentText]:

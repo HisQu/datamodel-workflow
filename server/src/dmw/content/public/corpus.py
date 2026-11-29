@@ -55,6 +55,7 @@ from dmw.content.domain.documents import (
     DocumentListing,
     DocumentListingEntry,
     DocumentVersion,
+    SearchSnippet,
     Segment,
     SegmentVersion,
 )
@@ -142,6 +143,7 @@ __all__ = [
     "SearchEngineDescription",
     "SearchFeature",
     "SearchScoring",
+    "SearchSnippet",
     "SearchTarget",
     "SeedSource",
     "Segment",

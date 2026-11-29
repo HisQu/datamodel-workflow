@@ -26,7 +26,7 @@ let root: Root;
 let shown: SearchFilters = NO_SEARCH_FILTERS;
 const onFiltersChange = vi.fn((next: SearchFilters) => { shown = next; });
 
-const NO_NAMES = [{ segmentTypes: ["head", "subentry"], segmentLabels: {} }];
+const NO_NAMES = [{ segmentTypes: ["head", "subentry"], unitTypes: ["subentry"], segmentLabels: {} }];
 async function render(filters: SearchFilters, corpora = NO_NAMES) {
   shown = filters;
   await act(async () => {
@@ -57,12 +57,14 @@ beforeEach(async () => {
 afterEach(() => { act(() => { root.unmount(); }); host.remove(); onFiltersChange.mockClear(); });
 
 // Spec: Johannes, 26 Nov 13:28 ("head in german kopf and subentry being regest"): the kinds show as the corpora
-// searched name them in the reader's language; the choice still sends the kind.
+// searched name them in the reader's language; the choice still sends the kind. What a hit is (#218)
+// names its kinds the same way.
 it("names the kinds of segment as the corpora searched name them", async () => {
-  await render(NO_SEARCH_FILTERS, [{ segmentTypes: ["head", "subentry"], segmentLabels: { subentry: { en: "Regest" } } }]);
+  await render(NO_SEARCH_FILTERS, [{ segmentTypes: ["head", "subentry"], unitTypes: ["subentry"], segmentLabels: { subentry: { en: "Regest" } } }]);
   await openPanel();
-  const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
-  expect([...(scope?.options ?? [])].map((option) => [option.value, option.textContent])).toEqual([["", "Whole document"], ["head", "Head"], ["subentry", "Regest"]]);
+  const named = (filter: string) => [...(host.querySelector<HTMLSelectElement>(`select[data-filter=${filter}]`)?.options ?? [])].map((option) => [option.value, option.textContent]);
+  expect(named("segment")).toEqual([["", "Whole document"], ["head", "Head"], ["subentry", "Regest"]]);
+  expect(named("unit").slice(1)).toEqual([["subentry", "Regest"]]);
 });
 
 // Spec: F141 (Johannes, 2 Nov: "an option for segements to be searched for, so if we for example wnat
@@ -77,7 +79,7 @@ it("limits the search to a kind of segment the corpora declare, and counts it", 
     if (scope !== null) { scope.value = "head"; scope.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
   });
-  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25" });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25", unit: null });
   await render(shown);
   expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
 });
@@ -112,7 +114,7 @@ it("offers a search in attached statements where the project has them, and count
     if (scope !== null && statements !== undefined) { scope.value = statements.value; scope.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
   });
-  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "statements" }, scoring: "bm25" });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "statements" }, scoring: "bm25", unit: null });
   await render(shown);
   expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
   await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
@@ -143,7 +145,7 @@ it("lists the labels and terms on focus, before anything is typed, and narrows t
 // Spec: F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov): limited to a kind of
 // segment, the chooser offers only the labels that lie in it, each with its documents there; terms stay.
 it("offers, in a search limited to a kind of segment, the labels that lie in it with their count there", async () => {
-  await render({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25" });
+  await render({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25", unit: null });
   await openPanel();
   await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
   expect(offered()).toEqual(["personlabel2", "issuerterm1"]);
@@ -152,7 +154,7 @@ it("offers, in a search limited to a kind of segment, the labels that lie in it 
 // Spec: Sol r1 S3 (2 Nov): a label chosen before the search was limited to a kind of segment it
 // doesn't lie in still filters, so it stays shown with its remove button; only the offer is limited.
 it("keeps showing a chosen label the kind of segment searched doesn't hold, removable", async () => {
-  await render({ attached: { kind: "with", kinds: [], labels: ["labels#place"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25" });
+  await render({ attached: { kind: "with", kinds: [], labels: ["labels#place"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25", unit: null });
   await openPanel();
   const chosen = host.querySelector("ul[aria-label='Chosen labels and terms']");
   expect(chosen?.querySelectorAll("li")).toHaveLength(1);
@@ -164,7 +166,7 @@ it("keeps showing a chosen label the kind of segment searched doesn't hold, remo
 // Spec: Simeon's header labels and subentry labels side by side (v1's two lists, 15 Nov slice 3):
 // each chosen label says which kind of segment it lies in, from those it lies in, with its count.
 it("lets a chosen label lie in one kind of segment, whatever the search is limited to", async () => {
-  await render({ attached: { kind: "with", kinds: [], labels: ["labels#person"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: null }, scoring: "bm25" });
+  await render({ attached: { kind: "with", kinds: [], labels: ["labels#person"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: null }, scoring: "bm25", unit: null });
   await openPanel();
   const place = host.querySelector<HTMLSelectElement>("select[aria-label='Where person lies']");
   expect([...place?.options ?? []].map((option) => option.text)).toEqual(["where searched", "head (2)", "subentry (1)"]);
@@ -173,4 +175,26 @@ it("lets a chosen label lie in one kind of segment, whatever the search is limit
     await Promise.resolve();
   });
   expect(shown.attached).toMatchObject({ labels: ["subentry:labels#person"] });
+});
+
+// Spec: #218 and Johannes 13 Nov ("what a hit is can be set"): hits are whole documents by default;
+// choosing a kind of segment that repeats makes each hit one such segment, searched over the whole
+// text, and a search limited to a kind of segment, which finds documents, sets hits back to documents.
+it("lets a hit be one segment of a kind that repeats, and a limit to one kind sets hits back to documents", async () => {
+  await render({ ...NO_SEARCH_FILTERS, searchIn: { kind: "text", segmentType: "head" } });
+  await openPanel();
+  const hits = host.querySelector<HTMLSelectElement>("select[data-filter='unit']");
+  expect([...hits?.options ?? []].map((option) => option.text)).toEqual(["Whole documents", "Subentry"]);
+  await act(async () => {
+    if (hits !== null) { hits.value = "subentry"; hits.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  expect([shown.unit, shown.searchIn]).toEqual(["subentry", { kind: "text", segmentType: null }]);
+  await render(shown);
+  const searchIn = host.querySelector<HTMLSelectElement>("select[data-filter='segment']");
+  await act(async () => {
+    if (searchIn !== null) { searchIn.value = "head"; searchIn.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  expect([shown.unit, shown.searchIn]).toEqual([null, { kind: "text", segmentType: "head" }]);
 });

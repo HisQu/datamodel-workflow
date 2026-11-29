@@ -32,7 +32,7 @@ from tests.content.fictional_corpora import (
     REGISTER_RECORDS,
     REGISTER_SEGMENTATION,
 )
-from tests.content.search.corpus_search_support import ACTOR, LIGHT, make_corpus
+from tests.content.search.corpus_search_support import ACTOR, LIGHT, make_corpus, marked
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -70,7 +70,7 @@ async def test_words_are_required_in_the_document_not_in_one_segment(
     (located,) = phrase.hits
     assert located.segment is not None
     assert located.segment.segment_path == SegmentPath.parse("subentry.1")
-    assert "[benefice in Sonstwo]" in located.snippet
+    assert "[benefice in Sonstwo]" in (marked(located.snippet) or "")
     # A phrase stands within one segment: "granted." ends one subentry, "Asks" starts the next.
     assert await _keys(search_module, [register], '"granted Asks"') == []
 
@@ -386,7 +386,7 @@ async def test_a_search_in_attached_statements_finds_documents_by_what_their_sta
             attached=_with(accepted_only=accepted_only),
             target=SearchTarget.STATEMENTS,
         )
-        return [(hit.document_key, hit.snippet) for hit in result.hits]
+        return [(hit.document_key, marked(hit.snippet) or "") for hit in result.hits]
 
     # The document's own text holds "Sonstwo" in 1/1 only; the statements hold it for 1/2 and 1/3.
     assert await _keys(search_module, [register], "Sonstwo") == ["1/1"]

@@ -7,6 +7,9 @@
 - A document is one row of its segments' own texts (`segment_texts.py`), and one row per
   segment type it holds, for searches limited to a type. Segments are joined with a token
   no query can name, so a phrase never spans two segments while AND spans the document.
+- A hit unit (`segment_texts.IndexedUnit`, #218) is one row of its own texts and, in a
+  second column, its context's; FTS5 matches a term in either column and a phrase within
+  one, and weighs the unit's own column higher (`_UNIT_WEIGHTS`, R-6).
 - BM25 ranks documents. The rank is taken in the full-text table before anything else is
   read, so a common word costs one ranked pass, not a sort across joins (the bench's
   `USE TEMP B-TREE FOR ORDER BY`); keys and items are read for the page only.
@@ -24,7 +27,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchScoring
 from dmw.content.search.ranking import fuse_by_reciprocal_rank
-from dmw.content.search.segment_texts import indexed_texts
+from dmw.content.search.segment_texts import indexed_texts, indexed_units
 from dmw.content.search.sqlite_files import (
     prepare_tables,
     read_transaction,
@@ -35,7 +38,7 @@ from dmw.content.search.sqlite_files import (
 from dmw.content.search.sqlite_query import fts5_expression
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 
 if TYPE_CHECKING:
     import sqlite3
@@ -47,7 +50,7 @@ if TYPE_CHECKING:
     from dmw.content.search.sqlite_files import CorpusIndexFiles
     from dmw.kernel.refs import CollectionVersionRef
 
-_SCHEMA_VERSION: Final = "2"
+_SCHEMA_VERSION: Final = "3"
 _SCHEMA_KEY: Final = "text_schema_version"
 _TOKENIZER: Final = "tokenize = 'unicode61 remove_diacritics 2'"
 _SEGMENT_BOUNDARY: Final = " ꙮ "
@@ -61,6 +64,7 @@ _TEXT_TABLES: Final = (
     "text_rows",
     "document_texts",
     "typed_texts",
+    "unit_texts",
 )
 _SCHEMA: Final = (
     "CREATE TABLE IF NOT EXISTS index_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
@@ -70,12 +74,18 @@ _SCHEMA: Final = (
     """CREATE TABLE IF NOT EXISTS version_documents (
     commit_id TEXT NOT NULL, blob TEXT NOT NULL, PRIMARY KEY (commit_id, blob))""",
     """CREATE TABLE IF NOT EXISTS text_rows (
-    row_id INTEGER PRIMARY KEY, blob TEXT NOT NULL, segment_type TEXT)""",
+    row_id INTEGER PRIMARY KEY, blob TEXT NOT NULL, segment_type TEXT, unit_path TEXT)""",
     f"CREATE VIRTUAL TABLE IF NOT EXISTS document_texts USING fts5(text, content='', {_TOKENIZER})",
     f"CREATE VIRTUAL TABLE IF NOT EXISTS typed_texts USING fts5(text, content='', {_TOKENIZER})",
+    "CREATE VIRTUAL TABLE IF NOT EXISTS unit_texts"
+    f" USING fts5(text, context, content='', {_TOKENIZER})",
 )
 _OLD_TABLES: Final = ("segment_texts", *_TEXT_TABLES[1:])
-"""Schema 1 indexed segments, not documents; its text index is dropped and rebuilt."""
+"""An older schema's text index is dropped and rebuilt: schema 1 indexed segments, not
+documents; schema 2 had no units."""
+_UNIT_WEIGHTS: Final = "bm25(1.0, 0.5)"
+"""R-6: a term in the unit's own text counts twice one in its context (built provisionally,
+to be measured with judged probes)."""
 _DOCUMENTS_MATCHING: Final = """
 FROM document_texts JOIN text_rows ON text_rows.row_id = document_texts.rowid
 WHERE document_texts MATCH ?
@@ -88,18 +98,32 @@ WHERE typed_texts MATCH ? AND text_rows.segment_type = ?
   AND EXISTS (SELECT 1 FROM version_documents
               WHERE commit_id = ? AND version_documents.blob = text_rows.blob){restricted}
 """
+_UNITS_MATCHING: Final = """
+FROM unit_texts JOIN text_rows ON text_rows.row_id = unit_texts.rowid
+WHERE unit_texts MATCH ? AND unit_texts.rank MATCH ?
+  AND text_rows.segment_type = ?
+  AND EXISTS (SELECT 1 FROM version_documents
+              WHERE commit_id = ? AND version_documents.blob = text_rows.blob){restricted}
+"""
 _SEARCH_DOCUMENTS: Final = (
-    "SELECT text_rows.blob, document_texts.rank"
+    "SELECT text_rows.blob, text_rows.unit_path, document_texts.rank"
     + _DOCUMENTS_MATCHING
-    + "ORDER BY document_texts.rank LIMIT ?"
+    + "ORDER BY document_texts.rank LIMIT ? OFFSET ?"
 )
 _SEARCH_TYPED: Final = (
-    "SELECT text_rows.blob, typed_texts.rank"
+    "SELECT text_rows.blob, text_rows.unit_path, typed_texts.rank"
     + _TYPED_MATCHING
-    + "ORDER BY typed_texts.rank LIMIT ?"
+    + "ORDER BY typed_texts.rank LIMIT ? OFFSET ?"
+)
+_SEARCH_UNITS: Final = (
+    "SELECT text_rows.blob, text_rows.unit_path, unit_texts.rank"
+    + _UNITS_MATCHING
+    + "ORDER BY unit_texts.rank LIMIT ? OFFSET ?"
 )
 _COUNT_DOCUMENTS: Final = "SELECT count(*)" + _DOCUMENTS_MATCHING
 _COUNT_TYPED: Final = "SELECT count(DISTINCT text_rows.blob)" + _TYPED_MATCHING
+_COUNT_UNITS: Final = "SELECT count(*)" + _UNITS_MATCHING
+"""A unit has one row in `unit_texts`."""
 """A document has one row in `document_texts`, one per type it holds in `typed_texts`."""
 _ROW_ITEM: Final = (
     "(SELECT item_id FROM indexed_documents WHERE indexed_documents.blob = text_rows.blob)"
@@ -127,18 +151,30 @@ class SqliteCorpusSearch:
         *,
         segment_type: str | None,
         limit: int,
+        offset: int = 0,
+        unit_type: str | None = None,
         restriction: DocumentRestriction | None = None,
         scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
         """With `constant`, FTS5's BM25 still picks the page; every hit then scores 1, as
-        each matching term does in MongoDB Search, though FTS5 can't count the terms."""
-        expression = fts5_expression(query)
-        searched = _Searched(expression, segment_type, restriction, limit)
+        each matching term does in MongoDB Search, though FTS5 can't count the terms.
+        Several corpora each give their first `offset + limit` for the fusion (R-2)."""
+        fused_page = len(corpora) > 1
+        searched = _Searched(
+            fts5_expression(query),
+            segment_type,
+            unit_type,
+            restriction,
+            limit=offset + limit if fused_page else limit,
+            offset=0 if fused_page else offset,
+        )
 
         def search_each() -> list[list[DocumentMatch]]:
             return [self._search_one(corpus.version, searched) for corpus in corpora]
 
-        fused = fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
+        fused = fuse_by_reciprocal_rank(
+            await asyncio.to_thread(search_each), offset=offset, limit=limit
+        )
         if scoring is SearchScoring.CONSTANT:
             return [replace(match, score=1.0) for match in fused]
         return fused
@@ -149,9 +185,12 @@ class SqliteCorpusSearch:
         query: SearchQuery,
         *,
         segment_type: str | None,
+        unit_type: str | None = None,
         restriction: DocumentRestriction | None = None,
     ) -> int:
-        searched = _Searched(fts5_expression(query), segment_type, restriction, limit=0)
+        searched = _Searched(
+            fts5_expression(query), segment_type, unit_type, restriction, limit=0, offset=0
+        )
 
         def count_each() -> int:
             total = 0
@@ -203,7 +242,7 @@ class SqliteCorpusSearch:
             page = f"SELECT blob, item_id, document_key FROM indexed_documents WHERE blob IN ({placeholders})"  # noqa: S608, E501 - placeholders only
             details = {
                 blob: (item_id, key)
-                for blob, item_id, key in connection.execute(page, [blob for blob, _ in ranked])
+                for blob, item_id, key in connection.execute(page, [blob for blob, _, _ in ranked])
             }
         return [
             DocumentMatch(
@@ -213,8 +252,9 @@ class SqliteCorpusSearch:
                 ),
                 document_key=details[blob][1],
                 score=-float(rank),
+                unit_path=None if unit_path is None else SegmentPath.parse(unit_path),
             )
-            for blob, rank in ranked
+            for blob, unit_path, rank in ranked
         ]
 
 
@@ -222,19 +262,25 @@ class SqliteCorpusSearch:
 class _Searched:
     expression: str
     segment_type: str | None
+    unit_type: str | None
     restriction: DocumentRestriction | None
     limit: int
+    offset: int
 
     def statement(self, commit: str, *, counted: bool) -> tuple[str, tuple[object, ...]]:
         """The ranked page's SQL and parameters, or with `counted` the number of matches'."""
         restricted, parameters = restriction_condition(_ROW_ITEM, self.restriction)
-        if self.segment_type is None:
+        leading: tuple[object, ...]
+        if self.unit_type is not None:
+            sql = _COUNT_UNITS if counted else _SEARCH_UNITS
+            leading = (self.expression, _UNIT_WEIGHTS, self.unit_type, commit)
+        elif self.segment_type is None:
             sql = _COUNT_DOCUMENTS if counted else _SEARCH_DOCUMENTS
-            leading: tuple[object, ...] = (self.expression, commit)
+            leading = (self.expression, commit)
         else:
             sql = _COUNT_TYPED if counted else _SEARCH_TYPED
             leading = (self.expression, self.segment_type, commit)
-        page = () if counted else (self.limit,)
+        page = () if counted else (self.limit, self.offset)
         return sql.format(restricted=restricted), (*leading, *parameters, *page)
 
 
@@ -316,4 +362,19 @@ def _index_document(connection: sqlite3.Connection, indexed: IndexedDocument) ->
         connection.execute(
             f"INSERT INTO {table} (rowid, text) VALUES (?, ?)",  # noqa: S608 - fixed names
             (cursor.lastrowid, _SEGMENT_BOUNDARY.join(texts)),
+        )
+    for unit in indexed_units(document):
+        if not unit.texts and not unit.context_texts:
+            continue
+        cursor = connection.execute(
+            "INSERT INTO text_rows (blob, segment_type, unit_path) VALUES (?, ?, ?)",
+            (blob, unit.segment_type, str(unit.segment_path)),
+        )
+        connection.execute(
+            "INSERT INTO unit_texts (rowid, text, context) VALUES (?, ?, ?)",
+            (
+                cursor.lastrowid,
+                _SEGMENT_BOUNDARY.join(unit.texts),
+                _SEGMENT_BOUNDARY.join(unit.context_texts),
+            ),
         )

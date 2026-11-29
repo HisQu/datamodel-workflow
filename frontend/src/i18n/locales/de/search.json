@@ -27,13 +27,16 @@
   },
   "filters": {
     "bestFirst": "Beste zuerst",
+    "hits": "Treffer",
+    "hitsAbout": "Ganze Dokumente: Jeder Treffer ist ein Dokument. Eine Art von Segment, die sich wiederholt, etwa subentry: Jeder Treffer ist ein solches Segment, und seine Wörter zählen darin oder in dem Segment, das ihm vorangeht, etwa dem head. Eine Phrase bleibt in einem Segment.",
     "order": "Reihenfolge",
     "orderAbout": "Beste zuerst (BM25): Ein Dokument steht eher weiter oben, je öfter die Wörter darin vorkommen und je kürzer der Text ist, in dem sie stehen. Ungewichtet: Jedes passende Wort zählt einmal, egal wie oft es vorkommt und wie lang der Text ist; gleich gute Treffer stehen in keiner bestimmten Reihenfolge. Die leichte Suche behält die Reihenfolge von Beste zuerst. In beiden Fällen kommt ein Dokument, dessen Schlüssel Sie eingegeben haben, zuerst.",
     "segment": "Suchen in",
     "segmentAbout": "Ganzes Dokument: jedes Segment jedes Dokuments. Eine Art von Segment, etwa head: nur der Text in Segmenten dieser Art. Angehängte Aussagen: was die an die Dokumente angehängten Aussagen sagen, statt ihres Textes.",
     "statements": "Angehängte Aussagen",
     "unranked": "Ungewichtet",
-    "wholeDocument": "Ganzes Dokument"
+    "wholeDocument": "Ganzes Dokument",
+    "wholeDocuments": "Ganze Dokumente"
   },
   "fuzzyRefused": "Unscharfe Wörter wie wort~1 brauchen die volle Suche. Diese Installation nutzt die leichte Suche. Entfernen Sie das ~ und suchen Sie noch einmal.",
   "help": {

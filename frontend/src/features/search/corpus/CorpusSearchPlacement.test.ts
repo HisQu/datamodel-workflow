@@ -11,13 +11,13 @@ import { WorkspaceContext } from "../../../shell/workspace/workspaceContext";
 import CorpusSearch from "./CorpusSearch";
 
 vi.mock("../../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
-vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: () => Promise.resolve([{ corpusId: "letters", name: "Fictional letters", latestVersion: { collectionId: "letters", commit: "c".repeat(40) }, segmentation: {}, segmentTypes: [], writesShortKeys: false, segmentLabels: {} }]) }));
+vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: () => Promise.resolve([{ corpusId: "letters", name: "Fictional letters", latestVersion: { collectionId: "letters", commit: "c".repeat(40) }, segmentation: {}, segmentTypes: [], unitTypes: [], writesShortKeys: false, segmentLabels: {} }]) }));
 vi.mock("../../../api/content/searchApi", async (original) => ({
   ...await original(),
   readSearchEngine: () => Promise.resolve({ engine: "mongodb_search", features: ["fuzzy"] }),
-  searchCorpora: () => Promise.resolve({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 0, index: "ready", hits: [{
+  searchCorpora: () => Promise.resolve({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [{
     corpusVersion: { collectionId: "letters", commit: "c".repeat(40) }, document: { documentId: "letter", version: "b".repeat(40) },
-    segmentPath: "head", documentKey: "Letter 1", shortKey: null, snippet: "[charter]", attached: [], byKey: false, cited: false,
+    segmentPath: "head", documentKey: "Letter 1", shortKey: null, snippet: { text: "charter", matches: [[0, 7] as const] }, unitPath: null, context: null, contextPath: null, attached: [], byKey: false,
   }] }),
 }));
 

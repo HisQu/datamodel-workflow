@@ -4,7 +4,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { segmentEntries, useThreadPreparation } from "../../threads/prepare";
+import { useThreadPreparation, withContext } from "../../threads/prepare";
 import { formatCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -46,7 +46,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   }
   const documentKey = document.status === "loaded" ? documentDisplayName(document.value) : null;
   const holdingCorpusId = document.status === "loaded" ? document.value.corpusId : null;
-  const segmentPaths = document.status === "loaded" ? document.value.segments.map((segment) => segment.segmentPath) : [];
+  const contextPath = document.status === "loaded" && segmentPath !== null ? (document.value.unitContexts.get(segmentPath) ?? null) : null;
   const holdingCorpus = corpora?.status === "loaded" ? (corpora.value.find((corpus) => corpus.corpusId === holdingCorpusId) ?? null) : null;
   return (
     <div className="space-y-4">
@@ -63,7 +63,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
             returnTo: appPaths.sourceDocument(reference, segmentPath),
             workflow: null,
             // A regest starts with its head and without the other regests (#104).
-            entries: segmentEntries({ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }, segmentPaths),
+            entries: withContext({ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }, contextPath),
             corpusVersion: formatCollectionVersionRef(holdingCorpus.latestVersion),
           });
         }}
