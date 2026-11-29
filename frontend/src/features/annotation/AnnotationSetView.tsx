@@ -10,7 +10,7 @@ import CopyReference from "../../ui/content/CopyReference";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import ItemReferenceName from "../items/ItemReferenceName";
 import DocumentVersionName from "../sources/document/DocumentVersionName";
-import { segmentDisplayName } from "../sources/document/documentNames";
+import { useSegmentNamer } from "../sources/document/useSegmentNamer";
 import AskAboutSegment from "../sources/document/parts/AskAboutSegment";
 import { useSourceDocument } from "../sources/document/useSourceDocument";
 import { NO_ANSWER_PROBLEMS, type AnswerProblems } from "./annotationEditing";
@@ -124,6 +124,7 @@ interface AnnotatedDocumentProps {
 
 function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, named, editing, problems, askInProject }: AnnotatedDocumentProps) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer();
   const version = parseDocumentVersionRef(reference);
   const { state, reload } = useSourceDocument(version);
   // A step that asks to confirm these annotations waits until their text is shown.

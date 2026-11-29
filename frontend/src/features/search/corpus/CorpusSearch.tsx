@@ -10,7 +10,6 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import AttachedStatus from "../attached/AttachedStatus";
 import SearchFilterControls from "../filters/SearchFilterControls";
-import { segmentTypesOf } from "../filters/searchFilters";
 import { shownKey, useKeyForm } from "../keys/keyForm";
 import HighlightedSnippet from "../query/HighlightedSnippet";
 import SearchQueryField from "../query/SearchQueryField";
@@ -88,7 +87,7 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
       <SearchFilterControls
         projectId={projectId}
         filters={search.filters}
-        segmentTypes={segmentTypesOf(searchedCorpora)}
+        corpora={searchedCorpora}
         onFiltersChange={search.changeFilters}
       />
       {offersCorpusChoice ? <CorpusChoice corpora={corpusList} excluded={search.excluded} onExcludedChange={search.changeExcluded} /> : null}

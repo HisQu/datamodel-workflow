@@ -1,14 +1,5 @@
 import { expect, it } from "vitest";
-import { documentDisplayName, segmentDisplayName } from "./documentNames";
-
-it.each([
-  ["head", "Head"],
-  ["petition.1", "Petition 1"],
-  ["subentry.2/sentence.1", "Subentry 2, sentence 1"],
-  ["curial_unit.3", "Curial unit 3"],
-])("names the segment path %s as %s", (path, name) => {
-  expect(segmentDisplayName(path)).toBe(name);
-});
+import { documentDisplayName } from "./documentNames";
 
 it.each<[Readonly<Record<string, string>>, string]>([
   [{ title: " Fictional chapter " }, "Fictional chapter"],

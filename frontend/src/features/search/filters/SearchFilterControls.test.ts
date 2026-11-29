@@ -26,10 +26,11 @@ let root: Root;
 let shown: SearchFilters = NO_SEARCH_FILTERS;
 const onFiltersChange = vi.fn((next: SearchFilters) => { shown = next; });
 
-async function render(filters: SearchFilters) {
+const NO_NAMES = [{ segmentTypes: ["head", "subentry"], segmentLabels: {} }];
+async function render(filters: SearchFilters, corpora = NO_NAMES) {
   shown = filters;
   await act(async () => {
-    root.render(createElement(SearchFilterControls, { projectId: "project", filters, segmentTypes: ["head", "subentry"], onFiltersChange }));
+    root.render(createElement(SearchFilterControls, { projectId: "project", filters, corpora, onFiltersChange }));
     await Promise.resolve();
   });
 }
@@ -55,6 +56,15 @@ beforeEach(async () => {
 });
 afterEach(() => { act(() => { root.unmount(); }); host.remove(); onFiltersChange.mockClear(); });
 
+// Spec: Johannes, 26 Nov 13:28 ("head in german kopf and subentry being regest"): the kinds show as the corpora
+// searched name them in the reader's language; the choice still sends the kind.
+it("names the kinds of segment as the corpora searched name them", async () => {
+  await render(NO_SEARCH_FILTERS, [{ segmentTypes: ["head", "subentry"], segmentLabels: { subentry: { en: "Regest" } } }]);
+  await openPanel();
+  const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
+  expect([...(scope?.options ?? [])].map((option) => [option.value, option.textContent])).toEqual([["", "Whole document"], ["head", "Head"], ["subentry", "Regest"]]);
+});
+
 // Spec: F141 (Johannes, 2 Nov: "an option for segements to be searched for, so if we for example wnat
 // to search in head"): the filter offers the kinds of segment the corpora shown declare, the whole
 // document first; choosing one limits the search to it and counts as a filter on the button.
@@ -62,7 +72,7 @@ it("limits the search to a kind of segment the corpora declare, and counts it", 
   await render(NO_SEARCH_FILTERS);
   await openPanel();
   const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
-  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "head", "subentry"]);
+  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "Head", "Subentry"]);
   await act(async () => {
     if (scope !== null) { scope.value = "head"; scope.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
@@ -96,7 +106,7 @@ it("offers a search in attached statements where the project has them, and count
   await render(NO_SEARCH_FILTERS);
   await openPanel();
   const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
-  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "head", "subentry", "Attached statements"]);
+  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "Head", "Subentry", "Attached statements"]);
   await act(async () => {
     const statements = [...(scope?.options ?? [])].find((option) => option.textContent === "Attached statements");
     if (scope !== null && statements !== undefined) { scope.value = statements.value; scope.dispatchEvent(new Event("change", { bubbles: true })); }

@@ -31,6 +31,10 @@ SUBENTRY_SEGMENT_TYPE: Final = "subentry"
 REPLACEMENT_CHARACTER: Final = "�"
 
 SEGMENTATION: Final = {
+    "citation_forms": [
+        {"first": 0, "short": "{document}/{segment}"},
+        {"first": 0, "short": "{document}-{segment}"},
+    ],
     "document_segment_type": DOCUMENT_SEGMENT_TYPE,
     "format": "dmw-segmentation/1",
     "key_forms": [{"key": "1{volume:2}{entry:5}", "short": "{volume}/{entry}"}],
@@ -41,6 +45,13 @@ SEGMENTATION: Final = {
             "repeated_segment_type": SUBENTRY_SEGMENT_TYPE,
             "trim_whitespace": True,
         }
+    },
+    "segment_labels": {
+        HEAD_SEGMENT_TYPE: [{"language": "de", "text": "Kopf"}, {"language": "en", "text": "Head"}],
+        SUBENTRY_SEGMENT_TYPE: [
+            {"language": "de", "text": "Regest"},
+            {"language": "en", "text": "Regest"},
+        ],
     },
 }
 """The `dmw-segmentation/1` configuration that cuts the documents written here (D-6)."""

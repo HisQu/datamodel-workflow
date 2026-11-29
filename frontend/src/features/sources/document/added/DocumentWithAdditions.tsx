@@ -35,6 +35,7 @@ import { useRepresentationChoice } from "../representations/useRepresentationCho
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
+import { useSegmentNamer } from "../useSegmentNamer";
 
 interface DocumentWithAdditionsProps {
   projectId: string;
@@ -111,7 +112,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     }),
     [chosen, shown, labels],
   );
-  const projected = useMemo(() => loaded === null ? null : regestDocument(loaded.projection, document), [loaded, document]);
+  const nameSegment = useSegmentNamer(document.corpusId);
+  const projected = useMemo(() => loaded === null ? null : regestDocument(loaded.projection, document, nameSegment), [loaded, document, nameSegment]);
 
   if (opened !== null) {
     // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).

@@ -23,12 +23,12 @@ const COMMIT = "c".repeat(40);
 const ENTRY = "01a18493-50f0-74d0-babc-ae9d8bf1d34e";
 const BLOB = "b".repeat(40);
 const VERSION = "d".repeat(40);
-const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, segmentTypes: [], writesShortKeys: false });
+const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, segmentTypes: [], writesShortKeys: false, segmentLabels: {} });
 /** As the Documents sidebar opens what the search names. */
 const OPEN: CorpusHitAction = { kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" };
 const keyHit = (documentKey: string, documentId = ENTRY): CorpusSearchHit => ({
   corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId, version: BLOB },
-  segmentPath: null, documentKey, shortKey: null, snippet: "", attached: [], byKey: true,
+  segmentPath: null, documentKey, shortKey: null, snippet: "", attached: [], byKey: true, cited: false,
 });
 const problem = (code: string, details: Record<string, unknown>): UiError => ({ kind: "problem", problem: {
   type: `urn:dmw:error:${code}`, title: "", status: 422, detail: "", instance: "/", code, requestId: "", details,
@@ -108,7 +108,7 @@ it("explains a refused fuzzy query plainly", async () => {
 // repeated text): a hit names its corpus only while the search covers several; over one corpus the
 // name would repeat on every hit.
 it("searches the ticked corpora, names a hit's corpus only while several are searched, and hands it to the host", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false, cited: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 0, index: "ready", hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
   await type("charter");
@@ -130,7 +130,7 @@ it("searches the ticked corpora, names a hit's corpus only while several are sea
 // is still a link, so Ctrl+click and a middle click open it in a new tab here (F90 Q2), and "Open in
 // new tab" stays for those who don't know the keys; the split icon would repeat the plain click.
 it("opens a hit's whole document beside on a plain click, and offers a new tab here", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "head", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "head", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false, cited: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 0, index: "ready", hits: [hit] });
   await render("mongodb_search", ["fuzzy"], OPEN);
   await type("charter");
@@ -141,6 +141,16 @@ it("opens a hit's whole document beside on a plain click, and offers a new tab h
   expect(host.querySelector('li button[aria-label="Open beside"]')).toBeNull();
   await act(async () => { host.querySelector<HTMLButtonElement>('li button[aria-label="Open in new tab"]')?.click(); await Promise.resolve(); });
   expect(workspaceOpen.mock.lastCall).toEqual([whole, { placement: "newTab" }]);
+});
+
+// Spec: Johannes, 26 Nov 13:28 ("search for for example 1/234/5 for the subentries"): a hit the query
+// cites at one part, in its corpus's citation form, opens that part; its best segment alone never does.
+it("opens the part a citation names, and only for a cited hit", async () => {
+  const cited = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "subentry.1", documentKey: "Letter 1", shortKey: null, snippet: "1. Asks", attached: [], byKey: true, cited: true };
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [cited.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 1, index: "ready", hits: [cited] });
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("L/1/1");
+  expect(rowLinks()[0]?.getAttribute("href")).toBe(appPaths.sourceDocument(cited.document, "subentry.1"));
 });
 
 // Spec: F135 (Johannes, 2 Nov: "one combined smart search field"): the field opens what it names, as an
@@ -262,7 +272,7 @@ it("leaves newer typing alone when a /clear answer arrives late", async () => {
 // Spec: v1's total (Simeon's search, S-13): the results say how many documents match in all,
 // beyond the page shown.
 it("says how many documents match in all", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: null, documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: null, documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false, cited: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 41, index: "ready", hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
   await type("charter");
@@ -273,7 +283,7 @@ it("says how many documents match in all", async () => {
 // the server is still preparing says so in plain words, not "Nothing found.", and searches again by
 // itself until the server has prepared it.
 it("says the search index is being prepared, then shows the hits once it is", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: null, documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: null, documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false, cited: false };
   vi.mocked(searchCorpora)
     .mockResolvedValueOnce({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 0, index: "preparing", hits: [] })
     .mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 1, index: "ready", hits: [hit] });

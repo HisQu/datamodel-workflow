@@ -292,6 +292,6 @@
     "printed": "S. {{page}} (PDF {{pdf}})",
     "range": "{{first}} bis {{last}}"
   },
-  "segment": {"title": "Segment {{segmentPath}}", "wholeDocument": "Ganzes Dokument"},
+  "segment": {"wholeDocument": "Ganzes Dokument"},
   "sidebar": {"noCorpus": "Dieses Projekt hat noch kein Korpus."}
 }

@@ -194,7 +194,10 @@ esac
 headers=$(in_client curl -fsS -D - -o /dev/null "$origin/connector/install.sh" | tr -d '\r')
 grep -qi '^content-type: text/x-shellscript' <<<"$headers" || fail "install.sh content type: $headers"
 { [ "$(grep -ci '^cache-control:' <<<"$headers")" = 1 ] && grep -qi '^cache-control: no-cache$' <<<"$headers"; } || fail "install.sh caching: $headers"
-in_client curl -fsS "$origin/connector/install.sh" | grep -qx "server_origin='$origin'" || fail "install.sh names another server"
+# Read whole, then searched: `grep -q` stops at its match, and under pipefail a later write into
+# the closed pipe (SIGPIPE, exit 141) would fail a script that names this server.
+script=$(in_client curl -fsS "$origin/connector/install.sh")
+grep -qx "server_origin='$origin'" <<<"$script" || fail "install.sh names another server: $(grep '^server_origin=' <<<"$script")"
 pass "install.sh is a shell script, never cached, naming $origin"
 
 step "ada's session: systemd user manager, session bus, unlocked GNOME Keyring"
