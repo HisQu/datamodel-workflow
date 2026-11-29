@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.setup.fleet_support import check_answer
 from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 
 if TYPE_CHECKING:
@@ -159,7 +160,12 @@ def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
             completed(0, ""),
         ]
     )
-    monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: next(answers))
+    # Each submit's `fleet check` first (test_fleet_avoided_hosts.py), then its answer.
+    monkeypatch.setattr(
+        fleet,
+        "capture",
+        lambda argv, **_: check_answer(argv) if argv[1] == "check" else next(answers),
+    )
     spec = {"id": "dmw-gate-1"}
 
     assert fleet.submit("fleet", spec) is None

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
-from tests.setup.fleet_support import pinned_fictional_gta
+from tests.setup.fleet_support import check_answer, pinned_fictional_gta
 from tests.setup.gate_support import FICTIONAL_COMMIT
 from tests.setup.worktree_support import git
 
@@ -377,6 +377,8 @@ def test_the_proof_ref_goes_once_its_job_has_ended(
     staged: list[list[str]] = []
 
     def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "check":  # the check before the submit (test_fleet_avoided_hosts.py)
+            return check_answer(argv)
         if argv[1] == "submit":
             (job,) = json.loads(Path(argv[2]).read_text(encoding="utf-8"))["job"]
             held = git(shared, "rev-parse", ref).strip()

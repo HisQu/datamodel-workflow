@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.setup.fleet_support import check_answer
+
 if TYPE_CHECKING:
     from concurrent.futures import Future
     from types import ModuleType
@@ -337,6 +339,8 @@ def test_every_job_dmw_submits_declares_that_no_webhook_is_told_of_its_end(
     read: list[dict[str, object]] = []
 
     def fleet_submit(argv: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "check":  # the check before each submit (test_fleet_avoided_hosts.py)
+            return check_answer(argv)
         read.append(json.loads(Path(argv[2]).read_text(encoding="utf-8")))
         return subprocess.CompletedProcess(argv, 0, '{"submitted": ["dmw-gate-1"]}', "")
 

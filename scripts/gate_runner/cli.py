@@ -224,8 +224,7 @@ def routed(arguments: argparse.Namespace) -> int:
     confirms = confirm.confirmations(cli, units, arguments.confirm or (), ROOT, deadlines)
     if arguments.dry_run:
         payload = fleet_set.gate_set(units, ROOT, deadlines, again=again, confirms=confirms)
-        print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
-        return 0
+        return fleet_set.dry_run(cli, payload)
     if request.purpose is not plan.Purpose.MERGE:
         # A merge gate's branches passed these as builders' gates already.
         quick_checks(tip, base)
@@ -286,8 +285,7 @@ def proved(arguments: argparse.Namespace) -> int:
     refs, deadlines, again = proof.proof_refs(ROOT), bounds(arguments), asked_again(arguments)
     if arguments.dry_run:
         payload = fleet_set.gate_set((unit,), ROOT, deadlines, again=again, tracks=refs)
-        print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
-        return 0
+        return fleet_set.dry_run(cli, payload)
     code = fleet_set.run_set(cli, (unit,), ROOT, deadlines, again=again, tracks=refs)
     if code is None:
         print("The fleet's coordinator can't be reached: the proof runs on this PC.")

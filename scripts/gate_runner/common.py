@@ -56,6 +56,8 @@ TEST_OUTCOMES: Final = ".gate-test-outcomes"
 # gate copies it into its results as CHECK_OUTPUTS_RESULT, so a fleet job's results carry it.
 CHECK_OUTPUTS: Final = Path(".local/check-out")
 CHECK_OUTPUTS_RESULT: Final = "check-out"
+# The fleet CLI's exit status when it can't reach the coordinator; during `wait`, "wait again".
+COORDINATOR_UNREACHABLE: Final = 4
 UTF8_DECODER: Final = codecs.getincrementaldecoder("utf-8")
 PIPE_CHUNK_BYTES: Final = 65536
 
