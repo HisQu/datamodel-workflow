@@ -115,11 +115,8 @@ describe("Thread annotation entries", () => {
     inputs: [{ slot: "annotations", part: "result", from_entry: 4, text: "Annotations of document", value: output }],
     response: { kind: "review_output", input: "annotations", comment: "optional" },
   };
-  it.each([
-    ["a step output", createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } })],
-    ["a review step input", createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload })],
-  ])("shows %s on the text of the exact document version, by names", async (_kind, element) => {
-    await render(element);
+  it("shows a step output on the text of the exact document version, by names", async () => {
+    await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }));
     expect(vi.mocked(readSourceDocument).mock.calls.map(([version]) => version)).toEqual([{ documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" }]);
     const heading = host.querySelector("section > p")?.textContent;
     // By names, the label list's without a hash (usability round 4, P1; IM-RULES: "labels and useful names replace hashes").
@@ -128,11 +125,20 @@ describe("Thread annotation entries", () => {
     // Each span reads as "label: quote", with its note; the bars and tags are hidden from screen readers.
     expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
     expect(host.querySelectorAll("button[data-annotation-control], select")).toHaveLength(0);
-    // Full references only behind Details.
-    const visible = [...host.querySelectorAll("section > :not(details)")].map((node) => node.textContent).join(" ");
-    expect(visible).not.toContain(documentRef);
-    expect(visible).not.toContain(labelListRef);
-    expect(host.querySelector("details")?.textContent).toContain(documentRef);
+    // #239: the line names the document and label list once; their exact references are copied, never shown (P-F).
+    const visible = host.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll("[data-copy-value]").forEach((value) => { value.remove(); });
+    expect(visible.textContent).not.toContain(documentRef);
+    expect(visible.textContent).not.toContain(labelListRef);
+    expect([...host.querySelectorAll("[data-copy-value]")].map((value) => value.textContent)).toEqual([documentRef, labelListRef]);
+  });
+
+  // Spec: F104 (the same annotations twice) and IM-THREAD "A Run says a thing once": the settled review request names
+  // the set the agent's result above drew and links there.
+  it("names a review step's annotation input and links to the result that drew it", async () => {
+    await render(createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload }));
+    expect(host.querySelector("section")).toBeNull();
+    expect(host.textContent).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 4 }));
   });
 
   it("leaves the open review's annotations to the current step that shows them, and points there (F104)", async () => {

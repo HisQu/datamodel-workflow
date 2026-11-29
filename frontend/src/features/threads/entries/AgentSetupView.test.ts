@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -111,13 +112,20 @@ describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
 // Spec: IM-THREAD "A Run says a thing once" (#209 residual, status focus): a failed turn's recorded problem already says,
 // in its notice, that the turn failed; no outcome chip repeats it under the notice. Without a problem the chip says it.
 describe("a failed turn in the log", () => {
-  const problem = { code: "fictional_failure", title: "Fictional failure", status: 500, detail: "The fictional turn failed.", details: {} };
+  const problem = { code: "turn_interrupted", title: "", status: 500, detail: "", details: {} };
+  // What a reader sees: the markup without its closed folds, whose technical details may name the outcome.
+  const visible = (payload: TurnFinishedPayload) => {
+    const shown = document.createElement("div");
+    shown.innerHTML = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, payload), payload, turnStep: null })));
+    shown.querySelectorAll("details:not([open])").forEach((fold) => { fold.remove(); });
+    return text(shown.textContent);
+  };
   it("says its failure once, in the problem's notice", () => {
-    const shown = renderTurn({ ...finished("failed", null), problem });
-    expect(shown).toContain("Fictional failure");
+    const shown = visible({ ...finished("failed", null), problem });
+    expect(shown).toContain(i18n.t("errors.problem.turn_interrupted.title"));
     expect(shown).not.toContain(i18n.t("threads.turn.outcomes.failed"));
   });
   it("names the outcome where no problem says it", () => {
-    expect(renderTurn(finished("cancelled", null))).toContain(i18n.t("threads.turn.outcomes.cancelled"));
+    expect(visible(finished("cancelled", null))).toContain(i18n.t("threads.turn.outcomes.cancelled"));
   });
 });

@@ -199,8 +199,11 @@ it("names the label list without a hash", async () => {
     });
     const line = host.querySelector("p")?.textContent ?? "";
     expect(line).toContain("with labels from the labels");
-    // #239: the line names the document and the label list once; no fold repeats them as raw references (P-F).
-    expect(host.textContent).not.toContain("@a1b2c3");
+    // #239: the line names the document and the label list once; no fold repeats them as raw references (P-F); their
+    // exact references are only copied.
+    const visible = host.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll("[data-copy-value]").forEach((value) => { value.remove(); });
+    expect(visible.textContent).not.toContain("@a1b2c3");
     expect(host.querySelector("details")).toBeNull();
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });

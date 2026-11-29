@@ -102,7 +102,7 @@ function inputName(input: HumanStepInput, translation: RequestTranslation | null
 /**
  * A request's inputs, each folded but the only one and the one its step reviews (`reviewedInputOf`), which the person
  * reads first, and those `opened` asks for; `edited` draws one slot's input in its place. In the log (`inLog`), an
- * input an earlier entry of this Run drew is not drawn again: the request names it and links to it (F104).
+ * annotation set an earlier entry of this Run drew is not drawn again: the request names it and links to it (F104).
  */
 export function HumanStepInputs({ payload, edited, opened, inLog = false }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean; inLog?: boolean }) {
   const { t, i18n } = useTranslation();
@@ -113,8 +113,10 @@ export function HumanStepInputs({ payload, edited, opened, inLog = false }: { pa
     const name = inputName(input, translation, t);
     const report = inputCheckReport(input);
     const from = input.from_entry;
-    // A change set is the exception: its review draws it and the entry that made it links there (`changeSetReviews`).
-    if (inLog && from !== null && input.value?.output_kind !== "change_set") {
+    // An annotation set is drawn where it was made, an agent's result or a person's answer ("as sent"); other inputs
+    // may come from an entry that only names them (a release part's answer), and a change set is drawn at its review
+    // while the entry that made it links there (`changeSetReviews`).
+    if (inLog && from !== null && input.value?.output_kind === "annotations") {
       return (
         <p key={input.slot} className="app-text-muted text-xs">
           {name} · <EntryLink entry={from}>{t("threads.humanStep.inputFrom", { entry: from })}</EntryLink>

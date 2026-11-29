@@ -6,6 +6,7 @@ import { displayKeyOf } from "../../api/content/documentSegments";
 import { formatSegmentRef, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useReportShown } from "../../shared/loading/shownToConfirm";
+import CopyReference from "../../ui/content/CopyReference";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import ItemReferenceName from "../items/ItemReferenceName";
 import DocumentVersionName from "../sources/document/DocumentVersionName";
@@ -50,19 +51,25 @@ function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, ask
   const groups = useMemo(() => groupByDocument(output), [output]);
   // Without the label list (no access, or gone), labels show by their keys and the list by its ID.
   const names = useLabelListNames(output.label_list);
+  const { t } = useTranslation();
 
   return (
     <section className="space-y-2 text-sm">
-      <p>
-        <Trans
-          i18nKey="threads.output.annotations"
-          count={output.annotations.length}
-          components={{
-            document: <DocumentVersionName reference={output.document} />,
-            labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} showVersion={false} />,
-          }}
-        />
-      </p>
+      {/* The line names the document and the label list once; their exact references are copied, never shown (#239, P-F). */}
+      <div className="flex flex-wrap items-center gap-x-1">
+        <p>
+          <Trans
+            i18nKey="threads.output.annotations"
+            count={output.annotations.length}
+            components={{
+              document: <DocumentVersionName reference={output.document} />,
+              labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} showVersion={false} />,
+            }}
+          />
+        </p>
+        <CopyReference value={output.document} label={t("threads.output.annotationDocument")} />
+        <CopyReference value={output.label_list} label={t("threads.output.annotationLabelList")} />
+      </div>
       {problems.general.length === 0 ? null : (
         <ul className="app-error-text list-disc pl-5 text-xs">
           {problems.general.map((reason) => <li key={reason}>{reason}</li>)}
