@@ -85,6 +85,8 @@ export interface ThreadContextValue {
   readonly stepNameIn: (workflow: string, stepKey: string) => string | null;
   /** The current step's section: what "Answer in the current step" brings into view (OW-08). */
   readonly currentStep: RefObject<HTMLElement | null>;
+  /** Bring the Run's message box back while a review collapses it (`useReviewComposer`), as a correction does (#255). */
+  readonly showComposer: (by: "correction") => void;
 }
 
 export const ThreadContext = createContext<ThreadContextValue | null>(null);

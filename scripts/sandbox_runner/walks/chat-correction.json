@@ -23,6 +23,13 @@
         },
         {"click": "Abbrechen", "exact": true, "nth": 0, "role": "button", "wait": 500},
         {
+          "click": "Nachricht an den Agenten",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 500
+        },
+        {
           "fill": "Der Name ist unvollständig: Er heißt Ortwin Fabelmann, nicht nur Ortwin.",
           "nth": 0,
           "selector": "textarea[placeholder^='Nachricht an den Agenten']"

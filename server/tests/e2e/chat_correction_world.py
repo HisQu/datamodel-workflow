@@ -11,6 +11,8 @@ Talk with the agent. The agent names Ortwin by his first name only.
   in the talk, it was checked, and the review asks again with the question and the answer;
 - `asked`: the review waits; a person asked a question in the chat and the agent answered in a
   reply, while the review still waits (Bärbel's session, 26 Nov).
+- `started`: the same Workflow started and not yet run, no review waiting: its message box shows
+  as it always does (Daniel, 28 Nov, #255: only a review collapses it).
 
     python -m tests.e2e.chat_correction_world --sandbox-stage
 
@@ -134,12 +136,14 @@ def _stage(client: TestClient) -> Seed:
         _corrected_in_chat(project, connector, corrected, review)
         asked, _ = _waiting_review(project, connector, "Extract Ortwin, asked in the chat")
         _asked_in_chat(project, connector, asked)
+        started = project.start(UNIT, "Extract Ortwin, not yet run")
     for thread in (waiting, corrected, asked):
         demo.post(f"/threads/{thread}/detach", None, status=200)
     pages = {
         "waiting": f"/threads/{waiting}",
         "corrected": f"/threads/{corrected}",
         "asked": f"/threads/{asked}",
+        "started": f"/threads/{started}",
         "document": f"/documents/{demo.entry}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs

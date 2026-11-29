@@ -23,6 +23,7 @@
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
+    "show": "Message the agent",
     "suggestions": {
       "kinds": {
         "artifact": "artifact",
