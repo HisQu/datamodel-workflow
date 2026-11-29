@@ -127,7 +127,8 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {payload.outcome !== "completed" ? (
+        {/* A recorded problem's notice says the turn failed; the chip says an outcome only where nothing else does. */}
+        {payload.outcome !== "completed" && payload.problem === null ? (
           <Chip tone={TURN_OUTCOME_TONE[payload.outcome]}>{t(`threads.turn.outcomes.${payload.outcome}`)}</Chip>
         ) : incomplete === null ? null : (
           <Chip tone="warning">{t("threads.turn.incomplete")}</Chip>
