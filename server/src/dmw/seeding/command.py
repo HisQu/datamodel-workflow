@@ -52,9 +52,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
             sys.stdout.write(_corpus_sources(api, options.project))
             return 0
         loaded = [library for library in seed.libraries if library.seed is not None]
-        for library, library_report in zip(
-            loaded, seed_libraries(api, seed, user=user), strict=True
-        ):
+        # A move loads the corpus alone, no library either (process_seeding.py).
+        libraries = () if options.move_corpus_source else seed_libraries(api, seed, user=user)
+        for library, library_report in zip(loaded if libraries else [], libraries, strict=True):
             sys.stdout.write(_report_text(library.project, library_report))
         project = options.project or options.project_id
         report = seed_processes(
@@ -122,8 +122,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--move-corpus-source",
         action="store_true",
-        help="import documents from another source commit than the project's corpus records, "
-        "replacing its documents' texts; without it such a load is refused",
+        help="move the project's corpus to documents of another source commit than it records: "
+        "propose them as one corpus change set, print what it changes and what rests on it, "
+        "and stop; after a curator's merge, the same load records the source. It loads the "
+        "corpus only; without it such a load is refused",
     )
     parser.add_argument(
         "--without-saved-runs",

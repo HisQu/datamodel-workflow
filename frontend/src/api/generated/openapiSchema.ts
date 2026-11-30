@@ -2434,7 +2434,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators */
+        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators (once per `client_key`) */
         post: operations["import_json_lines_api_corpora__corpus_id__imports_json_lines_post"];
         delete?: never;
         options?: never;
@@ -33774,6 +33774,8 @@ export interface operations {
                 segmentation?: string | null;
                 /** @description Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly. */
                 proposal_title?: string | null;
+                /** @description With `proposal_title`: a key naming this exact proposal. A call repeating it returns the change set it opened, in whatever state, never a second one. */
+                client_key?: string | null;
             };
             header?: never;
             path: {
