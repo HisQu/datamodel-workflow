@@ -362,11 +362,12 @@ def _merge(
 ) -> None:
     """Merge the replay at the head of `state` as the recorded change set was merged.
     Conflicts a curator acknowledged then (examples that use changed terms, say) are
-    acknowledged again with the recorded reason, but only those: a conflict its record does
-    not name (`acknowledged_conflicts`), such as an item that uses the term since, stops
-    seeding for a curator, as the loader's own change sets do. In a history replay, so are
-    failing process checks: the process graph is written by today's server, not by the
-    release the change set was checked on, so the recorded version's own shapes and
+    acknowledged again with the recorded reason, and where the record names them
+    (`acknowledged_conflicts`), only those: any other, such as an item that uses the term
+    since, stops seeding for a curator, as the loader's own change sets do. A history replay
+    also acknowledges failing process checks: the process graph is written by today's
+    server, not by the release the change set was checked on, so the recorded version's
+    own shapes and
     questions read it in terms it no longer has (V21: old versions stay as history; the
     loader's `items/` brings the current ones). A saved run replays on the current items,
     so its failing process checks are current ones and stop seeding. A failing model check,
@@ -419,7 +420,10 @@ def _merge(
 
 def _unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> list[str]:
     """The replay's conflicts that the recorded merge did not acknowledge, as text; all of
-    them if it recorded none, or if the review lists fewer than it counts."""
+    them if the review lists fewer than it counts. A record from before conflicts were
+    recorded (`None`) names none to compare: it is acknowledged with its reason, as before."""
+    if change_set.acknowledged_conflicts is None:
+        return []
     current = open_conflicts(review)
     if current is None:
         return ["more conflicts than its review lists"]

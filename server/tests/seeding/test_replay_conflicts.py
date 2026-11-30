@@ -123,10 +123,9 @@ def test_conflicts_the_record_holds_are_acknowledged_again() -> None:
     ("review", "record"),
     [
         (_review(EXAMPLE, LABELS), _recorded(EXAMPLE)),  # an item that uses the term since
-        (_review(EXAMPLE), _recorded(recorded=False)),  # recorded before conflicts were
         (_review(EXAMPLE, counted=2), _recorded(EXAMPLE)),  # more counted than listed
     ],
-    ids=["a new user of the term", "no record of conflicts", "unlisted conflicts"],
+    ids=["a new user of the term", "unlisted conflicts"],
 )
 def test_a_conflict_the_record_does_not_name_stops_seeding_unmerged(
     review: dict[str, JsonValue], record: ReplayedChangeSet
@@ -137,6 +136,16 @@ def test_a_conflict_the_record_does_not_name_stops_seeding_unmerged(
         _merge(api, record, conflicts=2)
 
     assert api.merges == []
+
+
+def test_a_record_from_before_conflicts_were_recorded_is_acknowledged_as_before() -> None:
+    """Histories exported before records named their conflicts (RG's 01 to 05) hold no
+    finding to compare: their replay acknowledges with the recorded reason, as before."""
+    api = _StandIn(_review(EXAMPLE))
+
+    _merge(api, _recorded(recorded=False), conflicts=1)
+
+    assert len(api.merges) == 1
 
 
 def test_a_review_names_its_conflict_level_findings_and_dependents_only() -> None:

@@ -104,8 +104,9 @@ class ReplayedChangeSet(_Model):
     `None` in seeds recorded before pins were (their replay keeps the pins it finds)."""
     acknowledged_conflicts: tuple[RecordedConflict, ...] | None = None
     """The conflicts its merge acknowledged; a replay acknowledges only these again, and stops
-    for a curator at any other. `None` in seeds recorded before they were: a replay with a
-    conflict then stops."""
+    for a curator at any other. `None` in seeds recorded before they were (older history files):
+    their replay acknowledges its conflicts with the recorded reason,
+    as before, a known gap (provisional, 30 Nov)."""
 
     @property
     def replay_title(self) -> str:
