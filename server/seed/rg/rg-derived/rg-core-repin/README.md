@@ -5,6 +5,8 @@ ran the workflow that was created here and it told us no date time is in, and Da
 was one of the latest changes in the core branch) i want to make sure the newest ontology can
 actually be used."
 
+**30 Nov 2026, the record.** The seed names every upstream module and the pins artifact again, each at the version live RG held before the RGO 0.11.0 load, so it moves no project that holds anything else. The RG seed's history (`history/06-live-repins.json`) records live's four repins below with the files they loaded: a fresh RG load replays them and acknowledges the RGO 0.10.1 and 0.11.0 conflicts (term_used on changed terms) with their recorded reason, as a curator did on live (27 Nov, Johannes's OK at 14:41).
+
 **27 Nov 2026, RGO 0.11.0.** Johannes, 14:48: "0.11.0 is now also up can you update once more?" Daniel released RGO 0.11.0 at `core@7aeaad70`: `rgo_events` adds 14 terms (conferral, exchange, collation, confirmation and mandate events, delegated authority and their roles), no line removed; `rgo_core` changes only its version lines. The seed moves both items and the pins artifact from the 0.10.1 state.
 
 **27 Nov 2026, RGO 0.10.1.** Johannes, 14:34, before a test with Daniel: "check if he pushed any update and then make the update once mor yourself". Daniel released RGO 0.10.1 at `core@85f765b5`; `rgo_core` adds `withinInstitution`, `rgo_events` adds 20 terms (offices, benefices, joint benefice value); nothing removed or deprecated; FCO, FCX, bibliography and geography byte-identical. The seed moves `upstream-rgo-core.ttl`, `upstream-rgo-events.ttl` and the pins artifact from the FCO 0.8.1 state.
