@@ -52,6 +52,19 @@ async function show(language: string, element: ReactElement): Promise<string> {
   return container.textContent;
 }
 
+// Spec (live, 30 Nov; Sol round 4): a request that got no answer in time says only that, in German
+// and English: the server may be busy, say with a large import; never that it is known to run.
+it("says a request got no answer in time, in German and English, without claiming the server runs", async () => {
+  const timedOut = () => createElement(MemoryRouter, null, createElement(ErrorNotice, { error: { kind: "serverTimedOut" } }));
+  const german = await show("de", timedOut());
+  expect(german).toContain("Keine rechtzeitige Antwort");
+  expect(german).toContain("Der Server hat nicht rechtzeitig geantwortet. Vielleicht ist er ausgelastet, etwa durch einen großen Import");
+  const english = await show("en", timedOut());
+  expect(english).toContain("No answer in time");
+  expect(english).toContain("The server did not answer in time. It may be busy, for example with a large import");
+  expect(`${german} ${english}`).not.toMatch(/läuft|runs|running/);
+});
+
 const notice = () => createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSAL } });
 
 it("names the library a refused item belongs to, in German and English, without its ID or the server's English", async () => {

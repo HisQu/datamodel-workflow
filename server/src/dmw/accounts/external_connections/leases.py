@@ -59,8 +59,11 @@ async def anonymous_view(
 
 async def publicly_visible(provider: ExternalProvider, repository: RepositoryLocator) -> bool:
     """Whether the provider shows the repository as public to anyone, for a Cloud import's
-    check and a lent connection alike; not when it cannot tell."""
+    check; not when it cannot tell, except when it did not answer in time: that timeout
+    (reason `timeout`) is raised, since asking the person to connect would not help."""
     seen = await anonymous_view(provider, repository)
+    if isinstance(seen, DmwError) and seen.details.get("reason") == "timeout":
+        raise seen
     return isinstance(seen, RepositoryFacts) and not seen.private
 
 
