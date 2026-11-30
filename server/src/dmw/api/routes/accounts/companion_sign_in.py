@@ -18,9 +18,10 @@ from dmw.accounts import (
     AccountsModule,
     CompanionLoginService,
 )
+from dmw.api.browser_sessions import Door, PresentedSession, enter
 from dmw.api.paths import api_path
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.dependencies import Accounts, entry_session
+from dmw.api.routes.accounts.dependencies import Accounts
 from dmw.kernel.errors import DmwError, ErrorCode
 
 companion_sign_in_router = APIRouter(prefix="/accounts/companion", tags=["accounts"])
@@ -32,8 +33,6 @@ _BRIDGE_UNAVAILABLE: Final[dict[int | str, dict[str, object]]] = {
 LOGIN_PATH: Final = "/accounts/companion/login"
 SIGN_IN_RETURN_PARAMETER: Final = "companion_login"
 """The web app's sign-in page sends the browser back to this API path after it signed in."""
-_SESSION_ENDED: Final = "session_ended"
-"""Why the engine is told no for a continuation whose session can't be read any more."""
 
 
 def _bridge(accounts: AccountsModule) -> CompanionLoginService:
@@ -54,27 +53,22 @@ async def log_in_companion(
     request: Request,
     accounts: Accounts,
 ) -> RedirectResponse:
-    """Signs the companion app in as the account of the tab's own session, bound like every
-    other request's. The engine's own redirect names no tab, so it goes to the web app's
-    sign-in page, which asks the person before it continues here with its tab's session. A
-    continuation whose session can't be read (another tab signed in, it expired, the cookie
-    is gone) ends: the engine is told no."""
+    """Signs the companion app in as the account of the tab's session, as the browser-session
+    table says for a browser entry: the engine's own redirect names no tab and goes to the
+    sign-in page; a continuation naming a session that can't be read ends, the engine told
+    no."""
     bridge = _bridge(accounts)
-    try:
-        session = await entry_session(request, accounts)
-    except DmwError as error:
-        if error.code is not ErrorCode.AUTHENTICATION_REQUIRED:
-            raise
-        reason = str(error.details.get("reason", _SESSION_ENDED))
-        refused = await bridge.refuse_login(challenge, reason=reason)
-        return RedirectResponse(refused, status_code=303)
-    if session is None:
+    entered = await enter(request, accounts, Door.BROWSER_ENTRY)
+    if isinstance(entered, PresentedSession):
+        signed_in = await bridge.complete_login(challenge, entered.authenticated.user)
+        return RedirectResponse(signed_in, status_code=303)
+    if entered.to_sign_in_page:
         here = f"{api_path(LOGIN_PATH)}?login_challenge={quote(challenge, safe='')}"
         return RedirectResponse(
             f"{SIGN_IN_PAGE}?{SIGN_IN_RETURN_PARAMETER}={quote(here, safe='')}", status_code=303
         )
-    signed_in = await bridge.complete_login(challenge, session.authenticated.user)
-    return RedirectResponse(signed_in, status_code=303)
+    refused = await bridge.refuse_login(challenge, reason=entered.reason)
+    return RedirectResponse(refused, status_code=303)
 
 
 @companion_sign_in_router.get(

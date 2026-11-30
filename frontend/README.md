@@ -111,7 +111,8 @@ src/
   for one session forgets itself through `onSessionChange`. Every request of a signed-in tab
   carries its session's tag (`X-DMW-Session`; in URLs the browser requests itself,
   `browserApiUrl` adds `dmw_session`), so the server refuses it when another tab's sign-in
-  replaced the shared cookie or the request names none. A refusal for naming none loads the
+  replaced the shared cookie or the request names none; the server's table of outcomes is in
+  [accounts.md](../docs/components/accounts.md#browser-session-binding). A refusal for naming none loads the
   page again, at most once a minute (`session/outOfStepReload.ts`). The provider hands each
   new session to the HTTP client at its transition, before any view renders in it. A sign-in
   waits for a sign-out still under way. A companion app's sign-in or an issued IRI that comes

@@ -132,11 +132,10 @@ export interface paths {
         };
         /**
          * Engine login: sign the DMW account in to a companion app
-         * @description Signs the companion app in as the account of the tab's own session, bound like every
-         *     other request's. The engine's own redirect names no tab, so it goes to the web app's
-         *     sign-in page, which asks the person before it continues here with its tab's session. A
-         *     continuation whose session can't be read (another tab signed in, it expired, the cookie
-         *     is gone) ends: the engine is told no.
+         * @description Signs the companion app in as the account of the tab's session, as the browser-session
+         *     table says for a browser entry: the engine's own redirect names no tab and goes to the
+         *     sign-in page; a continuation naming a session that can't be read ends, the engine told
+         *     no.
          */
         get: operations["log_in_companion_api_accounts_companion_login_get"];
         put?: never;

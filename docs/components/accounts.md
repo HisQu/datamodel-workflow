@@ -183,41 +183,73 @@ are.
 - **Cookie** (browser): token in an `HttpOnly` cookie with configured `Secure` and
   `SameSite`. Unsafe methods also need header `X-CSRF-Token`, an HMAC of the session token
   that the server recomputes, so nothing extra is stored. The login response and
-  `GET /accounts/sessions/current` return it. They also return the session's tag
-  (`session_tag`, a hash of the session ID that grants nothing). Every browser tab shares
-  the one cookie, so another tab's sign-in replaces it. A tab sends the tag of the session it
-  knows with every request: header `X-DMW-Session`, or query parameter `dmw_session` where
-  the browser requests by itself (an image, a download, a page in a frame, the live
-  socket's upgrade, a continuation the sign-in page sends the browser to). One place
-  authenticates the cookie (`dmw.api.browser_sessions`), for every route and the live
-  socket. A request whose cookie holds another session is refused with
-  `authentication_required` (`details.reason`: `another_session`) before anything is read
-  for it, and the tab asks to sign in again. One that names no session is refused with
-  `malformed_request` (`session_tag_required`), and the live socket's handshake fails. Only
-  a tab of a build from before tags sends one: that build reads a malformed request as a sign
-  of a newer build and offers the reload, and it retries the socket rather than end its
-  session. A live upgrade whose named session can't be read is accepted and closed at once
-  with 4401, since a browser reads a close code only from an opened socket.
-  A current tab loads again by itself, at most once a minute, then asks to sign in again.
-  Only the session check (`GET /accounts/sessions/current`), by which a tab learns its
-  session, may name none; the sign-in itself carries no cookie session. A browser request
-  that can't name a tab (the sign-in engine's redirect to the companion bridge, an issued
-  IRI opened from elsewhere) goes through the web app's sign-in page. It goes on at once with
-  an account the person signs in with there; for the account it found signed in, it first
-  asks "Continue as …?". Only an entry naming no session goes there. A continuation names
-  its tab's session; when that session can't be read (another tab signed in, it expired,
-  the cookie is gone), it ends: the bridge tells the sign-in engine no, and an IRI is
-  refused.
-  Signing out ends the session and leaves the cookie: it no longer authenticates, and the
-  next sign-in replaces it, so a late sign-out answer can't clear another tab's newer
-  session. Pictures and dataset packages are `private, no-cache`: a kept copy never skips
-  this check.
+  `GET /accounts/sessions/current` return it, and the session's tag (`session_tag`, a hash
+  of the session ID that grants nothing). Which session a cookie request acts in follows
+  the browser-session binding below. Signing out ends the session and leaves the cookie: it
+  no longer authenticates, and the next sign-in replaces it, so a late sign-out answer can't
+  clear another tab's newer session. Pictures and dataset packages are `private, no-cache`:
+  a kept copy never skips the binding.
 - **Bearer** (API clients): `Authorization: Bearer <token>`, no CSRF header.
 
 A session works only on the transport it was started for. Tokens are 32 random bytes,
 URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwj_` (join links),
 `dmwd_` (device codes), `dmwm_` (scoped tokens), `dmwv_` (email verification) or `dmwr_`
 (password reset) so secret scanners spot them.
+
+## Browser-session binding
+
+Every browser tab shares the one session cookie, so another tab's sign-in replaces it. A tab
+therefore names the session it knows in every request: header `X-DMW-Session`, or query
+parameter `dmw_session` where the browser requests by itself (a picture, a download, the live
+socket's upgrade, a continuation the sign-in page sends the browser to). One owner decides
+which session a request acts in, `dmw.api.browser_sessions`; every route asks it and only
+renders its outcome. This table is the contract.
+
+A request comes in at one of three doors: the **API** (the web app's own requests: REST,
+downloads, pictures, the live socket), the **session check** (`GET
+/accounts/sessions/current`, by which a tab learns its session) or a **browser entry** (a page
+the browser opens by itself, or the sign-in page continues to: the companion sign-in bridge,
+an HTML IRI). Its credential is its bearer token if it sends one, else the cookie. From the
+tab's view the cookie is in one of four states:
+
+```mermaid
+stateDiagram-v2
+    [*] --> missing
+    missing --> current: the tab signs in
+    current --> other: another tab signs in
+    current --> ended: signed out (revoked) or its lifetime passed (expired)
+    other --> ended: that session ends too
+    other --> current: the tab signs in again
+    ended --> current: the tab signs in again
+```
+
+| Entry | Door | Names | current | other | missing | ended |
+|---|---|---|---|---|---|---|
+| A tab's request | API | tag | proceed | refuse | refuse | refuse |
+| A tab of a build from before tags | API | nothing | reload | — | refuse | refuse |
+| The session check | session check | nothing or tag | proceed | refuse | refuse | refuse |
+| Companion sign-in or outside link (the engine's redirect, a link to an IRI) | browser entry | nothing | ask | — | sign in | sign in |
+| Continuation from the sign-in page | browser entry | tag | proceed | refuse | refuse | refuse |
+| API client | any | bearer token | proceed | — | refuse | refuse |
+
+"Other" is possible only for a request that names a session. For a bearer token, "missing"
+is a header without one, and the cookie is not read. Each medium renders the outcomes:
+
+| Outcome | REST, download, picture | Live socket | Companion bridge | HTML IRI |
+|---|---|---|---|---|
+| proceed | answered | accepted | engine told yes | page |
+| refuse | 401 `authentication_required` | accepted, closed with 4401 (a browser reads a close code only from an opened socket) | engine told no | 401 |
+| reload | 400 `malformed_request` | handshake fails; the browser retries | — | — |
+| ask | — | — | sign-in page | sign-in page |
+| sign in | — | — | sign-in page | sign-in page |
+
+A refusal says why in `details.reason`: `another_session` (other), `session_ended` (missing
+or ended), `session_tag_required` (reload). The web app turns each outcome into one step: a
+refusal asks to sign in again; a reload loads the page again, at most once a minute, then
+asks to sign in; a tab of a build from before tags reads `malformed_request` as a newer build
+and offers the reload (F89). The sign-in page answers "ask" with "Continue as …?" for the
+account it found signed in, and "sign in" with its form; after a sign-in there it goes on at
+once, naming the new session.
 
 HTTP for connectors (`dmw.api.routes.connectors`, connector-protocol.md, Pairing):
 `POST /connectors/device-authorizations` and `…/poll` need no session (the device code is
