@@ -9,8 +9,8 @@
  *
  * Each session this tab is in gets a new epoch: at every sign-in, sign-out and end. A request
  * keeps the epoch it was sent in, so an answer that arrives after its session ended can be
- * told apart and dropped, and a late `authentication_required` ends only the session that
- * sent it.
+ * told apart and dropped, and only a request of the current signed-in session can end it with
+ * `authentication_required`.
  *
  * When the server answers `authentication_required`, the session has ended (expired, or
  * ended elsewhere). The client reports that here, and the session provider listens.
@@ -61,14 +61,9 @@ export function sessionNow(): SentInSession {
   return { epoch: currentEpoch, signedIn: rememberedSession !== null };
 }
 
-/** Whether `sentIn` is still the tab's session. */
-export function isCurrentSession(sentIn: SentInSession): boolean {
-  return sentIn.epoch === currentEpoch;
-}
-
 /** Whether `sentIn` was a signed-in session that has ended in this tab: its answers belong to no one here now. */
 export function hasSessionEnded(sentIn: SentInSession): boolean {
-  return sentIn.signedIn && !isCurrentSession(sentIn);
+  return sentIn.signedIn && sentIn.epoch !== currentEpoch;
 }
 
 /** The header to send with a request of `method`, or `null` if none is needed or known. */

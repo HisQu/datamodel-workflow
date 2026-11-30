@@ -50,7 +50,7 @@ describe("requests of the cookie session", () => {
     expect(sentHeaders().has(CSRF_TOKEN_HEADER)).toBe(false);
   });
 
-  it("report an ended session when the server answers authentication_required", async () => {
+  it("report an ended signed-in session when the server answers authentication_required", async () => {
     const problem = {
       type: "urn:dmw:error:authentication_required",
       title: "Authentication required",
@@ -66,6 +66,7 @@ describe("requests of the cookie session", () => {
     );
     const sessionEnded = vi.fn();
     listenForEndedSession(sessionEnded);
+    rememberSession({ csrfToken: CSRF_TOKEN });
     await expect(requestWithoutContent({ method: "GET", path: "/projects" })).rejects.toThrow();
     expect(sessionEnded).toHaveBeenCalledOnce();
   });
@@ -78,18 +79,20 @@ describe("requests of the cookie session", () => {
     return { result: result.then((value) => value, (error: unknown) => error), answer };
   }
 
-  // Spec: review P2 (composer collapse, 30 Nov): a late refusal of a request of an earlier session, signed in or not, doesn't
-  // end the session signed in since, even for the same account.
+  // Spec: review P2 (composer collapse, 30 Nov) and Sol r1 S1: a late refusal of a request of an earlier session, signed in
+  // or not (the session check), doesn't end the session signed in since, even for the same account.
+  // The last case answers after the sign-in was dispatched but before the provider handed the new session over.
+  const NEW_SESSION = { csrfToken: "fictional-csrf-new" };
   it.each([
-    ["signed in", { csrfToken: "fictional-csrf-old" }],
-    ["signed out", null],
-  ] as const)("end only the session that sent the request when a late answer says authentication_required (sent %s)", async (_sent, before) => {
+    ["signed in, answered after sign-out and a new sign-in", { csrfToken: "fictional-csrf-old" }, [null, NEW_SESSION]],
+    ["signed out, answered after a sign-in", null, [NEW_SESSION]],
+    ["signed out, answered before the sign-in is handed over", null, []],
+  ] as const)("end only the session that sent the request when a late answer says authentication_required (sent %s)", async (_sent, before, meanwhile) => {
     const sessionEnded = vi.fn();
     listenForEndedSession(sessionEnded);
     rememberSession(before);
     const late = waitingRequest();
-    rememberSession(null);
-    rememberSession({ csrfToken: "fictional-csrf-new" });
+    for (const session of meanwhile) rememberSession(session);
     late.answer(new Response(JSON.stringify(AUTHENTICATION_REQUIRED), { status: 401, headers: { "Content-Type": "application/problem+json" } }));
     await late.result;
     expect(sessionEnded).not.toHaveBeenCalled();

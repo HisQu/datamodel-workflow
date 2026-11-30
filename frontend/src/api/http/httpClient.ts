@@ -8,7 +8,6 @@ import { uiErrorFromFailedResponse } from "./problemResponses";
 import {
   csrfHeaderForRequest,
   hasSessionEnded,
-  isCurrentSession,
   reportEndedSession,
   sessionNow,
   type HttpMethod,
@@ -188,8 +187,10 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
   dropIfSessionEnded(sentIn);
   if (!response.ok) {
     const error = await uiErrorFromFailedResponse(response);
-    // A late refusal of a request sent before this session began says nothing about this one.
-    if (isProblemWithCode(error, "authentication_required") && isCurrentSession(sentIn)) {
+    // Only a signed-in session can end; a refusal of a request sent while signed out (the session
+    // check, one sent before a sign-in) says nothing about the session signed in since. An
+    // ended session's own requests were dropped above.
+    if (isProblemWithCode(error, "authentication_required") && sentIn.signedIn) {
       reportEndedSession();
     }
     throw await outOfStepChecked(error);

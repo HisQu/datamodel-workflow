@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
+import { isAbortError } from "../api/http/httpClient";
 import { listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
@@ -59,7 +60,13 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
 
   const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const signOut = useCallback(async () => {
-    await accountsApi.endCurrentSession();
+    try {
+      await accountsApi.endCurrentSession();
+    } catch (caught) {
+      // The session ended while signing out (another request's refusal came first, and the HTTP
+      // client dropped this answer): what signing out asks for is done, so the account is forgotten.
+      if (!isAbortError(caught)) throw caught;
+    }
     // What features kept in this browser for this account goes with it (W-06).
     if (signedInUserId !== null) runSignOutCleanups(signedInUserId);
     dispatch({ type: "signedOut" });

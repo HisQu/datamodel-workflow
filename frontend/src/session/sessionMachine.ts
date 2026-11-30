@@ -56,6 +56,10 @@ const SESSION_TRANSITIONS: TransitionTable<SessionState, SessionEvent> = {
   signedIn: {
     signedOut: () => ({ status: "signedOut" }),
     sessionEnded: () => ({ status: "expired" }),
+    // The session check's late answer, after a sign-in that completed first, changes nothing.
+    sessionFound: keepState,
+    noSessionFound: keepState,
+    sessionCheckFailed: keepState,
   },
   expired: {
     signedIn: (_state, event) => ({ status: "signedIn", session: event.session }),
