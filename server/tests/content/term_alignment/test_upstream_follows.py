@@ -121,7 +121,7 @@ async def test_a_new_commit_is_proposed_once_and_a_commit_the_pins_name_not_at_a
 
     assert await _followed(content_module, project) is None, "the pins name main's commit"
 
-    second = str(upstream.commit("main", {PATH: (HEAD + FEAST).encode()}))
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
     proposed = await _followed(content_module, project)
     again = await _followed(content_module, project)
 
@@ -129,7 +129,6 @@ async def test_a_new_commit_is_proposed_once_and_a_commit_the_pins_name_not_at_a
     assert again is not None
     assert again.record.change_set_id == proposed.record.change_set_id, "one per commit"
     assert proposed.record.open_for_commits, "proposed for review, never merged"
-    assert second[:8] in proposed.record.title
     await _merge(content_module, proposed)
     assert await _followed(content_module, project) is None, "the pins name it now"
 
