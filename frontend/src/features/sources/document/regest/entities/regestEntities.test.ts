@@ -145,6 +145,8 @@ it("marks the exact words of an entity its own line attests, with or without a m
     // words; the attestation, by the link the view names as giving words, says they are Elsa's.
     words(9, [triple("ea9", TYPE, "Attestation"), triple("ea9", "attests", "elsa"), triple("set9", TYPE, "EvidenceSet"), triple("set9", "evidences", "fabel")], "per"),
     words(10, [triple("set10", TYPE, "EvidenceSet"), triple("set10", "evidences", "fabel")], "in"),
+    // Attestations of two entities in one row: whose words they are is not said.
+    words(11, [triple("ea11", TYPE, "Attestation"), triple("ea11", "attests", "elsa"), triple("eb11", TYPE, "Attestation"), triple("eb11", "attests", "fabel")], "vic."),
   ];
   const view = {
     evidence: { classes: [`${EX}Mention`, `${EX}Attestation`, `${EX}EvidenceSet`] },
@@ -163,6 +165,9 @@ it("marks the exact words of an entity its own line attests, with or without a m
   };
   const own = { vic: ["vic. in eccl. Sonstburg."], eccl: ["eccl. Sonstburg."], burg: ["Sonstburg."], fabel: ["Fabel"] };
   expect(spansWith({ ...view, word_links: [`${EX}attests`] })).toEqual({ ...own, elsa: ["per", "Elsa"] });
+  // The same where the view names no mention classes: the links that give words decide alone (Sol re-check, 15:57).
+  const { mentions: _mentions, ...noMentions } = view;
+  expect(spansWith({ ...noMentions, word_links: [`${EX}attests`] })).toEqual({ ...own, elsa: ["per", "Elsa"] });
   // A view that names no links giving words: a row of evidence alone gives none; mentions and entities' own rows still do.
   expect(spansWith(view)).toEqual({ ...own, elsa: [] });
 });

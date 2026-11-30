@@ -43,10 +43,10 @@ export function documentEntities({ document, lines, individuals, placement, prof
     // entities of the view's groups, and, where the view names the links that give words, from a line of evidence alone:
     // its attestation names the one whose words they are, with or without a mention (#256). A claim describes more than
     // entities, so its words stay its own.
-    ...(mentionClasses === undefined ? {} : {
+    ...(mentionClasses === undefined && profile.wordLinks === undefined ? {} : {
       isMention: (line: ShownStatement<PlacedStatement>) => (line.layout.said.length === 0 ? profile.wordLinks !== undefined
         : line.layout.said.every(({ individual }) => isOfAny(individual, profile.entities.flatMap((group) => group.classes))))
-        || [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, mentionClasses)),
+        || [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, mentionClasses ?? [])),
     }),
   }, profile.entities);
 }
