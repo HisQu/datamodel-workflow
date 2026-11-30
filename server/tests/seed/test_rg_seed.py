@@ -83,7 +83,7 @@ RG_EXTENSION: Final = "RG extension"
 module is upstream and pinned."""
 RG_EXTENSION_NAMESPACE: Final = "https://w3id.org/hisqu/rg-extension#"
 DANIELS_REPOSITORY: Final = "https://github.com/HisQu/Ontology-Development"
-DANIELS_COMMIT: Final = "c73ab7067b9c80aa1eb0851929c8f5c76606803b"
+DANIELS_COMMIT: Final = "7aeaad7048df03cbf69015ebe6c570bca0044efd"
 OWL_TIME_REPOSITORY: Final = "https://github.com/w3c/sdw-time"
 OWL_TIME_COMMIT: Final = "dfe369f0e5e513a7809bc7b97a7b43f6b6c468f0"
 """Its `rdf/time.ttl` is the file http://www.w3.org/2006/time serves (versionIRI time#2016)."""
@@ -261,6 +261,26 @@ def test_the_repin_seed_moves_the_model_alone(seed: ProcessSeed) -> None:
         item.path.resolve(): item.content for item in moved
     }
     assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
+
+
+def test_the_history_brings_each_repinned_module_to_the_seeds_own_file(seed: ProcessSeed) -> None:
+    """A repin whose conflicts a curator acknowledged on a server (live RG, 27 Nov) is recorded
+    in the history, which replays it with the recorded reason. So the history's last file of
+    each item it repinned is the seed's own: a fresh load's `items/` layer changes no term of
+    those modules, and has no conflict of its own that the loader may not acknowledge."""
+    last_recorded: dict[str, str] = {}
+    for history in seed.history:
+        for change_set in history.change_sets:
+            for item in change_set.items:
+                if item.file is not None:
+                    last_recorded[item.item_id] = item.file
+    (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / "rg-core-repin").layers
+    assert layer.replaces is not None
+    repinned = [item for item in layer.items if layer.replaces[str(item.file.item_id)] != item.blob]
+
+    assert repinned, "the repin seed moves at least one item"
+    for item in repinned:
+        assert last_recorded.get(str(item.file.item_id)) == item.content.decode(), item.path.name
 
 
 RENDERING: Final = {
