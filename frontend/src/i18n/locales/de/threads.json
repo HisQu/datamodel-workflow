@@ -416,9 +416,11 @@
     "toolEffect": "Werkzeugfreigabe · {{tool}} auf {{pc}} ausführen"
   },
   "list": {
+    "allRuns": "Alle Durchläufe zeigen",
     "chooseProject": "Wählen Sie ein Projekt, um seine Durchläufe zu sehen.",
     "empty": "Noch keine Durchläufe.",
     "fork": "Fork",
+    "ofWorkflow": "Durchläufe von",
     "placement": {
       "custom": "Andere Zeit",
       "dropToPin": "Zum Anheften hier ablegen",

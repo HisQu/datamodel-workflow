@@ -22,6 +22,7 @@ from dmw.content.public.process import (
     translated_label,
     translated_name,
 )
+from dmw.content.public.project import ItemLifecycle
 from dmw.content.public.services import (
     StepListing,
     WorkflowListing,
@@ -160,6 +161,14 @@ class WorkflowListingEntryBody(Body):
         "never starts a run, so no entry point offers it; a list shows it under the Workflows "
         "that use it (`part_of`; ADR-0043 D1).",
     )
+    lifecycle: ItemLifecycle = Field(
+        description="Its lifecycle as this model version says it (process-governance.md PG-6): "
+        "its state, why, and what replaces it."
+    )
+    starts_new_work: bool = Field(
+        description="Its state lets a new Run start with it: a retired or withdrawn Workflow "
+        "starts none, so no start chooser offers it (#251). What it runs is checked at the start."
+    )
 
     @classmethod
     def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None, language: str | None) -> Self:
@@ -216,6 +225,8 @@ class WorkflowListingEntryBody(Body):
             ),
             theme=entry.theme,
             abstract=entry.abstract,
+            lifecycle=entry.lifecycle,
+            starts_new_work=entry.lifecycle.state.starts_new_work,
             search_text="\n".join(search_texts(entry)),
         )
 

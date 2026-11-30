@@ -3,6 +3,7 @@ import { listThreads, THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi"
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import { shownThreads } from "../list/projectThreads";
+import { shownRunsOfWorkflow } from "../list/workflowRuns";
 import { useLiveProject } from "../live/threadLiveContext";
 import { onThreadListChanged } from "./threadListEvents";
 
@@ -14,10 +15,11 @@ export interface ProjectThreads {
 /**
  * A project's Threads, each with its status (Q-61), kept current by the project feed of the
  * live socket (Q-62). The list is read over HTTP first, and again on focus or after a start
- * or fork in this tab while the socket's list is not current (socket down or refused).
+ * or fork in this tab while the socket's list is not current (socket down or refused). With
+ * `workflow`, one version of a Workflow, only the Runs that follow it now (#192).
  */
-export function useProjectThreads(projectId: string): ProjectThreads {
-  const load = useCallback((signal: AbortSignal) => listThreads(projectId, signal), [projectId]);
+export function useProjectThreads(projectId: string, workflow: string | null = null): ProjectThreads {
+  const load = useCallback((signal: AbortSignal) => listThreads(projectId, signal, workflow), [projectId, workflow]);
   const { state, reload, refresh } = useLoad(load);
   const followed = useLiveProject(projectId, THREAD_LIST_LIMIT);
   const following = followed?.delivery === "following";
@@ -34,6 +36,7 @@ export function useProjectThreads(projectId: string): ProjectThreads {
     };
   }, [following, refresh]);
 
-  const threads = shownThreads(state.status === "loaded" ? state.value : null, followed);
+  const read = state.status === "loaded" ? state.value : null;
+  const threads = workflow === null ? shownThreads(read, followed) : shownRunsOfWorkflow(read, followed, workflow, THREAD_LIST_LIMIT);
   return { state: threads === null ? state : { status: "loaded", value: threads }, reload };
 }

@@ -416,9 +416,11 @@
     "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
   "list": {
+    "allRuns": "Show all Runs",
     "chooseProject": "Choose a project to see its Runs.",
     "empty": "No Runs yet.",
     "fork": "Fork",
+    "ofWorkflow": "Runs of",
     "placement": {
       "custom": "Another time",
       "dropToPin": "Drop here to pin",

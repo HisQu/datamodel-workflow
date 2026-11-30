@@ -63,7 +63,7 @@ export function useCorpusTarget(form: ImportFormKind, projectId: string, corpusI
 export function useImportWorkflow(form: ImportFormKind, projectId: string) {
   const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
     const importCandidates = async () => {
-      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && !workflow.abstract);
+      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && workflow.startsNewWork && !workflow.abstract);
       // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
       return [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
     };

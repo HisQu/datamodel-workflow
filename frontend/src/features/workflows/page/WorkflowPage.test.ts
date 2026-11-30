@@ -16,10 +16,17 @@ vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selec
 // The account's default differs from the density the address chooses.
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
-  return { useUserPreferences: () => ({ preferences: { ...DEFAULT_USER_PREFERENCES, workflowGraphDensity: "standard", workflowGraphLayout: "horizontal" } }) };
+  return { useUserPreferences: () => ({ status: "loaded", saving: false, preferences: { ...DEFAULT_USER_PREFERENCES, workflowGraphDensity: "standard", workflowGraphLayout: "horizontal" } }), changePreferences: vi.fn() };
 });
+/** The current lifecycle of the Workflow item, which the items feature reads. */
+const stored = vi.hoisted((): { lifecycle: { state: string; replacedBy: string | null } | null } => ({ lifecycle: null }));
 vi.mock("../data/useProcess", () => ({
   useProcess: () => ({ state: { status: "loaded", value: { workflow: { name: "Fictional Workflow", description: "" }, catalogue: {} } }, reload: () => undefined }),
+}));
+vi.mock("../../threads", () => ({ WorkflowRunsLink: () => null }));
+vi.mock("../../items", () => ({
+  CurrentItemLifecycle: ({ reference }: { reference: string }) =>
+    stored.lifecycle === null ? null : createElement("p", { "data-lifecycle": stored.lifecycle.state, "data-replacement": stored.lifecycle.replacedBy, "data-of": reference }),
 }));
 vi.mock("../data/useWorkflowPlans", () => ({ useWorkflowPlans: () => new Map() }));
 vi.mock("./WorkflowActions", () => ({ default: () => null }));
@@ -40,6 +47,7 @@ beforeEach(() => {
   shown.views = [];
   shown.redirects = [];
   shown.replaced = [];
+  stored.lifecycle = null;
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -97,4 +105,16 @@ it("opens a Run's old address on the Workflow page as that Run's graph, without 
   await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
   expect(shown.replaced).toEqual(["/threads/fictional-run/graph"]);
   expect(shown.views).toEqual([]);
+});
+
+// Spec: #251: the Workflow's own page has its star, and a retired Workflow says so and points to what replaces it, by the
+// item's current lifecycle (Sol P2-4: an older version's address too).
+it("stars the Workflow on its page and points a retired one to its replacement", async () => {
+  stored.lifecycle = { state: "retired", replacedBy: "01a15806-0000-7000-8000-000000000009" };
+  const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], { initialEntries: [`/workflows/${REFERENCE}`] });
+  await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
+  expect(container.querySelector("button[aria-pressed]")?.getAttribute("aria-label")).toBe("workflows.list.star");
+  expect(container.querySelector("[data-lifecycle]")?.getAttribute("data-lifecycle")).toBe("retired");
+  expect(container.querySelector("[data-replacement]")?.getAttribute("data-replacement")).toBe("01a15806-0000-7000-8000-000000000009");
+  expect(container.querySelector("[data-of]")?.getAttribute("data-of")).toBe(REFERENCE);
 });
