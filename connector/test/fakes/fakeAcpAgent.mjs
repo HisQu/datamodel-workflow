@@ -171,6 +171,8 @@ agent({ name: "fake-acp-agent" })
     // An adapter whose program can't run: it exits before it answers.
     if (scenario === "exit_before_initialize") process.exit(4);
     remember("environmentNames", Object.keys(process.env).sort());
+    // `initialize_auth_required`: an adapter that refuses even to start without a login.
+    if (scenario === "initialize_auth_required") throw RequestError.authRequired();
     // `auth_status_none` and `auth_status_signed_in`: like Claude's adapter, the agent announces
     // the `authStatus` extension, opens sessions either way, and pushes its login after
     // `initialize`, from a check of its own that nothing waits for.
@@ -250,6 +252,8 @@ agent({ name: "fake-acp-agent" })
     if (scenario === "honour_cancel") return waitForCancel(session);
     if (scenario === "crash") process.exit(3);
     if (scenario === "prompt_auth_required") throw RequestError.authRequired();
+    // `prompt_401_text`: a failure whose words look like a login problem, without ACP's auth_required code.
+    if (scenario === "prompt_401_text") throw RequestError.internalError({ details: "401 Unauthorized" });
     if (scenario === "prompt_auth_required_late") return new Promise((_resolve, reject) => { setTimeout(() => { reject(RequestError.authRequired()); }, 500); });
     // A provider refusal as an adapter passes it on, with a fictional key and a local path in it.
     if (scenario === "prompt_usage_limit") {

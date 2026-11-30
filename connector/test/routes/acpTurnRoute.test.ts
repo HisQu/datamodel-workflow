@@ -415,6 +415,17 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
   });
 
+  // Spec: connector.md TA-5b (Sol round 6): a reason read from the error's words is the turn's diagnostic, never
+  // evidence of the account: a "401" in a prompt's failure leaves a failed sign-out as it is.
+  it("names a 401 in the agent's words as a missing login for the turn, and leaves the account state to ACP's own code", async () => {
+    const test = setUp("prompt_401_text");
+    test.accounts.operationStarted("fake", "sign_out");
+    test.accounts.operationEnded("fake", "sign_out_failed");
+    await test.run();
+    expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+    expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
+  });
+
   // Spec: F-2, and D-4 of the connector-setup draft (15 Nov 09:41): the provider's refusal is named in DMW's words.
   it("names the provider's refusal in DMW's words and keeps the agent's for the PC's log (F-2)", async () => {
     const test = setUp("prompt_usage_limit");

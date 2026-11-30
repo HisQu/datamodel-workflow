@@ -92,7 +92,7 @@ export class AcpTurnRoute implements TurnRoute {
       if (isAborted(execution.stopSignal)) {
         concludeStopped(execution);
       } else if (isAuthenticationRequired(error)) {
-        login.observe("needs_sign_in");
+        login.observe({ call: "session/new", outcome: "auth_required" });
         this.fail(execution, "agent_unavailable", "The agent is not logged in.", { reason: "not_logged_in", agent_id: route.agent_id });
       } else if (error instanceof AgentNotInstalledError) {
         agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
@@ -280,8 +280,7 @@ export class AcpTurnRoute implements TurnRoute {
     const login = this.dependencies.agentObservations.beginLoginCheck(session.agentId);
     try {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
-      // A prompt the agent answered ran signed in.
-      if (response.stopReason !== "cancelled") login.observe("signed_in");
+      login.observe({ call: "session/prompt", outcome: response.stopReason === "cancelled" ? "cancelled" : "answered" });
       // The model the session ended the turn on is the one that ran, its usage too (R3-7).
       const ran = execution.result.agentRan;
       this.setAgentRan(execution, session, { name: ran.name, version: ran.version, modelId: mappingState.currentModelId });
@@ -340,8 +339,12 @@ export class AcpTurnRoute implements TurnRoute {
     execution.result.addUsageRecord(record);
   }
 
-  /** Keeps the agent's reason (F-2): a login request also shows the agent signed out, to the check begun before the prompt. */
+  /**
+   * Keeps the agent's reason (F-2). The check begun before the prompt gets only the raw outcome:
+   * a reason read from the error's words is the turn's diagnostic, never account evidence.
+   */
   private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown, login: LoginCheck): void {
+    login.observe({ call: "session/prompt", outcome: isAuthenticationRequired(error) ? "auth_required" : "failed" });
     const failure = describeAgentFailure(error, !session.connection.isAlive);
     this.dependencies.logger.log("warn", "acp_prompt_failed", {
       turn_id: execution.turn.turn_id,
@@ -351,7 +354,6 @@ export class AcpTurnRoute implements TurnRoute {
       agent_message: failure.agentMessage,
     });
     if (failure.reason === "not_logged_in") {
-      login.observe("needs_sign_in");
       this.fail(execution, "agent_unavailable", failure.detail, { ...failure.details, agent_id: session.agentId });
     } else {
       this.fail(execution, "agent_failed", failure.detail, failure.details);

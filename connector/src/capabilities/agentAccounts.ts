@@ -26,9 +26,35 @@ const agentAccountMachine = new StateMachine<AccountStateKind>("agent account", 
 /** How an operation ended: the login it reached, why it failed, or that it was ended early on purpose. */
 export type AccountOperationEnd = AccountLogin | AccountChangeFailure | "cancelled";
 
-/** One check of the agent's login, begun before its request is sent; its answer counts only if no sign-in or sign-out began or ended meanwhile. */
+/** An ACP call a check makes; `authenticate` and `logout` are the operations' own (`operationEnded`). */
+export type AccountCall = "initialize" | "session/new" | "session/prompt";
+
+/**
+ * The raw outcome of one ACP call, as the probe or a turn saw it: answered, ended at a Stop,
+ * refused with ACP `auth_required`, or failed otherwise. `authStatus` is what the agent itself
+ * reported of its login after the call (`_meta.authStatus`), where it announces one. Words in an
+ * error message are no evidence: they stay in the turn's diagnostic.
+ */
+export interface AccountEvidence {
+  readonly call: AccountCall;
+  readonly outcome: "answered" | "cancelled" | "auth_required" | "failed";
+  readonly authStatus?: "signed_in" | "none" | null;
+}
+
+/** One check of the agent's login, begun before its call is made. */
 export interface LoginCheck {
-  observe(login: AccountLogin): void;
+  observe(evidence: AccountEvidence): void;
+}
+
+/**
+ * The one rule for what a call proves of a login (connector.md TA-5b): `initialize` nothing,
+ * even refused; a refusal with `auth_required`, or the agent's own `none`, a signed-out agent; a
+ * prompt it answered a signed-in one; a session that opens only what the agent itself reports.
+ */
+function loginShownBy(evidence: AccountEvidence): AccountLogin | null {
+  if (evidence.call === "initialize" || evidence.outcome === "failed" || evidence.outcome === "cancelled") return null;
+  if (evidence.outcome === "auth_required" || evidence.authStatus === "none") return "needs_sign_in";
+  return evidence.call === "session/prompt" || evidence.authStatus === "signed_in" ? "signed_in" : null;
 }
 
 const fileFormat = "dmw-account-changes/1";
@@ -49,8 +75,11 @@ function meantLogin(cause: AccountChangeFailure): AccountLogin {
  */
 export class AgentAccounts {
   private readonly states = new Map<string, AgentAccountState>();
-  /** Per agent, how many times a sign-in or sign-out began or ended: a check begun in an earlier one says nothing now. */
-  private readonly operationCounts = new Map<string, number>();
+  /**
+   * Per agent, the last check begun and the last whose evidence counted. A check counts only if
+   * it began after that one; a sign-in or sign-out that begins or ends voids every check begun before.
+   */
+  private readonly checks = new Map<string, { begun: number; counted: number }>();
   private readonly listeners: (() => void)[] = [];
 
   /** `file` keeps failed operations across restarts; `null` keeps nothing, for a one-off report. */
@@ -89,34 +118,48 @@ export class AgentAccounts {
   }
 
   operationStarted(agentId: string, operation: "sign_in" | "sign_out"): void {
-    this.countOperation(agentId);
+    this.voidOpenChecks(agentId);
     this.move(agentId, { kind: operation === "sign_in" ? "signing_in" : "signing_out" });
   }
 
   operationEnded(agentId: string, end: AccountOperationEnd): void {
-    this.countOperation(agentId);
+    this.voidOpenChecks(agentId);
     this.move(agentId, end === "cancelled" ? { kind: "unknown" } : end === "signed_in" || end === "needs_sign_in" ? { kind: end } : { kind: "operation_failed", cause: end });
   }
 
   /**
-   * Begins a check of the agent's login before its request is sent. Its answer is void when a
-   * sign-in or sign-out began or ended meanwhile, and while one runs. A failed operation ends
-   * only on the login it meant to reach; the other login is what its failure already says.
+   * Begins a check of the agent's login before its call is made. Its evidence is void when a
+   * later check's counted already, when a sign-in or sign-out began or ended meanwhile, and
+   * while one runs. A failed operation ends only on the login it meant to reach; the other login
+   * is what its failure already says.
    */
   beginCheck(agentId: string): LoginCheck {
-    const begunIn = this.operationCounts.get(agentId) ?? 0;
+    const checks = this.checksOf(agentId);
+    checks.begun += 1;
+    const order = checks.begun;
     return {
-      observe: (login) => {
+      observe: (evidence) => {
+        const login = loginShownBy(evidence);
         const state = this.state(agentId);
-        if ((this.operationCounts.get(agentId) ?? 0) !== begunIn || state.kind === "signing_in" || state.kind === "signing_out") return;
+        if (login === null || order <= checks.counted || state.kind === "signing_in" || state.kind === "signing_out") return;
+        checks.counted = order;
         if (state.kind === "operation_failed" && meantLogin(state.cause) !== login) return;
         this.move(agentId, { kind: login });
       },
     };
   }
 
-  private countOperation(agentId: string): void {
-    this.operationCounts.set(agentId, (this.operationCounts.get(agentId) ?? 0) + 1);
+  private checksOf(agentId: string): { begun: number; counted: number } {
+    const known = this.checks.get(agentId);
+    if (known !== undefined) return known;
+    const fresh = { begun: 0, counted: 0 };
+    this.checks.set(agentId, fresh);
+    return fresh;
+  }
+
+  private voidOpenChecks(agentId: string): void {
+    const checks = this.checksOf(agentId);
+    checks.counted = checks.begun;
   }
 
   private move(agentId: string, next: AgentAccountState): void {

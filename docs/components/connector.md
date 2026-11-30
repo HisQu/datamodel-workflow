@@ -1345,21 +1345,30 @@ stateDiagram-v2
   signing_out --> unknown: ended on purpose
 ```
 
-Which answer shows a login:
+The reporter's probe session (CN-4) and the turn route hand over only raw evidence
+(`AccountEvidence`): which ACP call, whether it was answered, ended at a Stop, refused with
+ACP `auth_required` or failed otherwise, and the agent's own `authStatus` where it announces
+one. One rule in `AgentAccounts` decides what that proves (Sol round 6):
 
-| The agent's answer | Shows | Asked by |
-| --- | --- | --- |
-| A probe session opens (`session/new`), and the agent's own `authStatus`, where it announces one, is not `none` | signed in | the reporter's probe session (CN-4) |
-| A probe session is refused with ACP `auth_required`, or the agent's `authStatus` is `none` | signed out | the reporter's probe session |
-| A turn's `session/prompt` is answered (any stop reason but `cancelled`) | signed in | the turn route |
-| A turn's `session/new` or `session/prompt` is refused with `auth_required` | signed out | the turn route |
-| ACP `authenticate` finished | signed in | the sign-in |
-| ACP `logout` answered | signed out | the sign-out |
-| `initialize` alone; a turn's session that opens; a probe that fails or times out | nothing | |
+| The call and its outcome | Shows |
+| --- | --- |
+| `initialize`, answered or refused | nothing |
+| `session/new` answered, the agent reporting its login | signed in |
+| `session/new` answered, the agent reporting `none` | signed out |
+| `session/new` answered, the agent reporting nothing | nothing |
+| `session/new` or `session/prompt` refused with `auth_required` | signed out |
+| `session/prompt` answered | signed in |
+| `session/prompt` ended at a Stop, or failed, whatever its words say (a "401") | nothing |
+| ACP `authenticate` finished (the sign-in's own end) | signed in |
+| ACP `logout` answered (the sign-out's own end) | signed out |
 
-- A check begins before its request is sent. Its answer counts only if no sign-in or
-  sign-out began or ended meanwhile, and never while one runs: a late answer from before a
-  failure ends nothing.
+A reason read from an error's words stays the turn's diagnostic; it is never evidence of
+the account.
+
+- A check begins before its call is made, and per agent checks count in the order they
+  began: evidence from a check begun before the last one that counted is void, and a sign-in
+  or sign-out that begins or ends voids every check begun before it. No check counts while one
+  runs. A late answer from before a failure ends nothing.
 - `operation_failed` ends only on a check that shows the login the operation meant to reach
   (signed out after a sign-out, signed in after a sign-in), also when the person reached it
   some other way, such as a login in a terminal, or when the next operation starts. A check

@@ -38,7 +38,12 @@ describe("an agent's failed sign-in or sign-out in the report (IM-CONNECTORS)", 
     await reporter.recheckAgent("fake");
     expect(accounts.failure("fake")).toBe("sign_in_timed_out");
 
-    useFakeAgent("normal");
+    // An initialize refused for a login proves nothing either (Sol round 6).
+    useFakeAgent("initialize_auth_required");
+    await reporter.recheckAgent("fake");
+    expect(accounts.failure("fake")).toBe("sign_in_timed_out");
+
+    useFakeAgent("auth_status_signed_in");
     await reporter.recheckAgent("fake");
     expect(accounts.state("fake")).toEqual({ kind: "signed_in" });
     expect(reporter.agentStatus("fake").status).toBe("ready");

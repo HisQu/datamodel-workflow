@@ -178,17 +178,17 @@ export class CapabilityReporter implements AgentObservations {
       catalogueRead,
       // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
       refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
-        (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
+        (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly", evidence: { call: "session/new", outcome: "failed" } }),
       ),
     ]);
     if (refreshed.kind === "observed") {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
       if (state !== undefined) state.observedStatus = null;
-      login.observe("signed_in");
       this.observeFreshSession(id, refreshed.configOptions);
-    } else if (refreshed.kind === "not_logged_in") login.observe("needs_sign_in");
-    else this.observeStatus(id, "failed", refreshed.detail);
+    } else if (refreshed.kind === "failed") this.observeStatus(id, "failed", refreshed.detail);
+    // What it proves of the login is the account state's to decide.
+    login.observe(refreshed.evidence);
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */

@@ -11,6 +11,7 @@ import type { Logger } from "../logging/logger.js";
 import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
 import { withTimeout } from "../timing/timeouts.js";
 import { initializeFacts } from "./facts/acpFacts.js";
+import type { AccountCall, AccountEvidence } from "./agentAccounts.js";
 import type { FoundFact } from "./facts/capabilityFacts.js";
 
 /** What `initialize` told about an agent; never more (CN-4: health checks open no session). */
@@ -87,10 +88,12 @@ export async function probeAgent(agentId: string, agent: AgentConfiguration, opt
   });
 }
 
-export type ModelRefreshResult =
+/** What the probe session found, and the raw evidence of its calls for the agent's account state. */
+export type ModelRefreshResult = { readonly evidence: AccountEvidence } & (
   | { readonly kind: "observed"; readonly configOptions: readonly SessionConfigOption[] }
   | { readonly kind: "not_logged_in" }
-  | { readonly kind: "failed"; readonly detail: string };
+  | { readonly kind: "failed"; readonly detail: string }
+);
 
 /**
  * The user's explicit refresh (`capabilities.refresh`, CN-4): one probe session with no
@@ -98,9 +101,10 @@ export type ModelRefreshResult =
  */
 export async function refreshAgentModels(agentId: string, agent: AgentConfiguration, options: AgentProbeOptions): Promise<ModelRefreshResult> {
   const adapter = resolveAdapter(agent, options.dataDirectory);
-  if (adapter.kind === "not_installed") return { kind: "failed", detail: adapter.reason };
+  if (adapter.kind === "not_installed") return { kind: "failed", detail: adapter.reason, evidence: { call: "initialize", outcome: "failed" } };
   return await inProbeFolder<ModelRefreshResult>(options, async (folder) => {
     let connection: AcpAgentConnection | null = null;
+    let call: AccountCall = "initialize";
     try {
       connection = await AcpAgentConnection.start(
         adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),
@@ -109,15 +113,18 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
       );
       // Bounded like `initialize`: an adapter that never answers is terminated below.
       const deadline = options.initializeTimeoutMilliseconds;
+      call = "session/new";
       const session = await connection.newSession({ cwd: folder, mcpServers: [] }, { milliseconds: deadline });
       await withTimeout(connection.closeSession(session.sessionId), deadline, () => new Error("session/close timed out")).catch(() => undefined);
       // An open session doesn't prove a login: an agent may open it signed out and refuse only
       // the turn. Where the agent reports its login itself, its answer decides (F86).
-      if ((await connection.reportsNoLogin(deadline)) === true) return { kind: "not_logged_in" };
-      return { kind: "observed", configOptions: session.configOptions ?? [] };
+      const noLogin = await connection.reportsNoLogin(deadline);
+      const evidence: AccountEvidence = { call, outcome: "answered", authStatus: noLogin === null ? null : noLogin ? "none" : "signed_in" };
+      if (noLogin === true) return { kind: "not_logged_in", evidence };
+      return { kind: "observed", configOptions: session.configOptions ?? [], evidence };
     } catch (error) {
-      if (isAuthenticationRequired(error)) return { kind: "not_logged_in" };
-      return { kind: "failed", detail: "the probe session could not be opened" };
+      if (isAuthenticationRequired(error)) return { kind: "not_logged_in", evidence: { call, outcome: "auth_required" } };
+      return { kind: "failed", detail: "the probe session could not be opened", evidence: { call, outcome: "failed" } };
     } finally {
       await connection?.terminate();
     }
