@@ -391,7 +391,7 @@ class ProcessItemService(ItemResolution):
                     version, bundled.artifact, ProjectItemKind.ARTIFACT
                 )
                 artifacts[bundled.path] = _artifact_text(
-                    await self.open_artifact(artifact_reference)
+                    shown_artifact(await self.open_artifact(artifact_reference))
                 )
         return render_skill(reference, skill, artifacts, tuple(tools))
 
@@ -476,9 +476,7 @@ class ProcessItemService(ItemResolution):
         return item_version.content
 
 
-def _artifact_text(stored: ArtifactContent) -> str:
-    """A bundled artifact's file as its skill's agent reads it, by `shown_artifact`."""
-    artifact = shown_artifact(stored)
+def _artifact_text(artifact: ArtifactContent) -> str:
     if artifact.media_type is ArtifactMediaType.MARKDOWN and isinstance(artifact.content, str):
         return artifact.content
     return readable_json_text(artifact.content) + "\n"
