@@ -191,6 +191,21 @@ async def test_anonymously_a_renamed_repository_is_not_taken_for_a_hidden_one(
 
 
 @pytest.mark.asyncio
+async def test_an_address_in_another_case_names_the_repository_github_returns(
+    provider: GitHubAppProvider, fake: FakeGitHub
+) -> None:
+    # The Sol re-check of d28bd24b8: GitHub's answer is compared by the one repository key
+    # (`github_repository_key`), so case alone never makes it another repository.
+    shouted = provider.locate(fake.remote(PUBLIC_REPOSITORY.upper()))
+    assert shouted is not None
+
+    facts = await provider.inspect(shouted, None)
+
+    assert facts is not None
+    assert facts.full_name == PUBLIC_REPOSITORY
+
+
+@pytest.mark.asyncio
 async def test_a_repository_of_another_organisation_is_read_through_its_own_installation(
     provider: GitHubAppProvider, fake: FakeGitHub
 ) -> None:

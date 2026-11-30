@@ -300,8 +300,9 @@ query or fragment): credentials come from external connections, never from a pin
 refused as `DEFINITION_INVALID` (rules `one_pin_per_module`, `plain_repository`), naming
 the module, never the address. Pins already stored are read as they are, and every read
 that shows them shows such an address without its credentials (`shown_artifact`, the pin
-owner's projection): the item's REST body, an agent's item input, the ontology listing, the
-MCP module listing and every message. Stored pins that name a module twice are ambiguous:
+owner's projection): the item's REST body, an agent's item input, a skill's bundled file,
+the ontology listing, the MCP module listing and every message. Only the exact-bytes reads
+(the item file and seed export) serve the stored file as it is. Stored pins that name a module twice are ambiguous:
 the bound-pin reader refuses them, so they exempt no term and no import plans on them.
 
 **Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design

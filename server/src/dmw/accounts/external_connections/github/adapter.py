@@ -245,7 +245,8 @@ class GitHubAppProvider:
         if response.status != 200:
             raise provider_unavailable(PROVIDER_NAME)
         found = response.parsed(_Repository, provider=PROVIDER_NAME)
-        if found.full_name.lower() != repository.full_name.lower():
+        named = github_repository(found.full_name)
+        if named is None or RepositoryLocator(repository.host_url, *named).key != repository.key:
             if access_token is None:
                 raise provider_unavailable(PROVIDER_NAME)  # renamed, as above
             return None

@@ -55,6 +55,7 @@ from dmw.content.services.process.project_libraries import (
 )
 from dmw.content.services.process.run_versions import flatten_in, run_reads, run_versions
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
+from dmw.content.term_alignment.upstream_modules import shown_artifact
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -475,7 +476,9 @@ class ProcessItemService(ItemResolution):
         return item_version.content
 
 
-def _artifact_text(artifact: ArtifactContent) -> str:
+def _artifact_text(stored: ArtifactContent) -> str:
+    """A bundled artifact's file as its skill's agent reads it, by `shown_artifact`."""
+    artifact = shown_artifact(stored)
     if artifact.media_type is ArtifactMediaType.MARKDOWN and isinstance(artifact.content, str):
         return artifact.content
     return readable_json_text(artifact.content) + "\n"
