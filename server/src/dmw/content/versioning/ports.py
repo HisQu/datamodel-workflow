@@ -64,15 +64,13 @@ class RepositoryPath:
 def is_source_path(text: str) -> bool:
     """Whether `text` names a file of a hosted source as people name their files: relative,
     `/`-separated, no `.` or `..`, no `\\`, `:` or control character, at most 255 bytes a
-    name, and nothing in Git's own folder (content.md D-18). The connector checks the same
-    before it writes a staged file, but for Git's folder, which only the store cannot hold."""
+    name (content.md D-18). The connector checks the same before it writes a staged file."""
     return 0 < len(text) <= MAXIMUM_SOURCE_PATH_LENGTH and all(
         segment not in {"", ".", ".."}
         and len(segment.encode("utf-8")) <= _MAXIMUM_SOURCE_SEGMENT_BYTES
         and not any(
             character in "\\:" or unicodedata.category(character) == "Cc" for character in segment
         )
-        and not names_git_folder(segment)
         for segment in text.split("/")
     )
 
@@ -86,8 +84,9 @@ def names_git_folder(segment: str) -> bool:
 
 @dataclass(frozen=True, slots=True, order=True)
 class SourceFilePath:
-    """A file's path in a hosted source. Wider than `RepositoryPath`, whose plain names
-    DMW's own items use: an uploaded folder keeps names with spaces or umlauts."""
+    """A file's path in a hosted source, as one is written. Wider than `RepositoryPath`, whose
+    plain names DMW's own items use: an uploaded folder keeps names with spaces or umlauts.
+    Narrower than `is_source_path` by Git's own folder, which the store cannot write."""
 
     text: str
 

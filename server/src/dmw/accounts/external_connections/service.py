@@ -262,9 +262,12 @@ class ExternalConnectionService:
                 return RepositoryCheck(
                     RepositoryCheckOutcome.NOT_CONFIGURED, slot.kind, None, None, None
                 )
+            # The answer does not wait for work the connection's lock runs to its end (`use`):
+            # at the deadline the check stops waiting and is cancelled; such work finishes alone.
+            check = asyncio.ensure_future(self._check(principal, provider, repository))
             try:
                 async with asyncio.timeout(self._repository_check_seconds):
-                    return await self._check(principal, provider, repository)
+                    return await asyncio.shield(check)
             except TimeoutError:
                 name = provider_display_name(slot.kind)
                 raise DmwError(
@@ -278,6 +281,10 @@ class ExternalConnectionService:
                         "limit_seconds": self._repository_check_seconds,
                     },
                 ) from None
+            finally:
+                if not check.done():
+                    check.cancel()
+                    check.add_done_callback(_retrieved)
         return RepositoryCheck(RepositoryCheckOutcome.PUBLIC, None, None, None, None)
 
     async def bind_repository(
@@ -473,6 +480,12 @@ class ExternalConnectionService:
                 "Your connection changed meanwhile; connect again.",
                 details={"field": "state", "rule": "current"},
             )
+
+
+def _retrieved(task: asyncio.Future[RepositoryCheck]) -> None:
+    """Read the outcome of a check nobody waits for any more, so it is not reported unread."""
+    if not task.cancelled():
+        task.exception()
 
 
 def _off(kind: str, reason: str) -> DmwError:

@@ -50,8 +50,9 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
   const [mode, setMode] = useEntryState<ImportMode>("import.local.mode", "upsert");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { state, submit } = useSubmission();
-  const jsonLines = picked !== null && isJsonLinesFile(picked.files);
+  // What goes up: the picked files but those in Git's own folder, which decide the route too.
   const uploaded = withoutGitFolder(picked?.files ?? []);
+  const jsonLines = picked !== null && isJsonLinesFile(uploaded.documents);
   // The route is asked again for each version of the corpus: a direct import may have filled it meanwhile.
   const existing = corpus.fields.corpora.find((candidate) => candidate.corpusId === corpus.existingCorpusId);
   const route = useImportRoute(jsonLines && existing !== undefined ? existing.corpusId : null, existing?.latestVersion.commit ?? null);
@@ -64,7 +65,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     setPicked(next);
     setOutcome(null);
     // Documents take the converter's segments; JSON Lines are cut by rules, and an untouched template follows that.
-    const nextJsonLines = next !== null && isJsonLinesFile(next.files);
+    const nextJsonLines = next !== null && isJsonLinesFile(withoutGitFolder(next.files).documents);
     if (next !== null && (!nextJsonLines || isTemplateText(corpus.draft.segmentationText))) {
       corpus.setDraft({ ...corpus.draft, segmentationText: segmentationTemplateText(nextJsonLines ? "flat" : "fromInput") });
     }
@@ -78,14 +79,15 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     setOutcome(null);
     submit(async () => {
       try {
-        if (jsonLines && proposes && target.kind === "existingCorpus" && picked.files[0] !== undefined) {
-          const file = picked.files[0];
+        const first = uploaded.documents[0];
+        if (jsonLines && proposes && target.kind === "existingCorpus" && first !== undefined) {
+          const file = first;
           // The server takes a title of up to 200 characters.
           const title = t("sources.import.proposalTitle", { name: file.path }).slice(0, 200);
           const changeSetId = await proposeJsonLines(target.corpus.corpusId, file.file, mode, title, target.newSegmentation);
           setOutcome({ kind: "proposal", changeSetId });
-        } else if (jsonLines && picked.files[0] !== undefined) {
-          const result = await runCorpusImport(target, picked.files[0].file, mode);
+        } else if (jsonLines && first !== undefined) {
+          const result = await runCorpusImport(target, first.file, mode);
           setOutcome({ kind: "jsonLines", result });
           corpus.imported(result.corpusId, "flat");
         } else if (workflow !== null) {
