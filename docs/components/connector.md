@@ -279,7 +279,14 @@ cancel_grace_seconds = 10
 8. On the `session/prompt` response, map `stopReason`: `end_turn`, `max_tokens`,
    `max_turn_requests` and `refusal` give outcome `completed` with that stop reason;
    `cancelled` gives `cancelled`. A JSON-RPC error or a crashed adapter gives `failed`
-   with `agent_failed` and `provider_contact: possible`.
+   with `agent_failed` and `provider_contact: possible`. Its details name the agent
+   (`agent_id`) and the reason. A limit of the LLM account behind the agent is
+   `usage_limit`, with `limit` (`five_hour`, `weekly`, `rate` or `usage`) and `resets_at`
+   (an ISO instant, or `null`). The limit is read from the adapter's error data
+   (codex-acp's `codexErrorInfo`, claude-agent-acp's `errorKind`). Claude Code's own
+   5-hour and weekly limits come with no data, so they are read from its fixed words, as a
+   last resort. The Run words the limit and offers a sign-in with another account on the
+   PC's page.
 9. Journal the result, send `turn.finished`, keep it until `turn.finished.ack`.
 
 The result holds every agent message of the turn in order (the last is the answer), the

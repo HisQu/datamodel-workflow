@@ -1,5 +1,6 @@
 import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "./acpAgentConnection.js";
 import { isAuthenticationRequired } from "./acpSessionOpener.js";
+import { usageLimitOf } from "./usageLimit.js";
 
 /** Why an agent's prompt failed, in words a Thread can show (F-2, NFR-5). */
 export type AgentFailureReason = "not_logged_in" | "usage_limit" | "model_unavailable" | "context_too_long" | "network" | "not_started" | "timed_out" | "exited" | "error";
@@ -19,7 +20,7 @@ export interface AgentFailure {
 
 const reasonDetails: Readonly<Record<AgentFailureReason, string>> = {
   not_logged_in: "The agent is not logged in on the host's PC. Its owner logs in with `dmw-connector agents login <agent>` (dedicated profile) or the agent's own login, then runs the step again.",
-  usage_limit: "The agent's provider refused the turn: a usage or rate limit is reached. Try again later or choose another agent.",
+  usage_limit: "The LLM account the agent uses reached a usage or rate limit. Sign in with another account, choose another agent, or try again after the limit resets.",
   model_unavailable: "The agent's provider does not offer the chosen model to this login. Choose another model.",
   context_too_long: "The agent's provider refused the turn: the conversation is longer than the model's context.",
   network: "The agent could not reach its provider. Check the host PC's network, then run the step again.",
@@ -29,10 +30,9 @@ const reasonDetails: Readonly<Record<AgentFailureReason, string>> = {
   error: "The agent returned an error.",
 };
 
-/** Message patterns, checked in order; the first that matches names the reason. */
+/** Message patterns, checked in order after a usage limit (`usageLimitOf`); the first that matches names the reason. */
 const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
   ["not_logged_in", /auth(entication|orization)? required|not logged in|unauthori[sz]ed|\b401\b|log ?in again|invalid api key|token (has )?expired/i],
-  ["usage_limit", /usage limit|rate limit|quota|too many requests|\b429\b|insufficient credit/i],
   ["context_too_long", /context (length|window)|too many tokens|prompt is too long|maximum context/i],
   ["model_unavailable", /model\b.*\b(not found|not supported|does not exist|unavailable|not available)|unknown model|invalid model/i],
   ["network", /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|network|stream disconnected|connection (error|refused|reset)/i],
@@ -45,18 +45,22 @@ const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
  * checked fields only, never the agent's words (D-4 of the connector-setup draft, agreed
  * 15 Nov): those go to the PC's log as `agentMessage`.
  */
-export function describeAgentFailure(error: unknown, adapterExited: boolean): AgentFailure {
-  const { code, message } = errorParts(error);
+export function describeAgentFailure(error: unknown, adapterExited: boolean, now: Date = new Date()): AgentFailure {
+  const { code, message, data } = errorParts(error);
+  const limit = usageLimitOf(data, message, now);
   const reason: AgentFailureReason = isAuthenticationRequired(error)
     ? "not_logged_in"
     : error instanceof AgentProgramNotStartedError
       ? "not_started"
       : error instanceof AgentAnswerTimeoutError
         ? "timed_out"
-        : (reasonPatterns.find(([, pattern]) => pattern.test(message))?.[0] ?? (adapterExited || code === null ? "exited" : "error"));
+        : limit !== null
+          ? "usage_limit"
+          : (reasonPatterns.find(([, pattern]) => pattern.test(message))?.[0] ?? (adapterExited || code === null ? "exited" : "error"));
   const details: AgentFailureDetails = {
     reason,
     ...(code === null ? {} : { agent_error_code: code }),
+    ...(limit === null ? {} : { limit: limit.limit, resets_at: limit.resetsAt }),
     ...(error instanceof AgentProgramNotStartedError && error.systemError !== null ? { system_error: error.systemError } : {}),
   };
   // Without a code the words are the connection's own ("ACP connection closed"), not the agent's.
@@ -129,12 +133,12 @@ function remedyFor(program: ProgramThatRan | null): string {
   return `It ran ${ran}, the PC owner's own install. Its owner can ${action} on the PC's page, ${again}`;
 }
 
-/** The JSON-RPC error's code, and its message with the adapter's `data.details` if any. */
-function errorParts(error: unknown): { readonly code: number | null; readonly message: string } {
-  if (error === null || typeof error !== "object") return { code: null, message: typeof error === "string" ? error : "" };
+/** The JSON-RPC error's code, its message with the adapter's `data.details` if any, and its data. */
+function errorParts(error: unknown): { readonly code: number | null; readonly message: string; readonly data: unknown } {
+  if (error === null || typeof error !== "object") return { code: null, message: typeof error === "string" ? error : "", data: undefined };
   const { code, message, data } = error as { code?: unknown; message?: unknown; data?: unknown };
   const reportedData = data as { details?: unknown; message?: unknown } | null | undefined;
   const dataDetails = typeof data === "string" ? data : (reportedData?.details ?? reportedData?.message);
   const parts = [message, dataDetails].filter((part): part is string => typeof part === "string" && part !== "");
-  return { code: typeof code === "number" ? code : null, message: parts.join(": ") };
+  return { code: typeof code === "number" ? code : null, message: parts.join(": "), data };
 }

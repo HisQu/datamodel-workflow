@@ -407,8 +407,9 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("prompt_usage_limit");
     await test.run();
     const problem = test.result.build().problem;
-    expect(problem).toMatchObject({ code: "agent_failed", details: { reason: "usage_limit", agent_error_code: -32603 } });
-    expect(problem?.detail).toContain("a usage or rate limit is reached");
+    // The agent is named, so the Run can offer a sign-in with another account on the PC's page (IM-THREAD, 30 Nov).
+    expect(problem).toMatchObject({ code: "agent_failed", details: { reason: "usage_limit", limit: "usage", resets_at: null, agent_id: "fake", agent_error_code: -32603 } });
+    expect(problem?.detail).toContain("reached a usage or rate limit");
     const shown = JSON.stringify(problem);
     expect(shown).not.toContain("sk-fictional");
     expect(shown).not.toContain("someone");

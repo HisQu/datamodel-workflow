@@ -17,6 +17,57 @@ describe("an agent's failure reason (F-2)", () => {
     expect(describeAgentFailure(error, false).reason).toBe(reason);
   });
 
+  // Spec: IM-THREAD (Johannes, 30 Nov 11:29): a step stopped by the LLM account's limit says which limit and when it is
+  // free again, as checked fields, from the error each adapter returns (fictional errors in the adapters' shapes).
+  describe("a limit of the LLM account behind the agent", () => {
+    const now = new Date("2026-11-30T10:40:00Z");
+    const limitOf = (error: unknown) => {
+      const { reason, details } = describeAgentFailure(error, false, now);
+      return { reason, limit: details["limit"], resetsAt: details["resets_at"] };
+    };
+    // claude-agent-acp 0.93: Claude Code's own limit is a synthetic message passed on as the error's words, with no data.
+    const claudeLimit = (words: string) => ({ code: -32603, message: `Internal error: ${words}` });
+
+    it("names Claude Code's weekly limit and its reset in the zone the agent names", () => {
+      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "weekly", resetsAt: "2026-12-01T15:00:00.000Z" });
+    });
+
+    it("names Claude Code's 5-hour limit, whose reset at a time alone is the next such time", () => {
+      expect(limitOf(claudeLimit("You've hit your session limit · resets 3pm (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "five_hour", resetsAt: "2026-11-30T14:00:00.000Z" });
+      expect(limitOf(claudeLimit("You've hit your session limit · resets 9:30am (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "five_hour", resetsAt: "2026-12-01T08:30:00.000Z" });
+    });
+
+    it("takes a reset date already past as next year's, in that date's own daylight-saving offset", () => {
+      expect(limitOf(claudeLimit("You've hit your Opus limit · resets Jul 3, 9am (Europe/Berlin)"))).toMatchObject({ limit: "weekly", resetsAt: "2027-07-03T07:00:00.000Z" });
+    });
+
+    it("gives no reset time where the words name no zone, or one the runtime doesn't know", () => {
+      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm"))).toEqual({ reason: "usage_limit", limit: "weekly", resetsAt: null });
+      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm (Mars/Olympus)"))).toMatchObject({ resetsAt: null });
+    });
+
+    it("names a provider's rate limit and an account out of credit from claude-agent-acp's error kind", () => {
+      expect(limitOf({ code: -32603, message: "Internal error", data: { errorKind: "rate_limit" } })).toEqual({ reason: "usage_limit", limit: "rate", resetsAt: null });
+      expect(limitOf({ code: -32603, message: "Internal error", data: { errorKind: "billing_error" } })).toMatchObject({ reason: "usage_limit", limit: "usage" });
+    });
+
+    it("names Codex's usage and rate limits from codex-acp's error info", () => {
+      expect(limitOf({ code: -32603, message: "Internal error", data: { message: "Upgrade or come back later.", codexErrorInfo: "usageLimitExceeded" } })).toEqual({ reason: "usage_limit", limit: "usage", resetsAt: null });
+      expect(limitOf({ code: -32603, message: "Internal error", data: { codexErrorInfo: "rateLimitExceeded" } })).toMatchObject({ reason: "usage_limit", limit: "rate" });
+    });
+
+    it("leaves other error kinds to their own reasons", () => {
+      expect(limitOf({ code: -32603, message: "Internal error", data: { errorKind: "server_error" } })).toEqual({ reason: "error", limit: undefined, resetsAt: undefined });
+      expect(limitOf({ code: -32603, message: "Internal error", data: { codexErrorInfo: "contextWindowExceeded" } }).reason).toBe("error");
+    });
+
+    it("sends the limit's fields, never the agent's words", () => {
+      const failure = describeAgentFailure(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm (Europe/Berlin)"), false, now);
+      expect(failure.details).toEqual({ reason: "usage_limit", agent_error_code: -32603, limit: "weekly", resets_at: "2026-12-01T15:00:00.000Z" });
+      expect(failure.detail).not.toContain("hit your");
+    });
+  });
+
   it("calls a closed connection without a JSON-RPC code an exit", () => {
     expect(describeAgentFailure(new Error("connection closed"), false)).toMatchObject({ reason: "exited", agentErrorCode: null });
   });

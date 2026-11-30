@@ -334,9 +334,13 @@ export class AcpTurnRoute implements TurnRoute {
     execution.result.addUsageRecord(record);
   }
 
-  /** Keeps the agent's reason (F-2): a login request also marks the agent as not logged in. */
+  /**
+   * Keeps the agent's reason (F-2), naming the agent so the Run can offer its fix on the PC's page, such as signing in
+   * with another account at a usage limit; a login request also marks the agent as not logged in.
+   */
   private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown): void {
     const failure = describeAgentFailure(error, !session.connection.isAlive);
+    const details = { ...failure.details, agent_id: session.agentId };
     this.dependencies.logger.log("warn", "acp_prompt_failed", {
       turn_id: execution.turn.turn_id,
       agent_id: session.agentId,
@@ -346,9 +350,9 @@ export class AcpTurnRoute implements TurnRoute {
     });
     if (failure.reason === "not_logged_in") {
       this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.");
-      this.fail(execution, "agent_unavailable", failure.detail, { ...failure.details, agent_id: session.agentId });
+      this.fail(execution, "agent_unavailable", failure.detail, details);
     } else {
-      this.fail(execution, "agent_failed", failure.detail, failure.details);
+      this.fail(execution, "agent_failed", failure.detail, details);
     }
   }
 
