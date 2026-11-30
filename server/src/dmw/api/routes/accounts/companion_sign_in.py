@@ -16,12 +16,12 @@ from fastapi.responses import RedirectResponse
 from dmw.accounts import (
     SIGN_IN_PAGE,
     AccountsModule,
-    AuthenticatedSession,
     CompanionLoginService,
 )
+from dmw.api.browser_sessions import ANOTHER_SESSION_REASON, names_another_session
 from dmw.api.paths import api_path
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.dependencies import Accounts, presented_session
+from dmw.api.routes.accounts.dependencies import Accounts, entry_session
 from dmw.kernel.errors import DmwError, ErrorCode
 
 companion_sign_in_router = APIRouter(prefix="/accounts/companion", tags=["accounts"])
@@ -33,18 +33,6 @@ _BRIDGE_UNAVAILABLE: Final[dict[int | str, dict[str, object]]] = {
 LOGIN_PATH: Final = "/accounts/companion/login"
 SIGN_IN_RETURN_PARAMETER: Final = "companion_login"
 """The web app's sign-in page sends the browser back to this API path after it signed in."""
-
-
-async def _session_of(request: Request, accounts: AccountsModule) -> AuthenticatedSession | None:
-    """The session of the tab that sent the browser here, bound like every other request's.
-    The engine's own redirect names no tab, so it goes to the sign-in page, which continues
-    here with its tab's session (or signs in first)."""
-    try:
-        return (await presented_session(request, accounts)).authenticated
-    except DmwError as error:
-        if error.code is ErrorCode.AUTHENTICATION_REQUIRED:
-            return None
-        raise
 
 
 def _bridge(accounts: AccountsModule) -> CompanionLoginService:
@@ -65,15 +53,25 @@ async def log_in_companion(
     request: Request,
     accounts: Accounts,
 ) -> RedirectResponse:
+    """Signs the companion app in as the account of the tab's own session, bound like every
+    other request's. The engine's own redirect names no tab, so it goes to the web app's
+    sign-in page, which asks the person before it continues here with its tab's session. A
+    continuation whose session the cookie no longer holds ends: the engine is told no."""
     bridge = _bridge(accounts)
-    session = await _session_of(request, accounts)
+    try:
+        session = await entry_session(request, accounts)
+    except DmwError as error:
+        if not names_another_session(error):
+            raise
+        refused = await bridge.refuse_login(challenge, reason=ANOTHER_SESSION_REASON)
+        return RedirectResponse(refused, status_code=303)
     if session is None:
-        # Back to this URL once the web app's sign-in page has a DMW session.
         here = f"{api_path(LOGIN_PATH)}?login_challenge={quote(challenge, safe='')}"
         return RedirectResponse(
             f"{SIGN_IN_PAGE}?{SIGN_IN_RETURN_PARAMETER}={quote(here, safe='')}", status_code=303
         )
-    return RedirectResponse(await bridge.complete_login(challenge, session.user), status_code=303)
+    signed_in = await bridge.complete_login(challenge, session.authenticated.user)
+    return RedirectResponse(signed_in, status_code=303)
 
 
 @companion_sign_in_router.get(

@@ -119,12 +119,14 @@ describe("requests of the cookie session", () => {
     expect(sessionEnded).not.toHaveBeenCalled();
   });
 
-  // Spec: Sol re-check 4 P1: the server refuses a cookie request that names no session; the signed-in tab hears that as
-  // its own being out of step ("untagged"), not as a session that ended.
+  // Spec: Sol re-checks 4 and 5: the server refuses a cookie request that names no session as malformed (so a tab of a
+  // build from before tags offers the newer build's reload); the signed-in tab hears that as its own being out of step
+  // ("untagged"), not as a session that ended.
   it("report a refusal for naming no session as untagged", async () => {
+    const malformed = { ...AUTHENTICATION_REQUIRED, type: "urn:dmw:error:malformed_request", title: "Malformed request", status: 400, code: "malformed_request" };
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ ...AUTHENTICATION_REQUIRED, details: { reason: "session_tag_required" } }), {
-        status: 401,
+      new Response(JSON.stringify({ ...malformed, details: { reason: "session_tag_required" } }), {
+        status: 400,
         headers: { "Content-Type": "application/problem+json" },
       }),
     );

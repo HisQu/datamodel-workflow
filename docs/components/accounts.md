@@ -192,12 +192,18 @@ are.
   authenticates the cookie (`dmw.api.browser_sessions`), for every route and the live
   socket. A request whose cookie holds another session is refused with
   `authentication_required` (`details.reason`: `another_session`) before anything is read
-  for it, and the tab asks to sign in again; one that names no session is refused the same
-  way (`session_tag_required`), and the tab loads again. Only the session check
-  (`GET /accounts/sessions/current`), by which a tab learns its session, may name none; the
-  sign-in itself carries no cookie session. A browser request that can't name a tab (the
-  sign-in engine's redirect to the companion bridge, an issued IRI opened from elsewhere)
-  goes through the web app's sign-in page, which continues with its tab's session.
+  for it, and the tab asks to sign in again. One that names no session is refused with
+  `malformed_request` (`session_tag_required`); the live socket closes with 4400. Only a tab
+  of a build from before tags sends one: that build reads a malformed request as a sign of a
+  newer build and offers the reload, and it retries the socket rather than end its session.
+  A current tab loads again by itself, at most once a minute, then asks to sign in again.
+  Only the session check (`GET /accounts/sessions/current`), by which a tab learns its
+  session, may name none; the sign-in itself carries no cookie session. A browser request
+  that can't name a tab (the sign-in engine's redirect to the companion bridge, an issued
+  IRI opened from elsewhere) goes through the web app's sign-in page. It goes on at once with
+  an account the person signs in with there; for the account it found signed in, it first
+  asks "Continue as …?". A continuation naming another session than the cookie's ends: the
+  bridge tells the sign-in engine no, and an IRI is refused.
   Signing out ends the session and leaves the cookie: it no longer authenticates, and the
   next sign-in replaces it, so a late sign-out answer can't clear another tab's newer
   session. Pictures and dataset packages are `private, no-cache`: a kept copy never skips

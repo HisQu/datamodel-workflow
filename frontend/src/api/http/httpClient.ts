@@ -193,9 +193,11 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
     dropIfSessionEnded(sentIn);
     // Only a signed-in session can end; a refusal of a request sent while signed out (the session
     // check, one sent before a sign-in) says nothing about the session signed in since. An
-    // ended session's own requests were dropped above.
-    if (error.kind === "problem" && error.problem.code === "authentication_required" && sentIn.signedIn) {
-      reportEndedSession(error.problem.details["reason"] === SESSION_TAG_REQUIRED ? "untagged" : "ended");
+    // ended session's own requests were dropped above. A request refused for naming no session
+    // (a malformed request) means this tab is out of step with its own session.
+    if (error.kind === "problem" && sentIn.signedIn) {
+      if (error.problem.details["reason"] === SESSION_TAG_REQUIRED) reportEndedSession("untagged");
+      else if (error.problem.code === "authentication_required") reportEndedSession("ended");
     }
     throw await outOfStepChecked(error);
   }

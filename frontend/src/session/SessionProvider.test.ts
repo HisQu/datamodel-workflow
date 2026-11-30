@@ -138,11 +138,28 @@ it("names the session in the addresses of the first signed-in render", async () 
 // Spec: Sol re-check 4 P1: a request of the signed-in tab that the server refused for naming no session means the tab is
 // out of step with its own session: the page loads again, rather than signing the person out.
 it("loads the page again when the server says a request named no session", () => {
+  window.sessionStorage.clear();
   const reload = vi.spyOn(window.location, "reload").mockImplementation(() => undefined);
   act(() => {
     reportEndedSession("untagged");
   });
   expect(reload).toHaveBeenCalledOnce();
   expect(current.session.status).toBe("signedIn");
+  reload.mockRestore();
+});
+
+// Spec: Sol re-check 5 P2: the page loads again by itself at most once a minute across loads; when the page that loaded
+// is out of step again, the person signs in again instead of the page loading for ever.
+it("asks to sign in again when the page already loaded again for this a moment ago", () => {
+  window.sessionStorage.clear();
+  const reload = vi.spyOn(window.location, "reload").mockImplementation(() => undefined);
+  act(() => {
+    reportEndedSession("untagged");
+  });
+  act(() => {
+    reportEndedSession("untagged");
+  });
+  expect(reload).toHaveBeenCalledOnce();
+  expect(current.session.status).toBe("expired");
   reload.mockRestore();
 });

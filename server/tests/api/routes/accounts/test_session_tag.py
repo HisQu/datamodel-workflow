@@ -5,13 +5,18 @@ session check may come untagged. Fictional accounts only."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final
+from urllib.parse import quote
 
 import pytest
 
+from dmw.accounts import CompanionAppId
 from dmw.api.browser_sessions import SESSION_TAG_HEADER, SESSION_TAG_PARAMETER
+from dmw.api.resources import ApplicationResources
 from dmw.api.routes.accounts.dependencies import CSRF_TOKEN_HEADER
 from tests.accounts.support import PASSWORD
+from tests.accounts.test_companion_identity import CLIENT_ID, FakeEngine
 from tests.api.account_signup import verify_and_approve
 from tests.api.browser_tab import tab_headers
 from tests.api.routes.accounts.test_accounts_routes import (
@@ -35,16 +40,18 @@ pytestmark = pytest.mark.mongo_integration
 
 PREFERENCES: Final = "/api/accounts/users/me/preferences"
 CURRENT_SESSION: Final = "/api/accounts/sessions/current"
-BRIDGE: Final = "/api/accounts/companion/login?login_challenge=fictional-challenge"
-# A sign-in engine that never answers: a request that reaches it fails as unavailable.
-COMPANION_SIGN_IN: Final = """
+CHALLENGE: Final = "fictional-challenge"
+BRIDGE: Final = f"/api/accounts/companion/login?login_challenge={CHALLENGE}"
+ISSUER: Final = "https://auth.example.invalid"
+# The engine's address is never called: the test puts a recording engine in its place.
+COMPANION_SIGN_IN: Final = f"""
 [accounts.companion_identity]
 engine_admin_url = "http://127.0.0.1:9"
-issuer = "https://auth.example.invalid"
+issuer = "{ISSUER}"
 
 [[accounts.companion_identity.apps]]
 app_id = "researchspace"
-client_id = "fictional-researchspace"
+client_id = "{CLIENT_ID}"
 scopes = ["openid", "profile"]
 roles = []
 service_token_sha256 = ""
@@ -69,11 +76,18 @@ def _sign_in_with_cookie(client: TestClient, email: str) -> dict[str, str]:
     return session
 
 
+# Another session's tag: the tab's session ended. No tag: a tab of a build from before tags,
+# which reads a malformed request as a sign to offer the newer build's reload (F89).
+_REFUSALS: Final = {
+    "another_session": (401, "authentication_required"),
+    "session_tag_required": (400, "malformed_request"),
+}
+
+
 def _assert_refused(response: Response, reason: str) -> None:
     body = response.json()
     assert (response.status_code, body["code"], body["details"]) == (
-        401,
-        "authentication_required",
+        *_REFUSALS[reason],
         {"reason": reason},
     ), body
 
@@ -82,7 +96,7 @@ def test_a_cookie_request_must_name_the_tabs_own_session(tmp_path: Path) -> None
     """Spec: Sol re-checks 3 and 4 P1 (session isolation, 30 Nov): one tab knows the
     administrator's session; another tab signs in as the member and replaces the cookie. The
     first tab's requests, by header or query parameter, are refused as another session; a
-    request naming no session is refused as such. The second tab's go through, and so does
+    request naming no session is refused as malformed. The second tab's go through, and so does
     the session check, by which a tab learns its session."""
     with _open_client(tmp_path) as client:
         _two_accounts(client)
@@ -144,29 +158,57 @@ def test_a_late_sign_out_of_one_tab_leaves_another_tabs_new_session(tmp_path: Pa
         assert ended.status_code == 401, ended.text
 
 
-def test_the_companion_bridge_signs_in_only_the_tabs_own_session(tmp_path: Path) -> None:
-    """Spec: Sol re-check 4 P1: the companion sign-in bridge binds its session like every
-    other request. Without a tag (the engine's own redirect) or with another session's, it
-    sends the browser to the sign-in page, which continues with its tab's session; it never
-    signs a companion app in as the cookie's account on its own. The tab's own session goes
-    on to the sign-in engine (down here, so it answers as unavailable)."""
+def test_the_companion_bridge_signs_in_only_the_tabs_own_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: Sol re-checks 4 and 5 P1: the companion sign-in bridge binds its session like
+    every other request. The engine's own redirect names no tab, so it goes to the sign-in
+    page, which asks the person before it continues with its tab's session. A continuation
+    naming a session the cookie no longer holds (another tab signed in since) ends: the engine
+    is told no, and no account reaches it. The tab's own session signs its account in."""
+    engine = FakeEngine()
+    monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
     with _open_client(tmp_path, COMPANION_SIGN_IN) as client:
         _two_accounts(client)
         first_tab = _sign_in_with_cookie(client, ADMINISTRATOR_EMAIL)
         second_tab = _sign_in_with_cookie(client, MEMBER_EMAIL)
-        for continuation in (
-            BRIDGE,
+
+        untagged = client.get(BRIDGE, follow_redirects=False)
+        assert (untagged.status_code, untagged.headers["location"]) == (
+            303,
+            f"/login?companion_login={quote(BRIDGE, safe='')}",
+        )
+        stale = client.get(
             f"{BRIDGE}&{SESSION_TAG_PARAMETER}={first_tab['session_tag']}",
-        ):
-            sent = client.get(continuation, follow_redirects=False)
-            assert sent.status_code == 303, sent.text
-            assert sent.headers["location"].startswith("/login?companion_login=")
+            follow_redirects=False,
+        )
+        assert (stale.status_code, stale.headers["location"]) == (303, f"rejected:{CHALLENGE}")
+        assert (engine.accepted_logins, engine.rejected) == ([], ["another_session"])
+
         own = client.get(
             f"{BRIDGE}&{SESSION_TAG_PARAMETER}={second_tab['session_tag']}",
             follow_redirects=False,
         )
-        assert own.status_code == 503, own.text
-        assert own.json()["code"] == "dependency_unavailable"
+        assert (own.status_code, own.headers["location"]) == (303, f"accepted:{CHALLENGE}")
+        assert [_account_of(client, subject) for subject in engine.accepted_logins] == [
+            MEMBER_EMAIL
+        ]
+
+
+def _account_of(client: TestClient, subject: str) -> str:
+    """The email of the account the engine was given `subject` for."""
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    actor = client.portal.call(
+        partial(
+            resources.accounts.companion_identity.resolve_actor,
+            CompanionAppId("researchspace"),
+            issuer=ISSUER,
+            subject=subject,
+        )
+    )
+    return str(actor.user.email)
 
 
 def test_a_bearer_session_carries_no_tag(tmp_path: Path) -> None:

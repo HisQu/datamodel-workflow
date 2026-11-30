@@ -134,21 +134,25 @@ def test_revocation_closes_live_subscriptions(
 
 
 def test_a_live_stream_opens_only_for_the_session_the_tab_knows(world: ApiWorld) -> None:
-    """Spec: Sol re-checks 3 and 4 P1: the live stream's upgrade names the tab's session in
-    the `dmw_session` query parameter; when another sign-in replaced the cookie, or the
-    upgrade names no session, it is refused as an ended session (4401). The tab's own
-    session opens it."""
+    """Spec: Sol re-checks 3 to 5: the live stream's upgrade names the tab's session in the
+    `dmw_session` query parameter. When another sign-in replaced the cookie, it is refused as
+    an ended session (4401). When it names none, as a tab of a build from before tags does, it
+    is refused with its own code (4400), which that build retries instead of ending its
+    session. The tab's own session opens it."""
     _, first_tag = _administrator_cookie_session(world)
     second_cookie, second_tag = _administrator_cookie_session(world)
     headers = {"origin": "http://testserver", "cookie": second_cookie}
-    for refused_path in (f"/api/threads/live?dmw_session={first_tag}", "/api/threads/live"):
+    for refused_path, code in (
+        (f"/api/threads/live?dmw_session={first_tag}", 4401),
+        ("/api/threads/live", 4400),
+    ):
         # The upgrade is refused before it is accepted, so opening the stream raises.
         with (
             pytest.raises(WebSocketDisconnect) as refused,
             world.client.websocket_connect(refused_path, headers=headers),
         ):
             pytest.fail(f"the live stream opened for {refused_path}")
-        assert refused.value.code == 4401
+        assert refused.value.code == code
     with world.client.websocket_connect(
         f"/api/threads/live?dmw_session={second_tag}", headers=headers
     ) as live:

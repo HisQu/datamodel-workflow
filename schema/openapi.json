@@ -27720,6 +27720,7 @@
     },
     "/api/accounts/companion/login": {
       "get": {
+        "description": "Signs the companion app in as the account of the tab's own session, bound like every\nother request's. The engine's own redirect names no tab, so it goes to the web app's\nsign-in page, which asks the person before it continues here with its tab's session. A\ncontinuation whose session the cookie no longer holds ends: the engine is told no.",
         "operationId": "log_in_companion_api_accounts_companion_login_get",
         "parameters": [
           {

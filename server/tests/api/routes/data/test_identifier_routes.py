@@ -11,6 +11,7 @@ import pytest
 from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
 from tests.api.routes.data.knowledge_world import annotated, curated, ok
+from tests.api.threads_setup import EMAIL, PASSWORD
 from tests.support import at
 
 if TYPE_CHECKING:
@@ -84,9 +85,11 @@ def test_signed_out_html_iri_hands_off_to_login_and_machine_auth_stays_401(
 
 
 def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorld) -> None:
-    """Spec: Sol re-check 4 P1 (session isolation, 30 Nov): an HTML IRI the browser opens with
-    the session cookie but without naming a tab's session (an outside link) goes through the
-    sign-in page, which continues with its tab's session; named, it opens at once."""
+    """Spec: Sol re-checks 4 and 5 P1 (session isolation, 30 Nov): an HTML IRI the browser
+    opens with the session cookie but without naming a tab's session (an outside link) goes
+    through the sign-in page, which asks before it continues with its tab's session; named, it
+    opens at once. A continuation naming a session the cookie no longer holds (another tab
+    signed in since) ends there: it is refused, not sent to the sign-in page again."""
     world = api_world
     world.client.cookies.clear()
     path = f"/id/threads/{world.thread_id}"
@@ -102,6 +105,20 @@ def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorl
     )
     assert tagged.status_code == 303, tagged.text
     assert not tagged.headers["location"].startswith("/login")
+
+    newer = world.client.post(
+        "/api/accounts/sessions",
+        json={"email": EMAIL, "password": PASSWORD, "transport": "cookie"},
+    )
+    assert newer.status_code == 201, newer.text
+    world.client.cookies.clear()
+    stale = world.client.get(
+        path,
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers={"Accept": "text/html", "cookie": f"dmw_session={newer.cookies['dmw_session']}"},
+        follow_redirects=False,
+    )
+    assert (stale.status_code, stale.json()["details"]) == (401, {"reason": "another_session"})
 
 
 def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld) -> None:

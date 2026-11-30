@@ -6,6 +6,7 @@ import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
 import { INITIAL_SESSION_STATE, transitionSession, type SessionEvent, type SessionState } from "./sessionMachine";
+import { mayReloadOutOfStep } from "./outOfStepReload";
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionState>(INITIAL_SESSION_STATE);
@@ -52,8 +53,9 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     listenForEndedSession((reason) => {
       // A request that named no session comes from a tab that doesn't know its own: loading
-      // the page again asks the server which session the browser holds.
-      if (reason === "untagged") window.location.reload();
+      // the page again asks the server which session the browser holds. Bounded across loads:
+      // when the page already did, the person signs in again instead.
+      if (reason === "untagged" && mayReloadOutOfStep(() => window.sessionStorage, Date.now())) window.location.reload();
       else apply({ type: "sessionEnded" });
     });
     return () => {
