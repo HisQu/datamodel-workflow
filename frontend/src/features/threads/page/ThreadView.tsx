@@ -1,5 +1,4 @@
 import { actionDecision, allows } from "./viewerActions";
-import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import RunDefaultRouteProvider from "../llmChoice/RunDefaultRouteProvider";
@@ -43,8 +42,8 @@ import { inputLabel } from "../../processAuthoring";
 import { useStepFocus } from "./currentStep/useStepFocus";
 import { logFollowPlace } from "./currentStep/stepFocus";
 import { useReviewComposer } from "./currentStep/reviewComposer";
-import AppButton from "../../../ui/buttons/AppButton";
-import { classNames } from "../../../ui/styles/classNames";
+import IconButton from "../../../ui/buttons/IconButton";
+import DropdownChevron from "../../../ui/overlays/DropdownChevron";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { useAcknowledgeWoke } from "../data/useThreadPlacements";
@@ -309,18 +308,16 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04); with margins, only
             the middle column is, and the margins' panes beside it stay visible and clickable. */}
         <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
-          {/* Collapsed during a review, only its button shows, on the same opaque strip, so nothing scrolls under a bare
-              button (image review, 380 px); the box stays mounted, so a draft and the chat's destination for "Ask a
-              question" stay (TR-B3-03). */}
-          {reviewComposer.shown ? null : (
-            <div className={classNames(composerStrip, "flex justify-end")}>
-              <AppButton variant="secondary" size="sm" aria-expanded={false} onClick={() => { reviewComposer.open("button"); }}>
-                <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
-                {t("threads.composer.show")}
-              </AppButton>
-            </div>
-          )}
-          <div className={classNames(composerStrip, !reviewComposer.shown && "hidden")}>
+          {/* One opaque strip, so nothing scrolls under it (image review, 380 px). A message box collapses to its chevron
+              at the top left (Johannes, 30 Nov 10:20); collapsed, the box stays mounted, so a draft and the chat's
+              destination for "Ask a question" stay (TR-B3-03). */}
+          <div className={composerStrip}>
+          {overview.needs.llm ? (
+            <IconButton label={t(reviewComposer.shown ? "threads.composer.collapse" : "threads.composer.expand")} title={t(reviewComposer.shown ? "threads.composer.collapse" : "threads.composer.expand")} aria-expanded={reviewComposer.shown} onClick={reviewComposer.toggle} className="mb-1 h-5 w-5">
+              <DropdownChevron open={!reviewComposer.shown} />
+            </IconButton>
+          ) : null}
+          <div className={reviewComposer.shown ? undefined : "hidden"}>
           {/* The message field for an agent, only where an agent answers (module C's `needs`, IM-THREAD). */}
           {!overview.needs.llm ? (
             <WithoutAgent mayFork={mayFork} atEntry={lastEntryNumber} onFork={() => { forkAt(lastEntryNumber); }} />
@@ -340,6 +337,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
             onFork={() => { forkAt(lastEntryNumber); }}
             onSent={setSentEntry}
           />}
+          </div>
           </div>
         </div>
       </div>
