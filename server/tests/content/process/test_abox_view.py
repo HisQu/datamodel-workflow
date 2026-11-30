@@ -188,6 +188,8 @@ def test_a_profile_that_groups_entities_and_names_conclusions_is_kept_as_written
         {"evidence": {"classes": [MENTION]}, "conclusions": {"premises": "derivedFrom"}},
         {"evidence": {"classes": [MENTION]}, "entity_links": [ATTESTS, ATTESTS]},
         {"evidence": {"classes": [MENTION]}, "entity_links": ["attests"]},
+        # #256: a link that gives a record's words is one by which evidence reaches an entity.
+        {"evidence": {"classes": [MENTION]}, "entity_links": [ATTESTS], "word_links": [MENTION]},
     ],
 )
 def test_a_profile_that_does_not_fit_its_schema_is_refused(content: JsonValue) -> None:
@@ -286,7 +288,8 @@ def test_an_existing_profile_needs_no_roles_and_keeps_its_stored_shape() -> None
 def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> None:
     # Spec: document-view package 3 (contract of 25 Nov): a view declares its colour families, the
     # rows its Essentials show, its clause property, its document class, its mention classes, name
-    # notes, the archive key and its entity layer's name; an older item reads without them, and
+    # notes, the archive key and its entity layer's name, and (#256) the links that give a record's
+    # words; an older item reads without them, and
     # the data model must declare each term they name (package 1's term validation).
     written: JsonValue = {
         "evidence": {"classes": [MENTION]},
@@ -299,6 +302,8 @@ def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> Non
             "archive_title": [{"language": "de", "text": "Archiv"}],
         },
         "mentions": [MENTION],
+        "entity_links": [ATTESTS],
+        "word_links": [ATTESTS],
         "name_notes": ["proxy"],
         "entity_layer": [{"language": "de", "text": "Entitätsannotation"}],
     }
@@ -312,6 +317,7 @@ def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> Non
         ("families.classes", PLACE),
         ("texts.document", AMOUNT),
         ("mentions", MENTION),
+        ("word_links", ATTESTS),
     } <= named
     assert _artifact({"evidence": {"classes": [MENTION]}}).content == {
         "evidence": {"classes": [MENTION]}

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { DocumentSegment } from "../../../../../api/content/sourcesApi";
+import type { JsonObject } from "../../../../../api/http/jsonDecoding";
 import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, viewProfileOf, type Individual } from "../../../../knowledgeData";
 import { regestParts } from "../regestParts";
@@ -139,23 +140,31 @@ it("marks the exact words of an entity its own line attests, with or without a m
       triple("set7", "holdsAttestation", "ea7")], "Elsa"),
     words(8, [triple("f8", TYPE, "Factoid"), triple("f8", "assertsState", "st8"), triple("st8", TYPE, "Holding"), triple("st8", "participation", "p8"),
       triple("p8", "actor", "elsa"), triple("elsa", TYPE, "Person")], "per Elsa"),
-    // A row whose attestation names Elsa and whose evidence set names Fabel: whose words they are is not said, so neither
-    // card takes them (Sol re-check, 30 Nov 14:52).
+    // A row whose attestation names Elsa beside an evidence set naming Fabel, and one whose only link is an evidence set
+    // naming Fabel (Sol re-checks, 30 Nov 14:52 and 15:14): an evidence set ties evidence to a claim and says nobody's
+    // words; the attestation, by the link the view names as giving words, says they are Elsa's.
     words(9, [triple("ea9", TYPE, "Attestation"), triple("ea9", "attests", "elsa"), triple("set9", TYPE, "EvidenceSet"), triple("set9", "evidences", "fabel")], "per"),
+    words(10, [triple("set10", TYPE, "EvidenceSet"), triple("set10", "evidences", "fabel")], "in"),
   ];
-  const profile = viewProfileOf({ schema: "dmw-abox-view/1", content: {
+  const view = {
     evidence: { classes: [`${EX}Mention`, `${EX}Attestation`, `${EX}EvidenceSet`] },
     mentions: [`${EX}Mention`],
     entity_links: [`${EX}attests`, `${EX}evidences`],
     entities: ["Benefice", "Institution", "Place", "Person"].map((name) => ({ classes: [`${EX}${name}`] })),
     statements: { content: [`${EX}assertsState`], participation: { property: `${EX}participation`, actor: `${EX}actor`, role: `${EX}role` } },
-  } }) ?? NO_VIEW_PROFILE;
-  const placement = regestParts(DOCUMENT, [{ segmentPath: "subentry.1", segmentType: "subentry", text, start: 0, end: text.length }], [{ source: "r1", model: "c1@commit1", accepted: true, statements }]);
-  const individuals = groupIndividuals(statements, "en");
-  const lines = absorbNamedIndividuals([...placement.parts.values(), placement.unplaced].flat(), (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, () => []));
-  const spans = Object.fromEntries(documentEntities({ document: DOCUMENT, lines, individuals, placement, profile, parentsOf: () => [] })
-    .flatMap((group) => group.cards).map((card) => [card.individual.iri.slice(EX.length + 1, -1), card.spans.map(({ start, end }) => text.slice(start, end))]));
-  expect(spans).toEqual({ vic: ["vic. in eccl. Sonstburg."], eccl: ["eccl. Sonstburg."], burg: ["Sonstburg."], fabel: ["Fabel"], elsa: ["Elsa"] });
+  };
+  const spansWith = (content: JsonObject) => {
+    const profile = viewProfileOf({ schema: "dmw-abox-view/1", content }) ?? NO_VIEW_PROFILE;
+    const placement = regestParts(DOCUMENT, [{ segmentPath: "subentry.1", segmentType: "subentry", text, start: 0, end: text.length }], [{ source: "r1", model: "c1@commit1", accepted: true, statements }]);
+    const individuals = groupIndividuals(statements, "en");
+    const lines = absorbNamedIndividuals([...placement.parts.values(), placement.unplaced].flat(), (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, () => []));
+    return Object.fromEntries(documentEntities({ document: DOCUMENT, lines, individuals, placement, profile, parentsOf: () => [] })
+      .flatMap((group) => group.cards).map((card) => [card.individual.iri.slice(EX.length + 1, -1), card.spans.map(({ start, end }) => text.slice(start, end))]));
+  };
+  const own = { vic: ["vic. in eccl. Sonstburg."], eccl: ["eccl. Sonstburg."], burg: ["Sonstburg."], fabel: ["Fabel"] };
+  expect(spansWith({ ...view, word_links: [`${EX}attests`] })).toEqual({ ...own, elsa: ["per", "Elsa"] });
+  // A view that names no links giving words: a row of evidence alone gives none; mentions and entities' own rows still do.
+  expect(spansWith(view)).toEqual({ ...own, elsa: [] });
 });
 
 it("lists a claim on the cards of its own participants alone, where the view says how statements take part", () => {
