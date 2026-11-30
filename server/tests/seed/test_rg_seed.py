@@ -266,14 +266,14 @@ def test_the_repin_seed_moves_the_model_alone(seed: ProcessSeed) -> None:
 def test_the_history_brings_each_repinned_module_to_the_seeds_own_file(seed: ProcessSeed) -> None:
     """A repin whose conflicts a curator acknowledged on a server (live RG, 27 Nov) is recorded
     in the history, which replays it with the recorded reason. So the history's last file of
-    each item it repinned is the seed's own: a fresh load's `items/` layer changes no term of
-    those modules, and has no conflict of its own that the loader may not acknowledge."""
-    last_recorded: dict[str, str] = {}
+    each item it repinned is the seed's own, in a merged change set: a fresh load's `items/`
+    layer changes no term of those modules, and has no conflict of its own that the loader may
+    not acknowledge."""
+    last_recorded: dict[str, str | None] = {}
     for history in seed.history:
         for change_set in history.change_sets:
             for item in change_set.items:
-                if item.file is not None:
-                    last_recorded[item.item_id] = item.file
+                last_recorded[item.item_id] = item.file if change_set.merged else None
     (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / "rg-core-repin").layers
     assert layer.replaces is not None
     repinned = [item for item in layer.items if layer.replaces[str(item.file.item_id)] != item.blob]

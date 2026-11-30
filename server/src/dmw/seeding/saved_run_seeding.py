@@ -69,7 +69,19 @@ def replay_history(
 ) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
-    out: the project removed it, and a removed item comes back only as draft or active."""
+    out: the project removed it, and a removed item comes back only as draft or active.
+    A project that merged one of the recorded change sets itself, as live RG merged its
+    repins, is past it and every one before it: they are not replayed over its later state."""
+    merged_here = {summary.change_set_id for summary in api.change_sets(project_id, state="merged")}
+    past = max(
+        (
+            index + 1
+            for index, change_set in enumerate(history.change_sets)
+            if change_set.recorded_change_set_id in merged_here
+        ),
+        default=0,
+    )
+    change_sets = history.change_sets[past:]
     replays = [
         replay_change_set(
             api,
@@ -78,14 +90,14 @@ def replay_history(
             pins,
             historical=True,
         )
-        for change_set in history.change_sets
+        for change_set in change_sets
     ]
     source = history.exported_from
     return SavedRunReport(
         title=f"Change sets of {source.project} up to {source.model_version[:12]}",
         thread_id=None,
         change_sets_replayed=sum(replay.made for replay in replays),
-        edited_replays_left=_edited_titles(history.change_sets, replays),
+        edited_replays_left=_edited_titles(change_sets, replays),
     )
 
 
