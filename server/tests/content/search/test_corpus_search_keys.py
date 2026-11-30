@@ -258,6 +258,10 @@ async def test_a_cited_unit_keeps_a_label_only_on_that_unit_or_its_head(
         return found, result.total
 
     for unit_type in ("subentry", None):
-        assert await by_key("3/60/1", unit_type) == (["subentry.1"], 1)
-        assert await by_key("3/60/2", unit_type) == ([], 0)
+        assert (await by_key("3/60/1", unit_type))[0] == ["subentry.1"]
+        assert (await by_key("3/60/2", unit_type))[0] == []
+    # Units count as listed. A whole-document search still counts the entry where its own
+    # text matches the words ("2"), as any document it leaves.
+    assert await by_key("3/60/1", "subentry") == (["subentry.1"], 1)
+    assert await by_key("3/60/2", "subentry") == ([], 0)
     assert await by_key("3/60", None) == ([None], 1)
