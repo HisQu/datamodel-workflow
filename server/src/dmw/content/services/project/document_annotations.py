@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import StoredFile, VersionStore
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
-    from dmw.kernel.refs import GitObjectId, ThreadEntryRef
+    from dmw.kernel.refs import GitObjectId, SegmentPath, ThreadEntryRef
 
 
 class AnnotationSetState(StrEnum):
@@ -189,11 +189,10 @@ class AnnotatedDocuments:
 
 @dataclass(frozen=True, slots=True)
 class AnnotationMark:
-    """One annotation's label key, the kinds of segment it lies in (every step's type on its
-    segment path, F141) and the text it marks."""
+    """One annotation's label key, the segment it lies in (F141) and the text it marks."""
 
     key: str
-    segment_types: frozenset[str]
+    segment_path: SegmentPath
     quote: str
 
 
@@ -215,7 +214,7 @@ def annotated_documents(content: JsonValue) -> AnnotatedDocuments:
             labels[segment.document.item_id].add(
                 AnnotationMark(
                     label,
-                    frozenset(step.segment_type for step in segment.segment_path.steps),
+                    segment.segment_path,
                     quote if isinstance(quote, str) else "",
                 )
             )

@@ -13,7 +13,7 @@ from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import CreateItem
 from dmw.content.public.services import AnnotationSetState
 from dmw.kernel.ids import ItemId, ProjectId, UserId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import SegmentPath, VersionRef
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -177,7 +177,7 @@ async def test_a_label_lies_in_every_kind_of_segment_on_its_annotations_path(
     person, place = LabelRef(labels, "person"), LabelRef(labels, "place")
     assert attached.labels == {person, place}
     assert attached.label_marks == {
-        LabelMark(person, frozenset({"head"}), "Ada"),
-        LabelMark(place, frozenset({"subentry", "clause"}), "Ada"),
-        LabelMark(place, frozenset({"subentry"}), "Ada"),
+        LabelMark(person, SegmentPath.parse("head"), "Ada"),
+        LabelMark(place, SegmentPath.parse("subentry.2/clause.1"), "Ada"),
+        LabelMark(place, SegmentPath.parse("subentry.1"), "Ada"),
     }

@@ -62,9 +62,7 @@ def _attached(record: ExtractionRecord) -> list[AttachedData]:
                 frozenset()
                 if label_list is None
                 else frozenset(
-                    LabelMark(
-                        LabelRef(label_list.item_id, mark.key), mark.segment_types, mark.quote
-                    )
+                    LabelMark(LabelRef(label_list.item_id, mark.key), mark.segment_path, mark.quote)
                     for mark in use.label_uses
                 )
             ),

@@ -9,7 +9,8 @@
   no query can name, so a phrase never spans two segments while AND spans the document.
 - A hit unit (`segment_texts.IndexedUnit`, #218) is one row of its own texts and, in a
   second column, its context's; FTS5 matches a term in either column and a phrase within
-  one, and weighs the unit's own column higher (`_UNIT_WEIGHTS`, R-6).
+  one, and weighs the unit's own column higher (`_UNIT_WEIGHTS`, R-6). Its row names where
+  it and its context lie (`attached.ItemSegment`), for the label filters.
 - BM25 ranks documents. The rank is taken in the full-text table before anything else is
   read, so a common word costs one ranked pass, not a sort across joins (the bench's
   `USE TEMP B-TREE FOR ORDER BY`); keys and items are read for the page only.
@@ -25,6 +26,7 @@ import asyncio
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.search.attached import ItemSegment, OnlyDocuments
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchScoring
 from dmw.content.search.ranking import fuse_by_reciprocal_rank
 from dmw.content.search.segment_texts import indexed_texts, indexed_units
@@ -38,6 +40,7 @@ from dmw.content.search.sqlite_files import (
 from dmw.content.search.sqlite_query import fts5_expression
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.ids import ItemId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 
 if TYPE_CHECKING:
@@ -50,7 +53,7 @@ if TYPE_CHECKING:
     from dmw.content.search.sqlite_files import CorpusIndexFiles
     from dmw.kernel.refs import CollectionVersionRef
 
-_SCHEMA_VERSION: Final = "3"
+_SCHEMA_VERSION: Final = "4"
 _SCHEMA_KEY: Final = "text_schema_version"
 _TOKENIZER: Final = "tokenize = 'unicode61 remove_diacritics 2'"
 _SEGMENT_BOUNDARY: Final = " ꙮ "
@@ -74,7 +77,8 @@ _SCHEMA: Final = (
     """CREATE TABLE IF NOT EXISTS version_documents (
     commit_id TEXT NOT NULL, blob TEXT NOT NULL, PRIMARY KEY (commit_id, blob))""",
     """CREATE TABLE IF NOT EXISTS text_rows (
-    row_id INTEGER PRIMARY KEY, blob TEXT NOT NULL, segment_type TEXT, unit_path TEXT)""",
+    row_id INTEGER PRIMARY KEY, blob TEXT NOT NULL, segment_type TEXT, unit_path TEXT,
+    unit_segment TEXT, context_segment TEXT)""",
     f"CREATE VIRTUAL TABLE IF NOT EXISTS document_texts USING fts5(text, content='', {_TOKENIZER})",
     f"CREATE VIRTUAL TABLE IF NOT EXISTS typed_texts USING fts5(text, content='', {_TOKENIZER})",
     "CREATE VIRTUAL TABLE IF NOT EXISTS unit_texts"
@@ -82,7 +86,7 @@ _SCHEMA: Final = (
 )
 _OLD_TABLES: Final = ("segment_texts", *_TEXT_TABLES[1:])
 """An older schema's text index is dropped and rebuilt: schema 1 indexed segments, not
-documents; schema 2 had no units."""
+documents; schema 2 had no units, schema 3 not where they lie."""
 _UNIT_WEIGHTS: Final = "bm25(1.0, 0.5)"
 """R-6: a term in the unit's own text counts twice one in its context (built provisionally,
 to be measured with judged probes)."""
@@ -272,6 +276,8 @@ class _Searched:
         restricted, parameters = restriction_condition(_ROW_ITEM, self.restriction)
         leading: tuple[object, ...]
         if self.unit_type is not None:
+            labelled, labels = _labelled_condition(self.restriction)
+            restricted, parameters = restricted + labelled, (*parameters, *labels)
             sql = _COUNT_UNITS if counted else _SEARCH_UNITS
             leading = (self.expression, _UNIT_WEIGHTS, self.unit_type, commit)
         elif self.segment_type is None:
@@ -282,6 +288,21 @@ class _Searched:
             leading = (self.expression, self.segment_type, commit)
         page = () if counted else (self.limit, self.offset)
         return sql.format(restricted=restricted), (*leading, *parameters, *page)
+
+
+def _labelled_condition(restriction: DocumentRestriction | None) -> tuple[str, tuple[str, ...]]:
+    """For each label the filter names, a unit's row is left only where the unit or its
+    context lies in a segment the label marks (`OnlyDocuments.labelled_segments`)."""
+    if not isinstance(restriction, OnlyDocuments):
+        return "", ()
+    condition = (
+        " AND (text_rows.unit_segment IN (SELECT value FROM json_each(?))"
+        " OR text_rows.context_segment IN (SELECT value FROM json_each(?)))"
+    )
+    listed = [
+        compact_json_text(sorted(map(str, segments))) for segments in restriction.labelled_segments
+    ]
+    return condition * len(listed), tuple(text for each in listed for text in (each, each))
 
 
 def _prepare_schema(connection: sqlite3.Connection) -> None:
@@ -366,9 +387,17 @@ def _index_document(connection: sqlite3.Connection, indexed: IndexedDocument) ->
     for unit in indexed_units(document):
         if not unit.texts and not unit.context_texts:
             continue
+        context = unit.context_path
         cursor = connection.execute(
-            "INSERT INTO text_rows (blob, segment_type, unit_path) VALUES (?, ?, ?)",
-            (blob, unit.segment_type, str(unit.segment_path)),
+            "INSERT INTO text_rows (blob, segment_type, unit_path, unit_segment, context_segment)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (
+                blob,
+                unit.segment_type,
+                str(unit.segment_path),
+                str(ItemSegment(document.item_id, unit.segment_path)),
+                None if context is None else str(ItemSegment(document.item_id, context)),
+            ),
         )
         connection.execute(
             "INSERT INTO unit_texts (rowid, text, context) VALUES (?, ?, ?)",

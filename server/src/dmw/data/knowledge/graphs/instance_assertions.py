@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
     from dmw.kernel.ids import ItemId
     from dmw.kernel.rdf import Term
+    from dmw.kernel.refs import SegmentPath
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,11 +59,10 @@ class DocumentUse:
 
 @dataclass(frozen=True, slots=True)
 class LabelUse:
-    """One annotation's label key, the kinds of segment it lies in (its segment's parents
-    included) and the text it marks."""
+    """One annotation's label key, the segment it lies in and the text it marks."""
 
     key: str
-    segment_types: frozenset[str]
+    segment_path: SegmentPath
     quote: str
 
 
@@ -87,7 +87,7 @@ def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
             marks[document].add(
                 LabelUse(
                     annotation.label,
-                    frozenset(step.segment_type for step in segment.segment_path.steps),
+                    segment.segment_path,
                     annotation.quote,
                 )
             )

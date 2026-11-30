@@ -14,7 +14,8 @@ date and runs the search.
   it holds is marked with it, and once `mongot` counts all of them the versions collection
   records it. A search asks `unprepared` first and never waits for `mongot`.
 - Beside each document record, one record per hit unit (`segment_texts.IndexedUnit`, #218):
-  its own texts as `segments`, its context's as `context`, its `unit_type` and `unit_path`.
+  its own texts as `segments`, its context's as `context`, its `unit_type` and `unit_path`,
+  and in `unit_segments` where it and its context lie, for the label filters.
   A document search leaves the unit records out (`mongo_query.corpus_operator`).
 - Records carry the projection's format (`_FORMAT`). A version prepared for an older format
   is prepared again: its blobs' records are written anew, keeping the versions that hold them.
@@ -29,6 +30,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.search.attached import ItemSegment
 from dmw.content.search.mongo_query import (
     SEARCH_INDEX_DEFINITION,
     SEARCH_INDEX_NAME,
@@ -76,9 +78,10 @@ _MATCH_FIELDS: Final = (
     "version_keys",
     "unit_path",
 )
-_FORMAT: Final = 2
-"""The projection's format: 2 added the unit records. Kept in each document record and in
-the versions collection's IDs, so an older version is prepared again, never half read."""
+_FORMAT: Final = 3
+"""The projection's format: 2 added the unit records, 3 their `unit_segments`. Kept in each
+document record and in the versions collection's IDs, so an older version is prepared again,
+never half read."""
 
 
 @final
@@ -327,6 +330,11 @@ def _records(
                 **common,
                 "unit_type": unit.segment_type,
                 "unit_path": str(unit.segment_path),
+                "unit_segments": [
+                    str(ItemSegment(document.item_id, path))
+                    for path in (unit.segment_path, unit.context_path)
+                    if path is not None
+                ],
                 "segments": list(unit.texts),
                 "context": list(unit.context_texts),
             }

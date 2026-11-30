@@ -143,13 +143,17 @@ class DocumentAttachmentsService:
         wanted: AttachedFilter | None,
         *,
         segment_type: str | None = None,
+        by_unit: bool = False,
     ) -> tuple[DocumentRestriction | None, dict[ItemId, DocumentAttachments]]:
         """The documents `wanted` leaves (`None` without a filter), its labels taken from
-        `segment_type` alone if one is named (F141), and what is attached to the projects'
-        documents: what a search or a list over their corpora shows."""
+        `segment_type` alone if one is named (F141), with `by_unit` where they lie, and what
+        is attached to the projects' documents: what a search or a list over their corpora
+        shows."""
         attached = [data for project in projects for data in await self.attached(project)]
         restriction = (
-            None if wanted is None else restriction_of(attached, wanted, segment_type=segment_type)
+            None
+            if wanted is None
+            else restriction_of(attached, wanted, segment_type=segment_type, by_unit=by_unit)
         )
         return restriction, attachments_by_document(attached)
 
@@ -246,9 +250,7 @@ class DocumentAttachmentsService:
                 label_marks=frozenset()
                 if label_list is None
                 else frozenset(
-                    LabelMark(
-                        LabelRef(label_list.item_id, mark.key), mark.segment_types, mark.quote
-                    )
+                    LabelMark(LabelRef(label_list.item_id, mark.key), mark.segment_path, mark.quote)
                     for mark in marks
                 ),
             )

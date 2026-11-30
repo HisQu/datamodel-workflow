@@ -79,8 +79,10 @@ SEARCH_INDEX_DEFINITION: Final[Document] = {
             "segments": _TEXT_FIELD,
             # One array of texts per segment type; types are each corpus's own.
             "segments_by_type": {"type": "document", "dynamic": {"typeSet": _SEGMENT_TEXTS}},
-            # A hit unit's record (#218): its type, and the texts of its context.
+            # A hit unit's record (#218): its type, the texts of its context, and where it
+            # and its context lie, for the label filters (`attached.ItemSegment`).
             "unit_type": {"type": "token"},
+            "unit_segments": {"type": "token"},
             "context": _TEXT_FIELD,
             "version_keys": {"type": "token"},
             # The attached-data filters name documents (`attached.py`).
@@ -109,7 +111,8 @@ def corpus_operator(  # noqa: PLR0913 - the query, its unit, and how it is narro
     unit_type: str | None = None,
 ) -> Document:
     """The whole `$search` operator: the query on its field, within the versions searched,
-    narrowed by the attached-data filter. Filters don't score; only the query does.
+    narrowed by the attached-data filter. Filters don't score; only the query does. A unit
+    is left by a label only where the unit or its context lies in a segment it marks.
 
     Document records hold no `unit_type`; a unit's record does (`segment_texts.IndexedUnit`).
     A unit matches when the query holds over its own texts and its context together, each
@@ -126,8 +129,13 @@ def corpus_operator(  # noqa: PLR0913 - the query, its unit, and how it is narro
         compound["should"] = [search_operator(query, "segments", scoring)]
         filters.append({"in": {"path": "unit_type", "value": [unit_type]}})
     match restriction:
-        case OnlyDocuments(item_ids=item_ids):
+        case OnlyDocuments(item_ids=item_ids, labelled_segments=labelled):
             filters.append(documents_operator(item_ids))
+            if unit_type is not None:
+                filters.extend(
+                    {"in": {"path": "unit_segments", "value": sorted(map(str, segments))}}
+                    for segments in labelled
+                )
         case ExceptDocuments(item_ids=item_ids) if item_ids:
             excluded.append(documents_operator(item_ids))
         case _:

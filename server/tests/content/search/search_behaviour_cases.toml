@@ -62,7 +62,8 @@ head = "A loose leaf among the others."
 subentries = []
 
 # What is attached to the entries, as v1's annotations and ontology boxes: a label in the
-# head or a subentry, with the text it marks, and the statements extracted from an entry.
+# head or a subentry (`in`, its segment path), with the text it marks, and the statements
+# extracted from an entry.
 # All accepted.
 [[corpus.labels]]
 key = "b/1"
@@ -73,7 +74,7 @@ quote = "Friedrich Erdacht"
 [[corpus.labels]]
 key = "b/1"
 label = "place"
-in = "subentry"
+in = "subentry.1"
 quote = "Sonstwo"
 
 [[corpus.labels]]
@@ -97,7 +98,7 @@ quote = "Gotfried Unbekannt"
 [[corpus.labels]]
 key = "b/3"
 label = "place"
-in = "subentry"
+in = "subentry.2"
 quote = "Sonstwo"
 
 [[corpus.labels]]
@@ -432,3 +433,24 @@ query = "/header_label:person"
 unit = "subentry"
 hits = []
 refused = true
+
+[[cases]]
+id = "U-8"
+meaning = "With units, a label counts only on the unit or the head that leads it (#167, #218; built provisionally, awaiting acceptance): b/1's second subentry and b/3's first match the words, but their entries' place lies in another subentry."
+query = "/subentry_label:place Asks"
+unit = "subentry"
+hits = ["b/1#subentry.1"]
+
+[[cases]]
+id = "U-9"
+meaning = "With units, a label in the head counts for every subentry it leads."
+query = "/header_label:person Asks"
+unit = "subentry"
+hits = ["b/1#subentry.1", "b/1#subentry.2", "b/2#subentry.1", "b/3#subentry.1", "b/4#subentry.1"]
+
+[[cases]]
+id = "U-10"
+meaning = "With units, a label with a value counts only where the label that holds the value lies."
+query = "/subentry_label:[place=sonstwo] Asks"
+unit = "subentry"
+hits = ["b/1#subentry.1"]

@@ -404,6 +404,45 @@ async def test_a_search_in_attached_statements_finds_documents_by_what_their_sta
     assert choices.stated_documents == 2
 
 
+async def test_a_unit_hit_keeps_a_label_only_on_the_unit_or_its_head(
+    search_module: ContentModule, register: CollectionVersionRef, recorded: Recorded
+) -> None:
+    """#167, #218 (the orchestrator's default, built provisionally, awaiting acceptance): with
+    a hit unit, a label the filter names counts where it lies on that unit or on the head that
+    leads it, never on a sibling subentry; the total counts the same hits."""
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    labels = ItemId.generate()
+    person, place = LabelRef(labels, "person"), LabelRef(labels, "place")
+    recorded.data = [
+        _data(
+            ids["1/1"],
+            AttachedKind.ANNOTATION,
+            AttachedState.ACCEPTED,
+            {person, place},
+            in_segments={(person, "head"), (place, "subentry.1")},
+        )
+    ]
+
+    async def units(attached: AttachedWith) -> tuple[list[str], int]:
+        result = await search_module.corpus_search.search(
+            [register], "Asks", segment_type=None, unit_type="subentry", limit=10, attached=attached
+        )
+        found = [f"{hit.document_key}#{hit.unit.segment_path}" for hit in result.hits if hit.unit]
+        return sorted(found), result.total
+
+    assert await units(_with(labels={place})) == (["1/1#subentry.1"], 1)
+    assert await units(_with(labels={person})) == (["1/1#subentry.1", "1/1#subentry.2"], 2)
+    in_subentry = AttachedWith(
+        kinds=frozenset(),
+        labels=frozenset(),
+        terms=frozenset(),
+        accepted_only=False,
+        placed=frozenset({LabelPlace(place, "subentry")}),
+    )
+    assert await units(in_subentry) == (["1/1#subentry.1"], 1)
+
+
 def _data(
     document: ItemId,
     kind: AttachedKind,
@@ -425,7 +464,7 @@ def _data(
         labels=frozenset(labels or ()),
         terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
         label_marks=frozenset(
-            LabelMark(label, frozenset({segment_type}), "")
+            LabelMark(label, SegmentPath.parse(segment_type), "")
             for label, segment_type in in_segments or ()
         ),
         texts=frozenset(texts or ()),

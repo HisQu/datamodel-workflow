@@ -296,6 +296,13 @@ segment reads with it (#104). The web app shows what it gets and keeps no copy o
   `context` in the same collection and index, light mode a row in `unit_texts`. Derived data:
   a projection format (`_FORMAT`) or schema version (`_SCHEMA_VERSION`) newer than a
   prepared version's makes it unprepared, and SG-8 prepares it again in the background.
+- **Labels:** a label the filter names, as a facet or a command, counts for a unit only where
+  it lies on that unit or on its context, never on a sibling unit (#167, #218; the
+  orchestrator's default, built provisionally, awaiting acceptance; U-8 to U-10). Each unit's
+  record names where it and its context lie (`unit_segments`; light mode's `unit_segment` and
+  `context_segment`), and the filter's segments, `OnlyDocuments.labelled_segments`, name where
+  each label lies, its segment's parents included. Kinds and terms still count over the
+  document.
 - **Refused:** a unit with a kind of segment, a search in statements or labels alone; those
   find documents.
 - **Highlighting:** snippets carry their matches as character spans for every caller (the
