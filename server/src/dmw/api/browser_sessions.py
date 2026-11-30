@@ -33,21 +33,6 @@ SESSION_TAG_REQUIRED_REASON: Final = "session_tag_required"
 """The request named no session: a tab of an older build, which reloads."""
 
 
-def names_another_session(error: DmwError) -> bool:
-    """Whether a refusal says the request named another session than the cookie's."""
-    return error.details.get("reason") == ANOTHER_SESSION_REASON
-
-
-def names_no_session(error: DmwError) -> bool:
-    """Whether a refusal says only that the request came with no session of its own: no
-    cookie, an ended one, or no tag. Not when it named another session than the cookie's."""
-    if names_another_session(error):
-        return False
-    return error.code is ErrorCode.AUTHENTICATION_REQUIRED or (
-        error.details.get("reason") == SESSION_TAG_REQUIRED_REASON
-    )
-
-
 def presented_session_tag(connection: HTTPConnection) -> str | None:
     """The tag a request names: its header, else its query parameter."""
     return connection.headers.get(SESSION_TAG_HEADER) or connection.query_params.get(

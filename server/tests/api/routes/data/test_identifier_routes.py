@@ -10,6 +10,7 @@ import pytest
 
 from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
+from tests.api.browser_tab import expire_every_session
 from tests.api.routes.data.knowledge_world import annotated, curated, ok
 from tests.api.threads_setup import EMAIL, PASSWORD
 from tests.support import at
@@ -119,6 +120,30 @@ def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorl
         follow_redirects=False,
     )
     assert (stale.status_code, stale.json()["details"]) == (401, {"reason": "another_session"})
+
+
+@pytest.mark.parametrize("lost", ["missing", "expired"])
+def test_an_html_iri_continuation_whose_session_is_gone_ends(
+    api_world: ApiWorld, monkeypatch: pytest.MonkeyPatch, lost: str
+) -> None:
+    """Spec: Sol re-check 6 P1: an HTML IRI the sign-in page continues to names its tab's
+    session. When that session can't be read any more (its cookie is gone, or it expired),
+    it is refused, not sent to sign in again, where it could go on as another account."""
+    world = api_world
+    world.client.cookies.clear()
+    browser = {"Accept": "text/html"}
+    if lost == "missing":
+        browser["cookie"] = ""
+    else:
+        browser["cookie"] = world.cookie
+        expire_every_session(monkeypatch)
+    continued = world.client.get(
+        f"/id/threads/{world.thread_id}",
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers=browser,
+        follow_redirects=False,
+    )
+    assert (continued.status_code, continued.json()["code"]) == (401, "authentication_required")
 
 
 def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld) -> None:

@@ -66,10 +66,10 @@ COMPANION_CONFIGURATION: Final = companion_configuration(
 
 
 @contextmanager
-def serve_dmw(settings: DmwSettings) -> Iterator[None]:
-    """Run the DMW application on `DMW_PORT` until the block ends."""
+def serve_dmw(settings: DmwSettings, *, port: int = DMW_PORT) -> Iterator[None]:
+    """Run the DMW application on `port` until the block ends."""
     config = uvicorn.Config(
-        create_app(settings), host="127.0.0.1", port=DMW_PORT, log_level="warning", lifespan="on"
+        create_app(settings), host="127.0.0.1", port=port, log_level="warning", lifespan="on"
     )
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)

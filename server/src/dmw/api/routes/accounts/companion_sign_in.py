@@ -18,7 +18,6 @@ from dmw.accounts import (
     AccountsModule,
     CompanionLoginService,
 )
-from dmw.api.browser_sessions import ANOTHER_SESSION_REASON, names_another_session
 from dmw.api.paths import api_path
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import Accounts, entry_session
@@ -33,6 +32,8 @@ _BRIDGE_UNAVAILABLE: Final[dict[int | str, dict[str, object]]] = {
 LOGIN_PATH: Final = "/accounts/companion/login"
 SIGN_IN_RETURN_PARAMETER: Final = "companion_login"
 """The web app's sign-in page sends the browser back to this API path after it signed in."""
+_SESSION_ENDED: Final = "session_ended"
+"""Why the engine is told no for a continuation whose session can't be read any more."""
 
 
 def _bridge(accounts: AccountsModule) -> CompanionLoginService:
@@ -56,14 +57,16 @@ async def log_in_companion(
     """Signs the companion app in as the account of the tab's own session, bound like every
     other request's. The engine's own redirect names no tab, so it goes to the web app's
     sign-in page, which asks the person before it continues here with its tab's session. A
-    continuation whose session the cookie no longer holds ends: the engine is told no."""
+    continuation whose session can't be read (another tab signed in, it expired, the cookie
+    is gone) ends: the engine is told no."""
     bridge = _bridge(accounts)
     try:
         session = await entry_session(request, accounts)
     except DmwError as error:
-        if not names_another_session(error):
+        if error.code is not ErrorCode.AUTHENTICATION_REQUIRED:
             raise
-        refused = await bridge.refuse_login(challenge, reason=ANOTHER_SESSION_REASON)
+        reason = str(error.details.get("reason", _SESSION_ENDED))
+        refused = await bridge.refuse_login(challenge, reason=reason)
         return RedirectResponse(refused, status_code=303)
     if session is None:
         here = f"{api_path(LOGIN_PATH)}?login_challenge={quote(challenge, safe='')}"

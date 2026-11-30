@@ -23,7 +23,11 @@ from dmw.accounts import (
     SessionTransport,
     csrf_token_matches,
 )
-from dmw.api.browser_sessions import bound_cookie_session, names_no_session
+from dmw.api.browser_sessions import (
+    SESSION_TAG_REQUIRED_REASON,
+    bound_cookie_session,
+    presented_session_tag,
+)
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -108,15 +112,20 @@ async def checked_session(request: Request, accounts: Accounts) -> PresentedSess
 
 async def entry_session(request: Request, accounts: AccountsModule) -> PresentedSession | None:
     """The session of an entry the browser makes on its own: the companion engine's redirect,
-    an IRI opened from elsewhere, or the sign-in page's continuation of one. `None` when it
-    names no session of its own; the caller then sends the browser to the sign-in page, which
-    asks before it goes on as the account signed in there. Another session's tag is refused
-    (`AUTHENTICATION_REQUIRED`, reason `another_session`): the continuation belonged to a
-    session that has ended, so it ends too."""
+    an IRI opened from elsewhere, or the sign-in page's continuation of one. `None` only when
+    it names no session: the caller then sends the browser to the sign-in page, which asks
+    before it goes on as the account signed in there. A continuation names its tab's session;
+    when that session can't be read (another tab signed in, it expired, the cookie is gone),
+    it is refused like any request (`AUTHENTICATION_REQUIRED`) and ends: nothing resumes it
+    as another account."""
+    if presented_session_tag(request) is not None:
+        return await presented_session(request, accounts)
     try:
         return await presented_session(request, accounts)
     except DmwError as error:
-        if names_no_session(error):
+        if error.code is ErrorCode.AUTHENTICATION_REQUIRED or (
+            error.details.get("reason") == SESSION_TAG_REQUIRED_REASON
+        ):
             return None
         raise
 

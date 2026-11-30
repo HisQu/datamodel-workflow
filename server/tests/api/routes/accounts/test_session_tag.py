@@ -18,7 +18,7 @@ from dmw.api.routes.accounts.dependencies import CSRF_TOKEN_HEADER
 from tests.accounts.support import PASSWORD
 from tests.accounts.test_companion_identity import CLIENT_ID, FakeEngine
 from tests.api.account_signup import verify_and_approve
-from tests.api.browser_tab import tab_headers
+from tests.api.browser_tab import expire_every_session, tab_headers
 from tests.api.routes.accounts.test_accounts_routes import (
     ADMINISTRATOR_EMAIL,
     MEMBER_EMAIL,
@@ -209,6 +209,34 @@ def test_the_companion_bridge_signs_in_only_the_tabs_own_session(
         assert [_account_of(client, subject) for subject in engine.accepted_logins] == [
             MEMBER_EMAIL
         ]
+
+
+@pytest.mark.parametrize("lost", ["missing", "expired"])
+def test_a_continuation_whose_session_is_gone_ends_at_the_bridge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lost: str
+) -> None:
+    """Spec: Sol re-check 6 P1: the sign-in page continues to the bridge naming its tab's
+    session. When that session can't be read any more (its cookie is gone, or it expired),
+    the continuation ends: the engine is told no, and the browser is not sent to sign in
+    again, where the original sign-in could go on as another account."""
+    engine = _BrowserEngine()
+    monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
+    with _open_client(tmp_path, COMPANION_SIGN_IN) as client:
+        _set_up_administrator(client)
+        tab = _sign_in_with_cookie(client, ADMINISTRATOR_EMAIL)
+        if lost == "missing":
+            client.cookies.clear()
+        else:
+            expire_every_session(monkeypatch)
+
+        continued = client.get(
+            f"{BRIDGE}&{SESSION_TAG_PARAMETER}={tab['session_tag']}", follow_redirects=False
+        )
+        assert (continued.status_code, continued.headers["location"]) == (
+            303,
+            f"{ISSUER}/rejected:{CHALLENGE}",
+        )
+        assert (engine.accepted_logins, engine.rejected) == ([], ["session_ended"])
 
 
 def _account_of(client: TestClient, subject: str) -> str:

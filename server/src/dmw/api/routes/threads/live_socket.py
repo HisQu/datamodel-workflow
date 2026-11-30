@@ -21,7 +21,7 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
-from dmw.api.browser_sessions import SESSION_TAG_REQUIRED_REASON, bound_cookie_session
+from dmw.api.browser_sessions import bound_cookie_session
 from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -39,10 +39,6 @@ from dmw.threads import (
 
 CLOSE_SESSION_ENDED: Final = 4401
 CLOSE_ORIGIN_REFUSED: Final = 4403
-CLOSE_SESSION_NOT_NAMED: Final = 4400
-"""The upgrade named no session: a tab of a build from before session tags. Such a build
-retries after a pause, as after any drop, and keeps its session, so the reload it is offered
-for its refused requests (a newer build is served) can reach the person."""
 CLOSE_FELL_BEHIND: Final = 1013
 """RFC 6455's "try again later": the browser fell behind the live hub and connects again."""
 _INSTANCE: Final = api_path("/threads/live")
@@ -91,10 +87,17 @@ async def thread_live(websocket: WebSocket) -> None:
         # The socket keeps this token; only its upgrade can meet a replaced cookie.
         session, token = await bound_cookie_session(websocket, accounts)
     except DmwError as error:
-        names_no_session = error.details.get("reason") == SESSION_TAG_REQUIRED_REASON
-        await websocket.close(
-            code=CLOSE_SESSION_NOT_NAMED if names_no_session else CLOSE_SESSION_ENDED
-        )
+        if error.code is ErrorCode.AUTHENTICATION_REQUIRED:
+            # The tab's session ended (another tab signed in, it expired, the cookie is gone).
+            # A browser reads a close code only from an opened socket, so the upgrade is
+            # accepted to say so, and nothing is subscribed.
+            await websocket.accept()
+            await websocket.close(code=CLOSE_SESSION_ENDED)
+        else:
+            # No session named (a tab of a build from before tags, which keeps its session and
+            # is offered the reload), or the database is down: the handshake fails, and the
+            # browser tries again after a pause, as after any drop.
+            await websocket.close()
         return
     await websocket.accept()
     principal = session.principal
