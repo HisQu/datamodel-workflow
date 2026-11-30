@@ -7755,7 +7755,8 @@ export interface components {
             rule_set?: components["schemas"]["RuleSet"] | null;
             /**
              * Solution Count
-             * @description For competency questions that ran: how many solutions (or triples) the query gave.
+             * @description For competency questions that ran: how many solutions (or triples) the query gave; an
+             *     `ASK` without an expected answer gives 1 for true, 0 for false.
              */
             solution_count: number | null;
             status: components["schemas"]["CheckStatus"];
