@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.git_host.model import MirrorFetchResult, MirrorIn, MirrorStatus, RefOrigin
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
+from dmw.content.git_host.remote_addresses import readable_remote
 from dmw.content.git_host.sidecars import write_sidecar
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -97,6 +98,12 @@ def check_mirror_settings(mirror: MirrorIn, *, allow_local: bool) -> None:
             ErrorCode.INVALID_VALUE,
             "A mirror's remote holds no line break or NUL.",
             details={"field": "remote", "rule": "no_control_characters"},
+        )
+    if not readable_remote(mirror.remote):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A mirror's remote is an address a URL parser reads, with a numeric port.",
+            details={"field": "remote", "rule": "readable_address"},
         )
     allowed = _ALLOWED_REMOTE_SCHEMES if allow_local else _ALLOWED_REMOTE_SCHEMES[:1]
     local_path = allow_local and "://" not in mirror.remote

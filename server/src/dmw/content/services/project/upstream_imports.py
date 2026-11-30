@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.item_values import fitted_name
+from dmw.content.git_host.remote_addresses import shown_remote
 from dmw.content.project.edit_bodies import ReplaceItemBody
 from dmw.content.project.item_contents import CheckedGraph, OntologyModuleContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -156,9 +157,9 @@ class UpstreamImports:
                 ]
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
-                    f"Modules {', '.join(lost)} hold changes made in DMW that "
-                    f"{followed.repository} at {read.commit[:8]} lacks; importing it would "
-                    "drop them.",
+                    f"Modules {', '.join(lost)} may hold changes made in DMW that "
+                    f"{shown_remote(followed.repository)} at {read.commit[:8]} lacks; "
+                    "importing it could drop them.",
                     details={
                         "rule": "local_edits",
                         "modules": modules,
@@ -206,7 +207,7 @@ class UpstreamImports:
         origin: ChangeSetOrigin | None,
         key: str,
     ) -> ChangeSetView:
-        title = f"Upstream modules from {wanted.repository} at {wanted.ref} ({commit[:8]})"
+        title = f"Upstream modules from {shown_remote(wanted.repository)} at {wanted.ref} ({commit[:8]})"
         return await self._change_sets.propose_change_set(
             project_id=project_id,
             title=fitted_name(title),

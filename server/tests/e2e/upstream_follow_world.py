@@ -40,7 +40,8 @@ APPEAL: Final = (
 )
 
 
-def _pins(repository: str, commit: str, text: str) -> JsonValue:
+def _pins(repository: str, commit: str, text: str, stored: bytes) -> JsonValue:
+    """The pins an import writes: the source file's hash and the stored item's."""
     return {
         "kind": "artifact",
         "name": "Upstream ontology modules",
@@ -57,6 +58,7 @@ def _pins(repository: str, commit: str, text: str) -> JsonValue:
                     "path": PATH,
                     "sha256": hashlib.sha256(text.encode()).hexdigest(),
                     "ref": "main",
+                    "item_sha256": hashlib.sha256(stored).hexdigest(),
                 }
             ]
         },
@@ -67,7 +69,8 @@ def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
     demo = seed_demo(world)
     ada = administrator(world)
-    module = read_item_file(demo.api.item_file(demo.reference(ONTOLOGY))).content
+    stored = demo.api.item_file(demo.reference(ONTOLOGY))
+    module = read_item_file(stored).content
     assert isinstance(module, OntologyModuleContent)
     with tempfile.TemporaryDirectory(prefix="dmw-walk-upstream-") as folder:
         upstream = GitUpstream(Path(folder))
@@ -80,7 +83,7 @@ def _stage(client: TestClient) -> Seed:
                 {
                     "operation": "create",
                     "item_id": PINS,
-                    "content": _pins(repository, first, module.turtle),
+                    "content": _pins(repository, first, module.turtle, stored),
                 },
                 bound_pins(demo),
             ],

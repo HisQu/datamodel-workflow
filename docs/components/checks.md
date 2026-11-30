@@ -306,8 +306,14 @@ person scrapped it. It never merges. A private repository is read only through t
 binding of it. Before proposing, a three-way check per changed module compares the item as last
 imported (`item_sha256`), as stored, and as derived from the new file
 (`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
-with the rule `local_edits`; an edit the new file holds moves on. A person's import is not
-checked this way yet.
+with the rule `local_edits`; an edit the new file holds moves on. Pins without `item_sha256`
+can't tell an edit apart, so only a new file that gives the stored item exactly is taken. A
+person's import is not checked this way yet. Addresses are compared and shown by one rule
+(`git_host/remote_addresses.py`): host names without case, paths as written but on GitHub,
+where owner and name compare without case and `.git` is optional; text, titles and logs show
+host and path only, and the Git read refuses an address the URL parser can't read. One
+project's failure stops only it. A stopping server cancels a running check: `git` is killed
+with what it started, within a 30-second grace.
 
 **Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
 the project's data model request, as its process checks already do (PG-5), so a generic shape is

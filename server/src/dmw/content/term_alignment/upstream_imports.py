@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, NoReturn
 
+from dmw.content.git_host.remote_addresses import remote_identity, shown_remote
 from dmw.content.term_alignment.upstream_modules import (
     UpstreamModule,
     UpstreamModules,
@@ -78,10 +79,10 @@ def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
 
 
 def pins_of(pins: UpstreamModules, repository: str) -> tuple[UpstreamModule, ...]:
-    """The pins of `repository`, however each writes its address (case, a trailing `/` or
-    `.git`), in their order."""
-    key = _repository_key(repository)
-    return tuple(pin for pin in pins.modules if _repository_key(pin.repository) == key)
+    """The pins of `repository`, however each writes its address (`remote_identity`), in
+    their order."""
+    key = remote_identity(repository)
+    return tuple(pin for pin in pins.modules if remote_identity(pin.repository) == key)
 
 
 def pinned_paths(pins: UpstreamModules, repository: str) -> tuple[str, ...]:
@@ -121,7 +122,7 @@ def planned_import(
             continue
         raw = files.get(pin.path)
         if raw is None:
-            _refuse(f"{pin.path} is not in {version.repository} at {version.ref}.")
+            _refuse(f"{pin.path} is not in {shown_remote(version.repository)} at {version.ref}.")
         text = source_text(raw, pin.path)
         digest = hashlib.sha256(text.encode()).hexdigest()
         moved = pin.model_copy(
@@ -133,7 +134,7 @@ def planned_import(
         modules.append(moved)
     updated = pins.model_copy(update={"modules": tuple(modules)})
     if updated == pins:
-        _refuse(f"The pins already name {version.repository} at {commit}.")
+        _refuse(f"The pins already name {shown_remote(version.repository)} at {commit}.")
     return PlannedImport(pins=updated, changed=tuple(changed))
 
 
@@ -143,7 +144,7 @@ def followed_versions(pins: UpstreamModules) -> tuple[RequestedVersion, ...]:
     version would (`_followed_ref`). A repository whose pins follow none, or several, is
     not followed."""
     followed: list[RequestedVersion] = []
-    repositories = {_repository_key(pin.repository): pin.repository for pin in pins.modules}
+    repositories = {remote_identity(pin.repository): pin.repository for pin in pins.modules}
     for repository in repositories.values():
         refs = _followed_refs(pins, repository)
         if len(refs) == 1:
@@ -154,7 +155,7 @@ def followed_versions(pins: UpstreamModules) -> tuple[RequestedVersion, ...]:
 def follow_key(version: RequestedVersion, commit: str) -> str:
     """The client key of a background proposal of `commit` of `version`'s repository: one
     change set per repository and commit, however the pins write its address."""
-    repository = hashlib.sha256(_repository_key(version.repository).encode()).hexdigest()
+    repository = hashlib.sha256(remote_identity(version.repository).encode()).hexdigest()
     return f"upstream-follow:{repository[:16]}:{commit}"
 
 
@@ -170,14 +171,15 @@ def lost_local_edits(
     upstream file lacks, so taking the file would drop it: a three-way check of the item
     as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as
     derived from the new file (the planned pin's `item_sha256`). A pin without
-    `item_sha256` tells no edit apart and counts as unedited."""
+    `item_sha256` tells no edit apart, so its module counts as edited unless the new file
+    gives the stored item exactly: nothing made in DMW is lost on a guess."""
     lost: list[str] = []
     for source in plan.changed:
         module = source.pin.module
         base = None if (old := pins.pin_of(module)) is None else old.item_sha256
         theirs = None if (new := plan.pins.pin_of(module)) is None else new.item_sha256
         ours = stored_sha256.get(module)
-        if base is not None and ours not in {base, theirs}:
+        if ours != theirs and (base is None or ours != base):
             lost.append(module)
     return tuple(lost)
 
@@ -192,14 +194,14 @@ def _repository_of(address: str, pins: UpstreamModules) -> tuple[str, str | None
     )
     repository = next((pin.repository for pin in pins_of(pins, named)), None)
     if repository is None:
-        _refuse(f"No module of the project is pinned to {named}.")
+        _refuse(f"No module of the project is pinned to {shown_remote(named)}.")
     return repository, ref
 
 
 def _default_repository(pins: UpstreamModules) -> str:
     """The one repository the pins name, or else the one whose pins follow a branch or tag."""
-    named = {_repository_key(pin.repository): pin.repository for pin in reversed(pins.modules)}
-    following = {_repository_key(pin.repository) for pin in pins.modules if pin.ref}
+    named = {remote_identity(pin.repository): pin.repository for pin in reversed(pins.modules)}
+    following = {remote_identity(pin.repository) for pin in pins.modules if pin.ref}
     chosen = set(named) if len(named) == 1 else following
     if len(chosen) != 1:
         _refuse("The modules are pinned to several repositories: name one, by its link.")
@@ -212,7 +214,7 @@ def _followed_ref(pins: UpstreamModules, repository: str) -> str:
     refs = _followed_refs(pins, repository)
     if len(refs) != 1:
         _refuse(
-            f"The pins of {repository} name no one branch or tag they follow: name the "
+            f"The pins of {shown_remote(repository)} name no one branch or tag they follow: name the "
             "branch, tag or commit to import."
         )
     return next(iter(refs))
@@ -220,10 +222,6 @@ def _followed_ref(pins: UpstreamModules, repository: str) -> str:
 
 def _followed_refs(pins: UpstreamModules, repository: str) -> frozenset[str]:
     return frozenset(pin.ref for pin in pins_of(pins, repository) if pin.ref)
-
-
-def _repository_key(address: str) -> str:
-    return address.lower().removesuffix("/").removesuffix(".git")
 
 
 def _refuse(message: str) -> NoReturn:

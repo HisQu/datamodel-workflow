@@ -14,14 +14,21 @@ import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import ArtifactContent
-from dmw.content.public.project import CreateItem, OntologyModuleContent, ReplaceItem
+from dmw.content.public.project import (
+    CreateItem,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ReplaceItem,
+)
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.refs import VersionRef
 from tests.content.conftest import settings_for
+from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
 from tests.source_control.git_harness import GitUpstream
 
@@ -55,8 +62,11 @@ def _module(turtle: str) -> OntologyModuleContent:
     return OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=turtle)
 
 
-def _pins(module: ItemId, upstream: GitUpstream, commit: str) -> ArtifactContent:
-    """Pins written before item hashes: they follow `main` at `commit`."""
+def _pins(
+    module: ItemId, upstream: GitUpstream, commit: str, item_sha256: str | None
+) -> ArtifactContent:
+    """Pins that follow `main` at `commit`, as an import writes them, with the stored item's
+    hash, or as pins written before item hashes, without."""
     pin = {
         "module": str(module),
         "repository": Path(upstream.remote).as_uri(),
@@ -64,6 +74,7 @@ def _pins(module: ItemId, upstream: GitUpstream, commit: str) -> ArtifactContent
         "path": PATH,
         "sha256": hashlib.sha256(HEAD.encode()).hexdigest(),
         "ref": "main",
+        **({} if item_sha256 is None else {"item_sha256": item_sha256}),
     }
     return ArtifactContent.model_validate(
         {
@@ -79,18 +90,20 @@ def _pins(module: ItemId, upstream: GitUpstream, commit: str) -> ArtifactContent
 
 
 async def _pinned_project(
-    content: ContentModule, upstream: GitUpstream
+    content: ContentModule, upstream: GitUpstream, *, item_hash: bool = True
 ) -> tuple[ProjectId, ItemId]:
     """A project holding the upstream's file as a module, pinned to its first commit."""
     first = upstream.commit("main", {PATH: HEAD.encode()})
     project, module, pins = ProjectId.generate(), ItemId.generate(), ItemId.generate()
+    view = await merged(content, project, [CreateItem(_module(HEAD), item_id=module)])
+    stored = await content.project_content.item_file(
+        VersionRef.parse(new_reference(view, ProjectItemKind.ONTOLOGY_MODULE, "Fictional core"))
+    )
+    item_sha256 = hashlib.sha256(stored).hexdigest() if item_hash else None
     await merged(
         content,
         project,
-        [
-            CreateItem(_module(HEAD), item_id=module),
-            CreateItem(_pins(module, upstream, str(first)), item_id=pins),
-        ],
+        [CreateItem(_pins(module, upstream, str(first), item_sha256), item_id=pins)],
     )
     roles = {UPSTREAM_MODULES_ROLE: str(pins)}
     await merged(content, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=roles))])
@@ -153,3 +166,21 @@ async def test_an_edit_made_in_dmw_is_never_dropped_and_moves_on_once_upstream_h
     assert refused.value.code is ErrorCode.INVALID_VALUE
     assert (refused.value.details or {}).get("rule") == "local_edits"
     assert taken is not None, "upstream holds DMW's edit: the pins move on"
+
+
+async def test_pins_without_an_item_hash_propose_nothing_that_could_drop_an_edit(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    """Nothing made in DMW is lost on a guess: without the item as last imported, only a
+    file that gives the stored item exactly is taken."""
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, module = await _pinned_project(content_module, upstream, item_hash=False)
+    await merged(content_module, project, [ReplaceItem(module, _module(HEAD + CHAPTER))])
+
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    with pytest.raises(DmwError) as refused:
+        await _followed(content_module, project)
+    upstream.commit("main", {PATH: (HEAD + CHAPTER).encode()})
+
+    assert (refused.value.details or {}).get("rule") == "local_edits"
+    assert await _followed(content_module, project) is not None, "upstream holds the edit"

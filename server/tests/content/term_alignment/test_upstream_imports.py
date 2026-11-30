@@ -199,7 +199,8 @@ THEIRS = "3" * 64
         (BASE, BASE, False),  # no edit in DMW: the new file is taken
         (BASE, THEIRS, False),  # DMW's edit is in the new file already
         (BASE, OURS, True),  # DMW's edit is not in the new file: taking it would drop it
-        (None, OURS, False),  # a pin written before item hashes tells no edit apart
+        (None, OURS, True),  # a pin without an item hash can't tell: nothing is lost on a guess
+        (None, THEIRS, False),  # ... unless the new file gives the stored item exactly
     ],
 )
 def test_a_new_file_is_never_taken_over_an_edit_made_in_dmw_it_lacks(
