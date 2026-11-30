@@ -6,7 +6,7 @@ session check may come untagged. Fictional accounts only."""
 from __future__ import annotations
 
 from functools import partial
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, override
 from urllib.parse import quote
 
 import pytest
@@ -162,9 +162,11 @@ class _BrowserEngine(FakeEngine):
     """The recording engine, sending the browser to addresses on the engine's own host, as
     the real one does: the HTTP client reads every redirect's address."""
 
+    @override
     async def accept_login(self, challenge: str, *, subject: str) -> str:
         return f"{ISSUER}/{await super().accept_login(challenge, subject=subject)}"
 
+    @override
     async def reject_login(self, challenge: str, *, reason: str) -> str:
         return f"{ISSUER}/{await super().reject_login(challenge, reason=reason)}"
 
