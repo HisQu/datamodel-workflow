@@ -46,8 +46,10 @@ from dmw.kernel.checks import (
     ClaimKind,
     FindingSeverity,
     InferenceMode,
+    QuestionAnswer,
     RdfGraphSource,
     acceptance_gate,
+    question_answer,
 )
 from dmw.kernel.errors import DmwError
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAME, LOCAL_ENTITY_NAMESPACE
@@ -134,13 +136,17 @@ class InstanceDataService:
         claims: Sequence[ClaimKind] = (),
         reasoning_profile: ReasoningProfile | None = None,
         questions: Sequence[CompetencyQuestionCheck] = (),
+        version_questions: bool = False,
     ) -> CheckedInstanceData:
         """The terms gate, then the reasoning in `reasoning_profile` (the engine's own when
         `None`) and the version's shapes, in the engine's order, on the statements' triples
         together. With each statement's claim (R6), an interpretive one is a problem; a
         submission records it as it is, and its acceptance passes them. `questions` are
         asked over the admitted triples in the same run, their results in the report beside
-        the gate's, which never reads them: an example's own questions (ADR-0045 D3)."""
+        the gate's, which never reads them: an example's own questions (ADR-0045 D3). With
+        `version_questions`, the version's own and its libraries' questions are asked too,
+        without their expected answers: which of them this data answers (`question_answer`),
+        a check step's information on a Run's result (K-9)."""
         if claims and len(claims) != len(statements):
             message = "claims, when given, name one kind per statement"
             raise ValueError(message)
@@ -148,8 +154,14 @@ class InstanceDataService:
         if checked.problems:
             return checked
         graph = "\n".join(line for statement in checked.statements for line in statement)
-        report = await self._run_checks(
-            content_version, graph.encode(), reasoning_profile, questions
+        report = await self._run(
+            content_version,
+            graph.encode(),
+            kind="instance-data",
+            reasoning_profile=reasoning_profile,
+            shapes_on_closure=True,
+            questions=questions,
+            version_questions=version_questions,
         )
         problems = (*_claim_problems(claims), *_gate_problems(report))
         return _checked(checked.statements, problems, report)
@@ -208,22 +220,6 @@ class InstanceDataService:
         model gives alone, a readiness rehearsal's control (ADR-0045 D3)."""
         return await self._run(content_version, b"", kind="model-alone", questions=questions)
 
-    async def _run_checks(
-        self,
-        content_version: CollectionVersionRef,
-        graph: bytes,
-        reasoning_profile: ReasoningProfile | None,
-        questions: Sequence[CompetencyQuestionCheck],
-    ) -> CheckReport:
-        return await self._run(
-            content_version,
-            graph,
-            kind="instance-data",
-            reasoning_profile=reasoning_profile,
-            shapes_on_closure=True,
-            questions=questions,
-        )
-
     async def _run(  # noqa: PLR0913 - the graph and how the run checks it
         self,
         content_version: CollectionVersionRef,
@@ -233,17 +229,20 @@ class InstanceDataService:
         reasoning_profile: ReasoningProfile | None = None,
         shapes_on_closure: bool = False,
         questions: Sequence[CompetencyQuestionCheck] = (),
+        version_questions: bool = False,
     ) -> CheckReport:
         """The version's model with `graph` as its only data: the consistency checks, then
         its shapes (and its libraries'), in the engine's order. With `shapes_on_closure`,
         every shape validates the closure the reasoning built, whatever its item says, so
         data typed only by inference is checked too (WI-8.2, R8); the stored shapes stay as
-        they are. No competency question of the version is asked over an extraction's data:
-        every question is asked over its own test data or the model's examples, whose fixed
-        answers no extraction's data must give (proposal section 9). Only `questions` are
-        asked here, with the version's context graphs as its own questions are: a readiness
-        check's example questions over that example's admitted output."""
+        they are. `questions` are asked with the version's context graphs, as its own
+        questions are: a readiness check's example questions over that example's admitted
+        output. With `version_questions`, the version's model questions are asked over
+        `graph` too, each without its expected answer and its test data: those answers are
+        fixed for its own examples, which no extraction's data must give, so they never
+        judge it (proposal section 9)."""
         context = self._context
+        asks = bool(questions) or version_questions
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
             store = context.open_store(content_version.collection_id)
@@ -253,18 +252,26 @@ class InstanceDataService:
                 content_version.commit,
                 library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
                 context_graphs=(
-                    model_context_graphs(context, content_version, None) if questions else ()
+                    model_context_graphs(context, content_version, None) if asks else ()
                 ),
             )
             shapes = request.shapes_checks
             if shapes_on_closure:
                 shapes = tuple(replace(check, inference=InferenceMode.OWL_2_RL) for check in shapes)
+            unanswered = (
+                tuple(
+                    replace(question, expected=None, test_data=None)
+                    for question in request.competency_question_checks
+                )
+                if version_questions
+                else ()
+            )
             return (
                 replace(
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
                     shapes_checks=shapes,
-                    competency_question_checks=tuple(questions),
+                    competency_question_checks=(*questions, *unanswered),
                     test_data_checks=(),
                     run_consistency_checks=True,
                     reasoning_profile=reasoning_profile,
@@ -273,11 +280,35 @@ class InstanceDataService:
             )
 
         request, pins = await in_worker_thread(build)
-        return await context.check_results.run(
+        report = await context.check_results.run(
             context.check_engine,
             request,
             scope=(str(content_version), kind, *pins),
         )
+        unanswered_ids = {
+            question.check_id for question in request.competency_question_checks[len(questions) :]
+        }
+        return replace(
+            report,
+            results=tuple(
+                _found_in_data(result) if result.check_id in unanswered_ids else result
+                for result in report.results
+            ),
+        )
+
+
+def _found_in_data(result: CheckResult) -> CheckResult:
+    """A version question asked without its expected answer: its summary says what the data
+    gives, not that the question has no answer to compare."""
+    if question_answer(result) is QuestionAnswer.NOT_RUNNABLE:
+        return result
+    count = result.solution_count or 0
+    summary = (
+        f"This data gives {count} answer{'' if count == 1 else 's'}."
+        if count
+        else "This data gives no answer."
+    )
+    return replace(result, summary=summary)
 
 
 def _refusal(triple: RdfTriple, kinds: dict[str, OntologyTermKind]) -> str | None:  # noqa: PLR0911

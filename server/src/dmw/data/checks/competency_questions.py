@@ -101,8 +101,11 @@ def _boolean_result(
 ) -> CheckResult:
     expected = check.expected
     if expected is None:
-        return not_checked_result(
-            check.check_id, f"The answer is {str(value).lower()}; {_NO_EXPECTED_ANSWER}"
+        return replace(
+            not_checked_result(
+                check.check_id, f"The answer is {str(value).lower()}; {_NO_EXPECTED_ANSWER}"
+            ),
+            solution_count=int(value),
         )
     if not isinstance(expected, BooleanAnswer):
         raise _mismatched(expected, "an ASK query")

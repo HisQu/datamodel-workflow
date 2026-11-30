@@ -286,7 +286,8 @@ class CheckResult:
     """At most the engine's listing limit; `finding_count` counts them all."""
     finding_count: int
     solution_count: int | None
-    """For competency questions that ran: how many solutions (or triples) the query gave."""
+    """For competency questions that ran: how many solutions (or triples) the query gave; an
+    `ASK` without an expected answer gives 1 for true, 0 for false."""
     rule_set: RuleSet | None = None
     """For a consistency or unsatisfiable-classes check that ran: the rules it ran."""
     title: str | None = None
@@ -380,6 +381,23 @@ def acceptance_gate(report: CheckReport) -> AcceptanceGate:
     else:
         status = CheckStatus.PASSED
     return AcceptanceGate(status=status, blocking=blocking, reasoning_missing=missing)
+
+
+class QuestionAnswer(StrEnum):
+    """What a competency question asked without its expected answer found in the data: how
+    far that data answers it, which informs and never gates."""
+
+    ANSWERED = "answered"
+    UNANSWERED = "unanswered"
+    NOT_RUNNABLE = "not_runnable"
+    """It has no query yet, or its query could not run."""
+
+
+def question_answer(result: CheckResult) -> QuestionAnswer:
+    """A question's result asked without an expected answer, by its solution count."""
+    if result.status is CheckStatus.CANNOT_RUN or result.solution_count is None:
+        return QuestionAnswer.NOT_RUNNABLE
+    return QuestionAnswer.ANSWERED if result.solution_count else QuestionAnswer.UNANSWERED
 
 
 @dataclass(frozen=True, slots=True)

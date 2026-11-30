@@ -5,8 +5,9 @@ shapes, competency questions, consistency and unsatisfiable classes, through D's
 contract), and outputs the report as a `check_report`. Without a change set it checks the
 merged model version the Thread is bound to, as a release's gate (V14). Given instance data
 instead, it runs the check that data's acceptance runs (E3): the terms, the reasoning, then
-the shapes, at the data's own model version. It writes only its check run, so it is run
-again after a stop.
+the shapes, at the data's own model version, and asks that version's competency questions
+without their expected answers: each says whether the data answers it, and none gates. It
+writes only its check run, so it is run again after a stop.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import ValueKind
+from dmw.kernel.checks import CheckKind, question_answer
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import CollectionVersionRef
@@ -130,6 +132,7 @@ async def instance_data_report_value(content: ContentModule, value: JsonValue) -
         prefixes="",
         statements=["\n".join(statement.triples) for statement in data.statements],
         claims=[statement.claim for statement in data.statements],
+        version_questions=True,
     )
     report = checked.report
     return {
@@ -138,14 +141,22 @@ async def instance_data_report_value(content: ContentModule, value: JsonValue) -
         "engine": report.engine if report is not None else None,
         "asserted_triple_count": report.asserted_triple_count if report is not None else 0,
         "inferred_triple_count": report.inferred_triple_count if report is not None else None,
-        "results": [] if report is None else [_result_value(result) for result in report.results],
+        "results": [] if report is None else [_answered_value(result) for result in report.results],
         "problems": [
             {"index": problem.index, "reason": problem.reason} for problem in checked.problems
         ],
     }
 
 
-def _result_value(result: CheckResult) -> JsonValue:
+def _answered_value(result: CheckResult) -> JsonValue:
+    """A result of instance data's check: a question with how far the data answers it."""
+    value = _result_value(result)
+    if result.kind is CheckKind.COMPETENCY_QUESTION:
+        value["answer"] = question_answer(result).value
+    return value
+
+
+def _result_value(result: CheckResult) -> dict[str, JsonValue]:
     return {
         "check_id": result.check_id,
         "kind": result.kind.value,
