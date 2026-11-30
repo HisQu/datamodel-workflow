@@ -7,7 +7,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import TermSearch from "../../ontology/browse/TermSearch";
 import { isTypingTarget } from "../state/keyboard";
-import { initialDraft, percent, resolutionRequest, withTarget, type ResolutionDraft } from "./candidateModel";
+import { candidateTermName, initialDraft, percent, resolutionRequest, withTarget, type ResolutionDraft } from "./candidateModel";
 import CompareFields from "./CompareFields";
 import ResolvedCandidate from "./ResolvedCandidate";
 import Chip from "../../../ui/feedback/Chip";
@@ -82,9 +82,7 @@ export default function CandidateBlock({
     };
   }, [draft, canEdit, isActive]);
 
-  // As the rest of the review names a term (P-E): its names in the reader's language first, then the summary's label
-  // (English or untagged, from the server), then that it has none, never its IRI (P-F).
-  const targetName = (view: CandidateView) => labels[view.candidate.target] ?? view.targetSummary?.label ?? t("reviews.unnamedTerm");
+  const targetName = (view: CandidateView) => candidateTermName(view.candidate.target, view.targetSummary, labels) ?? t("reviews.unnamedTerm");
   const apply = () => {
     if (draft === null) {
       return;

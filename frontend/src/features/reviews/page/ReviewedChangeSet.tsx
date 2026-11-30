@@ -5,6 +5,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import ResolvedDuplicates from "../candidates/ResolvedDuplicates";
 import ItemUnit from "../focus/ItemUnit";
 import ChecksPanel from "./ChecksPanel";
 import DecisionHistory from "./DecisionHistory";
@@ -13,7 +14,7 @@ import DecisionHistory from "./DecisionHistory";
  * A change set where a step of its Run reviews it (ADR-0031 D4; IM-THREAD: "A review is a step of its Run and opens
  * there, never as a separate page"): what its author wrote it for, such as each drafted question's evidence; each
  * changed item as the review page shows it; then the checks of its head with their findings; once decided, first the
- * decisions. It only shows; the step's own answer confirms it or talks with the agent.
+ * decisions, then how each possible duplicate was resolved. It only shows; the step's own answer confirms it or talks with the agent.
  */
 export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string }) {
   const { t } = useTranslation();
@@ -29,6 +30,7 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
       {/* A decided review reads here, in its Run, with the decisions taken on it (#242; IM-THREAD, F143): read-only, as
           the review's own history shows them; the merge line of the Run's log leads here. */}
       {decided ? <DecisionHistory review={review} /> : null}
+      {decided ? <ResolvedDuplicates review={review} /> : null}
       {review.changeSet.description === "" ? null : <MarkdownRenderer content={review.changeSet.description} className="app-markdown text-sm" />}
       <ul className="space-y-2">
         {review.items.map((item) => (
