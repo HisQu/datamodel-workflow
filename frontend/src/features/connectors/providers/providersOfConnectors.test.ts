@@ -47,6 +47,8 @@ describe("one card per provider on the person's PCs (F49)", () => {
       [["fictional-two", true]],
       [["fictional-two", true]],
     ]);
+    // Only where an agent is signed in can it be signed out; an API key never is (IM-CONNECTORS).
+    expect(cards.map((card) => card.accountOn.map((onPc) => onPc.pcLabel))).toEqual([[], ["fictional-one"], []]);
   });
 
   it("offers no PC page while the PC is offline, and leaves out server hosts and revoked PCs", () => {

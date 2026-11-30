@@ -1276,6 +1276,22 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   `already_open` or `not_available`; for `not_available` and `update_needed` (a connector
   without the feature, such as 0.1.1) the web app opens the `agents` section as before. One
   click instead of two: the page in between is gone.
+- **Sign out on ‹PC›** and **Change account on ‹PC›** sit on a signed-in agent's card
+  (IM-CONNECTORS, 30 Nov: "i need to be able to logout of my account and login to another";
+  built provisionally, awaiting acceptance): `POST /connectors/{id}/agents/{agent_id}/sign-out`
+  with `action` and `own_login`, and the hub sends `agent_sign_out.start` (feature
+  `agent_sign_out/1`). The connector starts the agent's adapter in the folder its turns use,
+  as for the sign-in, and has the agent sign itself out (ACP `logout`; both carried adapters
+  announce it). The agent clears its login wherever its program keeps it, a file or the
+  macOS keychain; the connector never reads or removes a credential, and an agent without its
+  own sign-out is left as it is. Then it checks the agent again, and the card follows the
+  report. **Change account** starts the agent's own login once it signed out; its text says
+  to switch the account in that PC's browser first, as the login reuses the browser's session.
+  An agent on the person's own login (profile `user`) shares it with everything else on the
+  PC: the connector answers `own_login` and changes nothing, the web app says so, and only
+  **Sign out anyway** sends `own_login: true`. A connector without the feature (0.1.12 and
+  older) answers `update_needed` with no frame sent, and the web app asks to update it; its
+  own page has no sign-out either.
 - Before pairing there is no connection to ask through, so **Connect this PC** beside a
   download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
   seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";

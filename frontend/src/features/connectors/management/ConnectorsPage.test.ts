@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../../api/connectorsApi", () => ({
   listConnectors: api.listConnectors,
   startAgentSignIn: api.startAgentSignIn,
+  startAgentSignOut: vi.fn(),
   openConnectorPage: vi.fn(),
   readPairingTicket: vi.fn(() => new Promise(() => undefined)),
   revokeConnector: vi.fn(),

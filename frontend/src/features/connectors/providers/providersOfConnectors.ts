@@ -48,6 +48,8 @@ export interface ProviderCard {
   readonly repairOn: readonly ProviderOnPc[];
   /** The online PCs where its owner can switch the agent to the tested program (ADR-0046 D-5, #203). */
   readonly testedOn: readonly ProviderOnPc[];
+  /** The online PCs where the agent is signed in, so it can be signed out or change its account there (IM-CONNECTORS). */
+  readonly accountOn: readonly ProviderOnPc[];
 }
 
 /** An agent's card, from the server's answer (CP-11). */
@@ -110,6 +112,7 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
       pcs,
       repairOn: pcs.filter((onPc) => onPc.state !== "ready" && onPc.state !== "offline"),
       testedOn: pcs.filter((onPc) => testedVersionOffered(onPc.program) !== null),
+      accountOn: first.card.kind === "agent" ? pcs.filter((onPc) => onPc.state === "ready") : [],
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));
