@@ -9,9 +9,10 @@ and the pins name the new commit, branch and hashes. All of it is proposed as on
 for review, under the caller's key (`builtin:import_upstream_modules@1` passes its step's).
 
 A check in the background (`proposed_update`) does the same for a branch or tag the pins
-follow, when it names a commit the pins don't, as whoever the caller names, keyed by that
-commit; it never proposes a change that drops an edit made in DMW (`lost_local_edits`).
-Built provisionally 2026-11-30, awaiting Johannes (design: Daniel's ontology loop).
+follow, when it names a commit the pins don't, as whoever the caller names, keyed by the
+repository and that commit (`follow_key`); it never proposes a change that drops an edit
+made in DMW (`lost_local_edits`). Built provisionally 2026-11-30, awaiting Johannes
+(design: Daniel's ontology loop).
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.project.term_alignments import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import (
+    follow_key,
     followed_versions,
     lost_local_edits,
     names_commit,
@@ -44,6 +46,8 @@ from dmw.kernel.ids import ItemId
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
+    from pydantic import JsonValue
+
     from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
@@ -54,9 +58,6 @@ if TYPE_CHECKING:
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
-
-FOLLOW_KEY_PREFIX = "upstream-follow:"
-"""The client key of a background proposal, before the commit it moves the pins to."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,10 +136,11 @@ class UpstreamImports:
     ) -> ChangeSetView | None:
         """The change set, proposed by `actor`, that moves the pins at `version` to the
         commit `followed` names now; `None` when the pins name that commit already. It is
-        keyed by the commit, so the same commit opens one change set, even after a person
-        scrapped it. A private repository is read only through the project's binding of it.
-        `INVALID_VALUE` with the rule `local_edits` when a module holds an edit made in DMW
-        that the new file lacks (`lost_local_edits`); a person's import decides that."""
+        keyed by the repository and the commit (`follow_key`), so one commit of one
+        repository opens one change set, even after a person scrapped it. A private
+        repository is read only through the project's binding of it. `INVALID_VALUE` with
+        the rule `local_edits` when a module holds an edit made in DMW that the new file
+        lacks (`lost_local_edits`); a person's import decides that."""
         pinned, _ = await in_worker_thread(lambda: self._pinned(version, followed))
 
         async def keep(read: UpstreamFiles) -> ChangeSetView | None:
@@ -148,12 +150,21 @@ class UpstreamImports:
             stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
             lost = lost_local_edits(pinned.pins, plan, stored)
             if lost:
+                modules: list[JsonValue] = [*lost]
+                pinned_commits: list[JsonValue] = [
+                    *sorted({pin.commit for pin in pins_of(pinned.pins, followed.repository)})
+                ]
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
                     f"Modules {', '.join(lost)} hold changes made in DMW that "
                     f"{followed.repository} at {read.commit[:8]} lacks; importing it would "
                     "drop them.",
-                    details={"rule": "local_edits", "commit": read.commit},
+                    details={
+                        "rule": "local_edits",
+                        "modules": modules,
+                        "pinned_commits": pinned_commits,
+                        "commit": read.commit,
+                    },
                 )
             return await self._propose(
                 project_id,
@@ -162,7 +173,7 @@ class UpstreamImports:
                 edits,
                 actor=actor,
                 origin=None,
-                key=f"{FOLLOW_KEY_PREFIX}{read.commit}",
+                key=follow_key(followed, read.commit),
             )
 
         return await self._read(project_id, None, followed, pinned, keep)

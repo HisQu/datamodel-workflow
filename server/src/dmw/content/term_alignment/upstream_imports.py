@@ -139,15 +139,23 @@ def planned_import(
 
 def followed_versions(pins: UpstreamModules) -> tuple[RequestedVersion, ...]:
     """The repositories whose pins follow one branch or tag, each with it, in the pins'
-    order: what a check for newer upstream versions reads. A repository whose pins follow
-    none, or several, is not followed."""
+    order: what a check for newer upstream versions reads, as an import that names no
+    version would (`_followed_ref`). A repository whose pins follow none, or several, is
+    not followed."""
     followed: list[RequestedVersion] = []
     repositories = {_repository_key(pin.repository): pin.repository for pin in pins.modules}
     for repository in repositories.values():
-        refs = {pin.ref for pin in pins_of(pins, repository)}
-        if len(refs) == 1 and (ref := refs.pop()) is not None:
-            followed.append(RequestedVersion(repository=repository, ref=ref))
+        refs = _followed_refs(pins, repository)
+        if len(refs) == 1:
+            followed.append(RequestedVersion(repository=repository, ref=next(iter(refs))))
     return tuple(followed)
+
+
+def follow_key(version: RequestedVersion, commit: str) -> str:
+    """The client key of a background proposal of `commit` of `version`'s repository: one
+    change set per repository and commit, however the pins write its address."""
+    repository = hashlib.sha256(_repository_key(version.repository).encode()).hexdigest()
+    return f"upstream-follow:{repository[:16]}:{commit}"
 
 
 def names_commit(pins: UpstreamModules, repository: str, commit: str) -> bool:
@@ -201,13 +209,17 @@ def _default_repository(pins: UpstreamModules) -> str:
 def _followed_ref(pins: UpstreamModules, repository: str) -> str:
     """The one branch or tag the repository's pins follow; a pin written before pins named
     one (`ref` unset) follows none and takes it at this import."""
-    refs = {pin.ref for pin in pins_of(pins, repository) if pin.ref}
+    refs = _followed_refs(pins, repository)
     if len(refs) != 1:
         _refuse(
             f"The pins of {repository} name no one branch or tag they follow: name the "
             "branch, tag or commit to import."
         )
-    return str(refs.pop())
+    return next(iter(refs))
+
+
+def _followed_refs(pins: UpstreamModules, repository: str) -> frozenset[str]:
+    return frozenset(pin.ref for pin in pins_of(pins, repository) if pin.ref)
 
 
 def _repository_key(address: str) -> str:

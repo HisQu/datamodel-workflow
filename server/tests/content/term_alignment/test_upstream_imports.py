@@ -11,6 +11,7 @@ from dmw.content.term_alignment.upstream_imports import (
     ModuleSource,
     PlannedImport,
     RequestedVersion,
+    follow_key,
     followed_versions,
     lost_local_edits,
     planned_import,
@@ -164,6 +165,7 @@ def test_a_repository_is_followed_only_when_its_pins_follow_one_branch_or_tag() 
             _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core"),
             _pin(2, REPOSITORY, "src/geo.ttl", "geo\n", "dev"),
             _pin(3, STANDARD, "rdf/time.ttl", "time\n", "main"),
+            _pin(4, STANDARD, "rdf/time-entry.ttl", "entry\n", None),
         )
     )
 
@@ -171,8 +173,19 @@ def test_a_repository_is_followed_only_when_its_pins_follow_one_branch_or_tag() 
         "a repository whose pins follow nothing is not read"
     )
     assert followed_versions(split) == (RequestedVersion(STANDARD, "main"),), (
-        "pins of one repository that follow two branches name no one to follow"
+        "pins of one repository that follow two branches name no one to follow; a pin "
+        "written before pins named one follows the others', as a person's import does"
     )
+    assert requested_version(STANDARD, split) == RequestedVersion(STANDARD, "main")
+
+
+def test_one_background_proposal_per_repository_and_commit() -> None:
+    fork = RequestedVersion("https://github.com/Fictional/Fork", "core")
+
+    assert follow_key(RequestedVersion(REPOSITORY, "core"), NEW) != follow_key(fork, NEW)
+    assert follow_key(RequestedVersion(f"{REPOSITORY.lower()}.git", "main"), NEW) == (
+        follow_key(RequestedVersion(REPOSITORY, "core"), NEW)
+    ), "one repository, however the pins write it"
 
 
 BASE = "1" * 64
