@@ -98,6 +98,34 @@ describe("requests of the cookie session", () => {
     expect(sessionEnded).not.toHaveBeenCalled();
   });
 
+  // Spec: Sol r2 N1: a refusal whose body is still being read when its session ends, and another session signs in, doesn't
+  // end that other session.
+  it("end no replacement session when a refusal's body arrives after its session ended", async () => {
+    const sessionEnded = vi.fn();
+    listenForEndedSession(sessionEnded);
+    rememberSession({ csrfToken: "fictional-csrf-old" });
+    let sendBody: (text: string) => void = () => undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        sendBody = (text) => {
+          controller.enqueue(new TextEncoder().encode(text));
+          controller.close();
+        };
+      },
+    });
+    fetchMock.mockResolvedValueOnce(new Response(body, { status: 401, headers: { "Content-Type": "application/problem+json" } }));
+    const refused = requestJson({ method: "GET", path: "/projects", decodeResponse: (value) => value }).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    rememberSession(null);
+    rememberSession({ csrfToken: "fictional-csrf-new" });
+    sendBody(JSON.stringify(AUTHENTICATION_REQUIRED));
+    expect(isAbortError(await refused)).toBe(true);
+    expect(sessionEnded).not.toHaveBeenCalled();
+  });
+
   // Spec: review P2: an answer that arrives after its signed-in session ended in this tab is dropped as abandoned, so it
   // can't fill the next session; a request sent while signed out keeps its answer.
   it("drop the answer of a signed-in session that ended before it arrived", async () => {

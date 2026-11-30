@@ -187,6 +187,8 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
   dropIfSessionEnded(sentIn);
   if (!response.ok) {
     const error = await uiErrorFromFailedResponse(response);
+    // The session may have ended while the refusal's body was read.
+    dropIfSessionEnded(sentIn);
     // Only a signed-in session can end; a refusal of a request sent while signed out (the session
     // check, one sent before a sign-in) says nothing about the session signed in since. An
     // ended session's own requests were dropped above.

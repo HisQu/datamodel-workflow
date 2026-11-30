@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
 import { isAbortError } from "../api/http/httpClient";
-import { listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
+import { isAnotherSessionSignedIn, listenForEndedSession, rememberSession, sessionNow } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
@@ -60,6 +60,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
 
   const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const signOut = useCallback(async () => {
+    const signingOut = sessionNow();
     try {
       await accountsApi.endCurrentSession();
     } catch (caught) {
@@ -69,6 +70,8 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     }
     // What features kept in this browser for this account goes with it (W-06).
     if (signedInUserId !== null) runSignOutCleanups(signedInUserId);
+    // A sign-in in this tab overtook the sign-out: that session stays, and the caller doesn't go on as signed out.
+    if (isAnotherSessionSignedIn(signingOut)) throw new DOMException("Another sign-in overtook this sign-out.", "AbortError");
     dispatch({ type: "signedOut" });
   }, [signedInUserId]);
 

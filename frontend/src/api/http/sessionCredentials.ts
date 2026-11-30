@@ -61,6 +61,11 @@ export function sessionNow(): SentInSession {
   return { epoch: currentEpoch, signedIn: rememberedSession !== null };
 }
 
+/** Whether another session than `sentIn` is signed in in this tab now. */
+export function isAnotherSessionSignedIn(sentIn: SentInSession): boolean {
+  return rememberedSession !== null && sentIn.epoch !== currentEpoch;
+}
+
 /** Whether `sentIn` was a signed-in session that has ended in this tab: its answers belong to no one here now. */
 export function hasSessionEnded(sentIn: SentInSession): boolean {
   return sentIn.signedIn && sentIn.epoch !== currentEpoch;
