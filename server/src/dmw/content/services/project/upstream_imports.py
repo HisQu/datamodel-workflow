@@ -207,7 +207,8 @@ class UpstreamImports:
         origin: ChangeSetOrigin | None,
         key: str,
     ) -> ChangeSetView:
-        title = f"Upstream modules from {shown_remote(wanted.repository)} at {wanted.ref} ({commit[:8]})"
+        source = shown_remote(wanted.repository)
+        title = f"Upstream modules from {source} at {wanted.ref} ({commit[:8]})"
         return await self._change_sets.propose_change_set(
             project_id=project_id,
             title=fitted_name(title),

@@ -214,8 +214,8 @@ def _followed_ref(pins: UpstreamModules, repository: str) -> str:
     refs = _followed_refs(pins, repository)
     if len(refs) != 1:
         _refuse(
-            f"The pins of {shown_remote(repository)} name no one branch or tag they follow: name the "
-            "branch, tag or commit to import."
+            f"The pins of {shown_remote(repository)} name no one branch or tag they follow: "
+            "name the branch, tag or commit to import."
         )
     return next(iter(refs))
 
