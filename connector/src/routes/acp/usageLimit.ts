@@ -21,12 +21,13 @@ export interface UsageLimitFacts {
  * adapter's JSON-RPC error data (`codexErrorInfo` from codex-acp, `errorKind` from
  * claude-agent-acp). Claude Code's own limits (5-hour, weekly) reach the client with no data:
  * claude-agent-acp itself recognises them only by the Claude Agent SDK's fixed message prefixes
- * (`USAGE_LIMIT_ERROR_PREFIXES`), so the window and the reset time are read from those words, as
- * a last resort.
+ * (`USAGE_LIMIT_ERROR_PREFIXES`), so the window is read from those words, as a last resort. Neither
+ * adapter gives the reset as data, so it is read from each one's fixed format (`resetNamed`).
+ * `pcZone` is this PC's time zone, the one Codex, a child of this connector, writes its times in.
  */
-export function usageLimitOf(data: unknown, message: string, now: Date): UsageLimitFacts | null {
+export function usageLimitOf(data: unknown, message: string, now: Date, pcZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone): UsageLimitFacts | null {
   const limit = windowNamed(message) ?? typedLimit(data) ?? limitWorded(message);
-  return limit === null ? null : { limit, resetsAt: resetNamed(message, now) };
+  return limit === null ? null : { limit, resetsAt: resetNamed(message, now, pcZone) };
 }
 
 const codexLimits: Readonly<Record<string, UsageLimit>> = { usageLimitExceeded: "usage", rateLimitExceeded: "rate" };
@@ -56,25 +57,45 @@ function limitWorded(message: string): UsageLimit | null {
 
 const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
+/** A reset as an adapter words it: a time, a date if not today, a year if given, and the zone its clocks show. */
+interface NamedReset { readonly monthName: string | undefined; readonly day: string | undefined; readonly year: string | undefined; readonly hour: string; readonly minute: string | undefined; readonly half: string; readonly zone: string }
+
 /**
- * Claude Code's reset time, "resets Dec 1, 4pm (Europe/Berlin)" or "resets 4:30pm (Europe/Berlin)", as an instant: the
- * next such moment from `now` in that zone. Without a zone the words name no instant, so none is given.
+ * The reset an adapter names, as an instant: Claude Code's "resets Dec 1, 4pm (Europe/Berlin)" or "resets 4:30pm
+ * (Europe/Berlin)", or Codex's "try again at Dec 1st, 2026 4:00 PM" or "try again at 4:00 PM" (codex-rs
+ * `format_retry_timestamp`, in the PC's local zone). It is the next such moment from `now`; words that name no zone, or a
+ * date or time that zone's clocks never show, name no instant, so none is given.
  */
-function resetNamed(message: string, now: Date): string | null {
-  const found = /\bresets (?:([A-Z][a-z]{2}) (\d{1,2}), )?(\d{1,2})(?::(\d{2}))?\s*(am|pm) \(([A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*)\)/.exec(message);
-  if (found === null) return null;
-  const [, monthName, dayText, hourText, minuteText, half, zone] = found;
-  const hour = (Number(hourText) % 12) + (half === "pm" ? 12 : 0);
-  const minute = Number(minuteText ?? "0");
-  const today = wallClock(now, zone ?? "");
+function resetNamed(message: string, now: Date, pcZone: string): string | null {
+  const claude = /\bresets (?:(?<monthName>[A-Z][a-z]{2}) (?<day>\d{1,2}), )?(?<hour>\d{1,2})(?::(?<minute>\d{2}))?\s*(?<half>am|pm) \((?<zone>[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*)\)/.exec(message)?.groups;
+  const codex = /\btry again at (?:(?<monthName>[A-Z][a-z]{2}) (?<day>\d{1,2})(?:st|nd|rd|th), (?<year>\d{4}) )?(?<hour>\d{1,2}):(?<minute>\d{2}) (?<half>AM|PM)\b/.exec(message)?.groups;
+  const named = claude === undefined ? (codex === undefined ? null : namedReset(codex, pcZone)) : namedReset(claude, claude["zone"]);
+  return named === null ? null : nextInstant(named, now);
+}
+
+function namedReset(groups: Readonly<Record<string, string | undefined>>, zone: string | undefined): NamedReset | null {
+  const { monthName, day, year, hour, minute, half } = groups;
+  return hour === undefined || half === undefined || zone === undefined ? null : { monthName, day, year, hour, minute, half, zone };
+}
+
+function nextInstant(named: NamedReset, now: Date): string | null {
+  const hour = (Number(named.hour) % 12) + (named.half.toLowerCase() === "pm" ? 12 : 0);
+  const minute = Number(named.minute ?? "0");
+  const today = wallClock(now, named.zone);
   if (today === null) return null;
-  const month = monthName === undefined ? today.month : months.indexOf(monthName.toLowerCase());
+  const month = named.monthName === undefined ? today.month : months.indexOf(named.monthName.toLowerCase());
   if (month < 0) return null;
-  const day = dayText === undefined ? today.day : Number(dayText);
-  // A day and time already past names the next one: tomorrow's for a time alone, next year's for a date.
-  for (const ahead of [0, 1]) {
-    const instant = zonedInstant(zone ?? "", monthName === undefined ? today.year : today.year + ahead, month, monthName === undefined ? day + ahead : day, hour, minute);
-    if (instant !== null && instant.getTime() > now.getTime() - 60_000) return instant.toISOString();
+  // A date and time already past names the next one: tomorrow's for a time alone, next year's for a date without one.
+  const aheads = named.monthName === undefined ? [{ years: 0, days: 0 }, { years: 0, days: 1 }] : named.year === undefined ? [{ years: 0, days: 0 }, { years: 1, days: 0 }] : [{ years: 0, days: 0 }];
+  for (const ahead of aheads) {
+    const date = new Date(Date.UTC(named.year === undefined ? today.year + ahead.years : Number(named.year), month, (named.day === undefined ? today.day : Number(named.day)) + ahead.days));
+    // A date the calendar lacks, such as 30 Feb, names no day.
+    if (named.day !== undefined && date.getUTCDate() !== Number(named.day)) return null;
+    const instants = zonedInstants(named.zone, { year: date.getUTCFullYear(), month: date.getUTCMonth(), day: date.getUTCDate(), hour, minute });
+    // A time the zone's clocks skip names no instant.
+    if (instants.length === 0) return null;
+    const upcoming = instants.find((instant) => instant > now.getTime() - 60_000);
+    if (upcoming !== undefined) return new Date(upcoming).toISOString();
   }
   return null;
 }
@@ -93,14 +114,23 @@ function wallClock(instant: Date, zone: string): WallClock | null {
   return { year: part("year"), month: part("month") - 1, day: part("day"), hour: part("hour"), minute: part("minute") };
 }
 
-/** The instant a zone's clocks show the given date and time, its offset taken at that moment (daylight saving included). */
-function zonedInstant(zone: string, year: number, month: number, day: number, hour: number, minute: number): Date | null {
-  const asUtc = Date.UTC(year, month, day, hour, minute);
-  let instant = asUtc;
-  for (let pass = 0; pass < 2; pass += 1) {
-    const shown = wallClock(new Date(instant), zone);
-    if (shown === null) return null;
-    instant -= Date.UTC(shown.year, shown.month, shown.day, shown.hour, shown.minute) - asUtc;
-  }
-  return new Date(instant);
+/**
+ * Every instant, earliest first, at which a zone's clocks show the given date and time: none in the hour skipped when
+ * daylight saving starts, two in the hour repeated when it ends. The zone's offsets a day either side are its candidates.
+ */
+function zonedInstants(zone: string, shown: WallClock): number[] {
+  const asUtc = Date.UTC(shown.year, shown.month, shown.day, shown.hour, shown.minute);
+  const offsets = new Set([-86_400_000, 86_400_000].map((step) => {
+    const clock = wallClock(new Date(asUtc + step), zone);
+    return clock === null ? null : Date.UTC(clock.year, clock.month, clock.day, clock.hour, clock.minute) - (asUtc + step);
+  }));
+  return [...offsets]
+    .filter((offset): offset is number => offset !== null)
+    .map((offset) => asUtc - offset)
+    .filter((instant) => sameClock(wallClock(new Date(instant), zone), shown))
+    .sort((first, second) => first - second);
+}
+
+function sameClock(clock: WallClock | null, shown: WallClock): boolean {
+  return clock !== null && clock.year === shown.year && clock.month === shown.month && clock.day === shown.day && clock.hour === shown.hour && clock.minute === shown.minute;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "../../src/routes/acp/acpAgentConnection.js";
 import { describeAgentFailure, describeSessionOpenFailure } from "../../src/routes/acp/agentFailure.js";
+import { usageLimitOf } from "../../src/routes/acp/usageLimit.js";
 
 const agentError = (code: number, message: string, details?: string) => ({ code, message, data: details === undefined ? undefined : { details } });
 
@@ -44,6 +45,26 @@ describe("an agent's failure reason (F-2)", () => {
     it("gives no reset time where the words name no zone, or one the runtime doesn't know", () => {
       expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm"))).toEqual({ reason: "usage_limit", limit: "weekly", resetsAt: null });
       expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm (Mars/Olympus)"))).toMatchObject({ resetsAt: null });
+    });
+
+    it("gives no reset time for a date the calendar lacks or a time the zone's clocks skip", () => {
+      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Feb 30, 4pm (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "weekly", resetsAt: null });
+      // Berlin's clocks go from 02:00 to 03:00 on 28 March 2027.
+      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Mar 28, 2:30am (Europe/Berlin)"))).toMatchObject({ resetsAt: null });
+    });
+
+    it("takes the upcoming one of an hour the zone's clocks repeat, not next year's", () => {
+      // New York's clocks show 1:30am twice on 1 November 2026: 05:30 and 06:30 UTC; it is 05:40 UTC.
+      const early = describeAgentFailure(claudeLimit("You've hit your weekly limit · resets Nov 1, 1:30am (America/New_York)"), false, new Date("2026-11-01T05:40:00Z"));
+      expect(early.details["resets_at"]).toBe("2026-11-01T06:30:00.000Z");
+    });
+
+    it("reads Codex's reset in this PC's zone, where Codex writes it", () => {
+      const codexLimit = (words: string) => ({ code: -32603, message: "Internal error", data: { message: words, codexErrorInfo: "usageLimitExceeded" } });
+      const resetOf = (words: string) => usageLimitOf(codexLimit(words).data, `Internal error: ${words}`, now, "Europe/Berlin");
+      expect(resetOf("You've hit your usage limit. Upgrade to Pro, or try again at Dec 1st, 2026 4:00 PM.")).toEqual({ limit: "usage", resetsAt: "2026-12-01T15:00:00.000Z" });
+      expect(resetOf("You've hit your usage limit. Upgrade to Pro, or try again at 3:00 PM.")).toEqual({ limit: "usage", resetsAt: "2026-11-30T14:00:00.000Z" });
+      expect(resetOf("You've hit your usage limit. Upgrade to Pro, or try again later.")).toEqual({ limit: "usage", resetsAt: null });
     });
 
     it("names a provider's rate limit and an account out of credit from claude-agent-acp's error kind", () => {

@@ -285,8 +285,10 @@ cancel_grace_seconds = 10
    (an ISO instant, or `null`). The limit is read from the adapter's error data
    (codex-acp's `codexErrorInfo`, claude-agent-acp's `errorKind`). Claude Code's own
    5-hour and weekly limits come with no data, so they are read from its fixed words, as a
-   last resort. The Run words the limit and offers a sign-in with another account on the
-   PC's page.
+   last resort. Neither adapter gives the reset as data. It is read from each one's fixed
+   words: Claude Code names its zone, and Codex writes in the PC's zone. A time that names
+   no single instant gives `null`. The Run words the limit and offers a sign-in with
+   another account on the PC's page.
 9. Journal the result, send `turn.finished`, keep it until `turn.finished.ack`.
 
 The result holds every agent message of the turn in order (the last is the answer), the
