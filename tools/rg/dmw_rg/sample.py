@@ -4,8 +4,8 @@
         [--per-volume 40] [--volume "RG 1" …] [--include-keys-from <folder>]
         [--include-example-sources <seed folder>] [--all]
 
-The sample is deterministic: from each chosen volume (by default RG 1 to RG 9; RG 10's
-open anomalies are left out, tools/rg/README.md) it takes `--per-volume` documents spread
+The sample is deterministic: from each chosen volume (by default every one, RG 1 to RG 10)
+it takes `--per-volume` documents spread
 evenly over the volume, in source order. Documents named by saved example runs
 (`--include-keys-from`: every `*.json` file's `corpus_keys`) and those an RG seed's few-shot
 examples name as their source (`--include-example-sources`) are always added, so their
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from dmw_rg.conversion_output import ConversionOutput, VolumeOutput
 
 DEFAULT_PER_VOLUME: Final = 40
-DEFAULT_VOLUMES: Final = tuple(f"RG {number}" for number in range(1, 10))
+DEFAULT_VOLUMES: Final = tuple(f"RG {number}" for number in range(1, 11))
 RECORDING_KEYS_FIELD: Final = "corpus_keys"
 DOCUMENT_RECORDS: Final = "document-records.json"
 DOCUMENT_RECORDS_FORMAT: Final = "dmw-seed-document-records/1"
@@ -166,7 +166,7 @@ def add_sample_arguments(parser: argparse.ArgumentParser) -> None:
 def sample_request(
     conversion: ConversionOutput, arguments: argparse.Namespace, volumes: Sequence[str] = ()
 ) -> SampleRequest:
-    """The request the shared options ask for. Without named `volumes`, RG 1 to RG 9 as far
+    """The request the shared options ask for. Without named `volumes`, RG 1 to RG 10 as far
     as the conversion has them."""
     included = (
         recording_keys(arguments.include_keys_from)
@@ -201,7 +201,7 @@ def main(arguments: list[str] | None = None) -> int:
         action="append",
         dest="volumes",
         default=[],
-        help='a volume to sample, such as "RG 4"; repeat it (default RG 1 to RG 9)',
+        help='a volume to sample, such as "RG 4"; repeat it (default RG 1 to RG 10)',
     )
     add_sample_arguments(parser)
     parsed = parser.parse_args(arguments)

@@ -21,6 +21,7 @@ from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleK
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
+from dmw.seeding.corpus_moves import move_corpus
 from dmw.seeding.document_versions import loaded_seed
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
@@ -140,8 +141,12 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     or the project `project_id`, as the server loads the DMW library into its own project.
     `origin` is the server's, for the Git pushes of the hosted sources the seed carries.
     An existing corpus takes documents of another source commit than it records only with
-    `move_corpus_source` (corpus_loading.py). `SeedingFailedError` if a step fails; what was
+    `move_corpus_source` (corpus_moves.py), which loads the corpus and nothing else: it
+    proposes the move for review and stops, and once merged records the source.
+    `SeedingFailedError` if a step fails or a move waits for review; what was
     done before stays (and is skipped on the next run)."""
+    if move_corpus_source:
+        return _moved_corpus_only(api, seed, project_name=project_name, project_id=project_id)
     loads_by_name = project_id is None
     if loads_by_name and any(library.project == DMW_LIBRARY_NAME for library in seed.libraries):
         api.wait_for_dmw_library()  # its items and pins build on the version this start ships
@@ -150,11 +155,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     )
     require_replaced_versions(api, project_id, seed)  # a targeted seed, before any write
     curated_kinds_added = _make_curator(api, project_id, user, seed)
-    corpus = (
-        None
-        if seed.corpus is None
-        else import_corpus(api, project_id, seed.corpus, move_source=move_corpus_source)
-    )
+    corpus = None if seed.corpus is None else import_corpus(api, project_id, seed.corpus)
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
@@ -204,6 +205,26 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         started_at=started_at,
         hosted_sources=hosted_sources,
         runs_retired=runs_retired,
+    )
+
+
+def _moved_corpus_only(
+    api: DmwApiClient, seed: ProcessSeed, *, project_name: str, project_id: str | None
+) -> SeedReport:
+    """A move is a corpus act alone (#201): the project's items, curators, libraries and
+    Runs stay as its people left them."""
+    if seed.corpus is None:
+        message = f"The seed {seed.name} has no corpus to move."
+        raise SeedingFailedError(message)
+    # The project must be there already: a move never makes one (its corpus is checked next).
+    project_id = project_id or api.project_named(project_name).id
+    corpus = move_corpus(api, project_id, seed.corpus)
+    return SeedReport(
+        project_id=project_id,
+        project_created=False,
+        curated_kinds_added=(),
+        corpus=record_seed_source(api, corpus, seed.corpus),
+        layers=(),
     )
 
 
