@@ -42,3 +42,27 @@ describe("an agent a turn found not ready on its PC", () => {
     expect(routeNotReadyOf(problem("agent_failed", { reason: "not_logged_in", agent_id: "codex" }), "pc-a")).toBeNull();
   });
 });
+
+// Spec: IM-THREAD (Johannes, 30 Nov 11:29): a step the LLM account's limit stopped says which limit and when it is free
+// again, on the turn's PC, where signing in with another account is offered.
+describe("an agent whose LLM account reached its limit", () => {
+  const stopped = (details: ProblemPayload["problem"]["details"]) => ({ ...problem("agent_failed", details), status: 502 });
+
+  it("names the limit and its reset as the connector reports them", () => {
+    expect(routeNotReadyOf(stopped({ reason: "usage_limit", limit: "weekly", resets_at: "2026-12-01T15:00:00.000Z", agent_id: "claude-code" }), "pc-a")).toEqual({
+      reason: "usage_limit",
+      agentId: "claude-code",
+      connectorId: "pc-a",
+      usageLimit: { limit: "weekly", resetsAt: "2026-12-01T15:00:00.000Z" },
+    });
+  });
+
+  it("calls a limit it doesn't know a usage limit, with no reset where none is reported", () => {
+    expect(routeNotReadyOf(stopped({ reason: "usage_limit", limit: "monthly", agent_id: "codex" }), "pc-a")?.usageLimit).toEqual({ limit: "usage", resetsAt: null });
+  });
+
+  it("keeps the general words where the record names no agent or PC", () => {
+    expect(routeNotReadyOf(stopped({ reason: "usage_limit", limit: "weekly" }), "pc-a")).toBeNull();
+    expect(routeNotReadyOf(stopped({ reason: "usage_limit", limit: "weekly", agent_id: "codex" }))).toBeNull();
+  });
+});

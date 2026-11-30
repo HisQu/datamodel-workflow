@@ -185,6 +185,7 @@
     },
     "programs": "Programme",
     "setUpOn": "Auf {{pc}} einrichten",
+    "signInAnotherOn": "Auf {{pc}} mit einem anderen Konto anmelden",
     "signInOn": "Auf {{pc}} anmelden",
     "states": {
       "needs_key": "Schlüssel nötig",

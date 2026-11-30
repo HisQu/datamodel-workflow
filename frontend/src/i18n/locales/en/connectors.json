@@ -185,6 +185,7 @@
     },
     "programs": "Programs",
     "setUpOn": "Set up on {{pc}}",
+    "signInAnotherOn": "Sign in with another account on {{pc}}",
     "signInOn": "Sign in on {{pc}}",
     "states": {
       "needs_key": "Key needed",

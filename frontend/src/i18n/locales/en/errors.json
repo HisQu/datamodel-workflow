@@ -37,6 +37,12 @@
     },
     "agent_failed": {
       "message": "The agent stopped with an error. The details say what it reported.",
+      "reasons": {
+        "usage_limit": {
+          "message": "The LLM account the agent uses has reached a usage limit. Sign in with another account on the PC, choose another agent for this Run, or try again later.",
+          "title": "The agent's account reached its limit"
+        }
+      },
       "title": "The agent failed"
     },
     "agent_session_unavailable": {
