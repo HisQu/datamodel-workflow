@@ -10,7 +10,6 @@
   "sidebar": "Seitenleiste",
   "tabs": {
     "activeGroup": "Die Gruppe, in der Sie arbeiten",
-    "choose": "Tab auswählen",
     "close": "Schließen",
     "closeNamed": "{{name}} schließen",
     "closeOthers": "Andere schließen",

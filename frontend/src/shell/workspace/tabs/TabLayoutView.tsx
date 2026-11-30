@@ -1,8 +1,8 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
-import { ChevronDownIcon, ChevronDoubleRightIcon, PlusIcon, DocumentIcon } from "@heroicons/react/24/outline";
+import { ChevronDoubleRightIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceController } from "../workspaceController";
 import type { TabRoutes } from "../workspaceTypes";
@@ -10,10 +10,8 @@ import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
-import { APP_SECTIONS, sectionOfPath } from "../../appSections";
-import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
-import { closedTabLabel, layoutString, PAGE_LABELS } from "./tabLabels";
+import { layoutString, routeIcon } from "./tabLabels";
 import TabHost from "./TabHost";
 import { keepTabsWhole } from "./wholeTabs";
 import { useProjectList } from "../../../projects/projectContext";
@@ -35,19 +33,9 @@ interface TabLayoutViewProps {
  */
 export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewProps) {
   const { t } = useTranslation();
-  const { recentlyClosed, tabProjects } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const { projects, mayChoose } = useProjectList();
+  const { tabProjects } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const { projects } = useProjectList();
   const projectName = (projectId: string | null) => (projectId === null || projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId)?.name ?? null);
-  // A closed tab's saved title may show what is in its project: only for a project the person may open (a listed DMW core may not be, F62).
-  const openableName = (projectId: string) => (projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId && mayChoose(project))?.name ?? null);
-  // The open menu's labels were made for the projects the person could open then: when those change, it closes
-  // (after React's commit, as the menu is a root of its own). One chooser is open at a time, so this reaches it.
-  const openable = projects.status !== "loaded" ? "" : JSON.stringify(projects.value.filter(mayChoose).map(({ projectId, name }) => [projectId, name]));
-  const hideChooser = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    const hide = hideChooser.current;
-    if (hide !== null) queueMicrotask(hide);
-  }, [openable]);
   const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(
     (node: TabNode) => {
@@ -109,9 +97,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       i18nTranslator={translate}
       icons={ICONS}
       onRenderTab={(node, values) => {
-        const path = placePathnameOf(tabPlace(node)?.route ?? "");
-        const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
-          ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
+        const Icon = routeIcon(tabPlace(node)?.route ?? "");
         const title = layoutString(node.getName(), t);
         // Two projects in two tabs (Q-37): the hover names each tab's project; the title names what it shows.
         const project = tabProjects[node.getId()] ?? null;
@@ -127,47 +113,19 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       onRenderTabSet={(group, values) => {
         const from = group.getSelectedNode();
         if (!(from instanceof TabNode)) return;
-        values.stickyButtons.push(
-          <div key="new-tab" className="app-tab-chooser flex items-center">
+        // In the button bar, which follows the tab row (workspace-tabs.css): + and x sit right after the last tab, and
+        // stay in view when the tabs fill the strip (Johannes, 30 Nov 14:47). The hidden-tabs count comes after them.
+        values.buttons.push(
+          <div key="new-tab" className="app-tab-strip-buttons flex items-center">
             <IconButton label={t("shell.tabs.newTab")} onClick={() => { controller.open(from.getId(), ROUTE_PATTERNS.newTab, "newTab"); }}>
               <PlusIcon className="h-4 w-4" aria-hidden="true" />
             </IconButton>
-            <IconButton label={t("shell.tabs.choose")} aria-haspopup="menu" onClick={(event) => {
-              const container = event.currentTarget.closest<HTMLElement>(".flexlayout__layout");
-              hideChooser.current?.();
-              hideChooser.current = showPopupMenu({
-                anchor: event.currentTarget,
-                returnFocusTo: event.currentTarget,
-                ...(container === null ? {} : { container }),
-                title: t("shell.tabs.choose"),
-                onClose: () => { hideChooser.current = null; },
-                items: [
-                  { key: "thread", label: t("threads.prepare.run.newThread"), icon: <PlusIcon className="h-4 w-4" aria-hidden="true" />, onSelect: () => { controller.open(from.getId(), ROUTE_PATTERNS.threads, "newTab"); } },
-                  ...APP_SECTIONS.filter(({ id }) => id !== "threads").map(({ id, path, labelKey, icon: Icon }) => ({
-                    key: id, label: t(labelKey), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
-                    onSelect: () => { controller.open(from.getId(), path, "newTab"); },
-                  })),
-                  ...(recentlyClosed.length === 0 ? [] : [
-                    { key: "divider", type: "divider" as const },
-                    { key: "closed", label: t("shell.tabs.recentlyClosed"), disabled: true },
-                  ]),
-                  ...recentlyClosed.map((closed, index) => {
-                    const path = placePathnameOf(closed.route);
-                    const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
-                      ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
-                    return {
-                      key: `closed-${index}`, label: closedTabLabel(closed, openableName, t), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
-                      onSelect: () => { controller.reopenClosed(index, from.getId()); },
-                    };
-                  }),
-                ],
-              });
-            }}><ChevronDownIcon className="h-4 w-4" aria-hidden="true" /></IconButton>
             <IconButton label={t("shell.tabs.closePane")} title={t("shell.tabs.closePane")} onClick={() => { controller.closePane(group.getId()); }}>
               <XMarkIcon className="h-4 w-4" aria-hidden="true" />
             </IconButton>
           </div>,
         );
+        values.overflowPosition = values.buttons.length;
       }}
       invalidateTabContentOnParentRender={false}
     />

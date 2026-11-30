@@ -90,12 +90,12 @@
   margin-right: var(--app-space-2);
 }
 
-.app-tab-chooser {
+.app-tab-strip-buttons {
   color: var(--app-text-inverse);
   margin-inline: var(--app-space-2);
 }
 
-.app-tab-chooser .app-icon-button {
+.app-tab-strip-buttons .app-icon-button {
   color: inherit;
 }
 
@@ -160,6 +160,13 @@
   min-width: 5.5rem;
 }
 
+/* The tab row is as wide as its tabs, so the strip's "+ ×" (TabLayoutView, in FlexLayout's button bar) follow the last
+   tab, as in a browser, never pinned to the far end (Johannes, 30 Nov 14:47: "they could move tothe right of the right
+   most tab"); a full row shrinks, so they stay in view at the strip's end. */
+.app-tabs .flexlayout__mini_scrollbar_container {
+  flex: 0 1 auto;
+}
+
 .app-tabs .flexlayout__tab_button_content {
   flex: 1 1 auto;
 }
@@ -170,8 +177,8 @@
 }
 
 /* Past that the strip is crowded (wholeTabs.ts): its tabs keep their minimum and its scrolling part is exactly as wide
-   as the whole tabs that fit, so the row overflows, FlexLayout puts "+ ⌄ ×" after the last visible tab and lists the
-   rest under "N", and a scroll snaps from tab to tab, so no tab shows cut part-way. */
+   as the whole tabs that fit, so the row overflows, "+ ×" stay after the last visible tab, FlexLayout lists the rest
+   under "N", and a scroll snaps from tab to tab, so no tab shows cut part-way. */
 .app-tabs .flexlayout__tabset_tabbar_outer[data-crowded] .flexlayout__mini_scrollbar_container {
   flex: 0 0 var(--app-strip-width);
 }

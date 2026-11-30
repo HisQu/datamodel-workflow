@@ -13,7 +13,7 @@ import { usePlaceGate } from "../PlaceGate";
 import { EntryValuesContext, newEntryValues } from "../entryState";
 import { newThingProjectsCache, ThingProjectsContext } from "../thingProjects";
 import type { WorkspaceController } from "../workspaceController";
-import { WorkspaceContext } from "../workspaceContext";
+import { WorkspaceContext, WorkspaceControllerContext } from "../workspaceContext";
 import type { TabId, TabRoutes } from "../workspaceTypes";
 import { modifiedLinkClick } from "./modifiedLinkClick";
 
@@ -39,13 +39,15 @@ export default function TabHost({ controller, tabId, tabRoutes }: TabHostProps) 
   const [entryValues] = useState(newEntryValues);
   return (
     <WorkspaceContext.Provider value={workspace}>
-      <ThingProjectsContext.Provider value={thingProjects}>
-        <EntryValuesContext.Provider value={entryValues}>
-          <ProjectScope projectId={project}>
-            <TabRouter key={project ?? ""} controller={controller} tabId={tabId} project={project} tabRoutes={tabRoutes} />
-          </ProjectScope>
-        </EntryValuesContext.Provider>
-      </ThingProjectsContext.Provider>
+      <WorkspaceControllerContext.Provider value={controller}>
+        <ThingProjectsContext.Provider value={thingProjects}>
+          <EntryValuesContext.Provider value={entryValues}>
+            <ProjectScope projectId={project}>
+              <TabRouter key={project ?? ""} controller={controller} tabId={tabId} project={project} tabRoutes={tabRoutes} />
+            </ProjectScope>
+          </EntryValuesContext.Provider>
+        </ThingProjectsContext.Provider>
+      </WorkspaceControllerContext.Provider>
     </WorkspaceContext.Provider>
   );
 }

@@ -60,7 +60,7 @@ describe("the tab layout (F90)", () => {
     const closedRoutes = side === 0 ? ["/workflows", "/documents"] : ["/threads/running", "/items/example@v1"];
     await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     // This toolbar position also invokes the superseded global implementation at the proof parent.
-    const closePane = host.querySelectorAll<HTMLButtonElement>(".app-tab-chooser > button:last-child")[side];
+    const closePane = host.querySelectorAll<HTMLButtonElement>(".app-tab-strip-buttons > button:last-child")[side];
     await act(async () => { closePane?.click(); await Promise.resolve(); });
     expect(controller.listTabs().map(({ id }) => id)).toEqual(keptIds);
     expect(other.getSelectedNode()?.getId()).toBe(keptSelection);
@@ -88,7 +88,7 @@ describe("the tab layout (F90)", () => {
     controller.guardTab(first, (close) => { acceptFirst = close; });
     controller.guardTab(second, () => undefined);
     await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
-    const closePane = () => host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child");
+    const closePane = () => host.querySelector<HTMLButtonElement>(".app-tab-strip-buttons > button:last-child");
     act(() => { closePane()?.click(); });
     expect(controller.getSnapshot().openRoutes).toEqual(["/documents", "/workflows", "/items/example@v1", "/threads/running"]);
     act(() => { acceptFirst?.(); });
@@ -108,28 +108,37 @@ describe("the tab layout (F90)", () => {
     const detach = controller.attach();
     controller.open(controller.getSnapshot().activeTab, "/workflows", "newTab");
     await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
-    await act(async () => { host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child")?.click(); await Promise.resolve(); });
+    await act(async () => { host.querySelector<HTMLButtonElement>(".app-tab-strip-buttons > button:last-child")?.click(); await Promise.resolve(); });
     expect(controller.getSnapshot().openRoutes).toEqual(["/threads"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/workflows", "/documents"]);
     detach();
   });
 
-  // Spec: SH-1a acceptance: Recently closed has no heading or divider while its list is empty.
-  it("offers only new-tab choices when nothing has been closed", async () => {
+  // Spec: Johannes, 30 Nov 14:47 (IM-SHELL): the strip keeps only + and x, which "could move tothe right of the right
+  // most tab"; the "v" goes "completely". So each strip has exactly those two, with no menu, and they sit in the
+  // strip's button bar, which follows its tab row (workspace-tabs.css), never inside the row that scrolls its tabs.
+  it("gives each strip only + and x, right after its tab row and outside its scrolling part", async () => {
     await i18n.changeLanguage("de");
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
-    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-empty");
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "strip-buttons");
+    const detach = controller.attach();
+    controller.open(controller.getSnapshot().activeTab, "/workflows", "beside");
     await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
-    await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Tab auswählen"]')?.click(); await Promise.resolve(); });
-    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual([
-      "Neuer Durchlauf", "Dokumente", "Prozessschemata", "Datenmodell",
-    ]);
-    expect(document.querySelector('[role="menu"] [role="separator"]')).toBeNull();
-    await act(async () => { document.querySelector('[role="menu"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
+    const strips = [...host.querySelectorAll<HTMLElement>(".flexlayout__tabset_tabbar_outer")];
+    expect(strips).toHaveLength(2);
+    for (const strip of strips) {
+      const buttons = [...strip.querySelectorAll<HTMLButtonElement>(".app-tab-strip-buttons button")];
+      expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Neuer Tab", "Tabs in diesem Bereich schließen"]);
+      expect(strip.querySelector("[aria-haspopup]:not(.flexlayout__tab_button_overflow)")).toBeNull();
+      const bar = strip.querySelector(".app-tab-strip-buttons")?.closest(".flexlayout__tab_toolbar");
+      expect(bar?.previousElementSibling?.classList.contains("flexlayout__mini_scrollbar_container")).toBe(true);
+      expect(strip.querySelector(".flexlayout__tabset_tabbar_inner .app-tab-strip-buttons")).toBeNull();
+    }
+    detach();
   });
 
-  // Spec: SH-1a: each group's + and chooser open in that group, including Recently closed.
-  it("opens choices and closed routes in the strip's group, even when another group is active", async () => {
+  // Spec: SH-1a: each group's + opens the new-tab page in that group.
+  it("opens the new-tab page in the strip's group, even when another group is active", async () => {
     await i18n.changeLanguage("en");
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-test");
@@ -146,60 +155,6 @@ describe("the tab layout (F90)", () => {
     await act(async () => { plus[1]?.click(); await Promise.resolve(); });
     expect(controller.getSnapshot().activeLocation.pathname).toBe("/new-tab");
     expect(controller.model.getNodeById(controller.getSnapshot().activeTab)?.getParent()?.getId()).toBe(target);
-    await act(async () => { controller.close(controller.getSnapshot().activeTab); controller.selectTab(first); await Promise.resolve(); });
-    const chooser = host.querySelectorAll<HTMLButtonElement>('button[aria-label="Choose a tab"]');
-    await act(async () => { chooser[1]?.click(); await Promise.resolve(); });
-    const menu = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    expect(menu.map((item) => item.textContent)).toEqual(["New run", "Documents", "Process schemas", "Data model", "Recently closed", "New tab"]);
-    await act(async () => { menu[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
-    expect(document.activeElement).toBe(chooser[1]);
-    await act(async () => { await i18n.changeLanguage("de"); chooser[1]?.click(); });
-    const translated = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    expect(translated.at(-1)?.textContent).toBe("Neuer Tab");
-    await act(async () => { translated.at(-1)?.click(); await Promise.resolve(); });
-    expect(controller.getSnapshot().activeLocation.pathname).toBe("/new-tab");
-    expect(controller.model.getNodeById(controller.getSnapshot().activeTab)?.getParent()?.getId()).toBe(target);
-    expect(controller.getSnapshot().recentlyClosed).toEqual([]);
-    detach();
-  });
-
-  // Spec: the orchestrator's decision 5 of 19 Nov (a refused project's name shows nowhere) and Sol r2 S6 and S3:
-  // Recently closed names a closed tab by its saved title only in a project the person may open now, a listed DMW
-  // core they may not open (F62) included, and an open menu closes when the projects they may open change.
-  it("names a closed tab's project in Recently closed only while the person may open it", async () => {
-    await i18n.changeLanguage("en");
-    const listed = (coreOpens: boolean) => ({
-      projects: { status: "loaded", value: [{ projectId: "project-a", name: "Fictional A", installationOwned: false, basis: null }, { projectId: "core", name: "Fictional core", installationOwned: true, basis: null }] },
-      mayChoose: (project: { installationOwned: boolean }) => coreOpens || !project.installationOwned,
-    });
-    projectList.value = listed(false);
-    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/p/project-a/documents"] });
-    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "closed-names");
-    const detach = controller.attach();
-    const first = controller.getSnapshot().activeTab;
-    for (const [route, title] of [["/p/core/settings", "Settings of Fictional core"], ["/p/project-a/settings", "Settings of Fictional A"]] as const) {
-      controller.open(first, route, "newTab");
-      const opened = controller.getSnapshot().activeTab;
-      controller.setTitle(opened, title);
-      controller.close(opened);
-    }
-    const view = () => createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } });
-    await act(async () => { root.render(view()); await Promise.resolve(); });
-    const chooser = () => host.querySelector<HTMLButtonElement>('button[aria-label="Choose a tab"]');
-    const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent);
-    await act(async () => { chooser()?.click(); await Promise.resolve(); });
-    expect(items()).toContain("Settings of Fictional A");
-    expect(items().join(" ")).not.toContain("Fictional core");
-    // Sol r3 S3: a second activation without a pointer-down (assistive technology) opens no second menu.
-    await act(async () => { chooser()?.click(); await Promise.resolve(); });
-    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
-    // The person may now open the core: the menu made for the earlier projects closes, and opens again with its name.
-    projectList.value = listed(true);
-    await act(async () => { root.render(view()); await Promise.resolve(); });
-    expect(document.querySelector('[role="menu"]')).toBeNull();
-    await act(async () => { chooser()?.click(); await Promise.resolve(); });
-    expect(items()).toContain("Settings of Fictional core");
-    await act(async () => { document.querySelector('[role="menu"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
     detach();
   });
 

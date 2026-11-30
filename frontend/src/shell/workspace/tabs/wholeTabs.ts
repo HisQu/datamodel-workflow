@@ -2,17 +2,15 @@ import type { Model } from "flexlayout-react";
 
 /** The tab container's own padding (FlexLayout's light theme), which a crowded strip drops (workspace-tabs.css). */
 const CONTAINER_PADDING_PX = 8;
-/** The gap FlexLayout puts before the strip's buttons, in the row (the sticky container's padding) or beside it. */
-const BUTTONS_GAP_PX = 6;
 /** What a crowded strip keeps beside its tabs for the hidden-tabs "N" and the button bar's padding. */
 const OVERFLOW_RESERVE_PX = 64;
 
 /**
  * Keeps every tab strip browser-like (Johannes, 25 Nov 15:16): until its tabs reach their minimum width, CSS shrinks
  * them alike; past that the strip is "crowded": its tabs keep that minimum and its scrolling part is as wide as the
- * whole tabs that fit, so the tabs overflow the row, FlexLayout puts "+ ⌄ ×" after the last visible one and lists the
- * rest under "N", and a scroll snaps from tab to tab, so none shows cut part-way. Both are read from the strip's outer
- * width and its buttons, which FlexLayout moving the buttons does not change. Returns the function that stops it.
+ * whole tabs that fit, so the tabs overflow the row, "+ ×" stay after the last visible one, FlexLayout lists the rest
+ * under "N", and a scroll snaps from tab to tab, so none shows cut part-way. Both are read from the strip's outer width
+ * and its buttons. Returns the function that stops it.
  */
 export function keepTabsWhole(root: HTMLElement, model: Model): () => void {
   let frame: number | null = null;
@@ -40,7 +38,7 @@ function fitStrip(outer: HTMLElement): void {
   const tabs = [...outer.querySelectorAll<HTMLElement>(".flexlayout__tab_button")].filter((tab) => tab.getClientRects().length > 0);
   const minimum = tabs.length === 0 ? 0 : Number.parseFloat(getComputedStyle(tabs[0] as HTMLElement).minWidth);
   const buttons = buttonsWidth(outer);
-  // The button bar keeps its padding beside the row even while the buttons sit in the row.
+  // The button bar's own padding, beside the buttons.
   const toolbar = outer.querySelector(".flexlayout__tab_toolbar");
   const toolbarStyle = toolbar === null ? null : getComputedStyle(toolbar);
   const toolbarPadding = toolbarStyle === null ? 0 : Number.parseFloat(toolbarStyle.paddingLeft) + Number.parseFloat(toolbarStyle.paddingRight);
@@ -67,13 +65,10 @@ function fitStrip(outer: HTMLElement): void {
   if (start !== inner.scrollLeft) inner.scrollLeft = start;
 }
 
-/**
- * The strip's own "+ ⌄ ×" (TabLayoutView's `app-tab-chooser`), with its margins: FlexLayout draws them in the row or,
- * once the row overflows, straight into its button bar, so only the group itself is there in both.
- */
+/** The strip's own "+ ×" (TabLayoutView's `app-tab-strip-buttons`, in FlexLayout's button bar), with its margins. */
 function buttonsWidth(outer: HTMLElement): number {
-  const chooser = outer.querySelector<HTMLElement>(".app-tab-chooser");
-  if (chooser === null) return 0;
-  const style = getComputedStyle(chooser);
-  return chooser.getBoundingClientRect().width + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight) + BUTTONS_GAP_PX;
+  const group = outer.querySelector<HTMLElement>(".app-tab-strip-buttons");
+  if (group === null) return 0;
+  const style = getComputedStyle(group);
+  return group.getBoundingClientRect().width + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight);
 }
