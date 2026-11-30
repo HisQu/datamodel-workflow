@@ -25,6 +25,11 @@ services:
       - caddy-config:/config
     restart: unless-stopped
     mem_limit: 256m
+    # In the host's journal, as the server's and web's (compose.production.yml).
+    logging:
+      driver: journald
+      options:
+        tag: "{{.Name}}"
     healthcheck:
       # 127.0.0.1, not localhost: the admin API listens on IPv4 alone, and wget tries ::1 first.
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]

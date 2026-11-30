@@ -309,6 +309,11 @@ just deploy-down                     # stop; the data volumes stay
 
 The server writes structured log lines; a configuration it refuses names the setting and
 stops with exit code 2. Containers restart by themselves after a crash or a reboot.
+The server, web and Caddy log to the host's journal (Docker's `journald` driver, tagged with the
+container's name), so their logs outlive a deploy that recreates them and keep the journal's
+own limits; the host needs systemd-journald. `just deploy-logs` reads the current containers;
+an earlier one's lines, such as a problem report's reference from before a deploy, are in
+`journalctl CONTAINER_NAME=<name>-server-1 --since "<time>"` (`<name>` is DEPLOY_NAME).
 
 ## D-11 · Dry run on a PC (28 Oct 2026)
 
