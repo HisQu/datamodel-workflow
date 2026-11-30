@@ -117,7 +117,7 @@ it("marks the exact words of an entity its own line attests, with or without a m
   // Spec: #256 (Johannes, 30 Nov 03:32: "no exact entities for entitätenannotaion ticked ... for the ones that are not
   // shown by default"; intent map: "A mark is ... a thin coloured line under exactly the words"). An entity's own line,
   // which the view reads as no statement and folds away by default, is anchored on that entity's words; where it attests
-  // the entity without a mention (RG's accepted result of 27 Nov 16:00: attestations, no mentions), the attestation
+  // the entity without a mention (a project's accepted result of 27 Nov 16:00: attestations, no mentions), the attestation
   // names whose words they are, as a mention's does. A claim's words stay the claim's. Daniel's 01482: "eccl. Bremen." an
   // Institution, "Bremen." an Ort, inside "vic. in eccl. Bremen."; here fictional.
   const text = "Fabel vic. in eccl. Sonstburg.";
