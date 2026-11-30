@@ -64,6 +64,22 @@ def open_conflicts(
     """Every finding of `levels` a review read as JSON lists: its conflict check's findings and
     dependents. `None` when the check counts more findings of a level than it lists, so they
     cannot all be named."""
+    findings = stored_findings(review, levels)
+    if findings is None:
+        return None
+    check = nested_value(review, "conflict_check")
+    return findings | {
+        (f"dependent {d.get('kind')}", str(d.get("term")), str(d.get("identifier")))
+        for d in _dicts(nested_value(check, "dependents"))
+        if d.get("level") in levels
+    }
+
+
+def stored_findings(
+    review: JsonValue, levels: tuple[str, ...] = OPEN_LEVELS
+) -> frozenset[ConflictKey] | None:
+    """The findings of `levels` the review's stored conflict check lists, without the
+    dependents each read computes anew. `None` when it counts more than it lists."""
     check = nested_value(review, "conflict_check")
     if not isinstance(check, dict):
         return frozenset()
@@ -73,16 +89,10 @@ def open_conflicts(
         listed = sum(1 for f in findings if f.get("level") == level)
         if isinstance(counted, int) and counted > listed:
             return None
-    keys = {
+    return frozenset(
         (str(f.get("kind")), str(f.get("term")), str(nested_value(f, "item", "item_id")))
         for f in findings
-    }
-    keys |= {
-        (f"dependent {d.get('kind')}", str(d.get("term")), str(d.get("identifier")))
-        for d in _dicts(check.get("dependents"))
-        if d.get("level") in levels
-    }
-    return frozenset(keys)
+    )
 
 
 def _dicts(value: JsonValue) -> list[dict[str, JsonValue]]:

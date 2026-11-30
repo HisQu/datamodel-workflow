@@ -13,6 +13,7 @@ from dmw.content.public.project import ReplaceItem, read_item_file
 from dmw.content.services.change_sets import project_change_sets
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.services.change_sets.proposal_retries import complete_proposal
+from dmw.kernel.refs import VersionRef
 from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
@@ -339,19 +340,26 @@ def test_a_replay_whose_first_revision_kept_no_item_opens_with_the_next(
         assert merged.title == recorded.replay_title
 
 
+def _file_now(api: DmwApiClient, project_id: str) -> str:
+    reference = api.item_reference(project_id, str(_ITEM.item_id))
+    assert reference is not None
+    return api.item_file(reference).decode()
+
+
 @pytest.mark.mongo_integration
-def test_only_a_recorded_change_set_the_project_merged_itself_is_left_out(
+def test_a_history_the_project_is_past_leaves_its_items_at_their_later_version(
     client: TestClient,
 ) -> None:
     """Spec: a history records change sets a project merged itself (live RG's repins, history
-    06 of the RG seed). Loading it into that project again leaves out exactly those whose
-    recorded versions the project holds from that very change set. Nothing is inferred about
-    the others: one recorded elsewhere, before it, is replayed."""
+    06 of the RG seed). Loading it into that project again never takes an item back: a
+    recorded change set whose items the project holds at a later recorded version is left
+    out and named in the report, and one at its own versions writes nothing."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     history = _two_revision_history(api)
     (recorded,) = history.change_sets
     (project,) = [p.id for p in api.projects() if p.name == "Fictional source"]
+    final = _file_now(api, project)
     elsewhere = recorded.model_copy(
         update={
             "recorded_change_set_id": "01a00000-0000-7000-8000-00000000e001",
@@ -364,29 +372,53 @@ def test_only_a_recorded_change_set_the_project_merged_itself_is_left_out(
 
     report = replay_history(api, project, history)
 
-    assert report.change_sets_replayed == 1
-    replays = [c.title for c in api.change_sets(project, state="merged")]
-    assert elsewhere.replay_title in replays
-    assert recorded.replay_title not in replays
+    assert report.change_sets_replayed == 0
+    assert report.replays_past == (elsewhere.replay_title,)
+    assert _file_now(api, project) == final
+    assert '"Final"' in final
 
 
 @pytest.mark.mongo_integration
-def test_a_record_whose_files_its_change_set_never_merged_here_is_replayed(
+def test_a_replay_over_a_version_made_after_its_base_stops_unwritten(
     client: TestClient,
 ) -> None:
-    """Spec: the same check verifies the state, not just the ID: a record that names a change
-    set the project merged, but a version that change set never merged there, is replayed."""
+    """Spec: a recorded change set is replayed only on the version its history recorded
+    before it. When the project made a newer version since it held that base, the load
+    stops for a curator, and nothing of the replay is written."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
-    history = _two_revision_history(api)
-    (recorded,) = history.change_sets
-    (project,) = [p.id for p in api.projects() if p.name == "Fictional source"]
-    other_state = recorded.model_copy(
-        update={"items": recorded.revisions[0].items, "revisions": ()}
+    (recorded,) = _two_revision_history(api).change_sets
+    target = api.create_project("Fictional target").id
+    first = recorded.model_copy(
+        update={
+            "recorded_change_set_id": "01a00000-0000-7000-8000-00000000e001",
+            "title": "The fictional item's first state",
+            "items": recorded.revisions[0].items,
+            "revisions": (),
+        }
     )
-
-    report = replay_history(
-        api, project, history.model_copy(update={"change_sets": (other_state,)})
+    based_on: ChangeSetHistory = ChangeSetHistory(
+        format="dmw-change-set-history/1",
+        change_sets=(first,),
+        exported_from=HistorySource(project="Fictional source", model_version="fictional"),
     )
+    replay_history(api, target, based_on)
+    reference = api.item_reference(target, str(_ITEM.item_id))
+    assert reference is not None
+    content = _ITEM.content.model_copy(update={"name": "A curator's own name"})
+    edit: JsonValue = {
+        "operation": "replace",
+        "item_id": str(_ITEM.item_id),
+        "content": content.model_dump(mode="json"),
+        "based_on": str(VersionRef.parse(reference).version),
+    }
+    own = api.propose_change_set(target, "A curator's rename", [edit])
+    api.merge(own.change_set.change_set_id, own.head, "A curator renamed it.")
+    newer = _file_now(api, target)
+    later = recorded.model_copy(update={"title": "A later fictional state"})
 
-    assert report.change_sets_replayed == 1
+    with pytest.raises(SeedingFailedError, match="newer versions"):
+        replay_history(api, target, based_on.model_copy(update={"change_sets": (first, later)}))
+
+    assert api.change_sets(target, state="open") == []
+    assert _file_now(api, target) == newer

@@ -32,8 +32,9 @@ from dmw.seeding.review_reads import (
     REVIEWED_LEVELS,
     WITHOUT_BLOCKS,
     ConflictKey,
-    open_conflicts,
+    nested_value,
     review_path,
+    stored_findings,
 )
 
 if TYPE_CHECKING:
@@ -110,9 +111,11 @@ class ReplayedChangeSet(_Model):
     """The library states its project pinned at its base, which its replay pins first;
     `None` in seeds recorded before pins were (their replay keeps the pins it finds)."""
     acknowledged_conflicts: tuple[RecordedConflict, ...] | None = None
-    """What its merge's review listed for a curator (conflicts and checks), which the merge
-    acknowledged; a replay acknowledges a conflict only if it is among them, and stops for a
-    curator at any other. `None` in seeds recorded before they were (older history files):
+    """What its merge acknowledged: the findings (conflicts and checks) its review showed the
+    curator in the conflict check the acknowledgement names; empty when it acknowledged
+    none. A replay acknowledges a conflict only if it is among them, and stops for a
+    curator at any other. Exports always record it. `None` in seeds recorded before they
+    did (older history files):
     their replay acknowledges its conflicts with the recorded reason,
     as before, a known gap (provisional, 30 Nov)."""
 
@@ -342,22 +345,45 @@ def recorded_change_set(
         ),
         acknowledged_conflicts=_acknowledged_conflicts(api, change_set_id)
         if change_set.get("state") == "merged"
-        else None,
+        else (),
     )
 
 
-def _acknowledged_conflicts(
-    api: DmwApiClient, change_set_id: str
-) -> tuple[RecordedConflict, ...] | None:
-    """What the merged head's review listed for a curator to look at (conflicts and checks),
-    which its merge acknowledged; `None` if the review counts more than it lists."""
+def _acknowledged_conflicts(api: DmwApiClient, change_set_id: str) -> tuple[RecordedConflict, ...]:
+    """What the merge acknowledged: the findings its review showed the curator (levels
+    conflict and check) in the conflict check its acknowledgement names; none for a merge
+    that acknowledged nothing. `SeedingFailedError` when the review no longer holds that
+    check, or lists fewer findings than it counted: a record of a later check, or of part
+    of one, would bless findings the curator never saw."""
     review = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
-    conflicts = open_conflicts(review, REVIEWED_LEVELS)
-    if conflicts is None:
-        return None
+    merges = [
+        d for d in _list(nested_value(review, "decisions")) if nested_value(d, "kind") == "merge"
+    ]
+    if not merges:
+        message = f"The review of merged change set {change_set_id} records no merge decision."
+        raise SeedingFailedError(message)
+    acknowledgement = nested_value(merges[0], "acknowledgement")  # newest first
+    if acknowledgement is None:
+        return ()
+    acknowledged = nested_value(acknowledgement, "conflict_check_id")
+    counted = nested_value(acknowledgement, "open_findings", "conflict_finding_count")
+    check = nested_value(review, "conflict_check")
+    findings = stored_findings(review, REVIEWED_LEVELS)
+    if (
+        acknowledged is None
+        or nested_value(check, "conflict_check_id") != acknowledged
+        or nested_value(check, "counts", "conflict") != counted
+        or findings is None
+    ):
+        message = (
+            f"The review of change set {change_set_id} no longer lists all findings of the "
+            f"conflict check its merge acknowledged ({acknowledged}); its record would name "
+            "findings the curator did not see, so it is not exported."
+        )
+        raise SeedingFailedError(message)
     return tuple(
         RecordedConflict(kind=kind, term=term, used_by=used_by)
-        for kind, term, used_by in sorted(conflicts)
+        for kind, term, used_by in sorted(findings)
     )
 
 
