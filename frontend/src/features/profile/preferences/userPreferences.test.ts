@@ -191,6 +191,8 @@ it("sends opposite presses on one LLM star in the order pressed", async () => {
   await enter(browserSession(ERIKA));
   await answer(0, 200, settingsOf(ERIKA));
   await press({ starredLlm: { llm: CODEX, starred: true } }, { starredLlm: { llm: CODEX, starred: false } });
+  // The unstar waits: sent together, the server could keep them in either order.
+  expect(sent).toHaveLength(2);
   expect(shown.preferences.starredLlms).toEqual([]);
   await answer(1, 200, settingsOf(ERIKA, { starred_llms: [CODEX_BODY] }));
   expect(shown.preferences.starredLlms).toEqual([]);

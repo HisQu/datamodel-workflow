@@ -78,12 +78,15 @@ describe("requests of the cookie session", () => {
     return { result: result.then((value) => value, (error: unknown) => error), answer };
   }
 
-  // Spec: review P2 (composer collapse, 30 Nov): a late refusal of a request of an earlier session doesn't end the session
-  // signed in since, even for the same account.
-  it("end only the session that sent the request when a late answer says authentication_required", async () => {
+  // Spec: review P2 (composer collapse, 30 Nov): a late refusal of a request of an earlier session, signed in or not, doesn't
+  // end the session signed in since, even for the same account.
+  it.each([
+    ["signed in", { csrfToken: "fictional-csrf-old" }],
+    ["signed out", null],
+  ] as const)("end only the session that sent the request when a late answer says authentication_required (sent %s)", async (_sent, before) => {
     const sessionEnded = vi.fn();
     listenForEndedSession(sessionEnded);
-    rememberSession({ csrfToken: "fictional-csrf-old" });
+    rememberSession(before);
     const late = waitingRequest();
     rememberSession(null);
     rememberSession({ csrfToken: "fictional-csrf-new" });
