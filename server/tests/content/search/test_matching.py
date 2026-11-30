@@ -7,6 +7,7 @@ from dmw.content.domain.documents import CorpusDocument, Segment
 from dmw.content.search.matching import locate_hit, text_matches, text_snippet
 from dmw.content.search.query import AllTerms, PartialWord, PhraseTerm, SearchQuery
 from dmw.kernel.ids import ItemId
+from tests.content.search.corpus_search_support import marked
 
 
 def _query(*terms: PartialWord | PhraseTerm) -> SearchQuery:
@@ -30,11 +31,11 @@ def test_a_partial_word_of_several_pieces_matches_any_pieces_start() -> None:
     """As MongoDB Search's `text` takes any of the words its analyzer cuts."""
     query = _query(PartialWord("St.-Victor"))
     assert text_matches(query, ["Abbey of Victorinus"])
-    assert text_snippet(query, "Abbey of Victorinus") == "Abbey of [Victorinus]"
+    assert marked(text_snippet(query, "Abbey of Victorinus")) == "Abbey of [Victorinus]"
 
 
 def test_a_partial_word_marks_the_whole_word_it_starts() -> None:
-    assert text_snippet(_query(PartialWord("fried")), "Asks Friedrich Erdacht") == (
+    assert marked(text_snippet(_query(PartialWord("fried")), "Asks Friedrich Erdacht")) == (
         "Asks [Friedrich] Erdacht"
     )
 
@@ -52,4 +53,21 @@ def test_a_partial_hit_names_the_segment_it_matches_in() -> None:
     located = locate_hit(document, _query(PartialWord("fried")), segment_type=None)
 
     assert str(located.segment_path) == "subentry.1"
-    assert located.snippet == "Asks [Friedhelm] for protection"
+    assert marked(located.snippet) == "Asks [Friedhelm] for protection."
+
+
+def test_a_snippet_keeps_the_texts_own_brackets_as_text() -> None:
+    """#218: matches are spans, so `[sic]` in a text is never read as a highlight."""
+    snippet = text_snippet(_query(PartialWord("granted")), "Seal [sic] granted.")
+
+    assert snippet is not None
+    assert snippet.text == "Seal [sic] granted."
+    assert [snippet.text[start:end] for start, end in snippet.matches] == ["granted"]
+
+
+def test_a_snippet_at_the_texts_start_keeps_its_first_bracket() -> None:
+    """Sol r1 F7: an excerpt that reaches the text's start begins there, not at its first word."""
+    snippet = text_snippet(_query(PhraseTerm("[sic] granted")), "[sic] granted")
+
+    assert snippet is not None
+    assert marked(snippet) == "[[sic] granted]"

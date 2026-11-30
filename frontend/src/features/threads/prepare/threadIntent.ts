@@ -1,4 +1,5 @@
 import type { ItemKind } from "../../../api/content/reviewDecoders";
+import type { SearchSnippet } from "../../../api/content/searchApi";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import type { AppPath } from "../../../shell/workspace";
 
@@ -17,8 +18,8 @@ export interface ThreadSubject {
   readonly document: DocumentVersionRef;
   readonly label: string;
   readonly segmentPath?: string;
-  /** The passage the search found it by, its matches in [brackets] (TR-A2-07); absent where it came another way. */
-  readonly passage?: string;
+  /** The passage the search found it by, with its matches (TR-A2-07); absent where it came another way. */
+  readonly passage?: SearchSnippet;
 }
 
 /** A quoted passage of a Thread entry, as memory.md MEM-1 cites it. */

@@ -58,7 +58,7 @@ export async function findNamedAddress(projectId: string, written: string, searc
  */
 async function findDocumentByKey(projectId: string, written: string, searched: SearchedDocuments, signal?: AbortSignal): Promise<CorpusSearchHit | null> {
   try {
-    const result = await searchCorpora(projectId, { query: written, scope: searched.scope, searchIn: WHOLE_TEXT, attached: searched.attached, scoring: "bm25", limit: 1 }, signal);
+    const result = await searchCorpora(projectId, { query: written, scope: searched.scope, searchIn: WHOLE_TEXT, attached: searched.attached, scoring: "bm25", unit: null, offset: 0, limit: 1 }, signal);
     const [first] = result.hits;
     return first?.byKey === true ? first : null;
   } catch (caught) {

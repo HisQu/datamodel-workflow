@@ -138,7 +138,7 @@ it("leaves a step that embeds nothing that loads ready as before", async () => {
 const TEXT = "Ortwin Fabelmann, cleric of Sonstwo.";
 const DOCUMENT: SourceDocument = {
   ref: { documentId: "fictional", version: "v1" }, corpusId: "fictional-corpus", key: "1/1", metadata: {},
-  fullText: TEXT, segments: [{ segmentPath: "head", segmentType: "head", text: TEXT, start: 0, end: TEXT.length }],
+  fullText: TEXT, unitContexts: new Map(), segments: [{ segmentPath: "head", segmentType: "head", text: TEXT, start: 0, end: TEXT.length }],
 };
 
 const INSTANCE_DATA = { output_kind: "instance_data", document: "fictional@v1", documents: [], model: `content@${"c".repeat(40)}`, statements: [{

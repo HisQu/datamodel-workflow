@@ -143,10 +143,17 @@ class DocumentCollection(Protocol):
         ...
 
     async def search(
-        self, index: str, operator: Document, *, limit: int, fields: Sequence[str]
+        self,
+        index: str,
+        operator: Document,
+        *,
+        limit: int,
+        fields: Sequence[str],
+        offset: int = 0,
     ) -> list[Document]:
         """Documents matching a MongoDB Search operator (the body of `$search` without its
-        `index`), best first, each with `fields`, `_id` and `SEARCH_SCORE_FIELD`. `mongot`
+        `index`), best first, at most `limit` after the first `offset`, each with `fields`,
+        `_id` and `SEARCH_SCORE_FIELD`. `mongot`
         applies writes asynchronously, a moment after they return."""
         ...
 

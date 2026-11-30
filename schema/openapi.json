@@ -5120,6 +5120,12 @@
           "segmentation": {
             "$ref": "#/components/schemas/SegmentationConfiguration",
             "description": "The segmentation configuration of `latest_version`."
+          },
+          "unit_types": {
+            "description": "The kinds of segment that repeat below the document, by depth: what a search hit can be instead of the whole document (`unit`), with the segment that leads them as context.",
+            "items": {"type": "string"},
+            "title": "Unit Types",
+            "type": "array"
           }
         },
         "required": [
@@ -5130,7 +5136,8 @@
           "created_at",
           "latest_version",
           "segmentation",
-          "segment_types"
+          "segment_types",
+          "unit_types"
         ],
         "title": "CorpusBody",
         "type": "object"
@@ -5501,10 +5508,20 @@
             "title": "By Key",
             "type": "boolean"
           },
-          "cited": {
-            "description": "The query cites `segment` in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`: the hit opens that part, not the whole document.",
-            "title": "Cited",
-            "type": "boolean"
+          "context": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SearchSnippetBody"},
+              {"type": "null"}
+            ],
+            "description": "A unit hit's context: the segment that leads it, around its match."
+          },
+          "context_segment": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The segment `context` is from, which a Run started on the unit reads with it.",
+            "title": "Context Segment"
           },
           "corpus_version": {"title": "Corpus Version", "type": "string"},
           "document": {"title": "Document", "type": "string"},
@@ -5525,7 +5542,15 @@
             "description": "The key as the corpus version's first key form writes it short, such as `3/58` for `10300058` (`key_forms`); null if no form writes it.",
             "title": "Short Key"
           },
-          "snippet": {"title": "Snippet", "type": "string"}
+          "snippet": {"$ref": "#/components/schemas/SearchSnippetBody"},
+          "unit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The hit's own segment where a hit is one: what it opens and a Run started from it works on. A unit searched for (`unit`), or the part the query cites in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`. Null for a whole document.",
+            "title": "Unit"
+          }
         },
         "required": [
           "corpus_version",
@@ -5533,11 +5558,13 @@
           "segment",
           "document_key",
           "short_key",
+          "unit",
           "snippet",
+          "context",
+          "context_segment",
           "score",
           "attached",
-          "by_key",
-          "cited"
+          "by_key"
         ],
         "title": "CorpusSearchHitBody",
         "type": "object"
@@ -5569,9 +5596,17 @@
             "title": "Index",
             "type": "string"
           },
+          "next_offset": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "The `offset` of the next page; null when no more can be listed: every hit is, or the next lies beyond `content.maximum_listed_items`.",
+            "title": "Next Offset"
+          },
           "total": {
             "default": 0,
-            "description": "How many documents match in all, beyond these hits (v1's total).",
+            "description": "How many hits match in all, beyond this page (v1's total).",
             "title": "Total",
             "type": "integer"
           }
@@ -11955,11 +11990,10 @@
           "score": {"title": "Score", "type": "number"},
           "snippet": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/SearchSnippetBody"},
               {"type": "null"}
             ],
-            "description": "The body around its first match, matches in `[` `]`.",
-            "title": "Snippet"
+            "description": "The body around its first match."
           }
         },
         "required": ["kind", "reference", "name", "description", "schema", "snippet", "score"],
@@ -19417,6 +19451,30 @@
         "title": "SearchHitBody",
         "type": "object"
       },
+      "SearchSnippetBody": {
+        "additionalProperties": false,
+        "description": "An excerpt, and where the query matches in it, as character spans: the text's own\nbrackets stay text.",
+        "properties": {
+          "matches": {
+            "description": "`[start, end)` offsets into `text` in Unicode code points, in order, never overlapping.",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {"type": "integer"},
+                {"type": "integer"}
+              ],
+              "type": "array"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "text": {"title": "Text", "type": "string"}
+        },
+        "required": ["text", "matches"],
+        "title": "SearchSnippetBody",
+        "type": "object"
+      },
       "SeedSource": {
         "additionalProperties": false,
         "properties": {
@@ -19498,6 +19556,14 @@
             "items": {"$ref": "#/components/schemas/SegmentBody"},
             "title": "Children",
             "type": "array"
+          },
+          "context": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a hit unit, the path of the sibling that leads it, as a register's head leads each subentry: a search hit shows it beside the unit, and a Run started on the unit reads it too (#218, #104). `null` for any other segment.",
+            "title": "Context"
           },
           "end": {
             "description": "End offset in Unicode code points, exclusive.",
@@ -49485,6 +49551,33 @@
               ],
               "description": "Only segments of this type.",
               "title": "Segment Type"
+            }
+          },
+          {
+            "description": "A kind of segment that repeats (a corpus's `unit_types`): each hit is one such segment, matched with the segment that leads it as context, instead of the whole document. Not with `segment_type`, `statements` or labels alone.",
+            "in": "query",
+            "name": "unit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "A kind of segment that repeats (a corpus's `unit_types`): each hit is one such segment, matched with the segment that leads it as context, instead of the whole document. Not with `segment_type`, `statements` or labels alone.",
+              "title": "Unit"
+            }
+          },
+          {
+            "description": "How many hits to skip: the page's start.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "How many hits to skip: the page's start.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
             }
           },
           {

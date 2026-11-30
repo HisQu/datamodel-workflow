@@ -126,7 +126,7 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
 /**
  * A result: the document's whole key on a line of its own (F139), in the form chosen (F136),
  * with the segment it opens at, if named; then its most developed form, its corpus where
- * several are searched, and where it matches.
+ * several are searched, a unit hit's context muted, and where it matches.
  */
 function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: string; corpusName: string | null }) {
   return (
@@ -143,6 +143,7 @@ function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: s
               {corpusName === null ? null : <span className="app-text-muted text-xs">{corpusName}</span>}
             </span>
           )}
+          {row.hit.context === null ? null : <HighlightedSnippet snippet={row.hit.context} />}
           <HighlightedSnippet snippet={row.hit.snippet} />
         </>
       )}

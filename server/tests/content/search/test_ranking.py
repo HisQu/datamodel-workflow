@@ -4,7 +4,7 @@ BM25 scores of different files are not comparable (content.md D-16)."""
 
 from __future__ import annotations
 
-from dmw.content.domain.documents import CorpusSearchHit
+from dmw.content.domain.documents import CorpusSearchHit, SearchSnippet
 from dmw.content.search.ports import DocumentMatch
 from dmw.content.search.ranking import fuse_by_reciprocal_rank, keys_first, most_matched_first
 from dmw.kernel.ids import CollectionId, ItemId
@@ -52,7 +52,7 @@ def test_statement_hits_with_more_matched_terms_come_first_then_by_key() -> None
             document=match.document,
             segment=None,
             document_key=key,
-            snippet=key,
+            snippet=SearchSnippet(key),
             score=float(matched_terms),
         )
 

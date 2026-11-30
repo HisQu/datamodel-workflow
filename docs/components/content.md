@@ -257,7 +257,7 @@ v1 stored RG entries as ordered sections with a subentry index
 
 - **Key forms** (`key_forms`, optional): other ways people write a document's key, each two templates over the same named numbers, such as `{"short": "{volume}/{entry}", "key": "1{volume:2}{entry:5}"}`: RG writes entry 58 of volume 3 as `3/58` for the key `10300058`. In `short`, `{name}` is a number and whitespace may stand around other characters; in `key`, `{name:N}` is the number padded to N digits. The one search finds a document first when the whole query is its key, in full or short (`by_key`), and the Documents reference field takes one (CO-14). An empty list is not written, so a corpus without forms keeps its bytes.
 - **Names of segment kinds** (`segment_labels`, optional; Johannes, 26 Nov 13:28 and 13:40): the corpus's own name for each kind of segment, one per language, such as `{"subentry": [{"language": "de", "text": "Regest"}]}`. The web app names a part by it in the reader's language (then the base language, then English), else by its type. A name for a kind the rules never make is refused. Not written when empty.
-- **Citation forms** (`citation_forms`, optional; same decision): ways people cite one part of a document, each `{"short": "{document}<separator>{segment}", "first": N}` (`content/domain/segment_citations.py`). `{document}` is any written key, in full or in a key form; the number counts the document's parts by its rule: `first` is the leading part (the head) if the rule has one, each number after it the next repeated part. RG Online numbers a Petentenvita's head 0 and its regests from 1 (`RG/10/1234/0`, `11001234-1`), so RG declares `{document}/{segment}` and `{document}-{segment}` with `first: 0`. The one search finds the cited document first and opens that part (`services/corpus/corpus_keys.py`); a number no part has finds nothing by key. Only a corpus whose rules part the document declares them. Not written when empty.
+- **Citation forms** (`citation_forms`, optional; same decision): ways people cite one part of a document, each `{"short": "{document}<separator>{segment}", "first": N}` (`content/domain/segment_citations.py`). `{document}` is any written key, in full or in a key form; the number counts the document's parts by its rule: `first` is the leading part (the head) if the rule has one, each number after it the next repeated part. RG Online numbers a Petentenvita's head 0 and its regests from 1 (`RG/10/1234/0`, `11001234-1`), so RG declares `{document}/{segment}` and `{document}-{segment}` with `first: 0`. The one search finds the cited document first, with that part as the hit's unit, which it opens (`services/corpus/corpus_keys.py`); a number no part has finds nothing by key. Only a corpus whose rules part the document declares them. Not written when empty.
 
 ### D-7 · Import input
 
@@ -644,7 +644,13 @@ starts, `"…"` is a phrase of whole words, `OR` separates alternatives (`AND` b
 matches when an alternative's every term occurs in it, in any segments; a phrase stays within
 one segment** (as v1; this replaces the earlier rule of every word in one segment). With a
 segment type, only segments of that type count. A hit is a document, with the segment where it
-matches most and a snippet with the matches in `[` `]`, found the same way for every engine.
+matches most and a snippet with its matches as character spans, found the same way for every
+engine. With a hit unit (#218, built provisionally: documents stay the default), a hit is one
+segment of a kind that repeats, with the segment that leads it as context, and the words must
+hold in that pair (the guide's SG-9). A hit's unit is what it opens and what a Run started from
+it works on: the unit searched for, or the part a citation names (`citation_forms`). A hit is
+its corpus version, its document and its unit, so a cited unit the words match too is listed
+once, as the citation's.
 How it is built, ranked, run and measured: [the search guide](content-search.md).
 
 The engine sits behind the `CorpusSearch` port and is an installation setting,

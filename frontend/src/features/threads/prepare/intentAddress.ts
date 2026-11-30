@@ -1,4 +1,5 @@
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
+import { readSearchSnippet, type SearchSnippet } from "../../../api/content/searchApi";
 import {
   JsonContractError,
   readArray,
@@ -125,13 +126,19 @@ function readSubject(value: unknown): ThreadSubject {
   const subject = readObject(value, "subject");
   const document = readObject(subject["document"], "subject document");
   const segmentPath = readOptionalString(subject, "segmentPath");
-  const passage = readOptionalString(subject, "passage");
+  const passage = readSubjectPassage(subject["passage"]);
   return {
     document: { documentId: readString(document, "documentId"), version: readString(document, "version") },
     label: readString(subject, "label"),
     ...(segmentPath === undefined ? {} : { segmentPath }),
     ...(passage === undefined ? {} : { passage }),
   };
+}
+
+/** The passage a search found a subject by; one an address kept before spans (#218) shows as plain text. */
+function readSubjectPassage(value: unknown): SearchSnippet | undefined {
+  if (value === undefined) return undefined;
+  return typeof value === "string" ? { text: value, matches: [] } : readSearchSnippet(value);
 }
 
 /**

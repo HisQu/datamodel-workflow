@@ -252,7 +252,7 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
                 segment=str(hit.segment) if hit.segment is not None else None,
                 document=str(hit.document),
                 document_key=hit.document_key,
-                snippet=hit.snippet,
+                snippet=hit.snippet.text,
                 score=hit.score,
             )
             for hit in result.hits

@@ -64,7 +64,7 @@ beforeEach(async () => {
     key: "V12/0003",
     metadata: {},
     fullText: `${head}\n${petition}`,
-    segments: [
+    unitContexts: new Map(), segments: [
       { segmentPath: "head", segmentType: "head", text: head, start: 0, end: 11 },
       { segmentPath: "petition.1", segmentType: "petition", text: petition, start: 12, end: 34 },
     ],

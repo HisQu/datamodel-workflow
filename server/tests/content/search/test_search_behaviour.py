@@ -65,24 +65,26 @@ async def test_a_search_finds_what_the_case_says(
         pytest.skip("Light mode refuses fuzzy words (ADR-0034 D3).")
     recorded.data = behaviour_attached(behaviour_keys)
     try:
-        result = await search_module.corpus_search.search(
-            [behaviour_corpus],
-            case.query,
-            segment_type=None,
-            limit=20,
-            scoring=None if case.scoring is SearchScoring.BM25 else case.scoring,
-        )
+
+        async def page(offset: int, limit: int) -> CorpusSearchResult:
+            return await search_module.corpus_search.search(
+                [behaviour_corpus],
+                case.query,
+                segment_type=None,
+                limit=limit,
+                offset=offset,
+                unit_type=case.unit,
+                scoring=None if case.scoring is SearchScoring.BM25 else case.scoring,
+            )
+
+        result = await page(0, 20)
         differences = _differences(case, result)
-        # Sol r1, slice 3: the total doesn't depend on the page.
-        first = await search_module.corpus_search.search(
-            [behaviour_corpus],
-            case.query,
-            segment_type=None,
-            limit=1,
-            scoring=None if case.scoring is SearchScoring.BM25 else case.scoring,
-        )
+        # Sol r1, slice 3: the total doesn't depend on the page; page 2 of 1 is the second hit.
+        first, second = await page(0, 1), await page(1, 1)
         if first.total != result.total:
             differences.append(f"total {first.total} on a page of 1, {result.total} on 20")
+        if _found(second) != _found(result)[1:2]:
+            differences.append(f"page 2 of 1 is {_found(second)}, not {_found(result)[1:2]}")
     except DmwError as error:
         differences = [] if case.refused else [f"refused: {error.message}"]
     else:
@@ -94,9 +96,17 @@ async def test_a_search_finds_what_the_case_says(
         assert not differences, f"{case.case_id}: {case.meaning} {differences}"
 
 
+def _found(result: CorpusSearchResult) -> list[str]:
+    """Each hit as the cases write it: its key, and its unit's path where it is one."""
+    return [
+        hit.document_key if hit.unit is None else f"{hit.document_key}#{hit.unit.segment_path}"
+        for hit in result.hits
+    ]
+
+
 def _differences(case: BehaviourCase, result: CorpusSearchResult) -> list[str]:
     """How the result differs from what the case says; empty when it holds."""
-    keys = [hit.document_key for hit in result.hits]
+    keys = _found(result)
     differences = [] if result.cleared == case.cleared else [f"cleared: {result.cleared}"]
     if case.hits is not None and sorted(keys) != sorted(case.hits):
         differences.append(f"found {sorted(keys)}, not {sorted(case.hits)}")

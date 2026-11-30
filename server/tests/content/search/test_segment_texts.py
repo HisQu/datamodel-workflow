@@ -14,6 +14,7 @@ from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+from tests.content.search.corpus_search_support import marked
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -64,4 +65,4 @@ def test_a_hit_names_the_segment_holding_most_terms_over_all_its_pieces() -> Non
     located = locate_hit(document, query, segment_type=None)
 
     assert located.segment_path is None  # the entry's four words beat the child's three
-    assert located.snippet == "[alpha beta]"
+    assert marked(located.snippet) == "[alpha beta]"

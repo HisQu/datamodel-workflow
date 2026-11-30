@@ -230,6 +230,15 @@ class SegmentationConfiguration(BaseModel):
             found.extend(level)
         return tuple(found)
 
+    @property
+    def unit_segment_types(self) -> tuple[str, ...]:
+        """The kinds of segment that repeat below the document, shallowest first: what a
+        search hit can be instead of the whole document (#218), with the leading child
+        beside it as its context. None for a flat corpus or one whose segments come from
+        the input, whose trees don't say which kinds repeat."""
+        repeated = {rule.repeated_segment_type for rule in self.rules.values()}
+        return tuple(each for each in self.segment_types_below_document if each in repeated)
+
 
 @dataclass(frozen=True, slots=True)
 class SegmentationLimits:
