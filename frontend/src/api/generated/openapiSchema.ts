@@ -18092,6 +18092,8 @@ export interface components {
             expires_at: string;
             /** Permitted Actions */
             permitted_actions: components["schemas"]["Action"][];
+            /** Session Tag */
+            session_tag: string | null;
             /**
              * Started At
              * Format: date-time
@@ -21406,11 +21408,6 @@ export interface components {
              * @description The LLMs you starred in the LLM picker, in the order starred (F106).
              */
             starred_llms: components["schemas"]["StarredLlmBody"][];
-            /**
-             * User Id
-             * @description The account these settings belong to: the session's own. A browser tab that knows another account refuses them (another tab replaced the session cookie).
-             */
-            user_id: string;
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
             workflow_graph_layout: components["schemas"]["WorkflowGraphLayout"];
         };

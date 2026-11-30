@@ -2,7 +2,10 @@
 
 A request authenticates with `Authorization: Bearer <token>` (API clients) or with the
 session cookie (browsers). If both are present, the bearer token decides. A cookie
-session must also send `X-CSRF-Token` on every unsafe method.
+session must also send `X-CSRF-Token` on every unsafe method. A browser tab that knows its
+session sends that session's tag (`X-DMW-Session`, or the `dmw_session` query parameter
+where a request can't carry a header); a request whose cookie holds another session, after
+another tab's sign-in replaced it, is refused before anything is read for it.
 
 This module has no `from __future__ import annotations`: FastAPI reads the annotations
 of dependencies at runtime.
@@ -21,12 +24,16 @@ from dmw.accounts import (
     SecretToken,
     SessionTransport,
     csrf_token_matches,
+    session_tag_for,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.kernel.errors import DmwError, ErrorCode
 
 CSRF_TOKEN_HEADER: Final = "X-CSRF-Token"  # noqa: S105 - a header name, not a secret
+SESSION_TAG_HEADER: Final = "X-DMW-Session"
+SESSION_TAG_PARAMETER: Final = "dmw_session"
+ANOTHER_SESSION_REASON: Final = "another_session"
 _BEARER_SCHEME: Final = "bearer"
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -69,6 +76,19 @@ def _no_session(*, message: str) -> DmwError:
     return DmwError(ErrorCode.AUTHENTICATION_REQUIRED, message)
 
 
+def require_presented_session_tag(
+    authenticated: AuthenticatedSession, presented: str | None
+) -> None:
+    """Refuse a cookie session other than the one the browser tab knows. Without a tag (the
+    tab knows no session yet: the session check, a sign-in) the cookie decides."""
+    if presented is not None and presented != session_tag_for(authenticated.session.id):
+        raise DmwError(
+            ErrorCode.AUTHENTICATION_REQUIRED,
+            "The session cookie holds another session than this tab's: sign in again.",
+            details={"reason": ANOTHER_SESSION_REASON},
+        )
+
+
 async def presented_session(request: Request, accounts: Accounts) -> PresentedSession:
     authorization = request.headers.get("Authorization")
     if authorization is not None:
@@ -84,6 +104,12 @@ async def presented_session(request: Request, accounts: Accounts) -> PresentedSe
         token = SecretToken(cookie_value)
         transport = SessionTransport.COOKIE
     authenticated = await accounts.sessions.authenticate(token, transport)
+    if transport is SessionTransport.COOKIE:
+        require_presented_session_tag(
+            authenticated,
+            request.headers.get(SESSION_TAG_HEADER)
+            or request.query_params.get(SESSION_TAG_PARAMETER),
+        )
     if transport is SessionTransport.COOKIE and request.method not in _SAFE_METHODS:
         presented_csrf_token = request.headers.get(CSRF_TOKEN_HEADER)
         if presented_csrf_token is None or not csrf_token_matches(token, presented_csrf_token):

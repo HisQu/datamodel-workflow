@@ -1,4 +1,4 @@
-import { apiUrl } from "./http/apiConfiguration";
+import { browserApiUrl } from "./http/apiConfiguration";
 import { requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
 import { readNullableString, readObject } from "./http/jsonDecoding";
 
@@ -43,5 +43,5 @@ export function removeOwnAvatar(): Promise<void> {
 
 /** The picture's URL; the browser keeps it until the version changes. */
 export function avatarPictureUrl(userId: string, version: string): string {
-  return apiUrl(withQuery(`${avatarPath(userId)}/picture`, { version }));
+  return browserApiUrl(withQuery(`${avatarPath(userId)}/picture`, { version }));
 }

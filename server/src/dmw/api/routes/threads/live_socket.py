@@ -23,6 +23,10 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
 from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
+from dmw.api.routes.accounts.dependencies import (
+    SESSION_TAG_PARAMETER,
+    require_presented_session_tag,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, RequestId, ThreadId
 from dmw.kernel.problem_details import problem_details_for
@@ -89,6 +93,8 @@ async def thread_live(websocket: WebSocket) -> None:
         await accounts.ensure_storage_ready()
         await threads.ensure_storage_ready()
         session = await accounts.sessions.authenticate(token, SessionTransport.COOKIE)
+        # The socket keeps this token; only its upgrade can meet a replaced cookie.
+        require_presented_session_tag(session, websocket.query_params.get(SESSION_TAG_PARAMETER))
     except DmwError:
         await websocket.close(code=CLOSE_SESSION_ENDED)
         return

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
 import { isAbortError } from "../api/http/httpClient";
-import { isAnotherSessionSignedIn, listenForEndedSession, rememberSession, sessionNow } from "../api/http/sessionCredentials";
+import { listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
@@ -53,16 +53,22 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // A sign-out still waiting for its answer: a sign-in waits for it, so the late answer of the
+  // old session's sign-out can't clear the new session's cookie or sign the new session out.
+  const pendingSignOut = useRef<Promise<unknown>>(Promise.resolve());
+
   const signIn = useCallback(async (credentials: accountsApi.SignInCredentials) => {
+    await pendingSignOut.current;
     const started = await accountsApi.startSession(credentials);
     dispatch({ type: "signedIn", session: started });
   }, []);
 
   const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const signOut = useCallback(async () => {
-    const signingOut = sessionNow();
+    const ending = accountsApi.endCurrentSession();
+    pendingSignOut.current = ending.catch(() => undefined);
     try {
-      await accountsApi.endCurrentSession();
+      await ending;
     } catch (caught) {
       // The session ended while signing out (another request's refusal came first, and the HTTP
       // client dropped this answer): what signing out asks for is done, so the account is forgotten.
@@ -70,8 +76,6 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     }
     // What features kept in this browser for this account goes with it (W-06).
     if (signedInUserId !== null) runSignOutCleanups(signedInUserId);
-    // A sign-in in this tab overtook the sign-out: that session stays, and the caller doesn't go on as signed out.
-    if (isAnotherSessionSignedIn(signingOut)) throw new DOMException("Another sign-in overtook this sign-out.", "AbortError");
     dispatch({ type: "signedOut" });
   }, [signedInUserId]);
 

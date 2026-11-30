@@ -24,6 +24,8 @@ export interface BrowserSession {
   readonly account: SignedInAccount;
   /** Sent as `X-CSRF-Token` on every unsafe request of this session. */
   readonly csrfToken: string;
+  /** Sent with every request of this session, so the server refuses it when another tab's sign-in replaced the cookie. */
+  readonly sessionTag: string;
   /** ISO 8601. The session ends then; there is no refresh. */
   readonly expiresAt: string;
   /** Each installation action, such as `create_project`: allowed, or refused with why (SOT-02). */
@@ -256,6 +258,7 @@ function decodeBrowserSession(session: JsonObject): BrowserSession {
     account: decodeUser(readObject(session["user"], "session user")),
     // `null` only for bearer sessions; a cookie session without it breaks the contract.
     csrfToken: readString(session, "csrf_token"),
+    sessionTag: readString(session, "session_tag"),
     expiresAt: readString(session, "expires_at"),
     decisions: readAccessDecisions(session["decisions"], null),
   };

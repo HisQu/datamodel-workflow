@@ -18,7 +18,6 @@ const tab = vi.hoisted((): { session: SessionState } => ({ session: { status: "s
 vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: tab.session }) }));
 
 const ERIKA = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
-const MAX = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b";
 const CODEX = { routeKind: "agent", route: "codex", modelId: "fictional-model" } as const;
 const CODEX_BODY = { route_kind: "agent", route: "codex", model_id: "fictional-model" };
 
@@ -52,6 +51,7 @@ function browserSession(userId: string): BrowserSession {
   return {
     account: { userId, email: "person@example.org", displayName: "Fictional Person", accountRole: "member" },
     csrfToken: `fictional-csrf-token-${String(Math.random())}`,
+    sessionTag: `fictional-session-tag-${String(Math.random())}`,
     expiresAt: "2026-12-01T10:00:00Z",
     decisions: allowing([]),
   };
@@ -67,9 +67,8 @@ async function enter(session: BrowserSession | null) {
   });
 }
 
-function settingsOf(userId: string, overrides: Record<string, unknown> = {}) {
+function settingsOf(overrides: Record<string, unknown> = {}) {
   return {
-    user_id: userId,
     workflow_graph_density: "standard",
     workflow_graph_layout: "horizontal",
     personal_memory_policy: "off",
@@ -127,24 +126,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Spec: review P1 (composer collapse, 30 Nov): two tabs share one session cookie. This tab knows Erika; another tab signs
-// in as Max and replaces the cookie, so the server answers with Max's settings. They never show as Erika's, and this tab's
-// session has ended.
-it("refuses another account's settings after another tab replaced the session cookie", async () => {
-  await enter(browserSession(ERIKA));
-  expect(sent.map((request) => request.method)).toEqual(["GET"]);
-  await answer(0, 200, settingsOf(MAX, { workflow_graph_layout: "vertical", starred_llms: [CODEX_BODY] }));
-  expect(shown.preferences.workflowGraphLayout).toBe("horizontal");
-  expect(shown.preferences.starredLlms).toEqual([]);
-  expect(shown.status).not.toBe("loaded");
-  expect(sessionEnded).toHaveBeenCalledOnce();
-});
-
 // Spec: review P2: sign-out forgets the settings although no view is left to forget them, and signing in again to the same
 // account reads them afresh; the previous session's late answer is not taken.
 it("forgets the settings with the session, and drops a late answer of the previous session of the same account", async () => {
   await enter(browserSession(ERIKA));
-  await answer(0, 200, settingsOf(ERIKA, { workflow_graph_layout: "vertical" }));
+  await answer(0, 200, settingsOf({ workflow_graph_layout: "vertical" }));
   expect(shown.preferences.workflowGraphLayout).toBe("vertical");
   await press({ workflowGraphDensity: "compact" });
   expect(sent[1]?.method).toBe("PATCH");
@@ -158,10 +144,10 @@ it("forgets the settings with the session, and drops a late answer of the previo
   expect(shown.preferences).toMatchObject({ workflowGraphLayout: "horizontal", workflowGraphDensity: "standard" });
   expect(sent[2]?.method).toBe("GET");
 
-  await answer(1, 200, settingsOf(ERIKA, { workflow_graph_layout: "vertical", workflow_graph_density: "compact" }));
+  await answer(1, 200, settingsOf({ workflow_graph_layout: "vertical", workflow_graph_density: "compact" }));
   expect(shown.status).toBe("loading");
   expect(shown.preferences.workflowGraphDensity).toBe("standard");
-  await answer(2, 200, settingsOf(ERIKA, { workflow_graph_layout: "vertical", workflow_graph_density: "detailed" }));
+  await answer(2, 200, settingsOf({ workflow_graph_layout: "vertical", workflow_graph_density: "detailed" }));
   expect(shown.status).toBe("loaded");
   expect(shown.preferences.workflowGraphDensity).toBe("detailed");
   expect(sessionEnded).not.toHaveBeenCalled();
@@ -171,16 +157,16 @@ it("forgets the settings with the session, and drops a late answer of the previo
 // is answered, so the last answer is the newest state, and the LLM star is never dropped from the display.
 it("sends changes one at a time, in their order, and keeps every acknowledged star shown", async () => {
   await enter(browserSession(ERIKA));
-  await answer(0, 200, settingsOf(ERIKA));
+  await answer(0, 200, settingsOf());
   await press({ favouriteWorkflow: { workflow: "fictional-workflow", favourite: true } }, { starredLlm: { llm: CODEX, starred: true } });
   expect(sent).toHaveLength(2);
   expect(shown.preferences.favouriteWorkflows.has("fictional-workflow")).toBe(true);
   expect(shown.preferences.starredLlms).toEqual([CODEX]);
 
-  await answer(1, 200, settingsOf(ERIKA, { favourite_workflows: ["fictional-workflow"] }));
+  await answer(1, 200, settingsOf({ favourite_workflows: ["fictional-workflow"] }));
   expect(sent[2]?.body).toEqual({ starred_llm: { llm: CODEX_BODY, starred: true } });
   expect(shown.preferences.starredLlms).toEqual([CODEX]);
-  await answer(2, 200, settingsOf(ERIKA, { favourite_workflows: ["fictional-workflow"], starred_llms: [CODEX_BODY] }));
+  await answer(2, 200, settingsOf({ favourite_workflows: ["fictional-workflow"], starred_llms: [CODEX_BODY] }));
   expect(shown.saving).toBe(false);
   expect(shown.preferences.starredLlms).toEqual([CODEX]);
   expect(shown.preferences.favouriteWorkflows.has("fictional-workflow")).toBe(true);
@@ -189,14 +175,14 @@ it("sends changes one at a time, in their order, and keeps every acknowledged st
 // Spec: review P3: a second press on the same LLM star while the first saves is sent after it, so storage ends as pressed last.
 it("sends opposite presses on one LLM star in the order pressed", async () => {
   await enter(browserSession(ERIKA));
-  await answer(0, 200, settingsOf(ERIKA));
+  await answer(0, 200, settingsOf());
   await press({ starredLlm: { llm: CODEX, starred: true } }, { starredLlm: { llm: CODEX, starred: false } });
   // The unstar waits: sent together, the server could keep them in either order.
   expect(sent).toHaveLength(2);
   expect(shown.preferences.starredLlms).toEqual([]);
-  await answer(1, 200, settingsOf(ERIKA, { starred_llms: [CODEX_BODY] }));
+  await answer(1, 200, settingsOf({ starred_llms: [CODEX_BODY] }));
   expect(shown.preferences.starredLlms).toEqual([]);
-  await answer(2, 200, settingsOf(ERIKA));
+  await answer(2, 200, settingsOf());
   expect(sent.slice(1).map((request) => request.body)).toEqual([
     { starred_llm: { llm: CODEX_BODY, starred: true } },
     { starred_llm: { llm: CODEX_BODY, starred: false } },
@@ -207,12 +193,12 @@ it("sends opposite presses on one LLM star in the order pressed", async () => {
 // Spec: a refused change goes back by itself; the change made after it stays.
 it("takes back only the refused change", async () => {
   await enter(browserSession(ERIKA));
-  await answer(0, 200, settingsOf(ERIKA));
+  await answer(0, 200, settingsOf());
   await press({ workflowGraphLayout: "vertical" }, { workflowGraphDensity: "compact" });
   await answer(1, 503, { type: "about:blank", title: "Unavailable", status: 503, code: "service_unavailable", detail: "Fictional.", instance: "/", request_id: "fictional", details: {} });
   expect(shown.preferences).toMatchObject({ workflowGraphLayout: "horizontal", workflowGraphDensity: "compact" });
   expect(shown.error).not.toBeNull();
-  await answer(2, 200, settingsOf(ERIKA, { workflow_graph_density: "compact" }));
+  await answer(2, 200, settingsOf({ workflow_graph_density: "compact" }));
   expect(shown.preferences).toMatchObject({ workflowGraphLayout: "horizontal", workflowGraphDensity: "compact" });
   expect(shown.error).toBeNull();
 });

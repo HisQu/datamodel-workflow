@@ -7,6 +7,11 @@
  * out with the session. The session provider remembers the session here, and the client adds
  * its token.
  *
+ * Every tab shares the one cookie, so another tab's sign-in replaces it. A signed-in tab sends
+ * its session's tag with every request (`X-DMW-Session`, or the `dmw_session` query parameter
+ * in a URL the browser requests itself: an image, a download, the live socket), and the server
+ * refuses a request whose cookie holds another session with `authentication_required`.
+ *
  * Each session this tab is in gets a new epoch: at every sign-in, sign-out and end. A request
  * keeps the epoch it was sent in, so an answer that arrives after its session ended can be
  * told apart and dropped, and only a request of the current signed-in session can end it with
@@ -18,6 +23,8 @@
 export type HttpMethod = "GET" | "HEAD" | "OPTIONS" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export const CSRF_TOKEN_HEADER = "X-CSRF-Token";
+export const SESSION_TAG_HEADER = "X-DMW-Session";
+export const SESSION_TAG_PARAMETER = "dmw_session";
 
 /** Methods that change nothing; the server checks the CSRF token on all others. */
 const SAFE_METHODS: ReadonlySet<HttpMethod> = new Set<HttpMethod>(["GET", "HEAD", "OPTIONS"]);
@@ -25,6 +32,7 @@ const SAFE_METHODS: ReadonlySet<HttpMethod> = new Set<HttpMethod>(["GET", "HEAD"
 /** What the session provider hands over of a signed-in session. */
 export interface RememberedSession {
   readonly csrfToken: string | null;
+  readonly sessionTag: string;
 }
 
 /** The session a request was sent in. */
@@ -61,11 +69,6 @@ export function sessionNow(): SentInSession {
   return { epoch: currentEpoch, signedIn: rememberedSession !== null };
 }
 
-/** Whether another session than `sentIn` is signed in in this tab now. */
-export function isAnotherSessionSignedIn(sentIn: SentInSession): boolean {
-  return rememberedSession !== null && sentIn.epoch !== currentEpoch;
-}
-
 /** Whether `sentIn` was a signed-in session that has ended in this tab: its answers belong to no one here now. */
 export function hasSessionEnded(sentIn: SentInSession): boolean {
   return sentIn.signedIn && sentIn.epoch !== currentEpoch;
@@ -82,8 +85,18 @@ export function csrfHeaderFor(
   return [CSRF_TOKEN_HEADER, csrfToken];
 }
 
-export function csrfHeaderForRequest(method: HttpMethod): readonly [name: string, value: string] | null {
-  return csrfHeaderFor(method, rememberedSession?.csrfToken ?? null);
+/** The headers that tie a request of `method` to the tab's session: its tag, and the CSRF token where needed. */
+export function sessionHeadersForRequest(method: HttpMethod): readonly (readonly [name: string, value: string])[] {
+  if (rememberedSession === null) return [];
+  const csrfHeader = csrfHeaderFor(method, rememberedSession.csrfToken);
+  return [[SESSION_TAG_HEADER, rememberedSession.sessionTag], ...(csrfHeader === null ? [] : [csrfHeader])];
+}
+
+/** `url`, a URL the browser requests by itself, tied to the tab's session by its tag. */
+export function withSessionTag(url: string): string {
+  if (rememberedSession === null) return url;
+  const separator = url.includes("?") ? "&" : "?";
+  return `${url}${separator}${SESSION_TAG_PARAMETER}=${encodeURIComponent(rememberedSession.sessionTag)}`;
 }
 
 /** One listener at a time: the session provider. Pass `null` to stop listening. */

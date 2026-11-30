@@ -13,6 +13,7 @@ from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
 from tests.api.project_groups import join_project_group, project_group_id
 from tests.api.threads_setup import (
+    EMAIL,
     PASSWORD,
     SERVER_ORIGIN,
     ApiWorld,
@@ -125,3 +126,37 @@ def test_revocation_closes_live_subscriptions(
         with pytest.raises(WebSocketDisconnect) as closed:
             _receive_until_closed(live)
         assert closed.value.code == (4401 if revocation == "session" else 4403)
+
+
+def test_a_live_stream_opens_only_for_the_session_the_tab_knows(world: ApiWorld) -> None:
+    """Spec: Sol re-check 3 P1: the live stream's upgrade names the tab's session in the
+    `dmw_session` query parameter; when another sign-in replaced the cookie, it is refused
+    as an ended session (4401). The tab's own session opens it."""
+    _, first_tag = _administrator_cookie_session(world)
+    second_cookie, second_tag = _administrator_cookie_session(world)
+    headers = {"origin": "http://testserver", "cookie": second_cookie}
+    with (
+        pytest.raises(WebSocketDisconnect) as refused,
+        world.client.websocket_connect(
+            f"/api/threads/live?dmw_session={first_tag}", headers=headers
+        ) as live,
+    ):
+        _receive_until_closed(live)
+    assert refused.value.code == 4401
+    with world.client.websocket_connect(
+        f"/api/threads/live?dmw_session={second_tag}", headers=headers
+    ) as live:
+        live.send_json({"type": "subscribe", "thread_id": world.thread_id, "after_entry": 0})
+        receive_until(live, "entries")
+
+
+def _administrator_cookie_session(world: ApiWorld) -> tuple[str, str]:
+    """A new cookie session of the administrator: its cookie and its session tag."""
+    login = world.client.post(
+        "/api/accounts/sessions", json={"email": EMAIL, "password": PASSWORD, "transport": "cookie"}
+    )
+    assert login.status_code == 201, login.text
+    cookie = f"dmw_session={login.cookies['dmw_session']}"
+    world.client.cookies.clear()
+    tag: str = login.json()["session"]["session_tag"]
+    return cookie, tag

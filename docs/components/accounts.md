@@ -183,7 +183,16 @@ are.
 - **Cookie** (browser): token in an `HttpOnly` cookie with configured `Secure` and
   `SameSite`. Unsafe methods also need header `X-CSRF-Token`, an HMAC of the session token
   that the server recomputes, so nothing extra is stored. The login response and
-  `GET /accounts/sessions/current` return it.
+  `GET /accounts/sessions/current` return it. They also return the session's tag
+  (`session_tag`, a hash of the session ID that grants nothing). Every browser tab shares
+  the one cookie, so another tab's sign-in replaces it. A tab sends the tag of the session it
+  knows with every request: header `X-DMW-Session`, or query parameter `dmw_session` where
+  the browser requests by itself (an image, a download, a page in a frame, the live
+  socket's upgrade). A request whose cookie holds another session is refused with
+  `authentication_required` (`details.reason`: `another_session`) before anything is read
+  for it, and the tab asks to sign in again. A request without a tag (the session check, a
+  sign-in, a full page load such as the companion sign-in or a resolver page) is the
+  cookie's.
 - **Bearer** (API clients): `Authorization: Bearer <token>`, no CSRF header.
 
 A session works only on the transport it was started for. Tokens are 32 random bytes,
@@ -481,10 +490,7 @@ default; a new setting is one more typed field. Only the user reads and changes 
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
 change (a setting left out stays; unknown settings and values are refused with 422; a
 cookie session needs its CSRF token). Each setting is written as its own field, so two
-changes of different settings never undo each other. Every answer names the account it
-belongs to (`user_id`, the session's own): a browser tab that knows another account refuses
-it and ends its session, because another tab's sign-in replaced the shared session cookie.
-The web app's settings store forgets them at every session change and sends one read or
+changes of different settings never undo each other. The web app's settings store forgets them at every session change and sends one read or
 change at a time, in order, so each answer is the newest state. The web app changes the
 settings from Profile; the density there is the default for a Workflow view not yet set, and the graph's
 toolbar sets the density of its own view only (F76).

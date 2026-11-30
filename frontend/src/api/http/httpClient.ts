@@ -6,9 +6,9 @@ import { JsonContractError } from "./jsonDecoding";
 import { PROBLEM_JSON_MEDIA_TYPE } from "./problemDetails";
 import { uiErrorFromFailedResponse } from "./problemResponses";
 import {
-  csrfHeaderForRequest,
   hasSessionEnded,
   reportEndedSession,
+  sessionHeadersForRequest,
   sessionNow,
   type HttpMethod,
   type SentInSession,
@@ -154,9 +154,8 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
   if (i18n.resolvedLanguage !== undefined) {
     headers.set("Accept-Language", i18n.resolvedLanguage);
   }
-  const csrfHeader = csrfHeaderForRequest(request.method);
-  if (csrfHeader !== null) {
-    headers.set(...csrfHeader);
+  for (const header of sessionHeadersForRequest(request.method)) {
+    headers.set(...header);
   }
   let body: BodyInit | null = null;
   if (request.body?.kind === "json") {

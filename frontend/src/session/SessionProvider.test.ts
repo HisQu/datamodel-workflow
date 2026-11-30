@@ -12,6 +12,7 @@ import { onSignOut } from "./signOutCleanups";
 const SESSION: BrowserSession = {
   account: { userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a", email: "erika@example.org", displayName: "Erika Beispiel", accountRole: "member" },
   csrfToken: "fictional-csrf-token",
+  sessionTag: "fictional-session-tag",
   expiresAt: "2026-12-01T10:00:00Z",
   decisions: allowing([]),
 };
@@ -20,12 +21,14 @@ const OTHER_SESSION: BrowserSession = {
   ...SESSION,
   account: { userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b", email: "max@example.org", displayName: "Max Muster", accountRole: "member" },
   csrfToken: "fictional-other-csrf-token",
+  sessionTag: "fictional-other-session-tag",
 };
 
 const server = vi.hoisted(() => ({ endSession: (): Promise<void> => Promise.resolve() }));
+const startSession = vi.hoisted(() => vi.fn<() => Promise<BrowserSession>>());
 vi.mock("../api/accountsApi", () => ({
   readCurrentSession: () => Promise.resolve(SESSION),
-  startSession: () => Promise.resolve(OTHER_SESSION),
+  startSession,
   endCurrentSession: () => server.endSession(),
 }));
 
@@ -42,6 +45,7 @@ function Probe({ seen }: { seen: (value: SessionContextValue) => void }) {
 }
 
 beforeEach(async () => {
+  startSession.mockResolvedValue(OTHER_SESSION);
   container = document.createElement("div");
   root = createRoot(container);
   await act(async () => {
@@ -55,6 +59,7 @@ afterEach(() => {
     root.unmount();
   });
   forgotten.mockReset();
+  startSession.mockReset();
 });
 
 // Spec: Sol r1 S2 (session isolation, 30 Nov): the server ends the session for a sign-out, and another request's refusal
@@ -76,27 +81,32 @@ it("completes a sign-out whose session ended before its answer arrived", async (
   expect(current.session.status).toBe("signedOut");
 });
 
-// Spec: Sol r2 N2: the session ends while signing out, and the person signs in again in this tab, as someone else, before the
-// sign-out's answer arrives. The late sign-out forgets its own account only: the new session stays, and the caller is told.
-it("leaves a sign-in that overtook a pending sign-out signed in", async () => {
-  let answerSignOut: (error: DOMException) => void = () => undefined;
-  server.endSession = () => new Promise<void>((_resolve, reject) => { answerSignOut = reject; });
-  let outcome: Promise<unknown> = Promise.resolve(null);
+// Spec: Sol re-check 3 P2 (session isolation, 30 Nov): the sign-out's request is sent, the session ends meanwhile, and the person
+// signs in again in this tab before the sign-out is answered. The sign-in starts only once the sign-out's answer arrived, so
+// that late answer can't clear the new session's cookie or sign the new session out.
+it("starts a sign-in only after a pending sign-out was answered, and keeps the new session", async () => {
+  let answerSignOut: () => void = () => undefined;
+  server.endSession = () => new Promise<void>((resolve) => { answerSignOut = resolve; });
+  let signedOut: Promise<void> = Promise.resolve();
   act(() => {
-    outcome = current.signOut().then(() => "signedOut", (error: unknown) => error);
+    signedOut = current.signOut();
   });
   act(() => {
     reportEndedSession();
   });
   expect(current.session.status).toBe("expired");
+  let signedIn: Promise<void> = Promise.resolve();
   await act(async () => {
-    await current.signIn({ email: "max@example.org", password: "fictional-password" });
+    signedIn = current.signIn({ email: "max@example.org", password: "fictional-password" });
+    await Promise.resolve();
   });
+  expect(startSession).not.toHaveBeenCalled();
   await act(async () => {
-    answerSignOut(new DOMException("The session that sent this request has ended.", "AbortError"));
-    await outcome;
+    answerSignOut();
+    await signedOut;
+    await signedIn;
   });
-  expect(await outcome).toBeInstanceOf(DOMException);
+  expect(startSession).toHaveBeenCalledOnce();
   expect(forgotten).toHaveBeenCalledExactlyOnceWith(SESSION.account.userId);
   expect(current.session).toEqual({ status: "signedIn", session: OTHER_SESSION });
 });

@@ -108,7 +108,10 @@ src/
   asks the user to sign in again. Each session the tab is in has its own epoch
   (`api/http/sessionCredentials.ts`): an answer whose signed-in session ended meanwhile is
   dropped as aborted, a late refusal ends only the session that sent it, and state kept
-  for one session forgets itself through `onSessionChange`.
+  for one session forgets itself through `onSessionChange`. Every request of a signed-in tab
+  carries its session's tag (`X-DMW-Session`; in URLs the browser requests itself,
+  `browserApiUrl` adds `dmw_session`), so the server refuses it when another tab's sign-in
+  replaced the shared cookie. A sign-in waits for a sign-out still under way.
 - **Errors.** Every failure is a `UiError` and is shown by `ErrorNotice`. Server errors are
   read from RFC 9457 problem details in one place (`api/problemResponses.ts`) and texts
   are chosen by problem code, never by matching message text. Unexpected errors are logged.

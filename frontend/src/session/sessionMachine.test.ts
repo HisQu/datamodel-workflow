@@ -20,6 +20,7 @@ const SESSION: BrowserSession = {
     accountRole: "member",
   },
   csrfToken: "fictional-csrf-token",
+  sessionTag: "fictional-session-tag",
   expiresAt: "2026-10-26T10:00:00Z",
   decisions: allowing(["create_project"]),
 };

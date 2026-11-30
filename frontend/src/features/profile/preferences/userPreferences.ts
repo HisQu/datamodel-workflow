@@ -1,12 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { isAbortError } from "../../../api/http/httpClient";
-import { onSessionChange, reportEndedSession } from "../../../api/http/sessionCredentials";
+import { onSessionChange } from "../../../api/http/sessionCredentials";
 import {
   changeUserPreferences,
   DEFAULT_USER_PREFERENCES,
   readUserPreferences,
   sameStarredLlm,
-  type AccountPreferences,
   type UserPreferences,
   type UserPreferencesChange,
 } from "../../../api/userPreferencesApi";
@@ -24,9 +23,7 @@ import { useSession } from "../../../session/sessionContext";
  *
  * The settings belong to one session of one account. A new session (sign-in, sign-out, the
  * session's end) forgets them. Reads and changes go to the server one at a time, in the order
- * made, so each answer is the newest state and opposite changes are kept in their order. An
- * answer that names another account than this tab's (another tab signed in and replaced the
- * browser's session cookie) is refused, and this tab's session has ended.
+ * made, so each answer is the newest state and opposite changes are kept in their order.
  */
 
 export type PreferencesStatus = "idle" | "loading" | "loaded" | "failed";
@@ -101,25 +98,16 @@ onSessionChange(() => {
 });
 
 /** Sends `request` after every earlier one of `of`; `apply` runs only while `of` is still the line. */
-function inLine(of: RequestLine, request: () => Promise<AccountPreferences>, apply: (outcome: LineOutcome) => void): Promise<void> {
+function inLine(of: RequestLine, request: () => Promise<UserPreferences>, apply: (outcome: Outcome) => void): Promise<void> {
   const run = of.tail.then(async () => {
     if (line !== of) return;
-    const userId = state.userId;
     let outcome: Outcome;
     try {
-      const answer = await request();
-      outcome = answer.userId === userId ? { kind: "answered", preferences: answer.preferences } : { kind: "otherAccount" };
+      outcome = { kind: "answered", preferences: await request() };
     } catch (caught) {
       outcome = isAbortError(caught) ? { kind: "abandoned" } : { kind: "failed", error: toUiError(caught) };
     }
-    if (line !== of) return;
-    if (outcome.kind === "otherAccount") {
-      // The browser's cookie is another account's now: this tab's session is over (P1).
-      startOver(null);
-      reportEndedSession();
-      return;
-    }
-    apply(outcome);
+    if (line === of) apply(outcome);
   });
   of.tail = run;
   return run;
@@ -128,12 +116,8 @@ function inLine(of: RequestLine, request: () => Promise<AccountPreferences>, app
 type Outcome =
   | { readonly kind: "answered"; readonly preferences: UserPreferences }
   | { readonly kind: "failed"; readonly error: UiError }
-  | { readonly kind: "otherAccount" }
   /** Its session ended before the answer was read. */
   | { readonly kind: "abandoned" };
-
-/** What a request's own step is left to apply. */
-type LineOutcome = Exclude<Outcome, { kind: "otherAccount" }>;
 
 /** Reads the account's settings once per session; another account starts again from the defaults. */
 export function loadPreferences(userId: string): void {
