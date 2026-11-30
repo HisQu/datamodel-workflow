@@ -796,4 +796,11 @@ Feature work happens on `v2/<feature>` branches merged into `v2` by pull request
 
 ## Licence
 
-The code is under the MIT License ([LICENSE](LICENSE)) (Johannes, 30 Nov 2026).
+Decided by Johannes on 30 Nov 2026.
+
+- The code is under the MIT License ([LICENSE](LICENSE)).
+- The DMW process ontology (`server/src/dmw/content/process/graph/dmw-process.ttl`), DMW's own seed data in
+  `server/seed/` and the documentation in `docs/` are under Creative Commons Attribution 4.0 International
+  ([LICENSE-CC-BY-4.0.txt](LICENSE-CC-BY-4.0.txt)).
+- Not covered: `server/seed/rg/` holds material of the Repertorium Germanicum project, under that project's own
+  terms. Pinned components (`components/`) carry their own licences.
