@@ -117,9 +117,6 @@ class UserPreferences:
     """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
     open_content_in_new_tab: bool = True
     """Whether content links open a new tab or replace the page (Johannes, 5 Nov 17:51)."""
-    composer_collapsed: bool = False
-    """Whether a Run's message box stays collapsed to its bar, for more room for the Run
-    (Johannes, 30 Nov 10:20)."""
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     """Off until the person chooses (provisional): nobody's list changes by itself on update."""
     favourite_workflows: frozenset[str] = frozenset()
@@ -166,7 +163,6 @@ class UserPreferencesChange:
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
     open_content_in_new_tab: bool | None = None
-    composer_collapsed: bool | None = None
     auto_settle_after: AutoSettleAfter | None = None
     favourite_workflow: FavouriteWorkflowChange | None = None
     starred_llm: StarredLlmChange | None = None

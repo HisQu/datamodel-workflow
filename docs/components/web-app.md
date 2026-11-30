@@ -650,10 +650,11 @@ Documents, Threads, Workflows and Data model.
   while the chat holds something asked about. "Request a correction" opens it too; the cursor
   stays in the review's own talk, where the correction is written. A review that asks anew
   starts collapsed again. The person can also collapse it by the chevron at its top left, for
-  more room for the Run (Johannes, 30 Nov 10:20); that choice is their account's view setting
-  (`composer_collapsed`) and holds in every Run until they open it by the chevron. Scrolling to
-  the end leaves it collapsed; asking or correcting something opens it while the Run stays at
-  that step. A Run no agent answers in has no chevron. One owner decides both causes:
+  more room for the Run (Johannes, 30 Nov 10:20). The choice is this browser's (local storage,
+  `threads/preferences/composerChoice.ts`; without storage the box starts open) and holds in
+  every Run until they open it by the chevron; a collapse closes the box in every Run of the
+  window. Scrolling to the end leaves it collapsed; asking about something opens it while the
+  chat holds it, a correction while the Run stays at that step. A Run no agent answers in has no chevron. One owner decides both causes:
   `threads/page/currentStep/reviewComposer.ts`.
 - **Edits (D2).** Edit's "by hand" starts a Thread of the Workflow the library marks
   `purpose: edit_item`, and asks its first step with the item's `VersionRef`. The step's view

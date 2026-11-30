@@ -51,80 +51,40 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/**
- * What the store knows of the signed-in account beyond its snapshot: the settings as the server last answered them, the
- * changes sent since and not yet answered (oldest first), and whether a change was saved after the account's settings
- * were first read. A new account gets a new one, so an answer for another account never lands on it.
- */
-interface AccountWrites {
-  readonly userId: string;
-  confirmed: UserPreferences;
-  unanswered: readonly UserPreferencesChange[];
-  savedSinceRead: boolean;
-}
-
-let account: AccountWrites | null = null;
-
 /** Reads the account's settings once; a new account starts again from the defaults. */
 export function loadPreferences(userId: string): void {
   if (snapshot.userId === userId && snapshot.status !== "idle" && snapshot.status !== "failed") {
     return;
   }
-  const reading: AccountWrites = { userId, confirmed: DEFAULT_USER_PREFERENCES, unanswered: [], savedSinceRead: false };
-  account = reading;
   update({ ...INITIAL, userId, status: "loading" });
   readUserPreferences().then(
     (preferences) => {
-      if (account !== reading) return;
-      // A change saved meanwhile answered with the whole settings, newer than this read (Sol re-check P2).
-      if (!reading.savedSinceRead) reading.confirmed = preferences;
-      update({ ...snapshot, status: "loaded", preferences: shownOf(reading), error: null });
+      if (snapshot.userId === userId) {
+        update({ ...snapshot, status: "loaded", preferences, error: null });
+      }
     },
     (caught: unknown) => {
-      if (account === reading) {
+      if (snapshot.userId === userId) {
         update({ ...snapshot, status: "failed", error: toUiError(caught) });
       }
     },
   );
 }
 
-/**
- * Shows the change at once and sends it at once, for the account signed in now; nothing is held back to be sent later,
- * when someone else may be signed in. The server's answer replaces the settings, or a refusal undoes the change; changes
- * still unanswered stay shown over either. Nothing is sent while nobody's settings are loaded.
- */
+/** Shows the change at once; the server's answer replaces it, or a refusal undoes it. */
 export async function changePreferences(change: UserPreferencesChange): Promise<void> {
-  const writes = account;
-  if (writes === null || snapshot.userId !== writes.userId) return;
-  writes.unanswered = [...writes.unanswered, change];
+  const before = snapshot;
   update({ ...snapshot, preferences: changed(snapshot.preferences, change), saving: true });
-  let error: UiError | null = null;
   try {
-    writes.confirmed = await changeUserPreferences(change);
-    writes.savedSinceRead = true;
+    const saved = await changeUserPreferences(change);
+    if (snapshot.userId === before.userId) {
+      update({ ...snapshot, status: "loaded", preferences: saved, saving: false, error: null });
+    }
   } catch (caught) {
-    error = toUiError(caught);
+    if (snapshot.userId === before.userId) {
+      update({ ...snapshot, preferences: before.preferences, saving: false, error: toUiError(caught) });
+    }
   }
-  writes.unanswered = writes.unanswered.filter((other) => other !== change);
-  if (account !== writes) return;
-  update({ ...snapshot, ...(error === null ? { status: "loaded" as const } : {}), preferences: shownOf(writes), saving: writes.unanswered.length > 0, error });
-}
-
-/** The settings as shown: the server's last answer with the changes still unanswered on top. */
-function shownOf(writes: AccountWrites): UserPreferences {
-  return writes.unanswered.reduce(changed, writes.confirmed);
-}
-
-/** The session ended: its account's settings and the answers still due for it are forgotten, never applied to the next. */
-export function forgetPreferences(): void {
-  if (account === null && snapshot.userId === null) return;
-  account = null;
-  update(INITIAL);
-}
-
-/** The store's current snapshot, for code outside React and for tests. */
-export function preferencesSnapshot(): PreferencesSnapshot {
-  return snapshot;
 }
 
 /** The settings as they read once `change` is kept: a star is added to or taken from the others, one agent's level set or cleared. */
@@ -144,14 +104,11 @@ function changed(preferences: UserPreferences, change: UserPreferencesChange): U
 export function useUserPreferences(): PreferencesSnapshot {
   const { session } = useSession();
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
-  const ended = session.status === "signedOut" || session.status === "expired";
   useEffect(() => {
     if (userId !== null) {
       loadPreferences(userId);
-    } else if (ended) {
-      forgetPreferences();
     }
-  }, [userId, ended]);
+  }, [userId]);
   const current = useSyncExternalStore(subscribe, () => snapshot, () => INITIAL);
   // Another account's settings never show, even for the moment before the new read starts.
   return current.userId === userId ? current : { ...INITIAL, userId };

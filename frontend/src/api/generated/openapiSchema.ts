@@ -21381,11 +21381,6 @@ export interface components {
             /** @description After how long without activity a Thread settles itself in your list. */
             auto_settle_after: components["schemas"]["AutoSettleAfter"];
             /**
-             * Composer Collapsed
-             * @description Whether a Run's message box stays collapsed until you open it.
-             */
-            composer_collapsed: boolean;
-            /**
              * Favourite Workflows
              * @description The Workflows you starred, by item ID: every version of each (F97).
              */
@@ -21420,8 +21415,6 @@ export interface components {
          */
         UserPreferencesChangeBody: {
             auto_settle_after?: components["schemas"]["AutoSettleAfter"] | null;
-            /** Composer Collapsed */
-            composer_collapsed?: boolean | null;
             /** @description Star or unstar one Workflow; the others stay as they are. */
             favourite_workflow?: components["schemas"]["FavouriteWorkflowChangeBody"] | null;
             /** Open Content In New Tab */

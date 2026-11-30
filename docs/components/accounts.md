@@ -469,15 +469,13 @@ Before this, A kept no view settings; the Thread view's tool-call display is bro
 ([web-app.md](web-app.md) WA-4).
 
 A keeps a small, typed set of view settings with each account, in the user's own record
-(`preferences` on `accounts_users`), so they follow the user to every device. Its viewing
-settings include these. `workflow_graph_density`: `compact` (kind and name), `standard` (and one key
+(`preferences` on `accounts_users`), so they follow the user to every device. Today it has
+three viewing settings. `workflow_graph_density`: `compact` (kind and name), `standard` (and one key
 fact, the default) or `detailed` (and what the step does; every input starts expanded).
 `workflow_graph_layout` (F59): `horizontal` (the main line left to right, inputs above it,
 the default) or `vertical` (the main line top to bottom on the left, inputs to the side, for
 phones and the split view). `open_help_in_new_tab`: whether the web app opens help in its
 own tab (`true`, the default) or in place of the page ([web-app.md](web-app.md) WA-6).
-`composer_collapsed`: whether a Run's message box stays collapsed to its chevron (`false`, the
-default), set by that chevron (Johannes, 30 Nov 10:20).
 Every setting has a default, so a record stored before a setting existed reads as the
 default; a new setting is one more typed field. Only the user reads and changes their own
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to

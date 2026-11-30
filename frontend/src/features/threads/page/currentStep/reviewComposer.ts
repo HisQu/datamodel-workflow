@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import { useChatReferences } from "../../../chatReferences";
-import { changePreferences, useUserPreferences } from "../../../profile";
+import { keepComposerCollapsed, keepComposerOpen, useComposerChoice } from "../../preferences/composerChoice";
 import { atEndOf } from "../../entries/logFollow";
 import { responseDefinition, reviewPartOf } from "../../entries/humanStepResponse";
 import { scrollPaneOf } from "../runMargins";
@@ -70,46 +70,42 @@ const DOWN_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
  * own hand opens it and keeps the end in view; the page's own scrolling, as to a step that comes into view, never does;
  * a box the person collapsed stays so. Asking about something or its chevron opens it with the cursor in it; a correction
  * (`open("correction")`) opens it. Each act moves the view or the cursor once. `toggle` is the chevron's: collapsing
- * keeps the box collapsed by the person's choice, opening it ends that choice; while that setting is being saved, a
- * second press waits for the answer, so the server never keeps an older press over a newer one.
+ * keeps the box collapsed by the person's choice and closes it in every Run of this window; opening it ends that choice.
  */
 export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boolean, projectId: string, page: HTMLElement | null, composer: HTMLElement | null) {
   const [last, setLast] = useState<ComposerAct | null>(null);
   const asked = useChatReferences(projectId).length;
   // From none: what the chat already holds when the Run opens, asked about elsewhere, counts as newly asked.
   const [askedBefore, setAskedBefore] = useState(0);
-  const { preferences, saving, status } = useUserPreferences();
-  const keptCollapsed = preferences.composerCollapsed;
-  const [keptBefore, setKeptBefore] = useState(keptCollapsed);
+  const { keptCollapsed, collapses } = useComposerChoice();
+  const [collapsesBefore, setCollapsesBefore] = useState(collapses);
   const number = request?.number ?? null;
-  if (keptCollapsed !== keptBefore) {
-    setKeptBefore(keptCollapsed);
-    // Collapsed just now by the person, here or in another Run (a change being saved, not the first read): newer than
-    // any opening.
-    if (keptCollapsed && saving) setLast({ by: "collapse" });
+  // The acts of this render, newest last; one state update, so none of them undoes another.
+  let next = last;
+  // An opening at a step ends once the Run leaves it, so it never comes back with a later step.
+  if (next !== null && "request" in next && next.request !== number) next = null;
+  if (collapses !== collapsesBefore) {
+    setCollapsesBefore(collapses);
+    next = { by: "collapse" };
   }
   if (asked !== askedBefore) {
     setAskedBefore(asked);
-    // Also while the settings or the Run still load: the ask holds until the chat is sent or emptied.
-    if (asked > askedBefore) setLast({ by: "ask", focus: keptCollapsed || status !== "loaded" || collapsesFor(request, agentAnswers) });
+    if (asked > askedBefore) next = { by: "ask", focus: keptCollapsed || collapsesFor(request, agentAnswers) };
   }
-  // An opening at a step ends once the Run leaves it, so it never comes back with a later step.
-  if (last !== null && "request" in last && last.request !== number) setLast(null);
-  const collapse = composerCollapse({ request, agentAnswers, last, asked: asked > 0, keptCollapsed });
+  if (next !== last) setLast(next);
+  const collapse = composerCollapse({ request, agentAnswers, last: next, asked: asked > 0, keptCollapsed });
   const shown = collapse === null;
   const open = useCallback((by: "end" | "correction") => {
     setLast({ by, request: number });
   }, [number]);
   const toggle = useCallback(() => {
-    if (saving) return;
     if (shown) {
-      setLast({ by: "collapse" });
-      if (!keptCollapsed) void changePreferences({ composerCollapsed: true });
+      keepComposerCollapsed();
     } else {
       setLast({ by: "button", request: number });
-      if (keptCollapsed) void changePreferences({ composerCollapsed: false });
+      if (keptCollapsed) keepComposerOpen();
     }
-  }, [saving, shown, keptCollapsed, number]);
+  }, [shown, keptCollapsed, number]);
 
   useEffect(() => {
     const pane = page === null ? null : scrollPaneOf(page);
