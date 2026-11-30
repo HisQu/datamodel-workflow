@@ -150,6 +150,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     agentControl = new RuntimeAgentControl({
       configuration,
       configurationFile: input.configurationFile,
+      serverDirectory: input.serverDirectory,
       signIn: { dataDirectory: input.dataDirectory, connectorVersion, initializeTimeoutMilliseconds },
       downloads,
       logger: logger.child({ component: "agents" }),

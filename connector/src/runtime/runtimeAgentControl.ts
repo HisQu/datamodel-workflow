@@ -14,6 +14,7 @@ import type { AccountChangeFailure, AgentProgramChoice, AgentSignInStart, AgentS
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import { signInAgent, type SignInOptions, type SignInOutcome } from "../routes/acp/agentSignIn.js";
 import { signOutAgent, type SignOutOutcome } from "../routes/acp/agentSignOut.js";
+import { AccountChangeFailures } from "./accountChangeFailures.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
 /** The agent's own sign-out asks nobody anything; a minute is ample. */
@@ -28,6 +29,8 @@ interface AccountChange {
 export interface RuntimeAgentControlInput {
   readonly configuration: ConnectorConfiguration;
   readonly configurationFile: string;
+  /** This connector's folder for its server, which keeps why a sign-in or sign-out failed across restarts. */
+  readonly serverDirectory: string;
   readonly signIn: Omit<SignInOptions, "presentation" | "loginTimeoutMilliseconds">;
   /** The running connector's one owner of pinned downloads, which the runtime stops. */
   readonly downloads: PinnedDownloads;
@@ -52,11 +55,13 @@ export class RuntimeAgentControl implements AgentControl {
   private readonly signingIn = new Map<string, AccountChange>();
   /** Each sign-out while it runs; one agent has at most one sign-in or sign-out at a time. */
   private readonly signingOut = new Map<string, AccountChange>();
-  /** Why each agent's last sign-in or sign-out failed, until its next one starts. */
-  private readonly accountFailures = new Map<string, AccountChangeFailure>();
+  /** Why each agent's last sign-in or sign-out failed, until its next one starts, also after a restart. */
+  private readonly accountFailures: AccountChangeFailures;
   private stopping = false;
 
-  constructor(private readonly input: RuntimeAgentControlInput) {}
+  constructor(private readonly input: RuntimeAgentControlInput) {
+    this.accountFailures = new AccountChangeFailures(input.serverDirectory, input.logger);
+  }
 
   /** Once attached, every change the reporter finds can start a chosen program's download. */
   attach(reporter: CapabilityReporter): void {
@@ -337,15 +342,12 @@ export class RuntimeAgentControl implements AgentControl {
 
   /** Why the agent's last sign-in or sign-out failed, for the report (IM-CONNECTORS); `null` when none did or the next one started. */
   accountChangeFailed(agentId: string): AccountChangeFailure | null {
-    return this.accountFailures.get(agentId) ?? null;
+    return this.accountFailures.of(agentId);
   }
 
   /** Keeps why the agent's sign-in or sign-out failed, or that none did, and has the report follow. */
   private recordAccountChange(agentId: string, failure: AccountChangeFailure | null): void {
-    if ((this.accountFailures.get(agentId) ?? null) === failure) return;
-    if (failure === null) this.accountFailures.delete(agentId);
-    else this.accountFailures.set(agentId, failure);
-    this.reporter?.reportedStateChanged();
+    if (this.accountFailures.record(agentId, failure)) this.reporter?.reportedStateChanged();
   }
 
   setEnabled(agentId: string, enabled: boolean): boolean {

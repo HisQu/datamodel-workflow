@@ -23,9 +23,10 @@ export interface ProviderOnPc {
   /** The agent's program there and the tested one (ADR-0046 D-5); `null` for an API route, an agent without a known program, an older connector, or while the PC is offline. */
   readonly program: ReportedProgram | null;
   /**
-   * Why the agent's last sign-in or sign-out there failed (IM-CONNECTORS), while it still says
-   * so: a failed sign-out while the agent is still signed in, a failed sign-in while it still
-   * needs one. `null` otherwise, for an API route, or while the PC is offline.
+   * Why the agent's last sign-in or sign-out there failed (IM-CONNECTORS), until the PC's check
+   * finds what it meant to reach: signed out after a sign-out, signed in after a sign-in. Kept
+   * while the check can't tell, as when the agent no longer starts. `null` otherwise, for an API
+   * route, or while the PC is offline.
    */
   readonly accountChangeFailed: AccountChangeFailure | null;
 }
@@ -63,13 +64,13 @@ function agentState(because: RouteUnavailability | null): ProviderState {
   return because === null ? "ready" : because === "not_logged_in" ? "needs_sign_in" : because === "not_installed" ? "not_installed" : "not_working";
 }
 
-/** The state in which each failure is still true: a failed sign-out while the agent is still signed in, a failed sign-in while it still needs one. */
-const STATE_OF_FAILURE: Readonly<Record<AccountChangeFailure, ProviderState>> = {
-  sign_out_unsupported: "ready",
-  sign_out_failed: "ready",
-  sign_in_unsupported: "needs_sign_in",
-  sign_in_timed_out: "needs_sign_in",
-  sign_in_failed: "needs_sign_in",
+/** What each failed operation meant to reach; once the PC's check finds it, the failure no longer holds. */
+const INTENDED_STATE: Readonly<Record<AccountChangeFailure, ProviderState>> = {
+  sign_out_unsupported: "needs_sign_in",
+  sign_out_failed: "needs_sign_in",
+  sign_in_unsupported: "ready",
+  sign_in_timed_out: "ready",
+  sign_in_failed: "ready",
 };
 
 interface Sighting {
@@ -88,7 +89,7 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
     hasPage: hasPage && status.online,
     // Only what the PC reports while connected: an offline PC can't be switched, and its last report may be stale.
     program: status.online ? program : null,
-    accountChangeFailed: status.online && accountChangeFailed !== null && STATE_OF_FAILURE[accountChangeFailed] === state ? accountChangeFailed : null,
+    accountChangeFailed: status.online && accountChangeFailed !== null && INTENDED_STATE[accountChangeFailed] !== state ? accountChangeFailed : null,
   });
   const pageOnPc = status.approvalPageUrl !== null;
   return [

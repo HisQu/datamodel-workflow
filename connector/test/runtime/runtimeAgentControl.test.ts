@@ -30,6 +30,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     const control = new RuntimeAgentControl({
       configuration,
       configurationFile: file,
+      serverDirectory: path.dirname(file),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads: new PinnedDownloads({ logger: silentLogger }),
       logger: silentLogger,
@@ -86,6 +87,7 @@ program = "own"
     const control = new RuntimeAgentControl({
       configuration,
       configurationFile: file,
+      serverDirectory: path.dirname(file),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads: new PinnedDownloads({ logger: silentLogger }),
       logger: silentLogger,
@@ -135,6 +137,7 @@ program = "own"
       const control = new RuntimeAgentControl({
         configuration,
         configurationFile: file,
+        serverDirectory: path.dirname(file),
         signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
         downloads,
         logger: silentLogger,
@@ -160,6 +163,7 @@ program = "own"
       const control = new RuntimeAgentControl({
         configuration: loadConfiguration(file),
         configurationFile: file,
+        serverDirectory: path.dirname(file),
         signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
         downloads: new PinnedDownloads({ logger: silentLogger }),
         logger: silentLogger,
@@ -200,6 +204,7 @@ program = "own"
     const control = new RuntimeAgentControl({
       configuration,
       configurationFile: file,
+      serverDirectory: path.dirname(file),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads: new PinnedDownloads({ logger: silentLogger }),
       logger: silentLogger,
@@ -266,6 +271,7 @@ program = "own"
       const control = new RuntimeAgentControl({
         configuration,
         configurationFile: file,
+        serverDirectory: path.dirname(file),
         signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
         downloads,
         logger: silentLogger,
@@ -359,6 +365,7 @@ program = "bundled"`), "utf8");
     const control = new RuntimeAgentControl({
       configuration,
       configurationFile: file,
+      serverDirectory: path.dirname(file),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads,
       logger: silentLogger,

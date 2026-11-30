@@ -13,9 +13,8 @@ import { eventually, required, temporaryDirectory, testConfiguration, useFakeAge
 const controls: RuntimeAgentControl[] = [];
 afterEach(async () => { await Promise.all(controls.splice(0).map((control) => control.stop())); });
 
-/** The running connector's agent control with the scripted fake agent, as `profile` sets it up. */
-function setUp(scenario: string, profile: "user" | "dedicated") {
-  const directory = temporaryDirectory(`agent-sign-out-${scenario}`);
+/** The running connector's agent control with the scripted fake agent, as `profile` sets it up; `directory` again for a restart. */
+function setUp(scenario: string, profile: "user" | "dedicated", directory = temporaryDirectory(`agent-sign-out-${scenario}`)) {
   const file = path.join(directory, "connector.toml");
   fs.writeFileSync(file, "", "utf8");
   const recordFile = path.join(directory, "record.json");
@@ -28,6 +27,7 @@ function setUp(scenario: string, profile: "user" | "dedicated") {
   const control = new RuntimeAgentControl({
     configuration,
     configurationFile: file,
+    serverDirectory: directory,
     signIn: { dataDirectory: directory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000 },
     downloads: new PinnedDownloads({ logger: silentLogger }),
     logger: silentLogger,
@@ -35,7 +35,7 @@ function setUp(scenario: string, profile: "user" | "dedicated") {
   control.attach(reporter);
   controls.push(control);
   const readRecord = (): Record<string, unknown> => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as Record<string, unknown>) : {});
-  return { control, rechecked, readRecord };
+  return { control, rechecked, readRecord, directory };
 }
 
 describe("signing an agent out or changing its account, as the web app asks (IM-CONNECTORS)", () => {
@@ -100,6 +100,24 @@ describe("signing an agent out or changing its account, as the web app asks (IM-
     expect(test.control.signIn("fake")).toBe("started");
     await eventually(() => test.control.accountChangeFailed("fake") !== null, 15_000);
     expect(test.control.accountChangeFailed("fake")).toBe("sign_in_failed");
+  });
+
+  // Spec: the orchestrator, 30 Nov (Sol round 2): an agent whose adapter ends midway through its sign-out still
+  // says why after the connector restarts, until the next sign-in or sign-out starts.
+  it("still says why its sign-out failed after the connector restarts, until the next one starts", async () => {
+    const before = setUp("logout_crashes", "dedicated");
+    expect(before.control.signOut({ agent_id: "fake", action: "sign_out", own_login: false })).toBe("started");
+    await eventually(() => before.control.accountChangeFailed("fake") !== null, 15_000);
+    expect(before.readRecord()["logout"]).toBeDefined();
+    expect(before.control.accountChangeFailed("fake")).toBe("sign_out_failed");
+    await before.control.stop();
+
+    const after = setUp("login_agent", "dedicated", before.directory);
+    expect(after.control.accountChangeFailed("fake")).toBe("sign_out_failed");
+    expect(after.control.signIn("fake")).toBe("started");
+    expect(after.control.accountChangeFailed("fake")).toBeNull();
+    // Cleared for good: a further restart reports none either.
+    expect(setUp("login_agent", "dedicated", before.directory).control.accountChangeFailed("fake")).toBeNull();
   });
 
   it("answers not_available for an agent that isn't on this PC", () => {

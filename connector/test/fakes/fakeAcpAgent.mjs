@@ -198,9 +198,10 @@ agent({ name: "fake-acp-agent" })
   // `login_agent`: the login in the browser never finishes.
   .onRequest(methods.agent.authenticate, () => { remember("authenticate", true); return new Promise(() => {}); })
   // Its sign-out records which login folder it was started with (FAKE_AGENT_HOME, its profile
-  // variable in the tests that set one), and `logout_hangs` never ends.
+  // variable in the tests that set one), `logout_hangs` never ends, and `logout_crashes` ends its process midway.
   .onRequest(methods.agent.logout, () => {
     remember("logout", { home: process.env.FAKE_AGENT_HOME ?? null });
+    if (scenario === "logout_crashes") process.exit(3);
     return scenario === "logout_hangs" ? new Promise(() => {}) : {};
   })
   .onRequest(methods.agent.session.new, (context) => {

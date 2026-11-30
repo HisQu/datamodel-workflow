@@ -38,7 +38,7 @@ describe("the tested program's download, as the answer says it", () => {
     const fetches: string[] = [];
     const downloads = new PinnedDownloads({ logger: silentLogger, fetch: (url) => { fetches.push(url instanceof Request ? url.url : url.toString()); return Promise.resolve(new Response(null, { status: 503 })); } });
     const control = new RuntimeAgentControl({
-      configuration, configurationFile: file, downloads, logger: silentLogger,
+      configuration, configurationFile: file, serverDirectory: dataDirectory, downloads, logger: silentLogger,
       signIn: { dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
     });
     control.attach(reporter);
