@@ -57,10 +57,13 @@ export function loadPreferences(userId: string): void {
     return;
   }
   update({ ...INITIAL, userId, status: "loading" });
+  confirmed = DEFAULT_USER_PREFERENCES;
+  unanswered = [];
   readUserPreferences().then(
     (preferences) => {
       if (snapshot.userId === userId) {
-        update({ ...snapshot, status: "loaded", preferences, error: null });
+        confirmed = preferences;
+        update({ ...snapshot, status: "loaded", preferences: unanswered.reduce(changed, preferences), error: null });
       }
     },
     (caught: unknown) => {
@@ -71,20 +74,37 @@ export function loadPreferences(userId: string): void {
   );
 }
 
-/** Shows the change at once; the server's answer replaces it, or a refusal undoes it. */
-export async function changePreferences(change: UserPreferencesChange): Promise<void> {
-  const before = snapshot;
+/** The settings as the server last kept them, and the changes sent after, oldest first, each until it is answered. */
+let confirmed: UserPreferences = DEFAULT_USER_PREFERENCES;
+let unanswered: readonly UserPreferencesChange[] = [];
+/** Changes reach the server one after another, in the order made, so a later one is never overwritten by an earlier. */
+let sending: Promise<void> = Promise.resolve();
+
+/**
+ * Shows the change at once; the server's answer replaces it, or a refusal undoes it. Changes made meanwhile stay shown
+ * over either, as they are sent after it.
+ */
+export function changePreferences(change: UserPreferencesChange): Promise<void> {
+  const { userId } = snapshot;
+  unanswered = [...unanswered, change];
   update({ ...snapshot, preferences: changed(snapshot.preferences, change), saving: true });
+  const sent = sending.then(() => send(userId, change));
+  sending = sent;
+  return sent;
+}
+
+async function send(userId: string | null, change: UserPreferencesChange): Promise<void> {
+  let error: UiError | null = null;
   try {
     const saved = await changeUserPreferences(change);
-    if (snapshot.userId === before.userId) {
-      update({ ...snapshot, status: "loaded", preferences: saved, saving: false, error: null });
-    }
+    if (snapshot.userId === userId) confirmed = saved;
   } catch (caught) {
-    if (snapshot.userId === before.userId) {
-      update({ ...snapshot, preferences: before.preferences, saving: false, error: toUiError(caught) });
-    }
+    error = toUiError(caught);
   }
+  if (snapshot.userId !== userId) return;
+  unanswered = unanswered.filter((other) => other !== change);
+  const preferences = unanswered.reduce(changed, confirmed);
+  update({ ...snapshot, ...(error === null ? { status: "loaded" as const } : {}), preferences, saving: unanswered.length > 0, error });
 }
 
 /** The settings as they read once `change` is kept: a star is added to or taken from the others, one agent's level set or cleared. */

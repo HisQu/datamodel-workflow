@@ -71,11 +71,14 @@ const DOWN_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
 export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boolean, projectId: string, page: HTMLElement | null, composer: HTMLElement | null) {
   const [opened, setOpened] = useState<ComposerOpening | null>(null);
   const asked = useChatReferences(projectId).length;
-  const [askedBefore, setAskedBefore] = useState(asked);
+  // From none: what the chat already holds when the Run opens, asked about elsewhere, counts as newly asked (Sol r1 P2-1).
+  const [askedBefore, setAskedBefore] = useState(0);
   const keptCollapsed = useUserPreferences().preferences.composerCollapsed;
+  const number = request?.number ?? null;
+  // An opening ends once the Run leaves its step, so it never comes back with a later step (Sol r1 P2-2).
+  if (opened !== null && opened.request !== number) setOpened(null);
   const collapse = composerCollapse({ request, agentAnswers, opened, asked: asked > 0, keptCollapsed });
   const shown = collapse === null;
-  const number = request?.number ?? null;
   const open = useCallback((by: ComposerOpening["by"]) => {
     setOpened({ request: number, by });
   }, [number]);
