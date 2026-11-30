@@ -47,3 +47,36 @@ def unchecked_questions_acknowledgement(review: JsonValue) -> dict[str, JsonValu
         "conflict_check_id": nested_value(review, "conflict_check", "conflict_check_id"),
         "note": UNCHECKED_QUESTIONS_NOTE,
     }
+
+
+ConflictKey = tuple[str, str, str]
+"""A conflict as a curator acknowledges it: (finding kind, term, what uses the term: an item ID,
+or for work another module keeps, its identifier)."""
+_CONFLICT: Final = "conflict"
+
+
+def open_conflicts(review: JsonValue) -> frozenset[ConflictKey] | None:
+    """Every conflict a review read as JSON lists: its conflict check's conflict-level findings
+    and dependents. `None` when the check counts more conflict findings than it lists, so they
+    cannot all be named."""
+    check = nested_value(review, "conflict_check")
+    if not isinstance(check, dict):
+        return frozenset()
+    findings = [f for f in _dicts(check.get("findings")) if f.get("level") == _CONFLICT]
+    counted = nested_value(check, "counts", _CONFLICT)
+    if isinstance(counted, int) and counted > len(findings):
+        return None
+    keys = {
+        (str(f.get("kind")), str(f.get("term")), str(nested_value(f, "item", "item_id")))
+        for f in findings
+    }
+    keys |= {
+        (f"dependent {d.get('kind')}", str(d.get("term")), str(d.get("identifier")))
+        for d in _dicts(check.get("dependents"))
+        if d.get("level") == _CONFLICT
+    }
+    return frozenset(keys)
+
+
+def _dicts(value: JsonValue) -> list[dict[str, JsonValue]]:
+    return [entry for entry in value if isinstance(entry, dict)] if isinstance(value, list) else []

@@ -17,6 +17,7 @@ from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.change_set_replay import ChangeSetReplay, replay_change_set
 from dmw.seeding.document_versions import documents_of
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.process_seed import git_blob_id
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -70,19 +71,15 @@ def replay_history(
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
     out: the project removed it, and a removed item comes back only as draft or active.
-    A project that merged one of the recorded change sets itself, as a deployed server merges
-    a targeted seed's repin, is past it and every one before it: they are not replayed over
-    its later state."""
-    merged_here = {summary.change_set_id for summary in api.change_sets(project_id, state="merged")}
-    past = max(
-        (
-            index + 1
-            for index, change_set in enumerate(history.change_sets)
-            if change_set.recorded_change_set_id in merged_here
-        ),
-        default=0,
+    A recorded change set this project merged itself, as a deployed server merges a targeted
+    seed's repin, is not replayed: each version it records is one of the project's, made by
+    that very change set (`_merged_here`). Nothing is inferred about the others."""
+    latest = api.project_content(project_id).latest_version.split("@", 1)[1]  # its commit
+    change_sets = tuple(
+        change_set
+        for change_set in history.change_sets
+        if not _merged_here(api, project_id, latest, change_set)
     )
-    change_sets = history.change_sets[past:]
     replays = [
         replay_change_set(
             api,
@@ -99,6 +96,31 @@ def replay_history(
         thread_id=None,
         change_sets_replayed=sum(replay.made for replay in replays),
         edited_replays_left=_edited_titles(change_sets, replays),
+    )
+
+
+def _merged_here(
+    api: DmwApiClient, project_id: str, latest: str, change_set: ReplayedChangeSet
+) -> bool:
+    """Whether the project merged `change_set` itself: every version it records is among
+    the project's versions of that item, made by the recorded change set's own ID. A
+    removal leaves no version to read who made it, so a change set with one is replayed."""
+    versions = [
+        (item.item_id, f"{item.item_id}@{git_blob_id(item.file.encode())}")
+        for item in change_set.items
+        if item.file is not None
+    ]
+    if not versions or len(versions) < len(change_set.items):
+        return False
+    return all(
+        api.item_reference(project_id, item_id) is not None
+        and any(
+            origin.reference == version
+            and origin.made_by is not None
+            and origin.made_by.change_set_id == change_set.recorded_change_set_id
+            for origin in api.item_origins(project_id, item_id, latest)
+        )
+        for item_id, version in versions
     )
 
 

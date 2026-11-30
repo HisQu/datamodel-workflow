@@ -340,19 +340,19 @@ def test_a_replay_whose_first_revision_kept_no_item_opens_with_the_next(
 
 
 @pytest.mark.mongo_integration
-def test_a_project_that_merged_a_recorded_change_set_itself_replays_none_up_to_it(
+def test_only_a_recorded_change_set_the_project_merged_itself_is_left_out(
     client: TestClient,
 ) -> None:
     """Spec: a history records change sets a project merged itself (live RG's repins, history
-    06 of the RG seed). Loading the seed into that project again replays neither them nor any
-    change set the history holds before them, so its items never go back to an earlier
-    recorded state."""
+    06 of the RG seed). Loading it into that project again leaves out exactly those whose
+    recorded versions the project holds from that very change set. Nothing is inferred about
+    the others: one recorded elsewhere, before it, is replayed."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     history = _two_revision_history(api)
     (recorded,) = history.change_sets
     (project,) = [p.id for p in api.projects() if p.name == "Fictional source"]
-    earlier = recorded.model_copy(
+    elsewhere = recorded.model_copy(
         update={
             "recorded_change_set_id": "01a00000-0000-7000-8000-00000000e001",
             "title": "An earlier fictional state, recorded elsewhere",
@@ -360,12 +360,33 @@ def test_a_project_that_merged_a_recorded_change_set_itself_replays_none_up_to_i
             "revisions": (),
         }
     )
-    history = history.model_copy(update={"change_sets": (earlier, recorded)})
-    reference = api.item_reference(project, str(_ITEM.item_id))
-    version = api.project_content(project).latest_version
+    history = history.model_copy(update={"change_sets": (elsewhere, recorded)})
 
     report = replay_history(api, project, history)
 
-    assert report.change_sets_replayed == 0
-    assert api.item_reference(project, str(_ITEM.item_id)) == reference
-    assert api.project_content(project).latest_version == version
+    assert report.change_sets_replayed == 1
+    replays = [c.title for c in api.change_sets(project, state="merged")]
+    assert elsewhere.replay_title in replays
+    assert recorded.replay_title not in replays
+
+
+@pytest.mark.mongo_integration
+def test_a_record_whose_files_its_change_set_never_merged_here_is_replayed(
+    client: TestClient,
+) -> None:
+    """Spec: the same check verifies the state, not just the ID: a record that names a change
+    set the project merged, but a version that change set never merged there, is replayed."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    (project,) = [p.id for p in api.projects() if p.name == "Fictional source"]
+    other_state = recorded.model_copy(
+        update={"items": recorded.revisions[0].items, "revisions": ()}
+    )
+
+    report = replay_history(
+        api, project, history.model_copy(update={"change_sets": (other_state,)})
+    )
+
+    assert report.change_sets_replayed == 1

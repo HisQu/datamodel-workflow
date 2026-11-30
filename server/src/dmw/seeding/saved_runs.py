@@ -28,6 +28,7 @@ from dmw.kernel.digests import sha256_digest
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.library_pins import LibraryPin, recorded_pins
 from dmw.seeding.replay_titles import replay_title
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, ConflictKey, open_conflicts, review_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -71,6 +72,19 @@ class ReplayedRevision(_Model):
     items: tuple[ReplayedItem, ...]
 
 
+class RecordedConflict(_Model):
+    """A conflict a curator acknowledged when the change set was merged (review_reads.py)."""
+
+    kind: str
+    term: str
+    used_by: str
+    """The item that uses the term, by ID, or for work another module keeps, its identifier."""
+
+    @property
+    def key(self) -> ConflictKey:
+        return (self.kind, self.term, self.used_by)
+
+
 class ReplayedChangeSet(_Model):
     recorded_change_set_id: str
     title: str
@@ -88,6 +102,10 @@ class ReplayedChangeSet(_Model):
     library_pins: tuple[LibraryPin, ...] | None = None
     """The library states its project pinned at its base, which its replay pins first;
     `None` in seeds recorded before pins were (their replay keeps the pins it finds)."""
+    acknowledged_conflicts: tuple[RecordedConflict, ...] | None = None
+    """The conflicts its merge acknowledged; a replay acknowledges only these again, and stops
+    for a curator at any other. `None` in seeds recorded before they were: a replay with a
+    conflict then stops."""
 
     @property
     def replay_title(self) -> str:
@@ -313,6 +331,23 @@ def recorded_change_set(
         library_pins=recorded_pins(
             api, str(change_set["project_id"]), str(change_set["base_commit"])
         ),
+        acknowledged_conflicts=_acknowledged_conflicts(api, change_set_id)
+        if change_set.get("state") == "merged"
+        else None,
+    )
+
+
+def _acknowledged_conflicts(
+    api: DmwApiClient, change_set_id: str
+) -> tuple[RecordedConflict, ...] | None:
+    """The conflicts of the merged head, which its merge acknowledged; `None` if the review
+    counts more than it lists."""
+    conflicts = open_conflicts(api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS))
+    if conflicts is None:
+        return None
+    return tuple(
+        RecordedConflict(kind=kind, term=term, used_by=used_by)
+        for kind, term, used_by in sorted(conflicts)
     )
 
 

@@ -15,7 +15,7 @@ from dmw.content.public.project import read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, open_conflicts, review_path
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
 
 _REPLAYED_STATES: Final = ("open", "sent_back", "merged", "scrapped")
+_SHOWN: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -360,8 +361,10 @@ def _merge(
     historical: bool,
 ) -> None:
     """Merge the replay at the head of `state` as the recorded change set was merged.
-    Findings a curator acknowledged then (conflicts with examples that use changed terms,
-    say) are acknowledged again with the recorded reason. In a history replay, so are
+    Conflicts a curator acknowledged then (examples that use changed terms, say) are
+    acknowledged again with the recorded reason, but only those: a conflict its record does
+    not name (`acknowledged_conflicts`), such as an item that uses the term since, stops
+    seeding for a curator, as the loader's own change sets do. In a history replay, so are
     failing process checks: the process graph is written by today's server, not by the
     release the change set was checked on, so the recorded version's own shapes and
     questions read it in terms it no longer has (V21: old versions stay as history; the
@@ -385,6 +388,14 @@ def _merge(
             f"stays open as change set {change_set_id}."
         )
         raise SeedingFailedError(message)
+    unrecorded = _unrecorded_conflicts(review, change_set)
+    if unrecorded:
+        message = (
+            f"The replay of {change_set.recorded_change_set_id} has conflicts its record does "
+            f"not name: {', '.join(unrecorded[:_SHOWN])}; it stays open as change set "
+            f"{change_set_id} for a curator's look in Reviews."
+        )
+        raise SeedingFailedError(message)
     reason = (
         change_set.merge_reason or f"Replayed from saved run {change_set.recorded_change_set_id}."
     )
@@ -404,6 +415,16 @@ def _merge(
             "replays_recorded_history": historical,
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
+
+
+def _unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> list[str]:
+    """The replay's conflicts that the recorded merge did not acknowledge, as text; all of
+    them if it recorded none, or if the review lists fewer than it counts."""
+    current = open_conflicts(review)
+    if current is None:
+        return ["more conflicts than its review lists"]
+    recorded = {conflict.key for conflict in change_set.acknowledged_conflicts or ()}
+    return [f"{kind} {term} by {used_by}" for kind, term, used_by in sorted(current - recorded)]
 
 
 def _process_check_ids(review: JsonValue) -> set[str]:

@@ -65,3 +65,28 @@ def test_the_history_brings_each_repinned_module_to_the_seeds_own_file(seed: Pro
     assert repinned, "the repin seed moves at least one item"
     for item in repinned:
         assert last_recorded.get(str(item.file.item_id)) == item.content.decode(), item.path.name
+
+
+def test_each_recorded_repin_carries_its_own_merge_and_the_conflicts_it_acknowledged(
+    seed: ProcessSeed,
+) -> None:
+    """A repin's record names the conflicts its merge acknowledged, which are all a replay may
+    acknowledge again, and quotes that merge's own acknowledgement: no record borrows another
+    merge's approval (history 06, live's 27 Nov repins)."""
+    repins = [
+        change_set
+        for history in seed.history
+        if history.exported_from.model_version == "live-repins"
+        for change_set in history.change_sets
+    ]
+    acknowledging = [change_set for change_set in repins if change_set.acknowledged_conflicts]
+
+    assert repins
+    assert all(change_set.acknowledged_conflicts is not None for change_set in repins)
+    assert acknowledging, "live's 0.10.1 and 0.11.0 repins acknowledged conflicts"
+    quoted = [
+        (change_set.merge_reason or "").partition("acknowledgement on live: ")[2]
+        for change_set in acknowledging
+    ]
+    assert all(quoted)
+    assert len(set(quoted)) == len(quoted)
