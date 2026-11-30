@@ -114,13 +114,21 @@ def test_a_seed_loaded_again_is_past_its_history() -> None:
     assert recorded.standing(THIRD, loaded, _held()) is Standing.PAST
 
 
+def test_a_version_made_after_its_base_is_never_replaced() -> None:
+    """The project held the change set's base and made a newer version since: the change
+    set is left out (and the report names it), never replayed over it."""
+    held = _held((ITEM, _file(ITEM, "one")), (ITEM, _file(ITEM, "someone's")))
+
+    assert RECORDED.standing(SECOND, _at((ITEM, _file(ITEM, "someone's"))), held) is (Standing.PAST)
+
+
 @pytest.mark.parametrize(
     ("change_set", "current", "held"),
     [
         (
-            SECOND,
-            _at((ITEM, _file(ITEM, "someone's"))),
-            _held((ITEM, _file(ITEM, "one")), (ITEM, _file(ITEM, "someone's"))),
+            THIRD,
+            _at((ITEM, _file(ITEM, "someone's")), (OTHER, _file(OTHER, "x"))),
+            _held((ITEM, _file(ITEM, "two")), (ITEM, _file(ITEM, "someone's"))),
         ),
         (
             FIRST,
@@ -128,13 +136,14 @@ def test_a_seed_loaded_again_is_past_its_history() -> None:
             _held((OTHER, _file(OTHER, "z"))),
         ),
     ],
-    ids=["newer than its base", "later beside one it would replace"],
+    ids=["made after its base", "later recorded"],
 )
-def test_a_replay_that_would_replace_a_newer_version_stops(
+def test_newer_versions_beside_ones_at_its_base_stop_the_load(
     change_set: ReplayedChangeSet,
     current: dict[str, str | None],
     held: Callable[[str], frozenset[str | None]],
 ) -> None:
+    """Replaying it would replace the newer versions; leaving it out would skip the rest."""
     with pytest.raises(SeedingFailedError, match="newer versions"):
         RECORDED.standing(change_set, current, held)
 

@@ -419,12 +419,12 @@ def test_a_history_the_project_is_past_leaves_its_items_at_their_later_version(
 
 
 @pytest.mark.mongo_integration
-def test_a_replay_over_a_version_made_after_its_base_stops_unwritten(
+def test_a_recorded_change_set_is_never_replayed_over_a_version_made_after_its_base(
     client: TestClient,
 ) -> None:
     """Spec: a recorded change set is replayed only on the version its history recorded
-    before it. When the project made a newer version since it held that base, the load
-    stops for a curator, and nothing of the replay is written."""
+    before it. When the project made a newer version since it held that base, the change
+    set is left out and the report names it; nothing of it is written."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     target = api.create_project("Fictional target").id
@@ -449,8 +449,10 @@ def test_a_replay_over_a_version_made_after_its_base_stops_unwritten(
     api.merge(own.change_set.change_set_id, own.head, "A curator renamed it.")
     newer = _file_now(api, target, _OWN_ITEM)
 
-    with pytest.raises(SeedingFailedError, match="newer versions"):
-        replay_history(api, target, based_on.model_copy(update={"change_sets": (first, later)}))
+    report = replay_history(
+        api, target, based_on.model_copy(update={"change_sets": (first, later)})
+    )
 
+    assert report.replays_past == (later.replay_title,)
     assert api.change_sets(target, state="open") == []
     assert _file_now(api, target, _OWN_ITEM) == newer

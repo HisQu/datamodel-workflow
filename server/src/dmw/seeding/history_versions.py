@@ -1,10 +1,10 @@
 """Which version of each item a seed's change set histories record, in replay order, and last
 the one its `items/` layer loads or its retirement leaves (none), so a replay never takes an
 item back. A recorded change set the project has no replay of is past when the project holds
-its items at its own or later recorded versions: it is left out, and the report names it. It
-stops the load for a curator when it would replace a newer version: a later recorded one beside
-one it would replace, or one the project made after it held the change set's base (the version
-the histories recorded before it). An item absent before the change set and after it, or at a
+its items at its own or later recorded versions, or at a version it made after it held the
+change set's base (the version the histories recorded before it): it is left out, and the
+report names it. It stops the load for a curator when some of its items are at such newer
+versions and others at its base. An item absent before the change set and after it, or at a
 base equal to a later version, goes with the rest of the change set.
 
 Versions compare as the server stores them: by their parsed content, so a recorded file an
@@ -86,15 +86,15 @@ class RecordedVersions:
         current: Mapping[str, Version],
         held: Callable[[str], frozenset[Version]],
     ) -> Standing:
-        """Where a project whose items are at `current` stands towards `change_set`.
-        `held(item)`: every version the project's main line ever held of an item, read only
-        for an item at a version no history records. `SeedingFailedError`, naming the items,
-        if replaying it would replace a newer version: a later recorded one, or one the
-        project made after it held the change set's base."""
+        """Where a project whose items are at `current` stands towards `change_set`: past
+        it when an item is at a newer version, a later recorded one or one the project made
+        after it held the change set's base. `held(item)`: every version the project's main
+        line ever held of an item, read only for an item at a version no history records.
+        `SeedingFailedError`, naming the items, when some items are newer and others at the
+        base: replaying it would replace the newer, leaving it out would skip the rest."""
         position = self.positions[change_set.recorded_change_set_id]
         replaced: list[str] = []
         ahead: list[str] = []
-        newer: list[str] = []
         either: list[str] = []
         for item in _items(change_set):
             versions = self.by_item[item.item_id]
@@ -107,17 +107,16 @@ class RecordedVersions:
                 either.append(item.item_id)
             elif now == base:
                 replaced.append(item.item_id)
-            elif later:
+            elif later or (base is not None and base in held(item.item_id)):
                 ahead.append(item.item_id)
-            elif base is not None and base in held(item.item_id):
-                newer.append(item.item_id)
             else:
                 replaced.append(item.item_id)  # at a version unrelated to its history
-        if newer or (ahead and replaced):
+        if ahead and replaced:
             message = (
                 f"The replay of {change_set.recorded_change_set_id} would replace newer versions "
-                f"of {', '.join(sorted({*newer, *ahead}))}; nothing of it was written. A "
-                "curator decides in Reviews."
+                f"of {', '.join(sorted(ahead))} beside {', '.join(sorted(replaced))} at the "
+                "versions it was recorded on; nothing of it was written. A curator decides in "
+                "Reviews."
             )
             raise SeedingFailedError(message)
         if ahead or not (replaced or either):
