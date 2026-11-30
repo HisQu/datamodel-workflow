@@ -902,12 +902,14 @@ export type StepKey6 = string | null;
 export type Supersedes2 = number | null;
 export type Workflow5 = string | null;
 export type ConnectorId2 = string;
+export type Format = 1 | 2;
 export type FromUser = string;
 export type Kind23 = "host_changed";
 export type OfferId = string;
 export type ToUser = string;
 export type HostingChange = "went_live" | "saved" | "closed" | "reopened";
 export type ConnectorId3 = string | null;
+export type Format1 = 1 | 2;
 export type Kind24 = "hosting_changed";
 export type HostingReason =
   | "attached"
@@ -974,6 +976,7 @@ export type StepDisplayState =
   | "running"
   | "done"
   | "failed"
+  | "cancelled"
   | "skipped"
   | "deferred";
 /**
@@ -1004,6 +1007,7 @@ export type StepDisplayState1 =
   | "running"
   | "done"
   | "failed"
+  | "cancelled"
   | "skipped"
   | "deferred";
 export type RequestEntry2 = number;
@@ -1025,6 +1029,7 @@ export type StepDisplayState2 =
   | "running"
   | "done"
   | "failed"
+  | "cancelled"
   | "skipped"
   | "deferred";
 /**
@@ -2525,19 +2530,30 @@ export interface Values {
 }
 export interface HostChangedPayload {
   connector_id: ConnectorId2;
+  format?: Format;
   from_user: FromUser;
   kind: Kind23;
   offer_id: OfferId;
+  settings?: CarriedSettings | null;
   to_user: ToUser;
 }
 /**
- * Live, saved, closed or reopened (T-8).
+ * The new host's complete settings and bindings, stored in the host change itself.
+ */
+export interface CarriedSettings {
+  bindings: ThreadBindings;
+  settings: ThreadSettings;
+}
+/**
+ * Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.
  */
 export interface HostingChangedPayload {
   change: HostingChange;
   connector_id: ConnectorId3;
+  format?: Format1;
   kind: Kind24;
   reason: HostingReason;
+  settings?: CarriedSettings | null;
 }
 export interface ForkOfferedPayload {
   at_entry: AtEntry;

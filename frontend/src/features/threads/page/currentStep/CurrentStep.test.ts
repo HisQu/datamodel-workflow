@@ -473,11 +473,11 @@ it("opens a step that waits for you at its top, once for each request, not at th
   scrolled.mockRestore();
 });
 
-it("leaves the view to an address that names an entry, when a step waits for you", async () => {
-  // Spec: Sol review 2, R4 (4 Nov): a result's "Open Run" link names its entry (#12); the Run opens there, not at the
-  // waiting step.
+// Spec: Sol review 2, R4 (4 Nov): a result's "Open Run" link names its entry (#12); the Run opens there. Bärbel's session,
+// 26 Nov (IM-THREAD): once the viewer asked since the step asked, the answer is found when the Run opens again (F5).
+it.each([["an address that names an entry", { highlightedEntry: 12 }], ["the log's newest entry, once the viewer asked since the step asked", { logFollow: "newestEntry" }]])("leaves the view to %s, when a step waits for you", async (_, leads) => {
   const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
-  const value = { ...context, currentStep: { current: null }, highlightedEntry: 12 } as unknown as ThreadContextValue;
+  const value = { ...context, currentStep: { current: null }, ...leads } as unknown as ThreadContextValue;
   const request = { number: 63, payload: { kind: "human_step_requested", step: "accept@1", step_key: "accept", instructions: "", inputs: [], translations: null, response: { kind: "text" } } } as unknown as StepFocusView["waitingRequest"];
   const accept = { start: "automatic", number: "4", reads: [], step: { kind: "human", description: "" } } as never;
   await show({ current: { stepKey: "accept", position: 4, state: "waitingForYou", shown: "input" }, steps: new Map([["accept", accept]]), waitingRequest: request }, value);

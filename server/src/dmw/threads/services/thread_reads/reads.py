@@ -24,11 +24,15 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
 from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.thread_reads.listings import listings_of
+from dmw.threads.services.thread_reads.read_values import (
+    ConnectorStatus,
+    SearchHit,
+    ThreadSearchPage,
+)
 from dmw.threads.services.thread_reads.request_translations import RequestTranslationFill
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-    from datetime import datetime
 
     from pydantic import JsonValue
 
@@ -45,7 +49,6 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing, KeptHtmlPage
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.preparation.prompt_parts import PromptParts
-    from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -95,34 +98,6 @@ class ThreadOverview:
         """For each step of its Workflow, the steps on request a run to it skips (PC-4)."""
         outline = self.loaded.outline
         return {} if outline is None else run_skips(outline, self.loaded.needed_steps)
-
-
-@dataclass(frozen=True, slots=True)
-class ConnectorStatus:
-    """Presence and the latest capability report of one connector (GET /connectors)."""
-
-    online: bool
-    last_seen_at: datetime | None
-    """While online, its last message; else when its last connection ended (Q-57)."""
-    report: CapabilityReport | None
-    report_received_at: datetime | None
-
-
-@dataclass(frozen=True, slots=True)
-class SearchHit:
-    entry: ThreadEntryRef | None
-    """`None` when the Thread's title matched."""
-    thread_id: ThreadId
-    thread_title: str
-    author_user_id: str | None
-    at: str
-    snippet: str
-
-
-@dataclass(frozen=True, slots=True)
-class ThreadSearchPage:
-    hits: tuple[SearchHit, ...]
-    next_offset: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,13 +262,18 @@ class ThreadReads:
             )
         )
 
-    async def list_threads(self, project_id: ProjectId, *, limit: int) -> list[ThreadListing]:
-        """The project's Threads, most recently active first, as the list shows them."""
+    async def list_threads(
+        self, project_id: ProjectId, *, limit: int, following: ItemId | None = None
+    ) -> list[ThreadListing]:
+        """The project's Threads as the list shows them, or only `following`'s Runs (#192)."""
         storage = self._context.storage
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        return await listings_of(
-            storage, await storage.threads.list_of_project(project_id, limit=page)
-        )
+        found = await storage.threads.list_of_project(project_id, limit=page, following=following)
+        return await listings_of(storage, found)
+
+    async def count_following(self, project_id: ProjectId, workflow: ItemId) -> int:
+        """How many of the project's Runs follow the Workflow now, whatever a page holds."""
+        return await self._context.storage.threads.count_following(project_id, workflow)
 
     async def recent_workflows(
         self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int

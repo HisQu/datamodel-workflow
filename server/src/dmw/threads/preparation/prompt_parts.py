@@ -56,6 +56,8 @@ class FilledPart:
     """For a label list selector: the version it resolved to."""
     kept: tuple[int, ...] | None = None
     """How many of the references read the text at each level holds; `None`: all of them."""
+    exempt_characters: int = 0
+    """What its text names, not carries, which the budget doesn't measure (`RenderedSelector`)."""
 
     def part(self, level: int, input_name: str | None) -> PromptPart:
         """The part at the reduction level compaction chose; `input_name`, the step input it

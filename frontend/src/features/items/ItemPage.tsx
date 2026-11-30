@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
+import { itemLifecycle } from "../../api/content/itemLifecycle";
 import { getItemVersion } from "../../api/content/itemsApi";
 import { useProjects } from "../../projects/projectContext";
 import { useTabTitle } from "../../shell/workspace";
@@ -45,7 +46,7 @@ export default function ItemPage() {
           {item.kind === "tool" ? null : <CopyReference value={item.reference} />}
         </div>
         <KindOfLine definition={item.definition} />
-        <ItemLifecycleBadge projectId={projectId} definition={item.definition} />
+        <ItemLifecycleBadge projectId={projectId} lifecycle={itemLifecycle(item.definition)} />
         {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
       </header>
       {item.kind === "artifact" && projectId !== null ? (

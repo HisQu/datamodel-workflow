@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import type { StepDisplayState } from "../../../../api/threads/liveMessages";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
@@ -60,7 +61,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section, highlightedEntry } = useThreadContext();
+  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section, highlightedEntry, logFollow } = useThreadContext();
   const refusalWords = useRunRefusalText();
   const preparation = useThreadPreparation();
   const here = useHerePath();
@@ -82,8 +83,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   }, [addressedHere, section]);
   // A step that waits for you opens at its top, once for each request, not at the log's end above it (usability round
   // 1, 4 Nov: the first screen showed the log's tail and one line of what the step asks to check). An address that names
-  // an entry or a step leads instead (Sol review 2, R4).
-  const addressed = highlightedEntry !== null || addressedStep !== null;
+  // an entry or a step leads instead (Sol review 2, R4), as does the log once the viewer asked something since the step
+  // asked, so the answer is found also when the Run opens again (Bärbel's session, 26 Nov).
+  const addressed = highlightedEntry !== null || addressedStep !== null || logFollow === "newestEntry";
   const waitingRequest = focused?.state === "waitingForYou" && !addressed ? (focus.waitingRequest?.number ?? null) : null;
   const shownRequest = useRef<number | null>(null);
   useEffect(() => {
@@ -197,8 +199,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           ) : null}
           {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3).
               An attempt that recorded no problem, stopped or without the step's result, says so instead (F133). */}
-          {current.state !== "failed" ? null : endingText(focus.failedEnding, t) !== null ? (
-            <p className="text-sm">{endingText(focus.failedEnding, t)}</p>
+          {current.state !== "failed" ? null : endingText(focus.failedEnding, current.shown, t) !== null ? (
+            <p className="text-sm">{endingText(focus.failedEnding, current.shown, t)}</p>
           ) : focus.failedAttempt === null ? (
             <p className="text-sm">{t("threads.current.failed")}</p>
           ) : (
@@ -281,8 +283,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
  * step's result, perhaps at a limit its turn in the log names (said once there, IM-THREAD). `null` for a recorded
  * problem, which the log says (V234-3). Try again sits beside it.
  */
-function endingText(ending: FailedAttempt | null, t: TFunction): string | null {
-  if (ending?.kind === "stopped") return t("threads.current.stopped");
+/** How the attempt ended: module C's cancelled state says so before the log that records it is read. */
+function endingText(ending: FailedAttempt | null, shown: StepDisplayState, t: TFunction): string | null {
+  if (shown === "cancelled" || ending?.kind === "stopped") return t("threads.current.stopped");
   if (ending?.kind === "noOutput") return t(ending.incomplete === null ? "threads.current.noOutput" : "threads.current.noOutputStopped");
   return null;
 }

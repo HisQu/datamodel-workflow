@@ -4,7 +4,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { useThreadPreparation } from "../../threads/prepare";
+import { useThreadPreparation, withContext } from "../../threads/prepare";
 import { formatCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -23,8 +23,8 @@ interface DocumentAtVersionProps {
 /**
  * One exact document version. The data model or a Thread beside it is the split view's job
  * (F26, WA-10). A focused segment shows that segment alone, with its way back to the whole
- * document (F27, W-09); the header's one start action works on it while it is focused, and on
- * the whole document otherwise.
+ * document (F27, W-09); the header's one start action works on it, with the part that heads it,
+ * while it is focused, and on the whole document otherwise.
  */
 export default function DocumentAtVersion({ reference, segmentPath }: DocumentAtVersionProps) {
   const { t } = useTranslation();
@@ -46,6 +46,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   }
   const documentKey = document.status === "loaded" ? documentDisplayName(document.value) : null;
   const holdingCorpusId = document.status === "loaded" ? document.value.corpusId : null;
+  const contextPath = document.status === "loaded" && segmentPath !== null ? (document.value.unitContexts.get(segmentPath) ?? null) : null;
   const holdingCorpus = corpora?.status === "loaded" ? (corpora.value.find((corpus) => corpus.corpusId === holdingCorpusId) ?? null) : null;
   return (
     <div className="space-y-4">
@@ -61,7 +62,8 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
             projectId,
             returnTo: appPaths.sourceDocument(reference, segmentPath),
             workflow: null,
-            entries: [{ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }],
+            // A regest starts with its head and without the other regests (#104).
+            entries: withContext({ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }, contextPath),
             corpusVersion: formatCollectionVersionRef(holdingCorpus.latestVersion),
           });
         }}

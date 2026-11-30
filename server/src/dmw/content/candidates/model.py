@@ -205,3 +205,8 @@ class TermCandidate:
             history=(*self.history, StateChange(state=state, actor=actor, at=at, reason=reason)),
             revision=self.revision + 1,
         )
+
+    def needs_resolution(self, review_threshold: float) -> bool:
+        """Whether the review must decide this proposal before a merge (CU-6): open, and
+        scored at or above the review threshold."""
+        return self.state is CandidateState.OPEN and self.scores.total >= review_threshold

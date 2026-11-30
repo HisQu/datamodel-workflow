@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import { useEntryState } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import { importFromCloud, type UpdatePolicy } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -32,13 +33,13 @@ type IntervalChoice = keyof typeof INTERVALS;
  */
 export default function CloudImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
-  const corpus = useCorpusTarget(projectId, corpusId, "fromInput");
-  const update = useImportWorkflow(projectId);
-  const [remote, setRemote] = useState("");
-  const [policy, setPolicy] = useState<UpdatePolicy>("automatic");
-  const [branch, setBranch] = useState("main");
+  const corpus = useCorpusTarget("cloud", projectId, corpusId, "fromInput");
+  const update = useImportWorkflow("cloud", projectId);
+  const [remote, setRemote] = useEntryState("import.cloud.remote", "");
+  const [policy, setPolicy] = useEntryState<UpdatePolicy>("import.cloud.policy", "automatic");
+  const [branch, setBranch] = useEntryState("import.cloud.branch", "main");
   // Daily by default: with "only when asked", an automatic connection would fetch once and then never again.
-  const [fetchInterval, setFetchInterval] = useState<IntervalChoice>("daily");
+  const [fetchInterval, setFetchInterval] = useEntryState<IntervalChoice>("import.cloud.interval", "daily");
   const [outcome, setOutcome] = useState<SourceImportOutcome | null>(null);
   const { state, submit } = useSubmission();
   const repository = useRepositoryStep(remote.trim());

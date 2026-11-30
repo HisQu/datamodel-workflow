@@ -26,7 +26,14 @@ from pydantic import (
 
 from dmw.content.domain.boundary_patterns import compile_boundary_pattern
 from dmw.content.domain.document_keys import MAXIMUM_KEY_FORMS, KeyForm
+from dmw.content.domain.segment_citations import (
+    MAXIMUM_CITATION_FORMS,
+    CitationForm,
+    SegmentCitation,
+)
+from dmw.content.process.translations import LanguageTag
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import MAXIMUM_SEGMENT_ORDINAL, SegmentPath, SegmentStep
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -83,6 +90,15 @@ class SplitRule(BaseModel):
         return (self.leading_segment_type, self.repeated_segment_type)
 
 
+class SegmentLabel(BaseModel):
+    """A corpus's name for a kind of segment in one language, such as `Kopf` for `head`."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    language: LanguageTag
+    text: str = Field(min_length=1, max_length=80)
+
+
 class SegmentSource(StrEnum):
     """Where a corpus's segments come from."""
 
@@ -118,6 +134,19 @@ class SegmentationConfiguration(BaseModel):
         description="Other ways people write a document's key, such as `3/58` for "
         "`10300058` (`document_keys.py`); the search and references take them.",
     )
+    segment_labels: dict[SegmentTypeName, tuple[SegmentLabel, ...]] = Field(
+        default_factory=dict,
+        exclude_if=lambda labels: not labels,
+        description="The corpus's own name for each kind of segment, per language, such as "
+        "`Regest` for `subentry`; a kind without one shows its type.",
+    )
+    citation_forms: tuple[CitationForm, ...] = Field(
+        default=(),
+        max_length=MAXIMUM_CITATION_FORMS,
+        exclude_if=lambda forms: not forms,
+        description="Ways people cite one part of a document, such as `3/58/1` "
+        "(`segment_citations.py`); the search takes them and opens that part.",
+    )
 
     @model_validator(mode="after")
     def _input_segments_need_no_rules(self) -> Self:
@@ -134,6 +163,51 @@ class SegmentationConfiguration(BaseModel):
             message = f"rules for segment types that no document contains: {unreachable}"
             raise ValueError(message)
         return self
+
+    @model_validator(mode="after")
+    def _labels_name_known_kinds_once_per_language(self) -> Self:
+        if self.source is SegmentSource.RULES:
+            known = {self.document_segment_type, *self.segment_types_below_document}
+            unknown = sorted(set(self.segment_labels) - known)
+            if unknown:
+                message = f"names for segment types the rules never make: {unknown}"
+                raise ValueError(message)
+        for segment_type, labels in self.segment_labels.items():
+            languages = [label.language for label in labels]
+            if not labels or len(set(languages)) != len(languages):
+                message = f"'{segment_type}' has one name per language, and at least one"
+                raise ValueError(message)
+        return self
+
+    @model_validator(mode="after")
+    def _citations_need_the_documents_rule(self) -> Self:
+        if self.citation_forms and self.document_segment_type not in self.rules:
+            message = "citation forms count the document's parts by its rule; this has none"
+            raise ValueError(message)
+        return self
+
+    def cited_segments(self, written: str) -> tuple[SegmentCitation, ...]:
+        """The segments `written` may cite, one per citation form it is written in: the number
+        `first` is the document's leading part if its rule has one, each number after it the
+        next repeated part (`segment_citations.py`)."""
+        rule = self.rules.get(self.document_segment_type)
+        if rule is None:
+            return ()
+        found: list[SegmentCitation] = []
+        for form in self.citation_forms:
+            split = form.split(written)
+            if split is None:
+                continue
+            document, number = split
+            ordinal = number - form.first + (0 if rule.leading_segment_type else 1)
+            if ordinal == 0 and rule.leading_segment_type is not None:
+                step = SegmentStep(rule.leading_segment_type, None)
+            elif 1 <= ordinal <= MAXIMUM_SEGMENT_ORDINAL:
+                step = SegmentStep(rule.repeated_segment_type, ordinal)
+            else:
+                continue
+            found.append(SegmentCitation(document, SegmentPath((step,))))
+        return tuple(found)
 
     def depth(self) -> int:
         """How many levels a document has: 1 for a flat corpus."""
@@ -155,6 +229,15 @@ class SegmentationConfiguration(BaseModel):
             ]
             found.extend(level)
         return tuple(found)
+
+    @property
+    def unit_segment_types(self) -> tuple[str, ...]:
+        """The kinds of segment that repeat below the document, shallowest first: what a
+        search hit can be instead of the whole document (#218), with the leading child
+        beside it as its context. None for a flat corpus or one whose segments come from
+        the input, whose trees don't say which kinds repeat."""
+        repeated = {rule.repeated_segment_type for rule in self.rules.values()}
+        return tuple(each for each in self.segment_types_below_document if each in repeated)
 
 
 @dataclass(frozen=True, slots=True)

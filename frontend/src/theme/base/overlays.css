@@ -170,23 +170,16 @@
   box-shadow: var(--app-shadow);
 }
 
-/* The hook tracks travel through the gap; only the visible surface receives pointers. Its
-   widest is the room across the window from its anchor (AnchoredTooltip.tsx). */
+/* The hook tracks travel through the gap between anchor and text, which AnchoredTooltip.tsx sets; only the visible
+   surface receives pointers. Its widest is the room across the window from its anchor. */
 .app-anchored-tooltip {
   position: fixed;
   z-index: 70;
   width: max-content;
   display: flex;
   flex-direction: column;
-  padding-top: 4px;
   font-size: var(--app-font-size-xs);
   pointer-events: none;
-}
-
-/* Above its anchor, the gap that keeps hover alive lies under the text. */
-.app-anchored-tooltip[data-side="above"] {
-  padding-top: 0;
-  padding-bottom: 4px;
 }
 
 /* Its height is the window's room beside the anchor (AnchoredTooltip.tsx); a longer text scrolls. */

@@ -1,4 +1,5 @@
-import { useId, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useId, useCallback, useEffect, useMemo, useRef } from "react";
+import { useEntryState } from "../../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
@@ -42,7 +43,7 @@ const FREE_THREAD = "";
 const NO_VALUES: Readonly<Record<string, unknown>> = {};
 const NO_ENTRIES: readonly ThreadSubject[] = [];
 /** Shipped Workflows' purposes whose inputs are all chosen in this preparation, so they start here as well. */
-const STARTS_HERE: ReadonlySet<WorkflowPurpose> = new Set<WorkflowPurpose>(["accept_results"]);
+const STARTS_HERE: ReadonlySet<WorkflowPurpose> = new Set<WorkflowPurpose>(["accept_results", "change_process"]);
 
 /** The entries and the corpus version that holds them; the corpus is `null` exactly when there are no entries. */
 interface EntrySelection {
@@ -68,12 +69,12 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
   const loadVersions = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(loadVersions);
   // The version the intent names, if any (a page's model version); otherwise the newest.
-  const [chosenVersion, setChosenVersion] = useState<string | null>(intent.contentVersion ?? null);
+  const [chosenVersion, setChosenVersion] = useEntryState<string | null>("run.version", intent.contentVersion ?? null);
   // The documents and the Workflow (by item) belong to this preparation; another content version keeps them.
   // The entries with the corpus version that holds them, one value (BA16-07): the action that brought
   // them named it, a pick sets it, and corpus browsing elsewhere never rebinds it.
-  const [selection, setSelection] = useState<EntrySelection>(() => ({ entries: intent.entries, corpus: intent.corpusVersion === null ? null : parseCollectionVersionRef(intent.corpusVersion) }));
-  const [pickedItem, setPickedItem] = useState<string | null>(intent.workflow === null ? null : itemIdOf(intent.workflow));
+  const [selection, setSelection] = useEntryState<EntrySelection>("run.entries", () => ({ entries: intent.entries, corpus: intent.corpusVersion === null ? null : parseCollectionVersionRef(intent.corpusVersion) }));
+  const [pickedItem, setPickedItem] = useEntryState<string | null>("run.workflow", intent.workflow === null ? null : itemIdOf(intent.workflow));
 
   if (versions.status !== "loaded") return <LoadStatus state={versions} loadingLabel={t("threads.prepare.run.loadingVersions")} onRetry={reload} />;
   const version = versions.value.find((candidate) => candidate.reference === chosenVersion) ?? versions.value[0] ?? null;
@@ -123,13 +124,13 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const { state: listing, reload } = useLoad(loadWorkflows);
   const { state: submission, submit } = useSubmission();
   // Values given for one Workflow's inputs: another Workflow starts empty.
-  const [given, setGiven] = useState<{ readonly forItem: string | null; readonly values: Readonly<Record<string, unknown>> }>({ forItem: null, values: NO_VALUES });
+  const [given, setGiven] = useEntryState<{ readonly forItem: string | null; readonly values: Readonly<Record<string, unknown>> }>("run.inputs", { forItem: null, values: NO_VALUES });
   const values = given.forItem === pickedItem ? given.values : NO_VALUES;
   // The LLMs chosen for one Workflow (F106, TR-A2-04): another Workflow's steps start over.
-  const [chosenRoutes, setChosenRoutes] = useState<{ readonly forItem: string | null; readonly draft: StartRouteDraft | null } | null>(null);
+  const [chosenRoutes, setChosenRoutes] = useEntryState<{ readonly forItem: string | null; readonly draft: StartRouteDraft | null } | null>("run.llms", null);
   // `undefined` until the start's PCs are read for this Workflow.
   const routeDraft = chosenRoutes?.forItem === pickedItem ? chosenRoutes.draft : undefined;
-  const onRouteDraftChange = useCallback((draft: StartRouteDraft | null) => { setChosenRoutes({ forItem: pickedItem, draft }); }, [pickedItem]);
+  const onRouteDraftChange = useCallback((draft: StartRouteDraft | null) => { setChosenRoutes({ forItem: pickedItem, draft }); }, [pickedItem, setChosenRoutes]);
   const contentVersion = listing.status === "loaded" ? (listing.value?.version ?? null) : null;
   // The Thread binds the corpus its entries are in; only without entries, the corpus worked in.
   const runCorpus = entryCorpus ?? selectedCorpus?.latestVersion ?? null;
@@ -156,9 +157,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflows = listing.status === "loaded"
     ? (listing.value?.workflows ?? []).filter((candidate) => {
         const item = itemIdOf(candidate.reference);
-        // An abstract Workflow runs only nested in one that binds its steps (ADR-0043 D1).
+        // An abstract Workflow runs only nested in one that binds its steps (ADR-0043 D1). A retired one starts none,
+        // even asked for or picked at an earlier content version (#251; Sol on 7b1777aa8, P2-3).
         const offered = !candidate.abstract && (candidate.purpose === null || STARTS_HERE.has(candidate.purpose));
-        return item === askedFor || item === pickedItem || (offered && fits(candidate));
+        return candidate.startsNewWork && (item === askedFor || item === pickedItem || (offered && fits(candidate)));
       })
     : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);

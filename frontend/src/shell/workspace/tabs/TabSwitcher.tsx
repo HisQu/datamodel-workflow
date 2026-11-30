@@ -18,6 +18,8 @@ export default function TabSwitcher({ controller }: { controller: WorkspaceContr
       id: tab.id,
       label,
       className: tab.active ? "font-semibold" : undefined,
+      // The strip cuts a long title on a phone; here it shows whole (visual review of 25 Nov).
+      wrap: true,
       action: { kind: "select" as const, onSelect: () => { controller.selectTab(tab.id); } },
       rowAction: {
         id: `close-${tab.id}`,
@@ -34,7 +36,9 @@ export default function TabSwitcher({ controller }: { controller: WorkspaceContr
       sections={[{ id: "tabs", items }]}
       renderTrigger={(trigger) => (
         <TopbarControl {...trigger} className="app-topbar-view-button">
-          {t("shell.tabs.count", { count: tabs.length })}
+          {/* On a phone the count alone; its words stay for screen readers. */}
+          <span aria-hidden="true" className="sm:hidden">{tabs.length}</span>
+          <span className="max-sm:sr-only">{t("shell.tabs.count", { count: tabs.length })}</span>
           <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
         </TopbarControl>
       )}

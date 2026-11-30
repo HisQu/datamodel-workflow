@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
-async def test_a_requested_built_in_tool_works_before_its_record_is_written(world: World) -> None:
+async def test_a_built_in_tool_never_waits_offline_before_its_record(world: World) -> None:
     loaded = await _free_thread(world)
     log = ThreadLog(world.threads.storage, events=EventBus(), now=world.clock.now, retry_limit=5)
     turn = TurnId.generate()
@@ -39,8 +39,9 @@ async def test_a_requested_built_in_tool_works_before_its_record_is_written(worl
     assert facts.state is ThreadState.SAVED, "no PC is attached"
     assert open_turn is not None
     assert open_turn.state is None, "its record isn't written yet"
+    # The server runs it, so it doesn't wait offline; not started yet, it waits as its turn does.
     assert (facts.projection.display_status, open_turn.display_state, open_turn.runs_on_server) == (
-        ThreadDisplayStatus.WORKING,
+        ThreadDisplayStatus.WAITING,
         StepDisplayState.QUEUED,
         True,
     )

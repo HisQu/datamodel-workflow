@@ -1,5 +1,5 @@
-import { WorkspaceLink } from "../../../../shell/workspace";
-import { useCallback, useMemo, useState } from "react";
+import { useEntryState, WorkspaceLink } from "../../../../shell/workspace";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
@@ -33,7 +33,7 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
   const { projectId } = intent;
   const load = useCallback((signal: AbortSignal) => releasingWorkflows(projectId, signal), [projectId]);
   const { state: listing, reload } = useLoad(load);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useEntryState<string | null>("release.workflow", null);
   const { state: submission, submit } = useSubmission();
   const loaded = listing.status === "loaded" ? listing.value : null;
   const ordered = useMemo(() => (loaded === null ? [] : releaseOrder(loaded.workflows)), [loaded]);

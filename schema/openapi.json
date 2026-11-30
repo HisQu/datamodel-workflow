@@ -133,7 +133,13 @@
         "additionalProperties": false,
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
-          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"}
+          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["connector_id", "expected_last_entry_number"],
         "title": "AcceptHostOfferBody",
@@ -1739,7 +1745,7 @@
               {"type": "integer"},
               {"type": "null"}
             ],
-            "description": "With `settings`: the last entry the host saw.",
+            "description": "The last entry the host saw: the attach is conditional on it.",
             "title": "Expected Last Entry Number"
           },
           "settings": {
@@ -1747,7 +1753,7 @@
               {"$ref": "#/components/schemas/ThreadSettings"},
               {"type": "null"}
             ],
-            "description": "The settings the host chose for it, written before it goes live there."
+            "description": "The settings the host chose for it, stored in the go-live entry itself."
           }
         },
         "required": ["connector_id"],
@@ -1898,6 +1904,14 @@
         "description": "Where the Thread would run for you without asking (F55), as the server decides it\nalone (BA12-02): your online connector and its route, and the Thread's settings with\nthat choice; `settings` is left out when the choice changes none.",
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
+          "last_entry_number": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "A Thread's: the entry its settings were read at; send it as the expected entry with them.",
+            "title": "Last Entry Number"
+          },
           "route": {
             "anyOf": [
               {
@@ -3149,6 +3163,17 @@
         "title": "CarriedOutput",
         "type": "object"
       },
+      "CarriedSettings": {
+        "additionalProperties": false,
+        "description": "The new host's complete settings and bindings, stored in the host change itself.",
+        "properties": {
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "settings": {"$ref": "#/components/schemas/ThreadSettings"}
+        },
+        "required": ["settings", "bindings"],
+        "title": "CarriedSettings",
+        "type": "object"
+      },
       "CarryCopiesBody": {
         "additionalProperties": false,
         "description": "A Workflow's edit with the copies made while editing it: each takes every placement of\nits source inside the Workflow's tree, and each Workflow on the way is replaced or copied\n(WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;\nagents derive within a Workflow instead, so their tool doesn't offer it.",
@@ -3976,6 +4001,29 @@
         "title": "ChunkedChangeSets",
         "type": "object"
       },
+      "CitationForm": {
+        "additionalProperties": false,
+        "description": "One way people cite a segment: a written document key, a separator, a number.",
+        "properties": {
+          "first": {
+            "description": "The number of the document's first part: `0` if the leading part, such as the head, is 0 and the repeated parts count from 1.",
+            "maximum": 9,
+            "minimum": 0,
+            "title": "First",
+            "type": "integer"
+          },
+          "short": {
+            "description": "`{document}`, a separator of characters that are no digit, space or brace, then `{segment}`, such as `{document}/{segment}` for `3/58/1`.",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Short",
+            "type": "string"
+          }
+        },
+        "required": ["short", "first"],
+        "title": "CitationForm",
+        "type": "object"
+      },
       "ClaimKind": {
         "description": "What a statement of instance data claims about its passage (R6, WI-9.4: extraction is\nnot interpretation). Module B's instance-data check refuses an interpretive statement\nbefore acceptance.",
         "enum": ["explicit", "interpretive", "unresolved"],
@@ -4368,9 +4416,16 @@
           "conflict_check_id": {"title": "Conflict Check Id", "type": "string"},
           "counts": {
             "additionalProperties": {"type": "integer"},
+            "description": "The findings by level as the run stored them, without `dependents`.",
             "propertyNames": {"$ref": "#/components/schemas/ConflictLevel"},
             "title": "Counts",
             "type": "object"
+          },
+          "dependents": {
+            "description": "What other modules keep that uses a changed term, read with the review.",
+            "items": {"$ref": "#/components/schemas/DependentFindingBody"},
+            "title": "Dependents",
+            "type": "array"
           },
           "findings": {
             "items": {"$ref": "#/components/schemas/ConflictFindingBody"},
@@ -4395,7 +4450,8 @@
           "base_checked",
           "counts",
           "term_changes",
-          "findings"
+          "findings",
+          "dependents"
         ],
         "title": "ConflictCheckBody",
         "type": "object"
@@ -5064,6 +5120,12 @@
           "segmentation": {
             "$ref": "#/components/schemas/SegmentationConfiguration",
             "description": "The segmentation configuration of `latest_version`."
+          },
+          "unit_types": {
+            "description": "The kinds of segment that repeat below the document, by depth: what a search hit can be instead of the whole document (`unit`), with the segment that leads them as context.",
+            "items": {"type": "string"},
+            "title": "Unit Types",
+            "type": "array"
           }
         },
         "required": [
@@ -5074,7 +5136,8 @@
           "created_at",
           "latest_version",
           "segmentation",
-          "segment_types"
+          "segment_types",
+          "unit_types"
         ],
         "title": "CorpusBody",
         "type": "object"
@@ -5445,6 +5508,21 @@
             "title": "By Key",
             "type": "boolean"
           },
+          "context": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SearchSnippetBody"},
+              {"type": "null"}
+            ],
+            "description": "A unit hit's context: the segment that leads it, around its match."
+          },
+          "context_segment": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The segment `context` is from, which a Run started on the unit reads with it.",
+            "title": "Context Segment"
+          },
           "corpus_version": {"title": "Corpus Version", "type": "string"},
           "document": {"title": "Document", "type": "string"},
           "document_key": {"title": "Document Key", "type": "string"},
@@ -5464,7 +5542,15 @@
             "description": "The key as the corpus version's first key form writes it short, such as `3/58` for `10300058` (`key_forms`); null if no form writes it.",
             "title": "Short Key"
           },
-          "snippet": {"title": "Snippet", "type": "string"}
+          "snippet": {"$ref": "#/components/schemas/SearchSnippetBody"},
+          "unit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The hit's own segment where a hit is one: what it opens and a Run started from it works on. A unit searched for (`unit`), or the part the query cites in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`. Null for a whole document.",
+            "title": "Unit"
+          }
         },
         "required": [
           "corpus_version",
@@ -5472,7 +5558,10 @@
           "segment",
           "document_key",
           "short_key",
+          "unit",
           "snippet",
+          "context",
+          "context_segment",
           "score",
           "attached",
           "by_key"
@@ -5507,9 +5596,17 @@
             "title": "Index",
             "type": "string"
           },
+          "next_offset": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "The `offset` of the next page; null when no more can be listed: every hit is, or the next lies beyond `content.maximum_listed_items`.",
+            "title": "Next Offset"
+          },
           "total": {
             "default": 0,
-            "description": "How many documents match in all, beyond these hits (v1's total).",
+            "description": "How many hits match in all, beyond this page (v1's total).",
             "title": "Total",
             "type": "integer"
           }
@@ -6436,6 +6533,50 @@
         },
         "required": ["workflow", "after_step"],
         "title": "Departure",
+        "type": "object"
+      },
+      "DependentFindingBody": {
+        "additionalProperties": false,
+        "description": "Work another module keeps that uses a changed term: an accepted result (#247).",
+        "properties": {
+          "document": {
+            "description": "The document version it rests on, which names it.",
+            "title": "Document",
+            "type": "string"
+          },
+          "identifier": {
+            "description": "The owning module's key: a result's `<thread>#<entry>`.",
+            "title": "Identifier",
+            "type": "string"
+          },
+          "kind": {"title": "Kind", "type": "string"},
+          "level": {"$ref": "#/components/schemas/ConflictLevel"},
+          "module": {"title": "Module", "type": "string"},
+          "renamed_to": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Renamed To"
+          },
+          "term": {"title": "Term", "type": "string"},
+          "term_change_kinds": {
+            "items": {"$ref": "#/components/schemas/TermChangeKind"},
+            "title": "Term Change Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "module",
+          "kind",
+          "identifier",
+          "document",
+          "term",
+          "term_change_kinds",
+          "renamed_to"
+        ],
+        "title": "DependentFindingBody",
         "type": "object"
       },
       "DeriveItemBody": {
@@ -9005,9 +9146,21 @@
         "additionalProperties": false,
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
+          "format": {
+            "default": 1,
+            "enum": [1, 2],
+            "title": "Format",
+            "type": "integer"
+          },
           "from_user": {"title": "From User", "type": "string"},
           "kind": {"const": "host_changed", "title": "Kind", "type": "string"},
           "offer_id": {"title": "Offer Id", "type": "string"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CarriedSettings"},
+              {"type": "null"}
+            ]
+          },
           "to_user": {"title": "To User", "type": "string"}
         },
         "required": ["kind", "from_user", "to_user", "connector_id", "offer_id"],
@@ -9121,7 +9274,7 @@
       },
       "HostingChangedPayload": {
         "additionalProperties": false,
-        "description": "Live, saved, closed or reopened (T-8).",
+        "description": "Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.",
         "properties": {
           "change": {"$ref": "#/components/schemas/HostingChange"},
           "connector_id": {
@@ -9131,8 +9284,20 @@
             ],
             "title": "Connector Id"
           },
+          "format": {
+            "default": 1,
+            "enum": [1, 2],
+            "title": "Format",
+            "type": "integer"
+          },
           "kind": {"const": "hosting_changed", "title": "Kind", "type": "string"},
-          "reason": {"$ref": "#/components/schemas/HostingReason"}
+          "reason": {"$ref": "#/components/schemas/HostingReason"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CarriedSettings"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["kind", "change", "connector_id", "reason"],
         "title": "HostingChangedPayload",
@@ -11825,11 +11990,10 @@
           "score": {"title": "Score", "type": "number"},
           "snippet": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/SearchSnippetBody"},
               {"type": "null"}
             ],
-            "description": "The body around its first match, matches in `[` `]`.",
-            "title": "Snippet"
+            "description": "The body around its first match."
           }
         },
         "required": ["kind", "reference", "name", "description", "schema", "snippet", "score"],
@@ -13101,9 +13265,33 @@
             "description": "The pinned library it comes from; null for the project's own."
           },
           "name": {"title": "Name", "type": "string"},
-          "reference": {"title": "Reference", "type": "string"}
+          "reference": {"title": "Reference", "type": "string"},
+          "release": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The release the module names for itself (owl:versionInfo); null for none.",
+            "title": "Release"
+          },
+          "upstream": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpstreamPinBody"},
+              {"type": "null"}
+            ],
+            "description": "The upstream file the project pins it to (TA-2); null for an unpinned module."
+          }
         },
-        "required": ["reference", "item_id", "name", "graph", "library", "core"],
+        "required": [
+          "reference",
+          "item_id",
+          "name",
+          "graph",
+          "library",
+          "core",
+          "release",
+          "upstream"
+        ],
         "title": "OntologyModuleBody",
         "type": "object"
       },
@@ -17113,6 +17301,13 @@
             "title": "Parents",
             "type": "array"
           },
+          "segment_path": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Path"
+          },
           "start": {
             "anyOf": [
               {"type": "integer"},
@@ -18895,6 +19090,15 @@
         "title": "RuleSetBody",
         "type": "object"
       },
+      "RunCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {"title": "Count", "type": "integer"}
+        },
+        "required": ["count"],
+        "title": "RunCountBody",
+        "type": "object"
+      },
       "RunErasureBody": {
         "additionalProperties": false,
         "properties": {
@@ -19256,6 +19460,30 @@
         "title": "SearchHitBody",
         "type": "object"
       },
+      "SearchSnippetBody": {
+        "additionalProperties": false,
+        "description": "An excerpt, and where the query matches in it, as character spans: the text's own\nbrackets stay text.",
+        "properties": {
+          "matches": {
+            "description": "`[start, end)` offsets into `text` in Unicode code points, in order, never overlapping.",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {"type": "integer"},
+                {"type": "integer"}
+              ],
+              "type": "array"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "text": {"title": "Text", "type": "string"}
+        },
+        "required": ["text", "matches"],
+        "title": "SearchSnippetBody",
+        "type": "object"
+      },
       "SeedSource": {
         "additionalProperties": false,
         "properties": {
@@ -19338,6 +19566,14 @@
             "title": "Children",
             "type": "array"
           },
+          "context": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a hit unit, the path of the sibling that leads it, as a register's head leads each subentry: a search hit shows it beside the unit, and a Run started on the unit reads it too (#218, #104). `null` for any other segment.",
+            "title": "Context"
+          },
           "end": {
             "description": "End offset in Unicode code points, exclusive.",
             "title": "End",
@@ -19370,6 +19606,21 @@
         "enum": ["added", "modified", "removed", "unchanged"],
         "title": "SegmentChangeKind",
         "type": "string"
+      },
+      "SegmentLabel": {
+        "additionalProperties": false,
+        "description": "A corpus's name for a kind of segment in one language, such as `Kopf` for `head`.",
+        "properties": {
+          "language": {
+            "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$",
+            "title": "Language",
+            "type": "string"
+          },
+          "text": {"maxLength": 80, "minLength": 1, "title": "Text", "type": "string"}
+        },
+        "required": ["language", "text"],
+        "title": "SegmentLabel",
+        "type": "object"
       },
       "SegmentRefsScope": {
         "additionalProperties": false,
@@ -19457,6 +19708,14 @@
         "additionalProperties": false,
         "description": "A corpus's segment types, from the document down. Types without a rule are leaves.",
         "properties": {
+          "citation_forms": {
+            "default": [],
+            "description": "Ways people cite one part of a document, such as `3/58/1` (`segment_citations.py`); the search takes them and opens that part.",
+            "items": {"$ref": "#/components/schemas/CitationForm"},
+            "maxItems": 10,
+            "title": "Citation Forms",
+            "type": "array"
+          },
           "document_segment_type": {
             "$ref": "#/components/schemas/SegmentTypeName",
             "description": "Type of the segment that is the whole document, such as `entry`."
@@ -19475,6 +19734,16 @@
             "description": "Split rule per segment type. Empty for a flat corpus, and for a corpus whose segments come from the input.",
             "propertyNames": {"$ref": "#/components/schemas/SegmentTypeName"},
             "title": "Rules",
+            "type": "object"
+          },
+          "segment_labels": {
+            "additionalProperties": {
+              "items": {"$ref": "#/components/schemas/SegmentLabel"},
+              "type": "array"
+            },
+            "description": "The corpus's own name for each kind of segment, per language, such as `Regest` for `subentry`; a kind without one shows its type.",
+            "propertyNames": {"$ref": "#/components/schemas/SegmentTypeName"},
+            "title": "Segment Labels",
             "type": "object"
           },
           "source": {
@@ -20848,6 +21117,7 @@
           "running",
           "done",
           "failed",
+          "cancelled",
           "skipped",
           "deferred"
         ],
@@ -25282,6 +25552,24 @@
         "title": "UploadSourceBody",
         "type": "object"
       },
+      "UpstreamPinBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {"title": "Commit", "type": "string"},
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Licence"
+          },
+          "path": {"title": "Path", "type": "string"},
+          "repository": {"title": "Repository", "type": "string"}
+        },
+        "required": ["repository", "commit", "path", "licence"],
+        "title": "UpstreamPinBody",
+        "type": "object"
+      },
       "UsageBody": {
         "additionalProperties": false,
         "properties": {
@@ -26567,6 +26855,10 @@
             "description": "The library project the Workflow comes from; `null` for the project's own.",
             "title": "Library"
           },
+          "lifecycle": {
+            "$ref": "#/components/schemas/ItemLifecycle",
+            "description": "Its lifecycle as this model version says it (process-governance.md PG-6): its state, why, and what replaces it."
+          },
           "name": {"title": "Name", "type": "string"},
           "outputs": {
             "description": "Its exports.",
@@ -26585,7 +26877,7 @@
               {"$ref": "#/components/schemas/WorkflowPurpose"},
               {"type": "null"}
             ],
-            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow."
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
@@ -26602,6 +26894,11 @@
             "description": "What a list's search finds it by: its name and description in every language it has and its inputs' labels, one per line (processes.md P-21).",
             "title": "Search Text",
             "type": "string"
+          },
+          "starts_new_work": {
+            "description": "Its state lets a new Run start with it: a retired or withdrawn Workflow starts none, so no start chooser offers it (#251). What it runs is checked at the start.",
+            "title": "Starts New Work",
+            "type": "boolean"
           },
           "step_count": {
             "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
@@ -26627,7 +26924,9 @@
           "inputs",
           "outputs",
           "kind_class",
-          "search_text"
+          "search_text",
+          "lifecycle",
+          "starts_new_work"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
@@ -26678,6 +26977,7 @@
         "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; built provisionally, awaiting acceptance).",
         "enum": [
           "edit_item",
+          "change_process",
           "keep_memory",
           "review_memories",
           "draft_questions",
@@ -49275,6 +49575,33 @@
             }
           },
           {
+            "description": "A kind of segment that repeats (a corpus's `unit_types`): each hit is one such segment, matched with the segment that leads it as context, instead of the whole document. Not with `segment_type`, `statements` or labels alone.",
+            "in": "query",
+            "name": "unit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "A kind of segment that repeats (a corpus's `unit_types`): each hit is one such segment, matched with the segment that leads it as context, instead of the whole document. Not with `segment_type`, `statements` or labels alone.",
+              "title": "Unit"
+            }
+          },
+          {
+            "description": "How many hits to skip: the page's start.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "How many hits to skip: the page's start.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
             "description": "Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text.",
             "in": "query",
             "name": "search_in",
@@ -50069,6 +50396,20 @@
             "name": "limit",
             "required": false,
             "schema": {"default": 100, "minimum": 1, "title": "Limit", "type": "integer"}
+          },
+          {
+            "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+              "title": "Workflow"
+            }
           }
         ],
         "responses": {
@@ -50224,6 +50565,86 @@
           }
         },
         "summary": "Start a Thread, free or from a Workflow version",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/count": {
+      "get": {
+        "operationId": "count_runs_api_projects__project_id__threads_count_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+            "in": "query",
+            "name": "workflow",
+            "required": true,
+            "schema": {
+              "description": "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192).",
+              "title": "Workflow",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RunCountBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "How many of a project's Runs follow one Workflow now, whatever a page holds",
         "tags": ["threads"]
       }
     },

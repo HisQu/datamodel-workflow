@@ -1,4 +1,5 @@
-"""Impact findings and immutable decisions about an exact corpus change-set head."""
+"""Impact findings and immutable decisions about an exact corpus change-set head, and the
+port through which other modules say what of theirs uses a project's data-model terms."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
+    from dmw.content.conflicts.model import TermDependent
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
 
@@ -107,6 +109,14 @@ class DependentSource(Protocol):
     async def apply(self, decisions: Sequence[ImpactDecision], report: ImpactReport) -> None:
         """Propose the module's revisions or apply its other recorded decisions. `report`
         is the merged head's report the decisions were selected from."""
+        ...
+
+
+class TermDependentSource(Protocol):
+    async def dependents_using(
+        self, project_id: ProjectId, terms: frozenset[str]
+    ) -> list[TermDependent]:
+        """Every dependent of the project that uses one of these data-model terms."""
         ...
 
 

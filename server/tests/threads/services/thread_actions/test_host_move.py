@@ -35,10 +35,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dmw.kernel.ids import ThreadId, UserId
-    from dmw.threads import LoadedThread
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
-    from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -64,9 +62,7 @@ def _second_pc(world: World) -> ConnectorId:
 
 
 async def _until_written_after(world: World, thread_id: ThreadId, number: int) -> None:
-    """Until another request's entry follows entry `number`. That request runs as its own
-    task, as it would: its entry lands unlocked, and its advance after it waits for the move,
-    which holds the Thread (Sol r2 R2-1)."""
+    """Until another request's entry follows entry `number`."""
 
     async def written() -> bool | None:
         return bool(await world.threads.reads.entries(thread_id, after=number, limit=1)) or None
@@ -91,6 +87,26 @@ async def test_the_host_moves_a_live_thread_to_another_of_their_pcs(world: World
         HostingReason.ATTACHED,
         str(laptop),
     )
+
+
+async def test_an_attach_without_settings_holds_only_on_the_entry_the_host_saw(
+    world: World,
+) -> None:
+    """Sol r1 on e4e54e4ba, R6: the host's choice of PC, with no settings change, is made on
+    the log they saw; another tab's attach meanwhile refuses it instead of moving the Run."""
+    thread_id = await _start(world, with_workflow=False)
+    laptop = _second_pc(world)
+    seen = (await world.threads.runner.load(thread_id)).view.last_number
+
+    async with connected(world), connected(world, connector_id=laptop):
+        await world.threads.hosting.attach(thread_id, laptop, world.host)
+        with pytest.raises(DmwError) as refused:
+            await world.threads.hosting.attach(
+                thread_id, world.connector_id, world.host, expected_last_entry=seen
+            )
+    assert refused.value.code is ErrorCode.THREAD_LOG_CONFLICT
+    after = await world.threads.runner.load(thread_id)
+    assert after.view.attached_connector == str(laptop)
 
 
 async def test_a_turn_open_on_the_pc_it_leaves_holds_the_move(world: World) -> None:
@@ -144,8 +160,8 @@ async def test_a_move_closes_only_the_sessions_on_the_pc_it_leaves(world: World)
 
 
 async def test_the_hosts_choice_and_the_move_are_one_step(world: World) -> None:
-    """Sol S2: the settings the host chose are written, then it goes live on the new PC, with
-    nothing run in between on the PC it leaves."""
+    """Sol S2 and "One stored event" (Johannes, 26 Nov): the settings the host chose and the
+    go-live on the new PC are one stored entry, so no crash or turn can come between them."""
     thread_id = await _start(world, with_workflow=False)
     laptop = _second_pc(world)
     chosen = world.settings().model_copy(update={"permission_profile": "chosen-profile"})
@@ -162,47 +178,46 @@ async def test_the_hosts_choice_and_the_move_are_one_step(world: World) -> None:
 
     assert moved.view.settings.permission_profile == "chosen-profile"
     entries = await world.threads.reads.entries(thread_id, after=live.view.last_number, limit=10)
-    assert [entry.kind.value for entry in entries] == ["settings_changed", "hosting_changed"]
+    (moved_entry,) = entries
+    payload = moved_entry.payload
+    assert isinstance(payload, HostingChangedPayload)
+    assert payload.format == 2
+    assert payload.settings is not None
+    assert payload.settings.settings.permission_profile == "chosen-profile"
 
 
-async def test_a_close_between_the_choice_and_the_move_voids_the_move(
+async def test_an_entry_before_the_move_with_a_choice_voids_it_and_stores_nothing(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Sol S3: the settings and the go-live are one decision. A close another request appends
-    in between makes the move refuse, and the log stays readable."""
+    """Sol S3 and "One stored event": the choice holds only on the log it was made on. A
+    rename that lands before the go-live refuses the move; neither the settings nor the move
+    are stored, and the sessions under the settings that stay are kept."""
     thread_id = await _start(world, with_workflow=False)
     laptop = _second_pc(world)
-    hosting_class = type(world.threads.hosting)
-    append_settings = hosting_class._append_settings  # noqa: SLF001 - the step the race follows
-    other_requests: list[asyncio.Task[LoadedThread]] = []
+    hosting_entry = Hosting._hosting_entry  # noqa: SLF001 - the step the race precedes
+    other_requests: list[asyncio.Task[ThreadEntry]] = []
 
-    async def append_and_meanwhile_close_the_thread(
+    async def rename_first(
         hosting: Hosting,
-        loaded: LoadedThread,
-        *,
-        expected_last_entry: int,
-        settings: ThreadSettings,
-        bindings: ThreadBindings,
+        moving: ThreadId,
         actor: UserId,
-    ) -> ThreadEntry:
-        written = await append_settings(
-            hosting,
-            loaded,
-            expected_last_entry=expected_last_entry,
-            settings=settings,
-            bindings=bindings,
-            actor=actor,
+        decide: Callable[[PathView], HostingChangedPayload | None],
+    ) -> PathView | None:
+        last = (await world.threads.runner.load(moving)).view.last_number
+        # Its own request, as it would be: its entry lands unlocked, and its advance after it
+        # waits for the move, which holds the Thread.
+        renaming = hosting.rename(
+            moving, title="Renamed meanwhile", expected_last_entry=last, actor=actor
         )
-        closing = hosting.close(thread_id, world.host, actor_administers_project=False)
-        other_requests.append(asyncio.create_task(closing))
-        await _until_written_after(world, thread_id, written.number)
-        return written
+        other_requests.append(asyncio.create_task(renaming))
+        await _until_written_after(world, moving, last)
+        return await hosting_entry(hosting, moving, actor, decide)
 
     async with connected(world), connected(world, connector_id=laptop):
         live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
-        monkeypatch.setattr(
-            hosting_class, "_append_settings", append_and_meanwhile_close_the_thread
-        )
+        on_office = _session(world, thread_id, world.connector_id)
+        await world.threads.storage.sessions.insert(on_office)
+        monkeypatch.setattr(Hosting, "_hosting_entry", rename_first)
         with pytest.raises(DmwError) as moved:
             await world.threads.hosting.attach(
                 thread_id,
@@ -211,11 +226,18 @@ async def test_a_close_between_the_choice_and_the_move_voids_the_move(
                 settings=world.settings().model_copy(update={"permission_profile": "chosen"}),
                 expected_last_entry=live.view.last_number,
             )
-        (closed,) = await asyncio.gather(*other_requests)
+        monkeypatch.undo()
+        await asyncio.gather(*other_requests)
+        after = (await world.threads.runner.load(thread_id)).view
 
     assert moved.value.code is ErrorCode.THREAD_LOG_CONFLICT
-    assert closed.view.state is ThreadState.CLOSED
-    assert (await world.threads.runner.load(thread_id)).view.state is ThreadState.CLOSED
+    assert after.last_number == live.view.last_number + 1, "the rename alone"
+    assert (after.attached_connector, after.settings) == (
+        str(world.connector_id),
+        live.view.settings,
+    )
+    still_active = await world.threads.storage.sessions.active_of_thread(thread_id)
+    assert [stored.session_key for stored in still_active] == [on_office.session_key]
 
 
 async def test_a_move_with_a_choice_during_an_open_turn_writes_and_closes_nothing(
@@ -270,60 +292,6 @@ def _session(world: World, thread_id: ThreadId, connector_id: ConnectorId) -> St
     )
 
 
-async def test_a_move_that_conflicts_after_its_settings_still_retires_the_old_sessions(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Sol R3 S4: the host's settings are written, a rename lands, the move refuses; the
-    sessions opened under the old settings close all the same."""
-    thread_id = await _start(world, with_workflow=False)
-    laptop = _second_pc(world)
-    hosting_class = type(world.threads.hosting)
-    append_settings = hosting_class._append_settings  # noqa: SLF001 - the step the race follows
-    other_requests: list[asyncio.Task[ThreadEntry]] = []
-
-    async def append_and_meanwhile_rename(
-        hosting: Hosting,
-        loaded: LoadedThread,
-        *,
-        expected_last_entry: int,
-        settings: ThreadSettings,
-        bindings: ThreadBindings,
-        actor: UserId,
-    ) -> ThreadEntry:
-        written = await append_settings(
-            hosting,
-            loaded,
-            expected_last_entry=expected_last_entry,
-            settings=settings,
-            bindings=bindings,
-            actor=actor,
-        )
-        renaming = hosting.rename(
-            thread_id, title="Renamed meanwhile", expected_last_entry=written.number, actor=actor
-        )
-        other_requests.append(asyncio.create_task(renaming))
-        await _until_written_after(world, thread_id, written.number)
-        return written
-
-    async with connected(world), connected(world, connector_id=laptop):
-        live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
-        on_office = _session(world, thread_id, world.connector_id)
-        await world.threads.storage.sessions.insert(on_office)
-        monkeypatch.setattr(hosting_class, "_append_settings", append_and_meanwhile_rename)
-        with pytest.raises(DmwError) as moved:
-            await world.threads.hosting.attach(
-                thread_id,
-                laptop,
-                world.host,
-                settings=world.settings().model_copy(update={"permission_profile": "chosen"}),
-                expected_last_entry=live.view.last_number,
-            )
-        await asyncio.gather(*other_requests)
-
-    assert moved.value.code is ErrorCode.THREAD_LOG_CONFLICT
-    assert await world.threads.storage.sessions.active_of_thread(thread_id) == []
-
-
 async def test_the_offline_sweep_leaves_the_sessions_of_the_pc_the_thread_moved_to(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -364,8 +332,8 @@ async def test_a_wake_pending_from_a_run_to_runs_after_the_move_with_its_choice(
     processes_world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Sol r2 R2-1 (F162): a run to a step is answered before the runner advances. If that
-    advance lands between the move's settings and its go-live, it would request the step on
-    the PC the Thread leaves, with the new settings, and void the move. It waits for the move."""
+    advance lands before the go-live with its settings, it would request the step on the PC the
+    Thread leaves and void the move. It waits for the move."""
     world = processes_world
     thread_id = await _started(world)
     laptop = _second_pc(world)
@@ -386,7 +354,7 @@ async def test_a_wake_pending_from_a_run_to_runs_after_the_move_with_its_choice(
         actor: UserId,
         decide: Callable[[PathView], HostingChangedPayload | None],
     ) -> PathView | None:
-        go.set()  # the moment between the settings and the go-live
+        go.set()  # the moment before the go-live with its settings
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(advanced.wait(), ADVANCE_SECONDS)
         return await hosting_entry(hosting, moving, actor, decide)

@@ -76,7 +76,8 @@ class ExternalProvider(Protocol):
         self, repository: RepositoryLocator, access_token: SecretStr | None
     ) -> RepositoryFacts | None:
         """The repository as the token's holder sees it (anonymously without a token);
-        `None` if they cannot see it."""
+        `None` if they cannot see it. Anonymously, a renamed repository raises
+        `DEPENDENCY_UNAVAILABLE`: whether anyone can read it is not known then."""
         ...
 
     async def repository_access(

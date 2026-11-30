@@ -12,10 +12,28 @@ import {
 import { readStringList } from "./contentDecoders";
 import { readReviewAction, type ReviewAction } from "./reviewActions";
 import { readListedFinding, readMergeBlocks, type MergeBlocks, type ResultFinding } from "./mergeBlockDecoders";
-import { readTermLabel, type TermLabel } from "./ontologyApi";
+import {
+  ITEM_KINDS,
+  readConflictCheck,
+  readCounts,
+  type ConflictCheck,
+  type ConflictLevel,
+  type ItemKind,
+} from "./conflictCheckDecoders";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
 import { readItemBumps, readNullableVersionBump, type VersionBump } from "./versionDecoders";
 
+export { CONFLICT_LEVELS, ITEM_KINDS } from "./conflictCheckDecoders";
+export type {
+  ConflictCheck,
+  ConflictFinding,
+  ConflictLevel,
+  DependentFinding,
+  FindingItem,
+  FindingKind,
+  ItemKind,
+  TermChangeKind,
+} from "./conflictCheckDecoders";
 export type { CheckFinding, FindingSeverity, MergeBlocks, ResultFinding, ShapeViolation, ShapeViolations } from "./mergeBlockDecoders";
 
 /**
@@ -23,43 +41,13 @@ export type { CheckFinding, FindingSeverity, MergeBlocks, ResultFinding, ShapeVi
  * review_bodies.py`, `docs/components/reviews.md`), decoded into the web app's types.
  */
 
-export type ItemKind = ApiSchema<"ProjectItemKind">;
 export type ChangeSetState = ApiSchema<"ChangeSetState">;
 export type CheckStatus = ApiSchema<"CheckStatus">;
-export type ConflictLevel = ApiSchema<"ConflictLevel">;
-export type TermChangeKind = ApiSchema<"TermChangeKind">;
-export type FindingKind = ApiSchema<"FindingKind">;
 export type DecisionKind = ApiSchema<"ReviewDecisionKind">;
 export type FileChangeKind = ApiSchema<"FileChangeKind">;
 
-export const ITEM_KINDS = enumMembers<ItemKind>({
-  few_shot_example: true,
-  competency_question: true,
-  shapes: true,
-  label_list: true,
-  ontology_module: true,
-  prompt: true,
-  step: true,
-  workflow: true,
-  tool: true,
-  skill: true,
-  artifact: true,
-  capability_overrides: true,
-});
-export const CONFLICT_LEVELS = enumMembers<ConflictLevel>({ conflict: true, check: true, info: true });
 const CHANGE_SET_STATES = enumMembers<ChangeSetState>({ open: true, sent_back: true, merged: true, scrapped: true });
 export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true, not_checked: true });
-const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
-  removed: true,
-  renamed: true,
-  added: true,
-  signature_changed: true,
-  hierarchy_changed: true,
-  label_changed: true,
-  definition_changed: true,
-  other_changed: true,
-});
-const FINDING_KINDS = enumMembers<FindingKind>({ term_used: true, unused_term_changed: true, check_regressed: true, possible_duplicate: true, derived_source_changed: true });
 const DECISION_KINDS = enumMembers<DecisionKind>({ approve: true, request_changes: true, scrap: true, merge: true });
 const FILE_CHANGE_KINDS = enumMembers<FileChangeKind>({ added: true, modified: true, removed: true });
 
@@ -139,35 +127,6 @@ export interface CheckRun {
   readonly results: readonly CheckResult[];
   /** The process graph's checks (process-governance.md PG-3); `null` if none ran. */
   readonly processResults: readonly CheckResult[] | null;
-}
-
-export interface FindingItem {
-  readonly kind: ItemKind;
-  readonly itemId: string;
-  readonly name: string;
-  readonly reference: string;
-}
-
-export interface ConflictFinding {
-  readonly message?: string | null;
-  readonly level: ConflictLevel;
-  readonly kind: FindingKind;
-  readonly item: FindingItem | null;
-  readonly term: string | null;
-  readonly termChangeKinds: readonly TermChangeKind[];
-  readonly renamedTo: string | null;
-  readonly via: string | null;
-  readonly checkId: string | null;
-}
-
-export interface ConflictCheck {
-  readonly conflictCheckId: string;
-  readonly rulesVersion: string;
-  readonly baseChecked: boolean;
-  readonly counts: Readonly<Record<ConflictLevel, number>>;
-  readonly findings: readonly ConflictFinding[];
-  /** Labels of changed terms by IRI, each with its language, for plain-language names (`conflictTermNames`). */
-  readonly termLabels: Readonly<Record<string, readonly TermLabel[]>>;
 }
 
 export interface OpenFindings {
@@ -356,55 +315,6 @@ function readRuleSet(value: unknown): RuleSet | null {
   if (value === undefined || value === null) return null;
   const ruleSet = readObject(value, "rule set");
   return { name: readString(ruleSet, "name"), rules: readStringList(ruleSet, "rules") };
-}
-
-function readCounts(object: JsonObject, member: string): Record<ConflictLevel, number> {
-  const counts = readObject(object[member], `"${member}"`);
-  return {
-    conflict: readInteger(counts, "conflict"),
-    check: readInteger(counts, "check"),
-    info: readInteger(counts, "info"),
-  };
-}
-
-function readConflictCheck(value: unknown): ConflictCheck {
-  const run = readObject(value, "conflict check");
-  const termLabels: Record<string, readonly TermLabel[]> = {};
-  for (const change of readArray(run["term_changes"], "term changes", (item) => readObject(item, "term change"))) {
-    termLabels[readString(change, "iri")] = readArray(change["labels"], "labels", readTermLabel);
-  }
-  return {
-    conflictCheckId: readString(run, "conflict_check_id"),
-    rulesVersion: readString(run, "rules_version"),
-    baseChecked: readBoolean(run, "base_checked"),
-    counts: readCounts(run, "counts"),
-    termLabels,
-    findings: readArray(run["findings"], "conflict findings", (item) => {
-      const finding = readObject(item, "conflict finding");
-      const findingItem = finding["item"] === null ? null : readObject(finding["item"], "finding item");
-      return {
-        level: readOneOf(finding, "level", CONFLICT_LEVELS),
-        kind: readOneOf(finding, "kind", FINDING_KINDS),
-        item:
-          findingItem === null
-            ? null
-            : {
-                kind: readOneOf(findingItem, "kind", ITEM_KINDS),
-                itemId: readString(findingItem, "item_id"),
-                name: readString(findingItem, "name"),
-                reference: readString(findingItem, "reference"),
-              },
-        term: readNullableString(finding, "term"),
-        termChangeKinds: readArray(finding["term_change_kinds"], "term change kinds", (kind) =>
-          readOneOf({ kind }, "kind", TERM_CHANGE_KINDS),
-        ),
-        renamedTo: readNullableString(finding, "renamed_to"),
-        via: readNullableString(finding, "via"),
-        checkId: readNullableString(finding, "check_id"),
-        message: finding["message"] === undefined ? null : readNullableString(finding, "message"),
-      };
-    }),
-  };
 }
 
 function readOpenFindings(value: unknown): OpenFindings {

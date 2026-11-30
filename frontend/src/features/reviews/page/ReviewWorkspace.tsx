@@ -23,10 +23,12 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
 import { allows, type DecisionAction } from "../state/decisionRules";
+import { findingUnits } from "../state/findingUnits";
 import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
+import { showUnit } from "./showUnit";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 import ReviewPanes from "./ReviewPanes";
 import ReviewHeader from "./ReviewHeader";
@@ -100,6 +102,9 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const filterInput = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const marking = useSubmission();
+  const root = useRef<HTMLDivElement>(null);
+  const focusRegion = useRef<HTMLDivElement>(null);
+  const showFocus = useCallback(() => { requestAnimationFrame(() => { showUnit(focusRegion.current, root.current?.querySelector<HTMLElement>("[data-decision-bar]") ?? null); }); }, []);
   const loaded = review.state.status === "loaded" ? review.state.value : null;
   const people = useMemberNames(loaded?.changeSet.projectId ?? null);
   const head = loaded?.head ?? null;
@@ -175,12 +180,18 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         return;
       }
       marking.submit(async () => {
-        await markUnit(changeSetId, { head: loaded.head, unitKey: row.key, verdict, note });
+        const answer = await markUnit(changeSetId, { head: loaded.head, unitKey: row.key, verdict, note });
         units.refresh();
         discussion.refresh();
+        // Done with a unit, the reviewer lands on the next unresolved one, as `n` goes there (#238), chosen from the
+        // marks this write answered with, so a second mark sent before the reload counts; clearing a mark stays.
+        if (verdict !== "cleared" && inputs !== null) {
+          const next = nextUnresolved(outlineRows({ ...inputs, units: answer.units, marks: answer.marks }), row.key, 1);
+          if (next !== row.key) { select(next); showFocus(); }
+        }
       });
     },
-    [loaded, row, marking, changeSetId, units, discussion],
+    [loaded, row, inputs, marking, changeSetId, units, discussion, select, showFocus],
   );
 
   // The unit's discussion is in the context column: open it first, then focus once it shows.
@@ -314,7 +325,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     entry.unit.items.flatMap((item) => value.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? []).map((userId) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId)));
 
   return (
-    <div className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
+    <div ref={root} className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
       <details open={place.kind === "address"}>
         <summary className={place.kind === "address" ? "hidden" : "app-text-muted cursor-pointer text-xs"}>{t("reviews.page.details")}</summary>
         <div className="flex flex-wrap items-start gap-2">
@@ -366,10 +377,12 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         unmarked={unmarked}
         prefill={prefill}
         requested={requested}
+        findings={findingUnits(value, rows).map((entry) => ({ key: entry.key, name: entry.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : entry.name }))}
         onChanged={reloadAll}
         onNextOpen={() => {
           select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
+        onOpenUnit={(key) => { select(key); showFocus(); }}
       />
       {evidence ?? null}
       {presence.newHead ? (
@@ -420,7 +433,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           </CollapsibleColumn>
           }
           focus={
-          <div className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
+          <div ref={focusRegion} className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
             <FocusPane
               key={`${row.key}:${value.head}`}
               row={row}
@@ -464,6 +477,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           >
             <ContextPane
               unit={row.unit}
+              name={row.unit.kind === "conversation" ? null : row.name}
               review={value}
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}

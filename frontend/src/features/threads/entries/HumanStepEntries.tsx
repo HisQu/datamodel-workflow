@@ -32,6 +32,8 @@ import { refusalText } from "../../../ui/feedback/refusalWords";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import { StatementCorrectionContext } from "../../chatReferences";
 import TalkWithAgent from "../talk/TalkWithAgent";
+import { useClosedWorkspace } from "../hosting/useClosedWorkspace";
+import WorkspaceAccessLine from "../hosting/WorkspaceAccessLine";
 import useTalkCorrection from "../talk/useTalkCorrection";
 import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
@@ -78,7 +80,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       {inStep ? (
         <CurrentStepLink purpose={mayAnswer ? "answer" : "look"} />
       ) : (
-        <HumanStepInputs payload={payload} />
+        <HumanStepInputs payload={payload} inLog={true} />
       )}
       {waitLine === null ? null : <p className="app-text-muted text-xs">{waitLine}</p>}
     </div>
@@ -99,9 +101,10 @@ function inputName(input: HumanStepInput, translation: RequestTranslation | null
 
 /**
  * A request's inputs, each folded but the only one and the one its step reviews (`reviewedInputOf`), which the person
- * reads first, and those `opened` asks for; `edited` draws one slot's input in its place.
+ * reads first, and those `opened` asks for; `edited` draws one slot's input in its place. In the log (`inLog`), an
+ * annotation set an earlier entry of this Run drew is not drawn again: the request names it and links to it (F104).
  */
-export function HumanStepInputs({ payload, edited, opened }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean }) {
+export function HumanStepInputs({ payload, edited, opened, inLog = false }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean; inLog?: boolean }) {
   const { t, i18n } = useTranslation();
   const { inputs } = payload;
   const reviewed = reviewedInputOf(payload)?.slot;
@@ -110,6 +113,16 @@ export function HumanStepInputs({ payload, edited, opened }: { payload: HumanSte
     const name = inputName(input, translation, t);
     const report = inputCheckReport(input);
     const from = input.from_entry;
+    // An annotation set is drawn where it was made, an agent's result or a person's answer ("as sent"); other inputs
+    // may come from an entry that only names them (a release part's answer), and a change set is drawn at its review
+    // while the entry that made it links there (`changeSetReviews`).
+    if (inLog && from !== null && input.value?.output_kind === "annotations") {
+      return (
+        <p key={input.slot} className="app-text-muted text-xs">
+          {name} · <EntryLink entry={from}>{t("threads.humanStep.inputFrom", { entry: from })}</EntryLink>
+        </p>
+      );
+    }
     // Its heading says what a folded check found (P2-3); beside it, at the line's end and after it for Tab, a link
     // says which entry of this Run the input comes from: never inside the summary, the fold's toggle (S2).
     return (
@@ -233,10 +246,12 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const commentRequired = definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired);
   const commentMissing = commentRequired && comment.trim() === "";
   const fileMissing = definition.kind === "workspace_file" && !fitsSuffixes(workspaceFile.trim(), definition.suffixes);
+  // A path the Run's file access can't open waits, kept, until the host changes it (Sol r1 on e4e54e4ba, R4).
+  const closedOn = useClosedWorkspace(definition.kind === "workspace_file");
   // What the step shows as the thing confirmed is fully shown first (the orchestrator, 17 Nov).
   const shown = useShownReports();
   const waitsForShown = shown.shown === "shown" ? undefined : t(`common.shownToConfirm.${shown.shown}`);
-  const ready = shown.shown === "shown" && !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
+  const ready = shown.shown === "shown" && !commentMissing && !fileMissing && closedOn === null && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
   // Where it offers the talk, a chosen statement of the result is corrected through it, not asked about in chat (N-A).
   // A talk runs the agent as a reply does, so module C's reply decision says who may, here as below a review (Sol review,
@@ -285,6 +300,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         {definition.kind === "review_output" ? (
           <p className="app-text text-xs">{t(review === null ? "threads.humanStep.reviewHint" : "threads.humanStep.reviewAnnotationsHint")}</p>
         ) : null}
+        {closedOn === null ? null : <WorkspaceAccessLine closedOn={closedOn} />}
         {definition.kind === "workspace_file" ? (
           <Field label={t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })} hint={t("threads.humanStep.workspaceFileHint")}>
             {(control) => (

@@ -36,6 +36,7 @@ from dmw.threads.domain.entries import (
     SettingsChangedPayload,
     ThreadStartedPayload,
 )
+from dmw.threads.domain.host_change_format import CarriedSettings, CarriesSettings
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.path_view import fold_path
@@ -479,6 +480,8 @@ def _caller_named(entries: tuple[ThreadEntry, ...]) -> frozenset[str]:
             case ThreadStartedPayload(workflow=workflow, settings=settings):
                 named.update((workflow, settings.agent_instructions))
             case SettingsChangedPayload(settings=settings):
+                named.add(settings.agent_instructions)
+            case CarriesSettings(settings=CarriedSettings(settings=settings)):
                 named.add(settings.agent_instructions)
             case WorkflowEventPayload(workflow=workflow):
                 named.add(workflow)

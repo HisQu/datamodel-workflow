@@ -36,10 +36,10 @@ vi.mock("../corpus/corpusSelectionContext", () => ({
 vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
   ...await importOriginal<typeof workflowsApi>(),
   listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
-    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true },
+    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, startsNewWork: true },
     // Listed first, as an older library converter is; the project's bindings don't name it.
-    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false },
-    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, fromBasis: true },
+    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, startsNewWork: true },
+    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, startsNewWork: true, fromBasis: true },
   ] })),
 }));
 // The server's DMW library, installed unless a test says otherwise (#215).
@@ -399,7 +399,8 @@ describe("Cloud, private repository (ADR-0035)", () => {
     // Johannes, 19 Nov: "this is not clear to the user!": the step says what is missing, that it
     // may not be possible, and where it is allowed, in plain words.
     expect(document.body.textContent).toContain("First allow DMW to read the repository.");
-    expect(document.body.textContent).toContain("DMW's App was not given team/letters.");
+    // #227: the same words as the refusal every import form gets.
+    expect(document.body.textContent).toContain("DMW cannot read team/letters. A private repository needs your GitHub connection");
     const allow = [...document.body.querySelectorAll("a")].find((link) => link.textContent === "Allow access on GitHub");
     expect(allow?.getAttribute("href")).toBe("https://github.example.invalid/apps/dmw/installations/new");
 
@@ -417,7 +418,8 @@ describe("Cloud, private repository (ADR-0035)", () => {
     await click("Connect and run the import");
 
     expect(hostingApi.importFromCloud).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain("team/letters is private or does not exist. Connect GitHub");
+    // #227 (Sol r1 2): the same words as the refusal of every import form, beside the Connect action.
+    expect(document.body.textContent).toContain("DMW cannot read team/letters. A private repository needs your GitHub connection");
     expect([...document.body.querySelectorAll("button")].some((button) => button.textContent === "Connect GitHub")).toBe(true);
   });
 });

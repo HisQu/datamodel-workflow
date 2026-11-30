@@ -18,16 +18,19 @@ from dmw.content.candidates.model import (
     ResolutionRequest,
     TermCandidate,
 )
+from dmw.content.conflicts.findings import findings_beside
 from dmw.content.conflicts.item_usage import ItemUsage
 from dmw.content.conflicts.model import (
     ConflictCheckId,
     ConflictCheckRun,
     ConflictFinding,
     ConflictLevel,
+    DependentFinding,
     FindingItem,
     FindingKind,
     TermChange,
     TermChangeKind,
+    TermDependent,
 )
 from dmw.content.discussions.model import (
     MAXIMUM_IMAGES_PER_ISSUE,
@@ -96,6 +99,7 @@ from dmw.content.term_alignment.alignments import (
     TermMapping,
     TriggerEvidence,
 )
+from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
 from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind
 from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, ReferenceSearchPage
 from dmw.content.versions.semantic_versions import VersionBump
@@ -118,6 +122,7 @@ __all__ = [
     "ConflictCheckRun",
     "ConflictFinding",
     "ConflictLevel",
+    "DependentFinding",
     "Discussion",
     "DiscussionImage",
     "DiscussionImageId",
@@ -186,13 +191,17 @@ __all__ = [
     "TermCandidate",
     "TermChange",
     "TermChangeKind",
+    "TermDependent",
     "TermMapping",
     "ThreadAnswer",
     "TriggerEvidence",
     "UnitChange",
     "UnitKind",
+    "UpstreamModule",
+    "UpstreamModules",
     "VersionBump",
     "every_author",
+    "findings_beside",
     "merge_approvers",
     "no_author",
     "review_actions",

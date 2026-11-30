@@ -12,6 +12,8 @@ export interface SegmentNode {
   /** Code points, start inclusive, end exclusive. */
   readonly start: number;
   readonly end: number;
+  /** For a hit unit, the path of the sibling that leads it, as the server names it (#218, #104). */
+  readonly context: string | null;
   readonly children: readonly SegmentNode[];
 }
 
@@ -27,6 +29,17 @@ export interface DocumentSegment {
   readonly displayKey?: string;
   /** Source summaries/asides belong to its first piece only. */
   readonly continuation?: true;
+}
+
+/** Each hit unit's path with the path of the sibling that leads it, as the server serves them. */
+export function unitContexts(tree: SegmentNode): ReadonlyMap<string, string> {
+  const contexts = new Map<string, string>();
+  const visit = (node: SegmentNode) => {
+    if (node.context !== null) contexts.set(node.path, node.context);
+    node.children.forEach(visit);
+  };
+  visit(tree);
+  return contexts;
 }
 
 export function displayKeyOf(part: Pick<DocumentSegment, "segmentPath" | "displayKey">): string {

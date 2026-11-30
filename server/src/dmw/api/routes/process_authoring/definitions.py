@@ -29,6 +29,7 @@ from dmw.api.routes.process_authoring.bodies import (
     ToolFileTextBody,
 )
 from dmw.api.routes.process_authoring.vocabulary_bodies import CapabilityVocabularyBody
+from dmw.api.search_snippets import SearchSnippetBody
 from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.tool_files import read_tool_file_text, starter_tool_file
 from dmw.kernel.ids import ItemId, ProjectId
@@ -79,7 +80,7 @@ class LibrarySearchHitBody(BaseModel):
     schema_name: str | None = Field(
         serialization_alias="schema", description="An artifact's content type, such as `markdown`."
     )
-    snippet: str | None = Field(description="The body around its first match, matches in `[` `]`.")
+    snippet: SearchSnippetBody | None = Field(description="The body around its first match.")
     score: float
 
 
@@ -128,7 +129,7 @@ async def search_library(
                 schema_name=(
                     schema if isinstance(schema := hit.item.details.get("schema"), str) else None
                 ),
-                snippet=hit.snippet,
+                snippet=None if hit.snippet is None else SearchSnippetBody.of(hit.snippet),
                 score=hit.score,
             )
             for hit in found

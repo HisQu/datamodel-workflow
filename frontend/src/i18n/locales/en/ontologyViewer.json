@@ -90,7 +90,19 @@
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",
-  "pages": {"release": "Release", "result": "Result"},
+  "overview": {
+    "allItems": "Other items ({{count}})",
+    "changed": "Changed since {{previous}}",
+    "comparedWith": "Compared with <previous>{{previous}}</previous>",
+    "copyPin": "Copy the exact pinned file",
+    "noPrevious": "No earlier version is listed to compare with.",
+    "nothingChanged": "No other item changed.",
+    "open": "What this version holds",
+    "pinnedFrom": "Taken from",
+    "release": "file version {{release}}",
+    "terms": "Browse its terms"
+  },
+  "pages": {"overview": "Version overview", "release": "Release", "result": "Result"},
   "parents": "Parents",
   "predicates": {
     "altLabel": "other label",

@@ -35,6 +35,8 @@ export interface AutomaticHost {
   /** `null`: no agent step is left to run, so the Thread goes live with no route. */
   readonly route: AgentRoute | ApiKeyRoute | null;
   readonly settings: ThreadSettings | null;
+  /** A Thread's: the entry its settings were read at, the expected entry when they are written; `null` for a start. */
+  readonly lastEntryNumber: number | null;
 }
 
 /** `connectorId`: run on that connector of yours, as the start chose it (F106); else the server picks. */
@@ -63,6 +65,7 @@ function decodeAutomaticHost(body: unknown): AutomaticHost | null {
     connectorId: readString(host, "connector_id"),
     route: host["route"] === null ? null : decodeRoute(readObject(host["route"], "route")),
     settings: host["settings"] === null ? null : readThreadSettings(host["settings"]),
+    lastEntryNumber: typeof host["last_entry_number"] === "number" ? host["last_entry_number"] : null,
   };
 }
 
@@ -71,8 +74,9 @@ function decodeAutomaticHost(body: unknown): AutomaticHost | null {
  * Live on (or moved to) `connectorId`; with `chosen`, the settings the host chose are written
  * first, conditional on the entry they saw, in the same step (TR-B1b-02).
  */
-export function attachConnector(threadId: string, connectorId: string, chosen: { readonly settings: ThreadSettings; readonly lastEntryNumber: number } | null = null): Promise<ThreadOverview> {
-  const body = { connector_id: connectorId, ...(chosen === null ? {} : { settings: completeSettings(chosen.settings), expected_last_entry_number: chosen.lastEntryNumber }) } satisfies ApiSchema<"AttachBody">;
+export function attachConnector(threadId: string, connectorId: string, chosen: { readonly settings: ThreadSettings | null; readonly lastEntryNumber: number } | null = null): Promise<ThreadOverview> {
+  const settings = chosen?.settings == null ? {} : { settings: completeSettings(chosen.settings) };
+  const body = { connector_id: connectorId, ...settings, ...(chosen === null ? {} : { expected_last_entry_number: chosen.lastEntryNumber }) } satisfies ApiSchema<"AttachBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/attach"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
 }
 
@@ -96,11 +100,15 @@ export function listThreadHostOffers(threadId: string, signal?: AbortSignal): Pr
   return requestJson({ method: "GET", path: threadPath(threadId, "/host-offers"), signal, decodeResponse: decodeHostOffers });
 }
 
-/** Take the host role with one of the user's online connectors; conditional on the log. */
-export function acceptHostOffer(offerId: string, connectorId: string, expectedLastEntryNumber: number): Promise<ThreadOverview> {
+/**
+ * Take the host role with one of the user's online connectors; conditional on the log. The
+ * server sets `settings` (`null`: as they are) with the hand-off, before anything runs.
+ */
+export function acceptHostOffer(offerId: string, connectorId: string, expectedLastEntryNumber: number, settings: ThreadSettings | null): Promise<ThreadOverview> {
   const body = {
     connector_id: connectorId,
     expected_last_entry_number: expectedLastEntryNumber,
+    settings: settings === null ? null : completeSettings(settings),
   } satisfies ApiSchema<"AcceptHostOfferBody">;
   return requestJson({
     method: "POST",

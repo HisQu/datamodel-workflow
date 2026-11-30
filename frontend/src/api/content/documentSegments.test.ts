@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listDisplaySegments, type SegmentNode } from "./documentSegments";
 
 function node(segmentType: string, path: string, start: number, end: number, children: SegmentNode[] = []): SegmentNode {
-  return { segmentType, path, start, end, children };
+  return { segmentType, path, start, end, context: null, children };
 }
 
 describe("listDisplaySegments", () => {

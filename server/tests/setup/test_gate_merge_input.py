@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.setup.fleet_support import FakeFleet
 from tests.setup.gate_support import FICTIONAL_COMMIT
 from tests.setup.worktree_support import commit, git
 
@@ -158,6 +159,7 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     )
     monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: None if state.endswith("here") else "fleet")
+    monkeypatch.setattr(fleet, "capture", FakeFleet())  # its dry run's `fleet check`
     inputs: list[str] = []
 
     def job(unit: SimpleNamespace, _checkout: Path, **_options: object) -> dict[str, object]:
@@ -233,6 +235,7 @@ def test_a_gate_whose_own_code_is_behind_origin_is_refused_before_any_job(
     )
     monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "capture", FakeFleet())  # its dry run's `fleet check`
     monkeypatch.setattr(fleet, "job", job)
 
     code_returned = cli.main(["--dry-run", "--purpose", "build"])
@@ -286,6 +289,7 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     monkeypatch.setattr(cli.levels, "classified", classified_then_fetch)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "capture", FakeFleet())  # its dry run's `fleet check`
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "merge", "--decides", "a fictional batch"]) == 0
@@ -320,6 +324,7 @@ def test_the_commit_classified_is_the_commit_gated(
     monkeypatch.setattr(cli, "head", lambda **_: next(heads))
     monkeypatch.setattr(cli.levels, "classified", classified)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "capture", FakeFleet())  # its dry run's `fleet check`
     monkeypatch.setattr(fleet, "job", job)
 
     assert cli.main(["--dry-run", "--purpose", "build"]) == 0

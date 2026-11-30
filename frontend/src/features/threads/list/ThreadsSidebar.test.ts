@@ -41,7 +41,11 @@ vi.mock("../../../projects/projectContext", () => ({
 }));
 vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
 vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "ada", nameOf: (id: string) => chosen.names[id] ?? id }) }));
-vi.mock("../data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: { status: "loaded", value: chosen.threads }, reload: vi.fn() }) }));
+// The reader filters by Workflow (#192); this one as module C does, by what each Run follows now.
+vi.mock("../data/useProjectThreads", async () => {
+  const { runsOfWorkflow } = await import("./workflowRuns");
+  return { useProjectThreads: (_project: string, workflow: string | null = null) => ({ state: { status: "loaded", value: workflow === null ? chosen.threads : runsOfWorkflow(chosen.threads, workflow) }, reload: vi.fn() }) };
+});
 vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
 vi.mock("../../reviews", () => ({
   revalidateReviewInbox: vi.fn(), reviewAddress: () => appPaths.review("shared-proposal"),
@@ -50,6 +54,7 @@ vi.mock("../../reviews", () => ({
   } satisfies Inbox }),
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
+vi.mock("../../items", async (original) => ({ ...await original<object>(), ItemReferenceName: () => "Fictional Workflow" }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -103,12 +108,13 @@ it("says why from the served decision when the person may not start Threads", ()
   expect(prepare).not.toHaveBeenCalled();
 });
 
-it("starts a new Thread in the Thread view's preparation, as the one entry (F110)", () => {
+// Spec: #237 (Patrick): New Run keeps the page it starts from; it is the preparation's context, so it opens beside it.
+it("starts a new Thread in the Thread view's preparation, as the one entry (F110), with the page it starts from as its context", () => {
   show();
   const button = newThreadButton();
   expect(button?.hasAttribute("aria-disabled")).toBe(false);
   act(() => { button?.click(); });
-  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: null, workflow: null }));
+  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: expect.stringMatching(/^\//) as unknown, workflow: null }), { placement: "newTab" });
 });
 
 it("says when the project couldn't be read, with a retry, instead of hiding New Thread (Sol r1 S1)", () => {
@@ -163,4 +169,28 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
   act(() => { groups[0]?.click(); });
   expect(host.querySelector(`a[href="${appPaths.thread("cy-run")}"]`)).toBeNull();
   expect(host.querySelector(`a[href="${appPaths.thread("bo-other")}"]`)).not.toBeNull();
+});
+
+// Spec: #192 ("alle Threads die zu diesem Workflow gehören") and IM-THREADS (filtering lives in the sidebar): an address
+// naming a Workflow lists only the Runs that follow it, at any version, until the person asks for all Runs again.
+it("lists only a Workflow's Runs for an address that names it, until all Runs are asked for", () => {
+  const item = "01a15806-0000-7000-8000-000000000001";
+  const run = (threadId: string, workflow: string | null) => ({
+    threadId, projectId: "project", title: threadId, host: "ada", state: "saved" as const, attachedConnector: null, parent: null,
+    canSettleOrSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: "2026-11-05T12:00:00Z",
+    latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
+    projection: { revision: 1, through_entry: 1, display_status: "done" as const, ...(workflow === null ? {} : { workflow: { reference: workflow, active: true, completed: false } }) },
+  });
+  chosen.threads = [run("first", `${item}@${"a".repeat(40)}`), run("free", null), run("second", `${item}@${"b".repeat(40)}`)];
+  show(appPaths.runOfWorkflow("first", `${item}@${"a".repeat(40)}`));
+  const listed = () => [...host.querySelectorAll("nav a")].map((link) => link.textContent).filter((text) => ["first", "free", "second"].some((title) => text.includes(title)));
+  expect(host.textContent).toContain("threads.list.ofWorkflow");
+  expect(listed()).toHaveLength(2);
+  // A Run opened from the filtered list keeps the filter in its address, so a reload shows the same list (#192).
+  expect(host.querySelector(`a[href="${appPaths.runOfWorkflow("second", `${item}@${"a".repeat(40)}`)}"]`)).not.toBeNull();
+  const all = [...host.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "threads.list.allRuns");
+  act(() => { all?.click(); });
+  expect(listed()).toHaveLength(3);
+  expect(host.textContent).not.toContain("threads.list.ofWorkflow");
+  expect(host.querySelector(`a[href="${appPaths.thread("second")}"]`)).not.toBeNull();
 });

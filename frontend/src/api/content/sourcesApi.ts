@@ -7,7 +7,7 @@ import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
-import { listDisplaySegments, type DocumentSegment } from "./documentSegments";
+import { listDisplaySegments, unitContexts, type DocumentSegment } from "./documentSegments";
 import { ANY_ATTACHED, attachedFilterQuery, readAttachedForms, type AttachedFilter, type AttachedForm } from "./searchApi";
 
 /**
@@ -41,6 +41,8 @@ export interface SourceDocument {
   readonly metadata: Readonly<Record<string, string>>;
   readonly fullText: string;
   readonly segments: readonly DocumentSegment[];
+  /** Each hit unit's path with the sibling that leads it, as a vita's head leads its regests (#104). */
+  readonly unitContexts: ReadonlyMap<string, string>;
 }
 
 /** One segment of an exact document version, opened by its segment reference. */
@@ -110,13 +112,15 @@ export function readSourceDocument(reference: DocumentVersionRef, signal?: Abort
     decodeResponse: (body) => {
       const document = readObject(body, "document");
       const fullText = readString(document, "text");
+      const tree = readSegmentTree(document["segments"]);
       return {
         ref: readDocumentVersionRef(document, "reference"),
         corpusId: readString(document, "corpus_id"),
         key: readString(document, "key"),
         metadata: readStringRecord(document, "metadata"),
         fullText,
-        segments: listDisplaySegments(fullText, readSegmentTree(document["segments"])),
+        segments: listDisplaySegments(fullText, tree),
+        unitContexts: unitContexts(tree),
       };
     },
   });

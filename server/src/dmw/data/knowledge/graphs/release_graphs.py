@@ -109,6 +109,18 @@ def source_graph_quads(document: SourceDocument, iris: KnowledgeIris) -> list[Qu
     return quads
 
 
+def source_segment_paths(document: SourceDocument, iris: KnowledgeIris) -> dict[str, str]:
+    """Each segment node of the document's source graph, by its IRI, with the segment's path:
+    how a reader of the graph names the segment the content reference opens (#104)."""
+    return {
+        iris.segment(
+            SegmentRef(document=document.reference, segment_path=SegmentPath.parse(segment.path))
+        ).value: segment.path
+        for segment in document.segments
+        if segment.path
+    }
+
+
 def release_context_quads(
     modules: Sequence[ModelModule], documents: Sequence[SourceDocument], iris: KnowledgeIris
 ) -> list[Quad]:

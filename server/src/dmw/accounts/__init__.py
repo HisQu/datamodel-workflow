@@ -145,6 +145,7 @@ from dmw.accounts.domain.values import (
 )
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
 from dmw.accounts.external_connections import ExternalConnections
+from dmw.accounts.external_connections.credentials import provider_display_name
 from dmw.accounts.external_connections.github.repository_writes import (
     FileToWrite,
     GitHubRepositoryWriter,
@@ -163,7 +164,6 @@ from dmw.accounts.external_connections.service import (
     ProviderStatus,
     RepositoryCheck,
     RepositoryCheckOutcome,
-    provider_display_name,
 )
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine, ProjectDataPurger
 from dmw.accounts.services.access_lists import (

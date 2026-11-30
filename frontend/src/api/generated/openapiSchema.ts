@@ -4393,6 +4393,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many of a project's Runs follow one Workflow now, whatever a page holds */
+        get: operations["count_runs_api_projects__project_id__threads_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/erasures": {
         parameters: {
             query?: never;
@@ -5560,6 +5577,7 @@ export interface components {
             connector_id: string;
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
+            settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /**
          * AcceptanceStepBody
@@ -6569,10 +6587,10 @@ export interface components {
             connector_id: string;
             /**
              * Expected Last Entry Number
-             * @description With `settings`: the last entry the host saw.
+             * @description The last entry the host saw: the attach is conditional on it.
              */
             expected_last_entry_number?: number | null;
-            /** @description The settings the host chose for it, written before it goes live there. */
+            /** @description The settings the host chose for it, stored in the go-live entry itself. */
             settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /** AttachedChoicesBody */
@@ -6680,6 +6698,11 @@ export interface components {
         AutomaticHostBody: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Last Entry Number
+             * @description A Thread's: the entry its settings were read at; send it as the expected entry with them.
+             */
+            last_entry_number?: number | null;
             /** Route */
             route: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
             settings: components["schemas"]["ThreadSettings"] | null;
@@ -7387,6 +7410,14 @@ export interface components {
             part: string;
         };
         /**
+         * CarriedSettings
+         * @description The new host's complete settings and bindings, stored in the host change itself.
+         */
+        CarriedSettings: {
+            bindings: components["schemas"]["ThreadBindings"];
+            settings: components["schemas"]["ThreadSettings"];
+        };
+        /**
          * CarryCopiesBody
          * @description A Workflow's edit with the copies made while editing it: each takes every placement of
          *     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
@@ -7883,6 +7914,22 @@ export interface components {
             mode: "chunked";
         };
         /**
+         * CitationForm
+         * @description One way people cite a segment: a written document key, a separator, a number.
+         */
+        CitationForm: {
+            /**
+             * First
+             * @description The number of the document's first part: `0` if the leading part, such as the head, is 0 and the repeated parts count from 1.
+             */
+            first: number;
+            /**
+             * Short
+             * @description `{document}`, a separator of characters that are no digit, space or brace, then `{segment}`, such as `{document}/{segment}` for `3/58/1`.
+             */
+            short: string;
+        };
+        /**
          * ClaimKind
          * @description What a statement of instance data claims about its passage (R6, WI-9.4: extraction is
          *     not interpretation). Module B's instance-data check refuses an interpretive statement
@@ -8170,10 +8217,18 @@ export interface components {
             base_commit: string;
             /** Conflict Check Id */
             conflict_check_id: string;
-            /** Counts */
+            /**
+             * Counts
+             * @description The findings by level as the run stored them, without `dependents`.
+             */
             counts: {
                 [key: string]: number;
             };
+            /**
+             * Dependents
+             * @description What other modules keep that uses a changed term, read with the review.
+             */
+            dependents: components["schemas"]["DependentFindingBody"][];
             /** Findings */
             findings: components["schemas"]["ConflictFindingBody"][];
             /**
@@ -8567,6 +8622,11 @@ export interface components {
             segment_types: string[];
             /** @description The segmentation configuration of `latest_version`. */
             segmentation: components["schemas"]["SegmentationConfiguration"];
+            /**
+             * Unit Types
+             * @description The kinds of segment that repeat below the document, by depth: what a search hit can be instead of the whole document (`unit`), with the segment that leads them as context.
+             */
+            unit_types: string[];
         };
         /** CorpusChangeSetBody */
         CorpusChangeSetBody: {
@@ -8790,6 +8850,13 @@ export interface components {
              * @description The query is this document's key, in full or in a short form its corpus declares (`key_forms`); such hits come first.
              */
             by_key: boolean;
+            /** @description A unit hit's context: the segment that leads it, around its match. */
+            context: components["schemas"]["SearchSnippetBody"] | null;
+            /**
+             * Context Segment
+             * @description The segment `context` is from, which a Run started on the unit reads with it.
+             */
+            context_segment: string | null;
             /** Corpus Version */
             corpus_version: string;
             /** Document */
@@ -8805,8 +8872,12 @@ export interface components {
              * @description The key as the corpus version's first key form writes it short, such as `3/58` for `10300058` (`key_forms`); null if no form writes it.
              */
             short_key: string | null;
-            /** Snippet */
-            snippet: string;
+            snippet: components["schemas"]["SearchSnippetBody"];
+            /**
+             * Unit
+             * @description The hit's own segment where a hit is one: what it opens and a Run started from it works on. A unit searched for (`unit`), or the part the query cites in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`. Null for a whole document.
+             */
+            unit: string | null;
         };
         /** CorpusSearchResultBody */
         CorpusSearchResultBody: {
@@ -8829,8 +8900,13 @@ export interface components {
              */
             index: "ready" | "preparing";
             /**
+             * Next Offset
+             * @description The `offset` of the next page; null when no more can be listed: every hit is, or the next lies beyond `content.maximum_listed_items`.
+             */
+            next_offset?: number | null;
+            /**
              * Total
-             * @description How many documents match in all, beyond these hits (v1's total).
+             * @description How many hits match in all, beyond this page (v1's total).
              * @default 0
              */
             total: number;
@@ -9467,6 +9543,33 @@ export interface components {
              * @description The Workflow version left.
              */
             workflow: string;
+        };
+        /**
+         * DependentFindingBody
+         * @description Work another module keeps that uses a changed term: an accepted result (#247).
+         */
+        DependentFindingBody: {
+            /**
+             * Document
+             * @description The document version it rests on, which names it.
+             */
+            document: string;
+            /**
+             * Identifier
+             * @description The owning module's key: a result's `<thread>#<entry>`.
+             */
+            identifier: string;
+            /** Kind */
+            kind: string;
+            level: components["schemas"]["ConflictLevel"];
+            /** Module */
+            module: string;
+            /** Renamed To */
+            renamed_to: string | null;
+            /** Term */
+            term: string;
+            /** Term Change Kinds */
+            term_change_kinds: components["schemas"]["TermChangeKind"][];
         };
         /**
          * DeriveItemBody
@@ -11090,6 +11193,12 @@ export interface components {
         HostChangedPayload: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Format
+             * @default 1
+             * @enum {integer}
+             */
+            format: 1 | 2;
             /** From User */
             from_user: string;
             /**
@@ -11099,6 +11208,7 @@ export interface components {
             kind: "host_changed";
             /** Offer Id */
             offer_id: string;
+            settings?: components["schemas"]["CarriedSettings"] | null;
             /** To User */
             to_user: string;
         };
@@ -11184,18 +11294,25 @@ export interface components {
         HostingChange: "went_live" | "saved" | "closed" | "reopened";
         /**
          * HostingChangedPayload
-         * @description Live, saved, closed or reopened (T-8).
+         * @description Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.
          */
         HostingChangedPayload: {
             change: components["schemas"]["HostingChange"];
             /** Connector Id */
             connector_id: string | null;
             /**
+             * Format
+             * @default 1
+             * @enum {integer}
+             */
+            format: 1 | 2;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "hosting_changed";
             reason: components["schemas"]["HostingReason"];
+            settings?: components["schemas"]["CarriedSettings"] | null;
         };
         /**
          * HostingReason
@@ -12853,11 +12970,8 @@ export interface components {
             schema: string | null;
             /** Score */
             score: number;
-            /**
-             * Snippet
-             * @description The body around its first match, matches in `[` `]`.
-             */
-            snippet: string | null;
+            /** @description The body around its first match. */
+            snippet: components["schemas"]["SearchSnippetBody"] | null;
         };
         /**
          * LifecycleState
@@ -13684,6 +13798,13 @@ export interface components {
             name: string;
             /** Reference */
             reference: string;
+            /**
+             * Release
+             * @description The release the module names for itself (owl:versionInfo); null for none.
+             */
+            release: string | null;
+            /** @description The upstream file the project pins it to (TA-2); null for an unpinned module. */
+            upstream: components["schemas"]["UpstreamPinBody"] | null;
         };
         /** OntologyModuleContent */
         OntologyModuleContent: {
@@ -16219,6 +16340,8 @@ export interface components {
             ordinal?: number | null;
             /** Parents */
             parents: string[];
+            /** Segment Path */
+            segment_path?: string | null;
             /** Start */
             start: number | null;
             /** Text */
@@ -17319,6 +17442,11 @@ export interface components {
              */
             rules: string[];
         };
+        /** RunCountBody */
+        RunCountBody: {
+            /** Count */
+            count: number;
+        };
         /** RunErasureBody */
         RunErasureBody: {
             /**
@@ -17556,6 +17684,23 @@ export interface components {
             /** Thread Title */
             thread_title: string;
         };
+        /**
+         * SearchSnippetBody
+         * @description An excerpt, and where the query matches in it, as character spans: the text's own
+         *     brackets stay text.
+         */
+        SearchSnippetBody: {
+            /**
+             * Matches
+             * @description `[start, end)` offsets into `text` in Unicode code points, in order, never overlapping.
+             */
+            matches: [
+                number,
+                number
+            ][];
+            /** Text */
+            text: string;
+        };
         /** SeedSource */
         SeedSource: {
             /** Commit */
@@ -17596,6 +17741,11 @@ export interface components {
             /** Children */
             children: components["schemas"]["SegmentBody"][];
             /**
+             * Context
+             * @description For a hit unit, the path of the sibling that leads it, as a register's head leads each subentry: a search hit shows it beside the unit, and a Run started on the unit reads it too (#218, #104). `null` for any other segment.
+             */
+            context?: string | null;
+            /**
              * End
              * @description End offset in Unicode code points, exclusive.
              */
@@ -17620,6 +17770,16 @@ export interface components {
          * @enum {string}
          */
         SegmentChangeKind: "added" | "modified" | "removed" | "unchanged";
+        /**
+         * SegmentLabel
+         * @description A corpus's name for a kind of segment in one language, such as `Kopf` for `head`.
+         */
+        SegmentLabel: {
+            /** Language */
+            language: string;
+            /** Text */
+            text: string;
+        };
         /** SegmentRefsScope */
         SegmentRefsScope: {
             /** Segment Refs */
@@ -17671,6 +17831,12 @@ export interface components {
          * @description A corpus's segment types, from the document down. Types without a rule are leaves.
          */
         SegmentationConfiguration: {
+            /**
+             * Citation Forms
+             * @description Ways people cite one part of a document, such as `3/58/1` (`segment_citations.py`); the search takes them and opens that part.
+             * @default []
+             */
+            citation_forms: components["schemas"]["CitationForm"][];
             /** @description Type of the segment that is the whole document, such as `entry`. */
             document_segment_type: components["schemas"]["SegmentTypeName"];
             /**
@@ -17690,6 +17856,13 @@ export interface components {
              */
             rules: {
                 [key: string]: components["schemas"]["SplitRule"];
+            };
+            /**
+             * Segment Labels
+             * @description The corpus's own name for each kind of segment, per language, such as `Regest` for `subentry`; a kind without one shows its type.
+             */
+            segment_labels?: {
+                [key: string]: components["schemas"]["SegmentLabel"][];
             };
             /**
              * @description `rules`: segments are cut by the rules. `input`: every imported document carries its own segment tree, whose top segment has `document_segment_type`.
@@ -18535,7 +18708,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped" | "deferred";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "cancelled" | "skipped" | "deferred";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */
@@ -21073,6 +21246,17 @@ export interface components {
              */
             workflow: string;
         };
+        /** UpstreamPinBody */
+        UpstreamPinBody: {
+            /** Commit */
+            commit: string;
+            /** Licence */
+            licence: string | null;
+            /** Path */
+            path: string;
+            /** Repository */
+            repository: string;
+        };
         /** UsageBody */
         UsageBody: {
             /** Cost */
@@ -21741,6 +21925,8 @@ export interface components {
              * @description The library project the Workflow comes from; `null` for the project's own.
              */
             library?: string | null;
+            /** @description Its lifecycle as this model version says it (process-governance.md PG-6): its state, why, and what replaces it. */
+            lifecycle: components["schemas"]["ItemLifecycle"];
             /** Name */
             name: string;
             /**
@@ -21753,7 +21939,7 @@ export interface components {
              * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
              */
             part_of?: components["schemas"]["ParentWorkflowBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -21772,6 +21958,11 @@ export interface components {
              * @description What a list's search finds it by: its name and description in every language it has and its inputs' labels, one per line (processes.md P-21).
              */
             search_text: string;
+            /**
+             * Starts New Work
+             * @description Its state lets a new Run start with it: a retired or withdrawn Workflow starts none, so no start chooser offers it (#251). What it runs is checked at the start.
+             */
+            starts_new_work: boolean;
             /**
              * Step Count
              * @description The steps a run takes, those of its sub-workflows included, as a start's plan lists them.
@@ -21817,7 +22008,7 @@ export interface components {
          *     Workflows explicitly; built provisionally, awaiting acceptance).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "present_documents";
+        WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "present_documents";
         /**
          * WorkflowRole
          * @enum {string}
@@ -43543,6 +43734,10 @@ export interface operations {
                 version?: string[];
                 /** @description Only segments of this type. */
                 segment_type?: string | null;
+                /** @description A kind of segment that repeats (a corpus's `unit_types`): each hit is one such segment, matched with the segment that leads it as context, instead of the whole document. Not with `segment_type`, `statements` or labels alone. */
+                unit?: string | null;
+                /** @description How many hits to skip: the page's start. */
+                offset?: number;
                 /** @description Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text. */
                 search_in?: "text" | "statements";
                 /** @description How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order. */
@@ -44317,6 +44512,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192). */
+                workflow?: string | null;
             };
             header?: never;
             path: {
@@ -44468,6 +44665,80 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    count_runs_api_projects__project_id__threads_count_get: {
+        parameters: {
+            query: {
+                /** @description A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192). */
+                workflow: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunCountBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

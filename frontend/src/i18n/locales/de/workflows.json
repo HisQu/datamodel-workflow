@@ -286,6 +286,7 @@
     "close": "Editor schließen",
     "copyChangeSetTitle": "Prozessschema nach {{project}} kopieren: {{name}}",
     "defaultValue": "Standardwert",
+    "derive": "Ableiten …",
     "discard": "Verwerfen",
     "discarded": "Der Entwurf ist wieder auf der Ausgangsversion.",
     "editStep": "Schritt bearbeiten …",
@@ -307,13 +308,13 @@
     "newIntro": "Fügen Sie Schritte hinzu, verbinden Sie, was passt, und fügen Sie es dann einem Änderungssatz in „{{project}}“ zum Review hinzu.",
     "newStep": "Neuer Schritt …",
     "newTitle": "Neues Prozessschema",
+    "newVersion": "Neue Version …",
     "noExports": "Keine Ergebnisse: Ein Prozessschema, das dieses als Teilprozessschema nutzt, erhält keine seiner Ausgaben.",
     "noOtherInputs": "keine in diesem Prozessschema",
     "noSources": "Keine frühere Ausgabe passt zu dieser Eingabe.",
     "noSteps": "Fügen Sie mindestens einen Schritt hinzu.",
     "notSaved": "nicht gespeichert",
     "nothingToAdd": "Der Entwurf hat noch keine Änderungen.",
-    "open": "Bearbeiten …",
     "openSubWorkflow": "Teilprozessschema öffnen",
     "paletteHint": "Auf den Hauptablauf oder die Eingabevorbereitung darüber ziehen, oder die Knöpfe nutzen. Ein Prozessschema wird zum Teilprozessschema.",
     "picker": {
@@ -350,6 +351,13 @@
     "removeExportNamed": "Ergebnis {{name}} entfernen",
     "repinned_one": "{{keys}} führt jetzt die neue Schrittversion aus.",
     "repinned_other": "{{keys}} führen jetzt die neue Schrittversion aus.",
+    "retire": {
+      "blocked": "Wählen Sie, was es ersetzt, und sagen Sie, warum.",
+      "choose": "Auswählen …",
+      "label": "Dieses Prozessschema ausmustern",
+      "none": "Kein Ersatz",
+      "replacement": "Ersetzt durch"
+    },
     "reviewNotice": "Die Prüfungen laufen auf dem aktuellen Stand des Änderungssatzes; Kuratorinnen und Kuratoren von Prozessschemata entscheiden.",
     "role": "Schrittrolle",
     "roles": {"input": "Eingabevorbereitung", "main": "Hauptablauf"},
@@ -580,6 +588,7 @@
     "loading": "Prozessschema wird geladen …",
     "run": "Durchlauf starten …",
     "running": "Das Ausführen dieses Prozessschemas",
-    "runningOrEditing": "Das Ausführen oder Bearbeiten dieses Prozessschemas"
+    "runningOrEditing": "Das Ausführen oder Bearbeiten dieses Prozessschemas",
+    "runs": "Durchläufe ({{count}})"
   }
 }

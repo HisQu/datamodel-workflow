@@ -156,10 +156,14 @@ before.
    - Webhook: uncheck "Active" (webhooks are not built).
    - Repository permissions: **Contents: Read-only**. Metadata: Read-only is added by
      GitHub. No other permission. No account permissions.
-   - Where can this App be installed: "Only on this account".
+   - Where can this App be installed: "Any account" (#227; built provisionally, awaiting
+     acceptance: "Only on this account" lets only this organisation's repositories be
+     imported). Installing grants nothing by itself: a fetch still needs a person whose
+     own connection sees the repository (D5).
 2. **Install it** on the organisation: the App's page → Install App → "Only select
    repositories" → RG_data and Ontology-Development. An organisation owner may need to
-   approve.
+   approve. Another account or organisation installs it on its own repositories the same
+   way; DMW finds the installation that covers each repository.
 3. **Create the two secrets**, on the App's settings page:
    - "Generate a private key": a `.pem` file downloads.
    - "Generate a new client secret": copy it once into a file.

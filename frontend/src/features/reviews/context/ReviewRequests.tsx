@@ -114,7 +114,7 @@ function RequestRow({ request, people, onChanged }: { request: ReviewRequest; pe
   return (
     <li className="app-card space-y-1 p-2 text-sm">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-medium">{t("reviews.collaboration.requests.asked", { from: people.nameOf(request.askedBy), to: people.nameOf(request.asked) })}</span>
+        <span className="font-medium">{t("reviews.collaboration.requests.asked", { from: people.nameOf(request.askedBy), to: people.nameOf(request.asked), context: mine ? "you" : undefined })}</span>
         <Chip tone={STATE_TONE[request.state]}>{t(`reviews.collaboration.requests.states.${request.state}`)}</Chip>
       </p>
       <p className="whitespace-pre-wrap">{request.note}</p>

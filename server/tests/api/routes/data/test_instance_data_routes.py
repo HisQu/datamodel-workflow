@@ -256,6 +256,20 @@ def _assert_recorded_regest(
         )
     )
     assert any(at(text, "text") == ENTRY for text in each(regest, "sources"))
+    # #104: each source that is one of the document's segments names its path, which opens
+    # that segment's own text; the document itself names none.
+    for text in each(regest, "sources"):
+        path = at(text, "segment_path")
+        if not each(text, "parents"):
+            assert path is None
+            continue
+        assert isinstance(path, str)
+        opened = _ok(
+            world.client.get(
+                f"/api/content/documents/{document}/segments/{path}", headers=world.headers
+            )
+        )
+        assert at(opened, "text") == at(text, "text")
     (result,) = each(regest, "results")
     assert at(result, "source") == source
     assert at(result, "model") == at(extraction, "facts", "instance_data", "model")

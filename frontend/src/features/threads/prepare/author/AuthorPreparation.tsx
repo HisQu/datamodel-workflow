@@ -10,7 +10,7 @@ import { useProjects } from "../../../../projects/projectContext";
 import { parseCollectionVersionRef, parseDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
-import { WorkspaceLink, useWorkspace } from "../../../../shell/workspace";
+import { WorkspaceLink, useEntryState, useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
@@ -32,7 +32,11 @@ import { authoringTitle, editedItemOfIntent, newItemFormPath, preparedMessage, t
 import { useStepBeforeThread } from "./editStep";
 import TextArea from "../../../../ui/forms/TextArea";
 
-/** The ways to make the item: by hand in its form, the agent in a free Thread, or a Workflow. */
+/**
+ * The ways to make the item: by hand in its form, the agent in the library's "Improve this
+ * process" (purpose `change_process`), whose proposal step gives the change set to review, or
+ * another Workflow that makes the item. Never a free Run: a reply turn proposes nothing.
+ */
 const BY_HAND = "by-hand";
 const WITH_THE_AGENT = "";
 
@@ -67,8 +71,8 @@ async function versionShownIn(projectId: string, reference: string): Promise<str
  * Making a new item or working on one (F37; SB-10 to SB-12, SB-16): one view for "New … with
  * the agent", "Ask the agent", "Write with the agent" and Edit. It offers the item's form (by
  * hand), the agent, and the Workflows module B would start that make the item's kind. The
- * prepared message names the item at its exact version; it is sent in a free Thread, or
- * answers the Workflow's first person step. An edit by hand shows the "Edit an item" step's
+ * prepared message names the item at its exact version, with a form's draft; it answers the
+ * chosen Workflow's first person step. An edit by hand shows the "Edit an item" step's
  * view right here: its save starts the Thread (ADR-0031 D2, WA-11). Asked for by hand
  * ("Bearbeiten …", F116), it is all the view shows. Where no Thread can start, it says why
  * before any choice (`useNewThread`, the tab's served decision); in DMW's own project the new
@@ -83,14 +87,14 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const load = useCallback((signal: AbortSignal) => makingWorkflows(projectId, itemKind, signal), [projectId, itemKind]);
   const { state: listing, reload } = useLoad(load);
   const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
-  const [way, setWay] = useState(intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT);
+  const [way, setWay] = useEntryState("author.way", intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT);
   // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
   const { requestClose } = useContext(DraftGuardContext);
   const choose = (next: string) => {
     if (way === BY_HAND && next !== BY_HAND) requestClose(() => { setWay(next); });
     else setWay(next);
   };
-  const [message, setMessage] = useState(() => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t));
+  const [message, setMessage] = useEntryState("author.message", () => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t));
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   const newThread = useNewThread(projectId);
@@ -123,6 +127,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
   const workflows = listing.value.workflows.filter((candidate) => candidate.purpose === null && listing.value.making.has(candidate.reference));
+  // The agent's way, where it can propose this kind (its proposal step's declared output, ADR-0031 D3).
+  const changeWorkflow = shippedWorkflowOf(listing.value.workflows, "change_process");
+  const agentWorkflow = changeWorkflow !== null && listing.value.making.has(changeWorkflow.reference) ? changeWorkflow : null;
   // An edit by hand is always a Thread of the DMW library's "Edit an item" (ADR-0031 D2), which
   // every project pins (ADR-0037 D6), for a kind with an editor; a new item by hand opens its form.
   const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
@@ -130,7 +137,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   // A pinned DMW basis without it says so and offers the agent and the basis update (audit E3: a recovery, not a dead end).
   const editWorkflowMissing = intent.kind === "edit" && editWorkflow === null && hasHandEditor(intent.itemKind);
   const chosenWay = way === BY_HAND && !byHandOffered ? WITH_THE_AGENT : way;
-  const workflow = workflows.find((candidate) => candidate.reference === chosenWay) ?? null;
+  const workflow = chosenWay === WITH_THE_AGENT ? agentWorkflow : workflows.find((candidate) => candidate.reference === chosenWay) ?? null;
   const byHand = chosenWay === BY_HAND;
   // "Bearbeiten …" (F116): the Thread view is the item's editor, with no choice of how before it.
   if (intent.kind === "edit" && intent.way === "by_hand" && byHandOffered) {
@@ -142,11 +149,12 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       workspace.open(handPath);
       return;
     }
+    if (workflow === null) return;
     submit(async () => {
       const thread = await startAuthoring({
         projectId,
         title: authoringTitle(intent, t),
-        workflow: workflow?.reference ?? null,
+        workflow: workflow.reference,
         contentVersion: listing.value.version,
         message,
         requestKey,
@@ -163,27 +171,22 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           <WorkspaceLink route={appPaths.item(intent.item)} className="app-link" title={intent.item}>{intent.name}</WorkspaceLink>
         </p>
       ) : null}
-      {editWorkflowMissing ? (
-        <p className="text-sm" role="status">
-          {t("threads.prepare.author.noEditWorkflow", { project: projectName ?? "" })}
-          {basis?.updateChangeSetId == null ? null : (
-            <>
-              {" "}
-              <WorkspaceLink route={appPaths.review(basis.updateChangeSetId)} className="app-link">{t("projects.basis.update")}</WorkspaceLink>
-            </>
-          )}
-        </p>
+      {editWorkflowMissing ? <BasisLacks text={t("threads.prepare.author.noEditWorkflow", { project: projectName ?? "" })} update={basis?.updateChangeSetId ?? null} /> : null}
+      {chosenWay === WITH_THE_AGENT && agentWorkflow === null ? (
+        <BasisLacks text={t("threads.prepare.author.noAgentWorkflow", { kind: t(`authoring.ask.kinds.${itemKind}`) })} update={basis?.updateChangeSetId ?? null} />
       ) : null}
-      {/* "Bearbeiten im Thread" (F116) asks for the agent: no choice of how, no list of Workflows. */}
-      {intent.kind === "edit" && intent.way === "with_the_agent" ? null : (
+      {/* "Bearbeiten im Thread" (F116) and a form's "Ask the agent" ask for the agent: no choice of how, unless the agent can't be asked here. */}
+      {intent.kind === "edit" && intent.way === "with_the_agent" && agentWorkflow !== null ? null : (
       <FieldGroup legend={t("threads.prepare.author.how")} className="space-y-2" disabled={starting}>
-        <ChoiceCard
-          name={`${requestKey}-way`}
-          checked={chosenWay === WITH_THE_AGENT}
-          onChoose={() => { choose(WITH_THE_AGENT); }}
-          title={t("threads.prepare.author.agent")}
-          description={t("threads.prepare.author.agentHint")}
-        />
+        {agentWorkflow === null ? null : (
+          <ChoiceCard
+            name={`${requestKey}-way`}
+            checked={chosenWay === WITH_THE_AGENT}
+            onChoose={() => { choose(WITH_THE_AGENT); }}
+            title={t("threads.prepare.author.agent")}
+            description={t("threads.prepare.author.agentHint")}
+          />
+        )}
         {byHandOffered ? (
           <ChoiceCard
             name={`${requestKey}-way`}
@@ -209,7 +212,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
         <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} requestKey={requestKey} onStarted={onStarted} />
       ) : null}
       {byHand ? null : (
-        <Field label={t("threads.prepare.author.message")} hint={workflow === null ? t("threads.prepare.author.messageHint") : t("threads.prepare.author.answerHint")}>
+        <Field label={t("threads.prepare.author.message")} hint={t("threads.prepare.author.answerHint")}>
           {(control) => (
             <TextArea {...control} className={`${FORM_CONTROL_CLASS} font-mono text-xs`} rows={8} value={message} disabled={starting} onChange={(event) => { setMessage(event.target.value); }} />
           )}
@@ -222,13 +225,29 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           <p className={FORM_HELP_TEXT_CLASS}>{byHand ? t("threads.prepare.author.byHandNote") : t("threads.prepare.run.title", { title: authoringTitle(intent, t) })}</p>
           {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
           <div className="flex justify-end">
-            <AppButton variant="primary" size="sm" onClick={start} disabled={starting || (!byHand && message.trim() === "")}>
-              {starting ? t("threads.prepare.starting") : byHand ? t("threads.prepare.author.openForm") : workflow === null ? t("threads.prepare.author.startAgent") : t("threads.prepare.run.start")}
+            <AppButton variant="primary" size="sm" onClick={start} disabled={starting || (!byHand && (workflow === null || message.trim() === ""))}>
+              {starting ? t("threads.prepare.starting") : byHand ? t("threads.prepare.author.openForm") : chosenWay === WITH_THE_AGENT ? t("threads.prepare.author.startAgent") : t("threads.prepare.run.start")}
             </AppButton>
           </div>
         </>
       )}
     </div>
+  );
+}
+
+/** What this project's DMW basis lacks for a way, with the basis update that brings it where one waits (audit E3: a recovery, not a dead end). */
+function BasisLacks({ text, update }: { readonly text: string; readonly update: string | null }) {
+  const { t } = useTranslation();
+  return (
+    <p className="text-sm" role="status">
+      {text}
+      {update === null ? null : (
+        <>
+          {" "}
+          <WorkspaceLink route={appPaths.review(update)} className="app-link">{t("projects.basis.update")}</WorkspaceLink>
+        </>
+      )}
+    </p>
   );
 }
 

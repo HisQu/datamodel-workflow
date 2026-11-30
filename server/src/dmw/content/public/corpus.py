@@ -55,12 +55,15 @@ from dmw.content.domain.documents import (
     DocumentListing,
     DocumentListingEntry,
     DocumentVersion,
+    SearchSnippet,
     Segment,
     SegmentVersion,
 )
+from dmw.content.domain.segment_citations import CitationForm
 from dmw.content.domain.segmentation import (
     SEGMENTATION_FORMAT,
     SegmentationConfiguration,
+    SegmentLabel,
     SegmentSource,
     SplitRule,
 )
@@ -100,6 +103,7 @@ __all__ = [
     "AttachedState",
     "AttachedWith",
     "ChangeCounts",
+    "CitationForm",
     "CorpusDocument",
     "CorpusDocumentsSelector",
     "CorpusImportProvenance",
@@ -139,10 +143,12 @@ __all__ = [
     "SearchEngineDescription",
     "SearchFeature",
     "SearchScoring",
+    "SearchSnippet",
     "SearchTarget",
     "SeedSource",
     "Segment",
     "SegmentChangeKind",
+    "SegmentLabel",
     "SegmentRefsScope",
     "SegmentSource",
     "SegmentTextChange",

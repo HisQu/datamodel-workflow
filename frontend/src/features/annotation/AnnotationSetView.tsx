@@ -10,7 +10,7 @@ import CopyReference from "../../ui/content/CopyReference";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import ItemReferenceName from "../items/ItemReferenceName";
 import DocumentVersionName from "../sources/document/DocumentVersionName";
-import { segmentDisplayName } from "../sources/document/documentNames";
+import { useSegmentNamer } from "../sources/document/useSegmentNamer";
 import AskAboutSegment from "../sources/document/parts/AskAboutSegment";
 import { useSourceDocument } from "../sources/document/useSourceDocument";
 import { NO_ANSWER_PROBLEMS, type AnswerProblems } from "./annotationEditing";
@@ -48,30 +48,28 @@ interface AnnotationSetViewProps {
 export default memo(AnnotationSetView);
 
 function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, askInProject }: AnnotationSetViewProps) {
-  const { t } = useTranslation();
   const groups = useMemo(() => groupByDocument(output), [output]);
   // Without the label list (no access, or gone), labels show by their keys and the list by its ID.
   const names = useLabelListNames(output.label_list);
+  const { t } = useTranslation();
 
   return (
     <section className="space-y-2 text-sm">
-      <p>
-        <Trans
-          i18nKey="threads.output.annotations"
-          count={output.annotations.length}
-          components={{
-            document: <DocumentVersionName reference={output.document} />,
-            labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} showVersion={false} />,
-          }}
-        />
-      </p>
-      <details className="text-xs">
-        <summary className="app-text-muted cursor-pointer">{t("threads.output.annotationDetails")}</summary>
-        <dl className="mt-1 space-y-1">
-          {[...groups.keys()].map((reference) => <ReferenceRow key={reference} term={t("threads.output.annotationDocument")} reference={reference} />)}
-          <ReferenceRow term={t("threads.output.annotationLabelList")} reference={output.label_list} />
-        </dl>
-      </details>
+      {/* The line names the document and the label list once; their exact references are copied, never shown (#239, P-F). */}
+      <div className="flex flex-wrap items-center gap-x-1">
+        <p>
+          <Trans
+            i18nKey="threads.output.annotations"
+            count={output.annotations.length}
+            components={{
+              document: <DocumentVersionName reference={output.document} />,
+              labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} showVersion={false} />,
+            }}
+          />
+        </p>
+        <CopyReference value={output.document} label={t("threads.output.annotationDocument")} />
+        <CopyReference value={output.label_list} label={t("threads.output.annotationLabelList")} />
+      </div>
       {problems.general.length === 0 ? null : (
         <ul className="app-error-text list-disc pl-5 text-xs">
           {problems.general.map((reason) => <li key={reason}>{reason}</li>)}
@@ -97,18 +95,6 @@ function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, ask
   );
 }
 
-function ReferenceRow({ term, reference }: { term: string; reference: string }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-2">
-      <dt className="app-text-muted">{term}</dt>
-      <dd className="flex min-w-0 items-center gap-1 break-all font-mono text-[11px]">
-        {reference}
-        <CopyReference value={reference} />
-      </dd>
-    </div>
-  );
-}
-
 interface AnnotatedDocumentProps {
   reference: string;
   annotations: readonly IndexedAnnotation[];
@@ -124,6 +110,7 @@ interface AnnotatedDocumentProps {
 
 function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, named, editing, problems, askInProject }: AnnotatedDocumentProps) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer();
   const version = parseDocumentVersionRef(reference);
   const { state, reload } = useSourceDocument(version);
   // A step that asks to confirm these annotations waits until their text is shown.

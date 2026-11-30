@@ -5,6 +5,7 @@ import type { ThreadOverview, ThreadSummary, TurnExecutor, TurnState } from "../
 import type { ChangeSetOutput } from "../entries/changeSetReviews";
 import type { DeclaredStepInput } from "../entries/startInputs";
 import type { ToolApproval } from "../entries/toolApproval";
+import type { LogFollowPlace } from "../entries/logFollow";
 import type { TurnProgressMap, WorkProgress } from "../live/turnProgress";
 
 /** The open turn, from the live state (or the overview before it). */
@@ -41,6 +42,8 @@ export interface ThreadContextValue {
   readonly viewerIsHost: boolean;
   /** The entry the address names (`#12`), highlighted. */
   readonly highlightedEntry: number | null;
+  /** Where the log's following keeps the view (`logFollowPlace`): a waiting step opens in view only while it holds it. */
+  readonly logFollow: LogFollowPlace;
   /** The host offer the address names (the link the host sent): its panel is open (OW-09). */
   readonly addressedHostOffer: string | null;
   /** Fork at an entry; `null` when the viewer may not fork in this project. */
@@ -82,6 +85,8 @@ export interface ThreadContextValue {
   readonly stepNameIn: (workflow: string, stepKey: string) => string | null;
   /** The current step's section: what "Answer in the current step" brings into view (OW-08). */
   readonly currentStep: RefObject<HTMLElement | null>;
+  /** Bring the Run's message box back while a review collapses it (`useReviewComposer`), as a correction does (#255). */
+  readonly showComposer: (by: "correction") => void;
 }
 
 export const ThreadContext = createContext<ThreadContextValue | null>(null);

@@ -265,10 +265,10 @@ class AttachBody(_Body):
     connector_id: str
     settings: ThreadSettings | None = Field(
         default=None,
-        description="The settings the host chose for it, written before it goes live there.",
+        description="The settings the host chose for it, stored in the go-live entry itself.",
     )
     expected_last_entry_number: int | None = Field(
-        default=None, description="With `settings`: the last entry the host saw."
+        default=None, description="The last entry the host saw: the attach is conditional on it."
     )
 
 
@@ -279,6 +279,8 @@ class HostOfferRequestBody(_Body):
 class AcceptHostOfferBody(_Body):
     connector_id: str
     expected_last_entry_number: int
+    settings: ThreadSettings | None = None
+    """The taker's settings, set with the hand-off; left out: as they are."""
 
 
 class HostRequestBody(_Body):
@@ -423,6 +425,11 @@ def _served_refusal(details: Mapping[str, JsonValue]) -> AccessAction:
     return AccessAction.model_validate(
         {"action": details["action"], "refusal": refusal, "remedy": details.get("remedy")}
     )
+
+
+class RunCountBody(_Body):
+    count: int
+    """How many of the project's Runs follow the Workflow now (#192)."""
 
 
 class SearchHitBody(_Body):

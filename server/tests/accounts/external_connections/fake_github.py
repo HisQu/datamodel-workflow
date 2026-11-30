@@ -6,7 +6,8 @@ It speaks what DMW's GitHub App adapter uses, and checks it the way GitHub does:
 - the authorization code flow with PKCE (S256), codes used once, user tokens that expire
   and refresh tokens that rotate (the old one is refused afterwards);
 - the App's RS256 JWT, verified with the App's public key, for installation lookups and
-  installation tokens minted for exactly the requested repository IDs;
+  installation tokens minted for exactly the requested repository IDs, each by the
+  installation (one per account or organisation) that covers them;
 - the REST reads (`/user`, `/repos/...`) as an anonymous caller or a user sees them;
 - Git smart HTTP through `git http-backend`, which needs Basic auth with
   `x-access-token` and an installation token minted for that very repository.
@@ -43,6 +44,8 @@ if TYPE_CHECKING:
 
 GIT: Final = shutil.which("git") or "git"
 INSTALLATION_ID: Final = 7001
+SECOND_INSTALLATION_ID: Final = 7002
+"""The App installed by another account or organisation (#227)."""
 USER_ID: Final = 4711
 USER_LOGIN: Final = "fictional-octo"
 APP_SLUG: Final = "dmw-fictional"
@@ -59,6 +62,7 @@ class FakeRepository:
     private: bool
     installed: bool
     path: Path
+    installation_id: int
 
 
 @dataclass
@@ -104,6 +108,8 @@ class FakeGitHub:
     port: int = 0
     redirect_git_to: str | None = None
     """An address an authorized Git request is sent on to (`301`), as a moved repository is."""
+    renamed: dict[str, str] = field(default_factory=dict)
+    """Old `owner/name` to new: the REST read of the old one answers `301`, as GitHub's does."""
 
     # ------------------------------------------------------------ set-up
 
@@ -118,12 +124,20 @@ class FakeGitHub:
     def remote(self, full_name: str) -> str:
         return f"{self.web_url}/{full_name}.git"
 
-    def add_repository(self, full_name: str, *, private: bool, installed: bool) -> Path:
-        """Serve the bare repository `<root>/<full_name>.git`, which must exist."""
+    def add_repository(
+        self,
+        full_name: str,
+        *,
+        private: bool,
+        installed: bool,
+        installation_id: int = INSTALLATION_ID,
+    ) -> Path:
+        """Serve the bare repository `<root>/<full_name>.git`, which must exist; an installed
+        one is covered by `installation_id`."""
         path = self.root / f"{full_name}.git"
         assert path.is_dir(), path
         self.repositories[full_name.lower()] = FakeRepository(
-            9000 + len(self.repositories), full_name, private, installed, path
+            9000 + len(self.repositories), full_name, private, installed, path, installation_id
         )
         return path
 
@@ -182,11 +196,9 @@ class FakeGitHub:
             return route()
         if handler.command == "DELETE" and path == f"/api/applications/{self.client_id}/grant":
             return self._revoke_grant(handler, body)
-        if (
-            handler.command == "POST"
-            and path == f"/api/app/installations/{INSTALLATION_ID}/access_tokens"
-        ):
-            return self._mint(handler, body)
+        installation = path.removeprefix("/api/app/installations/").removesuffix("/access_tokens")
+        if handler.command == "POST" and path.endswith("/access_tokens") and installation.isdigit():
+            return self._mint(handler, body, int(installation))
         if handler.command == "GET" and path.startswith("/api/repos/"):
             return self._repository(handler, path.removeprefix("/api/repos/"))
         return _json(HTTPStatus.NOT_FOUND, {"message": "Not Found"})
@@ -256,14 +268,12 @@ class FakeGitHub:
         return _json(HTTPStatus.OK, {"id": USER_ID, "login": USER_LOGIN})
 
     def _repository(self, handler: _Handler, rest: str) -> tuple[int, dict[str, str], bytes]:
-        installation = rest.endswith("/installation")
         repository = self.repositories.get(rest.removesuffix("/installation").lower())
-        if installation:
-            if not self._app_jwt_valid(handler):
-                return _json(HTTPStatus.UNAUTHORIZED, {"message": "A JSON web token is required"})
-            if repository is None or not repository.installed:
-                return _json(HTTPStatus.NOT_FOUND, {"message": "Not Found"})
-            return _json(HTTPStatus.OK, {"id": INSTALLATION_ID})
+        if rest.endswith("/installation"):
+            return self._installation(handler, repository)
+        if rest.lower() in self.renamed:
+            new = self.renamed[rest.lower()]
+            return HTTPStatus.MOVED_PERMANENTLY, {"Location": f"{self.api_url}/repos/{new}"}, b""
         user = self._user_token_valid(handler)
         if user is False:
             return _json(HTTPStatus.UNAUTHORIZED, {"message": "Bad credentials"})
@@ -281,6 +291,15 @@ class FakeGitHub:
                 "private": repository.private,
             },
         )
+
+    def _installation(
+        self, handler: _Handler, repository: FakeRepository | None
+    ) -> tuple[int, dict[str, str], bytes]:
+        if not self._app_jwt_valid(handler):
+            return _json(HTTPStatus.UNAUTHORIZED, {"message": "A JSON web token is required"})
+        if repository is None or not repository.installed:
+            return _json(HTTPStatus.NOT_FOUND, {"message": "Not Found"})
+        return _json(HTTPStatus.OK, {"id": repository.installation_id})
 
     def _app_jwt_valid(self, handler: _Handler) -> bool:
         presented = _bearer(handler)
@@ -302,12 +321,18 @@ class FakeGitHub:
             return _json(HTTPStatus.UNAUTHORIZED, {"message": "A JSON web token is required"})
         return _json(HTTPStatus.OK, {"slug": APP_SLUG})
 
-    def _mint(self, handler: _Handler, body: bytes) -> tuple[int, dict[str, str], bytes]:
+    def _mint(
+        self, handler: _Handler, body: bytes, installation: int
+    ) -> tuple[int, dict[str, str], bytes]:
         if not self._app_jwt_valid(handler):
             return _json(HTTPStatus.UNAUTHORIZED, {"message": "A JSON web token is required"})
         request = json.loads(body)
         ids = frozenset(int(item) for item in request.get("repository_ids", []))
-        installed = {repo.repository_id for repo in self.repositories.values() if repo.installed}
+        installed = {
+            repo.repository_id
+            for repo in self.repositories.values()
+            if repo.installed and repo.installation_id == installation
+        }
         if not ids or not ids <= installed:
             return _json(HTTPStatus.UNPROCESSABLE_ENTITY, {"message": "Repository not installed"})
         token = f"ghs_{secrets.token_hex(18)}"

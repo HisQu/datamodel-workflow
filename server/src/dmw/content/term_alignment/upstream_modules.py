@@ -10,7 +10,7 @@ unchanged, and records where it came from in an `artifact` of schema
      "modules": [{"module": "<item id>", "repository": "https://github.com/…",
                   "commit": "<40 hex>", "path": "src/ontology/core.ttl",
                   "sha256": "<64 hex>", "item_sha256": "<64 hex>",
-                  "licence": "CC BY 4.0"}]}
+                  "licence": "CC BY 4.0", "ref": "main"}]}
 
 `sha256` is the upstream source file's, as UTF-8 with CRLF and CR normalised to LF, like a
 reference vocabulary's; for a file with LF line ends it is the hash of its bytes at the
@@ -29,9 +29,10 @@ Pure: the model and the rule.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Annotated, Final
 
-from pydantic import Field, StringConstraints
+from pydantic import AfterValidator, Field, StringConstraints
 
 from dmw.content.ontology.model_graph import declared_iris
 from dmw.content.process.definition_values import DefinitionModel, DefinitionText
@@ -46,6 +47,27 @@ if TYPE_CHECKING:
 UPSTREAM_MODULES_SCHEMA: Final = "dmw-upstream-modules/1"
 UPSTREAM_MODULES_ROLE: Final = "upstream_modules"
 MAXIMUM_UPSTREAM_MODULES: Final = 50
+_REF_CHARACTERS: Final = re.compile(r"[A-Za-z0-9._/-]{1,200}")
+
+
+def is_upstream_ref(text: str) -> bool:
+    """Whether `text` names a branch, tag or commit as an import may: no leading `-`, no
+    `..` or `//`, no trailing `/` or `.`, and nothing a refspec reads (`:`, `^`, `~`, `*`,
+    spaces)."""
+    return (
+        _REF_CHARACTERS.fullmatch(text) is not None
+        and not text.startswith(("-", "/"))
+        and not text.endswith(("/", "."))
+        and ".." not in text
+        and "//" not in text
+    )
+
+
+def _upstream_ref(text: str) -> str:
+    if not is_upstream_ref(text):
+        message = "a ref is a plain branch, tag or commit name"
+        raise ValueError(message)
+    return text
 
 
 class UpstreamModule(DefinitionModel):
@@ -59,6 +81,9 @@ class UpstreamModule(DefinitionModel):
     item_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
     """The module item's stored file's, derived from the source by `transformation`."""
     licence: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
+    ref: Annotated[str, AfterValidator(_upstream_ref)] | None = None
+    """The branch or tag the pin follows, which an import of a newer version reads when the
+    person names none (Johannes, 26 Nov, D1); `None` in pins written before it."""
 
     @property
     def source(self) -> tuple[str, str, str, str]:

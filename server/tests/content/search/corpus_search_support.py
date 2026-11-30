@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content import build_content_module_from_parts, light_search_adapters
-from dmw.content.public.corpus import CorpusImportRequest, ImportMode
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode, SearchSnippet
 from dmw.content.search.mongo_corpus_search import (
     DOCUMENTS_COLLECTION,
     VERSIONS_COLLECTION,
@@ -160,3 +160,16 @@ async def make_corpus(
     # The import asks for the version's search in the background; the tests search it next.
     await module.search_preparation.until_prepared(PREPARED_WITHIN_SECONDS)
     return result.version
+
+
+def marked(snippet: SearchSnippet | None) -> str | None:
+    """A snippet with its matches' spans written as `[` `]`, so a test reads where it matches;
+    the product never writes marks into the text (#218)."""
+    if snippet is None:
+        return None
+    pieces: list[str] = []
+    position = 0
+    for start, end in snippet.matches:
+        pieces += [snippet.text[position:start], "[", snippet.text[start:end], "]"]
+        position = end
+    return "".join([*pieces, snippet.text[position:]])

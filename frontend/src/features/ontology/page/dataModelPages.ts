@@ -6,9 +6,10 @@ import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
  * at the page's own address, with their kinds as its one row. The version's checks are its
  * status in the header, a chip that opens their panel, and its releases a list the header
  * opens (design pass section 9); one release has a page of its own, and one extraction result
- * its page at its deep-link address (H-21). The regests moved to Documents (F64, P-07).
+ * its page at its deep-link address (H-21); a version's overview says what it holds and what
+ * changed (issue #247). The regests moved to Documents (F64, P-07).
  */
-export type DataModelPage = "terms" | "result" | "release";
+export type DataModelPage = "terms" | "overview" | "result" | "release";
 
 /** The pages that show one model version, so the header's version picker applies to them. */
 export type VersionedPage = Extract<DataModelPage, "terms">;
@@ -17,6 +18,7 @@ export type VersionedPage = Extract<DataModelPage, "terms">;
 const FIXED_PAGE_PATTERNS = [
   ["result", ROUTE_PATTERNS.extraction],
   ["release", ROUTE_PATTERNS.release],
+  ["overview", ROUTE_PATTERNS.ontologyVersionOverview],
 ] as const satisfies readonly (readonly [DataModelPage, string])[];
 
 /** The page a path shows. */

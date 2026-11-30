@@ -21,7 +21,9 @@ from dmw.content.process.definition_files import (
     parse_definition,
     serialise_definition,
 )
+from dmw.content.process.skills import SkillContent
 from dmw.content.process.steps import StepContent
+from dmw.content.process.tools import ToolContent
 from dmw.content.process.translations import translated_name
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.competency_question_files import (
@@ -172,16 +174,20 @@ def read_item_file(content: bytes) -> ItemFile:
 
 
 def display_name(kind: ProjectItemKind, content: bytes, language: str | None) -> str:
-    """An item's name for listings, read as cheaply as its format allows; a Workflow's or step's in
-    `language` where it has one (processes.md P-21), `None` for its own words."""
+    """An item's name for listings, read as cheaply as its format allows, as its item page names
+    it (`ItemVersionBody`): a Workflow's, step's or tool's in `language` where it has one
+    (processes.md P-21; `None` for its own words), a skill's by its title, never by the key an
+    agent calls it by."""
     if kind is ProjectItemKind.COMPETENCY_QUESTION:
         return parse_competency_question(content).content.question
     if kind is ProjectItemKind.FEW_SHOT_EXAMPLE:
         return parse_few_shot_example(content).content.name
     if kind.is_process_definition:
         definition = parse_definition(content).content
-        if isinstance(definition, (WorkflowContent, StepContent)):
+        if isinstance(definition, (WorkflowContent, StepContent, ToolContent)):
             return translated_name(definition.name, definition.translations, language)
+        if isinstance(definition, SkillContent):
+            return definition.title
         return definition.name
     return read_rdf_item_header(content).name
 

@@ -2,7 +2,7 @@ import { ChevronDownIcon, ChevronUpDownIcon, ChevronUpIcon, FunnelIcon, XMarkIco
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { termLabel } from "../../../api/content/processTermWords";
-import type { AttachedFilter, SearchIn, SearchScoring } from "../../../api/content/searchApi";
+import { WHOLE_TEXT, type AttachedFilter, type SearchIn, type SearchScoring } from "../../../api/content/searchApi";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
@@ -15,6 +15,8 @@ import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_INLINE_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import type { CorpusSummary } from "../../../api/content/corporaApi";
+import { segmentNamer } from "../../../shared/formatting/segmentNames";
 import {
   chosenFacets,
   facetsIn,
@@ -29,7 +31,7 @@ import {
   type KindChoice,
 } from "../attached/attachedFilter";
 import { useAttachedChoices, type AttachedFilterChoices } from "../attached/useAttachedChoices";
-import { filterCount, labelSegmentType, NO_SEARCH_FILTERS, type SearchFilters } from "./searchFilters";
+import { filterCount, labelSegmentType, NO_SEARCH_FILTERS, segmentTypesOf, unitTypesOf, type SearchFilters } from "./searchFilters";
 
 const ANY = "any";
 const NOTHING = "nothing";
@@ -40,8 +42,11 @@ const STATEMENTS = ":statements";
 interface SearchFilterControlsProps {
   projectId: string;
   filters: SearchFilters;
-  /** The kinds of segment the corpora searched declare (F141); without any, no such choice. */
-  segmentTypes: readonly string[];
+  /**
+   * The corpora searched: the kinds of segment they declare (F141) and those that repeat, what a
+   * hit can be (#218), named as they name them; without any, no such choice.
+   */
+  corpora: readonly Pick<CorpusSummary, "segmentTypes" | "segmentLabels" | "unitTypes">[];
   onFiltersChange: (filters: SearchFilters) => void;
 }
 
@@ -53,7 +58,7 @@ interface SearchFilterControlsProps {
  * does in a mark beside its name (Johannes, 16 Nov). Kinds are named by the DMW process ontology;
  * segment types as the corpus names them.
  */
-export default function SearchFilterControls({ projectId, filters, segmentTypes, onFiltersChange }: SearchFilterControlsProps) {
+export default function SearchFilterControls({ projectId, filters, corpora, onFiltersChange }: SearchFilterControlsProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -74,21 +79,29 @@ export default function SearchFilterControls({ projectId, filters, segmentTypes,
           </AppButton>
         )}
       </div>
-      {open ? <FilterPanel id={panelId} projectId={projectId} filters={filters} segmentTypes={segmentTypes} onFiltersChange={onFiltersChange} /> : null}
+      {open ? <FilterPanel id={panelId} projectId={projectId} filters={filters} corpora={corpora} onFiltersChange={onFiltersChange} /> : null}
     </div>
   );
 }
 
-function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: SearchFilterControlsProps & { id: string }) {
-  const { t } = useTranslation();
+function FilterPanel({ id, projectId, filters, corpora, onFiltersChange }: SearchFilterControlsProps & { id: string }) {
+  const { t, i18n } = useTranslation();
+  const segmentTypes = segmentTypesOf(corpora);
+  const unitTypes = unitTypesOf(corpora);
+  const nameSegment = segmentNamer(corpora, i18n.language);
   const { state, reload } = useAttachedChoices(projectId);
   const changeAttached = (attached: AttachedFilter) => { onFiltersChange({ ...filters, attached }); };
   // Statements are offered only where documents have some to search, or while they are searched.
   const offersStatements = filters.searchIn.kind === "statements" || (state.status === "loaded" && state.value.statedDocuments > 0);
   return (
     <div id={id} role="group" aria-label={t("search.attached.filters")} className="app-surface space-y-3 rounded border p-2">
+      {unitTypes.length === 0 && filters.unit === null ? null : (
+        // A hit unit is found by its whole text and its context, so it searches the whole document's text.
+        <HitUnitField unitTypes={unitTypes} nameSegment={nameSegment} unit={filters.unit} onChange={(unit) => { onFiltersChange({ ...filters, unit, searchIn: unit === null ? filters.searchIn : WHOLE_TEXT }); }} />
+      )}
       {segmentTypes.length === 0 && !offersStatements ? null : (
-        <SearchInField segmentTypes={segmentTypes} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn }); }} />
+        // A kind of segment or the statements find whole documents (#218), so either sets the hits back to documents.
+        <SearchInField segmentTypes={segmentTypes} nameSegment={nameSegment} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn, unit: searchIn.kind === "text" && searchIn.segmentType === null ? filters.unit : null }); }} />
       )}
       {filters.searchIn.kind === "statements" ? null : (
         <OrderField scoring={filters.scoring} onChange={(scoring) => { onFiltersChange({ ...filters, scoring }); }} />
@@ -113,6 +126,7 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
 
 interface SearchInFieldProps {
   segmentTypes: readonly string[];
+  nameSegment: (segmentType: string) => string;
   offersStatements: boolean;
   searchIn: SearchIn;
   onChange: (searchIn: SearchIn) => void;
@@ -122,7 +136,7 @@ interface SearchInFieldProps {
  * Where the words are searched (F141): the whole document, one kind of segment such as the head,
  * or what the statements attached to the documents say (Simeon's "Search T-/A-boxes").
  */
-function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: SearchInFieldProps) {
+function SearchInField({ segmentTypes, nameSegment, offersStatements, searchIn, onChange }: SearchInFieldProps) {
   const { t } = useTranslation();
   const chosen = searchIn.kind === "statements" ? STATEMENTS : (searchIn.segmentType ?? WHOLE_DOCUMENT);
   const choose = (value: string) => {
@@ -133,8 +147,23 @@ function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: S
       {(control) => (
         <select {...control} data-filter="segment" value={chosen} className={FORM_COMPACT_CONTROL_CLASS} onChange={(event) => { choose(event.target.value); }}>
           <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocument")}</option>
-          {segmentTypes.map((each) => <option key={each} value={each}>{each}</option>)}
+          {segmentTypes.map((each) => <option key={each} value={each}>{nameSegment(each)}</option>)}
           {offersStatements ? <option value={STATEMENTS}>{t("search.filters.statements")}</option> : null}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+/** What one hit is (#218): the whole document, or one segment of a kind that repeats, as a register's subentry with its head. */
+function HitUnitField({ unitTypes, nameSegment, unit, onChange }: { unitTypes: readonly string[]; nameSegment: (segmentType: string) => string; unit: string | null; onChange: (unit: string | null) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Field label={t("search.filters.hits")} explanation={t("search.filters.hitsAbout")}>
+      {(control) => (
+        <select {...control} data-filter="unit" value={unit ?? WHOLE_DOCUMENT} className={FORM_COMPACT_CONTROL_CLASS} onChange={(event) => { onChange(event.target.value === WHOLE_DOCUMENT ? null : event.target.value); }}>
+          <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocuments")}</option>
+          {unitTypes.map((each) => <option key={each} value={each}>{nameSegment(each)}</option>)}
         </select>
       )}
     </Field>

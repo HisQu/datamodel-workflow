@@ -11,7 +11,7 @@ import { TermDetailsView } from "./TermDetailCard";
 
 vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 
-const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null };
+const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null, release: null, upstream: null };
 const BASIS: OntologyModule = {
   reference: "basis@1",
   itemId: "basis",
@@ -19,6 +19,8 @@ const BASIS: OntologyModule = {
   graph: "process",
   core: true,
   library: { projectId: "fictional-library", version: "library-content@1" },
+  release: null,
+  upstream: null,
 };
 
 const details = (declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): TermDetails => ({

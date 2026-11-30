@@ -25,6 +25,7 @@ from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data import ResultKeyText
 from dmw.kernel.ids import ItemId
 from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE, REVIEW_CHANGE_SET_RESPONSE
+from dmw.threads.domain.host_change_format import CarriesSettings
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -374,7 +375,7 @@ class TitleChangedPayload(ThreadsModel):
     previous_entry: EntryNumber
 
 
-class HostChangedPayload(ThreadsModel):
+class HostChangedPayload(CarriesSettings):
     kind: Literal["host_changed"]
     from_user: UserIdText
     to_user: UserIdText
@@ -400,8 +401,8 @@ class HostingReason(StrEnum):
     REOPENED_BY_HOST = "reopened_by_host"
 
 
-class HostingChangedPayload(ThreadsModel):
-    """Live, saved, closed or reopened (T-8)."""
+class HostingChangedPayload(CarriesSettings):
+    """Live, saved, closed or reopened (T-8); a host's go-live may carry their settings."""
 
     kind: Literal["hosting_changed"]
     change: HostingChange

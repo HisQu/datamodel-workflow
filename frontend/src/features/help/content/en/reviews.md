@@ -14,7 +14,8 @@ instead of overwriting the old version.
 The **Summary** holds the most important details.
 
 - **The outline** lists the review's sections: the review overview, then each changed item
-  or term. Filter it by **Needs me**, **Open** or **Possible duplicates**.
+  or term. Filter it by **Needs me**, **Open**, **Uncertain** or **Possible duplicates**.
+  **Uncertain** lists the changes that are not marked as reviewed together with others: each is marked on its own.
 - **The middle** shows the selected section: what changes, field by field, before and
   after.
 - **The context** says who decides and holds the discussion.

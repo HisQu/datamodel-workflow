@@ -45,7 +45,8 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
   const [values, setValues] = useState(NO_VALUES);
   const { state: submission, submit } = useSubmission();
   const compatible = new Map(options.workflows.map((workflow) => [workflow.reference, workflow]));
-  const summaries = listing?.workflows.filter((summary) => compatible.has(summary.reference)) ?? [];
+  // A switch is new work: a retired Workflow is not offered (#251), as module B refuses it.
+  const summaries = listing?.workflows.filter((summary) => summary.startsNewWork && compatible.has(summary.reference)) ?? [];
   const chosen = summaries.find((summary) => itemIdOf(summary.reference) === picked) ?? null;
   const prepared = usePreparedSwitch({ threadId, workflow: chosen?.reference ?? null, carried, values, lastEntryNumber });
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;

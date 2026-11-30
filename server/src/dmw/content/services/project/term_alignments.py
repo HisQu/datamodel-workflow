@@ -41,7 +41,7 @@ from dmw.content.term_alignment.upstream_modules import (
     imported_terms,
     moved_pins,
 )
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -113,13 +113,34 @@ def upstream_modules(
 ) -> UpstreamModules | None:
     """The pins the project binds to `upstream_modules`; `None` if it binds none, or if
     the artifact cannot be read, so that every new term gets the rules. Synchronous."""
-    bound = _bound_artifact(context, version, UPSTREAM_MODULES_ROLE)
-    if bound is None or isinstance(bound, _Unreadable):
-        return None
     try:
-        return UpstreamModules.model_validate(bound[1].content.content)
-    except ValidationError:
+        bound = bound_upstream_modules(context, version)
+    except DmwError:
         return None
+    return None if bound is None else bound[2]
+
+
+def bound_upstream_modules(
+    context: ContentContext, version: CollectionVersionRef
+) -> tuple[VersionRef, StoredArtifact, UpstreamModules] | None:
+    """The artifact the project binds to `upstream_modules`, with its pins; `None` if it
+    binds none, `INVALID_VALUE` if it cannot be read. Synchronous."""
+    bound = _bound_artifact(context, version, UPSTREAM_MODULES_ROLE)
+    if bound is None:
+        return None
+    if isinstance(bound, _Unreadable):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"The artifact bound to the role {UPSTREAM_MODULES_ROLE} {bound.problem}.",
+        )
+    try:
+        return bound[0], bound[1], UpstreamModules.model_validate(bound[1].content.content)
+    except ValidationError as error:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "The upstream modules artifact does not follow its schema.",
+            cause=error,
+        ) from error
 
 
 def bound_vocabularies(
@@ -212,6 +233,12 @@ class TermAlignmentService:
         """The properties the project's term properties list under `trigger` at a version."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(lambda: project_trigger_properties(self._context, version))
+
+    async def upstream_pins(self, version: CollectionVersionRef) -> UpstreamModules | None:
+        """Where the project's pinned modules come from at a version (TA-2); `None` if it
+        pins none or the pins cannot be read."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+        return await in_worker_thread(lambda: upstream_modules(self._context, version))
 
     async def change_set_alignments(self, change_set_id: ChangeSetId) -> ChangeSetAlignments:
         compared = await self._change_sets.compared_versions(change_set_id)

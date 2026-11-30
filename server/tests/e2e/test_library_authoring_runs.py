@@ -10,14 +10,15 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.content.process.steps import AgentStepDefinition, ChangeSetOutput
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.json_forms import compact_json_text, readable_json_text
-from tests.api.library_extraction import finish_tool, upload_output
+from dmw.kernel.json_forms import compact_json_text
+from tests.api.library_extraction import finish_tool, merge_reviewed, upload_output
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
@@ -30,6 +31,7 @@ from tests.e2e.acceptance_demo import (
     item_made,
     merge_in_review,
     person_request,
+    proposed_change_set,
     requested,
     step_outputs,
 )
@@ -44,8 +46,8 @@ from tests.e2e.library_project import (
     step_definition,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
+from tests.source_control.git_harness import GitUpstream
 from tests.support import at, each
-from tests.threads.tool_run_support import input_value
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -63,11 +65,21 @@ EDIT: Final = "01a17d13-e68d-74dd-9105-66113a0dc4c8"
 IMPORT: Final = "01a15b43-5293-75c7-aaba-5d84084f72a8"
 RELEASE: Final = "01a1838a-3aba-7b53-92a2-410ec1cd53f6"
 EX: Final = FICTIONAL_NAMESPACE
-COMMIT: Final = "0123456789abcdef0123456789abcdef01234567"
 UPSTREAM: Final = "019a0000-0000-7000-8000-000000000201"
-"""The upstream module's item ID, as the pin manifest gives it."""
+"""The upstream module whose file changes."""
+OTHER: Final = "019a0000-0000-7000-8000-000000000203"
+"""The upstream module whose file stays the same."""
 PINS: Final = "019a0000-0000-7000-8000-000000000202"
-"""The pins artifact the agent proposes."""
+"""The pins artifact, bound to `upstream_modules`."""
+_ABBOT: Final = (
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+    '<http://example.invalid/upstream#Abbot> a owl:Class ; rdfs:label "Abbot"@en .\n'
+)
+_CELL: Final = (
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    "<http://example.invalid/upstream#Cell> a owl:Class .\n"
+)
 
 
 def test_draft_shapes_merges_the_drafted_shapes(
@@ -135,6 +147,36 @@ def test_improve_this_process_merges_the_described_label_list_change(
     assert project.own("label_list") == at(item, "new"), "the next Run reads the new label list"
 
 
+def test_ask_the_agent_finds_improve_this_process_for_the_kinds_it_proposes(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """Spec: F37, ADR-0031 D3 and authoring-ui AU-2: "Ask the agent" starts the project's
+    "Improve this process", found by its purpose `change_process`, wherever its proposal step
+    can propose the item's kind. The web asks the server which Workflows give that kind; the
+    answer reads the Workflow's exports, so the proposal's change set must be one of them, or
+    the agent is never offered (Sol R1 S1)."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    improve = project.library_reference(IMPROVE)
+    listed = demo.get(f"/projects/{demo.project_id}/content/workflows")
+    assert [
+        at(entry, "purpose")
+        for entry in each(listed, "workflows")
+        if at(entry, "reference") == improve
+    ] == ["change_process"]
+    for kind in ("StepDefinition", "Artifact", "Skill", "Tool", "Workflow", "LabelList"):
+        prepared = demo.post(
+            f"/projects/{demo.project_id}/content/prepare",
+            {
+                "version": None,
+                "wanted_output": {"type": f"https://w3id.org/hisqu/dmw/process#{kind}"},
+            },
+            status=200,
+        )
+        offered = [at(entry, "reference") for entry in each(prepared, "workflows")]
+        assert improve in offered, kind
+
+
 def test_edit_an_item_merges_the_persons_edit(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
@@ -182,62 +224,53 @@ def test_edit_an_item_merges_the_persons_edit(
     assert at(done, "workflow") == project.library_reference(EDIT)
 
 
-def test_import_pinned_ontology_modules_merges_the_files_and_their_pins(
-    library_world: ApiWorld, seeded_library: SeededLibrary
+def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_moved_pins(
+    library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
+    """The person names the branch on the start form: the Run reads it straight from the
+    repository. Only the module whose file changed is replaced; the pins name the new commit
+    for both modules, in one change set the import proposed itself (E3)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
-    upstream = (
-        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
-        "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
-        '<http://example.invalid/upstream#Abbot> a owl:Class ; rdfs:label "Abbot"@en .\n'
-    )
-    pin: JsonValue = {
-        "module": UPSTREAM,
-        "repository": "https://example.invalid/upstream.git",
-        "commit": COMMIT,
-        "path": "src/upstream.ttl",
-        "sha256": hashlib.sha256(upstream.encode()).hexdigest(),
-        "licence": "CC BY 4.0",
+    repository = GitUpstream(tmp_path / "upstream")
+    older = _ABBOT
+    newer = f"{_ABBOT}<http://example.invalid/upstream#Prior> a owl:Class .\n"
+    files = {"src/upstream.ttl": older.encode(), "src/other.ttl": _CELL.encode()}
+    first = str(repository.commit("main", files))
+    second = repository.commit("main", {"src/upstream.ttl": newer.encode()})
+    remote = Path(repository.remote).as_uri()
+    pinned: JsonValue = {
+        "description": "The upstream team's modules.",
+        "modules": [
+            _pin(UPSTREAM, remote, first, "src/upstream.ttl", older),
+            _pin(OTHER, remote, first, "src/other.ttl", _CELL),
+        ],
     }
-    pinned: JsonValue = {"description": "The upstream team's module.", "modules": [pin]}
-    pins = readable_json_text(pinned)
-    modules = (
-        f'### src/upstream.ttl\n\nModule "Upstream", item ID {UPSTREAM}.\n\n'
-        f"````turtle\n{upstream}\n````\n"
-    )
-    report = f"Checkout upstream is at {COMMIT}. 1 files pinned:\n- src/upstream.ttl"
-    with current_connector(library_world) as connector:
-        thread = project.start(IMPORT, "Import the upstream module")
+    _pin_modules(project, pinned, {UPSTREAM: older, OTHER: _CELL})
+    unchanged = demo.reference(OTHER)
+    with current_connector(library_world):
+        thread = project.start(IMPORT, "Import the upstream modules", version="main")
         go_live(demo, thread)
-        answer(demo, thread, "name_manifest", comment="upstream/pins.json")
-        read = demo.next_start(connector)
-        assert (at(read, "step_key"), input_value(read, "manifest")) == (
-            "read_files",
-            "upstream/pins.json",
-        )
-        texts = {"modules": modules, "pins": pins, "report": report}
-        finish_tool(connector, read, texts)
-        start = demo.next_start(connector)
-        assert at(start, "step_key") == "propose_modules"
-        given = input_text(requested(demo, thread, "turn_requested", "propose_modules"))
-        for text, name in ((upstream, "files"), (pins, "pins"), (report, "report")):
-            assert text in given, f"the agent reads the {name} the files step wrote"
-        proposed = _propose_pinned(project, connector, start, upstream, pinned)
         report_value = check_report(demo, thread)
+        proposed = proposed_change_set(demo, thread)
         merge_in_review(demo, thread, proposed, "The files are the upstream team's, unchanged.")
         done = completed(demo, thread)
 
-    read_outputs = step_outputs(demo, thread, "read_files")
-    assert recorded_kinds(read_outputs) == declared_outputs(IMPORT, "read_files")
+    imported = step_outputs(demo, thread, "import")
+    assert recorded_kinds(imported) == declared_outputs(IMPORT, "import")
     view = demo.get(f"/content/change-sets/{proposed}")
     assert at(view, "change_set", "state") == "merged"
-    module = demo.get(f"/content/items/{demo.reference(UPSTREAM)}")
-    stored = str(at(module, "rdf", "turtle"))
-    assert rdf_triples(stored) == rdf_triples(upstream), "the file's triples, unchanged"
-    saved_pins = demo.get(f"/content/items/{demo.reference(PINS)}")
-    assert at(saved_pins, "definition", "content") == pinned, "the pins, unchanged"
-    assert _bound(project, "upstream_modules") == PINS, "and bound to upstream_modules"
+    assert {str(at(item, "item_id")) for item in each(view, "items")} == {UPSTREAM, PINS}
+    stored = str(at(demo.get(f"/content/items/{demo.reference(UPSTREAM)}"), "rdf", "turtle"))
+    assert rdf_triples(stored) == rdf_triples(newer), "the new file's triples, unchanged"
+    assert demo.reference(OTHER) == unchanged, "a module whose file is the same stays"
+    pins_item = demo.get(f"/content/items/{demo.reference(PINS)}")
+    saved = as_object(at(pins_item, "definition", "content"))
+    moved, kept = (as_object(pin) for pin in each(saved, "modules"))
+    assert {at(pin, "commit") for pin in (moved, kept)} == {str(second)}
+    assert at(moved, "sha256") == hashlib.sha256(newer.encode()).hexdigest()
+    assert at(moved, "item_sha256") == hashlib.sha256(stored.encode()).hexdigest()
+    assert at(kept, "sha256") == hashlib.sha256(_CELL.encode()).hexdigest()
     assert (at(report_value, "change_set_id"), at(report_value, "status")) == (
         proposed,
         CheckStatus.PASSED,
@@ -340,40 +373,45 @@ def _describe_propose_merge(
     return _Proposed(report, items)
 
 
-def _propose_pinned(
-    project: PinnedProject,
-    connector: WebSocketTestSession,
-    start: dict[str, JsonValue],
-    upstream: str,
-    pins: JsonValue,
-) -> str:
-    """As the prompt says: the file unchanged as its module, the pins as the artifact, and the
-    bindings binding `upstream_modules` to it; the change set."""
+def _pin(item_id: str, remote: str, commit: str, path: str, turtle: str) -> JsonValue:
+    return {
+        "module": item_id,
+        "repository": remote,
+        "commit": commit,
+        "path": path,
+        "sha256": hashlib.sha256(turtle.encode()).hexdigest(),
+        "licence": "CC BY 4.0",
+        "ref": "main",
+    }
+
+
+def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str]) -> None:
+    """A curator adds the upstream files as modules, their pins, and binds the pins to
+    `upstream_modules`, as a first import leaves them."""
     demo = project.demo
-    accept_turn(connector, start)
-    listed = call(demo, start, "list_process_items", {"kinds": ["artifact"]})
-    (bindings_item,) = (
-        str(at(item, "item_id"))
-        for item in each(listed, "items")
+    (reference,) = (
+        str(at(item, "reference"))
+        for item in each(demo.get(f"/projects/{demo.project_id}/content/items"), "items")
         if at(item, "name") == "Fictional bindings"
     )
-    bindings = as_object(
-        call(demo, start, "read_process_item", {"item": demo.reference(bindings_item)})["content"]
-    )
+    bindings = as_object(at(demo.get(f"/content/items/{reference}"), "definition"))
     roles = {**as_object(at(bindings, "content", "roles")), "upstream_modules": PINS}
     edits: list[JsonValue] = [
         {
             "operation": "create",
-            "item_id": UPSTREAM,
-            "content": {"kind": "ontology_module", "name": "Upstream", "turtle": upstream},
-        },
+            "item_id": item_id,
+            "content": {"kind": "ontology_module", "name": "Upstream", "turtle": turtle},
+        }
+        for item_id, turtle in modules.items()
+    ]
+    edits += [
         {
             "operation": "create",
             "item_id": PINS,
             "content": {
                 "kind": "artifact",
                 "name": "Upstream ontology modules",
-                "description": "The upstream team's module, pinned.",
+                "description": "The upstream team's modules, pinned.",
                 "derived_from": [],
                 "media_type": "application/json",
                 "schema": "dmw-upstream-modules/1",
@@ -382,34 +420,18 @@ def _propose_pinned(
         },
         {
             "operation": "replace",
-            "item_id": bindings_item,
+            "item_id": reference.split("@", 1)[0],
             "content": {**bindings, "content": {**as_object(bindings["content"]), "roles": roles}},
         },
     ]
-    title = f"Import the pinned ontology modules at {COMMIT[:8]}"
-    proposed = call(demo, start, "propose_change_set", {"title": title, "edits": edits})
-    assert proposed["outcome"] == "proposed", proposed
-    finish_agent(connector, start, "Proposed the module and its pins.")
-    return str(proposed["change_set_id"])
-
-
-def _bound(project: PinnedProject, role: str) -> str:
-    """The item the project's bindings, at its latest model version, give `role`."""
-    demo = project.demo
-    listed = demo.get(f"/projects/{demo.project_id}/content/items")
-    (bindings,) = (
-        str(at(item, "reference"))
-        for item in each(listed, "items")
-        if at(item, "name") == "Fictional bindings"
-    )
-    return str(at(demo.get(f"/content/items/{bindings}"), "definition", "content", "roles", role))
+    merge_reviewed(demo.world, "Pin the upstream modules", edits)
 
 
 RUNS: Final = {
     SHAPES: test_draft_shapes_merges_the_drafted_shapes,
     IMPROVE: test_improve_this_process_merges_the_described_label_list_change,
     EDIT: test_edit_an_item_merges_the_persons_edit,
-    IMPORT: test_import_pinned_ontology_modules_merges_the_files_and_their_pins,
+    IMPORT: test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_moved_pins,
     RELEASE: test_release_an_ontology_module_publishes_the_confirmed_page_as_a_dry_run,
 }
 """Each library Workflow the tests here run, with the test that runs it."""

@@ -2,7 +2,8 @@ import type { CurationDecision, CurationDecisionKind, Extraction } from "../../.
 
 /**
  * The provenance of one extraction result, as rows the panel shows: the Thread entry that
- * holds it, the versions the step used, the LLM and the people (knowledge-data.md K-2, K-3).
+ * holds it, the versions the step used and the items it read (a guideline, a prompt: what produced
+ * it, issue #247), the LLM and the people (knowledge-data.md K-2, K-3).
  * Every value is a recorded fact; nothing is derived from what the LLM wrote. Each row is
  * shown by what it names (F155: the Run, the step, the review), and keeps the recorded ID,
  * which Technical details show; a row that is an ID only (a digest, a step key) is shown
@@ -14,8 +15,12 @@ import type { CurationDecision, CurationDecisionKind, Extraction } from "../../.
 export type ProvenanceShown =
   | { readonly kind: "entry"; readonly threadId: string; readonly entry: number }
   | { readonly kind: "item"; readonly reference: string }
+  /** The item versions the step read, such as a guideline or prompt (issue #247), by name. */
+  | { readonly kind: "itemsRead"; readonly references: readonly string[] }
   | { readonly kind: "modelVersion"; readonly reference: string }
   | { readonly kind: "person"; readonly userId: string }
+  /** The PC a step ran on, by its host: "your PC" where that is the viewer. */
+  | { readonly kind: "pc"; readonly host: string }
   | { readonly kind: "review"; readonly reviewer: string }
   | { readonly kind: "curation"; readonly curator: string; readonly decision: CurationDecisionKind | "carried_forward" }
   | { readonly kind: "generation"; readonly generation: "agent_turn" | "carried_forward" }
@@ -110,17 +115,24 @@ function generationRows(extraction: Extraction): ProvenanceRow[] {
     ...optional("model", ran?.model ?? generation.route.requestedModel ?? null, text),
     ...optional("agent", agent, text),
     row("route", text(route), route),
-    row("host", person(generation.host), generation.host),
+    row("host", { kind: "pc", host: generation.host }, generation.host),
     ...optional("requestedBy", generation.requestedBy, person),
     ...optional("started", generation.startedAt, time),
     ...optional("finished", generation.finishedAt, time),
     row("inputDigest", null, generation.inputDigest),
-    row("referencesRead", text(String(generation.referencesRead.length)), generation.referencesRead.join(" ")),
+    row("referencesRead", itemsRead(extraction, generation.referencesRead, [generation.contentVersion, generation.corpusVersion, generation.workflow, generation.step, generation.prompt]), generation.referencesRead.join(" ")),
   ];
 }
 
 function curationRows(decisions: readonly CurationDecision[]): ProvenanceRow[] {
   return decisions.map((decision) => row("curator", { kind: "curation", curator: decision.curator, decision: decision.kind }, decision.curator));
+}
+
+/** The items among the versions read: not the subject document or the versions shown in their own rows; `null` for none. */
+function itemsRead(extraction: Extraction, read: readonly string[], shownElsewhere: readonly (string | null)[]): ProvenanceShown | null {
+  const shown = new Set([extraction.document, ...shownElsewhere]);
+  const references = read.filter((reference) => !shown.has(reference));
+  return references.length === 0 ? null : { kind: "itemsRead", references };
 }
 
 /** The entry a `<thread>#<n>` names; a carried revision (`<thread>#<n>/r<k>`) lives in its output entry. */

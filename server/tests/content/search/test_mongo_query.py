@@ -8,6 +8,7 @@ from dmw.content.search.mongo_query import (
     EXACT,
     PARTIAL_WORD_LONGEST,
     SEARCH_INDEX_DEFINITION,
+    corpus_operator,
     search_operator,
     text_path,
 )
@@ -90,3 +91,25 @@ def test_each_text_serves_v1s_partial_and_exact_paths() -> None:
             "maxGram": PARTIAL_WORD_LONGEST,
             "termNotInBounds": "include",
         }
+
+
+def test_a_unit_search_reads_its_text_and_context_and_a_document_search_no_unit() -> None:
+    """#218: a unit's record matches over its own text and its context, scores again on its
+    own text (R-6), and only units of the kind asked; a document search leaves units out."""
+    query = parse_search_query("Erdacht dispensation")
+    assert query is not None
+    unit = corpus_operator(
+        query, segment_type=None, version_keys=["v"], restriction=None, unit_type="subentry"
+    )["compound"]
+    document = corpus_operator(query, segment_type=None, version_keys=["v"], restriction=None)[
+        "compound"
+    ]
+
+    assert isinstance(unit, dict)
+    assert isinstance(document, dict)
+    assert "context" in str(unit["must"])
+    assert unit["should"] == [search_operator(query, "segments")]
+    assert {"in": {"path": "unit_type", "value": ["subentry"]}} in unit["filter"]
+    assert "mustNot" not in unit
+    assert document["mustNot"] == [{"exists": {"path": "unit_type"}}]
+    assert "context" not in str(document)

@@ -28,6 +28,8 @@ export default function PlannedValueField({ input, value, onChange, pickedIn, it
   const pickIn = input.takesItem ? pickedIn.items : undefined;
   const pickResultIn = pickViewsOf(input.accepts, input.lineages).has("result") ? pickedIn.results : undefined;
   const reference = input.takesItem && typeof value === "string" ? value : null;
+  // Beside the library picker, a field only for the types it doesn't pick: an item is never typed (#230).
+  const typed = pickIn === undefined ? input.accepts : input.accepts.filter((type) => !pickViewsOf([type], input.lineages).has("library"));
   return (
     <>
       {pickIn === undefined ? null : (
@@ -46,9 +48,9 @@ export default function PlannedValueField({ input, value, onChange, pickedIn, it
       )}
       {pickResultIn !== undefined ? (
         <ResultPicker projectId={pickResultIn} label={input.label} value={value} required={input.required} onPick={onChange} />
-      ) : pickIn !== undefined && input.accepts.length === 1 ? null : (
-        // An item input that also takes another type keeps its field beside the picker.
-        <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} domain={input.domain} value={value} onChange={onChange} />
+      ) : typed.length === 0 ? null : (
+        // An item input that also takes another type keeps a field for that type beside the picker.
+        <ValueEditor label={input.label} accepts={typed} lineages={input.lineages} domain={input.domain} value={value} onChange={onChange} />
       )}
     </>
   );

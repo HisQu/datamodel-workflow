@@ -17,6 +17,11 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.external_connections import oauth
+from dmw.accounts.external_connections.credentials import (
+    provider_display_name,
+    repository_not_granted,
+)
+from dmw.accounts.external_connections.leases import publicly_visible
 from dmw.accounts.external_connections.model import (
     BindingState,
     ConnectAttempt,
@@ -52,7 +57,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
 
 _RETURN_PATH: Final = re.compile(r"^/(?![/\\])[^\s\\]{0,500}$")
-_DISPLAY_NAMES: Final = {"github": "GitHub"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,10 +100,6 @@ class RepositoryCheck:
     connection_id: ExternalConnectionId | None
     repository: str | None
     installation_url: str | None
-
-
-def provider_display_name(kind: str) -> str:
-    return _DISPLAY_NAMES.get(kind, kind)
 
 
 def _state_digest(state: str) -> str:
@@ -283,11 +283,7 @@ class ExternalConnectionService:
         ) -> tuple[ExternalConnection, RepositoryFacts]:
             facts = await credentials.inspect(current, provider, repository, tokens)
             if facts is None:
-                raise DmwError(
-                    ErrorCode.PERMISSION_DENIED,
-                    "Your connection cannot see this repository; install DMW's App on it.",
-                    details={"provider": provider.kind, "rule": "visible"},
-                )
+                raise repository_not_granted(provider.kind, repository.full_name)
             # Fails now, not at the first fetch, if the App is not installed on it.
             await provider.repository_access(repository, facts.repository_id)
             return current.connection, facts
@@ -370,11 +366,7 @@ class ExternalConnectionService:
         provider: ExternalProvider,
         repository: RepositoryLocator,
     ) -> tuple[RepositoryCheckOutcome, ExternalConnectionId | None]:
-        try:
-            public = await provider.inspect(repository, None)
-        except DmwError:
-            public = None  # GitHub limits anonymous requests; ask for a connection then
-        if public is not None and not public.private:
+        if await publicly_visible(provider, repository):
             return RepositoryCheckOutcome.PUBLIC, None
         current = None if stored is None else await self._records.connection(stored.connection.id)
         if current is None or current.connection.state is ExternalConnectionState.REVOKED:

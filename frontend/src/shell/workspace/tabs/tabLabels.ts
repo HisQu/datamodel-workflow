@@ -2,9 +2,9 @@ import { I18nLabelDefaults } from "flexlayout-react";
 import type { TFunction } from "i18next";
 import { matchPath } from "react-router";
 import { ArchiveBoxIcon, ArrowDownTrayIcon, Cog6ToothIcon, ExclamationTriangleIcon, FolderIcon, LinkIcon, PlusIcon, Squares2X2Icon, UserCircleIcon, WrenchScrewdriverIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
-import { APP_SECTIONS, sectionOfPath } from "../../appSections";
+import { APP_SECTIONS, sectionOfPath, type AppSectionId } from "../../appSections";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
-import { isOutsideProjects } from "../../../shared/routing/routeScopes";
+import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
 import { isAppPath, placePathnameOf, projectOfAddress } from "../workspaceAddress";
 
 /** The library's own words DMW shows, by its key; the rest are never shown (no pop-out, rename, maximize, pinning, tab groups or the library's own menu). */
@@ -34,10 +34,19 @@ export const PAGE_LABELS: Readonly<Record<string, { readonly labelKey: string; r
   reviews: { labelKey: "shell.tabs.page.review", icon: ClipboardDocumentCheckIcon },
 };
 
-/** A route's name until its page names itself: its section, or the kind of page. */
+/** A section's thing while its page loads: the kind of thing, never the title of the section's list beside it (visual review of 25 Nov). */
+const SECTION_THING_LABELS: Readonly<Partial<Record<AppSectionId, string>>> = {
+  sources: "shell.tabs.page.document",
+  threads: "shell.tabs.page.run",
+  workflows: "shell.tabs.page.workflow",
+};
+
+/** A route's name until its page names itself: the kind of thing it shows in a section, its section, or the kind of page. */
 function routeLabel(route: string, t: TFunction): string {
   const pathname = placePathnameOf(route);
   const section = APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname));
+  const thingLabel = section === undefined || thingNamedBy(pathname) === null ? undefined : SECTION_THING_LABELS[section.id];
+  if (thingLabel !== undefined) return t(thingLabel);
   if (section !== undefined) return t(section.labelKey);
   return t(PAGE_LABELS[pathname.split("/")[1] ?? ""]?.labelKey ?? "app.title");
 }

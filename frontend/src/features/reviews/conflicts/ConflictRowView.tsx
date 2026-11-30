@@ -7,10 +7,13 @@ import type { ConflictRow } from "./conflictRows";
 import Chip from "../../../ui/feedback/Chip";
 import { regressedText } from "./regressedText";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { parseContentAddress } from "../../../shared/references/contentReferences";
+import { useDocumentLabel } from "../../sources";
+import { proposalPath } from "../../knowledgeData";
 
 type TermLabels = Readonly<Record<string, string>>;
 
-/** One row of the conflicts list: an item and the changed terms it relies on, or a single finding; terms by the review's names (`labels`). */
+/** One row of the conflicts list: an item or a result and the changed terms it relies on, or a single finding; terms by the review's names (`labels`). */
 export default function ConflictRowView({
   row,
   labels,
@@ -28,13 +31,23 @@ export default function ConflictRowView({
   const termName = (iri: string) => labels[iri] ?? t("reviews.unnamedTerm");
   const itemName = (item: FindingItem) => <ItemName item={item} inChangeSet={changedItemIds.has(item.itemId)} onFocusItem={onFocusItem} />;
 
-  if (row.kind === "item_relies_on") {
+  if (row.kind !== "single") {
     const renamed = row.terms.filter((term) => term.renamedTo !== null);
+    const via = row.kind === "item_relies_on" ? row.via : [];
     return (
       <li className="app-surface space-y-0.5 rounded border px-3 py-2 text-sm">
         <p>
-          <Chip className="mr-1.5">{itemKindText(row.item.kind, t)}</Chip>
-          {itemName(row.item)}{" "}
+          {row.kind === "item_relies_on" ? (
+            <>
+              <Chip className="mr-1.5">{itemKindText(row.item.kind, t)}</Chip>
+              {itemName(row.item)}
+            </>
+          ) : (
+            <>
+              <Chip className="mr-1.5">{t("threads.toolTurn.valueKinds.result")}</Chip>
+              <ResultName identifier={row.identifier} document={row.document} />
+            </>
+          )}{" "}
           {t("reviews.conflicts.reliesOn")}{" "}
           {joinedList(
             row.terms.map((term) => <span key={term.iri} className="font-medium">{termName(term.iri)}</span>),
@@ -50,7 +63,7 @@ export default function ConflictRowView({
               {t("reviews.conflicts.renamed", { term: termName(term.iri), renamedTo: termName(term.renamedTo ?? "") })}
             </span>
           ))}
-          {row.via.map((reference) => (
+          {via.map((reference) => (
             <span key={reference}>
               {" "}
               <WorkspaceLink route={appPaths.item(reference)} className="app-link underline">
@@ -88,6 +101,17 @@ export default function ConflictRowView({
         </span>
       ) : null}
     </li>
+  );
+}
+
+/** An accepted result by the document it rests on, linking to the result (not the document). */
+function ResultName({ identifier, document }: { identifier: string; document: string }) {
+  const address = parseContentAddress(document)?.document;
+  const name = useDocumentLabel(address?.version == null ? null : { documentId: address.documentId, version: address.version });
+  return (
+    <WorkspaceLink route={proposalPath(identifier)} className="app-link font-semibold underline">
+      {name}
+    </WorkspaceLink>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { ItemKind } from "../../../api/content/reviewDecoders";
+import type { SearchSnippet } from "../../../api/content/searchApi";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import type { AppPath } from "../../../shell/workspace";
 
@@ -17,8 +18,8 @@ export interface ThreadSubject {
   readonly document: DocumentVersionRef;
   readonly label: string;
   readonly segmentPath?: string;
-  /** The passage the search found it by, its matches in [brackets] (TR-A2-07); absent where it came another way. */
-  readonly passage?: string;
+  /** The passage the search found it by, with its matches (TR-A2-07); absent where it came another way. */
+  readonly passage?: SearchSnippet;
 }
 
 /** A quoted passage of a Thread entry, as memory.md MEM-1 cites it. */
@@ -74,6 +75,9 @@ export interface AuthorIntent extends IntentBase {
 /** How an item is edited: by hand in its editor, or with the agent in a Thread (F116, ADR-0031 D2). */
 export type EditWay = "by_hand" | "with_the_agent";
 
+/** Where a form saves a stored item's draft, as Content decides it (E3). */
+export type EditSaveTarget = "copy" | "change";
+
 export interface EditIntent extends IntentBase {
   readonly kind: "edit";
   readonly itemKind: ItemKind;
@@ -86,6 +90,10 @@ export interface EditIntent extends IntentBase {
   readonly carry?: string;
   /** The Workflow version the item is changed in, as a Run runs it: a version the project doesn't hold is derived within it (ADR-0037 D7). */
   readonly within?: string;
+  /** The form's content as the person left it, unsaved edits included, beside the pinned `item`. */
+  readonly draft?: unknown;
+  /** Where the form saves that draft, as it shows it (E3): a copy in this project, or the next version of the project's own item. */
+  readonly saveAs?: EditSaveTarget;
 }
 
 /** Import into the project's documents (WA-12, SB-15). */
@@ -133,10 +141,12 @@ export type ThreadIntentKind = ThreadIntent["kind"];
  * the view's Start does.
  */
 export interface PrepareOptions {
-  /** A command explicitly named Open beside keeps that placement instead of the content preference. */
-  readonly placement?: "beside";
+  /** A command explicitly named Open beside, or New Run (a new tab, #237), keeps that placement instead of the content preference. */
+  readonly placement?: "beside" | "newTab";
   /** Become the tab's current place instead of a step after it, as `/threads` does (F108). */
   readonly inPlace?: boolean;
+  /** A tab already preparing the same work is focused instead of opening another: work a person prepares once (the import). */
+  readonly focusSameWork?: boolean;
 }
 
 export interface ThreadPreparation {

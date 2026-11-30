@@ -243,6 +243,9 @@ class StepProgress:
     retry_talk: int | None = None
     """With `retry_fresh`: the request entry of the talk whose resume found no session; the
     runner requests that talk once more, rebuilt (F105)."""
+    cancelled: bool = False
+    """Failed because a person cancelled its turn: it stops and reruns as a failed step does,
+    and reads as cancelled, the word its turn's ending says, never as failed."""
 
 
 @dataclass(frozen=True, slots=True)

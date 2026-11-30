@@ -35,7 +35,7 @@ from dmw.api.mcp.tools.reference_vocabularies import (
     SearchReferenceVocabularies,
 )
 from dmw.api.mcp.tools.result_corrections import CorrectReviewedResult
-from dmw.api.mcp.tools.term_reads import FindTermUsage, ReadTermCards
+from dmw.api.mcp.tools.term_reads import FindTermUsage, ListOntologyModules, ReadTermCards
 from dmw.api.mcp.tools.threads import ReadThreadEntries, SearchThreads
 
 if TYPE_CHECKING:
@@ -57,6 +57,7 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             SelectOntologySlice(),
             ReadTermCards(),
             FindTermUsage(),
+            ListOntologyModules(),
             ReadCompetencyQuestions(),
             SearchReferenceVocabularies(),
             ReadReferenceConcept(),

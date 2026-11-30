@@ -4,6 +4,7 @@ import { readArray, readBoolean, readInteger, readNullableString, readObject, re
 import type { UiError } from "../../errors/uiError";
 import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
+import { lifecycleIn, type ItemLifecycle } from "./itemLifecycle";
 
 /**
  * The project's model versions and the Workflow library at each (module B,
@@ -50,6 +51,10 @@ export interface WorkflowSummary {
   readonly theme: string | null;
   /** What a list's search finds it by, as the server says: its name and description in every language it has and its inputs' labels (P-21). */
   readonly searchText: string;
+  /** Its lifecycle as the listed version says it (PG-6): a list marks a retired one and links what replaces it (#251). */
+  readonly lifecycle: ItemLifecycle;
+  /** Module B lets a new Run start with it by its state: start choosers offer only these (#251). */
+  readonly startsNewWork: boolean;
 }
 
 /** One input a Workflow takes to start. */
@@ -78,7 +83,7 @@ export interface ParentWorkflow {
 
 export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
 
-export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true });
+export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, change_process: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true });
 
 /** The work area a Workflow serves, as its file names it (processes.md P-20). */
 export type WorkArea = ApiSchema<"WorkArea">;
@@ -162,6 +167,8 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         kindOf: workflow["kind_of"] == null ? null : readGeneralWorkflow(readObject(workflow["kind_of"], "general Workflow")),
         theme: workflow["theme"] == null ? null : readString(workflow, "theme"),
         searchText: readString(workflow, "search_text"),
+        lifecycle: lifecycleIn(workflow),
+        startsNewWork: readBoolean(workflow, "starts_new_work"),
       };
     }),
   };

@@ -26,8 +26,12 @@ export interface CorpusSummary {
   readonly segmentation: SegmentationConfigurationInput;
   /** The kinds of segment below the document, shallowest first: what a search can be limited to (F141). */
   readonly segmentTypes: readonly string[];
+  /** The kinds of segment that repeat, shallowest first: what a search hit can be instead of the whole document (#218). */
+  readonly unitTypes: readonly string[];
   /** Whether `latestVersion` declares other ways to write its keys (`key_forms`), so its keys have a short form (F136). */
   readonly writesShortKeys: boolean;
+  /** The corpus's own name for each kind of segment, by language (`segment_labels`), such as `subentry` → `de` → "Regest". */
+  readonly segmentLabels: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 export interface CorpusImportResult {
@@ -167,8 +171,23 @@ function decodeCorpus(corpus: JsonObject): CorpusSummary {
     latestVersion: readCollectionVersionRef(corpus, "latest_version"),
     segmentation,
     segmentTypes: readStringList(corpus, "segment_types"),
+    unitTypes: readStringList(corpus, "unit_types"),
     writesShortKeys: Array.isArray(keyForms) && keyForms.length > 0,
+    segmentLabels: segmentLabelsOf(segmentation),
   };
+}
+
+function segmentLabelsOf(segmentation: JsonObject): Record<string, Record<string, string>> {
+  const declared = segmentation["segment_labels"];
+  if (declared === undefined) return {};
+  const byType = readObject(declared, "segment_labels");
+  return Object.fromEntries(Object.keys(byType).map((segmentType) => [
+    segmentType,
+    Object.fromEntries(readArray(byType[segmentType], segmentType, (label) => {
+      const named = readObject(label, "segment label");
+      return [readString(named, "language"), readString(named, "text")] as const;
+    })),
+  ]));
 }
 
 function decodeImportResult(body: unknown): CorpusImportResult {

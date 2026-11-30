@@ -265,6 +265,10 @@
         "rank": {
           "message": "Sie verwalten nur Personen und Gruppen unterhalb Ihrer höchsten Gruppe. Jemand mit einer höheren Gruppe kann es tun.",
           "title": "Nicht unterhalb Ihrer höchsten Gruppe"
+        },
+        "repository_not_granted": {
+          "message": "DMW kann {{name}} nicht lesen. Ein privates Repository braucht Ihre GitHub-Verbindung, hergestellt auf Ihrer Kontoseite, und DMWs App, auf GitHub dafür installiert von dem, der sein Konto oder seine Organisation verwaltet. Oder prüfen Sie die Adresse.",
+          "title": "DMW kann dieses Repository nicht lesen"
         }
       },
       "title": "Nicht erlaubt"

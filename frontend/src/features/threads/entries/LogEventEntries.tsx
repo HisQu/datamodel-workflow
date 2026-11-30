@@ -27,6 +27,7 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import BoundVersions from "../../versions/labels/BoundVersions";
 import { workflowEventKey } from "./workflowEventWords";
+import EntryLink from "./EntryLink";
 import { stepDisplayStatesOf } from "../../../api/threads/threadDecoders";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeUiError } from "../../../errors/errorDescriptions";
@@ -76,7 +77,8 @@ export function ForkOriginBody({ payload }: { payload: ForkOriginPayload }) {
 }
 
 /** What the Run runs with now, by the names the "Runs with" row shows; the PC's permission profile under Details. */
-export function SettingsChangedBody({ user, by, payload }: { user: string; by: "you" | undefined; payload: SettingsChangedPayload }) {
+/** The host's settings: a change of its own, or the ones a host change carries (one stored event, 26 Nov). */
+export function SettingsChangedBody({ user, by, payload }: { user: string; by: "you" | undefined; payload: Pick<SettingsChangedPayload, "settings" | "bindings"> }) {
   const { t } = useTranslation();
   const route = useRouteName(payload.settings.route);
   const profile = payload.settings.permission_profile;
@@ -115,15 +117,26 @@ export function WorkflowEventBody({ payload, byRunner }: { payload: WorkflowEven
 
 export function HostChangedBody({ payload }: { payload: HostChangedPayload }) {
   const { t } = useTranslation();
-  const { nameOf } = useThreadContext();
-  return <>{t("threads.events.hostChanged", { from: nameOf(payload.from_user), to: nameOf(payload.to_user) })}</>;
+  const { nameOf, currentUserId } = useThreadContext();
+  // The viewer reads "von Ihnen", never "von Sie" (F155).
+  const context = payload.to_user === currentUserId ? "toYou" : payload.from_user === currentUserId ? "fromYou" : undefined;
+  return <>{t("threads.events.hostChanged", { from: nameOf(payload.from_user), to: nameOf(payload.to_user), context })}</>;
 }
 
-/** What became of a change set this Thread proposed or reviews (ADR-0026 slice 2c). */
+/**
+ * What became of a change set this Thread proposed or reviews (ADR-0026 slice 2c), and the way up to the entry that draws
+ * it, its review step's or else its newest proposal's: there the decided review reads with its decisions (#242).
+ */
 export function OutcomeNoticeBody({ payload }: { payload: OutcomeNoticePayload }) {
   const { t } = useTranslation();
-  const { nameOf } = useThreadContext();
-  return <>{t(`threads.events.outcome.${payload.outcome}`, { by: nameOf(payload.by) })}</>;
+  const { nameOf, changeSetReviewAt, changeSetOutputAt } = useThreadContext();
+  const shownAt = changeSetReviewAt(payload.change_set_id) ?? changeSetOutputAt(payload.change_set_id)?.entry ?? null;
+  return (
+    <>
+      {t(`threads.events.outcome.${payload.outcome}`, { by: nameOf(payload.by) })}
+      {shownAt === null ? null : <> <EntryLink entry={shownAt}>{t("reviews.inThread.openDecided")}</EntryLink></>}
+    </>
+  );
 }
 
 export function HostingChangedBody({ payload }: { payload: HostingChangedPayload }) {

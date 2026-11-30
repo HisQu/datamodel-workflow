@@ -47,6 +47,8 @@ interface TextWithStatementsProps {
   readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
   /** Part names for a text read from its graph, whose part keys are not addresses to show or open. */
   readonly partNames?: ReadonlyMap<string, string>;
+  /** For such a text, the document segment each part is, by its key, where it is one (#104). */
+  readonly partPaths?: ReadonlyMap<string, string>;
   /**
    * What shows with the text: the statements (their marks and cards), the annotation set alone on the text, or
    * `after` after it, as the Documents page switches them (document-view.md §1). The text stays mounted either way,
@@ -75,7 +77,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", after, target = null, onTarget, span = null, onSpan, anchors, controls = null }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, partPaths, representation = "statements", after, target = null, onTarget, span = null, onSpan, anchors, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -363,6 +365,7 @@ export default function TextWithStatements({ document, project, results, annotat
         segmentLinks={segmentLinks}
         projected={partNames !== undefined}
         names={textNames}
+        paths={partPaths}
         heads={heads}
         document={document}
         annotations={annotations}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateView, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { TermLabel } from "../../../api/content/ontologyApi";
-import type { Review } from "../../../api/content/reviewDecoders";
+import type { DependentFinding, Review } from "../../../api/content/reviewDecoders";
 import { reviewTermNames } from "../conflicts/conflictTermNames";
 import { EX, fictionalReview } from "../state/reviewFixtures";
 import { nextUnresolved, openDecisionCount, outlineRows, reviewOutline, unitName } from "./reviewOutline";
@@ -36,6 +36,7 @@ const UNITS: readonly ReviewUnit[] = [
 
 const ABBEY_CANDIDATE = {
   candidate: { term: `${EX}Abbey`, state: "open" },
+  needsResolution: true,
 } as unknown as CandidateView;
 
 function inputs(marks: readonly ReviewMark[] = []) {
@@ -56,12 +57,55 @@ describe("reviewOutline", () => {
     expect(reviewOutline(inputs(), "all", "lives").flatMap((group) => group.rows.map((row) => row.key))).toEqual(["conversation", `term:${EX}livesIn`]);
   });
 
+  // Spec: #180 and Johannes, 13 Nov 19:58 ("6. Yes": explicit bulk acceptance, an uncertain change stays unresolved).
+  // "Uncertain" lists the changes module B's bulk rule leaves to be decided one by one; a bulk mark of the certain
+  // rest leaves each of them open and counted.
+  describe("uncertain changes", () => {
+    const uncertain: readonly ReviewUnit[] = UNITS.map((unit) => {
+      if (unit.key === `term:${EX}Abbey`) return { ...unit, bulkRefusal: "open_candidate" };
+      if (unit.key === `term:${EX}Monk`) return { ...unit, bulkRefusal: "finding" };
+      if (unit.kind === "affected") return { ...unit, bulkRefusal: "not_a_change" };
+      return unit;
+    });
+
+    it("filters to the changes module B leaves out of a bulk decision, keeping the conversation", () => {
+      const keys = reviewOutline({ ...inputs(), units: uncertain }, "uncertain").flatMap((group) => group.rows.map((row) => row.key));
+      expect(keys).toEqual(["conversation", `term:${EX}Monk`, `term:${EX}Abbey`]);
+    });
+
+    it("keeps the uncertain changes open in the counter once the certain rest is marked", () => {
+      const certainMarked: ReviewMark = { reviewer: "ada", unitKey: `term:${EX}livesIn`, verdict: "ok", commentId: null, head: "h1", current: true, at: "t" };
+      const rows = outlineRows({ ...inputs([certainMarked]), units: uncertain });
+      // Abbey: its open proposal; Monk: unmarked, with its finding. livesIn is decided.
+      expect(openDecisionCount(rows)).toBe(2);
+      expect(nextUnresolved(rows, null)).toBe(`term:${EX}Monk`);
+    });
+  });
+
   it("counts open decisions as v1 did: open proposals and my unmarked units", () => {
     const mark: ReviewMark = { reviewer: "ada", unitKey: `term:${EX}Monk`, verdict: "ok", commentId: null, head: "h1", current: true, at: "t" };
     const rows = outlineRows(inputs([mark]));
     expect(rows.find((row) => row.key === `term:${EX}Monk`)?.needsMe).toBe(false);
     // Abbey: 1 proposal; livesIn: unmarked.
     expect(openDecisionCount(rows)).toBe(2);
+  });
+
+  it("gives a term an accepted result relies on that result's level, so Next unresolved reaches it (#247)", () => {
+    const review = fictionalReview();
+    const check = review.conflictCheck;
+    if (check === null) throw new Error("the fixture has a conflict check");
+    const result: DependentFinding = { level: "conflict", module: "data", kind: "result", identifier: "thread#7", document: "doc@1", term: `${EX}livesIn`, termChangeKinds: ["removed"], renamedTo: null };
+    const withResult = { ...review, conflictCheck: { ...check, dependents: [result] } };
+    const rows = outlineRows({ ...inputs(), review: withResult });
+    expect(rows.find((row) => row.key === `term:${EX}livesIn`)?.level).toBe("conflict");
+    expect(outlineRows(inputs()).find((row) => row.key === `term:${EX}livesIn`)?.level).toBeNull();
+  });
+
+  // Spec: #241: "Nächster offener" and the finding count count the same duplicates, those module B says need a resolution.
+  it("counts no possible duplicate below module B's review threshold as open", () => {
+    const below = { ...ABBEY_CANDIDATE, needsResolution: false } as CandidateView;
+    const rows = outlineRows({ ...inputs(), candidates: [below] });
+    expect(rows.find((row) => row.key === `term:${EX}Abbey`)?.candidatesToResolve).toBe(0);
   });
 
   it("steps to the next unresolved unit and wraps round", () => {

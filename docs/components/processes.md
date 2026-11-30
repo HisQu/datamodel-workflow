@@ -808,7 +808,10 @@ provisionally, awaiting acceptance.
 |---|---|---|---|
 | `translations` | a Workflow or any step kind | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the item's own |
 
-A tool item uses the same translations in its TOML header (`[translations."de"]`).
+A tool item uses the same translations in its TOML header (`[translations."de"]`); an item
+read and the item listing both name a tool by its translated name (`display_name`). A skill
+has no translations, and its `name` is the key an agent calls it by, so both name it by its
+instructions' first `# ` heading, else by its `name` (P-F, the orchestrator, 28 Nov).
 A translation may also give `instructions` and `choice_labels` for a person step, and
 `input_labels` keyed by stable input name. A translation's input label shows in its language
 for every input, derived or authored; the authored label stays the source text, as for `name`

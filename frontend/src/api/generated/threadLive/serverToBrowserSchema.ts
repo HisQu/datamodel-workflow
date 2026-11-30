@@ -339,6 +339,17 @@ export const serverToBrowserSchema: object = {
       "title": "CarriedOutput",
       "type": "object"
     },
+    "CarriedSettings": {
+      "additionalProperties": false,
+      "description": "The new host's complete settings and bindings, stored in the host change itself.",
+      "properties": {
+        "bindings": {"$ref": "#/$defs/ThreadBindings"},
+        "settings": {"$ref": "#/$defs/ThreadSettings"}
+      },
+      "required": ["settings", "bindings"],
+      "title": "CarriedSettings",
+      "type": "object"
+    },
     "ChangeSetEvent": {
       "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"],
       "title": "ChangeSetEvent",
@@ -790,9 +801,22 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "properties": {
         "connector_id": {"title": "Connector Id", "type": "string"},
+        "format": {
+          "default": 1,
+          "enum": [1, 2],
+          "title": "Format",
+          "type": "integer"
+        },
         "from_user": {"title": "From User", "type": "string"},
         "kind": {"const": "host_changed", "title": "Kind", "type": "string"},
         "offer_id": {"title": "Offer Id", "type": "string"},
+        "settings": {
+          "anyOf": [
+            {"$ref": "#/$defs/CarriedSettings"},
+            {"type": "null"}
+          ],
+          "default": null
+        },
         "to_user": {"title": "To User", "type": "string"}
       },
       "required": ["kind", "from_user", "to_user", "connector_id", "offer_id"],
@@ -806,7 +830,7 @@ export const serverToBrowserSchema: object = {
     },
     "HostingChangedPayload": {
       "additionalProperties": false,
-      "description": "Live, saved, closed or reopened (T-8).",
+      "description": "Live, saved, closed or reopened (T-8); a host's go-live may carry their settings.",
       "properties": {
         "change": {"$ref": "#/$defs/HostingChange"},
         "connector_id": {
@@ -816,8 +840,21 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "Connector Id"
         },
+        "format": {
+          "default": 1,
+          "enum": [1, 2],
+          "title": "Format",
+          "type": "integer"
+        },
         "kind": {"const": "hosting_changed", "title": "Kind", "type": "string"},
-        "reason": {"$ref": "#/$defs/HostingReason"}
+        "reason": {"$ref": "#/$defs/HostingReason"},
+        "settings": {
+          "anyOf": [
+            {"$ref": "#/$defs/CarriedSettings"},
+            {"type": "null"}
+          ],
+          "default": null
+        }
       },
       "required": ["kind", "change", "connector_id", "reason"],
       "title": "HostingChangedPayload",
@@ -2332,6 +2369,7 @@ export const serverToBrowserSchema: object = {
         "running",
         "done",
         "failed",
+        "cancelled",
         "skipped",
         "deferred"
       ],

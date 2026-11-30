@@ -1,11 +1,12 @@
-"""Compose B's source impact port with D's result revision service (K-11)."""
+"""Compose B's impact ports with D's results (K-11): which accepted results rest on changed
+documents, with their revision service, and which use changed data-model terms (#247)."""
 
 from __future__ import annotations
 
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from dmw.content.public.reviews import ImpactDecisionKind
+from dmw.content.public.reviews import ImpactDecisionKind, TermDependent
 from dmw.content.public.services import Dependent
 from dmw.data import (
     CarriedAnchor,
@@ -14,9 +15,10 @@ from dmw.data import (
     CurationState,
     ResultKey,
     evidence_spans,
+    uses_by_document,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import SegmentRef
+from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -26,7 +28,6 @@ if TYPE_CHECKING:
     from dmw.content.public.services import ImpactReport
     from dmw.data import KnowledgeData, RecordedAnnotation, RecordedEvidence
     from dmw.kernel.ids import ProjectId
-    from dmw.kernel.refs import VersionRef
 
 
 class KnowledgeImpact:
@@ -52,6 +53,30 @@ class KnowledgeImpact:
             for index, span in enumerate(evidence_spans(record.facts))
             if SegmentRef.parse(span.segment).document in documents
         ]
+
+    async def dependents_using(
+        self, project_id: ProjectId, terms: frozenset[str]
+    ) -> list[TermDependent]:
+        """The accepted results (each lineage's accepted head) that use one of these terms:
+        their statements' classes and properties, or the terms their labels stand for."""
+        found: list[TermDependent] = []
+        for record in await self._knowledge.extractions.attached_to_documents(project_id):
+            if record.state is not CurationState.ACCEPTED:
+                continue
+            used = terms & {
+                term.value for use in uses_by_document(record.facts).values() for term in use.terms
+            }
+            if used:
+                found.append(
+                    TermDependent(
+                        module="data",
+                        kind="result",
+                        identifier=str(record.facts.key),
+                        document=VersionRef.parse(record.facts.document),
+                        terms=frozenset(used),
+                    )
+                )
+        return found
 
     async def apply(self, decisions: Sequence[ImpactDecision], report: ImpactReport) -> None:
         groups: dict[str, list[ImpactDecision]] = defaultdict(list)

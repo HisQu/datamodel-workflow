@@ -24,7 +24,7 @@ import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
 import EntryLink from "./EntryLink";
 import LongTextFold from "./LongTextFold";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
-import { segmentDisplayName } from "../../sources/document/documentNames";
+import { useSegmentNamer } from "../../sources/document/useSegmentNamer";
 import { termName, useProjectTermCards } from "../../ontology/terms/termNames";
 import { formatDocumentAddress, parseCollectionVersionRef, parseContentAddress } from "../../../shared/references/contentReferences";
 
@@ -207,6 +207,7 @@ export function ToolValueBody({ part, output, entry, entryThread }: { part: stri
  */
 export function ToolValuePreview({ output, summary = false, entry, entryThread }: { output: ToolValueOutput; summary?: boolean; entry?: number; entryThread?: string }) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer();
   const preview = valuePreview(output.value_kind, output.value);
   return (
     <>

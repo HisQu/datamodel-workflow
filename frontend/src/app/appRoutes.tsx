@@ -17,6 +17,7 @@ import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import TermsPage from "../features/ontology/page/TermsPage";
+import VersionOverviewPage from "../features/ontology/overview/VersionOverviewPage";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
 import DeletedProjectsPage from "../features/administration/DeletedProjectsPage";
@@ -180,6 +181,7 @@ const TAB_PAGES: RouteObject[] = [
       { index: true, element: <TermsPage />, handle: helpHandle("ontology") },
       { path: ROUTE_PATTERNS.ontologyVersion, element: <TermsPage />, handle: helpHandle("ontology") },
       { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
+      { path: ROUTE_PATTERNS.ontologyVersionOverview, element: <VersionOverviewPage />, handle: asDetour(helpHandle("ontology")) },
       // The Instances list went (H-21): what waits is in the review inbox, the rest on the lenses.
       { path: ROUTE_PATTERNS.instances, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
       { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: asDetour(helpHandle("data")) },

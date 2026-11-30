@@ -82,6 +82,9 @@ export const ROUTE_PATTERNS = {
   ontology: "/data-model",
   ontologyVersion: "/data-model/:ontologyVersion",
   ontologyTerm: "/data-model/:ontologyVersion/terms/:termIri",
+  /** What a version is (issue #247): its modules with their pins, its items, and what changed
+   * against the version before; the basis line of a result links here. */
+  ontologyVersionOverview: "/data-model/:ontologyVersion/overview",
   /** One extraction result, below the old Instances address (H-21: the list went; the bare
    * address opens the review inbox), so links shared before keep working (NFR-16). */
   instances: "/data-model/instances",
@@ -143,6 +146,8 @@ export const WORKFLOW_THREAD_PARAMETER = "thread";
 
 /** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
 export const THREAD_STEP_PARAMETER = "step";
+/** The Workflow whose Runs the Runs sidebar lists, by one of its versions (#192). */
+export const RUNS_OF_WORKFLOW_PARAMETER = "workflow";
 
 /** The preparation view's intent, as JSON (WA-11); built and read by `features/threads/prepare/` only. */
 export const PREPARATION_INTENT_PARAMETER = "intent";
@@ -294,6 +299,8 @@ export const appPaths = {
     const versionPath = `${ROUTE_PATTERNS.ontology}/${encodePathSegment(location.version)}`;
     return location.termIri ? `${versionPath}/terms/${encodePathSegment(location.termIri)}` : versionPath;
   },
+  /** The overview of one model version, by its commit. */
+  ontologyVersionOverview: (version: string) => `${ROUTE_PATTERNS.ontology}/${encodePathSegment(version)}/overview`,
   threads: () => ROUTE_PATTERNS.threads,
   /** The Thread view preparing work: open it through `threads.prepare(intent)`, never directly. */
   threadPreparation: (intentJson: string, requestKey: string) =>
@@ -303,6 +310,9 @@ export const appPaths = {
     const threadPath = `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}`;
     return entryNumber === null ? threadPath : `${threadPath}${SEGMENT_SEPARATOR}${String(entryNumber)}`;
   },
+  /** A Run, with the Runs sidebar listing the Runs of the Workflow `workflow` names (#192). */
+  runOfWorkflow: (threadId: string, workflow: string) =>
+    `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}?${new URLSearchParams({ [RUNS_OF_WORKFLOW_PARAMETER]: workflow }).toString()}`,
   /** A Thread at one of its steps (ADR-0031 D4); `unit` is a review unit to focus, as the review view names it. */
   threadStep: (threadId: string, stepKey: string, unit: string | null = null) => {
     const parameters = new URLSearchParams({ [THREAD_STEP_PARAMETER]: stepKey });

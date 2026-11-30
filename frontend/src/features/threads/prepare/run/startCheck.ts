@@ -65,17 +65,23 @@ export function useStartCheck(projectId: string, bindings: ThreadBindings | null
   return startCheck(workflow, state, reload);
 }
 
+/** What an entry to a Run of a Workflow offers: a Run with the start route's decision, or none for a retired one (#251). */
+export type EntryStart = { readonly startsNewWork: true; readonly decision: Decision } | { readonly startsNewWork: false };
+
 /**
  * The start route's decision on a Run of `workflow` from its entry, such as "Start a Run…" on its page (the image
  * review of 25 Nov, E2-V1): of the version its preparation starts, the one of that item in the project's newest
- * content, on that content (Sol's round on de7371b62, S2). `null` while not known, where the newest content has no
- * such Workflow or the read failed: the entry stays offered, and its preparation asks again.
+ * content, on that content (Sol's round on de7371b62, S2); where module B's listing says it starts no new work, no
+ * decision is read and the entry offers none. `null` while not known, where the newest content has no such Workflow
+ * or the read failed: the entry stays offered, and its preparation asks again.
  */
-export function useEntryStartDecision(projectId: string, workflow: string): Decision | null {
-  const load = useCallback(async (signal: AbortSignal): Promise<Decision | null> => {
+export function useEntryStartDecision(projectId: string, workflow: string): EntryStart | null {
+  const load = useCallback(async (signal: AbortSignal): Promise<EntryStart | null> => {
     const listing = await listWorkflows(projectId, null, signal);
     const started = listing.workflows.find((candidate) => itemIdOf(candidate.reference) === itemIdOf(workflow));
-    return started === undefined ? null : readStartDecision(projectId, started.reference, contentBindings(listing.version), signal);
+    if (started === undefined) return null;
+    if (!started.startsNewWork) return { startsNewWork: false };
+    return { startsNewWork: true, decision: await readStartDecision(projectId, started.reference, contentBindings(listing.version), signal) };
   }, [projectId, workflow]);
   const { state } = useLoad(load);
   return state.status === "loaded" ? state.value : null;

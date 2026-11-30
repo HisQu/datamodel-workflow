@@ -29,6 +29,7 @@ from dmw.kernel.json_forms import compact_json_text
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from dmw.content.domain.documents import SearchSnippet
     from dmw.content.process.discovery.ranking import DiscoverableItem
     from dmw.content.search.query import SearchQuery
 
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
 class FoundItem:
     item: DiscoverableItem
     score: float
-    snippet: str | None
+    snippet: SearchSnippet | None
     """The body around its first match; `None` if only the name or interface matched."""
 
 

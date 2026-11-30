@@ -133,14 +133,8 @@ def test_extract_disclosures_records_the_reviewed_instance_data_as_knowledge_dat
 def _seed_reports(world: ApiWorld, folder: Path) -> Demo:
     """`dmw-seed-processes --with-prepared` in a new project whose corpus holds the chapter, as
     "Ingest a report" would import it: its text, metadata and pre-split segments."""
-    chapter = fixture_document(CHAPTER)
-    record = {
-        "key": chapter.key,
-        "text": chapter.text,
-        "metadata": chapter.metadata,
-        "segments": chapter.segments,
-    }
     documents = folder / "documents.jsonl"
+    record = fixture_document(CHAPTER).import_record()
     documents.write_text(compact_json_text(record) + "\n", encoding="utf-8")
     api = DmwApiClient(TestClientTransport(world.client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)

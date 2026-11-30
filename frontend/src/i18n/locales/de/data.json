@@ -61,6 +61,8 @@
     "replaces": "Ersetzt das frühere Ergebnis: {{sources}}",
     "versionFacts_one": "{{count}} Ergebnis, von {{name}}, {{time}}",
     "versionFacts_other": "{{count}} Ergebnisse, von {{name}}, {{time}}",
+    "versionFacts_you_one": "{{count}} Ergebnis, von Ihnen, {{time}}",
+    "versionFacts_you_other": "{{count}} Ergebnisse, von Ihnen, {{time}}",
     "versions": "Versionen",
     "versionsImmutable": "Eine Version ändert sich nie: Sie lädt jedes Mal genau dieselben Bytes herunter."
   },
@@ -124,6 +126,10 @@
   "openResearchSpace": "In ResearchSpace öffnen",
   "provenance": {
     "entry": "Durchlauf-Eintrag {{entry}}",
+    "pc": "dem PC von {{name}}",
+    "pc_you": "Ihrem PC",
+    "person": "{{name}}",
+    "person_you": "Ihnen",
     "recordedOnly": "Von DMW erfasst.",
     "review": "Review von {{name}}",
     "review_you": "Ihr Review",
@@ -133,7 +139,7 @@
       "curator": "Kuratierung",
       "finished": "Beendet",
       "generatedBy": "Erzeugt durch",
-      "host": "Lief auf dem PC von",
+      "host": "Lief auf",
       "inputDigest": "Prüfsumme der Eingabe",
       "mapping": "Herkunftsabbildung",
       "model": "LLM",

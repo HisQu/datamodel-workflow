@@ -80,6 +80,23 @@ it("asks for a value under a field, and leaves the asking to a picker where one 
   expect(cardOf("focus")).toContain(i18n.t("threads.plan.sources.missingChoice"));
 });
 
+it("picks an item of either accepted kind in the library, with no text field beside the picker", () => {
+  // Spec: #230 (the orchestrator's brief, 28 Nov): a structured value is picked, never typed, once a picker serves it;
+  // only a type the picker doesn't pick, such as text, keeps its field.
+  // Module B's lineage: a label list is an item version, so the library picks it.
+  const lineages = [{ type: LABEL_LIST.type, base: ITEM_VERSION.type, classes: [{ iri: LABEL_LIST.type, extends: [ITEM_VERSION.type] }, { iri: ITEM_VERSION.type, extends: [] }] }];
+  const either = { ...missing("either", [ITEM_VERSION, LABEL_LIST], true), lineages };
+  const orText = { ...missing("orText", [LABEL_LIST, TEXT], true), lineages };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [either, orText], stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project" }));
+  });
+  const fieldsIn = (label: string) => [...container.querySelectorAll("li")].find((item) => item.textContent.includes(label))?.querySelectorAll("textarea, input").length;
+  expect(cardOf("either")).toContain("picker");
+  expect(fieldsIn("either")).toBe(0);
+  expect(cardOf("orText")).toContain("picker");
+  expect(fieldsIn("orText")).toBe(1);
+});
+
 // Spec: #209 3.5 (built provisionally): a card the Run fills itself says its label, its need and "From this Run",
 // without the type words a person filling it would need.
 it("leaves the type words off a card the Run fills itself", () => {

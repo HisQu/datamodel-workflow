@@ -27,10 +27,13 @@
     "openNewTab": "In neuem Tab öffnen",
     "page": {
       "batch": "Stapelverarbeitung",
+      "document": "Dokument",
       "importProposal": "Importvorschlag",
       "item": "Element",
       "problemReport": "Problem melden",
-      "review": "Review"
+      "review": "Review",
+      "run": "Durchlauf",
+      "workflow": "Prozessschema"
     },
     "preparationTitle": "{{heading}}: {{name}}",
     "recentlyClosed": "Kürzlich geschlossen",

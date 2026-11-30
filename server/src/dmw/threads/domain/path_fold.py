@@ -27,7 +27,6 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.lifecycles import (
     StepProgressEvent,
-    ThreadEvent,
     ThreadState,
 )
 from dmw.threads.domain.message_entries import MessagePayload
@@ -35,8 +34,8 @@ from dmw.threads.domain.path_outputs import PathOutputs
 from dmw.threads.domain.path_progress import WorkflowProgress
 from dmw.threads.domain.path_rules import (
     FoldHeader,
+    apply_hand_off,
     apply_hosting,
-    apply_thread,
     session_was_gone,
 )
 from dmw.threads.domain.path_tool_calls import PathToolCalls
@@ -150,10 +149,7 @@ class _Fold:
                 self._workflow_event(entry.number, payload, own=own)
             case HostChangedPayload():
                 self.blocked.clear()
-                header = self.header
-                header.host = payload.to_user
-                header.attached_connector = payload.connector_id
-                header.state = apply_thread(header.state, ThreadEvent.HAND_OFF_ACCEPTED)
+                apply_hand_off(self.header, payload)
             case HostingChangedPayload():
                 if apply_hosting(self.header, payload):
                     self.blocked.clear()

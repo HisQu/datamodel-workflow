@@ -242,9 +242,8 @@ from dmw.threads.services.thread_actions.workflow_switches import (
 )
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHost
 from dmw.threads.services.thread_reads.facts import thread_facts
+from dmw.threads.services.thread_reads.read_values import ConnectorStatus, SearchHit
 from dmw.threads.services.thread_reads.reads import (
-    ConnectorStatus,
-    SearchHit,
     ThreadOverview,
     ThreadStepPlan,
     TurnProvenance,

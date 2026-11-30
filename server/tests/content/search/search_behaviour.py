@@ -40,6 +40,8 @@ class BehaviourCase:
     red: frozenset[str]
     """The engines (`SearchEngine` values) that don't mean this yet."""
     red_because: str
+    unit: str | None
+    """The kind of segment a hit is (#218); `None`: the whole document."""
 
 
 def _entry_text(entry: dict[str, object]) -> str:
@@ -70,6 +72,7 @@ def _case(raw: dict[str, object]) -> BehaviourCase:
         cleared=bool(raw.get("cleared", False)),
         red=frozenset(map(str, red)),
         red_because=str(raw.get("red_because", "")),
+        unit=None if "unit" not in raw else str(raw["unit"]),
     )
 
 

@@ -22,6 +22,7 @@ from dmw.content.public.process import (
     translated_label,
     translated_name,
 )
+from dmw.content.public.project import ItemLifecycle
 from dmw.content.public.services import (
     StepListing,
     WorkflowListing,
@@ -131,8 +132,9 @@ class WorkflowListingEntryBody(Body):
     purpose: WorkflowPurpose | None = Field(
         default=None,
         description="The job a shipped Workflow does, so the web app finds it without its "
-        "name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, "
-        "`accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for "
+        "name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, "
+        "`draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built "
+        "provisionally); none for "
         "every other Workflow.",
     )
     kind_class: str = Field(
@@ -158,6 +160,14 @@ class WorkflowListingEntryBody(Body):
         description="It leaves a required step abstract, which a Workflow nesting it binds: it "
         "never starts a run, so no entry point offers it; a list shows it under the Workflows "
         "that use it (`part_of`; ADR-0043 D1).",
+    )
+    lifecycle: ItemLifecycle = Field(
+        description="Its lifecycle as this model version says it (process-governance.md PG-6): "
+        "its state, why, and what replaces it."
+    )
+    starts_new_work: bool = Field(
+        description="Its state lets a new Run start with it: a retired or withdrawn Workflow "
+        "starts none, so no start chooser offers it (#251). What it runs is checked at the start."
     )
 
     @classmethod
@@ -215,6 +225,8 @@ class WorkflowListingEntryBody(Body):
             ),
             theme=entry.theme,
             abstract=entry.abstract,
+            lifecycle=entry.lifecycle,
+            starts_new_work=entry.lifecycle.state.starts_new_work,
             search_text="\n".join(search_texts(entry)),
         )
 

@@ -50,6 +50,7 @@ from dmw.content.ontology_releases.release_files import (
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader
 from dmw.content.process.artifacts import annotation_set_basis
+from dmw.content.process.lifecycle import ItemLifecycle
 from dmw.content.process.staged_change_sets import StagedChangeSetValue, output_value_problems
 from dmw.content.project.edit_bodies import (
     CarriedCopyBody,
@@ -141,6 +142,7 @@ __all__ = [
     "ItemEdit",
     "ItemEditBody",
     "ItemFile",
+    "ItemLifecycle",
     "ItemLocation",
     "ListedTripleDiff",
     "ModelGraph",

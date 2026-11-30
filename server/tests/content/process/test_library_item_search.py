@@ -16,6 +16,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.process.test_project_libraries import fictional_library, pinning_project
+from tests.content.search.corpus_search_support import marked
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -53,7 +54,7 @@ def test_items_match_by_name_description_or_body_in_the_one_syntax() -> None:
 
     assert [hit.item for hit in found] == [named, described, glossary]
     assert found[2].snippet is not None
-    assert "[Abbreviations]" in found[2].snippet
+    assert "[Abbreviations]" in (marked(found[2].snippet) or "")
     phrase = search_items(_query('"invented chancery" OR quays'), "", items, limit=10)
     assert [hit.item for hit in phrase] == [glossary, unrelated]
     assert [hit.item for hit in search_items(_query("chancry~1"), "", items, limit=10)] == [

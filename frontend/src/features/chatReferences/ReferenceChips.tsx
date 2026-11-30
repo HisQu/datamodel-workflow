@@ -18,8 +18,10 @@ interface ReferenceChipsProps {
 export default function ReferenceChips({ references, onRemove }: ReferenceChipsProps) {
   const { t } = useTranslation();
   if (references.length === 0) return null;
+  // Says the message asks about them, so the chat window reads as asking, not correcting (Bärbel's session, 26 Nov).
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label={t("chatReferences.chips")}>
+    <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("chatReferences.chips")}>
+      <li aria-hidden="true" className="app-text-muted text-xs">{t("chatReferences.chips")}</li>
       {references.map((reference) => (
         <li
           key={`${reference.reference} ${reference.quote ?? ""}`}

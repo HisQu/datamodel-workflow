@@ -1,4 +1,4 @@
-import type { ConflictFinding, ConflictLevel, FindingItem, TermChangeKind } from "../../../api/content/reviewDecoders";
+import type { ConflictFinding, ConflictLevel, DependentFinding, FindingItem, TermChangeKind } from "../../../api/content/reviewDecoders";
 
 /** A term an item relies on, and the term it was probably renamed to, if any. */
 export interface ReliedOnTerm {
@@ -9,7 +9,8 @@ export interface ReliedOnTerm {
 /**
  * One row of the conflicts list. Findings that an item uses changed terms are merged into
  * one row per item and level, so an example that uses six changed terms is one row naming
- * the six terms, not six rows. Other findings stay one row each.
+ * the six terms, not six rows. Another module's dependent, such as an accepted result, is
+ * one row per level the same way. Other findings stay one row each.
  */
 export type ConflictRow =
   | {
@@ -22,6 +23,15 @@ export type ConflictRow =
       /** References of the items the connection runs through, if not direct. */
       readonly via: readonly string[];
     }
+  | {
+      readonly kind: "dependent_relies_on";
+      readonly level: ConflictLevel;
+      /** A result's key, which links it, and the document version that names it. */
+      readonly identifier: string;
+      readonly document: string;
+      readonly terms: readonly ReliedOnTerm[];
+      readonly changeKinds: readonly TermChangeKind[];
+    }
   | { readonly kind: "single"; readonly level: ConflictLevel; readonly finding: ConflictFinding };
 
 /** The change kinds without `other_changed` when another kind says more. */
@@ -30,9 +40,9 @@ export function specificChangeKinds(kinds: readonly TermChangeKind[]): readonly 
   return unique.length > 1 ? unique.filter((kind) => kind !== "other_changed") : unique;
 }
 
-/** The findings of one check as rows, in the order the check lists them. */
-export function conflictRows(findings: readonly ConflictFinding[]): readonly ConflictRow[] {
-  const rows: (ConflictRow | MutableItemRow)[] = [];
+/** The findings of one check as rows, in the order the check lists them, then its dependents' rows. */
+export function conflictRows(findings: readonly ConflictFinding[], dependents: readonly DependentFinding[] = []): readonly ConflictRow[] {
+  const rows: (ConflictRow | MutableItemRow | MutableDependentRow)[] = [];
   const itemRows = new Map<string, MutableItemRow>();
   for (const finding of findings) {
     const item = finding.item;
@@ -55,7 +65,30 @@ export function conflictRows(findings: readonly ConflictFinding[]): readonly Con
       row.via.push(finding.via);
     }
   }
-  return rows.map((row) => (row.kind === "item_relies_on" ? { ...row, changeKinds: specificChangeKinds(row.changeKinds) } : row));
+  const dependentRows = new Map<string, MutableDependentRow>();
+  for (const finding of dependents) {
+    const key = `${finding.level} ${finding.identifier}`;
+    let row = dependentRows.get(key);
+    if (row === undefined) {
+      row = { kind: "dependent_relies_on", level: finding.level, identifier: finding.identifier, document: finding.document, terms: [], changeKinds: [] };
+      dependentRows.set(key, row);
+      rows.push(row);
+    }
+    if (!row.terms.some((term) => term.iri === finding.term)) {
+      row.terms.push({ iri: finding.term, renamedTo: finding.renamedTo });
+    }
+    row.changeKinds.push(...finding.termChangeKinds);
+  }
+  return rows.map((row) => (row.kind === "single" ? row : { ...row, changeKinds: specificChangeKinds(row.changeKinds) }));
+}
+
+interface MutableDependentRow {
+  readonly kind: "dependent_relies_on";
+  readonly level: ConflictLevel;
+  readonly identifier: string;
+  readonly document: string;
+  readonly terms: ReliedOnTerm[];
+  readonly changeKinds: TermChangeKind[];
 }
 
 interface MutableItemRow {

@@ -30,6 +30,8 @@ import { isSubWorkflowUse, referenceOf, settledInputs, workflowDraft, type Bindi
 import { bindRefusal, inputsAccepting, placementPorts } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
+import RetireFields from "./RetireFields";
+import { retirementIncomplete, retirementSaves } from "../model/workflowRetirement";
 import NodeInspector from "./NodeInspector";
 import type { PaletteItem } from "./paletteDrag";
 import { useEditorCatalogue } from "./useEditorCatalogue";
@@ -199,8 +201,13 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
   const commits = useCallback((): readonly CommitBuilder[] => {
     sending.current = placementsOf(draft);
     // A new Workflow's first save creates it, which carries nothing; so none of its saves carries the drawer's copies deeper, only its own placements take them (Sol E3 P2-4).
-    return [async (head) => { const edit = await itemEditAt(projectId, head, target, draft); return [target.base === null ? edit : carrying(edit, copySession)]; }];
-  }, [projectId, target, draft, copySession]);
+    // Retiring an active Workflow commits it deprecated first, then retired (`retirementSaves`); the last commit carries the copies.
+    const saves = retirementSaves(base.content, draft);
+    return saves.map((content, index) => async (head: string | null) => {
+      const edit = await itemEditAt(projectId, head, target, content);
+      return [target.base === null || index < saves.length - 1 ? edit : carrying(edit, copySession)];
+    });
+  }, [projectId, target, draft, copySession, base.content]);
   const workflowAdded = (changeSetId: string) => {
     setSessionChangeSetId(changeSetId);
     dispatchCarry({ type: "workflowSaved", submitted: sending.current });
@@ -268,6 +275,8 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           <section ref={aboutRef} className="app-card space-y-2 p-3" aria-labelledby={aboutId}>
             <h3 id={aboutId} className="app-title text-sm font-semibold">{t("workflows.edit.about")}</h3>
             <ItemTextFields item={draft} nameLabel={t("workflows.edit.aboutName")} descriptionLabel={t("workflows.edit.aboutDescription")} check={check} onChange={setDraft} />
+            {/* Only the project's own Workflow is retired; a copy or a new one has nothing to retire (#251). */}
+            {copyIn === null && base.reference !== null ? <RetireFields projectId={projectId} itemId={base.itemId} base={base.content} draft={draft} onChange={setDraft} /> : null}
           </section>
           <ExportsPanel draft={draft} ports={ports} dispatch={dispatch} />
           <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
@@ -292,7 +301,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           {...saveWording(t, copyIn !== null ? "copy" : base.reference === null ? "new" : "change", copyIn ?? projectName)}
           refusalAction={(error) => (nameHeld(error) ? <AppButton variant="secondary" size="sm" onClick={toName}>{t("workflows.edit.changeName")}</AppButton> : null)}
           commits={commits}
-          blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
+          blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : retirementIncomplete(base.content, draft) ? t("workflows.edit.retire.blocked") : null}
           onSaved={markSaved}
           onAdded={workflowAdded}
           initialChangeSetId={stepChangeSetId}

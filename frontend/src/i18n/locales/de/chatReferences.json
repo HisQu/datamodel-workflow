@@ -1,9 +1,9 @@
 {
   "annotations": "Annotationen",
-  "ask": "Im Chat fragen",
-  "askAbout": "Im Chat nach {{name}} fragen",
-  "chips": "Wird mit Ihrer Nachricht gesendet",
-  "correct": "Mit dem Agenten korrigieren",
+  "ask": "Frage stellen",
+  "askAbout": "Frage zu {{name}} stellen",
+  "chips": "Ihre Frage an den Agenten zu:",
+  "correct": "Korrektur anfordern",
   "correctQuoted": "Zur Aussage über „{{quote}}“: ",
   "correctStatement": "Zur Aussage: ",
   "documentText": "Dokumenttext",

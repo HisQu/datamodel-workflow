@@ -8,7 +8,7 @@ import { StartStepRoute } from "../../llmChoice/StartRoutes";
 import type { PreparedStartState } from "./usePreparedStart";
 
 interface StartPlanProps {
-  /** The project a recorded-result input picks its result in (A8). */
+  /** The project whose library an item input picks from (F38, #230) and whose results a recorded-result input does (A8). */
   projectId: string;
   state: PreparedStartState;
   values: GivenValues;
@@ -42,8 +42,10 @@ export default function StartPlan({ projectId, state, values, onValuesChange, di
           stepName={(key) => names.get(key) ?? key}
           values={disabled ? null : values}
           onChange={onValuesChange}
+          pickItemsIn={projectId}
           pickResultsIn={projectId}
           keyOf={(input) => (byName.has(input) ? input.name : input.destination)}
+          missingNamedByAction={true}
         />
       )}
       <details>

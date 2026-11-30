@@ -16,6 +16,7 @@ import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
+import { stepStopped } from "../page/currentStep/stepFocus";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryReplyAgain, TryWithDmwOnly } from "./AgentSetupView";
 import EntryLink from "./EntryLink";
@@ -126,7 +127,8 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {payload.outcome !== "completed" ? (
+        {/* A recorded problem's notice says the turn failed; the chip says an outcome only where nothing else does. */}
+        {payload.outcome !== "completed" && payload.problem === null ? (
           <Chip tone={TURN_OUTCOME_TONE[payload.outcome]}>{t(`threads.turn.outcomes.${payload.outcome}`)}</Chip>
         ) : incomplete === null ? null : (
           <Chip tone="warning">{t("threads.turn.incomplete")}</Chip>
@@ -181,7 +183,7 @@ function IncompleteAnswer({ reason, stepKey }: { reason: IncompleteReason; stepK
   const { t } = useTranslation();
   const { overview } = useThreadContext();
   const current = overview.projection.current_step ?? null;
-  const retryAtStep = stepKey !== null && current?.step_key === stepKey && current.display_state === "failed";
+  const retryAtStep = stepKey !== null && current?.step_key === stepKey && stepStopped(current.display_state);
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-sm">
       <span>{t(`threads.turn.stopReasons.${reason}`)}</span>

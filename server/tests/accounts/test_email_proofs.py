@@ -40,6 +40,7 @@ from tests.accounts.support import (
     principal_of,
     set_up_administrator,
 )
+from tests.mongo_databases import run_ttl_pass
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -262,7 +263,8 @@ async def test_a_proof_that_keeps_losing_its_write_leaves_the_link_to_try_again(
     tmp_path: Path, clock: ControlledClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: orchestrator decision: verification retries a bounded number of times, then
-    answers `EMAIL_LINK_CONFLICT`. The link is still unused, so trying it again works."""
+    answers `EMAIL_LINK_CONFLICT`. The link is still unused, so trying it again works, also
+    after MongoDB's TTL housekeeping passed (it deletes only what expired by the real time)."""
     async with signup_accounts(tmp_path, clock) as accounts:
         await register(accounts, email("busy.account"))
         link = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
@@ -277,6 +279,7 @@ async def test_a_proof_that_keeps_losing_its_write_leaves_the_link_to_try_again(
                 await accounts.registration.confirm_verification(link)
         assert conflict.value.code is ErrorCode.EMAIL_LINK_CONFLICT
         assert len(attempts) == 3
+        run_ttl_pass()
         verified = await accounts.registration.confirm_verification(link)
         assert verified.email_verified
         assert verified.state is AccountState.PENDING_APPROVAL

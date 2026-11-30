@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 import uuid
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Final
@@ -104,6 +105,10 @@ class _Slots:
         total = counted.get("total") if isinstance(counted, dict) else None
         return None if total is None else int(total)
 
+    def proven_client(self) -> MongoClient[dict[str, object]]:
+        """This worker's client, once its MongoDB proved it is disposable."""
+        return self._connected()
+
     def proven_url(self) -> str:
         """The URL, once its MongoDB proved it is disposable."""
         self._connected()
@@ -181,6 +186,36 @@ def leased_database() -> Iterator[str]:
         yield name
     finally:
         give_back_database(name)
+
+
+TTL_PASS_DEADLINE_SECONDS: Final = 90.0
+"""The monitor may be part way through its default 60 s sleep when the shorter one is set."""
+
+
+def run_ttl_pass() -> None:
+    """Wait until MongoDB's TTL monitor has made one whole pass from now on. It runs every 60 s
+    on its own and deletes each document whose TTL-indexed time is past the real time; this
+    lets a test see what such a pass leaves it. The monitor sleeps 1 s meanwhile, and its sleep
+    goes back to what it was afterwards."""
+    admin = _SLOTS.proven_client().admin
+    sleep = admin.command({"getParameter": 1, "ttlMonitorSleepSecs": 1})["ttlMonitorSleepSecs"]
+    started = _ttl_passes(admin)
+    admin.command({"setParameter": 1, "ttlMonitorSleepSecs": 1})
+    try:
+        deadline = time.monotonic() + TTL_PASS_DEADLINE_SECONDS
+        # The pass under way now may have begun before the call: wait for the one after it.
+        while _ttl_passes(admin) < started + 2:
+            if time.monotonic() > deadline:
+                message = f"MongoDB's TTL monitor made no pass in {TTL_PASS_DEADLINE_SECONDS} s."
+                raise TimeoutError(message)
+            time.sleep(0.05)
+    finally:
+        admin.command({"setParameter": 1, "ttlMonitorSleepSecs": sleep})
+
+
+def _ttl_passes(admin: Database[dict[str, object]]) -> int:
+    metrics = admin.command("serverStatus")["metrics"]
+    return int(metrics["ttl"]["passes"])
 
 
 def drop_leased_databases() -> None:

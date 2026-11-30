@@ -23,6 +23,7 @@
     "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
+    "show": "Nachricht an den Agenten",
     "suggestions": {
       "kinds": {
         "artifact": "Artefakt",
@@ -109,7 +110,7 @@
     "seeWhy": "Warum, steht im Verlauf",
     "skip": "Überspringen",
     "stepReadFailed": "Dieser Schritt ließ sich nicht lesen",
-    "stopped": "Dieser Versuch wurde gestoppt, bevor er fertig war. Nichts wird von selbst wiederholt.",
+    "stopped": "Dieser Versuch wurde abgebrochen, bevor er fertig war. Nichts wird von selbst wiederholt.",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
   },
@@ -132,6 +133,8 @@
     "free": "Ohne Prozessschema.",
     "fromOffer": "wie in Eintrag {{entry}} angeboten",
     "hostChanged": "Jetzt von {{to}} ausgeführt, vorher von {{from}}.",
+    "hostChanged_fromYou": "Jetzt von {{to}} ausgeführt, vorher von Ihnen.",
+    "hostChanged_toYou": "Jetzt von Ihnen ausgeführt, vorher von {{from}}.",
     "hosting": {
       "closed": "Geschlossen",
       "reopened": "Wieder geöffnet",
@@ -399,6 +402,7 @@
     "submitEdited": "Änderungen senden",
     "superseded": "Durch ein neueres Ergebnis ersetzt. Der Schritt wird erneut gefragt, sobald der frühere Schritt gelaufen ist; eine Antwort hier ändert nichts.",
     "title": "{{kind}} {{step}}",
+    "workspaceClosed": "Das Berechtigungsprofil dieses Durchlaufs auf {{pc}} öffnet Ihren Arbeitsordner nicht für Werkzeuge, daher kann der nächste Schritt die Datei nicht lesen. Ändern Sie es zuerst; der Pfad, den Sie hier eingeben, bleibt.",
     "workspaceFile": "Pfad der Datei in Ihrem Arbeitsordner ({{suffixes}})",
     "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr DMW Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
   },
@@ -412,9 +416,11 @@
     "toolEffect": "Werkzeugfreigabe · {{tool}} auf {{pc}} ausführen"
   },
   "list": {
+    "allRuns": "Alle Durchläufe zeigen",
     "chooseProject": "Wählen Sie ein Projekt, um seine Durchläufe zu sehen.",
     "empty": "Noch keine Durchläufe.",
     "fork": "Fork",
+    "ofWorkflow": "Durchläufe von",
     "placement": {
       "custom": "Andere Zeit",
       "dropToPin": "Zum Anheften hier ablegen",
@@ -488,7 +494,6 @@
   "output": {
     "annotationAdd": "Annotation hinzufügen",
     "annotationDelete": "Annotation löschen",
-    "annotationDetails": "Details",
     "annotationDocument": "Dokumentversion",
     "annotationLabel": "Label",
     "annotationLabelList": "Version der Labelliste",
@@ -526,6 +531,7 @@
       "notFilled": "Noch nicht ausgefüllt"
     },
     "producer": {
+      "cancelled": "„{{step}}“ wurde abgebrochen und braucht einen neuen Versuch",
       "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
       "input": "„{{step}}“ wartet auf eine Antwort",
       "needs": "„{{step}}“ braucht zuerst Eingaben",
@@ -595,8 +601,8 @@
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
-      "messageHint": "Wird als erste Nachricht des Durchlaufs gesendet.",
       "newTitle": "Neu: {{name}}",
+      "noAgentWorkflow": "Hier kann der Agent kein Element ({{kind}}) vorschlagen: Die DMW-Basis dieses Projekts hat kein Prozessschema dafür. Wählen Sie einen anderen Weg.",
       "noEditWorkflow": "Die DMW-Basis dieses Projekts hat kein Prozessschema „Element bearbeiten“, daher lässt sich dieses Element hier nicht von Hand bearbeiten. Der Agent kann Ihre Änderung stattdessen vorschlagen, als Projektkopie in „{{project}}“ zum Review. Von Hand bearbeiten geht wieder, sobald das Projekt eine DMW-Basis mit diesem Prozessschema übernimmt.",
       "openForm": "Formular öffnen",
       "startAgent": "Mit dem Agenten starten"
@@ -823,12 +829,13 @@
       "label": "Eingabe"
     },
     "waiting": {
-      "explanation": "Sein Zug wartet auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst, sobald sie da ist.",
+      "explanation": "Sein Zug hat noch nicht begonnen: Er wartet auf den Start oder auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst.",
       "label": "Wartet"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
+    "cancelled": "$t(threads.turn.outcomes.cancelled)",
     "deferred": "Zurückgestellt",
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",
@@ -890,8 +897,9 @@
   },
   "talk": {
     "answered": "Der Agent antwortete:",
-    "asked": "Ihre Frage:",
     "cancel": "Abbrechen",
+    "correction": "Ihre Korrektur für den Agenten",
+    "message": "Nachricht an den Agenten:",
     "noAnswer": "Der Agent gab keine Antwort.",
     "open": "Mit dem Agenten sprechen",
     "renews": {
@@ -1144,7 +1152,8 @@
     "unknown": "unbekannt"
   },
   "versions": {
-    "compaction": "Gekürzt",
+    "compaction": "Eingabe gekürzt",
+    "compactionTokens": "von etwa {{before}} auf {{after}} Tokens, damit sie ins Budget passt",
     "corpusVersion": "Korpusversion",
     "historyPreamble": "Verlaufsmethode",
     "inputEntries": "Eingabe-Einträge",

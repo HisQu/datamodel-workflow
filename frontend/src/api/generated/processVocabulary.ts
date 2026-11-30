@@ -27,6 +27,7 @@ export const processVocabulary = {
     "BuiltInTool",
     "CapabilityOverrides",
     "CapabilityRequirement",
+    "ChangeProcessWorkflow",
     "ChangeSet",
     "ChangeSetMergedCondition",
     "CheckPassesCondition",

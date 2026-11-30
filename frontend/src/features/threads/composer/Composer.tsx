@@ -9,6 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import BlockedState from "../../../ui/feedback/BlockedState";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import { classNames } from "../../../ui/styles/classNames";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
 import { asDecision, footOffersFork } from "../page/viewerActions";
@@ -46,6 +47,8 @@ interface ComposerProps {
   /** Everything about the Thread except the draft. */
   facts: ComposerFacts;
   onFork: () => void;
+  /** The entry a message sent here became: the log follows its end again (WA-14 T9). */
+  onSent?: ((entry: number) => void) | undefined;
 }
 
 /**
@@ -59,7 +62,7 @@ interface ComposerProps {
  * answer at once, and keeps a message queued for the agent's next turn while it works (T-6).
  * Enter sends; Shift+Enter breaks.
  */
-export default function Composer({ facts, onFork }: ComposerProps) {
+export default function Composer({ facts, onFork, onSent }: ComposerProps) {
   const { t } = useTranslation();
   const suggestionListId = useId();
   const { threadId, overview, onForkAt } = useThreadContext();
@@ -135,7 +138,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
     const clientMessageId = attempt?.body === signature ? attempt.key : newClientKey();
     setAttempt({ body: signature, key: clientMessageId });
     submit(async () => {
-      await postMessage(threadId, { ...body, clientMessageId });
+      const posted = await postMessage(threadId, { ...body, clientMessageId });
+      onSent?.(posted.number);
       takeFromChat(projectId, sent);
       setText("");
       setCaret(0);
@@ -154,7 +158,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   };
 
   return (
-    <div className="app-surface space-y-2 rounded border p-3">
+    // A question chosen with "Ask a question" is outlined until it is sent (Bärbel's session, 26 Nov).
+    <div className={classNames("app-surface space-y-2 rounded border p-3", references.length > 0 && "app-chosen-action")}>
       {outlook.agentBusy ? <TurnControls /> : null}
       <ReferenceChips references={references} onRemove={(reference) => { removeFromChat(projectId, reference); }} />
       <div className="relative">
@@ -193,7 +198,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
       ))}
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
+        {/* Its own row once the buttons leave it less than 12rem (380 px: it wrapped to eight lines, image review of 28 Nov). */}
+        <p className="app-text-muted min-w-0 flex-[1_1_12rem] text-xs" aria-live="polite">
           {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? <ChooseAgent /> : outlookWords(outlook.agentOutlook, t)}
         </p>
         <LibraryPicker

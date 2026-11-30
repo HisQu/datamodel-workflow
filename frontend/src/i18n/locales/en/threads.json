@@ -23,6 +23,7 @@
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
+    "show": "Message the agent",
     "suggestions": {
       "kinds": {
         "artifact": "artifact",
@@ -109,7 +110,7 @@
     "seeWhy": "See why in the log",
     "skip": "Skip",
     "stepReadFailed": "This step couldn't be read",
-    "stopped": "This attempt was stopped before it finished. Nothing is tried again on its own.",
+    "stopped": "This attempt was cancelled before it finished. Nothing is tried again on its own.",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
@@ -132,6 +133,8 @@
     "free": "without a process schema.",
     "fromOffer": "as offered in entry {{entry}}",
     "hostChanged": "Now run by {{to}}, before by {{from}}.",
+    "hostChanged_fromYou": "Now run by {{to}}, before by you.",
+    "hostChanged_toYou": "Now run by you, before by {{from}}.",
     "hosting": {
       "closed": "Closed",
       "reopened": "Reopened",
@@ -399,6 +402,7 @@
     "submitEdited": "Submit changes",
     "superseded": "Superseded by a newer output. The step is asked again once the earlier step has run; an answer here changes nothing.",
     "title": "{{kind}} {{step}}",
+    "workspaceClosed": "This Run's permission profile on {{pc}} doesn't open your workspace to tools, so the next step can't read the file. Change it first; the path you type here stays.",
     "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
     "workspaceFileHint": "Relative to the workspace folder your DMW Connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },
@@ -412,9 +416,11 @@
     "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
   "list": {
+    "allRuns": "Show all Runs",
     "chooseProject": "Choose a project to see its Runs.",
     "empty": "No Runs yet.",
     "fork": "Fork",
+    "ofWorkflow": "Runs of",
     "placement": {
       "custom": "Another time",
       "dropToPin": "Drop here to pin",
@@ -488,7 +494,6 @@
   "output": {
     "annotationAdd": "Add annotation",
     "annotationDelete": "Delete annotation",
-    "annotationDetails": "Details",
     "annotationDocument": "Document version",
     "annotationLabel": "Label",
     "annotationLabelList": "Label list version",
@@ -526,6 +531,7 @@
       "notFilled": "Not filled yet"
     },
     "producer": {
+      "cancelled": "“{{step}}” was cancelled and needs another try",
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
       "needs": "“{{step}}” needs input first",
@@ -595,8 +601,8 @@
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
-      "messageHint": "Sent as the Run's first message.",
       "newTitle": "New: {{name}}",
+      "noAgentWorkflow": "The agent can’t propose a {{kind}} here: this project’s DMW basis has no process schema for it. Choose another way.",
       "noEditWorkflow": "This project’s DMW basis has no “Edit an item” process schema, so this item can’t be edited by hand here. The agent can propose your change instead, as a project copy in “{{project}}” for review. Hand editing returns once the project takes a DMW basis that has the process schema.",
       "openForm": "Open the form",
       "startAgent": "Start with the agent"
@@ -820,12 +826,13 @@
     },
     "ready": {"explanation": "Nothing runs: it waits for a person to go on.", "label": "Input"},
     "waiting": {
-      "explanation": "Its turn waits for free capacity on the PC it runs on and starts by itself once there is some.",
+      "explanation": "Its turn hasn't started yet: it waits to start or for free capacity on the PC it runs on, and starts by itself.",
       "label": "Waiting"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "stepStates": {
+    "cancelled": "$t(threads.turn.outcomes.cancelled)",
     "deferred": "Deferred",
     "done": "Done",
     "failed": "Failed",
@@ -887,8 +894,9 @@
   },
   "talk": {
     "answered": "The agent answered:",
-    "asked": "You asked:",
     "cancel": "Cancel",
+    "correction": "Your correction for the agent",
+    "message": "Message to the agent:",
     "noAnswer": "The agent gave no answer.",
     "open": "Talk with the agent",
     "renews": {
@@ -1137,7 +1145,8 @@
     "unknown": "unknown"
   },
   "versions": {
-    "compaction": "Shortened",
+    "compaction": "Input shortened",
+    "compactionTokens": "from about {{before}} to {{after}} tokens, to fit its budget",
     "corpusVersion": "Corpus version",
     "historyPreamble": "History method",
     "inputEntries": "Input entries",

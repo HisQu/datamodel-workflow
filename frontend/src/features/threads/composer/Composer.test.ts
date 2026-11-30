@@ -167,6 +167,22 @@ describe("text selected in another view and sent to the chat (F96)", () => {
     expect(container.textContent).not.toContain("Letter");
   });
 
+  // Spec: Bärbel's session, 26 Nov (IM-THREAD): the chat window says it asks, not corrects, and the chosen action is
+  // outlined in red so it is easy to see.
+  it("says the message is a question about what was sent, outlined as the chosen action until it is sent", async () => {
+    const box = () => container.firstElementChild;
+    expect(box()?.classList.contains("app-chosen-action")).toBe(false);
+    await act(async () => {
+      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain(i18n.t("chatReferences.chips"));
+    expect(box()?.classList.contains("app-chosen-action")).toBe(true);
+    await type("Is this the right class?");
+    await click(i18n.t("threads.composer.send"));
+    expect(box()?.classList.contains("app-chosen-action")).toBe(false);
+  });
+
   it("can be dropped before sending", async () => {
     await act(async () => {
       sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });

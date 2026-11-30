@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from dmw.kernel.refs import SegmentPath, SegmentStep
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterator, Mapping
 
     from dmw.content.search.attached import DocumentAttachments
     from dmw.kernel.ids import ItemId
@@ -34,6 +34,14 @@ class Segment:
     @property
     def step(self) -> SegmentStep:
         return SegmentStep(segment_type=self.segment_type, ordinal=self.ordinal)
+
+    def units(self) -> Iterator[tuple[Segment, Segment | None]]:
+        """Its children that are hit units, each with the sibling that leads it (#218,
+        #104): a unit is a child with an ordinal, as a register's subentry is, and the
+        first child without one leads them, as the register's head (content D-4). The one
+        rule for what a search hit shows beside a unit and what a Run on it reads."""
+        leading = next((child for child in self.children if child.ordinal is None), None)
+        return ((child, leading) for child in self.children if child.ordinal is not None)
 
     def descendant(self, path: SegmentPath) -> Segment | None:
         """The segment at `path` below this one, or `None`."""
@@ -96,22 +104,40 @@ class DocumentListingEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class SearchSnippet:
+    """An excerpt shown for a hit, and where the query matches in it: character ranges, so
+    a text's own brackets stay text (#218)."""
+
+    text: str
+    matches: tuple[tuple[int, int], ...] = ()
+    """Ranges `[start, end)` of `text`, in order, never overlapping."""
+
+
+@dataclass(frozen=True, slots=True)
 class CorpusSearchHit:
-    """A document version that matches a search, with the segment where it matches most
-    (`None`: the document's own text, outside every segment below it)."""
+    """A document version that matches a search, or one unit of it (#218), with the segment
+    where it matches most (`None`: the document's own text, outside every segment below it).
+    Its identity is its corpus version, its document and its unit."""
 
     corpus_version: CollectionVersionRef
     document: VersionRef
     segment: SegmentRef | None
     document_key: str
-    snippet: str
-    """The matching text around the hit, with matches in `[` `]`."""
+    snippet: SearchSnippet
     score: float
     """Higher is better; comparable within one search only."""
     by_key: bool = False
     """The query is this document's key, as the corpus writes it in full or short."""
     short_key: str | None = None
     """The key as the corpus version's first key form writes it short (F136), if one does."""
+    unit: SegmentRef | None = None
+    """The hit unit, where a hit is one: what the hit opens and a Run started from it works on
+    (#104). A unit searched for (`segment_texts.IndexedUnit`, #218), or the part the query cites
+    in one of the corpus's citation forms (F140). `None`: the whole document."""
+    context: SearchSnippet | None = None
+    """A unit hit's context, as the head of a register entry is each subentry's."""
+    context_segment: SegmentRef | None = None
+    """The segment `context` is from: what a Run started on the unit reads with it (#104)."""
 
 
 class SearchIndexState(StrEnum):
@@ -132,7 +158,9 @@ class CorpusSearchResult:
     cleared: bool = False
     """The query was `/clear`: the screen clears its search settings; nothing was searched."""
     total: int = 0
-    """How many documents match in all, beyond the page (v1's total)."""
+    """How many hits match in all, beyond the page (v1's total)."""
+    next_offset: int | None = None
+    """Where the next page starts; `None` when no more can be listed."""
     index: SearchIndexState = SearchIndexState.READY
     """`PREPARING`: the words were not searched yet; key matches are still listed."""
 

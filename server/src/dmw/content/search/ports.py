@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.query import SearchQuery
     from dmw.kernel.config import SearchEngine
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, SegmentPath, VersionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +52,9 @@ class DocumentMatch:
     document_key: str
     score: float
     """Higher is better; comparable within one search only."""
+    unit_path: SegmentPath | None = None
+    """The hit unit's segment (`segment_texts.IndexedUnit`); `None` for a whole document.
+    With the corpus version and the document, the hit's identity (#218)."""
 
 
 class SearchFeature(StrEnum):
@@ -93,18 +96,24 @@ class CorpusSearch(Protocol):
         *,
         segment_type: str | None,
         limit: int,
+        offset: int = 0,
+        unit_type: str | None = None,
         restriction: DocumentRestriction | None = None,
         scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
-        """Documents of `corpora` that match `query`, best first, at most `limit`, scored
-        by `scoring`.
+        """Documents of `corpora` that match `query`, best first, at most `limit` after the
+        first `offset`, scored by `scoring`.
 
         A document matches when one alternative's every term occurs in it, in any of its
         segments; a phrase stands within one segment. With `segment_type`, only segments of
-        that type count; with `restriction`, only the documents it leaves (an
-        `OnlyDocuments` is never empty). Every corpus is prepared (`unprepared` names none
-        of them); a search never indexes. The caller checks `query` against
-        `description.features` first."""
+        that type count. With `unit_type`, a hit is one unit of that type instead
+        (`segment_texts.IndexedUnit`): an alternative's every term occurs in the unit or its
+        context, a phrase within one segment, and a match in the unit's own text scores
+        higher than one only in its context, so it tends to rank above it (R-6);
+        `segment_type` is then `None`. With `restriction`,
+        only the documents it leaves (an `OnlyDocuments` is never empty). Every corpus is
+        prepared (`unprepared` names none of them); a search never indexes. The caller
+        checks `query` against `description.features` first."""
         ...
 
     async def unprepared(
@@ -129,10 +138,11 @@ class CorpusSearch(Protocol):
         query: SearchQuery,
         *,
         segment_type: str | None,
+        unit_type: str | None = None,
         restriction: DocumentRestriction | None = None,
     ) -> int:
-        """How many documents `search` matches with the same arguments, unlimited: v1's
-        total (`$count` after `$search`)."""
+        """How many hits `search` matches with the same arguments, unlimited: v1's total
+        (`$count` after `$search`)."""
         ...
 
 

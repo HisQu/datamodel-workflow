@@ -21,11 +21,7 @@ from dmw.threads.domain.answering import (
     require_retried_reply,
     turn_covers,
 )
-from dmw.threads.domain.entries import (
-    HumanInputPayload,
-    HumanStepRequestedPayload,
-    user_author,
-)
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -66,6 +62,7 @@ from dmw.threads.services.turns.rerun_rules import (
     withdrawn_by_rerun,
 )
 from dmw.threads.services.turns.review_subjects import PROPOSE_CHANGE_RESPONSE, proposed_change_set
+from dmw.threads.services.turns.sessions import require_workspace_open_to_tools
 from dmw.threads.services.turns.talk_plans import failed_talk
 
 if TYPE_CHECKING:
@@ -413,6 +410,7 @@ class Conversation:
             await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
             if response_kind == WORKSPACE_FILE_RESPONSE:
                 result = workspace_file_result(request.payload, workspace_file, result)
+                await require_workspace_open_to_tools(context.storage, loaded.view)
             elif workspace_file is not None:
                 raise DmwError(
                     ErrorCode.OUTPUT_INVALID,

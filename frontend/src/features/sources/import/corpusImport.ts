@@ -55,9 +55,9 @@ export function parseSegmentationText(text: string): SegmentationConfigurationIn
 /** Starting points for the segmentation (`docs/components/content.md` D-6). */
 export const SEGMENTATION_TEMPLATES = {
   /** The converter gives each document its segment tree, as DMW's text converter does. */
-  fromInput: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {}, source: "input", key_forms: [] },
+  fromInput: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {}, source: "input", key_forms: [], citation_forms: [], segment_labels: {} },
   /** Each document is one segment. */
-  flat: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {}, source: "rules", key_forms: [] },
+  flat: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {}, source: "rules", key_forms: [], citation_forms: [], segment_labels: {} },
   /** A head, then parts that each start with a number such as `1. ` at a line start. */
   headAndNumberedParts: {
     format: "dmw-segmentation/1",
@@ -72,6 +72,8 @@ export const SEGMENTATION_TEMPLATES = {
     },
     source: "rules",
     key_forms: [],
+    citation_forms: [],
+    segment_labels: {},
   },
 } as const satisfies Record<string, ApiSchema<"SegmentationConfiguration">>;
 

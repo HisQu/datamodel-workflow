@@ -51,6 +51,8 @@ export default function TermUnit({
   const kind = t(`reviews.curation.kinds.${group}`);
   const parents = changes.addedParents.map(plainTermText).join(", ");
   const findings = (review.conflictCheck?.findings ?? []).filter((finding) => finding.term === term && finding.item !== null);
+  const dependents = (review.conflictCheck?.dependents ?? []).filter((dependent) => dependent.term === term);
+  const usedBy = conflictRows(findings, dependents);
   const changedItemIds = new Set(review.items.map((item) => item.itemId));
   const views = candidatesForTerm(candidates, term);
   return (
@@ -106,12 +108,16 @@ export default function TermUnit({
         />
       ) : null}
       <section className="space-y-1" aria-labelledby={headingId}>
-        <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.usedBy", { count: findings.length })}</h4>
-        {findings.length === 0 ? <EmptyState>{t("reviews.curation.usedByNone")}</EmptyState> : null}
+        <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.usedBy", { count: usedBy.length })}</h4>
+        {usedBy.length === 0 ? <EmptyState>{t("reviews.curation.usedByNone")}</EmptyState> : null}
         <ul className="space-y-1">
-          {conflictRows(findings).map((row) => (
+          {usedBy.map((row) => (
             <ConflictRowView
-              key={row.kind === "single" ? `${row.level}:${row.finding.item?.itemId ?? ""}:${row.finding.kind}` : `${row.level}:${row.item.itemId}`}
+              key={
+                row.kind === "single"
+                  ? `${row.level}:${row.finding.item?.itemId ?? ""}:${row.finding.kind}`
+                  : `${row.level}:${row.kind === "item_relies_on" ? row.item.itemId : row.identifier}`
+              }
               row={row}
               labels={labels}
               changedItemIds={changedItemIds}

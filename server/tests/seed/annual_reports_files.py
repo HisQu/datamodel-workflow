@@ -112,6 +112,11 @@ class FixtureDocument:
     metadata: dict[str, str]
     segments: dict[str, JsonValue]
 
+    def import_record(self) -> dict[str, JsonValue]:
+        """The record as "Ingest a report" imports it: its text, metadata and pre-split segments."""
+        metadata: dict[str, JsonValue] = dict(self.metadata)
+        return {"key": self.key, "text": self.text, "metadata": metadata, "segments": self.segments}
+
 
 @cache
 def fixture_documents() -> tuple[FixtureDocument, ...]:

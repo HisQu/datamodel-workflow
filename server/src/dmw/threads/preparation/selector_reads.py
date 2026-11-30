@@ -81,6 +81,9 @@ class RenderedSelector:
     kept: tuple[int, ...] | None = None
     """How many of `references_read`, in order, the text at each level holds, where a level
     drops some, as few-shot examples' do; `None` where every level holds them all."""
+    exempt_characters: int = 0
+    """Characters of each level that name, not carry, what was read (a selection's reference
+    lines): the step's token budget doesn't measure them (`compaction.compact`)."""
 
 
 @final
@@ -165,13 +168,20 @@ class SelectorReader:
                     numbered = selector.model_copy(
                         update={"render": SubjectRendering.NUMBERED_SEGMENTS}
                     )
+                    # The heading names the entry; its document's reference stands on its own line,
+                    # as an anchor names it, apart from the text (each segment is numbered in it),
+                    # and outside what the budget measures.
+                    lines = [f"Document: {entry.document_reference}\n" for entry in entries]
                     blocks = [
-                        f"## Entry {index} · {entry.document.key} ({entry.reference})\n\n"
+                        f"## Entry {index} · {entry.document.key}\n{line}\n"
                         + subject_text(entry.document, entry.segment, entry.path, numbered)
-                        for index, entry in enumerate(entries, start=1)
+                        for index, (entry, line) in enumerate(zip(entries, lines, strict=True), 1)
                     ]
                     return RenderedSelector(
-                        ("\n\n".join(blocks),), tuple(entry.reference for entry in entries), None
+                        ("\n\n".join(blocks),),
+                        tuple(entry.reference for entry in entries),
+                        None,
+                        exempt_characters=sum(len(line) for line in lines),
                     )
                 if subject is None:
                     raise DmwError(

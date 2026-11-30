@@ -13,7 +13,7 @@ import type { ChatReference } from "../../../chatReferences";
 import { placeAnnotations, placeEvidence, type IndexedAnnotation } from "../../../annotation";
 import AnnotationGroups from "../../../annotation/AnnotationGroups";
 import UnplacedAnnotations from "../../../annotation/UnplacedAnnotations";
-import { segmentDisplayName } from "../documentNames";
+import { useSegmentNamer } from "../useSegmentNamer";
 import { pageMapOf, SOURCE_URL_METADATA_KEY } from "../pageMap";
 import SegmentPages from "../SegmentPages";
 import AskAboutSegment from "./AskAboutSegment";
@@ -34,7 +34,9 @@ interface DocumentPartsProps {
   readonly projected?: boolean;
   /** Human part names: from projected source facts, whose keys remain opaque; else, where given, over the segment's own. */
   readonly names?: ReadonlyMap<string, string>;
-  readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
+  /** A projected part's document segment, by its key, where it is one: its name opens it, and work starts there (#104). */
+  readonly paths?: ReadonlyMap<string, string>;
+  readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata"> & { readonly corpusId?: string };
   /** The spans drawn on the text; `null` draws none. */
   readonly annotations: DrawnAnnotations | null;
   /** Evidence on the text, anchored in code points of the whole document; `null` for none. */
@@ -84,8 +86,9 @@ function markIn(root: HTMLElement | null, id: string): HTMLElement | null {
  * (Johannes, 25 Nov 02:23: "daniels layout makes most sense"). The Documents page's one view
  * of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsListed = false, chosenSpan = null, onChooseSpan }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, paths = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsListed = false, chosenSpan = null, onChooseSpan }: DocumentPartsProps) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer(document.corpusId);
   const root = useRef<HTMLDivElement>(null);
   // The span chosen in the list after the text or on its mark, by its ID: each side shows the other.
   const [ownChoice, setOwnChoice] = useState<string | null>(null);
@@ -125,6 +128,8 @@ export default function DocumentParts({ document, annotations, evidence, asides 
         // The line breaks between parts are no part of their own: drawn, each was an empty band between two rules.
         if (name === null && aside === undefined && part.text.trim() === "" && part.annotations.length === 0) return null;
         const end = part.start + Array.from(part.text).length;
+        // The document segment the part is: its own path, or for a projected part the one the graph names.
+        const segmentPath = projected ? (paths.get(part.segmentPath) ?? null) : part.segmentPath;
         return (
           <section
             key={key}
@@ -135,12 +140,12 @@ export default function DocumentParts({ document, annotations, evidence, asides 
             <div className="min-w-0">
               {name === null ? null : (
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-1 text-xs">
-                  {projected ? <span className="text-base font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, part.segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link text-base font-semibold">{name}</WorkspaceLink>}
+                  {segmentPath === null ? <span className="text-base font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link text-base font-semibold">{name}</WorkspaceLink>}
                   <SegmentPages pages={pages} sourceUrl={document.metadata[SOURCE_URL_METADATA_KEY]} start={part.start} end={end} />
                   {first ? heads.get(part.segmentPath) : null}
                 </p>
               )}
-              <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={projected ? "" : part.segmentPath} name={name} enclosing={askWith}>
+              <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={segmentPath ?? ""} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
                   // Listed after the text, the spans are not listed again under it.

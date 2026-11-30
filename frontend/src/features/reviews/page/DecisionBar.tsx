@@ -24,7 +24,9 @@ export default function DecisionBar({
   unmarked,
   prefill,
   requested,
+  findings,
   onNextOpen,
+  onOpenUnit,
   onChanged,
 }: {
   review: Review;
@@ -36,7 +38,10 @@ export default function DecisionBar({
   prefill: string;
   /** An action asked for by key (`a`, `r`, `m`), with a count so the same key opens it again. */
   requested: { readonly action: DecisionAction; readonly count: number } | null;
+  /** The units that show and clear the findings counted here (`findingUnits`), by name. */
+  findings: readonly { readonly key: string; readonly name: string }[];
   onNextOpen: () => void;
+  onOpenUnit: (key: string) => void;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -69,12 +74,29 @@ export default function DecisionBar({
     // The bar is its own size container: the summary sits beside the buttons only where the bar itself is wide, and never
     // narrower than a readable line, so the buttons wrap below it. By the window's width (`xl:`) it shared a row with
     // them in a Run column narrowed for the margins and wrapped one word per line under them (Johannes, 4 Nov 14:31).
-    <section className="app-card sticky top-0 z-20 space-y-2 p-3 shadow-md [container-type:inline-size]" aria-label={t("reviews.decisions.barLabel")}>
+    <section data-decision-bar className="app-card sticky top-0 z-20 space-y-2 p-3 shadow-md [container-type:inline-size]" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 basis-full text-sm pane-lg:min-w-[18rem] pane-lg:basis-0 pane-lg:flex-1" role="status">
           <span className={classNames("font-semibold", review.mergeBlocks.blocked || blocking > 0 ? "app-status-text-error" : "app-status-text-success")}>
             {review.mergeBlocks.blocked ? t("reviews.mergeBlocks.title") : blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
           </span>
+          {/* Where each counted finding is shown and cleared (#241): counted with no way to it, it read as a stuck count. */}
+          {blocking > 0
+            ? findings.map((finding, index) => (
+                <span key={finding.key}>
+                  {index === 0 ? ": " : ", "}
+                  <button
+                    type="button"
+                    className="app-link underline"
+                    onClick={() => {
+                      onOpenUnit(finding.key);
+                    }}
+                  >
+                    {finding.name}
+                  </button>
+                </span>
+              ))
+            : null}
           {uncovered > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: uncovered })}</span> : null}
           {/* While decisions are open, their count stands on the way to them, below; once none is, here. */}
           {open > 0 ? null : <Chip tone="success" className="ml-2 whitespace-nowrap">{t("reviews.curation.openDecisions", { count: open })}</Chip>}
@@ -82,7 +104,7 @@ export default function DecisionBar({
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {/* The one way to the next open decision (OW-10); `n` does the same. While decisions are open it is the primary
               action, with their count, and no decision is (`primaryAction`; Johannes, 4 Nov 19:22: "guided clearly"). */}
-          <AppButton size="sm" variant={open > 0 ? "primary" : "ghost"} disabled={open === 0} aria-keyshortcuts="n" title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
+          <AppButton size="sm" variant={open > 0 ? "primary" : "ghost"} disabled={open === 0} aria-keyshortcuts="n" onClick={onNextOpen}>
             {t("reviews.curation.nextUnresolved")}
             {open > 0 ? <span className="tabular-nums">· {open}</span> : null}
           </AppButton>

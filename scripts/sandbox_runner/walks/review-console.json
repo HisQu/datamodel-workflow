@@ -1,0 +1,39 @@
+{
+  "seed": "staged:tests.e2e.chat_correction_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "goto": "@waiting", "shot": "01-review-collapsed", "wait": 6000},
+        {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
+        {"click": "Wesentliches", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {"dump": true, "press": "End", "shot": "02-end-shows-box", "wait": 1500},
+        {"press": "Home", "shot": "03-scrolled-back", "wait": 1000},
+        {"goto": "@waiting", "wait": 6000},
+        {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
+        {
+          "click": "Korrektur anfordern",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "04-correction-with-focus",
+          "wait": 1500
+        },
+        {"dump": true, "goto": "@corrected", "shot": "05-renewed-answer-visible", "wait": 6000},
+        {"dump": true, "goto": "@started", "shot": "06-no-review-box-as-before", "wait": 6000}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"goto": "@waiting", "shot": "m380-01-review-collapsed", "wait": 6000},
+        {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
+        {"click": "Wesentliches", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {"press": "End", "shot": "m380-02-end-shows-box", "wait": 1500},
+        {"goto": "@started", "shot": "m380-03-no-review-box-as-before", "wait": 6000}
+      ],
+      "as": "administrator",
+      "width": 380
+    }
+  ]
+}

@@ -65,6 +65,7 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
         {"cards": 1, "unknown": 0},
     ),
     "find_term_usage": ({"iri": IRI}, {"properties": 2, "subclasses": 1, "items": 3}),
+    "list_ontology_modules": ({}, {"modules": 3}),
     "read_competency_questions": ({"tags": [], "query": None}, {"questions": 2}),
     "search_reference_vocabularies": (SEARCH_ARGUMENTS, {"matches": 3, "cards": 2}),
     "read_reference_concept": ({"iri": IRI, "vocabulary": None}, {"found": True}),
@@ -226,6 +227,7 @@ def test_a_saved_memory_never_names_its_title() -> None:
         ("read_thread_entries", "entries", ("entry", "entries"), ("Eintrag", "Einträge")),
         ("read_memories", "memories", ("memory", "memories"), ("Erinnerung", "Erinnerungen")),
         ("read_skill", "files", ("file", "files"), ("Datei", "Dateien")),
+        ("list_ontology_modules", "modules", ("module", "modules"), ("Modul", "Module")),
         (
             "find_term_usage",
             "properties",

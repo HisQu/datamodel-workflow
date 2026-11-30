@@ -14,7 +14,7 @@ word, not the Thread's bound content version. Two scopes:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING, final
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepDefinition
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
+    from dmw.content.services.process.process_listing import WorkflowListing
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import CollectionVersionRef
@@ -135,6 +136,20 @@ class ProcessLifecycleService:
                 "running finishes. Start from a Workflow that no longer uses it.",
             )
         return states
+
+    async def current_workflows(self, listing: WorkflowListing) -> WorkflowListing:
+        """`listing` with each Workflow's lifecycle at its own project's `main`, the current
+        word: one a library retired there shows retired where it is pinned (#251)."""
+        states = await self.states_at_main(
+            [(ProjectItemKind.WORKFLOW, entry.reference) for entry in listing.workflows]
+        )
+        return replace(
+            listing,
+            workflows=tuple(
+                replace(entry, lifecycle=state.lifecycle)
+                for entry, state in zip(listing.workflows, states, strict=True)
+            ),
+        )
 
     async def starts_new_work(self, workflow: VersionRef, version: CollectionVersionRef) -> bool:
         """Whether `require_workflow_startable` lets new work start on the Workflow at

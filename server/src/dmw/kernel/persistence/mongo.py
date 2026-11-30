@@ -221,12 +221,20 @@ class MongoDocumentCollection:
         )
 
     async def search(
-        self, index: str, operator: Document, *, limit: int, fields: Sequence[str]
+        self,
+        index: str,
+        operator: Document,
+        *,
+        limit: int,
+        fields: Sequence[str],
+        offset: int = 0,
     ) -> list[Document]:
         projection: dict[str, object] = dict.fromkeys(fields, 1)
         projection[SEARCH_SCORE_FIELD] = {"$meta": "searchScore"}
+        skipped: list[Document] = [{"$skip": offset}] if offset else []
         pipeline: list[Document] = [
             {"$search": {"index": index, **operator}},
+            *skipped,
             {"$limit": limit},
             {"$project": projection},
         ]

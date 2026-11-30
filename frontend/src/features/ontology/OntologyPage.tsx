@@ -4,6 +4,8 @@ import { Outlet, useLocation, useParams } from "react-router";
 import { readModelVersionChecks, type ModelVersionChecks } from "../../api/content/ontologyApi";
 import type { ContentVersion } from "../../api/content/workflowsApi";
 import { useProjects } from "../../projects/projectContext";
+import { WorkspaceLink } from "../../shell/workspace";
+import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad, type LoadState } from "../../shared/loading/useLoad";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import ReleaseButton from "../knowledgeData/releases/ReleaseButton";
@@ -22,7 +24,8 @@ import ModelVersionPicker from "./page/ModelVersionPicker";
  * v1's (F77). The header names the page and the model version once, by its release number,
  * then the version's status: one chip for its checks, which opens their panel beside the
  * terms (design pass section 9). At its right the releases, opened as a list, and "Release…"
- * for those who may release (knowledge-data.md K-12, F2, F17). Below it, the terms, with
+ * for those who may release (knowledge-data.md K-12, F2, F17). Beside the checks, the link to
+ * the version's overview: what it holds and what changed (issue #247). Below it, the terms, with
  * their kinds as the one row, or the page a link opened, with the way back in its title.
  */
 export default function OntologyPage() {
@@ -98,6 +101,9 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
         {shown !== null ? (
           <VersionChecksChip state={checks} open={checksOpen} onToggle={() => { setChecksOpen((open) => !open); }} />
         ) : null}
+        {shownCommit === null ? null : (
+          <WorkspaceLink route={appPaths.ontologyVersionOverview(shownCommit)} className="app-link text-sm underline">{t("ontologyViewer.overview.open")}</WorkspaceLink>
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ReleasesMenu projectId={projectId} />
           <ReleaseButton projectId={projectId} />

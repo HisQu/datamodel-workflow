@@ -144,6 +144,18 @@ it("names the Workflow holding the name from the refusal's details, the English 
   expect(englishErrors.problem.definition_invalid.reasons.workflow_name_held.message).toContain("{{name}}");
 });
 
+// Spec: #227: an import from a repository that no connection or App installation grants is refused with one text, the
+// repository named, on every import form: the Cloud import's refusal, a pinned modules' Run and the Cloud check's notice.
+it("words an ungranted repository's refusal itself, naming the repository", () => {
+  const refused = { ...problem("permission_denied", 403), details: { reason: "repository_not_granted", provider: "github", name: "other-org/letters" } };
+  expect(describeUiError({ kind: "problem", problem: refused })).toMatchObject({
+    messageKey: "errors.problem.permission_denied.reasons.repository_not_granted.message",
+    messageValues: { name: "other-org/letters" },
+    ownReason: true,
+  });
+  expect(englishErrors.problem.permission_denied.reasons.repository_not_granted.message).toContain("{{name}}");
+});
+
 describe("a tool that failed (tool_failed, round-B release test)", () => {
   it("has its own wording and keeps the tool's own message, folded behind Details", () => {
     const description = describeUiError({ kind: "problem", problem: { ...problem("tool_failed", 502), detail: "fictional_tool.py: line 12: KeyError 'regest'" } });

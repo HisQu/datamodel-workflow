@@ -16,7 +16,12 @@ const dialogs = vi.hoisted((): { prepare: ReturnType<typeof vi.fn>; starting: { 
 }));
 // The key, and the action a refusal names, so a test sees which action the sentence is about.
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { action?: string }) => (values?.action === undefined ? key : `${key}(${values.action})`), i18n: { resolvedLanguage: "en" } }), Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey }));
-vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }), useEntryStartDecision: () => dialogs.starting.current }));
+vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }), useEntryStartDecision: () => (dialogs.starting.current === "retired" ? { startsNewWork: false } : { startsNewWork: true, decision: dialogs.starting.current }) }));
+/** Module B's word on updating this Workflow: a library's can't be (ADR-0033 D4). */
+const editChoice = vi.hoisted(() => ({ updateUnavailable: null as string | null }));
+vi.mock("../../../api/content/versionsApi", () => ({
+  getWorkflowEditChoice: () => Promise.resolve({ defaultEdit: "update", updateUnavailable: editChoice.updateUnavailable, current: "1.2.0", updated: "1.3.0", mayChangeMethod: false }),
+}));
 
 const REFERENCE = "01a15806-0000-7000-8000-000000000001@b02d5cd6a6548a048db75c2bf57e130ceaa6f9ff";
 let container: HTMLDivElement;
@@ -32,7 +37,7 @@ const OWN_PROJECT: ProjectSummary = { projectId: "fictional-own", name: "Fiction
 
 /** The actions in the fictional project, where the person's decision on proposing a change is `proposing`, and on
  * starting this Workflow `starting`. */
-async function show(proposing: Decision<AccessRefusal>, core = false, starting: Decision<AccessRefusal> = proposing): Promise<void> {
+async function show(proposing: Decision<AccessRefusal>, core = false, starting: Decision<AccessRefusal> | "retired" = proposing): Promise<void> {
   dialogs.starting.current = starting;
   const decisions: AccessDecisions = new Map([["propose_change", proposing]]);
   const chosen = chosenProject("fictional-project", decisions);
@@ -49,6 +54,7 @@ async function show(proposing: Decision<AccessRefusal>, core = false, starting: 
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
+  editChoice.updateUnavailable = null;
   container = document.createElement("div");
   root = createRoot(container);
   await show(ALLOWED);
@@ -67,8 +73,40 @@ function button(label: string): HTMLButtonElement {
   return found;
 }
 
-it("puts running first, then the two ways of editing (F116)", () => {
-  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run", "workflows.edit.open", "workflows.edit.inThread"]);
+// Spec: F116 with #251 ("Klare Aktionen neue Version und ableiten"): running first, then a new version or a derived
+// Workflow by hand, then editing with the agent.
+it("puts running first, then a new version, deriving, and editing with the agent", async () => {
+  // New version waits for module B's word (Sol P2-7).
+  await act(async () => { await Promise.resolve(); });
+  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run", "workflows.edit.newVersion", "workflows.edit.derive", "workflows.edit.inThread"]);
+});
+
+// Spec: #251, F33 and ADR-0037 D7: deriving edits this version by hand as it runs itself, so its save makes a new Workflow derived from it.
+it("derives by preparing this version's edit by hand within itself", async () => {
+  await act(async () => { button("workflows.edit.derive").click(); await Promise.resolve(); });
+  expect(dialogs.prepare).toHaveBeenCalledExactlyOnceWith({
+    kind: "edit",
+    projectId: "fictional-project",
+    returnTo: `/workflows/${REFERENCE}`,
+    itemKind: "workflow",
+    item: REFERENCE,
+    name: "Fictional Workflow",
+    way: "by_hand",
+    within: REFERENCE,
+  });
+});
+
+// Spec: ADR-0033 D4 and P-B: a library's Workflow gets no new version here; the button says why, and deriving stays.
+it("says why a library's Workflow gets no new version, keeping Derive", async () => {
+  editChoice.updateUnavailable = "library";
+  // A fresh page reads module B's word again.
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  await show(ALLOWED);
+  await act(async () => { await Promise.resolve(); });
+  expect(button("workflows.edit.newVersion").getAttribute("aria-disabled")).toBe("true");
+  expect(container.textContent).toContain("versions.edit.unavailable.library");
+  expect(button("workflows.edit.derive").getAttribute("aria-disabled")).toBeNull();
 });
 
 it("runs the Workflow by preparing a run of this exact version, beside this page, with no document", async () => {
@@ -85,7 +123,7 @@ it("runs the Workflow by preparing a run of this exact version, beside this page
 
 // Spec: F116 "Bearbeiten …", F51: the editor fills the Thread view; its Save runs the edit step (ADR-0031 D2).
 it("edits by preparing this Workflow version's edit by hand, the editor in the Thread view, never a modal", async () => {
-  await act(async () => { button("workflows.edit.open").click(); await Promise.resolve(); });
+  await act(async () => { button("workflows.edit.newVersion").click(); await Promise.resolve(); });
   expect(dialogs.prepare).toHaveBeenCalledExactlyOnceWith({
     kind: "edit",
     projectId: "fictional-project",
@@ -146,4 +184,11 @@ it("offers nothing that writes in DMW's own project and says it is read-only", a
   await show({ refusal: "dmw_core", concern: "state", remedy: null, projectId: "fictional-project" }, true);
   expect(container.querySelectorAll("button")).toHaveLength(0);
   expect(container.textContent).toContain("threads.start.coreReadOnly");
+});
+
+// Spec: #251, PG-6: a retired Workflow starts no new Run, so its page offers none; editing stays.
+it("offers no Run of a retired Workflow", async () => {
+  await show(ALLOWED, false, "retired");
+  expect(() => button("workflows.view.run")).toThrow();
+  expect(button("workflows.edit.derive")).toBeDefined();
 });

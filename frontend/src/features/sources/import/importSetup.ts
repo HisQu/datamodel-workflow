@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useEntryState } from "../../../shell/workspace";
 import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
 import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
@@ -19,11 +20,14 @@ export interface ImportFormProps {
   readonly onStarted: (threadId: string) => void;
 }
 
+/** Which import form a choice belongs to: each keeps its own on Back (`useEntryState`). */
+export type ImportFormKind = "local" | "cloud";
+
 /** The corpus an import goes into, as both import forms choose it (CorpusTargetFields); first `corpusId`, else the corpus worked in. */
-export function useCorpusTarget(projectId: string, corpusId: string | null, template: SegmentationTemplateName) {
+export function useCorpusTarget(form: ImportFormKind, projectId: string, corpusId: string | null, template: SegmentationTemplateName) {
   const { corpora, selectedCorpus, selectCorpus, reloadCorpora } = useCorpusSelection();
   const existingCorpora = corpora?.status === "loaded" ? corpora.value : [];
-  const [draft, setDraft] = useState(() => corpusTargetDraft(corpusId ?? selectedCorpus?.corpusId ?? null, template));
+  const [draft, setDraft] = useEntryState(`import.${form}.corpusTarget`, () => corpusTargetDraft(corpusId ?? selectedCorpus?.corpusId ?? null, template));
   const [segmentationInvalid, setSegmentationInvalid] = useState(false);
   const existingCorpusId = existingCorpora.some((candidate) => candidate.corpusId === draft.corpusId) ? draft.corpusId : null;
   return {
@@ -56,10 +60,10 @@ export function useCorpusTarget(projectId: string, corpusId: string | null, temp
  * looks again while the project can still gain them (#215). The chosen one is the first DMW
  * ships (`shipsImport`) unless the person picks another; else the first.
  */
-export function useImportWorkflow(projectId: string) {
+export function useImportWorkflow(form: ImportFormKind, projectId: string) {
   const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
     const importCandidates = async () => {
-      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && !workflow.abstract);
+      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && workflow.startsNewWork && !workflow.abstract);
       // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
       return [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
     };
@@ -77,7 +81,7 @@ export function useImportWorkflow(projectId: string) {
   }, [projectId]);
   const loaded = useLoad(load);
   useRefreshWhileVisible(loaded.refresh, loaded.state.status === "loaded" ? recheckAfter(loaded.state.value) : null);
-  const [choice, setChoice] = useState("");
+  const [choice, setChoice] = useEntryState(`import.${form}.workflow`, "");
   const candidates = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
   const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates.find(shipsImport) ?? candidates[0] ?? null;
   return { loaded, candidates, workflow, choose: setChoice };

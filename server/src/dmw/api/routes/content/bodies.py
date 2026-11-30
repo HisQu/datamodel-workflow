@@ -100,6 +100,11 @@ class CorpusBody(_Body):
         description="The kinds of segment below the document that its rules make, by depth: "
         "what a search can be limited to (`segment_type`)."
     )
+    unit_types: list[str] = Field(
+        description="The kinds of segment that repeat below the document, by depth: what a "
+        "search hit can be instead of the whole document (`unit`), with the segment that "
+        "leads them as context."
+    )
 
     @classmethod
     def of(cls, overview: CorpusOverview) -> Self:
@@ -113,6 +118,7 @@ class CorpusBody(_Body):
             latest_version=str(overview.latest_version),
             segmentation=overview.segmentation,
             segment_types=list(overview.segmentation.segment_types_below_document),
+            unit_types=list(overview.segmentation.unit_segment_types),
         )
 
 
@@ -216,19 +222,40 @@ class SegmentBody(_Body):
     path: str = Field(description="Segment path from the document down; empty for the document.")
     start: int = Field(description="Start offset in Unicode code points, inclusive.")
     end: int = Field(description="End offset in Unicode code points, exclusive.")
+    context: str | None = Field(
+        default=None,
+        description="For a hit unit, the path of the sibling that leads it, as a register's "
+        "head leads each subentry: a search hit shows it beside the unit, and a Run started on "
+        "the unit reads it too (#218, #104). `null` for any other segment.",
+    )
     children: list[SegmentBody]
 
     @classmethod
-    def of(cls, segment: Segment, *, parent_steps: tuple[SegmentStep, ...] | None) -> Self:
+    def of(
+        cls,
+        segment: Segment,
+        *,
+        parent_steps: tuple[SegmentStep, ...] | None,
+        leading: Segment | None = None,
+    ) -> Self:
         steps = () if parent_steps is None else (*parent_steps, segment.step)
+        leads = {child.step: lead for child, lead in segment.units()}
         return cls(
             segment_type=segment.segment_type,
             ordinal=segment.ordinal,
-            path="/".join(str(step) for step in steps),
+            path=_path(steps),
             start=segment.start,
             end=segment.end,
-            children=[cls.of(child, parent_steps=steps) for child in segment.children],
+            context=None if leading is None else _path((*steps[:-1], leading.step)),
+            children=[
+                cls.of(child, parent_steps=steps, leading=leads.get(child.step))
+                for child in segment.children
+            ],
         )
+
+
+def _path(steps: tuple[SegmentStep, ...]) -> str:
+    return "/".join(str(step) for step in steps)
 
 
 class DocumentBody(_Body):
