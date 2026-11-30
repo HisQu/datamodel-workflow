@@ -13,6 +13,8 @@ export interface AgentState {
   fingerprint: string | null;
   /** A status learned later than the probe, such as a login request (CN-4). */
   observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
+  /** When the observation that found its status started, on the reporter's observation clock. */
+  statusFrom: number;
   models: readonly OfferedModel[];
   modelsObservedAt: string | null;
   defaultModelId: string | null;

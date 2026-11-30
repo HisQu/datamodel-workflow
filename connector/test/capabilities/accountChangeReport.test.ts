@@ -13,4 +13,22 @@ describe("an agent's failed sign-in or sign-out in the report (IM-CONNECTORS)", 
     failures.clear();
     expect(fake()?.account_change_failed).toBeNull();
   });
+
+  // Spec: the orchestrator, 30 Nov (Sol round 4): a failure ends only on a status a check found after it was
+  // recorded, so the reporter dates each status by when its check started.
+  it("dates each status by when the check that found it started", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.recheckAgent("fake");
+    const mark = reporter.observationMark();
+    expect(reporter.agentStatusObservedFrom("fake")).toBeLessThanOrEqual(mark);
+    const checking = reporter.recheckAgent("fake");
+    // Started after the mark, but not yet found: the status is still the earlier one.
+    expect(reporter.agentStatusObservedFrom("fake")).toBeLessThanOrEqual(mark);
+    await checking;
+    expect(reporter.agentStatus("fake").status).toBe("ready");
+    expect(reporter.agentStatusObservedFrom("fake")).toBeGreaterThan(mark);
+    const later = reporter.observationMark();
+    reporter.observeStatus("fake", "not_logged_in", "The agent asks for a login.");
+    expect(reporter.agentStatusObservedFrom("fake")).toBeGreaterThan(later);
+  });
 });

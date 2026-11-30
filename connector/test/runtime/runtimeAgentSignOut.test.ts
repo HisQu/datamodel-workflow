@@ -24,15 +24,19 @@ function setUp(scenario: string, profile: "user" | "dedicated", directory = temp
   const fake = required(configuration.agents["fake"], "fake agent");
   configuration.agents["fake"] = profile === "user" ? fake : { ...fake, profile: "dedicated", profile_environment_variable: "FAKE_AGENT_HOME" };
   const rechecked: string[] = [];
-  // What the agent's check finds, as the test sets it; `probed` tells the listeners, as the reporter does after a check.
-  const found = { status: "not_logged_in" as AgentReport["status"] };
+  // What the agent's last check found, and when on the observation clock it started, as the test sets it. Like the
+  // reporter, `probed` and a change from outside tell the listeners at once.
+  const observations = { clock: 0, status: "not_logged_in" as AgentReport["status"], from: 0 };
   const listeners: (() => void)[] = [];
-  const probed = (status: AgentReport["status"]) => { found.status = status; for (const listener of listeners) listener(); };
+  const notify = () => { for (const listener of listeners) listener(); };
+  const probed = (status: AgentReport["status"]) => { observations.clock += 1; Object.assign(observations, { status, from: observations.clock }); notify(); };
   const reporter = {
     onChange: (listener: () => void) => { listeners.push(listener); },
-    reportedStateChanged: () => undefined,
+    reportedStateChanged: notify,
     recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
-    agentStatus: () => ({ status: found.status, detail: null, title: null }),
+    agentStatus: () => ({ status: observations.status, detail: null, title: null }),
+    observationMark: () => observations.clock,
+    agentStatusObservedFrom: () => observations.from,
   } as unknown as CapabilityReporter;
   const control = new RuntimeAgentControl({
     configuration,
@@ -130,10 +134,13 @@ describe("signing an agent out or changing its account, as the web app asks (IM-
     expect(setUp("login_agent", "dedicated", before.directory).control.accountChangeFailed("fake")).toBeNull();
   });
 
-  // Spec: the orchestrator, 30 Nov (Sol round 3): the connector ends a failure once a check finds what it meant to
-  // reach, also when the person reached it some other way; a later outage or sign-out never brings it back.
-  it("forgets a failed sign-in once a check finds the agent signed in some other way, for good", async () => {
+  // Spec: the orchestrator, 30 Nov (Sol rounds 3 and 4): the connector ends a failure once a check started after it
+  // finds what it meant to reach, also when the person reached it some other way; a later outage or sign-out never
+  // brings it back. A status found before the failure, still cached, ends nothing.
+  it("forgets a failed sign-in once a later check finds the agent signed in some other way, for good", async () => {
     const before = setUp("no_logout", "dedicated");
+    // Signed in when last checked, then signed out from outside: the reporter still holds that ready.
+    before.probed("ready");
     // The fake agent announces no sign-in method DMW can start.
     expect(before.control.signIn("fake")).toBe("started");
     await eventually(() => before.control.accountChangeFailed("fake") !== null, 15_000);

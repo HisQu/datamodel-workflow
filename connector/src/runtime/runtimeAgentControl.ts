@@ -57,6 +57,8 @@ export class RuntimeAgentControl implements AgentControl {
   private readonly signingOut = new Map<string, AccountChange>();
   /** Why each agent's last sign-in or sign-out failed, until its next one starts, also after a restart. */
   private readonly accountFailures: AccountChangeFailures;
+  /** Per failure recorded in this run, the reporter's observation clock when it was. */
+  private readonly failedAt = new Map<string, number>();
   private stopping = false;
 
   constructor(private readonly input: RuntimeAgentControlInput) {
@@ -76,14 +78,17 @@ export class RuntimeAgentControl implements AgentControl {
   }
 
   /**
-   * A failure ends once the agent's check finds what the failed operation meant to reach, also
-   * when the person reached it some other way, such as a login in a terminal. Kept, it would
-   * come back with the next outage or outside sign-out, and after a restart (Sol round 3).
+   * A failure ends once a check started after it finds what the failed operation meant to reach,
+   * also when the person reached it some other way, such as a login in a terminal. Kept, it would
+   * come back with the next outage or outside sign-out, and after a restart (Sol round 3). A
+   * status found before the failure says nothing about it (Sol round 4): one restored at start
+   * counts from 0, before every check of this run.
    */
   private forgetResolvedFailures(reporter: CapabilityReporter): void {
     for (const agentId of Object.keys(this.input.configuration.agents)) {
       const failure = this.accountFailures.of(agentId);
-      if (failure !== null && reporter.agentStatus(agentId).status === intendedStatusOf(failure)) this.recordAccountChange(agentId, null);
+      if (failure === null || reporter.agentStatusObservedFrom(agentId) <= (this.failedAt.get(agentId) ?? 0)) continue;
+      if (reporter.agentStatus(agentId).status === intendedStatusOf(failure)) this.recordAccountChange(agentId, null);
     }
   }
 
@@ -365,6 +370,7 @@ export class RuntimeAgentControl implements AgentControl {
 
   /** Keeps why the agent's sign-in or sign-out failed, or that none did, and has the report follow. */
   private recordAccountChange(agentId: string, failure: AccountChangeFailure | null): void {
+    if (failure !== null) this.failedAt.set(agentId, this.reporter?.observationMark() ?? 0);
     if (this.accountFailures.record(agentId, failure)) this.reporter?.reportedStateChanged();
   }
 
