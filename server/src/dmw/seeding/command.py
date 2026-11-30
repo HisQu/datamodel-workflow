@@ -193,6 +193,11 @@ def _report_text(project_name: str, report: SeedReport) -> str:
         *(
             f"History {past.title!r}: {past.change_sets_replayed} change sets replayed"
             + _edited_replays(past)
+            + (
+                f"; the project is past {len(past.replays_past)}: " + "; ".join(past.replays_past)
+                if past.replays_past
+                else ""
+            )
             for past in report.history
         ),
         *(f"Library pinned: {pin}" for pin in report.library_pins),

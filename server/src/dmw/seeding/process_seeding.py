@@ -23,6 +23,7 @@ from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
 from dmw.seeding.document_versions import loaded_seed
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.history_versions import RecordedVersions
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
 from dmw.seeding.item_replacement import bindings_keeping_pins, replaces, written_reference
 from dmw.seeding.library_pins import ProjectPins
@@ -160,7 +161,11 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     _declare_library(api, project_id, seed)
     pins = _project_pins(seed)
     retired = frozenset(item.item_id for item in seed.retired)
-    history = tuple(replay_history(api, project_id, past, pins, retired) for past in seed.history)
+    recorded = RecordedVersions.of(seed.history)  # no replay takes an item back
+    history = tuple(
+        replay_history(api, project_id, past, pins, retired=retired, recorded=recorded)
+        for past in seed.history
+    )
     # The items the seed retired go in its first layer's change set, so that layer's checks
     # read the head the load leaves, without them (PS-2 on a retired root, 3 Nov). They are read
     # once that layer's pending change sets are merged: a load stopped after its proposal has

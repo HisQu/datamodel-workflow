@@ -13,12 +13,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.change_set_replay import ChangeSetReplay, replay_change_set
 from dmw.seeding.document_versions import documents_of
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.process_seed import git_blob_id
+from dmw.seeding.history_versions import RecordedVersions
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -40,6 +39,9 @@ class SavedRunReport:
     edited_replays_left: tuple[str, ...] = ()
     """Titles of open replays someone committed to after the replay's last write, or that
     no keyed replay wrote: left as they are, unresumed or unfinished."""
+    replays_past: tuple[str, ...] = ()
+    """Titles of a history's change sets the project is past: their items are at their own
+    or later recorded versions, so they were not replayed (history_versions.py)."""
 
 
 def seed_saved_runs(
@@ -62,66 +64,43 @@ def seed_saved_runs(
     )
 
 
-def replay_history(
+def replay_history(  # noqa: PLR0913 - the history, where, and what it replays against
     api: DmwApiClient,
     project_id: str,
     history: ChangeSetHistory,
     pins: ProjectPins | None = None,
+    *,
     retired: frozenset[str] = frozenset(),
+    recorded: RecordedVersions | None = None,
 ) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
     out: the project removed it, and a removed item comes back only as draft or active.
-    A recorded change set this project merged itself, as a deployed server merges a targeted
-    seed's repin, is not replayed: each version it records is one of the project's, made by
-    that very change set (`_merged_here`). Nothing is inferred about the others."""
-    change_sets = tuple(
-        change_set
-        for change_set in history.change_sets
-        if not _merged_here(api, project_id, change_set)
-    )
+    Each is replayed only on the versions the seed's histories (`recorded`, this one alone
+    by default) recorded before it; one the project is past is left out and named in the
+    report, and one over versions no history records stops the load (history_versions.py)."""
+    versions = recorded if recorded is not None else RecordedVersions.of((history,))
     replays = [
         replay_change_set(
             api,
             project_id,
             _without_removed(api, project_id, change_set, retired),
             pins,
-            historical=True,
+            recorded=versions,
         )
-        for change_set in change_sets
+        for change_set in history.change_sets
     ]
     source = history.exported_from
     return SavedRunReport(
         title=f"Change sets of {source.project} up to {source.model_version[:12]}",
         thread_id=None,
         change_sets_replayed=sum(replay.made for replay in replays),
-        edited_replays_left=_edited_titles(change_sets, replays),
-    )
-
-
-def _merged_here(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -> bool:
-    """Whether the project merged `change_set` itself: every version it records is among
-    the project's versions of that item, made by the recorded change set's own ID. A
-    removal leaves no version to read who made it, so a change set with one is replayed."""
-    versions = [
-        (item.item_id, f"{item.item_id}@{git_blob_id(item.file.encode())}")
-        for item in change_set.items
-        if item.file is not None
-    ]
-    if not versions or len(versions) < len(change_set.items):
-        return False
-    # A project without one of the items, or without content yet (a fresh load), merged none.
-    if any(api.item_reference(project_id, item_id) is None for item_id, _ in versions):
-        return False
-    latest = str(CollectionVersionRef.parse(api.project_content(project_id).latest_version).commit)
-    return all(
-        any(
-            origin.reference == version
-            and origin.made_by is not None
-            and origin.made_by.change_set_id == change_set.recorded_change_set_id
-            for origin in api.item_origins(project_id, item_id, latest)
-        )
-        for item_id, version in versions
+        edited_replays_left=_edited_titles(history.change_sets, replays),
+        replays_past=tuple(
+            change_set.replay_title
+            for change_set, replay in zip(history.change_sets, replays, strict=True)
+            if replay.past
+        ),
     )
 
 
