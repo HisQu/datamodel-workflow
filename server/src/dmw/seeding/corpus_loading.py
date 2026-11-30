@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from dmw.content.public.corpus import SeedSource
-    from dmw.seeding.api_client import DmwApiClient
+    from dmw.seeding.api_client import CorpusSummary, DmwApiClient
     from dmw.seeding.process_seed import CorpusSeed
 
 CORPUS_IMPORT_CHUNK_DOCUMENTS: Final = 2000
@@ -29,6 +29,8 @@ The client waits 120 s."""
 MERGED_IMPORTS_READ: Final = 200
 """How many of the project's merged corpus imports, newest first, a load looks through for the
 source its corpus records; one recorded further back counts as none, and the load refuses."""
+OPEN_PROPOSALS_READ: Final = 200
+"""How many of the project's open corpus change sets a move looks through for its own."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +48,7 @@ def import_corpus(
     if existing and corpus.documents_json_lines and not move_source:
         _require_recorded_source(api, project_id, existing[0].corpus_id, corpus.source)
     if existing and corpus.documents_json_lines and move_source:
-        _require_move_merged(api, existing[0].corpus_id, corpus)
+        return _moved_corpus(api, project_id, existing[0], corpus)
     summary = (
         existing[0] if existing else api.create_corpus(project_id, corpus.name, corpus.segmentation)
     )
@@ -152,34 +154,62 @@ def _require_recorded_source(
     raise SeedingFailedError(message)
 
 
-def _require_move_merged(api: DmwApiClient, corpus_id: str, corpus: CorpusSeed) -> None:
+def _moved_corpus(
+    api: DmwApiClient, project_id: str, summary: CorpusSummary, corpus: CorpusSeed
+) -> CorpusSeedReport:
     """A move of an existing corpus goes through review (Q-30) with its impact report
     (Q-115 (b)): propose every document as one corpus change set and stop, naming what it
-    changes and what rests on it, for a curator to merge or scrap in the app. Once the corpus
-    holds these documents, nothing is proposed and the load goes on to record their source."""
+    changes and what rests on it, for a curator to merge or scrap in the app. A move already
+    waiting is reported again, not proposed twice. Once the corpus holds these documents,
+    nothing is proposed or imported: the caller records their source on the version read."""
     assert corpus.documents_json_lines is not None  # noqa: S101 - the caller checked it
-    source = "another source" if corpus.source is None else corpus.source.commit
-    proposed = api.propose_json_lines(
-        corpus_id,
+    source = corpus.source
+    title = f"Move {corpus.name} to {'another source' if source is None else source.commit}"
+    whole = source is not None and source.selection == "all"
+    waiting = _open_proposal(api, project_id, title) or api.propose_json_lines(
+        summary.corpus_id,
         corpus.documents_json_lines,
-        proposal_title=f"Move {corpus.name} to {source}",
+        proposal_title=title,
+        # A full source is the whole corpus: the curator sees its removals in the same review.
+        mode="replace_all" if whole else "upsert",
         segmentation=compact_json_text(corpus.segmentation.model_dump(mode="json")),
     )
-    if proposed is None:
-        return
-    read = api.json("GET", f"/content/corpus-change-sets/{proposed}", query={"limit": "1"})
-    impact = api.json("GET", f"/content/corpus-change-sets/{proposed}/impact")
+    if waiting is None:
+        return CorpusSeedReport(summary.corpus_id, summary.latest_version, corpus_changed=False)
+    read = api.json("GET", f"/content/corpus-change-sets/{waiting}", query={"limit": "1"})
+    impact = api.json("GET", f"/content/corpus-change-sets/{waiting}/impact")
     documents = read.get("counts", {}) if isinstance(read, dict) else {}
     anchors = impact.get("counts", {}) if isinstance(impact, dict) else {}
+    moved = isinstance(read, dict) and read.get("corpus_moved") is True
     message = (
-        f"The corpus move waits for review as corpus change set {proposed}. Documents: "
+        f"The corpus move waits for review as corpus change set {waiting}. Documents: "
         + _counted(documents, ("added", "modified", "removed", "unchanged"))
         + ". What rests on the changed documents: "
         + _counted(anchors, ("unchanged", "moved", "changed", "removed"))
-        + ". A curator merges or scraps it in the app; after a merge, load again with "
-        "--move-corpus-source to record the source."
+        + (
+            ". The corpus changed since it was proposed: scrap it and load again"
+            if moved
+            else ". A curator merges or scraps it in the app; after a merge, load again with "
+            "--move-corpus-source to record the source"
+        )
+        + "."
     )
     raise SeedingFailedError(message)
+
+
+def _open_proposal(api: DmwApiClient, project_id: str, title: str) -> str | None:
+    """The project's open corpus change set of this title, as a load left it, even one whose
+    answer it never received (a proxy's timeout); None if there is none."""
+    listed = api.json(
+        "GET",
+        f"/projects/{project_id}/corpus-change-sets",
+        query={"state": "open", "limit": str(OPEN_PROPOSALS_READ)},
+    )
+    for entry in listed if isinstance(listed, list) else []:
+        if isinstance(entry, dict) and entry.get("title") == title:
+            identifier = entry.get("change_set_id")
+            return identifier if isinstance(identifier, str) else None
+    return None
 
 
 def _counted(counts: object, names: tuple[str, ...]) -> str:

@@ -52,9 +52,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
             sys.stdout.write(_corpus_sources(api, options.project))
             return 0
         loaded = [library for library in seed.libraries if library.seed is not None]
-        for library, library_report in zip(
-            loaded, seed_libraries(api, seed, user=user), strict=True
-        ):
+        # A move loads the corpus alone, no library either (process_seeding.py).
+        libraries = () if options.move_corpus_source else seed_libraries(api, seed, user=user)
+        for library, library_report in zip(loaded if libraries else [], libraries, strict=True):
             sys.stdout.write(_report_text(library.project, library_report))
         project = options.project or options.project_id
         report = seed_processes(

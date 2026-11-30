@@ -405,8 +405,14 @@ def test_a_move_that_changes_texts_waits_for_a_curators_merge_and_loads_only_the
             api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
         )
 
+    with pytest.raises(SeedingFailedError) as still_waiting:
+        seed_processes(
+            api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
+        )
+
     assert "1 modified" in waiting.value.message
     assert "0 unchanged, 0 moved, 0 changed, 0 removed" in waiting.value.message
+    assert still_waiting.value.message == waiting.value.message  # the same change set, once
     [corpus] = api.corpora(first.project_id)
     assert corpus.latest_version == first.corpus.corpus_version
     [proposed] = [

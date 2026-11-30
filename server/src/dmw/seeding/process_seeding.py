@@ -144,6 +144,8 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     proposes the move for review and stops, and once merged records the source.
     `SeedingFailedError` if a step fails or a move waits for review; what was
     done before stays (and is skipped on the next run)."""
+    if move_corpus_source:
+        return _moved_corpus_only(api, seed, project_name=project_name, project_id=project_id)
     loads_by_name = project_id is None
     if loads_by_name and any(library.project == DMW_LIBRARY_NAME for library in seed.libraries):
         api.wait_for_dmw_library()  # its items and pins build on the version this start ships
@@ -152,20 +154,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     )
     require_replaced_versions(api, project_id, seed)  # a targeted seed, before any write
     curated_kinds_added = _make_curator(api, project_id, user, seed)
-    corpus = (
-        None
-        if seed.corpus is None
-        else import_corpus(api, project_id, seed.corpus, move_source=move_corpus_source)
-    )
-    if move_corpus_source and corpus is not None and seed.corpus is not None:
-        # A move is a corpus act alone: the project's items stay as its people left them.
-        return SeedReport(
-            project_id=project_id,
-            project_created=project_created,
-            curated_kinds_added=curated_kinds_added,
-            corpus=record_seed_source(api, corpus, seed.corpus),
-            layers=(),
-        )
+    corpus = None if seed.corpus is None else import_corpus(api, project_id, seed.corpus)
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
@@ -215,6 +204,27 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         started_at=started_at,
         hosted_sources=hosted_sources,
         runs_retired=runs_retired,
+    )
+
+
+def _moved_corpus_only(
+    api: DmwApiClient, seed: ProcessSeed, *, project_name: str, project_id: str | None
+) -> SeedReport:
+    """A move is a corpus act alone (#201): the project's items, curators, libraries and
+    Runs stay as its people left them."""
+    if seed.corpus is None:
+        message = f"The seed {seed.name} has no corpus to move."
+        raise SeedingFailedError(message)
+    project_id, project_created = (
+        (project_id, False) if project_id is not None else _project(api, project_name)
+    )
+    corpus = import_corpus(api, project_id, seed.corpus, move_source=True)
+    return SeedReport(
+        project_id=project_id,
+        project_created=project_created,
+        curated_kinds_added=(),
+        corpus=record_seed_source(api, corpus, seed.corpus),
+        layers=(),
     )
 
 

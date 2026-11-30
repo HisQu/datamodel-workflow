@@ -235,8 +235,11 @@ and unchanged, and its impact report: the anchors of results and examples on cha
 each unchanged, moved, changed or removed (Q-115). It writes nothing to the corpus's versions.
 A curator reviews the change set in the app, then merges it or scraps it; scrapping undoes the
 step. After the merge, the curator carries the unchanged and moved anchors forward in one
-decision. The same command, run again, then records the new source. Give a full corpus
-`--request-timeout-seconds 1800`: proposing all of RG took about 7 minutes on a PC. A loaded
+decision. The same command, run again, then records the new source; it imports nothing.
+A full source is proposed as the whole corpus, so its removals are in the same review.
+Proposing all of RG took 52 s on a fleet host (30 Nov). The deployed proxy waits 120 s for an
+answer. If the loader gets no answer, run it again: it reports the move already waiting
+instead of proposing it twice. A loaded
 project's items: a seed with a history replaces each item whose
 content differs from the seed's (`REPLACE_CHANGED`), so the load also brings changed items, such
 as a repinned ontology module, as its own reviewed change set.
