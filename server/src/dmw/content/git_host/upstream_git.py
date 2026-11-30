@@ -80,20 +80,26 @@ async def fetch_into(
     await _fetch(quarantine, remote, refspecs, lease, limits)
 
 
-async def fetch_one_into(
-    quarantine: Path, remote: str, ref: str, lease: UpstreamLease | None, limits: FetchLimits
+async def fetch_one_into(  # noqa: PLR0913 - one read's facts
+    quarantine: Path,
+    remote: str,
+    ref: str,
+    lease: UpstreamLease | None,
+    limits: FetchLimits,
+    *,
+    stop: asyncio.Event | None = None,
 ) -> None:
     """Fetch the branch, tag or commit `ref` of `remote`, its last commit only, into
     `ONE_REF_READ` of `quarantine`, as `fetch_into` does a mirror's branches. The caller
     checked `ref` as a mirror's branch is (`check_mirror_settings`); a ref holding what a
-    refspec reads is refused here too."""
+    refspec reads is refused here too. Once `stop` is set, no `git` starts (`run_git`)."""
     if any(character in ref for character in _NOT_IN_A_REF) or ref.startswith("-"):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "A branch, tag or commit name holds no space, colon or pattern.",
             details={"field": "ref", "rule": "plain_ref"},
         )
-    await _fetch(quarantine, remote, (f"+{ref}:{ONE_REF_READ}",), lease, limits, depth=1)
+    await _fetch(quarantine, remote, (f"+{ref}:{ONE_REF_READ}",), lease, limits, depth=1, stop=stop)
 
 
 async def _fetch(  # noqa: PLR0913 - one fetch's facts
@@ -104,6 +110,7 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
     limits: FetchLimits,
     *,
     depth: int | None = None,
+    stop: asyncio.Event | None = None,
 ) -> None:
     if lease is not None and lease.remote != remote:
         raise DmwError(ErrorCode.INTERNAL_ERROR, "A mirror lease names another remote.")
@@ -125,6 +132,7 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
                 limits.git_executable,
                 arguments,
                 environment=fetch_environment(remote, lease, limits.stall_seconds),
+                stop=stop,
             )
     except TimeoutError as error:
         raise _unfetched(FetchFailure.DEADLINE) from error

@@ -18,13 +18,13 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, NoReturn
 
-from dmw.content.git_host.remote_addresses import remote_identity, shown_remote
 from dmw.content.term_alignment.upstream_modules import (
     UpstreamModule,
     UpstreamModules,
     is_upstream_ref,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

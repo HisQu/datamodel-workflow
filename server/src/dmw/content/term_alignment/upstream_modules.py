@@ -24,7 +24,7 @@ module's pin to another source file (an import or a repin). Aligning them is a s
 later Workflow run. A change set that edits a pinned module without moving its pin gets
 the full rules, so a local edit cannot slip a new term past them.
 
-Pure: the model and the rule.
+Pure: the model and the rules.
 """
 
 from __future__ import annotations
@@ -32,17 +32,22 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Annotated, Final
 
-from pydantic import AfterValidator, Field, StringConstraints
+from pydantic import AfterValidator, Field, StringConstraints, ValidationError
 
 from dmw.content.ontology.model_graph import declared_iris
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_values import DefinitionModel, DefinitionText
 from dmw.content.process.label_lists import AbsoluteIri
+from dmw.content.project.edit_operations import CreateItem, ReplaceItem
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.reference_texts import ItemIdText
+from dmw.kernel.remote_addresses import plain_remote
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Iterable
 
     from dmw.content.ontology.model_graph import ModelGraph
+    from dmw.content.project.edit_operations import ItemEdit
 
 UPSTREAM_MODULES_SCHEMA: Final = "dmw-upstream-modules/1"
 UPSTREAM_MODULES_ROLE: Final = "upstream_modules"
@@ -99,6 +104,59 @@ class UpstreamModules(DefinitionModel):
 
     def pin_of(self, module: str) -> UpstreamModule | None:
         return next((pin for pin in self.modules if pin.module == module), None)
+
+
+def require_admissible_pins(pins: UpstreamModules) -> None:
+    """Refuse pins a change set may not write (`DEFINITION_INVALID`, naming the module, never
+    the address): two pins for one module, or a repository that is not a plain address
+    (`plain_remote`): credentials come from external connections, never from a pin. Pins
+    already stored are read as they are; their addresses are shown by `shown_remote`."""
+    require_one_pin_per_module(pins, code=ErrorCode.DEFINITION_INVALID)
+    for pin in pins.modules:
+        if not plain_remote(pin.repository):
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                f"The pin of module {pin.module} names no plain repository address: an "
+                "https:// address without user, password, query or fragment. A private "
+                "repository is read through a GitHub connection.",
+                details={"rule": "plain_repository", "module": pin.module},
+            )
+
+
+def require_admissible_pin_edits(edits: Iterable[ItemEdit]) -> None:
+    """`require_admissible_pins` for every pins artifact the edits write; a pins artifact
+    that doesn't follow its schema is refused too (`DEFINITION_INVALID`)."""
+    for edit in edits:
+        content = edit.content if isinstance(edit, CreateItem | ReplaceItem) else None
+        if not isinstance(content, ArtifactContent):
+            continue
+        if content.schema_name != UPSTREAM_MODULES_SCHEMA:
+            continue
+        try:
+            pins = UpstreamModules.model_validate(content.content)
+        except ValidationError as error:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                f"The artifact '{content.name}' does not follow {UPSTREAM_MODULES_SCHEMA}.",
+                details={"rule": "upstream_modules_schema"},
+            ) from error
+        require_admissible_pins(pins)
+
+
+def require_one_pin_per_module(
+    pins: UpstreamModules, *, code: ErrorCode = ErrorCode.INVALID_VALUE
+) -> None:
+    """Refuse pins that name one module twice: which upstream file the module follows, and
+    which hashes guard its edits, would depend on which pin a reader takes."""
+    seen: set[str] = set()
+    for pin in pins.modules:
+        if pin.module in seen:
+            raise DmwError(
+                code,
+                f"Two pins name module {pin.module}; each module follows one upstream file.",
+                details={"rule": "one_pin_per_module", "module": pin.module},
+            )
+        seen.add(pin.module)
 
 
 def moved_pins(base: UpstreamModules | None, head: UpstreamModules | None) -> frozenset[str]:

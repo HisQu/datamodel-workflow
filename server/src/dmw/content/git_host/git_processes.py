@@ -33,6 +33,10 @@ OWN_PROCESS_GROUP: Final = sys.platform != "win32"
 stops whole. Windows, where the server does not run in production, has none."""
 
 
+class GitNotStarted(Exception):  # noqa: N818 - says what happened, as OSError does
+    """`run_git` started no `git`: its caller is stopping."""
+
+
 def git_process_environment() -> dict[str, str]:
     """What a `git` child process of the server gets: the few variables it needs to run, and
     no system configuration."""
@@ -60,12 +64,18 @@ async def run_git(
     *,
     environment: Mapping[str, str],
     given: bytes | None = None,
+    stop: asyncio.Event | None = None,
 ) -> tuple[int, bytes]:
     """Run one `git` with `arguments`, fed `given`, and return its exit code and standard
     error. If the caller stops waiting (its deadline or a cancellation), `git` is killed with
-    what it started, also while it is still starting. `OSError` if it cannot start."""
-    starting = asyncio.ensure_future(
-        asyncio.create_subprocess_exec(
+    what it started, also while it is still starting. `OSError` if it cannot start;
+    `GitNotStarted` once `stop` is set, checked in the same step that starts `git`, so a
+    stopping server starts none."""
+
+    async def launch() -> asyncio.subprocess.Process:
+        if stop is not None and stop.is_set():
+            raise GitNotStarted
+        return await asyncio.create_subprocess_exec(
             git_executable,
             *arguments,
             stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
@@ -74,7 +84,8 @@ async def run_git(
             env=dict(environment),
             start_new_session=OWN_PROCESS_GROUP,
         )
-    )
+
+    starting = asyncio.ensure_future(launch())
     try:
         process = await asyncio.shield(starting)
     except asyncio.CancelledError:

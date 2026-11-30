@@ -23,6 +23,7 @@ from dmw.accounts.external_connections.model import (
     RepositoryLease,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import same_github_repository
 
 _ANY_PROVIDER: Final = "external"
 """Named in a refusal before the connection, and so its provider, is known."""
@@ -47,10 +48,8 @@ if TYPE_CHECKING:
 
 
 def _same_repository(left: RepositoryLocator, right: RepositoryLocator) -> bool:
-    return (left.host_url, left.owner.lower(), left.name.lower()) == (
-        right.host_url,
-        right.owner.lower(),
-        right.name.lower(),
+    return left.host_url == right.host_url and same_github_repository(
+        (left.owner, left.name), (right.owner, right.name)
     )
 
 

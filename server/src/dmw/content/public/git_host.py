@@ -15,7 +15,6 @@ from dmw.content.git_host.model import (
     UpstreamLease,
 )
 from dmw.content.git_host.ports import UpstreamCredentials
-from dmw.content.git_host.remote_addresses import shown_remote
 from dmw.content.git_host.smart_http import GitHttpAnswer, GitHttpRequest, GitSmartHttp
 from dmw.content.git_host.source_connections import (
     ConnectionState,
@@ -97,6 +96,5 @@ __all__ = [
     "device_branch",
     "parse_upload_archive",
     "read_upload_archive",
-    "shown_remote",
     "user_branch",
 ]

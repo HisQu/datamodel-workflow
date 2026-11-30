@@ -28,7 +28,7 @@ MARKER = "fictional-marker"
 BROKEN = f"https://fictional-user:{MARKER}@example.invalid:notaport/a.git"
 SOUND = "https://example.invalid/team/ontology"
 
-type Proposal = Callable[[RequestedVersion], Awaitable[object]]
+type Proposal = Callable[[RequestedVersion, asyncio.Event | None], Awaitable[object]]
 
 
 def _modules(
@@ -53,10 +53,15 @@ def _modules(
         return (projects[project][0],)
 
     async def proposed_update(
-        project: ProjectId, _version: object, version: RequestedVersion, *, actor: UserId
+        project: ProjectId,
+        _version: object,
+        version: RequestedVersion,
+        *,
+        actor: UserId,
+        stop: asyncio.Event | None = None,
     ) -> object:
         del actor
-        return await projects[project][1](version)
+        return await projects[project][1](version, stop)
 
     accounts = SimpleNamespace(
         installation=SimpleNamespace(principal=principal),
@@ -76,11 +81,11 @@ async def test_a_failing_project_stops_only_itself_and_no_log_names_a_credential
 ) -> None:
     proposal = SimpleNamespace(record=SimpleNamespace(change_set_id="fictional-change-set"))
 
-    async def parser_refuses(version: RequestedVersion) -> object:
+    async def parser_refuses(version: RequestedVersion, _stop: asyncio.Event | None) -> object:
         message = f"Port could not be cast to integer value in {version.repository}"
         raise ValueError(message)
 
-    async def proposes(_version: RequestedVersion) -> object:
+    async def proposes(_version: RequestedVersion, _stop: asyncio.Event | None) -> object:
         return proposal
 
     accounts, content = _modules(
@@ -105,7 +110,12 @@ async def test_a_stopping_server_cancels_a_running_check() -> None:
     reading = asyncio.Event()
     cancelled = asyncio.Event()
 
-    async def reads_until_cancelled(_version: RequestedVersion) -> object:
+    given: list[asyncio.Event | None] = []
+
+    async def reads_until_cancelled(
+        _version: RequestedVersion, stop: asyncio.Event | None
+    ) -> object:
+        given.append(stop)
         reading.set()
         try:
             await asyncio.Event().wait()
@@ -127,3 +137,4 @@ async def test_a_stopping_server_cancels_a_running_check() -> None:
     await asyncio.wait_for(loop, timeout=10)
 
     assert cancelled.is_set(), "the read was cancelled, not waited out"
+    assert given == [stop], "the read is given the server's stop, so it starts no `git` after it"

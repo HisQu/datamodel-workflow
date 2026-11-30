@@ -17,7 +17,12 @@ from dmw.content.term_alignment.upstream_imports import (
     planned_import,
     requested_version,
 )
-from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
+from dmw.content.term_alignment.upstream_modules import (
+    UpstreamModule,
+    UpstreamModules,
+    require_admissible_pins,
+    require_one_pin_per_module,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
@@ -215,3 +220,46 @@ def test_a_new_file_is_never_taken_over_an_edit_made_in_dmw_it_lacks(
     found = lost_local_edits(UpstreamModules(modules=(old,)), plan, {old.module: stored})
 
     assert found == ((old.module,) if lost else ())
+
+
+@pytest.mark.parametrize(
+    ("repository", "rule"),
+    [
+        ("https://fictional-user:fictional-marker@example.invalid/a.git", "plain_repository"),
+        ("https://example.invalid/a.git?token=fictional-marker", "plain_repository"),
+        ("urn:fictional:fictional-marker", "plain_repository"),
+        (REPOSITORY, None),
+    ],
+)
+def test_a_pin_names_a_plain_address_and_never_a_credential(
+    repository: str, rule: str | None
+) -> None:
+    """Credentials come from external connections: a pin that names one is refused when it
+    is written, by its module, never by its address."""
+    pins = UpstreamModules(modules=(_pin(1, repository, "src/core.ttl", "core\n", "core"),))
+
+    if rule is None:
+        require_admissible_pins(pins)
+        return
+    with pytest.raises(DmwError) as refused:
+        require_admissible_pins(pins)
+    assert (refused.value.code, (refused.value.details or {}).get("rule")) == (
+        ErrorCode.DEFINITION_INVALID,
+        rule,
+    )
+    assert "fictional-marker" not in str(refused.value)
+
+
+def test_one_module_follows_one_pin() -> None:
+    """Two pins for one module would let the edit guard read one and the import take the
+    other: they are refused when written, and an import or a check of them refuses too."""
+    pin = _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core")
+    twice = UpstreamModules(modules=(pin, pin.model_copy(update={"path": "src/other.ttl"})))
+
+    with pytest.raises(DmwError) as written:
+        require_admissible_pins(twice)
+    with pytest.raises(DmwError) as read:
+        require_one_pin_per_module(twice)
+
+    assert (written.value.details or {}).get("rule") == "one_pin_per_module"
+    assert (read.value.details or {}).get("rule") == "one_pin_per_module"

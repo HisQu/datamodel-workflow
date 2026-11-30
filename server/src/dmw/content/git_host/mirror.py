@@ -19,10 +19,10 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.git_host.model import MirrorFetchResult, MirrorIn, MirrorStatus, RefOrigin
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
-from dmw.content.git_host.remote_addresses import readable_remote
 from dmw.content.git_host.sidecars import write_sidecar
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import readable_remote
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

@@ -62,12 +62,12 @@ def _module(turtle: str) -> OntologyModuleContent:
     return OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=turtle)
 
 
-def _pins(
+def _pin(
     module: ItemId, upstream: GitUpstream, commit: str, item_sha256: str | None
-) -> ArtifactContent:
-    """Pins that follow `main` at `commit`, as an import writes them, with the stored item's
-    hash, or as pins written before item hashes, without."""
-    pin = {
+) -> dict[str, str]:
+    """A pin that follows `main` at `commit`, as an import writes it, with the stored item's
+    hash, or as a pin written before item hashes, without."""
+    return {
         "module": str(module),
         "repository": Path(upstream.remote).as_uri(),
         "commit": commit,
@@ -76,6 +76,9 @@ def _pins(
         "ref": "main",
         **({} if item_sha256 is None else {"item_sha256": item_sha256}),
     }
+
+
+def _pins(*pins: dict[str, str]) -> ArtifactContent:
     return ArtifactContent.model_validate(
         {
             "kind": "artifact",
@@ -84,7 +87,7 @@ def _pins(
             "media_type": "application/json",
             "schema": UPSTREAM_MODULES_SCHEMA,
             "derived_from": [],
-            "content": {"modules": [pin]},
+            "content": {"modules": list(pins)},
         }
     )
 
@@ -103,7 +106,7 @@ async def _pinned_project(
     await merged(
         content,
         project,
-        [CreateItem(_pins(module, upstream, str(first), item_sha256), item_id=pins)],
+        [CreateItem(_pins(_pin(module, upstream, str(first), item_sha256)), item_id=pins)],
     )
     roles = {UPSTREAM_MODULES_ROLE: str(pins)}
     await merged(content, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=roles))])
@@ -184,3 +187,37 @@ async def test_pins_without_an_item_hash_propose_nothing_that_could_drop_an_edit
 
     assert (refused.value.details or {}).get("rule") == "local_edits"
     assert await _followed(content_module, project) is not None, "upstream holds the edit"
+
+
+@pytest.mark.parametrize(
+    ("change", "rule"),
+    [
+        (
+            {"repository": "https://fictional-user:fictional-marker@example.invalid/a.git"},
+            "plain_repository",
+        ),
+        (
+            {"repository": "https://example.invalid/a.git?token=fictional-marker"},
+            "plain_repository",
+        ),
+        ({"path": "src/other.ttl"}, "one_pin_per_module"),
+    ],
+)
+async def test_pins_with_a_credential_or_two_pins_for_one_module_are_never_written(
+    content_module: ContentModule, tmp_path: Path, change: dict[str, str], rule: str
+) -> None:
+    """Credentials come from external connections, and one module follows one file: a change
+    set that writes such pins is refused, by its module, never naming the address. A changed
+    path is a second pin beside the first; a changed repository replaces it."""
+    upstream = GitUpstream(tmp_path / "upstream")
+    first = upstream.commit("main", {PATH: HEAD.encode()})
+    pin = _pin(ItemId.generate(), upstream, str(first), None)
+    changed = {**pin, **change}
+    pins = _pins(pin, changed) if rule == "one_pin_per_module" else _pins(changed)
+
+    with pytest.raises(DmwError) as refused:
+        await merged(content_module, ProjectId.generate(), [CreateItem(pins)])
+
+    assert refused.value.code is ErrorCode.DEFINITION_INVALID
+    assert (refused.value.details or {}).get("rule") == rule
+    assert "fictional-marker" not in str(refused.value)

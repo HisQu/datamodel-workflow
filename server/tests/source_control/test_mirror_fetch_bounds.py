@@ -20,6 +20,7 @@ import pytest
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.git_processes import (
     OWN_PROCESS_GROUP,
+    GitNotStarted,
     git_process_environment,
     run_git,
 )
@@ -201,3 +202,26 @@ async def test_a_cancellation_while_git_starts_stops_what_it_started(
         if pid is not None:
             with contextlib.suppress(ProcessLookupError):
                 os.kill(pid, signal.SIGTERM)
+
+
+async def test_a_stopping_caller_starts_no_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Spec: once the server stops, no `git` starts (round 2 of the Sol re-check, P2): the
+    # stop is checked in the step that would start it.
+    launched: list[object] = []
+
+    async def counted(*arguments: object, **_options: object) -> object:
+        launched.append(arguments)
+        message = "fictional: no git here"
+        raise OSError(message)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", counted)
+    stop = asyncio.Event()
+    stop.set()
+
+    with pytest.raises(GitNotStarted):
+        await run_git("git", ("--version",), environment=git_process_environment(), stop=stop)
+    with pytest.raises(
+        OSError, match="no git here"
+    ):  # the same call starts `git` while the server runs
+        await run_git("git", ("--version",), environment=git_process_environment())
+    assert len(launched) == 1

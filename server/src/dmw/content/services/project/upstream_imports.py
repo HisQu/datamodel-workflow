@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.item_values import fitted_name
-from dmw.content.git_host.remote_addresses import shown_remote
 from dmw.content.project.edit_bodies import ReplaceItemBody
 from dmw.content.project.item_contents import CheckedGraph, OntologyModuleContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -41,10 +40,13 @@ from dmw.content.term_alignment.upstream_imports import (
     planned_import,
     requested_version,
 )
+from dmw.content.term_alignment.upstream_modules import require_one_pin_per_module
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.remote_addresses import shown_remote
 
 if TYPE_CHECKING:
+    import asyncio
     from collections.abc import Awaitable, Callable
 
     from pydantic import JsonValue
@@ -134,6 +136,7 @@ class UpstreamImports:
         followed: RequestedVersion,
         *,
         actor: UserId,
+        stop: asyncio.Event | None = None,
     ) -> ChangeSetView | None:
         """The change set, proposed by `actor`, that moves the pins at `version` to the
         commit `followed` names now; `None` when the pins name that commit already. It is
@@ -141,7 +144,8 @@ class UpstreamImports:
         repository opens one change set, even after a person scrapped it. A private
         repository is read only through the project's binding of it. `INVALID_VALUE` with
         the rule `local_edits` when a module holds an edit made in DMW that the new file
-        lacks (`lost_local_edits`); a person's import decides that."""
+        lacks (`lost_local_edits`); a person's import decides that. Once `stop` is set, no
+        `git` starts (`GitNotStarted`)."""
         pinned, _ = await in_worker_thread(lambda: self._pinned(version, followed))
 
         async def keep(read: UpstreamFiles) -> ChangeSetView | None:
@@ -177,15 +181,17 @@ class UpstreamImports:
                 key=follow_key(followed, read.commit),
             )
 
-        return await self._read(project_id, None, followed, pinned, keep)
+        return await self._read(project_id, None, followed, pinned, keep, stop=stop)
 
-    async def _read[KeptT](
+    async def _read[KeptT](  # noqa: PLR0913 - one read's facts
         self,
         project_id: ProjectId,
         person: UserId | None,
         wanted: RequestedVersion,
         pinned: _Pinned,
         keep: Callable[[UpstreamFiles], Awaitable[KeptT]],
+        *,
+        stop: asyncio.Event | None = None,
     ) -> KeptT:
         return await self._reads.read(
             project_id=project_id,
@@ -194,6 +200,7 @@ class UpstreamImports:
             ref=wanted.ref,
             paths=pinned_paths(pinned.pins, wanted.repository),
             keep=keep,
+            stop=stop,
         )
 
     async def _propose(  # noqa: PLR0913 - one proposal, by keyword
@@ -272,6 +279,7 @@ class UpstreamImports:
                 "upstream_modules.",
             )
         reference, artifact, pins = bound
+        require_one_pin_per_module(pins)
         wanted = requested_version(requested, pins) if isinstance(requested, str) else requested
         modules = {
             pin.module: self._module(version, pin) for pin in pins_of(pins, wanted.repository)

@@ -21,8 +21,8 @@ import contextlib
 import logging
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.git_host import shown_remote
 from dmw.kernel.errors import DmwError
+from dmw.kernel.remote_addresses import shown_remote
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -41,10 +41,11 @@ SHUTDOWN_GRACE_SECONDS: Final = 30
 
 
 async def follow_upstream_modules(
-    accounts: AccountsModule, content: ContentModule
+    accounts: AccountsModule, content: ContentModule, stop: asyncio.Event | None = None
 ) -> tuple[ChangeSetView, ...]:
     """One check of every project's followed upstream repositories, as the installation; the
-    change sets it proposed or found proposed for the commits read."""
+    change sets it proposed or found proposed for the commits read. Once `stop` is set, no
+    `git` starts, so a stopping server reads no further repository."""
     installation = await accounts.installation.principal()
     proposals: list[ChangeSetView] = []
     for project in await accounts.projects.list_visible(installation):
@@ -61,7 +62,7 @@ async def follow_upstream_modules(
             shown = {**fields, "repository": shown_remote(repository.repository)}
             try:
                 proposed = await content.upstream_imports.proposed_update(
-                    project.id, version, repository, actor=installation.user_id
+                    project.id, version, repository, actor=installation.user_id, stop=stop
                 )
             except Exception as error:  # noqa: BLE001 - one repository's failure stops only it
                 _not_followed(error, shown)
@@ -101,7 +102,7 @@ async def run_upstream_follows_in_background(
             await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
         if stop.is_set():
             return
-        check = asyncio.create_task(follow_upstream_modules(accounts, content))
+        check = asyncio.create_task(follow_upstream_modules(accounts, content, stop))
         stopping = asyncio.create_task(stop.wait())
         try:
             await asyncio.wait({check, stopping}, return_when=asyncio.FIRST_COMPLETED)
