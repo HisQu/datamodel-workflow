@@ -64,15 +64,24 @@ class RepositoryPath:
 def is_source_path(text: str) -> bool:
     """Whether `text` names a file of a hosted source as people name their files: relative,
     `/`-separated, no `.` or `..`, no `\\`, `:` or control character, at most 255 bytes a
-    name (content.md D-18). The connector checks the same before it writes a staged file."""
+    name, and nothing in Git's own folder (content.md D-18). The connector checks the same
+    before it writes a staged file, but for Git's folder, which only the store cannot hold."""
     return 0 < len(text) <= MAXIMUM_SOURCE_PATH_LENGTH and all(
         segment not in {"", ".", ".."}
         and len(segment.encode("utf-8")) <= _MAXIMUM_SOURCE_SEGMENT_BYTES
         and not any(
             character in "\\:" or unicodedata.category(character) == "Cc" for character in segment
         )
+        and not names_git_folder(segment)
         for segment in text.split("/")
     )
+
+
+def names_git_folder(segment: str) -> bool:
+    """Whether `segment` names Git's own folder as Git recognises it in a tree, which then
+    refuses it: `.git` in any case, with trailing dots or spaces, or its short name `git~1`.
+    A folder copied from a Git checkout holds one; its files are Git's, not documents."""
+    return segment.rstrip(". ").casefold() in {".git", "git~1"}
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -83,6 +92,13 @@ class SourceFilePath:
     text: str
 
     def __post_init__(self) -> None:
+        if any(names_git_folder(segment) for segment in self.text.split("/")):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "Git keeps its own data in '.git', so no source holds a file there. Upload "
+                "the folder without it, or import the repository from its address.",
+                details={"field": "path", "rule": "git_folder", "path": self.text[:200]},
+            )
         if not is_source_path(self.text):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,

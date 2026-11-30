@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { uploadArchive } from "./uploadArchive";
+import { uploadArchive, withoutGitFolder } from "./uploadArchive";
 
 const decoder = new TextDecoder();
 
@@ -42,5 +42,17 @@ describe("upload archive", () => {
     expect(Number.parseInt(record, 10)).toBe(new TextEncoder().encode(record).length);
     expect(field(bytes, 1024 + 156, 1)).toBe("0");
     expect(checksumHolds(bytes.subarray(1024, 1536))).toBe(true);
+  });
+});
+
+describe("Git's own folder in a picked folder", () => {
+  // Spec: content.md D-18 (live, 30 Nov): a folder copied from a Git checkout holds `.git`, Git's
+  // data and no documents, which the server refuses; the upload leaves it out and says how many.
+  it("leaves out every file under .git, in any case or form Git knows, and keeps the checkout's other files", () => {
+    const paths = ["brief.md", ".git/HEAD", ".git/objects/pack/p.pack", "sub/.GIT./config", "GIT~1/x", ".gitignore", ".github/notes.md", "a.git/b.md"];
+    const { documents, leftOut } = withoutGitFolder(paths.map((path) => ({ path, file: new File(["x"], "x") })));
+
+    expect(documents.map((file) => file.path)).toEqual(["brief.md", ".gitignore", ".github/notes.md", "a.git/b.md"]);
+    expect(leftOut).toBe(4);
   });
 });
