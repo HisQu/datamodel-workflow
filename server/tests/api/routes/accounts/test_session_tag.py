@@ -251,17 +251,17 @@ def test_an_empty_tag_names_a_session_and_is_refused(
     with _open_client(tmp_path, COMPANION_SIGN_IN) as client:
         _set_up_administrator(client)
         _sign_in_with_cookie(client, ADMINISTRATOR_EMAIL)
-        empty_header: dict[str, str] = {SESSION_TAG_HEADER: ""}
-        empty_parameter: dict[str, str] = {SESSION_TAG_PARAMETER: ""}
-        for headers, params in ((empty_header, {}), ({}, empty_parameter)):
-            _assert_refused(
-                client.get(PREFERENCES, headers=headers, params=params), "another_session"
-            )
-            entry = client.get(BRIDGE, headers=headers, params=params, follow_redirects=False)
-            assert (entry.status_code, entry.headers["location"]) == (
-                303,
-                f"{ISSUER}/rejected:{CHALLENGE}",
-            )
+        # The query is written out: a client's `params` would replace the bridge's own.
+        empty_parameter = f"{SESSION_TAG_PARAMETER}="
+        transports: tuple[tuple[dict[str, str], str, str], ...] = (
+            ({SESSION_TAG_HEADER: ""}, PREFERENCES, BRIDGE),
+            ({}, f"{PREFERENCES}?{empty_parameter}", f"{BRIDGE}&{empty_parameter}"),
+        )
+        for headers, api_request, entry_request in transports:
+            _assert_refused(client.get(api_request, headers=headers), "another_session")
+            entry = client.get(entry_request, headers=headers, follow_redirects=False)
+            assert entry.status_code == 303, entry.text
+            assert entry.headers["location"] == f"{ISSUER}/rejected:{CHALLENGE}"
         assert (engine.accepted_logins, engine.rejected) == ([], ["another_session"] * 2)
 
 
