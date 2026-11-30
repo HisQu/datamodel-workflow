@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import type { ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
+import type { AgentReport } from "../../src/protocol/messages.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
 import { RuntimeAgentControl } from "../../src/runtime/runtimeAgentControl.js";
@@ -23,7 +24,16 @@ function setUp(scenario: string, profile: "user" | "dedicated", directory = temp
   const fake = required(configuration.agents["fake"], "fake agent");
   configuration.agents["fake"] = profile === "user" ? fake : { ...fake, profile: "dedicated", profile_environment_variable: "FAKE_AGENT_HOME" };
   const rechecked: string[] = [];
-  const reporter = { onChange: () => undefined, reportedStateChanged: () => undefined, recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); } } as unknown as CapabilityReporter;
+  // What the agent's check finds, as the test sets it; `probed` tells the listeners, as the reporter does after a check.
+  const found = { status: "not_logged_in" as AgentReport["status"] };
+  const listeners: (() => void)[] = [];
+  const probed = (status: AgentReport["status"]) => { found.status = status; for (const listener of listeners) listener(); };
+  const reporter = {
+    onChange: (listener: () => void) => { listeners.push(listener); },
+    reportedStateChanged: () => undefined,
+    recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
+    agentStatus: () => ({ status: found.status, detail: null, title: null }),
+  } as unknown as CapabilityReporter;
   const control = new RuntimeAgentControl({
     configuration,
     configurationFile: file,
@@ -35,7 +45,7 @@ function setUp(scenario: string, profile: "user" | "dedicated", directory = temp
   control.attach(reporter);
   controls.push(control);
   const readRecord = (): Record<string, unknown> => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as Record<string, unknown>) : {});
-  return { control, rechecked, readRecord, directory };
+  return { control, rechecked, readRecord, directory, probed };
 }
 
 describe("signing an agent out or changing its account, as the web app asks (IM-CONNECTORS)", () => {
@@ -118,6 +128,30 @@ describe("signing an agent out or changing its account, as the web app asks (IM-
     expect(after.control.accountChangeFailed("fake")).toBeNull();
     // Cleared for good: a further restart reports none either.
     expect(setUp("login_agent", "dedicated", before.directory).control.accountChangeFailed("fake")).toBeNull();
+  });
+
+  // Spec: the orchestrator, 30 Nov (Sol round 3): the connector ends a failure once a check finds what it meant to
+  // reach, also when the person reached it some other way; a later outage or sign-out never brings it back.
+  it("forgets a failed sign-in once a check finds the agent signed in some other way, for good", async () => {
+    const before = setUp("no_logout", "dedicated");
+    // The fake agent announces no sign-in method DMW can start.
+    expect(before.control.signIn("fake")).toBe("started");
+    await eventually(() => before.control.accountChangeFailed("fake") !== null, 15_000);
+    expect(before.control.accountChangeFailed("fake")).toBe("sign_in_unsupported");
+    // A check that still finds it signed out, or that can't tell, keeps the failure.
+    before.probed("not_logged_in");
+    before.probed("failed");
+    expect(before.control.accountChangeFailed("fake")).toBe("sign_in_unsupported");
+
+    // Signed in in a terminal: the next check finds it ready.
+    before.probed("ready");
+    expect(before.control.accountChangeFailed("fake")).toBeNull();
+    // Later signed out from outside, or its adapter fails: the old failure stays gone.
+    before.probed("not_logged_in");
+    before.probed("failed");
+    expect(before.control.accountChangeFailed("fake")).toBeNull();
+    await before.control.stop();
+    expect(setUp("no_logout", "dedicated", before.directory).control.accountChangeFailed("fake")).toBeNull();
   });
 
   it("answers not_available for an agent that isn't on this PC", () => {

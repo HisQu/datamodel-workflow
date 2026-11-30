@@ -10,7 +10,7 @@ import type { AgentConfiguration } from "../config/generated/connectorConfigurat
 import { ConfigurationError, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import { lacksItsProgram, pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../packaged/pinnedDownloads.js";
-import type { AccountChangeFailure, AgentProgramChoice, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
+import type { AccountChangeFailure, AgentProgramChoice, AgentReport, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import { signInAgent, type SignInOptions, type SignInOutcome } from "../routes/acp/agentSignIn.js";
 import { signOutAgent, type SignOutOutcome } from "../routes/acp/agentSignOut.js";
@@ -63,10 +63,28 @@ export class RuntimeAgentControl implements AgentControl {
     this.accountFailures = new AccountChangeFailures(input.serverDirectory, input.logger);
   }
 
-  /** Once attached, every change the reporter finds can start a chosen program's download. */
+  /**
+   * Once attached, every change the reporter finds can start a chosen program's download, and
+   * ends a failed sign-in or sign-out its check now finds resolved.
+   */
   attach(reporter: CapabilityReporter): void {
     this.reporter = reporter;
-    reporter.onChange(() => { this.downloadChosenPrograms(); });
+    reporter.onChange(() => {
+      this.downloadChosenPrograms();
+      this.forgetResolvedFailures(reporter);
+    });
+  }
+
+  /**
+   * A failure ends once the agent's check finds what the failed operation meant to reach, also
+   * when the person reached it some other way, such as a login in a terminal. Kept, it would
+   * come back with the next outage or outside sign-out, and after a restart (Sol round 3).
+   */
+  private forgetResolvedFailures(reporter: CapabilityReporter): void {
+    for (const agentId of Object.keys(this.input.configuration.agents)) {
+      const failure = this.accountFailures.of(agentId);
+      if (failure !== null && reporter.agentStatus(agentId).status === intendedStatusOf(failure)) this.recordAccountChange(agentId, null);
+    }
   }
 
   /**
@@ -416,6 +434,11 @@ export class RuntimeAgentControl implements AgentControl {
 function compatibilityOf(compatibility: AgentCompatibility | null): Pick<AgentPageEntry, "compatibility" | "compatibility_detail"> {
   if (compatibility === null) return { compatibility: null, compatibility_detail: null };
   return { compatibility: compatibility.state, compatibility_detail: compatibility.state === "compatible" ? null : compatibility.reason };
+}
+
+/** What the failed operation meant to reach: signed out after a sign-out, signed in after a sign-in. */
+function intendedStatusOf(failure: AccountChangeFailure): AgentReport["status"] {
+  return failure === "sign_out_unsupported" || failure === "sign_out_failed" ? "not_logged_in" : "ready";
 }
 
 /** Why a sign-in failed, in the report's words; `null` when it finished or was ended early on purpose. */

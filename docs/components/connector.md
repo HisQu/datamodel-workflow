@@ -1298,7 +1298,9 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   `sign_out_failed`, `sign_in_unsupported`, `sign_in_timed_out`, `sign_in_failed`). The
   connector's agent control sets it when one fails and clears it when the next one starts; a
   cancelled one is not reported. It keeps the cause in `account-changes.json` in its folder for
-  that server, so a restart still reports it (Sol round 2). The card says it in its own words
+  that server, so a restart still reports it (Sol round 2), and ends it as soon as a check finds
+  what the operation meant to reach, also when the person reached it some other way, such as a
+  login in a terminal (Sol round 3). The card says it in its own words
   until the PC's check finds what the operation meant to reach (signed out after a sign-out,
   signed in after a sign-in), also while the check can't tell, as when the agent no longer starts.
 - Which account an agent is signed in to is shown only on the PC's own page, never sent to the
