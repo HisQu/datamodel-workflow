@@ -6,7 +6,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceController } from "../workspaceController";
 import type { TabRoutes } from "../workspaceTypes";
-import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
+import { newTabAddress } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
@@ -117,7 +117,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         // stay in view when the tabs fill the strip (Johannes, 30 Nov 14:47). The hidden-tabs count comes after them.
         values.buttons.push(
           <div key="new-tab" className="app-tab-strip-buttons flex items-center">
-            <IconButton label={t("shell.tabs.newTab")} onClick={() => { controller.open(from.getId(), ROUTE_PATTERNS.newTab, "newTab"); }}>
+            <IconButton label={t("shell.tabs.newTab")} onClick={() => { controller.open(from.getId(), newTabAddress(tabProjects[from.getId()] ?? null), "newTab"); }}>
               <PlusIcon className="h-4 w-4" aria-hidden="true" />
             </IconButton>
             <IconButton label={t("shell.tabs.closePane")} title={t("shell.tabs.closePane")} onClick={() => { controller.closePane(group.getId()); }}>

@@ -45,6 +45,7 @@
   "memories": {
     "reason": "The Memories page's old address, which redirects to the person's own memories in the profile."
   },
+  "newTab": {"reason": "The new tab's choices: it opens a section in a project from there."},
   "profile": {"reason": "The person's profile: theirs, no project's."},
   "profileConnectors": {"reason": "The person's connectors: theirs, no project's."},
   "profilePreferences": {"reason": "The person's preferences: theirs, no project's."},

@@ -137,14 +137,15 @@ describe("the tab layout (F90)", () => {
     detach();
   });
 
-  // Spec: SH-1a: each group's + opens the new-tab page in that group.
-  it("opens the new-tab page in the strip's group, even when another group is active", async () => {
+  // Spec: SH-1a: each group's + opens the new-tab page in that group; its choices are in the project of the strip's
+  // tab, not of the group worked in (Sol review P2 2, 30 Nov).
+  it("opens the new-tab page in the strip's group and project, even when another group is active", async () => {
     await i18n.changeLanguage("en");
-    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/p/project-a/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-test");
     const detach = controller.attach();
     const first = controller.getSnapshot().activeTab;
-    controller.open(first, "/workflows", "beside");
+    controller.open(first, "/p/project-b/workflows", "beside");
     const other = tabsOf(controller.model).find((tab) => tab.getId() !== first);
     if (other === undefined) throw new Error("missing second group");
     const target = other.getParent()?.getId();
@@ -154,6 +155,7 @@ describe("the tab layout (F90)", () => {
     expect(plus).toHaveLength(2);
     await act(async () => { plus[1]?.click(); await Promise.resolve(); });
     expect(controller.getSnapshot().activeLocation.pathname).toBe("/new-tab");
+    expect(controller.getSnapshot().activeLocation.search).toBe("?project=project-b");
     expect(controller.model.getNodeById(controller.getSnapshot().activeTab)?.getParent()?.getId()).toBe(target);
     detach();
   });

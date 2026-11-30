@@ -40,6 +40,9 @@
 //    every matching request is answered with that JSON file (beside the walk; `just sandbox walk`
 //    carries its text in "answer"), never reaching the server; a later respond to the same address wins. A
 //    staged answer shows the web app, never the server: the log says STAGED, walk.json "staged"
+//   {"whole": "row css", "items": "css", "view": "css", "next": "css", "gap"?: 24, "nth"?: 0}: in the row, every
+//    item drawn is wholly in its view or wholly out (none cut) and "next" starts within "gap" px after the last in view,
+//    inside the window, as a tab strip's buttons do (rowLayout.ts); else the walk fails, naming what is wrong
 // Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
 import path from "node:path";
@@ -48,6 +51,7 @@ import { chromium, type Browser, type Locator, type Page } from "playwright-core
 import { addressIn, originOrExit } from "../disposableTarget.mjs";
 import { abortedByNetworkChange, NETWORK_CHANGED } from "../networkChange.mjs";
 import { panelBounds } from "./crop.ts";
+import { rowProblems, rowSpans, type RowSelectors } from "./rowLayout.ts";
 
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
 const ARIA_ROLES: readonly AriaRole[] = ["button", "link", "tab", "option", "menuitem", "checkbox", "radio"];
@@ -111,7 +115,8 @@ type Step =
   | { readonly kind: "attach"; readonly files: readonly Attached[]; readonly field: Field; readonly optional: boolean }
   | { readonly kind: "until"; readonly aim: Aim; readonly within: number; readonly gone: boolean; readonly clicking: string | undefined }
   | { readonly kind: "drop"; readonly address: string; readonly method: string | undefined; readonly first: string | undefined }
-  | { readonly kind: "respond"; readonly address: string; readonly method: string | undefined; readonly status: number; readonly body: Buffer };
+  | { readonly kind: "respond"; readonly address: string; readonly method: string | undefined; readonly status: number; readonly body: Buffer }
+  | { readonly kind: "whole"; readonly selectors: RowSelectors; readonly gap: number };
 interface Action {
   readonly step: Step;
   // Milliseconds to wait after the step, before its dump and shot.
@@ -215,7 +220,7 @@ function attached(fields: Fields): Attached[] {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until", "drop", "respond"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until", "drop", "respond", "whole"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -233,6 +238,10 @@ function step(fields: Fields, kind: ActionKey): Step {
       const answer = fields["answer"];
       if (typeof answer !== "string") throw new Error(`"with" names the file that answers; \`just sandbox walk\` carries it in "answer"`);
       return { kind, address: text(fields, kind), method: optionalText(fields, "method"), status: count(fields, "status", 200), body: Buffer.from(answer) };
+    }
+    case "whole": {
+      const selectors = { row: text(fields, kind), items: text(fields, "items"), view: text(fields, "view"), next: text(fields, "next"), nth: count(fields, "nth", 0) };
+      return { kind, selectors, gap: count(fields, "gap", 24) };
     }
     case "until": {
       const within = count(fields, "within", 0);
@@ -450,6 +459,12 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
     case "until": await until(page, todo); return;
     case "drop": await dropAnswer(page, todo, async () => { if (todo.first !== undefined) await request(page, origin, named, todo.first); }); return;
     case "respond": await respond(page, todo); return;
+    case "whole": {
+      const problems = rowProblems(await rowSpans(page, todo.selectors), todo.gap);
+      if (problems.length > 0) throw new Error(`${todo.selectors.row}: ${problems.join("; ")}`);
+      say(`WHOLE ${todo.selectors.row}: every item whole, ${todo.selectors.next} right after the last in view`);
+      return;
+    }
   }
 }
 

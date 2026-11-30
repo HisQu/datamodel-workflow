@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, MemoryRouter } from "react-router";
+import { newTabAddress } from "../../shared/routing/appPaths";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import NewTabPage from "./NewTabPage";
@@ -43,15 +44,17 @@ function workspaceWithClosed(start: string, closed: readonly (readonly [route: s
     controller.setTitle(opened, title);
     controller.close(opened);
   }
-  controller.open(first, "/new-tab", "newTab");
+  controller.open(first, newTabAddress(controller.getSnapshot().tabProjects[first] ?? null), "newTab");
   return { controller, newTab: controller.getSnapshot().activeTab };
 }
 
+/** The new-tab page of `tab`, under a router on the tab's own address, as its tab shows it. */
 async function show(controller: WorkspaceController, tab: string) {
+  const address = controller.listTabs().find(({ id }) => id === tab)?.name ?? "/new-tab";
   await act(async () => {
     root.render(createElement(WorkspaceControllerContext.Provider, { value: controller },
       createElement(WorkspaceContext.Provider, { value: controller.workspaceOf(tab, true) },
-        createElement(MemoryRouter, null, createElement(NewTabPage)))));
+        createElement(MemoryRouter, { initialEntries: [address] }, createElement(NewTabPage)))));
     await Promise.resolve();
   });
 }
@@ -124,9 +127,13 @@ describe("the new-tab page (SH-1a)", () => {
     });
     projectList.value = listed(false);
     const { controller, newTab } = workspaceWithClosed("/p/project-a/documents", [["/p/core/settings", "Settings of Fictional core"], ["/p/project-a/settings", "Settings of Fictional A"]]);
-    // Sol review P2 2: the new tab is in the project of the tab it opened from, so its choices are places there.
-    expect(controller.listTabs().find(({ id }) => id === newTab)?.name).toBe("/p/project-a/new-tab");
     await show(controller, newTab);
+    // Sol review P2 2 and the orchestrator's 16:01 note: the page opens at once, outside every project, and its
+    // choices are places in the project of the tab whose + opened it, as the removed menu's were.
+    expect(controller.getSnapshot().tabProjects[newTab]).toBeNull();
+    expect([...host.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual([
+      "/p/project-a/documents", "/p/project-a/threads", "/p/project-a/workflows", "/p/project-a/data-model",
+    ]);
     expect(entries().map((entry) => entry.textContent)).toContain("Settings of Fictional A");
     expect(host.textContent).not.toContain("Fictional core");
     projectList.value = listed(true);

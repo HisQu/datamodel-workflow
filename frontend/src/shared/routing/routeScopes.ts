@@ -26,8 +26,7 @@ const item = { thing: "item", by: "itemReference" } as const;
  * place never depends on a chosen project.
  */
 export const ROUTE_SCOPES: Readonly<Record<RouteKey, RouteScope>> = {
-  // The new tab's choices are places in the project of the tab it opened from.
-  newTab: "section",
+  newTab: "outside",
   landing: "outside",
   login: "outside",
   firstAdministratorSetup: "outside",
