@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.change_set_replay import ChangeSetReplay, replay_change_set
 from dmw.seeding.document_versions import documents_of
@@ -74,7 +75,7 @@ def replay_history(
     A recorded change set this project merged itself, as a deployed server merges a targeted
     seed's repin, is not replayed: each version it records is one of the project's, made by
     that very change set (`_merged_here`). Nothing is inferred about the others."""
-    latest = api.project_content(project_id).latest_version.split("@", 1)[1]  # its commit
+    latest = str(CollectionVersionRef.parse(api.project_content(project_id).latest_version).commit)
     change_sets = tuple(
         change_set
         for change_set in history.change_sets
