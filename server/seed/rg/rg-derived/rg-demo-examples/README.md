@@ -24,6 +24,11 @@ items: no corpus, no history, no library pin. It holds:
   2.9). Measured on 4 Nov against the pinned route on two entries: the same claims, dates and
   passages, with fewer input tokens. A server that holds the pinned version moves by
   `../rg-demo-workflows`.
+- **RG's skill "rg-extraction-profile"**: Daniel Motz's extraction profile for the RG
+  (HisQu/Ontology-Development `core@5fbe063`, `src/guide/extraction.md`), unchanged, after a
+  short part on applying it in DMW. No step requests it yet: Johannes builds the Workflow that
+  does (30 Nov 14:36). A server moves by `../rg-extraction-skill`, with point 5 of
+  "rg-worked-vitae", which keeps every mention.
 - **"Extract a regest's instance data (demo)"** ("Instanzdaten eines Regests gewinnen
   (Demo)", the ABox demo), derived from the library's "Extraction: extract a unit's instance
   data" and "Extraction: extract instance data": select the slice, extract with the demo step,

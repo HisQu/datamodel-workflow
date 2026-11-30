@@ -122,9 +122,9 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 6, (
+    assert len(items) == len(DANIELS_VITAE) + 7, (
         "three examples, the extraction step, its skill, Demo 1's propose and review steps,"
-        " two Workflows"
+        " two Workflows, the extraction profile's skill"
     )
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
@@ -327,3 +327,30 @@ def test_definitions_pass_the_cross_item_checks_with_rg_and_the_library() -> Non
             maximum_workflow_depth=content_defaults()["maximum_workflow_depth"],
         ),
     )
+
+
+def test_the_extraction_skill_seed_adds_the_profile_and_moves_the_vitae_skill_alone() -> None:
+    """Johannes, 30 Nov 14:36: the demo Extraction "but with an added skill"; 15:15: Daniel's
+    profile inside the skill, unchanged; 16:04: point 5 of the worked-vitae skill fixed.
+    `rg-extraction-skill` brings both skills to a server's RG project and nothing else: it adds
+    the profile's skill and replaces "rg-worked-vitae" only over the version the server holds."""
+    skills = {
+        skill.name: (item, skill)
+        for item in read_process_seed(DEMO).items
+        if isinstance(skill := item.file.content, SkillContent)
+    }
+    (profile, profile_skill) = skills["rg-extraction-profile"]
+    (vitae, vitae_skill) = skills["rg-worked-vitae"]
+
+    (layer,) = read_process_seed(DEMO.parent / "rg-extraction-skill").layers
+    assert {item.path.resolve() for item in layer.items} == {
+        profile.path.resolve(),
+        vitae.path.resolve(),
+    }
+    assert layer.replaces is not None
+    assert layer.replaces[str(profile.file.item_id)] is None, "added"
+    assert layer.replaces[str(vitae.file.item_id)] not in {None, vitae.blob}, "over the server's"
+    assert "fco:ExplicitMention" in vitae_skill.body, "point 5 keeps the mentions"
+    assert "`rg-extraction-profile`" in vitae_skill.body
+    assert "# Extraction profile for the Repertorium Germanicum" in profile_skill.body
+    assert "HisQu/Ontology-Development, branch core, commit 5fbe063" in profile_skill.body
