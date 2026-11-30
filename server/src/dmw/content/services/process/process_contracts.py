@@ -288,8 +288,8 @@ class ProcessContractService:
     ) -> Mapping[str, JsonValue]:
         """A start's values by destination (`<flat step key>.<input>`), checked as
         `prepare` checks them. Refused: a value that names no input, or one a context input
-        would take, which the Thread's bindings fill, or one that does not fit. A missing
-        value is not refused: each step says what it needs when it is due."""
+        would take, which the Thread's bindings fill, one that does not fit, and a role a step
+        reads that the project leaves unbound (T-3a). Other missing values: each step asks."""
         intent = PrepareIntent(
             version=version,
             available=available,
@@ -306,7 +306,7 @@ class ProcessContractService:
         problems = [
             reason
             for reason in prepared.readiness.reasons
-            if reason.code is DisabledCode.UNKNOWN_INPUT
+            if reason.code in {DisabledCode.UNKNOWN_INPUT, DisabledCode.UNBOUND_ROLE}
             or (
                 reason.code is DisabledCode.INVALID_VALUE and reason.source is ValueSource.RUN_VALUE
             )

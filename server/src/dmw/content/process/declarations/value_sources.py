@@ -71,13 +71,26 @@ def item_read_default(
     the project assigns nothing to the role: not in `bound_roles`, which is `None` while not
     read and then counts every role as assigned.
     Otherwise D4's order: the Workflow's default, else the step's own reading. Either way the
-    step's own reading is `project_item`, one kind of default, never a given value."""
+    step's own reading is `project_item`, one kind of default, never a given value. Read
+    through a role the project leaves unbound, with no fixed default, it is `project_item`
+    still, and `unbound_role` names that role: the step could not read it (T-3a)."""
     role = own_reading.get("role") if isinstance(own_reading, dict) else None
     if role is not None and (bound_roles is None or role in bound_roles):
         return ValueSource.PROJECT_ITEM, own_reading
     if workflow_default is not None:
         return ValueSource.WORKFLOW_DEFAULT, workflow_default
     return ValueSource.PROJECT_ITEM, own_reading
+
+
+def unbound_role(
+    source: ValueSource, value: JsonValue, bound_roles: frozenset[str] | None
+) -> str | None:
+    """The role a `project_item` value reads that the project leaves unbound (`bound_roles`,
+    `None` while not read); `None` for anything else."""
+    role = value.get("role") if isinstance(value, dict) else None
+    if source is not ValueSource.PROJECT_ITEM or not isinstance(role, str) or bound_roles is None:
+        return None
+    return None if role in bound_roles else role
 
 
 def handed_on(

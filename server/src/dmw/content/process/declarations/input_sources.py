@@ -58,6 +58,7 @@ from dmw.content.process.declarations.value_sources import (
     ValueSource,
     default_of,
     item_read_default,
+    unbound_role,
 )
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.steps import AgentStepDefinition
@@ -343,7 +344,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:
             waits_for.append(wire[0])
-        reason = input_reason(declaration, source, value, types)
+        reason = input_reason(declaration, source, value, types, bound_roles=facts.bound_roles)
         if reason is not None:
             reasons.append(reason)
     return StepPlan(
@@ -397,11 +398,17 @@ def _source(  # noqa: PLR0913 - one input and everything that may fill it
 
 
 def input_reason(
-    declaration: InputDeclaration, source: ValueSource, value: JsonValue, types: TypeModel
+    declaration: InputDeclaration,
+    source: ValueSource,
+    value: JsonValue,
+    types: TypeModel,
+    *,
+    bound_roles: frozenset[str] | None,
 ) -> DisabledReason | None:
-    """Why an input keeps its step, or its Workflow's start, from running: a value given or
-    defaulted that doesn't fit, unless it picks an item version (F38), or a required input
-    that has none."""
+    """Why an input keeps its step, or its Workflow's start, from running: a value that doesn't
+    fit (unless it picks an item version, F38), an unbound role (T-3a), or a required one empty."""
+    if unbound_role(source, value, bound_roles) is not None:
+        return DisabledReason(DisabledCode.UNBOUND_ROLE, declaration.name, declaration.accepts)
     if (
         source in GIVEN_SOURCES
         and not value_fits(declaration, value, types)

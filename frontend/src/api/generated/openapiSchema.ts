@@ -9759,7 +9759,7 @@ export interface components {
          * @description Why Run is disabled.
          * @enum {string}
          */
-        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input" | "abstract_workflow";
+        DisabledCode: "missing_context" | "missing_input" | "unbound_role" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input" | "abstract_workflow";
         /** DisabledReasonBody */
         DisabledReasonBody: {
             /** Accepts */

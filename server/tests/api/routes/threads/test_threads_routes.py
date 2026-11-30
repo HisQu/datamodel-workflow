@@ -14,6 +14,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
+from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from tests.api.account_signup import signed_in_invitee
 from tests.api.project_groups import project_group_id
 from tests.api.threads_setup import (
@@ -275,7 +276,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         assert at(initialized, "result", "serverInfo", "name") == "dmw"
         listed = _rpc(world, token, "tools/list")
         names = {at(tool, "name") for tool in each(listed, "result", "tools")}
-        assert names == {"read_source_text", "submit_annotations"}
+        assert names == {"submit_annotations", *READ_REACH}, "its step's tools and every read"
 
         # The agent may call before the hub has stored the connector's `turn.accepted`: a
         # call from the turn's own session is its acceptance (mcp-endpoint.md, step 2).
@@ -283,7 +284,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         assert early["isError"] is False, early
 
         accept_turn(connector, start)
-        not_allowed = _tool(world, token, "search_corpus", {"query": "Sonstwo"})
+        not_allowed = _tool(world, token, "propose_term_candidates", {"terms": []})
         assert _problem_code(not_allowed) == "tool_not_allowed"
         unknown = _rpc(world, token, "tools/call", {"name": "delete_everything", "arguments": {}})
         assert at(unknown, "error", "code") == -32602

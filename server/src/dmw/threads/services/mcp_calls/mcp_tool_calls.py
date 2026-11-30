@@ -41,7 +41,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.given_tools import RUN_TOOL
-from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
+from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH, step_dmw_tools
 from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
 from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
 from dmw.threads.services.output_checks.instance_data_submission import (
@@ -72,6 +72,8 @@ if TYPE_CHECKING:
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"
+_GAINED_LATER: Final = (RUN_TOOL, SAVE_MEMORY_TOOL, CORRECT_RESULT_TOOL)
+"""Tools a later turn of the session may gain, listed at once: an agent lists tools once."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,10 +204,10 @@ class ToolSupport:
     async def session_tools(
         self, thread_id: ThreadId, session_key: AgentSessionKey
     ) -> SessionTools:
-        """For `tools/list`: an isolated session's step tools and item kinds; otherwise every
-        tool and item kind the Thread's Workflow steps and reply settings allow, and
-        `run_tool` and `save_memory`, which later turns may gain while the agent lists
-        tools only once. Each turn's effective tools still decide which calls may run."""
+        """For `tools/list`: an isolated session's step tools and item kinds; otherwise the
+        Run's reads (T-3a), every tool and item kind its Workflow steps and reply settings
+        allow, and `run_tool` and `save_memory`, which later turns may gain while the agent
+        lists tools only once. Each turn's effective tools still decide which calls may run."""
         session = await self._context.storage.sessions.find(session_key)
         if session is not None and session.isolated:
             open_turn = await self._open_turn_of_session(thread_id, session_key)
@@ -217,7 +219,7 @@ class ToolSupport:
             )
         loaded = await self._context.runner.load(thread_id)
         settings = loaded.view.settings
-        tools = {*settings.reply_tools.dmw, RUN_TOOL, SAVE_MEMORY_TOOL, CORRECT_RESULT_TOOL}
+        tools = {*settings.reply_tools.dmw, *READ_REACH, *_GAINED_LATER}
         item_kinds = set(settings.reply_item_kinds)
         if loaded.outline is not None:
             for step in loaded.outline.steps:

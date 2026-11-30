@@ -44,6 +44,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from dmw.threads.preparation.turn_policy import reply_requirements
 from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
@@ -164,7 +165,8 @@ def _picked(index: _PathIndex, pick: WorkflowPick) -> PickedEntry:
                 input_entries={},
                 produced=produced,
                 covered_texts=covered,
-                dmw_tools=tuple(payload.tools.dmw),
+                # The Run gives every turn its reads (T-3a); the step names the rest.
+                dmw_tools=tuple(tool for tool in payload.tools.dmw if tool not in READ_REACH),
                 item_tools=payload.item_tools,
             )
         return PickedEntry(
