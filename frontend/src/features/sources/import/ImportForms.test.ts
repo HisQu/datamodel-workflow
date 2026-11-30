@@ -36,10 +36,10 @@ vi.mock("../corpus/corpusSelectionContext", () => ({
 vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
   ...await importOriginal<typeof workflowsApi>(),
   listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
-    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true },
+    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, startsNewWork: true },
     // Listed first, as an older library converter is; the project's bindings don't name it.
-    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false },
-    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, fromBasis: true },
+    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, startsNewWork: true },
+    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, startsNewWork: true, fromBasis: true },
   ] })),
 }));
 // The server's DMW library, installed unless a test says otherwise (#215).

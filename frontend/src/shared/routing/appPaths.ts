@@ -146,6 +146,8 @@ export const WORKFLOW_THREAD_PARAMETER = "thread";
 
 /** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
 export const THREAD_STEP_PARAMETER = "step";
+/** The Workflow whose Runs the Runs sidebar lists, by one of its versions (#192). */
+export const RUNS_OF_WORKFLOW_PARAMETER = "workflow";
 
 /** The preparation view's intent, as JSON (WA-11); built and read by `features/threads/prepare/` only. */
 export const PREPARATION_INTENT_PARAMETER = "intent";
@@ -308,6 +310,9 @@ export const appPaths = {
     const threadPath = `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}`;
     return entryNumber === null ? threadPath : `${threadPath}${SEGMENT_SEPARATOR}${String(entryNumber)}`;
   },
+  /** A Run, with the Runs sidebar listing the Runs of the Workflow `workflow` names (#192). */
+  runOfWorkflow: (threadId: string, workflow: string) =>
+    `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}?${new URLSearchParams({ [RUNS_OF_WORKFLOW_PARAMETER]: workflow }).toString()}`,
   /** A Thread at one of its steps (ADR-0031 D4); `unit` is a review unit to focus, as the review view names it. */
   threadStep: (threadId: string, stepKey: string, unit: string | null = null) => {
     const parameters = new URLSearchParams({ [THREAD_STEP_PARAMETER]: stepKey });

@@ -32,6 +32,8 @@ interface ThreadListRowProps {
   drag?: RowDrag;
   /** A review or result of this Run waits for the viewer (the sidebar's inbox): a ready Run then shows Input. */
   waitsForMe?: boolean;
+  /** The Workflow the list is filtered by, by one of its versions: its address keeps the filter (#192). */
+  ofWorkflow?: string | null;
 }
 
 export interface RowDrag {
@@ -53,7 +55,7 @@ export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
  * (F44, F68, as in T3 Code), so they never cover the title; a woken Thread carries "Woke"
  * until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace, drag, waitsForMe = false }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
@@ -100,7 +102,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
       }
     >
       <WorkspaceLink
-        route={appPaths.thread(summary.threadId)}
+        route={ofWorkflow == null ? appPaths.thread(summary.threadId) : appPaths.runOfWorkflow(summary.threadId, ofWorkflow)}
         className={classNames("app-nav-item block space-y-0.5 px-2 py-1.5 text-sm", selected && "app-nav-item-active")}
         aria-current={selected ? "page" : undefined}
         aria-keyshortcuts={drag?.onMove === undefined ? undefined : "Alt+ArrowUp Alt+ArrowDown"}

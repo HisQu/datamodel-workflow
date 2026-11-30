@@ -72,9 +72,16 @@ export function answeringStep(
         return edits;
       })) : builders;
       let outcome;
+      const opened: { changeSetId: string | null } = { changeSetId: null };
       try {
-        outcome = await commitToChangeSet(projectId, target, recorded, key);
+        outcome = await commitToChangeSet(projectId, target, recorded, key, (changeSetId) => { opened.changeSetId = changeSetId; });
       } catch (caught) {
+        // A later commit failed after the first opened the change set: the next save goes on in it, so a revised
+        // draft replaces what stands there instead of the first proposal being replayed (Sol on 1c37973bb, P2-2).
+        if (opened.changeSetId !== null && builders.length > 1) {
+          memory.unanswered = opened.changeSetId;
+          throw caught;
+        }
         // No answer at all, or the server's own failure: the proposal may stand, so the next save recovers it first.
         const failure = toUiError(caught);
         const unknown = failure.kind !== "problem" || failure.problem.status >= 500;

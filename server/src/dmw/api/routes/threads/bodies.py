@@ -427,6 +427,11 @@ def _served_refusal(details: Mapping[str, JsonValue]) -> AccessAction:
     )
 
 
+class RunCountBody(_Body):
+    count: int
+    """How many of the project's Runs follow the Workflow now (#192)."""
+
+
 class SearchHitBody(_Body):
     entry: str | None
     """`<thread id>#<number>`, or none when the Thread's title matched."""

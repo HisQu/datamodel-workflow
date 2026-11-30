@@ -1,7 +1,8 @@
 import type { ApiSchema } from "../apiSchema";
 import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPlan } from "../content/stepPlans";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { itemIdOf } from "../content/processDefinitions";
 import { readThreadEntry, type AgentRoute, type ApiKeyRoute, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
 import {
   decodeEntriesPage,
@@ -40,13 +41,24 @@ export function threadPath(threadId: string, rest = ""): `/${string}` {
   return `/threads/${encodeURIComponent(threadId)}${rest}`;
 }
 
-/** The project's Threads, most recently active first. */
-export function listThreads(projectId: string, signal?: AbortSignal): Promise<readonly ThreadSummary[]> {
+/** The project's Threads, most recently active first; with `workflow`, one version of a Workflow, only the Runs that
+ * follow that Workflow now, at any version, as module C reads them (#192). */
+export function listThreads(projectId: string, signal?: AbortSignal, workflow: string | null = null): Promise<readonly ThreadSummary[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/threads`, { limit: THREAD_LIST_LIMIT }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/threads`, { limit: THREAD_LIST_LIMIT, workflow: workflow === null ? null : itemIdOf(workflow) }),
     signal,
     decodeResponse: decodeThreadSummaries,
+  });
+}
+
+/** How many of the project's Runs follow the Workflow `workflow` names (one version of it) now, whatever a list holds (#192). */
+export function countRunsOfWorkflow(projectId: string, workflow: string, signal?: AbortSignal): Promise<number> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/threads/count`, { workflow: itemIdOf(workflow) }),
+    signal,
+    decodeResponse: (body) => readInteger(readObject(body, "Run count"), "count"),
   });
 }
 

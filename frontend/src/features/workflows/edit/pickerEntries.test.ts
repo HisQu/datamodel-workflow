@@ -25,7 +25,7 @@ function step(name: string, library: string | null, input: DataTypeRef, output: 
   };
 }
 
-const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, searchText: "" });
+const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, searchText: "" });
 
 // Fictional: one own step, two from a pinned library, one proposed, and two Workflows.
 const ITEMS: PickerItems = {

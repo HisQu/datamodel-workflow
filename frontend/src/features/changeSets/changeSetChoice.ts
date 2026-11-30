@@ -18,15 +18,18 @@ export type CommitBuilder = (head: string | null) => Promise<readonly ItemEdit[]
  * Commit each builder's edits in order into the chosen change set. A builder that returns no
  * edits makes no commit. A new change set opens with the first builder's edits that change
  * something; until then each builder builds on `main`. If none does, none opens: nothing to
- * change. A commit tells the lists of change sets, here and in the other pane.
+ * change. A commit tells the lists of change sets, here and in the other pane. `onOpened` hears
+ * of the change set a new one opened as soon as it stands, so a caller whose later commit fails
+ * can go on in it.
  */
-export async function commitToChangeSet(projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[], retryKey?: string): Promise<ProposalOutcome> {
+export async function commitToChangeSet(projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[], retryKey?: string, onOpened?: (changeSetId: string) => void): Promise<ProposalOutcome> {
   let changeSetId: string | null = choice.kind === "existing" ? choice.changeSetId : null;
   for (const build of builders) {
     if (changeSetId === null && choice.kind === "new") {
       const edits = await build(null);
       const proposed = edits.length === 0 ? null : await proposeItemEdits(projectId, choice.title, edits, retryKey);
       changeSetId = proposed?.kind === "proposed" ? proposed.changeSetId : null;
+      if (changeSetId !== null) onOpened?.(changeSetId);
       continue;
     }
     if (changeSetId === null) {
