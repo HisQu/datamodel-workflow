@@ -793,3 +793,7 @@ What a hosted DMW relies on (security review of 2026-10-20). The hosting checkli
 - [docs/demo/mvp2/](docs/demo/mvp2/README.md): the MVP 2 walkthrough (annual reports) and its runbook.
 
 Feature work happens on `v2/<feature>` branches merged into `v2` by pull request.
+
+## Licence
+
+The code is under the MIT License ([LICENSE](LICENSE)) (Johannes, 30 Nov 2026).
