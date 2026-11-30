@@ -69,3 +69,44 @@ it("numbers a kind only where it repeats, the mark and its card alike, and opens
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("says so when entity annotation is ticked on a text whose data gives no entity's words, and marks those it gives", async () => {
+  // Spec: #256 ("an empty layer should say so rather than show nothing"; IM-DOCUMENTS: entity marks come only with
+  // "Entitätsannotation"). A person named only in a claim has no words of its own here; one attested on its words has.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: {
+    evidence: { classes: [`${MODEL}Attestation`] }, mentions: [`${MODEL}Mention`], entity_links: [`${MODEL}attests`],
+    entities: [{ classes: [`${MODEL}Person`] }], statements: { content: [`${MODEL}asserts`], participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` } },
+  } } }));
+  const words = (statementOf: InstanceStatement, start: number, end: number) => ({ ...statementOf, evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start, end, quote: "" }] });
+  const claim = words(statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}e1>`), triple("e1", TYPE, `<${MODEL}Petition>`),
+    triple("e1", `${MODEL}participation`, `<${ENTITY}p1>`), triple("p1", `${MODEL}actor`, `<${ENTITY}ada>`), triple("ada", TYPE, `<${MODEL}Person>`)]), 0, 14);
+  const attested = words(statement(2, [triple("a2", TYPE, `<${MODEL}Attestation>`), triple("a2", `${MODEL}attests`, `<${ENTITY}ada>`), triple("ada", TYPE, `<${MODEL}Person>`)]), 0, 3);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = async (statements: InstanceStatement[]) => {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-kinds", results: [{ source: "result-e", model: `model@${"e".repeat(40)}`, accepted: true, statements }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  };
+  const notice = "The data gives no entity's words in this text.";
+  const entityBars = () => [...container.querySelectorAll("button[data-annotation-id^='evidence:entity:']")].map((bar) => bar.getAttribute("aria-label"));
+  try {
+    await show([claim]);
+    expect(container.textContent).not.toContain(notice);
+    await act(async () => { container.querySelector<HTMLInputElement>("input[type=checkbox]")?.click(); await Promise.resolve(); });
+    expect(container.textContent).toContain(notice);
+    expect(entityBars()).toEqual([]);
+    await show([claim, attested]);
+    expect(container.textContent).not.toContain(notice);
+    expect(entityBars()).toEqual(["Person: Ada"]);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

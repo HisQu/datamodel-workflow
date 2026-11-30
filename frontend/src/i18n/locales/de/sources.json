@@ -104,6 +104,7 @@
       "more": "mehr",
       "moreLines_one": "{{count}} weitere Zeile: Belege und Namen",
       "moreLines_other": "{{count}} weitere Zeilen: Belege und Namen",
+      "noEntityWords": "Die Daten geben in diesem Text keine Wörter einer Entität an.",
       "noStatements": "Keine Aussagen.",
       "of": "von",
       "or": "oder",
