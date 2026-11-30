@@ -461,11 +461,10 @@ def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
 
 # Spec: the orchestrator, 31 Oct 2026, from S8's F61 review, and 4 Nov 2026 (the gate's declared
 # containers, after fleet 08655db refused undeclared Docker lanes): a full gate's shards declare
-# their stack and ask 4 + 2 GB, so their limit stays at 1.8x the measured step peak; the rest
-# shard too, its own-container tests in a shard of their own, which alone declares none. The
-# visible-ids check declares its recipe's stack: its step's measured 2.0 GB peak times 1.5, plus
-# 2 GB. The exchange and packaged lanes declare none: they build images, which run outside any
-# job's limits.
+# their stack and ask their measured ask (plan.SHARD_ASKS, 29 Nov 2026) + 2 GB, but the shard of
+# the own-container tests, which declares none. The visible-ids check declares its recipe's stack:
+# its step's measured 2.0 GB peak times 1.5, plus 2 GB. The exchange and packaged lanes declare
+# none: they build images, which run outside any job's limits.
 def test_a_full_gates_lanes_declare_their_stacks_but_where_tests_start_their_own(
     fleet: ModuleType,
 ) -> None:
@@ -476,7 +475,8 @@ def test_a_full_gates_lanes_declare_their_stacks_but_where_tests_start_their_own
     declared = {label for label, spec in specs.items() if "containers" in spec}
     shards = {"server-api", "server-seeding", "server-threads", "server-rest"}
     assert declared == {*shards, "visible-ids"}
-    assert {specs[label]["requires"]["ram_gb"] for label in shards} == {6}
+    asks = {label: plan.SHARD_ASKS[label.removeprefix("server-")].ram_gb + 2 for label in shards}
+    assert {label: specs[label]["requires"]["ram_gb"] for label in shards} == asks
     assert specs["visible-ids"]["requires"]["ram_gb"] == 3 + 2
     focused = mongo_search.PROFILES["focused"].declared()
     assert all(specs[label]["containers"] == focused for label in declared)
