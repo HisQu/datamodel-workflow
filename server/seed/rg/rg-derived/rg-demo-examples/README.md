@@ -22,8 +22,7 @@ items: no corpus, no history, no library pin. It holds:
   the regest does. Its guideline is RG's modelling conventions
   (role `ontology_conventions`): they say how a regest's date is written in OWL-Time (rule
   2.9). Measured on 4 Nov against the pinned route on two entries: the same claims, dates and
-  passages, with fewer input tokens. A server that holds the pinned version moves by
-  `../rg-demo-workflows`.
+  passages, with fewer input tokens.
 - **RG's skill "rg-extraction-profile"**: Daniel Motz's extraction profile for the RG
   (HisQu/Ontology-Development `core@5fbe063`, `src/guide/extraction.md`), unchanged, after a
   short part on applying it in DMW. No step requests it yet: Johannes builds the Workflow that
@@ -34,8 +33,7 @@ items: no corpus, no history, no library pin. It holds:
   data" and "Extraction: extract instance data": select the slice, extract with the demo step,
   check, then one human stop, "Accept the knowledge data", bound to the extraction's result in
   the same Run. No ranking and no separate review: the curator accepts, rejects with a reason,
-  or talks with the agent, in the regest view. A server that holds the version F163's update
-  left moves by `../rg-demo-workflows`.
+  or talks with the agent, in the regest view.
 - **"Model a new regest entry (demo)"** ("Einen neuen Regesteneintrag modellieren (Demo)", the
   TBox demo), derived from the library's "Modelling mode: annotate and model": the entry and the
   research intent on the start form; annotate, the questions drafted and consolidated, term

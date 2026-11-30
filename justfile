@@ -235,17 +235,9 @@ seed-rg-demo email project="RG" *flags:
 seed-rg-core-repin email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-core-repin {{flags}}
 
-# Move one RG project's demo step and demo Workflow to the current ones (seed/rg/rg-derived/rg-demo-update: the demo extraction reads RG's modelling conventions), over exactly the versions F163 loaded, and nothing else: `just seed-rg-demo-update <email> <RG project ID>`; asks for the password.
-seed-rg-demo-update email project_id *flags:
-    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
-
 # Replace RG's view profile in one RG project, over exactly the version the deployed server holds, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
 seed-rg-view-profile email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}
-
-# Load the two RG demo Workflows (seed/rg/rg-derived/rg-demo-workflows): add "Model a new regest entry (demo)" and move the demo Extraction from the version live RG holds to the one that ends in acceptance, and nothing else: `just seed-rg-demo-workflows <email> <RG project ID>`; asks for the password.
-seed-rg-demo-workflows email project_id *flags:
-    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-workflows {{flags}}
 
 # Add RG's skill "rg-extraction-profile" (Daniel Motz's extraction profile) and move "rg-worked-vitae" to the version whose point 5 keeps every mention, over exactly the version live RG holds, and nothing else (seed/rg/rg-derived/rg-extraction-skill): `just seed-rg-extraction-skill <email> <RG project ID>`; asks for the password.
 seed-rg-extraction-skill email project_id *flags:

@@ -22,11 +22,10 @@ just deploy-load https://<domain> seed-rg-extraction-skill <email> <RG project I
 ```
 
 It reports 1 added and 1 replaced. It reads the project's versions first and writes nothing if
-"rg-worked-vitae" is at another version than `372ab949…`, the one the 4 Nov D-7 load of
-`../rg-demo-workflows` left, or "rg-extraction-profile" is there at another version. A run again
-finds both at this seed's versions and changes nothing. The expected old version is the last
-recorded load, not a confirmed live reading: an edit made on the server since is refused, never
-overwritten.
+"rg-worked-vitae" is at another version than `372ab949…`, the one the 4 Nov D-7 load left and
+the orchestrator read on live on 30 Nov, or "rg-extraction-profile" is there at another version.
+A run again finds both at this seed's versions and changes nothing. An edit made on the server
+since is refused, never overwritten.
 
 The demo steps on the server keep the version of "rg-worked-vitae" they pin. In this seed they pin
 the new one, so a fresh load runs the new point 5; on a server, a step takes it when its skill is

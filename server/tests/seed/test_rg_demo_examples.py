@@ -61,8 +61,8 @@ LIBRARY_EXTRACT_STEP: Final = "01a15e6f-347c-74c0-bd8c-5e88ab740cb7"
 """The library's "Extract instance data from the entry", which it runs."""
 DANIELS_VITAE: Final = ("RG III 01482", "RG VI 02029", "RG IX 00185")
 VITAE_SKILL_ON_LIVE: Final = "372ab949728940dff5366b27e8261207314787e4"
-"""The "rg-worked-vitae" version the 4 Nov D-7 load of `rg-demo-workflows` left on live RG
-(the seed's version from 88c8afa68 on): what `rg-extraction-skill` may replace."""
+"""The "rg-worked-vitae" version the 4 Nov D-7 load left on live RG, read there on 30 Nov (the
+seed's version from 88c8afa68 on): what `rg-extraction-skill` may replace."""
 OA_EXACT: Final = pyoxigraph.NamedNode("http://www.w3.org/ns/oa#exact")
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 MODEL_NAMESPACES: Final = (
