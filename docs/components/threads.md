@@ -127,6 +127,52 @@ entry kind names the versions it used where it used any; a message uses none.
   allowed in `reply` turns; agent instructions (a `prompt` version or none); history
   preamble method (T-5).
 
+### T-3a · What a Run reaches
+
+Johannes, 30 Nov 13:59: "users report the agents are too restricted to actually be useful,
+they often don'T have access to tools or documents by default and they would have to
+manually pick that for every single step which is frustrating, can we fix it? it should be
+workign more like t3 code here" (intent map IM-THREAD, "Agents useful by default").
+
+The reference is T3 Code's runtime mode (`providerPolicy.ts`): one mode per thread, chosen
+when it starts and kept by every turn. None of its four modes limits what the agent
+reads. They differ only in what it may do without asking. DMW copies that split as
+follows. Built provisionally, awaiting acceptance.
+
+- **Reading is not a choice.** Every agent turn of a Run, whether step, reply or talk, may
+  call every DMW tool that only reads: `READ_REACH`, derived from the step catalogue
+  (`DMW_TOOLS`, every tool that does not write). Each call is still checked against what
+  the Run's host may do in the project (`Action.READ_PROJECT`, security review M-3). So an
+  agent reads everything its person may read, and no step has to name a read. The only
+  exclusions are reads that belong to another setting: a turn's own skills (P-10) and
+  personal memories (MEM-3).
+- **Writing goes through change sets.** What a turn may propose or submit stays with the
+  step's contract: its named tools, output part and item kinds. Every write is a change set
+  or a step output that a review takes up. That review is DMW's own approval, the job T3's
+  `approval-required` does.
+- **The one choice per Run is what the agent may do on the host's PC:** the permission
+  profile (CN-8). It is set when the Run is hosted, and every turn keeps it. It changes
+  only by a `settings_changed` entry. Q-46 decided its default: DMW's tools only, in an
+  empty folder, until the PC owner allows more. One name holds that default:
+  `DEFAULT_PERMISSION_PROFILE` in the connector protocol (`dmw.threads.protocol.turns`). The
+  exported schema carries it as the default of `turn.start`'s `permission_profile`. The
+  connector's generator writes that name into its configuration layer, where the built-in
+  profile is defined (`config/generated/defaultPermissionProfile.ts`).
+- **A personal default** (planned, not built in this cut): the profile a person's Runs
+  start with, kept in their preferences beside the reasoning levels. Until it is built,
+  hosting suggests the Run's own profile, or the first one that opens the workspace to a
+  step that needs it (Q-81).
+- **Only where the LLM can call tools.** A route reported to lack tool calls gets no reads
+  added. Its replies run as before, and its steps keep their own requirements (D17).
+- **Prerequisites are checked once, at start.** A part a step reads through a project role
+  (PG-5), such as `label_list`, is missing when the project binds nothing to that role and
+  the Workflow gives no fixed default (`item_read_default`). Start then names the missing
+  input, and so does the step's own plan. The step is never requested only to fail with
+  `resource_not_found` on every run.
+- **A document key is a key.** `read_source_text` takes an exact version or segment
+  reference only when the text parses as one. Any other text, a file name with "@" in it
+  included, is looked up as a document key at the Run's corpus version.
+
 ### T-4 · Turns and frozen input
 
 Preparation is pure functions over values read from module B. For a `step` turn:

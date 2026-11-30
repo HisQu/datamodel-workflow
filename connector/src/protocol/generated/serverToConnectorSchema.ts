@@ -1432,6 +1432,7 @@ export const serverToConnectorSchema: object = {
           "default": null
         },
         "permission_profile": {
+          "default": "dmw_tools_only",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
           "title": "Permission Profile",
           "type": "string"
@@ -1654,6 +1655,7 @@ export const serverToConnectorSchema: object = {
           "description": "Present for `fresh` and `isolated` sessions."
         },
         "permission_profile": {
+          "default": "dmw_tools_only",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
           "title": "Permission Profile",
           "type": "string"

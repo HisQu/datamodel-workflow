@@ -13,22 +13,26 @@ import pytest
 
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.declarations.fitting import DisabledCode
 from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
 from dmw.content.process.declarations.item_references import item_read_selector
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
 from dmw.content.process.declarations.part_inputs import selector_inputs
 from dmw.content.process.declarations.step_declarations import item_read_inputs, step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
-from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.services.process.process_listing import WorkflowListingEntry
+from dmw.content.services.process.workflow_preparation import PrepareIntent, prepared_workflow
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.threads.fictional_threads import annotation_step
 
 if TYPE_CHECKING:
@@ -36,6 +40,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.declarations.fitting import Readiness
     from dmw.content.process.declarations.input_sources import PlannedInput, StepPlan
+    from dmw.content.services.process.workflow_preparation import PreparedWorkflow
 
 TYPES: Final = core_types()
 _EX: Final = "https://example.org/fictional/archives#"
@@ -194,6 +199,104 @@ def test_a_workflow_input_exposing_a_part_read_by_role_takes_the_same_order() ->
         (ValueSource.WORKFLOW_DEFAULT, fixed, ()),
         (ValueSource.RUN_VALUE, PICKED_GUIDELINE, ()),
     ]
+
+
+# Spec: threads.md T-3a, "Prerequisites are checked once, at start" (Johannes, 30 Nov 13:59,
+# "agents useful by default"; users' annotation Runs looped on a 404 for an unbound label_list).
+# A part read through a role the project leaves unbound, with no fixed default and no value of
+# the Run, keeps both the start and the step from running, and says which input it is.
+def test_a_part_read_through_a_role_the_project_leaves_unbound_holds_the_start_and_the_step() -> (
+    None
+):
+    unbound = frozenset[str]()
+    reasons = [(reason.code, reason.input) for reason in _plan(bound_roles=unbound).reasons]
+    assert (DisabledCode.UNBOUND_ROLE, "guideline") in reasons
+
+    fixed = f"{ItemId.generate()}@{'e' * 40}"
+    for plan in (
+        _plan(values={"guideline": PICKED_GUIDELINE}, bound_roles=unbound),
+        _plan(defaults={"guideline": fixed}, bound_roles=unbound),
+        _plan(bound_roles=frozenset({"annotation_guideline"})),
+    ):
+        assert not [reason for reason in plan.reasons if reason.input == "guideline"]
+
+    (guideline,) = [
+        declaration
+        for declaration in step_declarations(_step(), None).inputs
+        if declaration.name == "guideline"
+    ]
+    exposed = WorkflowInputDeclaration(**guideline.model_dump(), destination="annotate.guideline")
+    start = readiness(
+        (exposed,),
+        (),
+        {},
+        {"annotate.guideline": guideline.default},
+        {},
+        types=TYPES,
+        item_reads=frozenset({"annotate.guideline"}),
+        bound_roles=unbound,
+    )
+    assert not start.ready
+    assert [(reason.code, reason.input) for reason in start.reasons] == [
+        (DisabledCode.UNBOUND_ROLE, "guideline")
+    ]
+
+
+def test_the_start_asks_for_an_unbound_part_the_workflow_does_not_expose() -> None:
+    """T-3a: checked once, at start, for every step, not only where the Workflow exposes
+    the part as its own input; the start form then names it and takes a value for this Run."""
+    definition = _step()
+    reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
+    flat = FlatWorkflow(
+        workflow=reference,
+        steps=(
+            FlatStep(
+                key="annotate",
+                step=reference,
+                definition=definition,
+                role=WorkflowRole.MAIN,
+                start=StepStart.AUTOMATIC,
+                input_bindings=MappingProxyType({}),
+                enclosing=(),
+            ),
+        ),
+        exports=MappingProxyType({}),
+        sub_workflows=MappingProxyType({}),
+        resolved_outcomes=None,
+    )
+    entry = WorkflowListingEntry(
+        reference=reference,
+        name="Annotate an entry",
+        description="",
+        step_count=1,
+        declarations=WorkflowDeclarations(
+            inputs=(), outputs=(), inputs_derived=False, resolved=True
+        ),
+        step_declarations={"annotate": step_declarations(definition, None)},
+        flat=flat,
+        workflow_defaults={},
+        kind_class=DMWP.term("Workflow").value,
+    )
+
+    def prepared(values: dict[str, JsonValue], bound: frozenset[str]) -> PreparedWorkflow:
+        intent = PrepareIntent(
+            version=CollectionVersionRef.parse(f"{ItemId.generate()}@{'e' * 40}"),
+            available=(),
+            wanted_output=None,
+            workflow=reference,
+            values=values,
+        )
+        return prepared_workflow(entry, intent, TYPES, (), bound_roles=bound)
+
+    unbound = prepared({}, frozenset())
+    assert [(reason.code, reason.input) for reason in unbound.readiness.reasons] == [
+        (DisabledCode.UNBOUND_ROLE, "annotate.guideline")
+    ]
+    assert [asked.destination for asked in unbound.asked] == ["annotate.guideline"]
+
+    given = prepared({"annotate.guideline": PICKED_GUIDELINE}, frozenset())
+    assert given.readiness.ready
+    assert prepared({}, frozenset({"annotation_guideline"})).readiness.ready
 
 
 def test_a_step_that_stores_its_inputs_takes_an_item_read_only_where_it_declares_it() -> None:

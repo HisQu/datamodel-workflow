@@ -58,6 +58,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
+from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from tests.content.fictional_definitions import REVIEW_STEP, new_reference
 from tests.content.process.test_project_libraries import (
     bindings_artifact,
@@ -88,16 +89,16 @@ def world(processes_world: World) -> World:
 async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: World) -> None:
     context, _loaded, skill = await tool_context(world)
 
-    assert context.active.request.tools.dmw == [
+    assert set(context.active.request.tools.dmw) == {
         "read_term_cards",
-        "list_ontology_modules",
         "list_skills",
         "read_skill",
         "read_skill_file",
         "save_memory",
-    ], (
-        "an ontology read brings the module list (Daniel's D-4, #247); P-10 adds skill reads; "
-        "D-4 adds saving by the host's KEEP preference"
+        *READ_REACH,
+    }, (
+        "every read is the Run's (threads.md T-3a); P-10 adds skill reads; D-4 adds saving by "
+        "the host's KEEP preference"
     )
     await world.threads.tool_support.check_tool(context.active, "read_skill", "fictional-token")
 

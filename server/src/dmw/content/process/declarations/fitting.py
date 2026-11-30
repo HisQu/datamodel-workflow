@@ -64,6 +64,9 @@ class DisabledCode(StrEnum):
     """A required context input nothing at hand fills: "Needs a document"."""
     MISSING_INPUT = "missing_input"
     """A required input with no value from any source."""
+    UNBOUND_ROLE = "unbound_role"
+    """A part the step reads through a project role (PG-5) the project leaves unbound, with no
+    fixed default and no value of the Run: the step could not read it (threads.md T-3a)."""
     INVALID_VALUE = "invalid_value"
     """A value does not fit the input's types."""
     UNKNOWN_INPUT = "unknown_input"

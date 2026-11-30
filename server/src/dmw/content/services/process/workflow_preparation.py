@@ -303,8 +303,9 @@ def _asked_at_start(
     plans: tuple[StepPlan, ...], exposed: frozenset[str], types: TypeModel
 ) -> tuple[AskedInput, ...]:
     """The step inputs the start asks for that no exposed input fills: a required one
-    nothing fills, and one given a value by destination. Context inputs are the Thread's
-    bindings, which what the start starts from fills."""
+    nothing fills, a part read through a role the project leaves unbound (threads.md T-3a),
+    and one given a value by destination. Context inputs are the Thread's bindings, which
+    what the start starts from fills."""
     return tuple(
         asked
         for plan in plans
@@ -314,6 +315,10 @@ def _asked_at_start(
         and (
             (item.source is ValueSource.MISSING and item.declaration.required)
             or item.source is ValueSource.RUN_VALUE
+            or any(
+                reason.code is DisabledCode.UNBOUND_ROLE and reason.input == item.declaration.name
+                for reason in plan.reasons
+            )
         )
     )
 

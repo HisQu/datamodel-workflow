@@ -6783,6 +6783,7 @@
         "enum": [
           "missing_context",
           "missing_input",
+          "unbound_role",
           "invalid_value",
           "unknown_input",
           "does_not_resolve",

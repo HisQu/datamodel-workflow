@@ -122,14 +122,23 @@ class ReadSourceText(TypedTool[ReadSourceTextInput]):
         )
 
 
+def exact_reference(reference: str) -> VersionRef | SegmentRef | None:
+    """The exact document version or segment `reference` names, or `None` when it is no such
+    reference and so a document key, which may hold "@" (threads.md T-3a)."""
+    try:
+        return SegmentRef.parse(reference) if "#" in reference else VersionRef.parse(reference)
+    except DmwError:
+        return None
+
+
 async def _resolve(
     context: ToolContext, reference: str
 ) -> tuple[DocumentVersion, SegmentRef | None]:
     corpora = context.content.corpora
-    if "@" in reference:
+    exact = exact_reference(reference)
+    if exact is not None:
         # The agent names an exact version: it must be this project's (security review M-3).
         project_id = context.loaded.thread.project_id
-        exact = SegmentRef.parse(reference) if "#" in reference else VersionRef.parse(reference)
         await context.content.collection_versions.require_in_project(project_id, exact)
         if isinstance(exact, SegmentRef):
             return await corpora.open_document(exact.document), exact
@@ -146,7 +155,8 @@ async def _resolve(
     if document is None:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
-            "The Thread's corpus version has no document with this key.",
+            "The Thread's corpus version has no document with this key, and it is no exact "
+            "version reference ('<item id>@<blob>').",
             details={"resource_kind": "document", "key": reference},
         )
     return document, None

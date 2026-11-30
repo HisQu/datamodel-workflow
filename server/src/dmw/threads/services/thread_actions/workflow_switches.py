@@ -305,7 +305,9 @@ def _require_first_step_inputs(plans: tuple[StepPlan, ...]) -> None:
     )
 
 
-_MISSING: Final = frozenset({DisabledCode.MISSING_INPUT, DisabledCode.MISSING_CONTEXT})
+_MISSING: Final = frozenset(
+    {DisabledCode.MISSING_INPUT, DisabledCode.MISSING_CONTEXT, DisabledCode.UNBOUND_ROLE}
+)
 
 
 def _index_of(made: tuple[EarlierOutput, ...], destination: str, choice: OutputChoice) -> int:

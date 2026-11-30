@@ -15,6 +15,7 @@ from dmw.threads.protocol.values import (
     GtaComponent,
     LocalName,
     ModelIdentifier,
+    PermissionProfileName,
     Problem,
     ProtocolModel,
     Sha256Digest,
@@ -188,7 +189,7 @@ class TurnStart(ProtocolModel):
     kind: TurnKind
     step_key: StepKey | None
     route: TurnRoute
-    permission_profile: LocalName
+    permission_profile: PermissionProfileName
     agent_session: AgentSessionRequest
     input: list[InputBlock]
     input_digest: JcsDigest

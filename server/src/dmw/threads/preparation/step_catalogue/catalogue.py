@@ -29,6 +29,7 @@ from dmw.content.public.process import (
     ValueKind,
 )
 from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
+from dmw.threads.memories.domain.index import MEMORY_REPLY_TOOLS
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
@@ -162,23 +163,22 @@ SKILL_TOOLS: Final = tuple(
 checked against the turn's skills."""
 
 
-ONTOLOGY_READS: Final = frozenset(
-    name for name, tool in DMW_TOOLS.items() if tool.resource is ToolResource.MODEL
+READ_REACH: Final = tuple(
+    name
+    for name, tool in DMW_TOOLS.items()
+    if not tool.writes
+    and tool.resource is not ToolResource.SKILLS
+    and name not in MEMORY_REPLY_TOOLS
 )
-"""The reads of the Thread's model version; a step with one may read them all."""
+"""What every agent turn of a Run may read, whatever its step names (threads.md T-3a): every
+DMW tool that does not write, but a turn's own skills (P-10) and personal memories (MEM-3),
+which their own settings give. Each call is still checked against the host's rights."""
 
 
 def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
-    """The DMW tools a turn of `step` may call: the ones it names, and the skill tools if
-    it uses skills."""
+    """The DMW tools a turn of `step` names: its own, and the skill tools if it uses skills.
+    The Run's reads come on top (`turn_policy.with_read_reach`)."""
     tools = dict.fromkeys(step.tools.dmw)
-    if "list_process_items" in tools:
-        # Existing authoring steps gain discovery under the same read-project grant.
-        tools.update(dict.fromkeys(("find_process_items", "item_usages", "read_process_graph")))
-    if not ONTOLOGY_READS.isdisjoint(tools):
-        # A step that reads the ontology may also read which modules and releases it holds,
-        # under the same grant, so no guideline has to name them (Daniel's D-4, issue #247).
-        tools.update(dict.fromkeys(("list_ontology_modules",)))
     if step.skills:
         tools.update(dict.fromkeys(SKILL_TOOLS))
     return list(tools)
