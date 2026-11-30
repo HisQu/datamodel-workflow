@@ -198,7 +198,8 @@ export default function Composer({ facts, onFork, onSent }: ComposerProps) {
       ))}
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
+        {/* Its own row once the buttons leave it less than 12rem (380 px: it wrapped to eight lines, image review of 28 Nov). */}
+        <p className="app-text-muted min-w-0 flex-[1_1_12rem] text-xs" aria-live="polite">
           {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? <ChooseAgent /> : outlookWords(outlook.agentOutlook, t)}
         </p>
         <LibraryPicker

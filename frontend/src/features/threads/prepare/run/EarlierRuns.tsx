@@ -63,7 +63,8 @@ function EarlierRun({ projectId, run }: { projectId: string; run: ThreadSummary 
   };
   return (
     <li className="app-card-muted flex flex-wrap items-center gap-2 border-l-4 border-l-[var(--app-accent)] px-2 py-1.5 text-sm">
-      <span className="min-w-0 flex-1 truncate" title={run.title}>{run.title}</span>
+      {/* Its own row once the rest leaves it less than 12rem (380 px: it shrank to one letter, image review of 28 Nov). */}
+      <span className="min-w-0 flex-[1_1_12rem] truncate" title={run.title}>{run.title}</span>
       {workflow === null ? null : (
         <VersionLabelText name={t("threads.prepare.earlier.workflow")} label={labelOf(labels, workflow)} className="app-text-muted text-xs" />
       )}

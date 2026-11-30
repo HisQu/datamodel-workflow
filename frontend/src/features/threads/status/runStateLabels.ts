@@ -22,6 +22,7 @@ export const RUN_STATE_LABELS: Readonly<Record<ThreadDisplayStatus, RunStateLabe
   approval: { word: "approval", tone: "info" },
   input: { word: "input", tone: "info" },
   working: { word: "working", tone: "info", spinning: true },
+  // A turn not started yet: T3 Code's Connecting, which it ranks and colours as Working; F54's set words it so.
   waiting: { word: "working", tone: "info" },
   failed: { word: "failed", tone: "danger" },
   done: { word: "done", tone: "success", unseenOnly: true },

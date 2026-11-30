@@ -6,7 +6,9 @@
   --app-mark-stroke: 100%;
   --app-text: #1f2937;
   --app-text-muted: #4b5563;
-  --app-text-faint: #6b7280;
+  /* Faint text is body text too (help lines, why an action waits): 4.85:1 on the page, 4.97:1 on muted panels
+     (run-view-polish, image review of 28 Nov: #6b7280 read 4.43:1 on the page). */
+  --app-text-faint: #656c79;
   --app-text-inverse: #f8fafc;
   --app-border: #d8dee8;
   --app-border-strong: #b9c2d1;

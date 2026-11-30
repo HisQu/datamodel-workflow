@@ -12,7 +12,7 @@ import { ItemNameCache } from "../../items/itemNameCache";
 import { ItemNameContext } from "../../items/itemNameContext";
 import { SourceDocumentCache } from "../../sources/document/sourceDocumentCache";
 import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
-import { HumanStepRequestedBody } from "./HumanStepEntries";
+import { HumanStepInputs, HumanStepRequestedBody } from "./HumanStepEntries";
 import { StepOutputBody } from "./TurnEntries";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
@@ -115,24 +115,30 @@ describe("Thread annotation entries", () => {
     inputs: [{ slot: "annotations", part: "result", from_entry: 4, text: "Annotations of document", value: output }],
     response: { kind: "review_output", input: "annotations", comment: "optional" },
   };
-  it.each([
-    ["a step output", createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } })],
-    ["a review step input", createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload })],
-  ])("shows %s on the text of the exact document version, by names", async (_kind, element) => {
-    await render(element);
+  it("shows a step output on the text of the exact document version, by names", async () => {
+    await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }));
     expect(vi.mocked(readSourceDocument).mock.calls.map(([version]) => version)).toEqual([{ documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" }]);
-    const heading = host.querySelector("section > p")?.textContent;
+    const heading = host.querySelector("section p")?.textContent;
     // By names, the label list's without a hash (usability round 4, P1; IM-RULES: "labels and useful names replace hashes").
     expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels");
     expect([...host.querySelectorAll("h4")].map((name) => name.textContent)).toEqual(["Head", "Petition 1"]);
     // Each span reads as "label: quote", with its note; the bars and tags are hidden from screen readers.
     expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
     expect(host.querySelectorAll("button[data-annotation-control], select")).toHaveLength(0);
-    // Full references only behind Details.
-    const visible = [...host.querySelectorAll("section > :not(details)")].map((node) => node.textContent).join(" ");
-    expect(visible).not.toContain(documentRef);
-    expect(visible).not.toContain(labelListRef);
-    expect(host.querySelector("details")?.textContent).toContain(documentRef);
+    // #239: the line names the document and label list once; their exact references are copied, never shown (P-F).
+    const visible = host.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll("[data-copy-value]").forEach((value) => { value.remove(); });
+    expect(visible.textContent).not.toContain(documentRef);
+    expect(visible.textContent).not.toContain(labelListRef);
+    expect([...host.querySelectorAll("[data-copy-value]")].map((value) => value.textContent)).toEqual([documentRef, labelListRef]);
+  });
+
+  // Spec: F104 (the same annotations twice) and IM-THREAD "A Run says a thing once": the settled review request names
+  // the set the agent's result above drew and links there.
+  it("names a review step's annotation input and links to the result that drew it", async () => {
+    await render(createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload }));
+    expect(host.querySelector("section")).toBeNull();
+    expect(host.textContent).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 4 }));
   });
 
   it("leaves the open review's annotations to the current step that shows them, and points there (F104)", async () => {
@@ -154,11 +160,12 @@ describe("Thread annotation entries", () => {
     expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.current.goTo"));
   });
 
-  it("reads a document version once for a result and the review that shows it again", async () => {
+  it("reads a document version once for a result and the review step that shows it again", async () => {
     await render(createElement("div", null,
       createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }),
-      createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload })));
-    expect(host.querySelectorAll("section:has(> details)")).toHaveLength(2);
+      createElement(HumanStepInputs, { payload })));
+    // Each view heads its set with one line naming the document and label list.
+    expect(host.querySelectorAll("section > div > p")).toHaveLength(2);
     expect(readSourceDocument).toHaveBeenCalledTimes(1);
   });
 
@@ -188,12 +195,12 @@ describe("Thread annotation entries", () => {
     vi.mocked(readSourceDocument).mockReset().mockRejectedValueOnce(new Error("fictional failure")).mockResolvedValue(loaded);
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }));
     // Spec: 29 Oct label sweep: an unread document uses a neutral name, never a sliced ID.
-    expect(host.querySelector("section > p")?.textContent).toContain("annotations of Document");
+    expect(host.querySelector("section p")?.textContent).toContain("annotations of Document");
     const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
     if (retry === undefined) throw new Error("Missing retry");
     await act(async () => { retry.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-    expect(host.querySelector("section > p")?.textContent).toContain("annotations of V12/0003");
+    expect(host.querySelector("section p")?.textContent).toContain("annotations of V12/0003");
     expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(2);
   });
 

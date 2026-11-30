@@ -7,7 +7,7 @@ import { useLoad } from "../../../../shared/loading/useLoad";
 import { recordsProblem } from "../../entries/recordedProblems";
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
 import { failedAttemptOf, type FailedAttempt } from "../../entries/turnEnding";
-import { stepFocus, type StepFocus } from "./stepFocus";
+import { stepFocus, stepStopped, type StepFocus } from "./stepFocus";
 import { stepsInWorkflow, type StepInWorkflow } from "./stepUses";
 import type { StepPlansRead } from "./useStepPlans";
 
@@ -52,7 +52,7 @@ export function useStepFocus({ threadId, process, order, current, attempts, entr
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
   const { request: waitingRequest, failed: requestFailed, retry: retryRequest } = useWaitingRequest(threadId, entries, openHumanStepEntry);
   const failedAttempt = useMemo(() => entries.findLast(recordsProblem)?.number ?? null, [entries]);
-  const failedRequest = current?.display_state === "failed" ? (attempts.find((step) => step.step_key === current.step_key)?.attempt?.request_entry ?? null) : null;
+  const failedRequest = current != null && stepStopped(current.display_state) ? (attempts.find((step) => step.step_key === current.step_key)?.attempt?.request_entry ?? null) : null;
   const failedEnding = useMemo(() => failedAttemptOf(entries, failedRequest), [entries, failedRequest]);
   return useMemo(() => {
     // Module B names a reason a value does not fit: Run waits, though C says Ready.
