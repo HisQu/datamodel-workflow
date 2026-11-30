@@ -178,4 +178,27 @@ describe("tool environments install without credentials and from wheels only (se
     },
     300_000,
   );
+
+  // Spec: Johannes, 30 Nov 13:14: a space in a person's user name "should not be an issue".
+  // A colleague's profile folder held one; uv split the first-party constraint file's path at
+  // it, and every tool with dependencies failed to set up.
+  it.skipIf(!uvIsInstalled())(
+    "sets up a tool's environment where the connector's data folder holds a space",
+    async () => {
+      const wheels = temporaryDirectory("spaced-links");
+      fs.writeFileSync(path.join(wheels, "dmw_fictional_source_only-1.0.0.tar.gz"), gzipSync(Buffer.alloc(1024)));
+      const spaced = path.join(temporaryDirectory("spaced-profile"), "Faye O Vale", "environments");
+      fs.mkdirSync(spaced, { recursive: true });
+      const uv = await systemUv();
+      const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [wheels], torchBackend: "cpu", installTimeoutMilliseconds: 300_000, uvCacheDirectory: null, directory: spaced, logger: silentLogger });
+      const runtime = PythonToolRuntime.offer(uv, environments);
+      if (runtime === null) throw new Error("uv was found but did not start.");
+      const source = fakePythonToolSource.replace("dependencies = []", 'dependencies = ["dmw-fictional-source-only==1.0.0"]');
+      // uv reads every file and reaches the resolver, which refuses the source-only pin as it does
+      // without a space; a split path fails before that with a file uv cannot find.
+      const preparation = await runtime.prepare(source, new AbortController().signal);
+      expect(preparation).toMatchObject({ kind: "failed", problem: expect.stringMatching(/^The tool pins dmw-fictional-source-only==1\.0\.0, which has no wheel/) as unknown });
+    },
+    300_000,
+  );
 });
