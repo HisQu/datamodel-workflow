@@ -116,7 +116,7 @@ function FilterPanel({ id, projectId, filters, corpora, onFiltersChange }: Searc
             {t("search.attached.acceptedOnly")}
           </OptionLabel>
           {filters.attached.kind === "nothing" ? null : (
-            <FacetChooser facets={state.value.facets} segmentType={labelSegmentType(filters)} filter={filters.attached} onFilterChange={changeAttached} />
+            <FacetChooser facets={state.value.facets} segmentType={labelSegmentType(filters)} nameSegment={nameSegment} filter={filters.attached} onFilterChange={changeAttached} />
           )}
         </>
       )}
@@ -220,7 +220,7 @@ function KindField({ choices, filter, onFilterChange }: { choices: AttachedFilte
  * typing, as a select with a filter does; the chosen ones beneath, each removable. Searched in a
  * kind of segment, it offers what lies there, yet shows every choice that still filters.
  */
-function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets: readonly AttachedFacet[]; segmentType: string | null; filter: AttachedFilter; onFilterChange: (filter: AttachedFilter) => void }) {
+function FacetChooser({ facets, segmentType, nameSegment, filter, onFilterChange }: { facets: readonly AttachedFacet[]; segmentType: string | null; nameSegment: (segmentType: string) => string; filter: AttachedFilter; onFilterChange: (filter: AttachedFilter) => void }) {
   const { t } = useTranslation();
   const listId = useId();
   const [text, setText] = useState("");
@@ -300,7 +300,7 @@ function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets:
                       onChange={(event) => { onFilterChange(withLabelPlace(filter, value, event.target.value === "" ? null : event.target.value)); }}
                     >
                       <option value="">{t("search.attached.placeSearched")}</option>
-                      {Object.entries(facet.segments).map(([type, documents]) => <option key={type} value={type}>{`${type} (${String(documents)})`}</option>)}
+                      {Object.entries(facet.segments).map(([type, documents]) => <option key={type} value={type}>{`${nameSegment(type)} (${String(documents)})`}</option>)}
                     </select>
                   )}
                   <button type="button" className="app-icon-button -mr-1 shrink-0" aria-label={t("search.attached.remove", { name: facet.name })} onClick={() => { onFilterChange(withoutFacet(filter, { kind: facet.kind, value })); }}>
