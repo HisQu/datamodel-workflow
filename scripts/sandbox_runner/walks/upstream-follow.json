@@ -3,21 +3,27 @@
   "segments": [
     {
       "actions": [
-        {"goto": "@reviews", "wait": 4000, "full": true, "shot": "en-desktop-1-reviews"},
-        {"goto": "@review", "wait": 6000, "full": true, "dump": true, "shot": "en-desktop-2-proposal"},
-        {"until": "/Appeal|appeal/", "within": 15000, "shot": "en-desktop-3-new-term"}
+        {"full": true, "goto": "@reviews", "shot": "en-desktop-1-reviews", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@review",
+          "shot": "en-desktop-2-proposal",
+          "wait": 6000
+        },
+        {"shot": "en-desktop-3-new-term", "until": "/Appeal|appeal/", "within": 15000}
       ],
       "as": "administrator",
       "locale": "en-GB"
     },
     {
       "actions": [
-        {"goto": "@review", "wait": 6000, "full": true, "shot": "de-desktop-4-proposal"}
+        {"full": true, "goto": "@review", "shot": "de-desktop-4-proposal", "wait": 6000}
       ],
       "as": "administrator",
+      "height": 900,
       "locale": "de-DE",
-      "width": 360,
-      "height": 900
+      "width": 360
     }
   ]
 }

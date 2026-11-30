@@ -89,7 +89,9 @@ def _not_followed(error: DmwError, **fields: JsonValue) -> None:
 def _shown(address: str) -> str:
     """`address` as a log may show it: without user information, query or fragment."""
     parts = urlsplit(address)
-    host = parts.netloc.rpartition("@")[2]
+    host = parts.hostname or ""
+    if parts.port is not None:
+        host = f"{host}:{parts.port}"
     return urlunsplit((parts.scheme, host, parts.path, "", ""))
 
 
