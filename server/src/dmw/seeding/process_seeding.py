@@ -140,7 +140,9 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     or the project `project_id`, as the server loads the DMW library into its own project.
     `origin` is the server's, for the Git pushes of the hosted sources the seed carries.
     An existing corpus takes documents of another source commit than it records only with
-    `move_corpus_source` (corpus_loading.py). `SeedingFailedError` if a step fails; what was
+    `move_corpus_source` (corpus_loading.py), which loads the corpus and nothing else: it
+    proposes the move for review and stops, and once merged records the source.
+    `SeedingFailedError` if a step fails or a move waits for review; what was
     done before stays (and is skipped on the next run)."""
     loads_by_name = project_id is None
     if loads_by_name and any(library.project == DMW_LIBRARY_NAME for library in seed.libraries):
@@ -155,6 +157,15 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         if seed.corpus is None
         else import_corpus(api, project_id, seed.corpus, move_source=move_corpus_source)
     )
+    if move_corpus_source and corpus is not None and seed.corpus is not None:
+        # A move is a corpus act alone: the project's items stay as its people left them.
+        return SeedReport(
+            project_id=project_id,
+            project_created=project_created,
+            curated_kinds_added=curated_kinds_added,
+            corpus=record_seed_source(api, corpus, seed.corpus),
+            layers=(),
+        )
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)

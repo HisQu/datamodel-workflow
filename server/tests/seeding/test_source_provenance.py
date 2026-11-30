@@ -17,7 +17,7 @@ from dmw.content.public.git_host import MirrorIn
 from dmw.content.public.versioning import CollectionKind, canonical_json_bytes
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.json_forms import readable_json_bytes
+from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
 from dmw.seeding import (
     DmwApiClient,
     SeedingFailedError,
@@ -56,7 +56,12 @@ def _upstream(tmp_path: Path) -> Path:
 
 
 def _seed(
-    tmp_path: Path, commit: str, *, all_records: bool, segmentation: bytes | None = None
+    tmp_path: Path,
+    commit: str,
+    *,
+    all_records: bool,
+    segmentation: bytes | None = None,
+    text: str = "Fabelbach, a fictional entry.",
 ) -> Path:
     directory = tmp_path / "seed"
     (directory / "items/tools").mkdir(parents=True)
@@ -65,9 +70,8 @@ def _seed(
     (directory / "corpus").mkdir()
     segmentation = segmentation or (SEED_DIRECTORY / "corpus/segmentation.json").read_bytes()
     (directory / "corpus/segmentation.json").write_bytes(segmentation)
-    payload = (
-        b'{"key":"fictional-1","text":"Fabelbach, a fictional entry.","metadata":{"volume":"1"}}\n'
-    )
+    record = {"key": "fictional-1", "text": text, "metadata": {"volume": "1"}}
+    payload = compact_json_text(record).encode() + b"\n"
     (directory / "corpus/documents.jsonl").write_bytes(payload)
     source = {
         "repository": str(_upstream(tmp_path)),
@@ -373,6 +377,59 @@ def test_a_load_moves_the_corpus_to_another_source_commit_only_when_asked(
     assert OTHER_COMMIT in moved.corpus.source_provenance
     assert again.corpus is not None
     assert again.corpus.corpus_version == moved.corpus.corpus_version
+
+
+@pytest.mark.mongo_integration
+def test_a_move_that_changes_texts_waits_for_a_curators_merge_and_loads_only_the_corpus(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """Spec (Q-30, Q-115 (b); #201): a move that would change documents' texts proposes them
+    as one corpus change set and stops, naming what it changes and its impact report, with
+    the corpus unchanged; after a curator merges it, the same load records the new source
+    and writes no items."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    first = seed_processes(
+        api,
+        read_process_seed(_seed(tmp_path / "recorded", RECORDED_COMMIT, all_records=False)),
+        project_name="Fictional source seed",
+        user=user,
+    )
+    assert first.corpus is not None
+    other = read_process_seed(
+        _seed(tmp_path / "other", OTHER_COMMIT, all_records=False, text="Fabelbach, corrected.")
+    )
+
+    with pytest.raises(SeedingFailedError) as waiting:
+        seed_processes(
+            api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
+        )
+
+    assert "1 modified" in waiting.value.message
+    assert "0 unchanged, 0 moved, 0 changed, 0 removed" in waiting.value.message
+    [corpus] = api.corpora(first.project_id)
+    assert corpus.latest_version == first.corpus.corpus_version
+    [proposed] = [
+        word.rstrip(".")
+        for word in waiting.value.message.split()
+        if word.count("-") == 4 and len(word) > 30
+    ]
+    read = api.json("GET", f"/content/corpus-change-sets/{proposed}", query={"limit": "1"})
+    assert isinstance(read, dict)
+    api.json(
+        "POST",
+        f"/content/corpus-change-sets/{proposed}/merge",
+        json_body={"reviewed_head": read["head"], "reason": "Fictional corrected source."},
+    )
+
+    moved = seed_processes(
+        api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
+    )
+
+    assert moved.layers == ()
+    assert moved.corpus is not None
+    assert moved.corpus.source_provenance is not None
+    assert OTHER_COMMIT in moved.corpus.source_provenance
 
 
 @pytest.mark.mongo_integration

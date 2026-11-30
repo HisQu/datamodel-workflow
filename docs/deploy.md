@@ -227,9 +227,17 @@ A load also removes the Runs imported from recordings the seed retired (`retired
 records: its import upserts by key, so another commit's documents would replace the texts under
 everything made on them (F158). Before such a load, print what the server records, which writes
 nothing: `just deploy-load https://dmw.example.org seed-rg-source admin@example.org`. If it
-differs from `server/seed/rg/corpus/source.json`, the load refuses, naming both; a move someone
+differs from `server/seed/rg/corpus/source.json`, the load refuses, naming both. A move someone
 decided passes `--move-corpus-source` to the loader (`… seed-rg-full admin@example.org RG
---move-corpus-source`). A loaded project's items: a seed with a history replaces each item whose
+--move-corpus-source`). Such a load touches the corpus and nothing else. It proposes every
+document as one corpus change set and stops. It prints the documents added, modified, removed
+and unchanged, and its impact report: the anchors of results and examples on changed documents,
+each unchanged, moved, changed or removed (Q-115). It writes nothing to the corpus's versions.
+A curator reviews the change set in the app, then merges it or scraps it; scrapping undoes the
+step. After the merge, the curator carries the unchanged and moved anchors forward in one
+decision. The same command, run again, then records the new source. Give a full corpus
+`--request-timeout-seconds 1800`: proposing all of RG took about 7 minutes on a PC. A loaded
+project's items: a seed with a history replaces each item whose
 content differs from the seed's (`REPLACE_CHANGED`), so the load also brings changed items, such
 as a repinned ontology module, as its own reviewed change set.
 

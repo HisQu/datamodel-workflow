@@ -122,8 +122,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--move-corpus-source",
         action="store_true",
-        help="import documents from another source commit than the project's corpus records, "
-        "replacing its documents' texts; without it such a load is refused",
+        help="move the project's corpus to documents of another source commit than it records: "
+        "propose them as one corpus change set, print what it changes and what rests on it, "
+        "and stop; after a curator's merge, the same load records the source. It loads the "
+        "corpus only; without it such a load is refused",
     )
     parser.add_argument(
         "--without-saved-runs",

@@ -110,6 +110,10 @@ class CorpusImportOutcome(_Read):
     created_version: bool
 
 
+class _ProposedImport(_Read):
+    proposed_change_set_id: str | None
+
+
 class KeyedCommit(_Read):
     """A change set's last write with a retry key, and the head that write left."""
 
@@ -282,6 +286,23 @@ class DmwApiClient:
         )
         response = self.transport.send(request)
         return _read(CorpusImportOutcome, _successful(request.method, request.path, response))
+
+    def propose_json_lines(
+        self, corpus_id: str, lines: bytes, *, title: str, segmentation: str
+    ) -> str | None:
+        """Propose the documents as one corpus change set for the corpus's curators; its ID,
+        or None if they would change nothing."""
+        request = HttpRequest(
+            method="POST",
+            path=f"{API_PATH_PREFIX}/corpora/{corpus_id}/imports/json-lines",
+            query={"mode": "upsert", "proposal_title": title, "segmentation": segmentation},
+            body=lines,
+            content_type=JSON_LINES_MEDIA_TYPE,
+            bearer_token=self._bearer_token,
+        )
+        response = self.transport.send(request)
+        read = _read(_ProposedImport, _successful(request.method, request.path, response))
+        return read.proposed_change_set_id
 
     def item_reference(self, project_id: str, item_id: str) -> str | None:
         """The item's reference in the latest model version, or None if it has none."""

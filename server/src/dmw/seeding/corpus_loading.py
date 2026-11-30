@@ -45,6 +45,8 @@ def import_corpus(
     existing = [entry for entry in api.corpora(project_id) if entry.name == corpus.name]
     if existing and corpus.documents_json_lines and not move_source:
         _require_recorded_source(api, project_id, existing[0].corpus_id, corpus.source)
+    if existing and corpus.documents_json_lines and move_source:
+        _require_move_merged(api, existing[0].corpus_id, corpus)
     summary = (
         existing[0] if existing else api.create_corpus(project_id, corpus.name, corpus.segmentation)
     )
@@ -148,6 +150,41 @@ def _require_recorded_source(
         "--move-corpus-source to move it."
     )
     raise SeedingFailedError(message)
+
+
+def _require_move_merged(api: DmwApiClient, corpus_id: str, corpus: CorpusSeed) -> None:
+    """A move of an existing corpus goes through review (Q-30) with its impact report
+    (Q-115 (b)): propose every document as one corpus change set and stop, naming what it
+    changes and what rests on it, for a curator to merge or scrap in the app. Once the corpus
+    holds these documents, nothing is proposed and the load goes on to record their source."""
+    assert corpus.documents_json_lines is not None  # noqa: S101 - the caller checked it
+    source = "another source" if corpus.source is None else corpus.source.commit
+    proposed = api.propose_json_lines(
+        corpus_id,
+        corpus.documents_json_lines,
+        title=f"Move {corpus.name} to {source}",
+        segmentation=compact_json_text(corpus.segmentation.model_dump(mode="json")),
+    )
+    if proposed is None:
+        return
+    read = api.json("GET", f"/content/corpus-change-sets/{proposed}", query={"limit": "1"})
+    impact = api.json("GET", f"/content/corpus-change-sets/{proposed}/impact")
+    documents = read.get("counts", {}) if isinstance(read, dict) else {}
+    anchors = impact.get("counts", {}) if isinstance(impact, dict) else {}
+    message = (
+        f"The corpus move waits for review as corpus change set {proposed}. Documents: "
+        + _counted(documents, ("added", "modified", "removed", "unchanged"))
+        + ". What rests on the changed documents: "
+        + _counted(anchors, ("unchanged", "moved", "changed", "removed"))
+        + ". A curator merges or scraps it in the app; after a merge, load again with "
+        "--move-corpus-source to record the source."
+    )
+    raise SeedingFailedError(message)
+
+
+def _counted(counts: object, names: tuple[str, ...]) -> str:
+    found = counts if isinstance(counts, dict) else {}
+    return ", ".join(f"{found.get(name, 0)} {name}" for name in names)
 
 
 def _document_chunks(documents_json_lines: bytes) -> Iterator[bytes]:
