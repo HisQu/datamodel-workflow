@@ -28,7 +28,13 @@ from dmw.kernel.digests import sha256_digest
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.library_pins import LibraryPin, recorded_pins
 from dmw.seeding.replay_titles import replay_title
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, ConflictKey, open_conflicts, review_path
+from dmw.seeding.review_reads import (
+    REVIEWED_LEVELS,
+    WITHOUT_BLOCKS,
+    ConflictKey,
+    open_conflicts,
+    review_path,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -73,7 +79,8 @@ class ReplayedRevision(_Model):
 
 
 class RecordedConflict(_Model):
-    """A conflict a curator acknowledged when the change set was merged (review_reads.py)."""
+    """A finding the merged review showed its curator, at level conflict or check, which the
+    merge acknowledged (review_reads.py)."""
 
     kind: str
     term: str
@@ -103,8 +110,9 @@ class ReplayedChangeSet(_Model):
     """The library states its project pinned at its base, which its replay pins first;
     `None` in seeds recorded before pins were (their replay keeps the pins it finds)."""
     acknowledged_conflicts: tuple[RecordedConflict, ...] | None = None
-    """The conflicts its merge acknowledged; a replay acknowledges only these again, and stops
-    for a curator at any other. `None` in seeds recorded before they were (older history files):
+    """What its merge's review listed for a curator (conflicts and checks), which the merge
+    acknowledged; a replay acknowledges a conflict only if it is among them, and stops for a
+    curator at any other. `None` in seeds recorded before they were (older history files):
     their replay acknowledges its conflicts with the recorded reason,
     as before, a known gap (provisional, 30 Nov)."""
 
@@ -341,9 +349,10 @@ def recorded_change_set(
 def _acknowledged_conflicts(
     api: DmwApiClient, change_set_id: str
 ) -> tuple[RecordedConflict, ...] | None:
-    """The conflicts of the merged head, which its merge acknowledged; `None` if the review
-    counts more than it lists."""
-    conflicts = open_conflicts(api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS))
+    """What the merged head's review listed for a curator to look at (conflicts and checks),
+    which its merge acknowledged; `None` if the review counts more than it lists."""
+    review = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+    conflicts = open_conflicts(review, REVIEWED_LEVELS)
     if conflicts is None:
         return None
     return tuple(

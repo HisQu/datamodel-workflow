@@ -79,14 +79,13 @@ def test_each_recorded_repin_carries_its_own_merge_and_the_conflicts_it_acknowle
         if history.exported_from.model_version == "live-repins"
         for change_set in history.change_sets
     ]
-    acknowledging = [change_set for change_set in repins if change_set.acknowledged_conflicts]
+    quoted = [
+        quote
+        for change_set in repins
+        if (quote := (change_set.merge_reason or "").partition("acknowledgement on live: ")[2])
+    ]
 
     assert repins
     assert all(change_set.acknowledged_conflicts is not None for change_set in repins)
-    assert acknowledging, "live's 0.10.1 and 0.11.0 repins acknowledged conflicts"
-    quoted = [
-        (change_set.merge_reason or "").partition("acknowledgement on live: ")[2]
-        for change_set in acknowledging
-    ]
-    assert all(quoted)
+    assert quoted, "live's 0.10.1 and 0.11.0 merges acknowledged conflicts"
     assert len(set(quoted)) == len(quoted)

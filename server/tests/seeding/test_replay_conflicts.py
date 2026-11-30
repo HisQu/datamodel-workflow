@@ -14,7 +14,7 @@ import pytest
 from dmw.seeding import change_set_replay
 from dmw.seeding.api_client import ReviewState
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.review_reads import open_conflicts
+from dmw.seeding.review_reads import REVIEWED_LEVELS, open_conflicts
 from dmw.seeding.saved_runs import RecordedConflict, ReplayedChangeSet
 
 if TYPE_CHECKING:
@@ -28,13 +28,13 @@ HEAD = "c0ffee0000000000000000000000000000000000"
 
 def _review(*users: str, counted: int | None = None) -> dict[str, JsonValue]:
     """A review read with one conflict-level `term_used` finding per item in `users`, and a
-    notice, which needs no acknowledgement."""
+    finding at level info, which needs no look."""
     findings: list[JsonValue] = [
         {"level": "conflict", "kind": "term_used", "term": TERM, "item": {"item_id": user}}
         for user in users
     ]
     notice: JsonValue = {
-        "level": "notice",
+        "level": "info",
         "kind": "term_used",
         "term": TERM,
         "item": {"item_id": "n"},
@@ -148,13 +148,31 @@ def test_a_record_from_before_conflicts_were_recorded_is_acknowledged_as_before(
     assert len(api.merges) == 1
 
 
+def test_what_a_curator_was_shown_is_conflicts_and_checks_not_information() -> None:
+    """An export records what the merged review showed its curator (conflict and check
+    levels), so a replay that grades a shown finding more severely still matches it."""
+    review = _review(EXAMPLE)
+    check = review["conflict_check"]
+    assert isinstance(check, dict)
+    findings = check["findings"]
+    assert isinstance(findings, list)
+    findings.append(
+        {"level": "check", "kind": "term_used", "term": TERM, "item": {"item_id": LABELS}}
+    )
+
+    assert open_conflicts(review, REVIEWED_LEVELS) == frozenset(
+        {("term_used", TERM, EXAMPLE), ("term_used", TERM, LABELS)}
+    )
+    assert open_conflicts(review) == frozenset({("term_used", TERM, EXAMPLE)})
+
+
 def test_a_review_names_its_conflict_level_findings_and_dependents_only() -> None:
     review = _review(EXAMPLE)
     check = review["conflict_check"]
     assert isinstance(check, dict)
     check["dependents"] = [
         {"level": "conflict", "kind": "result", "term": TERM, "identifier": "thread#1"},
-        {"level": "notice", "kind": "result", "term": TERM, "identifier": "thread#2"},
+        {"level": "info", "kind": "result", "term": TERM, "identifier": "thread#2"},
     ]
 
     assert open_conflicts(review) == frozenset(

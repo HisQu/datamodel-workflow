@@ -50,22 +50,29 @@ def unchecked_questions_acknowledgement(review: JsonValue) -> dict[str, JsonValu
 
 
 ConflictKey = tuple[str, str, str]
-"""A conflict as a curator acknowledges it: (finding kind, term, what uses the term: an item ID,
+"""A finding as a curator acknowledges it: (finding kind, term, what uses the term: an item ID,
 or for work another module keeps, its identifier)."""
-_CONFLICT: Final = "conflict"
+OPEN_LEVELS: Final = ("conflict",)
+"""What a merge must acknowledge (reviews.md R-3)."""
+REVIEWED_LEVELS: Final = ("conflict", "check")
+"""What a review lists for a curator to look at: an acknowledgement covers them all."""
 
 
-def open_conflicts(review: JsonValue) -> frozenset[ConflictKey] | None:
-    """Every conflict a review read as JSON lists: its conflict check's conflict-level findings
-    and dependents. `None` when the check counts more conflict findings than it lists, so they
+def open_conflicts(
+    review: JsonValue, levels: tuple[str, ...] = OPEN_LEVELS
+) -> frozenset[ConflictKey] | None:
+    """Every finding of `levels` a review read as JSON lists: its conflict check's findings and
+    dependents. `None` when the check counts more findings of a level than it lists, so they
     cannot all be named."""
     check = nested_value(review, "conflict_check")
     if not isinstance(check, dict):
         return frozenset()
-    findings = [f for f in _dicts(check.get("findings")) if f.get("level") == _CONFLICT]
-    counted = nested_value(check, "counts", _CONFLICT)
-    if isinstance(counted, int) and counted > len(findings):
-        return None
+    findings = [f for f in _dicts(check.get("findings")) if f.get("level") in levels]
+    for level in levels:
+        counted = nested_value(check, "counts", level)
+        listed = sum(1 for f in findings if f.get("level") == level)
+        if isinstance(counted, int) and counted > listed:
+            return None
     keys = {
         (str(f.get("kind")), str(f.get("term")), str(nested_value(f, "item", "item_id")))
         for f in findings
@@ -73,7 +80,7 @@ def open_conflicts(review: JsonValue) -> frozenset[ConflictKey] | None:
     keys |= {
         (f"dependent {d.get('kind')}", str(d.get("term")), str(d.get("identifier")))
         for d in _dicts(check.get("dependents"))
-        if d.get("level") == _CONFLICT
+        if d.get("level") in levels
     }
     return frozenset(keys)
 
