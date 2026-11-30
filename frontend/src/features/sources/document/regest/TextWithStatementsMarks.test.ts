@@ -110,3 +110,29 @@ it("says so when entity annotation is ticked on a text whose data gives no entit
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("reports no empty entity layer for a view that has none", async () => {
+  // Spec: document-view.md DV-5 (a view without the project's layers reads generically, with no notice about them);
+  // Sol review of 30 Nov on #256: the empty-layer notice describes a layer the view has.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
+  const petition = { ...statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}p1>`), triple("p1", TYPE, `<${MODEL}Petition>`)]), evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 0, end: 3, quote: "" }] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-plain", results: [{ source: "result-p", model: `model@${"p".repeat(40)}`, accepted: true, statements: [petition] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => { container.querySelector<HTMLInputElement>("input[type=checkbox]")?.click(); await Promise.resolve(); });
+    expect(container.querySelector<HTMLInputElement>("input[type=checkbox]")?.checked).toBe(true);
+    expect(container.textContent).not.toContain("The data gives no entity's words in this text.");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

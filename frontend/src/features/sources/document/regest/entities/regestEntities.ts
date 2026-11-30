@@ -1,4 +1,4 @@
-import { classesAbove, isEvidenceIndividual, nestSaid, statementCard, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement } from "../../../../knowledgeData";
+import { classesAbove, isEvidenceIndividual, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement } from "../../../../knowledgeData";
 import { parseNTriple, RDF_TYPE, type RdfTriple } from "../../../../../shared/rdf/nTriples";
 import type { PlacedStatement, RegestPlacement } from "../regestParts";
 
@@ -27,8 +27,8 @@ export function documentEntities({ document, lines, individuals, placement, prof
   const textClasses = [...(profile.texts?.classes ?? []), ...(profile.texts?.document ?? [])];
   const mentionClasses = profile.mentions;
   const card = profile.statements;
-  const isText = (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence]
-    .some(({ individual }) => [...individual.classes, ...above(individual.classes)].some((iri) => textClasses.includes(iri)));
+  const isOfAny = (individual: Individual, classes: readonly string[]) => [...individual.classes, ...above(individual.classes)].some((iri) => classes.includes(iri));
+  const isText = (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, textClasses));
   return entityGroups({
     document,
     lines: lines.filter((line) => !isText(line)),
@@ -38,11 +38,12 @@ export function documentEntities({ document, lines, individuals, placement, prof
     links: profile.entityLinks,
     partOf: new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const))),
     ...(card?.participation == null ? {} : { involvement: { content: card.content, participation: card.participation.property, parties: new Set([card.participation.actor, card.participation.role]) } }),
-    // Words go by link (`entityGroups`) from a line that holds a mention, and from an entity's own line, which the view
-    // reads as no statement: its attestation names the entity whose words they are, with or without a mention (#256).
+    // Words go by link (`entityGroups`) from a line that holds a mention, and from an entity's own line, which describes
+    // only entities of the view's groups: its attestation names the one whose words they are, with or without a mention
+    // (#256). A claim describes more than entities, so its words stay its own.
     ...(mentionClasses === undefined ? {} : {
-      isMention: (line: ShownStatement<PlacedStatement>) => (card !== null && statementCard(nestSaid(line.layout.said)[0], card) === null)
-        || [...line.layout.said, ...line.layout.evidence].some(({ individual }) => [...individual.classes, ...above(individual.classes)].some((iri) => mentionClasses.includes(iri))),
+      isMention: (line: ShownStatement<PlacedStatement>) => (line.layout.said.length > 0 && line.layout.said.every(({ individual }) => isOfAny(individual, profile.entities.flatMap((group) => group.classes))))
+        || [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, mentionClasses)),
     }),
   }, profile.entities);
 }

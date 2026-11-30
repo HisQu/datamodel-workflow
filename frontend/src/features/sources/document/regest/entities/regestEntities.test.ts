@@ -129,11 +129,15 @@ it("marks the exact words of an entity its own line attests, with or without a m
     words(3, [triple("ea3", TYPE, "Attestation"), triple("ea3", "attests", "eccl"), triple("eccl", TYPE, "Institution"), triple("eccl", "locatedIn", "burg")], "eccl. Sonstburg."),
     words(4, [triple("ea4", TYPE, "Attestation"), triple("ea4", "attests", "burg"), triple("burg", TYPE, "Place")], "Sonstburg."),
     words(5, [triple("f5", TYPE, "Factoid"), triple("f5", "assertsState", "st5"), triple("st5", TYPE, "Holding"), triple("st5", "participation", "p5"), triple("p5", "actor", "fabel"), triple("p5", "role", "vic")], text),
+    // A claim whose first description is a date, so no statement card reads it, naming Fabel through his evidence set
+    // (Sol review of 30 Nov: its words must not become his mark).
+    words(6, [triple("d6", TYPE, "Date"), triple("d6", "calendar", "julian"), triple("f6", TYPE, "Factoid"), triple("f6", "assertsEvent", "e6"),
+      triple("e6", TYPE, "Petition"), triple("f6", "usesSet", "set1"), triple("set1", TYPE, "EvidenceSet"), triple("set1", "evidences", "fabel")], text),
   ];
   const profile = viewProfileOf({ schema: "dmw-abox-view/1", content: {
-    evidence: { classes: [`${EX}Mention`, `${EX}Attestation`] },
+    evidence: { classes: [`${EX}Mention`, `${EX}Attestation`, `${EX}EvidenceSet`] },
     mentions: [`${EX}Mention`],
-    entity_links: [`${EX}attests`],
+    entity_links: [`${EX}attests`, `${EX}evidences`],
     entities: ["Benefice", "Institution", "Place", "Person"].map((name) => ({ classes: [`${EX}${name}`] })),
     statements: { content: [`${EX}assertsState`], participation: { property: `${EX}participation`, actor: `${EX}actor`, role: `${EX}role` } },
   } }) ?? NO_VIEW_PROFILE;
