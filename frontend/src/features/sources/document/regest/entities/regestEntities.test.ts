@@ -120,7 +120,7 @@ it("marks the exact words of an entity its own line attests, with or without a m
   // the entity without a mention (a project's accepted result of 27 Nov 16:00: attestations, no mentions), the attestation
   // names whose words they are, as a mention's does. A claim's words stay the claim's. Daniel's 01482: "eccl. Bremen." an
   // Institution, "Bremen." an Ort, inside "vic. in eccl. Bremen."; here fictional.
-  const text = "Fabel vic. in eccl. Sonstburg.";
+  const text = "Fabel vic. in eccl. Sonstburg. per Elsa";
   const at = (quote: string) => text.indexOf(quote);
   const words = (number: number, triples: string[], quote: string) => statement(number, triples, [span("subentry.1", at(quote), quote)]);
   const statements = [
@@ -133,6 +133,12 @@ it("marks the exact words of an entity its own line attests, with or without a m
     // (Sol review of 30 Nov: its words must not become his mark).
     words(6, [triple("d6", TYPE, "Date"), triple("d6", "calendar", "julian"), triple("f6", TYPE, "Factoid"), triple("f6", "assertsEvent", "e6"),
       triple("e6", TYPE, "Petition"), triple("f6", "usesSet", "set1"), triple("set1", TYPE, "EvidenceSet"), triple("set1", "evidences", "fabel")], text),
+    // A row of evidence alone, an attestation and its evidence set on the entity's words, the entity typed in a claim
+    // (orchestrator, 30 Nov 14:32, from a live RG Run's shape: seven such rows went unmarked).
+    words(7, [triple("ea7", TYPE, "Attestation"), triple("ea7", "attests", "elsa"), triple("set7", TYPE, "EvidenceSet"), triple("set7", "evidences", "elsa"),
+      triple("set7", "holdsAttestation", "ea7")], "Elsa"),
+    words(8, [triple("f8", TYPE, "Factoid"), triple("f8", "assertsState", "st8"), triple("st8", TYPE, "Holding"), triple("st8", "participation", "p8"),
+      triple("p8", "actor", "elsa"), triple("elsa", TYPE, "Person")], "per Elsa"),
   ];
   const profile = viewProfileOf({ schema: "dmw-abox-view/1", content: {
     evidence: { classes: [`${EX}Mention`, `${EX}Attestation`, `${EX}EvidenceSet`] },
@@ -146,7 +152,7 @@ it("marks the exact words of an entity its own line attests, with or without a m
   const lines = absorbNamedIndividuals([...placement.parts.values(), placement.unplaced].flat(), (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, () => []));
   const spans = Object.fromEntries(documentEntities({ document: DOCUMENT, lines, individuals, placement, profile, parentsOf: () => [] })
     .flatMap((group) => group.cards).map((card) => [card.individual.iri.slice(EX.length + 1, -1), card.spans.map(({ start, end }) => text.slice(start, end))]));
-  expect(spans).toEqual({ vic: ["vic. in eccl. Sonstburg."], eccl: ["eccl. Sonstburg."], burg: ["Sonstburg."], fabel: ["Fabel"] });
+  expect(spans).toEqual({ vic: ["vic. in eccl. Sonstburg."], eccl: ["eccl. Sonstburg."], burg: ["Sonstburg."], fabel: ["Fabel"], elsa: ["Elsa"] });
 });
 
 it("lists a claim on the cards of its own participants alone, where the view says how statements take part", () => {

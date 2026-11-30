@@ -39,10 +39,10 @@ export function documentEntities({ document, lines, individuals, placement, prof
     partOf: new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const))),
     ...(card?.participation == null ? {} : { involvement: { content: card.content, participation: card.participation.property, parties: new Set([card.participation.actor, card.participation.role]) } }),
     // Words go by link (`entityGroups`) from a line that holds a mention, and from an entity's own line, which describes
-    // only entities of the view's groups: its attestation names the one whose words they are, with or without a mention
-    // (#256). A claim describes more than entities, so its words stay its own.
+    // only entities of the view's groups, or nothing but its evidence: its attestation names the one whose words they
+    // are, with or without a mention (#256). A claim describes more than entities, so its words stay its own.
     ...(mentionClasses === undefined ? {} : {
-      isMention: (line: ShownStatement<PlacedStatement>) => (line.layout.said.length > 0 && line.layout.said.every(({ individual }) => isOfAny(individual, profile.entities.flatMap((group) => group.classes))))
+      isMention: (line: ShownStatement<PlacedStatement>) => line.layout.said.every(({ individual }) => isOfAny(individual, profile.entities.flatMap((group) => group.classes)))
         || [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, mentionClasses)),
     }),
   }, profile.entities);
