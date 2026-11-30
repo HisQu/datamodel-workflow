@@ -220,6 +220,7 @@ describe("the approval page server", () => {
     const agents: AgentControl = {
       entries: () => entries,
       signIn: (agentId) => { calls.push(`sign-in ${agentId}`); return agentId === "claude-code" ? "started" : "not_available"; },
+      signOut: (request) => { calls.push(`sign-out ${request.agent_id}`); return "started"; },
       setEnabled: (agentId, enabled) => { calls.push(`${agentId} ${String(enabled)}`); return true; },
       checkAgain: () => { calls.push("check again"); },
       setProgram: (agentId, program) => { calls.push(`${agentId} ${program}`); return agentId === "claude-code"; },

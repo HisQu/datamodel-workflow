@@ -1,6 +1,6 @@
 import type { ProgramMissing } from "../agentPrograms/agentPrograms.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentSignInStart } from "../protocol/messages.js";
+import type { AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
 import type { PermissionMode } from "../routes/acp/acpSessionOpener.js";
 
 /**
@@ -74,6 +74,8 @@ export interface AgentControl {
   entries(): readonly AgentPageEntry[];
   /** Starts the agent's login in the background, for the page or the server's request. */
   signIn(agentId: string): AgentSignInStart;
+  /** Starts the agent's own sign-out in the background, for the server's request (IM-CONNECTORS); `change_account` then signs it in. */
+  signOut(request: AgentSignOutRequest): AgentSignOutStart;
   /** Writes the change to connector.toml; whether that agent exists. */
   setEnabled(agentId: string, enabled: boolean): boolean;
   /** "Check again" (O-3): looks for every agent's program again and probes it, in the background. */

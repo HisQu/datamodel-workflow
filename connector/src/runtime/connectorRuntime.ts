@@ -327,6 +327,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             hub.send(buildConnectorMessage("agent_sign_in.started", { outcome }, message.message_id));
             return;
           }
+          case "agent_sign_out.start": {
+            // Sign-out, or sign-out then the agent's own login, which the person finishes here.
+            const outcome = agentControl?.signOut(message.payload) ?? "not_available";
+            logger.log("info", "agent_sign_out_requested", { agent_id: message.payload.agent_id, action: message.payload.action, outcome });
+            hub.send(buildConnectorMessage("agent_sign_out.started", { outcome }, message.message_id));
+            return;
+          }
           case "agent_program.use_tested": {
             // The PC owner's "Use the tested program" in the app (ADR-0046 D-5): the same switch as the page's.
             const outcome = agentControl?.useTestedProgram(message.payload.agent_id) ?? "not_available";

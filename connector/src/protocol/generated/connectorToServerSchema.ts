@@ -432,6 +432,55 @@ export const connectorToServerSchema: object = {
       "title": "AgentSignInStartedMessage",
       "type": "object"
     },
+    "AgentSignOutAnswer": {
+      "properties": {
+        "outcome": {"$ref": "#/$defs/AgentSignOutStart"}
+      },
+      "required": ["outcome"],
+      "title": "AgentSignOutAnswer",
+      "type": "object"
+    },
+    "AgentSignOutStart": {
+      "description": "What came of an `agent_sign_out.start`, as the connector reports it.",
+      "enum": ["started", "busy", "own_login", "not_available"],
+      "title": "AgentSignOutStart",
+      "type": "string"
+    },
+    "AgentSignOutStartedMessage": {
+      "description": "Feature `agent_sign_out/1`: the answer to `agent_sign_out.start`, `in_reply_to` its\nmessage ID.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/AgentSignOutAnswer"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "agent_sign_out.started", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "AgentSignOutStartedMessage",
+      "type": "object"
+    },
     "AgentStatus": {
       "enum": ["ready", "not_installed", "not_logged_in", "failed"],
       "title": "AgentStatus",
@@ -2754,6 +2803,7 @@ export const connectorToServerSchema: object = {
     {"$ref": "#/$defs/AgentSessionClosedMessage"},
     {"$ref": "#/$defs/PageOpenedMessage"},
     {"$ref": "#/$defs/AgentSignInStartedMessage"},
+    {"$ref": "#/$defs/AgentSignOutStartedMessage"},
     {"$ref": "#/$defs/AgentProgramChosenMessage"},
     {"$ref": "#/$defs/ToolApprovalAnsweredMessage"},
     {"$ref": "#/$defs/HeartbeatMessage"},

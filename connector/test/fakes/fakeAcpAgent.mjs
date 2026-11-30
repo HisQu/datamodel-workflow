@@ -186,6 +186,8 @@ agent({ name: "fake-acp-agent" })
         promptCapabilities: { image: false, audio: false, embeddedContext: true },
         mcpCapabilities: { http: scenario !== "stdio_mcp", sse: false },
         ...(authStatus === null ? {} : { _meta: { authStatus: {} } }),
+        // Its own sign-out, as both carried adapters announce one; `no_logout` announces none.
+        ...(scenario === "no_logout" ? {} : { auth: { logout: {} } }),
         // `resumable` reopens a session with session/resume, `loadable` with session/load; others neither.
         ...(scenario === "loadable" ? { loadSession: true } : {}),
         ...(scenario === "resumable" ? { sessionCapabilities: { resume: {} } } : {}),
@@ -194,7 +196,13 @@ agent({ name: "fake-acp-agent" })
     };
   })
   // `login_agent`: the login in the browser never finishes.
-  .onRequest(methods.agent.authenticate, () => new Promise(() => {}))
+  .onRequest(methods.agent.authenticate, () => { remember("authenticate", true); return new Promise(() => {}); })
+  // Its sign-out records which login folder it was started with (FAKE_AGENT_HOME, its profile
+  // variable in the tests that set one), and `logout_hangs` never ends.
+  .onRequest(methods.agent.logout, () => {
+    remember("logout", { home: process.env.FAKE_AGENT_HOME ?? null });
+    return scenario === "logout_hangs" ? new Promise(() => {}) : {};
+  })
   .onRequest(methods.agent.session.new, (context) => {
     if (scenario === "auth_required") throw RequestError.authRequired();
     if (scenario === "session_new_hangs") return hangWithGrandchild();
