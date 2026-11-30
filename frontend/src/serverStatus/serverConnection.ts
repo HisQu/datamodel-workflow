@@ -20,7 +20,7 @@ export type ServerConnectionStatus = ServerConnection["status"];
 const DATABASE_UNAVAILABLE_CODE = "dependency_unavailable";
 
 export function connectionAfterFailedReadinessCheck(error: UiError): ServerConnection {
-  if (error.kind === "serverUnreachable") {
+  if (error.kind === "serverUnreachable" || error.kind === "serverTimedOut") {
     return { status: "unreachable" };
   }
   if (error.kind === "problem" && error.problem.code === DATABASE_UNAVAILABLE_CODE) {

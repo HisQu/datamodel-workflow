@@ -493,6 +493,10 @@
   "reportThis": "Report this problem",
   "requestReference": "If you report this, quote the reference {{requestId}}.",
   "retry": "Try again",
+  "serverTimedOut": {
+    "message": "It runs, but did not answer in time and may still be working on it. Try again in a minute; if it happens again, please report it.",
+    "title": "The server took too long"
+  },
   "serverUnreachable": {
     "message": "Check that the DMW server is running and that this computer is online, then try again.",
     "title": "The server does not answer"

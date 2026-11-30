@@ -76,11 +76,17 @@ describe("uiErrorFromFailedResponseBody", () => {
     });
   });
 
-  it.each([502, 503, 504])("reads a gateway's own %i page as an unreachable server", (status) => {
+  it.each([502, 503])("reads a gateway's own %i page as an unreachable server", (status) => {
     expect(uiErrorFromFailedResponseBody(status, "text/html", "<html>Bad Gateway</html>")).toEqual({
       kind: "serverUnreachable",
     });
     expect(uiErrorFromFailedResponseBody(status, "text/plain", "")).toEqual({ kind: "serverUnreachable" });
+  });
+
+  // Spec (live, 30 Nov): a proxy's 504 means the server took longer than the proxy waits, so it
+  // runs and may still be working; the page must not tell the person to check it is running.
+  it("reads a gateway's own 504 page as a server that took too long", () => {
+    expect(uiErrorFromFailedResponseBody(504, "text/html", "<html>504 Gateway Time-out</html>")).toEqual({ kind: "serverTimedOut" });
   });
 
   it("keeps a 503 with problem details as the server's own answer", () => {

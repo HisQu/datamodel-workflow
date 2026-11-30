@@ -9,6 +9,7 @@ Project-owned grants are a seam: refused until Johannes decides (ADR-0035 D3).
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
 from dataclasses import dataclass
@@ -57,6 +58,11 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
 
 _RETURN_PATH: Final = re.compile(r"^/(?![/\\])[^\s\\]{0,500}$")
+
+REPOSITORY_CHECK_SECONDS: Final = 60.0
+"""How long the check of a Cloud import's address may take: well under the 120 s the web
+container waits on /api/ (frontend/nginx.conf), so the person gets the check's own answer, not
+the proxy's (live, 30 Nov). A provider call it waits on is bounded by its own timeout."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +125,7 @@ class ExternalConnectionService:
         "_clock",
         "_credentials",
         "_records",
+        "_repository_check_seconds",
         "_slots",
     )
 
@@ -132,7 +139,9 @@ class ExternalConnectionService:
         clock: Clock,
         callback_url: Callable[[str], str],
         attempt_lifetime: timedelta,
+        repository_check_seconds: float = REPOSITORY_CHECK_SECONDS,
     ) -> None:
+        self._repository_check_seconds = repository_check_seconds
         self._slots = slots
         self._records = records
         self._credentials = credentials
@@ -242,7 +251,8 @@ class ExternalConnectionService:
     # ------------------------------------------------------------ Cloud import
 
     async def check_repository(self, principal: Principal, remote: str) -> RepositoryCheck:
-        """What a Cloud import of `remote` needs from this person, asked before importing."""
+        """What a Cloud import of `remote` needs from this person, asked before importing;
+        `DEPENDENCY_UNAVAILABLE` (reason `timeout`) if that takes longer than the check may."""
         for slot in self._slots.values():
             repository = slot.locate(remote)
             if repository is None:
@@ -252,7 +262,22 @@ class ExternalConnectionService:
                 return RepositoryCheck(
                     RepositoryCheckOutcome.NOT_CONFIGURED, slot.kind, None, None, None
                 )
-            return await self._check(principal, provider, repository)
+            try:
+                async with asyncio.timeout(self._repository_check_seconds):
+                    return await self._check(principal, provider, repository)
+            except TimeoutError:
+                name = provider_display_name(slot.kind)
+                raise DmwError(
+                    ErrorCode.DEPENDENCY_UNAVAILABLE,
+                    f"Checking this address took longer than "
+                    f"{self._repository_check_seconds:.0f} seconds: {name} was slow to answer, "
+                    f"or your connection to {name} was busy fetching. Try again in a minute.",
+                    details={
+                        "provider": slot.kind,
+                        "reason": "timeout",
+                        "limit_seconds": self._repository_check_seconds,
+                    },
+                ) from None
         return RepositoryCheck(RepositoryCheckOutcome.PUBLIC, None, None, None, None)
 
     async def bind_repository(

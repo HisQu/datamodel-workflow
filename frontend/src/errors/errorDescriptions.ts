@@ -306,6 +306,8 @@ export function describeUiError(error: UiError): UiErrorDescription {
     }
     case "serverUnreachable":
       return simpleDescription("serverUnreachable", "error", true);
+    case "serverTimedOut":
+      return simpleDescription("serverTimedOut", "error", true);
     case "unexpectedResponse":
       return {
         ...simpleDescription("unexpectedResponse", "error", true),

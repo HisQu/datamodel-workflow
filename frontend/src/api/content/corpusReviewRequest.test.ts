@@ -20,7 +20,7 @@ it("allows work past thirty seconds and bounds the entire request at ten minutes
     });
   });
   const pending = corpusReviewRequest({ method: "POST", path: "/content/corpus-change-sets/fictional/merge", decodeResponse: () => null });
-  const rejected = expect(pending).rejects.toMatchObject({ uiError: { kind: "serverUnreachable" } });
+  const rejected = expect(pending).rejects.toMatchObject({ uiError: { kind: "serverTimedOut" } });
   await vi.advanceTimersByTimeAsync(30_001);
   expect(signal?.aborted).toBe(false);
   await vi.advanceTimersByTimeAsync(CORPUS_REVIEW_TIMEOUT_MS - 30_001);
