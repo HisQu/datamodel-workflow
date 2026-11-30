@@ -134,7 +134,7 @@ it("marks the exact words of an entity its own line attests, with or without a m
     words(6, [triple("d6", TYPE, "Date"), triple("d6", "calendar", "julian"), triple("f6", TYPE, "Factoid"), triple("f6", "assertsEvent", "e6"),
       triple("e6", TYPE, "Petition"), triple("f6", "usesSet", "set1"), triple("set1", TYPE, "EvidenceSet"), triple("set1", "evidences", "fabel")], text),
     // A row of evidence alone, an attestation and its evidence set on the entity's words, the entity typed in a claim
-    // (orchestrator, 30 Nov 14:32, from a live RG Run's shape: seven such rows went unmarked).
+    // (orchestrator, 30 Nov 14:32, from a live Run's shape: seven such rows went unmarked).
     words(7, [triple("ea7", TYPE, "Attestation"), triple("ea7", "attests", "elsa"), triple("set7", TYPE, "EvidenceSet"), triple("set7", "evidences", "elsa"),
       triple("set7", "holdsAttestation", "ea7")], "Elsa"),
     words(8, [triple("f8", TYPE, "Factoid"), triple("f8", "assertsState", "st8"), triple("st8", TYPE, "Holding"), triple("st8", "participation", "p8"),
