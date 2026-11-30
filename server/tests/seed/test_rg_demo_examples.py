@@ -60,6 +60,9 @@ DEMO_EXTRACTION: Final = "01a1a183-07d5-712c-83c5-d3fd193ef4f5"
 LIBRARY_EXTRACT_STEP: Final = "01a15e6f-347c-74c0-bd8c-5e88ab740cb7"
 """The library's "Extract instance data from the entry", which it runs."""
 DANIELS_VITAE: Final = ("RG III 01482", "RG VI 02029", "RG IX 00185")
+VITAE_SKILL_ON_LIVE: Final = "372ab949728940dff5366b27e8261207314787e4"
+"""The "rg-worked-vitae" version the 4 Nov D-7 load of `rg-demo-workflows` left on live RG
+(the seed's version from 88c8afa68 on): what `rg-extraction-skill` may replace."""
 OA_EXACT: Final = pyoxigraph.NamedNode("http://www.w3.org/ns/oa#exact")
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 MODEL_NAMESPACES: Final = (
@@ -349,7 +352,7 @@ def test_the_extraction_skill_seed_adds_the_profile_and_moves_the_vitae_skill_al
     }
     assert layer.replaces is not None
     assert layer.replaces[str(profile.file.item_id)] is None, "added"
-    assert layer.replaces[str(vitae.file.item_id)] not in {None, vitae.blob}, "over the server's"
+    assert layer.replaces[str(vitae.file.item_id)] == VITAE_SKILL_ON_LIVE, "over the server's"
     assert "fco:ExplicitMention" in vitae_skill.body, "point 5 keeps the mentions"
     assert "`rg-extraction-profile`" in vitae_skill.body
     assert "# Extraction profile for the Repertorium Germanicum" in profile_skill.body
