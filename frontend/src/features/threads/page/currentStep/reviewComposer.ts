@@ -7,22 +7,25 @@ import { responseDefinition, reviewPartOf } from "../../entries/humanStepRespons
 import { scrollPaneOf } from "../runMargins";
 
 /**
- * What brought the message box back at the waiting step `request` (`null` when none waits): the reader scrolled to the
- * Run's end (`end`), asked about something with "Ask a question" (`ask`), opened it by its chevron (`button`), or chose
- * "Request a correction" (`correction`), which is written in the review's own talk, so the cursor goes there, not into
- * the box. An opening lasts while the Run stays at that step.
+ * The last thing done to the message box; the newest wins.
+ * - `collapse`: the person collapsed it by its chevron, in this Run or in another one in this window.
+ * - `ask`: something was asked about in the chat ("Ask a question"); it holds while the chat holds something. `focus`:
+ *   the box could have been collapsed then, so the cursor goes into it.
+ * - `end`, `button`, `correction` at the waiting step `request` (`null` when none waits): the reader scrolled to the
+ *   Run's end, pressed the chevron, or chose "Request a correction", which is written in the review's own talk, so the
+ *   cursor goes there, not into the box. Each holds while the Run stays at that step.
  */
-export interface ComposerOpening {
-  readonly request: number | null;
-  readonly by: "end" | "ask" | "button" | "correction";
-}
+export type ComposerAct =
+  | { readonly by: "collapse" }
+  | { readonly by: "ask"; readonly focus: boolean }
+  | { readonly by: "end" | "button" | "correction"; readonly request: number | null };
 
 export interface ComposerFacts {
   /** The waiting step the Run is at; `null` when none waits. */
   readonly request: ThreadEntry | null;
   /** Whether an agent answers in this Run, so the box is a message box (module C's `needs.llm`). */
   readonly agentAnswers: boolean;
-  readonly opened: ComposerOpening | null;
+  readonly last: ComposerAct | null;
   /** The chat holds something asked about. */
   readonly asked: boolean;
   /** The person keeps the box collapsed: their own view setting. */
@@ -31,17 +34,18 @@ export interface ComposerFacts {
 
 /**
  * Why the Run's message box is collapsed to its bar, or `null` when it shows. Only a message box collapses: a Run no
- * agent answers in stays as it was.
+ * agent answers in stays as it was. An opening newer than the last collapse shows it: an ask while the chat holds
+ * something, the others while the Run stays at their step. Otherwise:
  * - `chosen`: the person collapsed it, for more room for the Run (Johannes, 30 Nov 10:20); it stays so in every Run
- *   until they open it by its chevron. Asking or correcting something opens it for the step the Run is at.
+ *   until they open it by its chevron, and a newer collapse wins over any older opening.
  * - `review`: a review waits, and the review has the room (Daniel, via Johannes, 28 Nov 01:42,
- *   HisQu/datamodel-workflow#255). It comes back for that review once opened, or while the chat holds something asked
- *   about, so it never hides what was sent there; a review that asks anew starts collapsed again.
+ *   HisQu/datamodel-workflow#255). It comes back while the chat holds something asked about, so it never hides what was
+ *   sent there; a review that asks anew starts collapsed again.
  */
 export type ComposerCollapse = "chosen" | "review";
 
-export function composerCollapse({ request, agentAnswers, opened, asked, keptCollapsed }: ComposerFacts): ComposerCollapse | null {
-  if (!agentAnswers || (opened !== null && opened.request === (request?.number ?? null))) return null;
+export function composerCollapse({ request, agentAnswers, last, asked, keptCollapsed }: ComposerFacts): ComposerCollapse | null {
+  if (!agentAnswers || (last?.by === "ask" && asked) || (last !== null && "request" in last && last.request === (request?.number ?? null))) return null;
   if (keptCollapsed) return "chosen";
   return collapsesFor(request, agentAnswers) && !asked ? "review" : null;
 }
@@ -65,37 +69,47 @@ const DOWN_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
  * page `page` in its scroll pane, with the box in `composer`. During a review, scrolling to the pane's end by the reader's
  * own hand opens it and keeps the end in view; the page's own scrolling, as to a step that comes into view, never does;
  * a box the person collapsed stays so. Asking about something or its chevron opens it with the cursor in it; a correction
- * (`open("correction")`) opens it. Each opening acts once. `toggle` is the chevron's: collapsing keeps the box collapsed
- * by the person's choice, opening it ends that choice.
+ * (`open("correction")`) opens it. Each act moves the view or the cursor once. `toggle` is the chevron's: collapsing
+ * keeps the box collapsed by the person's choice, opening it ends that choice; while that setting is being saved, a
+ * second press waits for the answer, so the server never keeps an older press over a newer one.
  */
 export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boolean, projectId: string, page: HTMLElement | null, composer: HTMLElement | null) {
-  const [opened, setOpened] = useState<ComposerOpening | null>(null);
+  const [last, setLast] = useState<ComposerAct | null>(null);
   const asked = useChatReferences(projectId).length;
-  // From none: what the chat already holds when the Run opens, asked about elsewhere, counts as newly asked (Sol r1 P2-1).
+  // From none: what the chat already holds when the Run opens, asked about elsewhere, counts as newly asked.
   const [askedBefore, setAskedBefore] = useState(0);
-  const keptCollapsed = useUserPreferences().preferences.composerCollapsed;
+  const { preferences, saving, status } = useUserPreferences();
+  const keptCollapsed = preferences.composerCollapsed;
+  const [keptBefore, setKeptBefore] = useState(keptCollapsed);
   const number = request?.number ?? null;
-  // An opening ends once the Run leaves its step, so it never comes back with a later step (Sol r1 P2-2).
-  if (opened !== null && opened.request !== number) setOpened(null);
-  const collapse = composerCollapse({ request, agentAnswers, opened, asked: asked > 0, keptCollapsed });
-  const shown = collapse === null;
-  const open = useCallback((by: ComposerOpening["by"]) => {
-    setOpened({ request: number, by });
-  }, [number]);
-  const toggle = useCallback(() => {
-    if (shown) {
-      setOpened(null);
-      if (!keptCollapsed) void changePreferences({ composerCollapsed: true });
-    } else {
-      open("button");
-      if (keptCollapsed) void changePreferences({ composerCollapsed: false });
-    }
-  }, [shown, keptCollapsed, open]);
-  // Something newly asked about in the chat while the box may be collapsed opens it for it, with the cursor in it.
+  if (keptCollapsed !== keptBefore) {
+    setKeptBefore(keptCollapsed);
+    // Collapsed just now by the person, here or in another Run (a change being saved, not the first read): newer than
+    // any opening.
+    if (keptCollapsed && saving) setLast({ by: "collapse" });
+  }
   if (asked !== askedBefore) {
     setAskedBefore(asked);
-    if (asked > askedBefore && agentAnswers && (keptCollapsed || collapsesFor(request, agentAnswers))) open("ask");
+    // Also while the settings or the Run still load: the ask holds until the chat is sent or emptied.
+    if (asked > askedBefore) setLast({ by: "ask", focus: keptCollapsed || status !== "loaded" || collapsesFor(request, agentAnswers) });
   }
+  // An opening at a step ends once the Run leaves it, so it never comes back with a later step.
+  if (last !== null && "request" in last && last.request !== number) setLast(null);
+  const collapse = composerCollapse({ request, agentAnswers, last, asked: asked > 0, keptCollapsed });
+  const shown = collapse === null;
+  const open = useCallback((by: "end" | "correction") => {
+    setLast({ by, request: number });
+  }, [number]);
+  const toggle = useCallback(() => {
+    if (saving) return;
+    if (shown) {
+      setLast({ by: "collapse" });
+      if (!keptCollapsed) void changePreferences({ composerCollapsed: true });
+    } else {
+      setLast({ by: "button", request: number });
+      if (keptCollapsed) void changePreferences({ composerCollapsed: false });
+    }
+  }, [saving, shown, keptCollapsed, number]);
 
   useEffect(() => {
     const pane = page === null ? null : scrollPaneOf(page);
@@ -130,19 +144,22 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
     };
   }, [page, collapse, open]);
 
-  // An opening acts once, for the review it was made at: an older review's never moves the view again (Sol r1 P2-3).
-  const acted = useRef<ComposerOpening | null>(null);
+  // Each act moves the view or the cursor once, as soon as the box shows and what it moves exists.
+  const acted = useRef<ComposerAct | null>(null);
   useLayoutEffect(() => {
-    if (opened === null || !shown || opened === acted.current || opened.request !== number) return;
-    acted.current = opened;
-    if (opened.by === "end") {
+    if (last === null || !shown || last === acted.current) return;
+    if (last.by === "end") {
       // The box grew over what the reader scrolled down to: the end stays in view above it.
       const pane = page === null ? null : scrollPaneOf(page);
-      pane?.scrollTo({ top: pane.scrollHeight });
-    } else if (opened.by !== "correction") {
-      composer?.querySelector("textarea")?.focus({ preventScroll: true });
+      if (pane === null) return;
+      pane.scrollTo({ top: pane.scrollHeight });
+    } else if (last.by === "button" || (last.by === "ask" && last.focus)) {
+      const field = composer?.querySelector("textarea");
+      if (field === null || field === undefined) return;
+      field.focus({ preventScroll: true });
     }
-  }, [opened, shown, number, page, composer]);
+    acted.current = last;
+  }, [last, shown, page, composer]);
 
   return { shown, open, toggle };
 }
