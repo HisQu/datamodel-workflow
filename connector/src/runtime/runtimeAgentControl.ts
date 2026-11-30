@@ -10,11 +10,11 @@ import type { AgentConfiguration } from "../config/generated/connectorConfigurat
 import { ConfigurationError, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import { lacksItsProgram, pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../packaged/pinnedDownloads.js";
-import type { AccountChangeFailure, AgentProgramChoice, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
+import type { AgentAccounts, AccountOperationEnd } from "../capabilities/agentAccounts.js";
+import type { AgentProgramChoice, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import { signInAgent, type SignInOptions, type SignInOutcome } from "../routes/acp/agentSignIn.js";
 import { signOutAgent, type SignOutOutcome } from "../routes/acp/agentSignOut.js";
-import { AccountChangeFailures } from "./accountChangeFailures.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
 /** The agent's own sign-out asks nobody anything; a minute is ample. */
@@ -29,8 +29,8 @@ interface AccountChange {
 export interface RuntimeAgentControlInput {
   readonly configuration: ConnectorConfiguration;
   readonly configurationFile: string;
-  /** This connector's folder for its server, which keeps why a sign-in or sign-out failed across restarts. */
-  readonly serverDirectory: string;
+  /** Each agent's account state, which every sign-in and sign-out here moves (connector.md, agent account state). */
+  readonly accounts: AgentAccounts;
   readonly signIn: Omit<SignInOptions, "presentation" | "loginTimeoutMilliseconds">;
   /** The running connector's one owner of pinned downloads, which the runtime stops. */
   readonly downloads: PinnedDownloads;
@@ -55,38 +55,14 @@ export class RuntimeAgentControl implements AgentControl {
   private readonly signingIn = new Map<string, AccountChange>();
   /** Each sign-out while it runs; one agent has at most one sign-in or sign-out at a time. */
   private readonly signingOut = new Map<string, AccountChange>();
-  /** Why each agent's last sign-in or sign-out failed, until its next one starts, also after a restart. */
-  private readonly accountFailures: AccountChangeFailures;
-  /** Per failure recorded in this run, the reporter's observation clock when it was. */
-  private readonly failedAt = new Map<string, number>();
   private stopping = false;
 
-  constructor(private readonly input: RuntimeAgentControlInput) {
-    this.accountFailures = new AccountChangeFailures(input.serverDirectory, input.logger);
-  }
+  constructor(private readonly input: RuntimeAgentControlInput) {}
 
-  /**
-   * Once attached, every change the reporter finds can start a chosen program's download, and
-   * each login a session shows can end a failed sign-in or sign-out.
-   */
+  /** Once attached, every change the reporter finds can start a chosen program's download. */
   attach(reporter: CapabilityReporter): void {
     this.reporter = reporter;
     reporter.onChange(() => { this.downloadChosenPrograms(); });
-    reporter.authentication.onRecorded((agentId) => { this.forgetIfResolved(agentId, reporter); });
-  }
-
-  /**
-   * A failure ends once a session whose request was sent after it shows what the failed operation
-   * meant to reach, also when the person reached it some other way, such as a login in a terminal.
-   * Kept, it would come back with the next outage or outside sign-out, and after a restart (Sol
-   * round 3). An answer to an earlier request says nothing about it (rounds 4 and 5), nor does
-   * `initialize` alone; a failure restored at start counts from 0, before every request of this run.
-   */
-  private forgetIfResolved(agentId: string, reporter: CapabilityReporter): void {
-    const failure = this.accountFailures.of(agentId);
-    const seen = reporter.authentication.of(agentId);
-    if (failure === null || seen === null || seen.startedAt <= (this.failedAt.get(agentId) ?? 0)) return;
-    if (seen.signedIn === meantToSignIn(failure)) this.recordAccountChange(agentId, null);
   }
 
   /**
@@ -298,22 +274,25 @@ export class RuntimeAgentControl implements AgentControl {
     const reporter = this.reporter;
     if (this.stopping || agent === undefined || reporter === null) return "not_available";
     if (this.signingIn.has(agentId) || this.signingOut.has(agentId)) return "already_open";
-    this.recordAccountChange(agentId, null);
+    const { accounts, logger } = this.input;
+    accounts.operationStarted(agentId, "sign_in");
     const cancel = new AbortController();
-    const logger = this.input.logger;
     logger.log("info", "agent_sign_in_started", { agent_id: agentId });
     const ended = signInAgent(agentId, agent, { ...this.input.signIn, presentation: "background", loginTimeoutMilliseconds, signal: cancel.signal })
-      .then(async (outcome) => {
+      .then((outcome) => {
         logger.log(outcome.kind === "finished" ? "info" : "warn", "agent_sign_in_ended", { agent_id: agentId, outcome: outcome.kind });
-        this.recordAccountChange(agentId, signInFailureOf(outcome));
+        return signInEndOf(outcome);
+      }, (): AccountOperationEnd => {
+        // Its adapter did not start.
+        logger.log("error", "agent_sign_in_failed", { agent_id: agentId });
+        return "sign_in_failed";
+      })
+      .then(async (end) => {
+        accounts.operationEnded(agentId, end);
         // A connector that stops probes nothing more.
         if (!this.stopping) await reporter.recheckAgent(agentId);
       })
-      .catch(() => {
-        // Its adapter did not start.
-        logger.log("error", "agent_sign_in_failed", { agent_id: agentId });
-        this.recordAccountChange(agentId, "sign_in_failed");
-      })
+      .catch(() => { logger.log("error", "agent_recheck_failed", { agent_id: agentId }); })
       .finally(() => { this.signingIn.delete(agentId); });
     this.signingIn.set(agentId, { cancel, ended });
     return "started";
@@ -334,41 +313,34 @@ export class RuntimeAgentControl implements AgentControl {
     if (this.stopping || agent === undefined || reporter === null) return "not_available";
     if (this.signingIn.has(agentId) || this.signingOut.has(agentId)) return "busy";
     if (effectiveAgentSetup(agent) === "extend" && request.own_login !== true) return "own_login";
-    this.recordAccountChange(agentId, null);
+    const { accounts, logger } = this.input;
+    accounts.operationStarted(agentId, "sign_out");
     const cancel = new AbortController();
-    const logger = this.input.logger;
     logger.log("info", "agent_sign_out_started", { agent_id: agentId, action: request.action });
     const { dataDirectory, connectorVersion, initializeTimeoutMilliseconds } = this.input.signIn;
     const ended = signOutAgent(agentId, agent, { dataDirectory, connectorVersion, initializeTimeoutMilliseconds, signOutTimeoutMilliseconds, signal: cancel.signal })
-      .then(async (outcome) => {
+      .then((outcome) => {
         logger.log(outcome.kind === "signed_out" ? "info" : "warn", "agent_sign_out_ended", { agent_id: agentId, outcome: outcome.kind });
+        return signOutEndOf(outcome);
+      }, (): AccountOperationEnd => {
+        logger.log("error", "agent_sign_out_failed", { agent_id: agentId });
+        return "sign_out_failed";
+      })
+      .then(async (end) => {
         // A connector that stops probes nothing more, and an agent turned off signs in no further.
-        if (this.stopping || cancel.signal.aborted) return;
-        this.recordAccountChange(agentId, signOutFailureOf(outcome));
+        const cancelled = this.stopping || cancel.signal.aborted;
+        accounts.operationEnded(agentId, cancelled ? "cancelled" : end);
+        if (cancelled) return;
         await reporter.recheckAgent(agentId);
-        if (request.action !== "change_account" || outcome.kind !== "signed_out") return;
+        if (request.action !== "change_account" || end !== "needs_sign_in") return;
         // Its login for the other account; `signIn` starts none once the connector stops or the agent is off.
         this.signingOut.delete(agentId);
         this.signIn(agentId);
       })
-      .catch(() => {
-        logger.log("error", "agent_sign_out_failed", { agent_id: agentId });
-        this.recordAccountChange(agentId, "sign_out_failed");
-      })
+      .catch(() => { logger.log("error", "agent_recheck_failed", { agent_id: agentId }); })
       .finally(() => { if (this.signingOut.get(agentId)?.cancel === cancel) this.signingOut.delete(agentId); });
     this.signingOut.set(agentId, { cancel, ended });
     return "started";
-  }
-
-  /** Why the agent's last sign-in or sign-out failed, for the report (IM-CONNECTORS); `null` when none did or the next one started. */
-  accountChangeFailed(agentId: string): AccountChangeFailure | null {
-    return this.accountFailures.of(agentId);
-  }
-
-  /** Keeps why the agent's sign-in or sign-out failed, or that none did, and has the report follow. */
-  private recordAccountChange(agentId: string, failure: AccountChangeFailure | null): void {
-    if (failure !== null) this.failedAt.set(agentId, this.reporter?.observationMark() ?? 0);
-    if (this.accountFailures.record(agentId, failure)) this.reporter?.reportedStateChanged();
   }
 
   setEnabled(agentId: string, enabled: boolean): boolean {
@@ -439,19 +411,14 @@ function compatibilityOf(compatibility: AgentCompatibility | null): Pick<AgentPa
   return { compatibility: compatibility.state, compatibility_detail: compatibility.state === "compatible" ? null : compatibility.reason };
 }
 
-/** Whether the failed operation meant to sign the agent in, rather than out. */
-function meantToSignIn(failure: AccountChangeFailure): boolean {
-  return failure !== "sign_out_unsupported" && failure !== "sign_out_failed";
-}
-
-/** Why a sign-in failed, in the report's words; `null` when it finished or was ended early on purpose. */
-function signInFailureOf(outcome: SignInOutcome): AccountChangeFailure | null {
-  if (outcome.kind === "finished") return null;
+/** How a sign-in ended, for the agent's account state: its login finished, why it failed, or that it was ended on purpose. */
+function signInEndOf(outcome: SignInOutcome): AccountOperationEnd {
+  if (outcome.kind === "finished") return "signed_in";
   if (outcome.kind === "no_method") return "sign_in_unsupported";
-  return outcome.cause === "cancelled" ? null : outcome.cause === "timed_out" ? "sign_in_timed_out" : "sign_in_failed";
+  return outcome.cause === "cancelled" ? "cancelled" : outcome.cause === "timed_out" ? "sign_in_timed_out" : "sign_in_failed";
 }
 
-/** Why a sign-out failed, in the report's words; `null` when it signed out. */
-function signOutFailureOf(outcome: SignOutOutcome): AccountChangeFailure | null {
-  return outcome.kind === "signed_out" ? null : outcome.kind === "no_method" ? "sign_out_unsupported" : "sign_out_failed";
+/** How a sign-out ended, for the agent's account state. */
+function signOutEndOf(outcome: SignOutOutcome): AccountOperationEnd {
+  return outcome.kind === "signed_out" ? "needs_sign_in" : outcome.kind === "no_method" ? "sign_out_unsupported" : "sign_out_failed";
 }

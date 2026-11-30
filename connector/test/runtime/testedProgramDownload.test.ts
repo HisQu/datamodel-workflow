@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
 import type * as BundledPrograms from "../../src/agentPrograms/bundledPrograms.js";
 import { bundledProgramOf, pinnedDownloadOf } from "../../src/agentPrograms/bundledPrograms.js";
-import { AuthenticationObservations } from "../../src/capabilities/agentAuthentication.js";
+import { AgentAccounts } from "../../src/capabilities/agentAccounts.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import { agentProgramOf, claudeAdapter, codexAdapter } from "../../src/config/agentCatalogue.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
@@ -33,13 +33,13 @@ describe("the tested program's download, as the answer says it", () => {
     const reporter = {
       agentProgram: (): AgentProgramCheck | null => reported === null ? null : { kind: "missing", program: reported, choice: "own", bundled: { version: "1.0.0", present: false, downloadable: true }, installed: null },
       agentPermissionModes: () => [],
-      onChange: () => undefined, authentication: new AuthenticationObservations(),
+      onChange: () => undefined,
       recheckAgent: () => Promise.resolve(),
     } as unknown as CapabilityReporter;
     const fetches: string[] = [];
     const downloads = new PinnedDownloads({ logger: silentLogger, fetch: (url) => { fetches.push(url instanceof Request ? url.url : url.toString()); return Promise.resolve(new Response(null, { status: 503 })); } });
     const control = new RuntimeAgentControl({
-      configuration, configurationFile: file, serverDirectory: dataDirectory, downloads, logger: silentLogger,
+      configuration, configurationFile: file, accounts: new AgentAccounts(null), downloads, logger: silentLogger,
       signIn: { dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
     });
     control.attach(reporter);

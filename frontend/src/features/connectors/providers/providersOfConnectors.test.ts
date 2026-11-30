@@ -51,21 +51,19 @@ describe("one card per provider on the person's PCs (F49)", () => {
     expect(cards.map((card) => card.accountOn.map((onPc) => onPc.pcLabel))).toEqual([[], ["fictional-one"], []]);
   });
 
-  // Spec: the orchestrator, 30 Nov (Sol r1 S3, r2): a failed sign-out or sign-in says why on its PC until the PC's
-  // check finds what it meant to reach, also while the check can't tell, as after its adapter ended midway.
-  it("names a PC's failed sign-out or sign-in until the agent is found signed out or in as meant", () => {
+  // Spec: connector.md, agent account state (orchestrator, 30 Nov): a failed sign-out or sign-in says why on its PC
+  // while the PC reports it; the connector alone decides how long it holds.
+  it("names a PC's failed sign-out or sign-in while the PC reports it, and nothing while it is offline", () => {
     const failed = (agentId: string, status: ReportedAgent["status"], cause: ReportedAgent["accountChangeFailed"]): ReportedAgent => ({ ...agent(agentId, status), accountChangeFailed: cause });
     const cards = providerCardsOf([
       pc("one", { agents: [failed("codex", "ready", "sign_out_failed"), failed("claude-code", "not_logged_in", "sign_in_timed_out")] }),
-      // Since signed in some other way, or signed out after all: no longer true, so not said.
-      pc("two", { agents: [failed("codex", "not_logged_in", "sign_out_failed"), failed("claude-code", "ready", "sign_in_failed")] }),
-      // The agent no longer starts, so its check can't tell whether it is signed in: still said.
+      // The agent no longer starts: the PC still reports why its sign-out or sign-in failed.
       pc("three", { agents: [failed("codex", "failed", "sign_out_failed"), failed("claude-code", "failed", "sign_in_failed")] }),
       pc("asleep", { online: false, agents: [failed("codex", "ready", "sign_out_unsupported")] }),
     ]);
     expect(cards.map((card) => [card.key, card.pcs.map((onPc) => onPc.accountChangeFailed)])).toEqual([
-      ["agent:claude-code", ["sign_in_timed_out", null, "sign_in_failed"]],
-      ["agent:codex", ["sign_out_failed", null, "sign_out_failed", null]],
+      ["agent:claude-code", ["sign_in_timed_out", "sign_in_failed"]],
+      ["agent:codex", ["sign_out_failed", "sign_out_failed", null]],
     ]);
   });
 

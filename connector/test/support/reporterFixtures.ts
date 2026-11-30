@@ -16,7 +16,7 @@ export function fakeGta(discovery: GtaRouteCapabilities | JsonRpcError): ApiCapa
   };
 }
 
-export function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRpcError, keys: Record<string, string>, agentToml = "", accountChangeFailed?: CapabilityReporterDependencies["accountChangeFailed"]) {
+export function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRpcError, keys: Record<string, string>, agentToml = "", accounts?: CapabilityReporterDependencies["accounts"]) {
   useFakeAgent("normal");
   const dataDirectory = temporaryDirectory("reporter");
   const store = new InMemorySecretStore();
@@ -29,7 +29,7 @@ export function reporterFor(extraToml: string, discovery: GtaRouteCapabilities |
     apiKeys: new LocalFirstApiKeyResolver(store),
     factStore,
     gta: fakeGta(discovery),
-    ...(accountChangeFailed === undefined ? {} : { accountChangeFailed }),
+    ...(accounts === undefined ? {} : { accounts }),
   });
   return { reporter, factStore, dataDirectory };
 }

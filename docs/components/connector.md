@@ -1295,24 +1295,84 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
 - A sign-in or sign-out that fails is never silent (orchestrator, 30 Nov, after Sol round 1
   S3; built provisionally): each agent in the capability report carries
   `account_change_failed`, a cause and never the agent's own text (`sign_out_unsupported`,
-  `sign_out_failed`, `sign_in_unsupported`, `sign_in_timed_out`, `sign_in_failed`). The
-  connector's agent control sets it when one fails and clears it when the next one starts; a
-  cancelled one is not reported. It keeps the cause in `account-changes.json` in its folder for
-  that server, so a restart still reports it (Sol round 2). It ends the cause as soon as a session
-  shows what the operation meant to reach, also when the person reached it some other way, such
-  as a login in a terminal (Sol rounds 3 to 5): a session that opens shows the agent signed in,
-  one refused for a login shows it signed out; `initialize` alone shows neither. The capability
-  reporter's `AuthenticationObservations` dates each such answer by a clock reading taken before
-  its request was sent, keeps per agent only the latest request's, and an answer to a request
-  sent before the failure ends nothing. The card says it in its own words
-  until the PC's check finds what the operation meant to reach (signed out after a sign-out,
-  signed in after a sign-in), also while the check can't tell, as when the agent no longer starts.
+  `sign_out_failed`, `sign_in_unsupported`, `sign_in_timed_out`, `sign_in_failed`), while the
+  agent's account state is that failed operation (TA-5b). The card says it in its own words.
 - Which account an agent is signed in to is shown only on the PC's own page, never sent to the
   server (orchestrator, 30 Nov, provisional; not built yet).
 - Before pairing there is no connection to ask through, so **Connect this PC** beside a
   download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
   seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";
   it never claims the app is there.
+
+### TA-5b · Agent account state (30 Nov)
+
+Status: built provisionally, awaiting acceptance. The orchestrator, 30 Nov 16:30, on
+Johannes's words (16:26, 16:27): "don'T create a flickenteppich of fixes"; the account state
+is no longer guessed from side effects.
+
+One owner holds each agent's account state: `AgentAccounts`
+(`connector/src/capabilities/agentAccounts.ts`). The runtime's agent control moves it with
+each sign-in and sign-out; checks that ask the agent itself move it by what they observed.
+The capability report's login (`not_logged_in` or `ready`) and `account_change_failed` read
+from it, and the web app's card shows what the report says. T3 Code does the same: its
+providers report `auth.status` from the agent's own answers
+(`pingdotgg/t3code` `packages/contracts/src/providerRuntime.ts`, `auth.status`; its server
+keeps `authenticated`, `unauthenticated` or `unknown`).
+
+```mermaid
+stateDiagram-v2
+  [*] --> unknown
+  [*] --> operation_failed: restart with a kept failure
+  unknown --> signed_in: check shows signed in
+  unknown --> needs_sign_in: check shows signed out
+  signed_in --> needs_sign_in: check shows signed out
+  needs_sign_in --> signed_in: check shows signed in
+  operation_failed --> signed_in: check shows the login a sign-in meant to reach
+  operation_failed --> needs_sign_in: check shows the login a sign-out meant to reach
+  unknown --> signing_in: sign-in starts
+  signed_in --> signing_in: sign-in starts
+  needs_sign_in --> signing_in: sign-in starts
+  operation_failed --> signing_in: sign-in starts
+  unknown --> signing_out: sign-out starts
+  signed_in --> signing_out: sign-out starts
+  needs_sign_in --> signing_out: sign-out starts
+  operation_failed --> signing_out: sign-out starts
+  signing_in --> signed_in: the agent's login finished
+  signing_in --> operation_failed: failed, with its cause
+  signing_in --> unknown: ended on purpose
+  signing_out --> needs_sign_in: the agent signed itself out
+  signing_out --> operation_failed: failed, with its cause
+  signing_out --> unknown: ended on purpose
+```
+
+Which answer shows a login:
+
+| The agent's answer | Shows | Asked by |
+| --- | --- | --- |
+| A probe session opens (`session/new`), and the agent's own `authStatus`, where it announces one, is not `none` | signed in | the reporter's probe session (CN-4) |
+| A probe session is refused with ACP `auth_required`, or the agent's `authStatus` is `none` | signed out | the reporter's probe session |
+| A turn's `session/prompt` is answered (any stop reason but `cancelled`) | signed in | the turn route |
+| A turn's `session/new` or `session/prompt` is refused with `auth_required` | signed out | the turn route |
+| ACP `authenticate` finished | signed in | the sign-in |
+| ACP `logout` answered | signed out | the sign-out |
+| `initialize` alone; a turn's session that opens; a probe that fails or times out | nothing | |
+
+- A check begins before its request is sent. Its answer counts only if no sign-in or
+  sign-out began or ended meanwhile, and never while one runs: a late answer from before a
+  failure ends nothing.
+- `operation_failed` ends only on a check that shows the login the operation meant to reach
+  (signed out after a sign-out, signed in after a sign-in), also when the person reached it
+  some other way, such as a login in a terminal, or when the next operation starts. A check
+  that shows the other login is what the failure already says.
+- Only `operation_failed` is kept across restarts, in `account-changes.json` in the
+  connector's folder for that server; every other state starts `unknown` and is observed
+  again.
+- The report says `not_logged_in` for `needs_sign_in`, `signing_in` and a failed sign-in, and
+  `ready` for the rest once `initialize` succeeded. The protocol has no "unknown", so an agent
+  no check has asked yet reports `ready`, as before: until a check says more, `ready` says only
+  that `initialize` succeeded (known limit).
+- Not modelled yet: a reached usage limit (`limit_reached_until`); the web app shows it from
+  the turn's problem today (follow-up).
 
 ### TA-6 · Answering in the Thread, relayed by the server (29 Oct)
 

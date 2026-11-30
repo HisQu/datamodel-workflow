@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { AgentAccounts } from "../../src/capabilities/agentAccounts.js";
 import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
 import type { LogFields, Logger } from "../../src/logging/logger.js";
 import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
@@ -64,25 +65,19 @@ fetch = "deny"
   // One turn at a time: no session gives way here.
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`), configuration.limits, () => false);
   registries.add(registry);
-  const observations: AgentObservations & { clock: number; statuses: string[]; statusMarks: number[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
-    clock: 0,
+  // The agent's account state, as the running connector's reporter keeps it.
+  const accounts = new AgentAccounts(null);
+  const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
     statuses: [],
-    // The clock reading each status was stamped with.
-    statusMarks: [],
     versions: [],
     contextWindows: [],
     sessionDefaultModels: [],
     observeSession(_agentId, options) {
       this.sessionDefaultModels.push(currentModelIdOf(options));
     },
-    observationMark() {
-      this.clock += 1;
-      return this.clock;
-    },
-    observeSignedIn: () => undefined,
-    observeStatus(_agentId, status, _detail, startedAt) {
+    beginLoginCheck: (agentId) => accounts.beginCheck(agentId),
+    observeStatus(_agentId, status) {
       this.statuses.push(status);
-      this.statusMarks.push(startedAt);
     },
     observeAgentVersion(_agentId, version) {
       this.versions.push(version);
@@ -152,5 +147,5 @@ fetch = "deny"
     return nextResult;
   };
   const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
-  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace, logger };
+  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, accounts, workspace, logger };
 }

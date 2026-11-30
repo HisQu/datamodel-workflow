@@ -307,7 +307,7 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("auth_required");
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake" } } });
-    expect(test.observations.statuses).toEqual(["not_logged_in"]);
+    expect(test.accounts.state("fake")).toEqual({ kind: "needs_sign_in" });
   });
 
   // Spec: package codex-session-open step 3, and D-4 of the connector-setup draft (15 Nov 09:41): a failed
@@ -399,20 +399,20 @@ describe("the ACP route against a scripted fake agent", () => {
     const problem = test.result.build().problem;
     expect(problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake", agent_error_code: -32000 } });
     expect(problem?.detail).toContain("not logged in");
-    expect(test.observations.statuses).toEqual(["not_logged_in"]);
+    expect(test.accounts.state("fake")).toEqual({ kind: "needs_sign_in" });
   });
 
-  // Spec: the orchestrator, 30 Nov (Sol round 5): a login request that comes late stands for the moment its prompt
-  // was sent, so it never ends a sign-out that failed while the prompt ran (IM-CONNECTORS).
-  it("dates a late login request by when its prompt was sent, not when it arrived", async () => {
+  // Spec: connector.md, agent account state (orchestrator, 30 Nov; Sol round 5): a turn's login check begins before its
+  // prompt is sent, so a login request arriving after a sign-out failed meanwhile says nothing of that failure.
+  it("leaves a sign-out that failed while the prompt ran to its own state, whatever the late answer says", async () => {
     const test = setUp("prompt_auth_required_late");
     const running = test.run();
     await eventually(() => test.contact.beforeCalls > 0, 15_000);
-    // A sign-out failing on this PC while the prompt waits for its answer.
-    const meanwhile = test.observations.observationMark();
+    test.accounts.operationStarted("fake", "sign_out");
+    test.accounts.operationEnded("fake", "sign_out_failed");
     await running;
-    expect(test.observations.statuses).toEqual(["not_logged_in"]);
-    expect(test.observations.statusMarks[0]).toBeLessThan(meanwhile);
+    expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+    expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
   });
 
   // Spec: F-2, and D-4 of the connector-setup draft (15 Nov 09:41): the provider's refusal is named in DMW's words.
