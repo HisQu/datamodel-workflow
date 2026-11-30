@@ -29,7 +29,6 @@ from dmw.content.public.process import (
     ValueKind,
 )
 from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
-from dmw.threads.memories.domain.index import MEMORY_REPLY_TOOLS
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
@@ -165,12 +164,14 @@ SKILL_TOOLS: Final = tuple(
 checked against the turn's skills."""
 
 
+MEMORY_READS: Final = ("search_memories", "read_memories")
+"""The person's own memories, read (memory.md MEM-3): the memory setting gives them, as the
+reply tools' default while memories are on (`dmw.threads.memories.MEMORY_REPLY_TOOLS`)."""
+
 READ_REACH: Final = tuple(
     name
     for name, tool in DMW_TOOLS.items()
-    if not tool.writes
-    and tool.resource is not ToolResource.SKILLS
-    and name not in MEMORY_REPLY_TOOLS
+    if not tool.writes and tool.resource is not ToolResource.SKILLS and name not in MEMORY_READS
 )
 """What every agent turn of a Run may read, whatever its step names (threads.md T-3a): every
 DMW tool that does not write, but a turn's own skills (P-10) and personal memories (MEM-3),
