@@ -104,6 +104,7 @@
       "more": "more",
       "moreLines_one": "{{count}} more line: evidence and names",
       "moreLines_other": "{{count}} more lines: evidence and names",
+      "noEntityWords": "The data gives no entity's words in this text.",
       "noStatements": "No statements.",
       "of": "of",
       "or": "or",

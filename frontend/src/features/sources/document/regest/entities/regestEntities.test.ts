@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import type { DocumentSegment } from "../../../../../api/content/sourcesApi";
+import type { JsonObject } from "../../../../../api/http/jsonDecoding";
 import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type Individual } from "../../../../knowledgeData";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, viewProfileOf, type Individual } from "../../../../knowledgeData";
 import { regestParts } from "../regestParts";
-import { entityGroups, type EntitySource } from "./regestEntities";
+import { documentEntities, entityGroups, type EntitySource } from "./regestEntities";
 
 // A fictional register entry shaped like Demo 2's extraction (VII 00441, 4 Nov): each entity introduced by a
 // statement holding its mention, attestation and evidence set; a coreferent mention that names only the
@@ -111,6 +112,64 @@ it("reaches an entity only through what stands for it, so a text that names its 
 it("draws no cards for a project whose profile names no groups", () => {
   // Spec: C-B7 AB-5: "a project without one gets a plain list"; the section is omitted when empty, as Daniel's.
   expect(entityGroups(sourceOf(STATEMENTS), [])).toEqual([]);
+});
+
+it("marks the exact words of an entity its own line attests, with or without a mention, and none of a claim's", () => {
+  // Spec: #256 (Johannes, 30 Nov 03:32: "no exact entities for entitätenannotaion ticked ... for the ones that are not
+  // shown by default"; intent map: "A mark is ... a thin coloured line under exactly the words"). An entity's own line,
+  // which the view reads as no statement and folds away by default, is anchored on that entity's words; where it attests
+  // the entity without a mention (a project's accepted result of 27 Nov 16:00: attestations, no mentions), the attestation
+  // names whose words they are, as a mention's does. A claim's words stay the claim's. Daniel's 01482: "eccl. Bremen." an
+  // Institution, "Bremen." an Ort, inside "vic. in eccl. Bremen."; here fictional.
+  const text = "Fabel vic. in eccl. Sonstburg. per Elsa";
+  const at = (quote: string) => text.indexOf(quote);
+  const words = (number: number, triples: string[], quote: string) => statement(number, triples, [span("subentry.1", at(quote), quote)]);
+  const statements = [
+    words(1, [triple("m1", TYPE, "Mention"), triple("m1", "refersTo", "ea1"), triple("ea1", TYPE, "Attestation"), triple("ea1", "attests", "fabel"), triple("fabel", TYPE, "Person")], "Fabel"),
+    words(2, [triple("m2", TYPE, "Mention"), triple("m2", "refersTo", "ea2"), triple("ea2", TYPE, "Attestation"), triple("ea2", "attests", "vic"), triple("vic", TYPE, "Benefice"), triple("vic", "attachedTo", "eccl")], "vic. in eccl. Sonstburg."),
+    words(3, [triple("ea3", TYPE, "Attestation"), triple("ea3", "attests", "eccl"), triple("eccl", TYPE, "Institution"), triple("eccl", "locatedIn", "burg")], "eccl. Sonstburg."),
+    words(4, [triple("ea4", TYPE, "Attestation"), triple("ea4", "attests", "burg"), triple("burg", TYPE, "Place")], "Sonstburg."),
+    words(5, [triple("f5", TYPE, "Factoid"), triple("f5", "assertsState", "st5"), triple("st5", TYPE, "Holding"), triple("st5", "participation", "p5"), triple("p5", "actor", "fabel"), triple("p5", "role", "vic")], text),
+    // A claim whose first description is a date, so no statement card reads it, naming Fabel through his evidence set
+    // (Sol review of 30 Nov: its words must not become his mark).
+    words(6, [triple("d6", TYPE, "Date"), triple("d6", "calendar", "julian"), triple("f6", TYPE, "Factoid"), triple("f6", "assertsEvent", "e6"),
+      triple("e6", TYPE, "Petition"), triple("f6", "usesSet", "set1"), triple("set1", TYPE, "EvidenceSet"), triple("set1", "evidences", "fabel")], text),
+    // A row of evidence alone, an attestation and its evidence set on the entity's words, the entity typed in a claim
+    // (orchestrator, 30 Nov 14:32, from a live Run's shape: seven such rows went unmarked).
+    words(7, [triple("ea7", TYPE, "Attestation"), triple("ea7", "attests", "elsa"), triple("set7", TYPE, "EvidenceSet"), triple("set7", "evidences", "elsa"),
+      triple("set7", "holdsAttestation", "ea7")], "Elsa"),
+    words(8, [triple("f8", TYPE, "Factoid"), triple("f8", "assertsState", "st8"), triple("st8", TYPE, "Holding"), triple("st8", "participation", "p8"),
+      triple("p8", "actor", "elsa"), triple("elsa", TYPE, "Person")], "per Elsa"),
+    // A row whose attestation names Elsa beside an evidence set naming Fabel, and one whose only link is an evidence set
+    // naming Fabel (Sol re-checks, 30 Nov 14:52 and 15:14): an evidence set ties evidence to a claim and says nobody's
+    // words; the attestation, by the link the view names as giving words, says they are Elsa's.
+    words(9, [triple("ea9", TYPE, "Attestation"), triple("ea9", "attests", "elsa"), triple("set9", TYPE, "EvidenceSet"), triple("set9", "evidences", "fabel")], "per"),
+    words(10, [triple("set10", TYPE, "EvidenceSet"), triple("set10", "evidences", "fabel")], "in"),
+    // Attestations of two entities in one row: whose words they are is not said.
+    words(11, [triple("ea11", TYPE, "Attestation"), triple("ea11", "attests", "elsa"), triple("eb11", TYPE, "Attestation"), triple("eb11", "attests", "fabel")], "vic."),
+  ];
+  const view = {
+    evidence: { classes: [`${EX}Mention`, `${EX}Attestation`, `${EX}EvidenceSet`] },
+    mentions: [`${EX}Mention`],
+    entity_links: [`${EX}attests`, `${EX}evidences`],
+    entities: ["Benefice", "Institution", "Place", "Person"].map((name) => ({ classes: [`${EX}${name}`] })),
+    statements: { content: [`${EX}assertsState`], participation: { property: `${EX}participation`, actor: `${EX}actor`, role: `${EX}role` } },
+  };
+  const spansWith = (content: JsonObject) => {
+    const profile = viewProfileOf({ schema: "dmw-abox-view/1", content }) ?? NO_VIEW_PROFILE;
+    const placement = regestParts(DOCUMENT, [{ segmentPath: "subentry.1", segmentType: "subentry", text, start: 0, end: text.length }], [{ source: "r1", model: "c1@commit1", accepted: true, statements }]);
+    const individuals = groupIndividuals(statements, "en");
+    const lines = absorbNamedIndividuals([...placement.parts.values(), placement.unplaced].flat(), (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, () => []));
+    return Object.fromEntries(documentEntities({ document: DOCUMENT, lines, individuals, placement, profile, parentsOf: () => [] })
+      .flatMap((group) => group.cards).map((card) => [card.individual.iri.slice(EX.length + 1, -1), card.spans.map(({ start, end }) => text.slice(start, end))]));
+  };
+  const own = { vic: ["vic. in eccl. Sonstburg."], eccl: ["eccl. Sonstburg."], burg: ["Sonstburg."], fabel: ["Fabel"] };
+  expect(spansWith({ ...view, word_links: [`${EX}attests`] })).toEqual({ ...own, elsa: ["per", "Elsa"] });
+  // The same where the view names no mention classes: the links that give words decide alone (Sol re-check, 15:57).
+  const { mentions: _mentions, ...noMentions } = view;
+  expect(spansWith({ ...noMentions, word_links: [`${EX}attests`] })).toEqual({ ...own, elsa: ["per", "Elsa"] });
+  // A view that names no links giving words: a row of evidence alone gives none; mentions and entities' own rows still do.
+  expect(spansWith(view)).toEqual({ ...own, elsa: [] });
 });
 
 it("lists a claim on the cards of its own participants alone, where the view says how statements take part", () => {
