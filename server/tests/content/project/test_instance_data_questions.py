@@ -34,6 +34,7 @@ MODEL: Final = (
     + """
 ex:Person a owl:Class ; rdfs:label "Person"@en .
 ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
+ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
 ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person .
 """
 )
@@ -90,6 +91,13 @@ async def _checked(
                 "ASK { ?person ex:name ?name }",
                 BooleanExpectedResult(kind="boolean", value=False),
             ),
+            # One row for Ada, binding nothing: she lives nowhere the data says.
+            _question(
+                "Where do the persons live?",
+                "SELECT ?house WHERE { ?person a ex:Person "
+                "OPTIONAL { ?person ex:livesIn ?house } }",
+                None,
+            ),
             _question("Who founded the monastery?", None, None),
         ],
         actor=UserId.generate(),
@@ -119,6 +127,7 @@ async def test_each_question_reads_answered_unanswered_or_not_runnable_and_none_
         "Which persons are there?": QuestionAnswer.ANSWERED,
         "Which monasteries are there?": QuestionAnswer.UNANSWERED,
         "Is anyone named?": QuestionAnswer.ANSWERED,
+        "Where do the persons live?": QuestionAnswer.UNANSWERED,
         "Who founded the monastery?": QuestionAnswer.NOT_RUNNABLE,
     }
     # Their expected answers are not compared, so a different row or none fails nothing.
@@ -139,3 +148,19 @@ async def test_without_the_versions_questions_none_is_asked(
     assert all(
         result.kind is not CheckKind.COMPETENCY_QUESTION for result in checked.report.results
     )
+
+
+async def test_the_questions_leave_the_gates_own_results_as_they_are(
+    content_module: ContentModule,
+) -> None:
+    """They run apart from the gate: a refusal of their run, or a context graph they cannot
+    read, changes nothing the gate reports (Sol round 1 of cq-over-extraction)."""
+    gate = await _checked(content_module, version_questions=False)
+    asked = await _checked(content_module, version_questions=True)
+
+    assert gate.report is not None
+    assert asked.report is not None
+    checks = [r for r in asked.report.results if r.kind is not CheckKind.COMPETENCY_QUESTION]
+    assert [(r.kind, r.status, r.summary) for r in checks] == [
+        (r.kind, r.status, r.summary) for r in gate.report.results
+    ]

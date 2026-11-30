@@ -144,9 +144,9 @@ class InstanceDataService:
         submission records it as it is, and its acceptance passes them. `questions` are
         asked over the admitted triples in the same run, their results in the report beside
         the gate's, which never reads them: an example's own questions (ADR-0045 D3). With
-        `version_questions`, the version's own and its libraries' questions are asked too,
-        without their expected answers: which of them this data answers (`question_answer`),
-        a check step's information on a Run's result (K-9)."""
+        `version_questions`, the version's own and its libraries' questions are asked too, in
+        a run of their own, without their expected answers: which of them this data answers
+        (`question_answer`), a check step's information on a Run's result (K-9)."""
         if claims and len(claims) != len(statements):
             message = "claims, when given, name one kind per statement"
             raise ValueError(message)
@@ -154,16 +154,25 @@ class InstanceDataService:
         if checked.problems:
             return checked
         graph = "\n".join(line for statement in checked.statements for line in statement)
+        data = graph.encode()
         report = await self._run(
             content_version,
-            graph.encode(),
+            data,
             kind="instance-data",
             reasoning_profile=reasoning_profile,
             shapes_on_closure=True,
             questions=questions,
-            version_questions=version_questions,
         )
         problems = (*_claim_problems(claims), *_gate_problems(report))
+        if version_questions:
+            asked = await self._run(
+                content_version,
+                data,
+                kind="instance-data-questions",
+                reasoning_profile=reasoning_profile,
+                version_questions=True,
+            )
+            report = replace(report, results=(*report.results, *asked.results))
         return _checked(checked.statements, problems, report)
 
     async def check_terms(
@@ -237,10 +246,11 @@ class InstanceDataService:
         data typed only by inference is checked too (WI-8.2, R8); the stored shapes stay as
         they are. `questions` are asked with the version's context graphs, as its own
         questions are: a readiness check's example questions over that example's admitted
-        output. With `version_questions`, the version's model questions are asked over
-        `graph` too, each without its expected answer and its test data: those answers are
-        fixed for its own examples, which no extraction's data must give, so they never
-        judge it (proposal section 9)."""
+        output. With `version_questions`, only the version's model questions are asked over
+        `graph`, in a run of their own, so they never change what the gate's run admits or
+        reports: each without its expected answer and its test data, which are fixed for the
+        version's own examples and no extraction's data must give (proposal section 9). A
+        run refused as a whole reads as each question not runnable."""
         context = self._context
         asks = bool(questions) or version_questions
 
@@ -255,7 +265,7 @@ class InstanceDataService:
                     model_context_graphs(context, content_version, None) if asks else ()
                 ),
             )
-            shapes = request.shapes_checks
+            shapes = () if version_questions else request.shapes_checks
             if shapes_on_closure:
                 shapes = tuple(replace(check, inference=InferenceMode.OWL_2_RL) for check in shapes)
             unanswered = (
@@ -271,9 +281,11 @@ class InstanceDataService:
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
                     shapes_checks=shapes,
-                    competency_question_checks=(*questions, *unanswered),
+                    competency_question_checks=unanswered
+                    if version_questions
+                    else tuple(questions),
                     test_data_checks=(),
-                    run_consistency_checks=True,
+                    run_consistency_checks=not version_questions,
                     reasoning_profile=reasoning_profile,
                 ),
                 tuple(str(library.version) for library in libraries),
@@ -285,14 +297,21 @@ class InstanceDataService:
             request,
             scope=(str(content_version), kind, *pins),
         )
-        unanswered_ids = {
-            question.check_id for question in request.competency_question_checks[len(questions) :]
-        }
+        if not version_questions:
+            return report
+        refused = next((r for r in report.results if r.kind is CheckKind.RUN), None)
         return replace(
             report,
-            results=tuple(
-                _found_in_data(result) if result.check_id in unanswered_ids else result
-                for result in report.results
+            results=tuple(_found_in_data(result) for result in report.results)
+            if refused is None
+            else tuple(
+                replace(
+                    refused,
+                    check_id=question.check_id,
+                    kind=CheckKind.COMPETENCY_QUESTION,
+                    title=question.title,
+                )
+                for question in request.competency_question_checks
             ),
         )
 
