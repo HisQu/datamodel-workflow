@@ -18,6 +18,7 @@ from dmw.threads.connector_hub.pc_requests import AnswerWaits
 from dmw.threads.protocol.connector_messages import (
     AgentProgramChosenMessage,
     AgentSignInStartedMessage,
+    AgentSignOutStartedMessage,
     PageOpenedMessage,
     PcRequestAnswerMessage,
     ToolApprovalAnsweredMessage,
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.transport import CloseCode, ConnectorSocket
     from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+    from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutStart
     from dmw.threads.protocol.page_messages import PageOpening
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalOutcome
 
@@ -61,6 +63,8 @@ class ConnectorConnection:
     """The web requests waiting for a `page.opened`."""
     sign_in_starts: AnswerWaits[AgentSignInStart] = field(default_factory=AnswerWaits)
     """The web requests waiting for an `agent_sign_in.started`."""
+    sign_out_starts: AnswerWaits[AgentSignOutStart] = field(default_factory=AnswerWaits)
+    """The web requests waiting for an `agent_sign_out.started`."""
     program_choices: AnswerWaits[AgentProgramChoice] = field(default_factory=AnswerWaits)
     """The web requests waiting for an `agent_program.chosen`."""
     tool_approval_answers: AnswerWaits[ToolApprovalOutcome] = field(default_factory=AnswerWaits)
@@ -75,6 +79,8 @@ class ConnectorConnection:
                 self.page_openings.answered(message.in_reply_to, message.payload.outcome)
             case AgentSignInStartedMessage():
                 self.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
+            case AgentSignOutStartedMessage():
+                self.sign_out_starts.answered(message.in_reply_to, message.payload.outcome)
             case AgentProgramChosenMessage():
                 self.program_choices.answered(message.in_reply_to, message.payload.outcome)
             case ToolApprovalAnsweredMessage():

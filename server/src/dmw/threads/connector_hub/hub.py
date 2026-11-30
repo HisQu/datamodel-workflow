@@ -26,6 +26,7 @@ from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.connection import ConnectorConnection, SentCancel
 from dmw.threads.connector_hub.pc_requests import (
     ask_agent_sign_in,
+    ask_agent_sign_out,
     ask_page_open,
     ask_tested_program,
     send_update_install,
@@ -42,11 +43,8 @@ from dmw.threads.protocol.codec import (
     decode_connector_frame,
 )
 from dmw.threads.protocol.connector_messages import (
-    AgentProgramChosenMessage,
-    AgentSignInStartedMessage,
     AuthResponseMessage,
-    PageOpenedMessage,
-    ToolApprovalAnsweredMessage,
+    PcRequestAnswerMessage,
 )
 from dmw.threads.protocol.features import SERVER_FEATURES
 from dmw.threads.protocol.server_messages import (
@@ -75,6 +73,7 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+    from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutRequest, AgentSignOutStart
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
     from dmw.threads.protocol.workspace_messages import (
         WorkspaceChanged,
@@ -202,6 +201,13 @@ class ConnectorHub:
         wait for its answer. Only the person there completes it. Raises `connector_offline`
         when it is not connected."""
         return await ask_agent_sign_in(self._connected(connector_id), self._now(), agent_id)
+
+    async def start_agent_sign_out(
+        self, connector_id: ConnectorId, request: AgentSignOutRequest
+    ) -> AgentSignOutStart | PcRequestUnanswered:
+        """Ask a connected connector to sign one agent out on its PC, or to change its account,
+        and wait for its answer. Raises `connector_offline` when it is not connected."""
+        return await ask_agent_sign_out(self._connected(connector_id), self._now(), request)
 
     async def use_tested_program(
         self, connector_id: ConnectorId, agent_id: str
@@ -356,13 +362,7 @@ class ConnectorHub:
             connection.last_received_at = self._now()
             self._presence.seen(connection.connector_id, connection.last_received_at)
             message = decoded.message
-            if isinstance(
-                message,
-                PageOpenedMessage
-                | AgentSignInStartedMessage
-                | AgentProgramChosenMessage
-                | ToolApprovalAnsweredMessage,
-            ):
+            if isinstance(message, PcRequestAnswerMessage):
                 connection.answered(message)
                 continue
             try:

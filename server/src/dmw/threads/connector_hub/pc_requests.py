@@ -1,7 +1,8 @@
 """What a person asks of their own PC through the server, and waits on: open the connector's
-page there at a section (F85), start one agent's sign-in there (F122), have one agent run the
-tested program there (ADR-0046 D-5), or answer a tool version waiting there (TA-6). And one
-that waits on nothing: have its tray install the newer connector release (F159).
+page there at a section (F85), start one agent's sign-in there (F122) or its sign-out
+(IM-CONNECTORS), have one agent run the tested program there (ADR-0046 D-5), or answer a tool
+version waiting there (TA-6). And one that waits on nothing: have its tray install the newer
+connector release (F159).
 
 The server sends the request and waits up to `PC_REQUEST_ANSWER_SECONDS` for the
 connector's one answer, `in_reply_to` the request. The PC decides and does the rest itself;
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.threads.connector_hub import outbound
 from dmw.threads.protocol.agent_program_messages import AGENT_PROGRAMS_FEATURE
 from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
+from dmw.threads.protocol.agent_sign_out_messages import AGENT_SIGN_OUT_FEATURE
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE, UpdateRequested
 
@@ -27,6 +29,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+    from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutRequest, AgentSignOutStart
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
 
 PC_REQUEST_ANSWER_SECONDS: Final = 10
@@ -108,6 +111,18 @@ async def ask_agent_sign_in(
     frame, message_id = outbound.agent_sign_in_start(now, agent_id)
     return await connection.sign_in_starts.ask(
         connection, feature=AGENT_SIGN_IN_FEATURE, frame=frame, message_id=message_id
+    )
+
+
+async def ask_agent_sign_out(
+    connection: ConnectorConnection, now: datetime, request: AgentSignOutRequest
+) -> AgentSignOutStart | PcRequestUnanswered:
+    """Sign one agent out on its PC, or change its account there (feature `agent_sign_out/1`).
+    The connector answers once the sign-out started; the agent's new state comes with its next
+    capability report. An older connector is never sent the frame."""
+    frame, message_id = outbound.agent_sign_out_start(now, request)
+    return await connection.sign_out_starts.ask(
+        connection, feature=AGENT_SIGN_OUT_FEATURE, frame=frame, message_id=message_id
     )
 
 

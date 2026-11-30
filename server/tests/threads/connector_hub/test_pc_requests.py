@@ -13,6 +13,9 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import (
     AgentProgramChoice,
     AgentSignInStart,
+    AgentSignOutAction,
+    AgentSignOutRequest,
+    AgentSignOutStart,
     PageOpening,
     PageSection,
     PcRequestUnanswered,
@@ -21,6 +24,7 @@ from dmw.threads import (
 from dmw.threads.connector_hub import pc_requests
 from dmw.threads.protocol.agent_program_messages import AGENT_PROGRAMS_FEATURE
 from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
+from dmw.threads.protocol.agent_sign_out_messages import AGENT_SIGN_OUT_FEATURE
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE
 from tests.support import at
@@ -89,6 +93,42 @@ async def test_an_agent_sign_in_starts_on_the_named_connector_and_its_answer_com
             in_reply_to=str(request["message_id"]),
         )
         assert await asking is AgentSignInStart.ALREADY_OPEN
+
+
+async def test_an_agent_sign_out_reaches_only_a_connector_that_can_and_its_answer_comes_back(
+    world: World,
+) -> None:
+    """IM-CONNECTORS (30 Nov): the web app asks one connected PC to sign an agent out, or to
+    change its account; the request names the agent, the action and whether the person
+    accepted signing out their own login, and the connector's answer comes back. A connector
+    too old to sign agents out is never sent it, so the app tells the person to update it."""
+    hub = world.threads.connector_hub
+    change = AgentSignOutRequest(
+        agent_id="fake-agent", action=AgentSignOutAction.CHANGE_ACCOUNT, own_login=False
+    )
+    with pytest.raises(DmwError) as offline:
+        await hub.start_agent_sign_out(world.connector_id, change)
+    assert offline.value.code is ErrorCode.CONNECTOR_OFFLINE
+    async with connected(world, features=[PAGES_FEATURE, AGENT_SIGN_IN_FEATURE]) as older:
+        assert await hub.start_agent_sign_out(world.connector_id, change) is (
+            PcRequestUnanswered.UPDATE_NEEDED
+        )
+    assert older.of_type("agent_sign_out.start") == []
+    async with connected(world, features=[AGENT_SIGN_OUT_FEATURE]) as socket:
+        asking = asyncio.create_task(hub.start_agent_sign_out(world.connector_id, change))
+        await socket.wait_for("agent_sign_out.start")
+        request = socket.of_type("agent_sign_out.start")[0]
+        assert at(request, "payload") == {
+            "agent_id": "fake-agent",
+            "action": "change_account",
+            "own_login": False,
+        }
+        socket.push(
+            "agent_sign_out.started",
+            {"outcome": "own_login"},
+            in_reply_to=str(request["message_id"]),
+        )
+        assert await asking is AgentSignOutStart.OWN_LOGIN
 
 
 async def test_the_tested_program_is_chosen_on_the_named_connector_and_its_answer_comes_back(
