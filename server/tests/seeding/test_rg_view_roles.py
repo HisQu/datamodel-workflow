@@ -1,8 +1,8 @@
 """Spec: Johannes, 6 Nov: RG statements are ExtractedContent, without view parts.
 
 The targeted D-7 load changes only the checked profile, is idempotent, and refuses
-another revision before writing. The old bytes are the version the last recorded
-load left on the deployed server (7 Nov), not an assertion about its current reference.
+another revision before writing. The old bytes are RG's item of 25 Nov, which the deployed
+reader shows (seed/rg/view-profile/README.md), not an assertion about its current reference.
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ if TYPE_CHECKING:
 
 RG = Path(__file__).resolve().parents[2] / "seed" / "rg"
 ITEM = "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645"
-BASELINE = "fba0b483383f29f4e4404f6e23e412cbd5415674"
+BASELINE = "b2d6c877ea731593d17799e655dadd2e8510828c"
 # The recorded old revision's own bytes: the seed item moves on (the document view's fields), the
 # revision the targeted load replaces does not.
-OLD_REVISION = Path(__file__).with_name("rg-abox-view-fba0b48.json")
+OLD_REVISION = Path(__file__).with_name("rg-abox-view-b2d6c87.json")
 
 
 def test_rg_profile_projects_statement_members_sources_and_anchors_without_parts() -> None:
