@@ -1292,6 +1292,15 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   **Sign out anyway** sends `own_login: true`. A connector without the feature (0.1.12 and
   older) answers `update_needed` with no frame sent, and the web app asks to update it; its
   own page has no sign-out either.
+- A sign-in or sign-out that fails is never silent (orchestrator, 30 Nov, after Sol round 1
+  S3; built provisionally): each agent in the capability report carries
+  `account_change_failed`, a cause and never the agent's own text (`sign_out_unsupported`,
+  `sign_out_failed`, `sign_in_unsupported`, `sign_in_timed_out`, `sign_in_failed`). The
+  connector's agent control sets it when one fails and clears it when the next one starts; a
+  cancelled one is not reported. The card says it in its own words while it is still true: a
+  failed sign-out while the agent is still signed in, a failed sign-in while it still needs one.
+- Which account an agent is signed in to is shown only on the PC's own page, never sent to the
+  server (orchestrator, 30 Nov, provisional; not built yet).
 - Before pairing there is no connection to ask through, so **Connect this PC** beside a
   download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
   seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";

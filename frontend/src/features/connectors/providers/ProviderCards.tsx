@@ -66,6 +66,10 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
         </ul>
       ) : null}
       {problem === null ? null : <p className="app-text-muted text-xs">{problem}</p>}
+      {/* Why its last sign-in or sign-out on a PC failed, in our words (IM-CONNECTORS, P-B). */}
+      {card.pcs.map((onPc) => (onPc.accountChangeFailed === null ? null : (
+        <p key={`account-failed-${onPc.connectorId}`} className="app-text text-xs">{t(`connectors.providers.accountChangeFailed.${onPc.accountChangeFailed}`, { pc: onPc.pcLabel, agent: card.name })}</p>
+      )))}
       <ProgramLines card={card} />
       <ConnectAction card={card} />
     </li>

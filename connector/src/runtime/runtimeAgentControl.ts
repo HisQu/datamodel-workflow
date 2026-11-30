@@ -10,10 +10,10 @@ import type { AgentConfiguration } from "../config/generated/connectorConfigurat
 import { ConfigurationError, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import { lacksItsProgram, pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../packaged/pinnedDownloads.js";
-import type { AgentProgramChoice, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
+import type { AccountChangeFailure, AgentProgramChoice, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
-import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
-import { signOutAgent } from "../routes/acp/agentSignOut.js";
+import { signInAgent, type SignInOptions, type SignInOutcome } from "../routes/acp/agentSignIn.js";
+import { signOutAgent, type SignOutOutcome } from "../routes/acp/agentSignOut.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
 /** The agent's own sign-out asks nobody anything; a minute is ample. */
@@ -52,6 +52,8 @@ export class RuntimeAgentControl implements AgentControl {
   private readonly signingIn = new Map<string, AccountChange>();
   /** Each sign-out while it runs; one agent has at most one sign-in or sign-out at a time. */
   private readonly signingOut = new Map<string, AccountChange>();
+  /** Why each agent's last sign-in or sign-out failed, until its next one starts. */
+  private readonly accountFailures = new Map<string, AccountChangeFailure>();
   private stopping = false;
 
   constructor(private readonly input: RuntimeAgentControlInput) {}
@@ -142,7 +144,7 @@ export class RuntimeAgentControl implements AgentControl {
       if (new ConfigurationWriter(this.input.configurationFile).setAgentsAtOnce(value) === "unchanged" && this.agentsAtOnce() === value) return true;
       this.input.configuration.limits.agents_at_once = value;
       this.input.logger.log("info", "agents_at_once_set", { agents_at_once: value });
-      this.reporter?.settingsChanged();
+      this.reporter?.reportedStateChanged();
       return true;
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
@@ -271,16 +273,22 @@ export class RuntimeAgentControl implements AgentControl {
     const reporter = this.reporter;
     if (this.stopping || agent === undefined || reporter === null) return "not_available";
     if (this.signingIn.has(agentId) || this.signingOut.has(agentId)) return "already_open";
+    this.recordAccountChange(agentId, null);
     const cancel = new AbortController();
     const logger = this.input.logger;
     logger.log("info", "agent_sign_in_started", { agent_id: agentId });
     const ended = signInAgent(agentId, agent, { ...this.input.signIn, presentation: "background", loginTimeoutMilliseconds, signal: cancel.signal })
       .then(async (outcome) => {
         logger.log(outcome.kind === "finished" ? "info" : "warn", "agent_sign_in_ended", { agent_id: agentId, outcome: outcome.kind });
+        this.recordAccountChange(agentId, signInFailureOf(outcome));
         // A connector that stops probes nothing more.
         if (!this.stopping) await reporter.recheckAgent(agentId);
       })
-      .catch(() => { logger.log("error", "agent_sign_in_failed", { agent_id: agentId }); })
+      .catch(() => {
+        // Its adapter did not start.
+        logger.log("error", "agent_sign_in_failed", { agent_id: agentId });
+        this.recordAccountChange(agentId, "sign_in_failed");
+      })
       .finally(() => { this.signingIn.delete(agentId); });
     this.signingIn.set(agentId, { cancel, ended });
     return "started";
@@ -301,6 +309,7 @@ export class RuntimeAgentControl implements AgentControl {
     if (this.stopping || agent === undefined || reporter === null) return "not_available";
     if (this.signingIn.has(agentId) || this.signingOut.has(agentId)) return "busy";
     if (effectiveAgentSetup(agent) === "extend" && request.own_login !== true) return "own_login";
+    this.recordAccountChange(agentId, null);
     const cancel = new AbortController();
     const logger = this.input.logger;
     logger.log("info", "agent_sign_out_started", { agent_id: agentId, action: request.action });
@@ -310,16 +319,33 @@ export class RuntimeAgentControl implements AgentControl {
         logger.log(outcome.kind === "signed_out" ? "info" : "warn", "agent_sign_out_ended", { agent_id: agentId, outcome: outcome.kind });
         // A connector that stops probes nothing more, and an agent turned off signs in no further.
         if (this.stopping || cancel.signal.aborted) return;
+        this.recordAccountChange(agentId, signOutFailureOf(outcome));
         await reporter.recheckAgent(agentId);
         if (request.action !== "change_account" || outcome.kind !== "signed_out") return;
         // Its login for the other account; `signIn` starts none once the connector stops or the agent is off.
         this.signingOut.delete(agentId);
         this.signIn(agentId);
       })
-      .catch(() => { logger.log("error", "agent_sign_out_failed", { agent_id: agentId }); })
+      .catch(() => {
+        logger.log("error", "agent_sign_out_failed", { agent_id: agentId });
+        this.recordAccountChange(agentId, "sign_out_failed");
+      })
       .finally(() => { if (this.signingOut.get(agentId)?.cancel === cancel) this.signingOut.delete(agentId); });
     this.signingOut.set(agentId, { cancel, ended });
     return "started";
+  }
+
+  /** Why the agent's last sign-in or sign-out failed, for the report (IM-CONNECTORS); `null` when none did or the next one started. */
+  accountChangeFailed(agentId: string): AccountChangeFailure | null {
+    return this.accountFailures.get(agentId) ?? null;
+  }
+
+  /** Keeps why the agent's sign-in or sign-out failed, or that none did, and has the report follow. */
+  private recordAccountChange(agentId: string, failure: AccountChangeFailure | null): void {
+    if ((this.accountFailures.get(agentId) ?? null) === failure) return;
+    if (failure === null) this.accountFailures.delete(agentId);
+    else this.accountFailures.set(agentId, failure);
+    this.reporter?.reportedStateChanged();
   }
 
   setEnabled(agentId: string, enabled: boolean): boolean {
@@ -388,4 +414,16 @@ export class RuntimeAgentControl implements AgentControl {
 function compatibilityOf(compatibility: AgentCompatibility | null): Pick<AgentPageEntry, "compatibility" | "compatibility_detail"> {
   if (compatibility === null) return { compatibility: null, compatibility_detail: null };
   return { compatibility: compatibility.state, compatibility_detail: compatibility.state === "compatible" ? null : compatibility.reason };
+}
+
+/** Why a sign-in failed, in the report's words; `null` when it finished or was ended early on purpose. */
+function signInFailureOf(outcome: SignInOutcome): AccountChangeFailure | null {
+  if (outcome.kind === "finished") return null;
+  if (outcome.kind === "no_method") return "sign_in_unsupported";
+  return outcome.cause === "cancelled" ? null : outcome.cause === "timed_out" ? "sign_in_timed_out" : "sign_in_failed";
+}
+
+/** Why a sign-out failed, in the report's words; `null` when it signed out. */
+function signOutFailureOf(outcome: SignOutOutcome): AccountChangeFailure | null {
+  return outcome.kind === "signed_out" ? null : outcome.kind === "no_method" ? "sign_out_unsupported" : "sign_out_failed";
 }

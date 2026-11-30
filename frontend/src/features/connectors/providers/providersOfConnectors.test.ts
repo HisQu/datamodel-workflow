@@ -25,7 +25,7 @@ function pc(id: string, status: Partial<ConnectorStatus>, extra: Partial<ListedC
 
 function agent(agentId: string, status: ReportedAgent["status"], models = 0): ReportedAgent {
   const offered = Array.from({ length: models }, (_, index) => ({ modelId: `m${String(index)}`, displayName: `M${String(index)}` }));
-  return { agentId, status, unavailableBecause: status === "ready" ? null : status, title: null, models: offered, modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0, program: null };
+  return { agentId, status, unavailableBecause: status === "ready" ? null : status, title: null, models: offered, modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0, program: null, accountChangeFailed: null };
 }
 
 const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, unavailableBecause: "no_key", problem: null, omittedFacts: 0 };
@@ -49,6 +49,21 @@ describe("one card per provider on the person's PCs (F49)", () => {
     ]);
     // Only where an agent is signed in can it be signed out; an API key never is (IM-CONNECTORS).
     expect(cards.map((card) => card.accountOn.map((onPc) => onPc.pcLabel))).toEqual([[], ["fictional-one"], []]);
+  });
+
+  // Spec: the orchestrator, 30 Nov (Sol r1 S3): a failed sign-out or sign-in says why on its PC, while it is still true.
+  it("names a PC's failed sign-out while the agent is still signed in, and a failed sign-in while it still needs one", () => {
+    const failed = (agentId: string, status: ReportedAgent["status"], cause: ReportedAgent["accountChangeFailed"]): ReportedAgent => ({ ...agent(agentId, status), accountChangeFailed: cause });
+    const cards = providerCardsOf([
+      pc("one", { agents: [failed("codex", "ready", "sign_out_failed"), failed("claude-code", "not_logged_in", "sign_in_timed_out")] }),
+      // Since signed in some other way, or signed out after all: no longer true, so not said.
+      pc("two", { agents: [failed("codex", "not_logged_in", "sign_out_failed"), failed("claude-code", "ready", "sign_in_failed")] }),
+      pc("asleep", { online: false, agents: [failed("codex", "ready", "sign_out_unsupported")] }),
+    ]);
+    expect(cards.map((card) => [card.key, card.pcs.map((onPc) => onPc.accountChangeFailed)])).toEqual([
+      ["agent:claude-code", ["sign_in_timed_out", null]],
+      ["agent:codex", ["sign_out_failed", null, null]],
+    ]);
   });
 
   it("offers no PC page while the PC is offline, and leaves out server hosts and revoked PCs", () => {

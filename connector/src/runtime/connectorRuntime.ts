@@ -174,6 +174,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       factStore,
       gta,
       approvalPageUrl: page.url,
+      accountChangeFailed: (agentId) => agentControl?.accountChangeFailed(agentId) ?? null,
     });
     agentControl.attach(reporter);
     // API routes are checked in the background: the first start installs GTA (ADR-0020).

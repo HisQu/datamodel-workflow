@@ -5847,6 +5847,13 @@ export interface components {
             waits_for: components["schemas"]["AccountWait"] | null;
         };
         /**
+         * AccountChangeFailure
+         * @description Why the agent's last sign-in or sign-out on that PC failed (IM-CONNECTORS), so the web
+         *     app can say it in its own words; never the agent's text. A cancelled one is not reported.
+         * @enum {string}
+         */
+        AccountChangeFailure: "sign_out_unsupported" | "sign_out_failed" | "sign_in_unsupported" | "sign_in_timed_out" | "sign_in_failed";
+        /**
          * AccountPermissionEvent
          * @description An installation permission transition in the same append-only history.
          */
@@ -6119,6 +6126,11 @@ export interface components {
          * @description One configured agent. Facts the connector could not observe are `null`.
          */
         AgentReport: {
+            /**
+             * @description Why its last sign-in or sign-out there failed; `null` once the next one starts, when
+             *     none failed, or from connectors that predate it.
+             */
+            account_change_failed?: components["schemas"]["AccountChangeFailure"] | null;
             /** Acp Protocol Version */
             acp_protocol_version: number | null;
             adapter: components["schemas"]["AdapterInfo"] | null;

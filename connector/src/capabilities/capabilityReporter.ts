@@ -4,7 +4,7 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
+import type { AccountChangeFailure, AgentReport, CapabilityFact, CapabilityReport, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
 import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/acp/agentIdentity.js";
@@ -26,25 +26,7 @@ import type { FactStore } from "./facts/factStore.js";
 import { hostOverrideExpansions } from "./facts/hostOverrides.js";
 import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
 import { catalogueReport, reportedAgentModels } from "./agentModelReport.js";
-
-interface AgentState {
-  probe: AgentProbeResult | null;
-  /** The person's own install of the agent program (O-3); `null` for an agent without a known program. */
-  program: AgentProgramCheck | null;
-  /** What `programFingerprint` gave when the agent was last discovered; a change means discovering it again. */
-  fingerprint: string | null;
-  /** A status learned later than the probe, such as a login request (CN-4). */
-  observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
-  models: readonly OfferedModel[];
-  modelsObservedAt: string | null;
-  defaultModelId: string | null;
-  reasoningEfforts: NonNullable<AgentReport["reasoning_efforts"]>;
-  /** The permission modes its latest session offered (TA-3), for the PC's own page. */
-  permissionModes: readonly PermissionMode[];
-  sessionFacts: readonly CapabilityFact[];
-  /** The agent's own model catalogue as last read, at discovery and on refresh. */
-  catalogue: ModelCatalogueRead;
-}
+import type { AgentState } from "./agentState.js";
 
 export interface CapabilityReporterDependencies {
   readonly configuration: ConnectorConfiguration;
@@ -56,6 +38,8 @@ export interface CapabilityReporterDependencies {
   readonly gta: ApiCapabilitySource & Pick<GtaSidecar, "identity">;
   /** The local tool approval page's address (connector.md TA-4); never a token. */
   readonly approvalPageUrl?: string | null;
+  /** Why an agent's last sign-in or sign-out failed (IM-CONNECTORS), as the runtime's agent control keeps it. */
+  readonly accountChangeFailed?: (agentId: string) => AccountChangeFailure | null;
 }
 
 /**
@@ -78,8 +62,8 @@ export class CapabilityReporter implements AgentObservations {
     this.changeListeners.push(listener);
   }
 
-  /** The PC owner changed a setting the report carries (agents at once, CN-14): the server hears of it. */
-  settingsChanged(): void {
+  /** Something the report carries changed outside the reporter: a setting (agents at once, CN-14), or an agent's failed sign-in or sign-out (IM-CONNECTORS). The server hears of it. */
+  reportedStateChanged(): void {
     this.notifyChange();
   }
 
@@ -489,6 +473,7 @@ export class CapabilityReporter implements AgentObservations {
       runtime: "acp",
       model_catalogue: catalogueReport(state?.catalogue, budget),
       program: reportedProgram(state?.program ?? null),
+      account_change_failed: this.dependencies.accountChangeFailed?.(agentId) ?? null,
     };
   }
 

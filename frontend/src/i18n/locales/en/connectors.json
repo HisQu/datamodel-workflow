@@ -175,6 +175,13 @@
     }
   },
   "providers": {
+    "accountChangeFailed": {
+      "sign_in_failed": "The sign-in of {{agent}} on {{pc}} didn't work. Start it again; if it fails again, restart the DMW Connector there.",
+      "sign_in_timed_out": "The sign-in of {{agent}} on {{pc}} wasn't finished in the browser in time. Start it again and finish it there.",
+      "sign_in_unsupported": "{{agent}} on {{pc}} offers no sign-in DMW can start. Sign it in there, in the program itself.",
+      "sign_out_failed": "Signing {{agent}} out on {{pc}} didn't work, so it is still signed in. Try again; if it fails again, restart the DMW Connector there.",
+      "sign_out_unsupported": "{{agent}} on {{pc}} offers no sign-out DMW can start, so it is still signed in. Sign it out there, in the program itself."
+    },
     "addKeyOn": "Add a key on {{pc}}",
     "apiKey": "API key",
     "changeAccountOn": "Change account on {{pc}}",

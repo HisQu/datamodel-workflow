@@ -175,6 +175,13 @@
     }
   },
   "providers": {
+    "accountChangeFailed": {
+      "sign_in_failed": "Die Anmeldung von {{agent}} auf {{pc}} hat nicht geklappt. Starten Sie sie erneut; klappt es wieder nicht, starten Sie dort den DMW Connector neu.",
+      "sign_in_timed_out": "Die Anmeldung von {{agent}} auf {{pc}} wurde im Browser nicht rechtzeitig abgeschlossen. Starten Sie sie erneut und schließen Sie sie dort ab.",
+      "sign_in_unsupported": "{{agent}} auf {{pc}} bietet keine Anmeldung, die DMW starten kann. Melden Sie es dort im Programm selbst an.",
+      "sign_out_failed": "Die Abmeldung von {{agent}} auf {{pc}} hat nicht geklappt; es ist noch angemeldet. Versuchen Sie es erneut; klappt es wieder nicht, starten Sie dort den DMW Connector neu.",
+      "sign_out_unsupported": "{{agent}} auf {{pc}} bietet keine Abmeldung, die DMW starten kann; es ist noch angemeldet. Melden Sie es dort im Programm selbst ab."
+    },
     "addKeyOn": "Schlüssel auf {{pc}} hinterlegen",
     "apiKey": "API-Schlüssel",
     "changeAccountOn": "Auf {{pc}} Konto wechseln",

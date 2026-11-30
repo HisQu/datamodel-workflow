@@ -24,7 +24,7 @@ function setUp(scenario: string, profile: "user" | "dedicated") {
   const fake = required(configuration.agents["fake"], "fake agent");
   configuration.agents["fake"] = profile === "user" ? fake : { ...fake, profile: "dedicated", profile_environment_variable: "FAKE_AGENT_HOME" };
   const rechecked: string[] = [];
-  const reporter = { onChange: () => undefined, recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); } } as unknown as CapabilityReporter;
+  const reporter = { onChange: () => undefined, reportedStateChanged: () => undefined, recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); } } as unknown as CapabilityReporter;
   const control = new RuntimeAgentControl({
     configuration,
     configurationFile: file,
@@ -75,6 +75,31 @@ describe("signing an agent out or changing its account, as the web app asks (IM-
     await eventually(() => test.rechecked.includes("fake"), 15_000);
     expect(test.control.signOut({ agent_id: "fake", action: "sign_out", own_login: false })).toBe("started");
     expect(test.readRecord()["authenticate"]).toBeUndefined();
+  });
+
+  // Spec: the orchestrator, 30 Nov (Sol r1 S3; Johannes 13:37 "can we pls do thigns properly the first time?"):
+  // a sign-in or sign-out that fails says why on the card; the next one starts afresh.
+  it("keeps why its last sign-out or sign-in failed, until the next one starts", async () => {
+    const test = setUp("no_logout", "dedicated");
+    expect(test.control.accountChangeFailed("fake")).toBeNull();
+    expect(test.control.signOut({ agent_id: "fake", action: "sign_out", own_login: false })).toBe("started");
+    await eventually(() => test.control.accountChangeFailed("fake") !== null, 15_000);
+    expect(test.control.accountChangeFailed("fake")).toBe("sign_out_unsupported");
+    // The fake agent announces no sign-in method DMW can start.
+    expect(test.control.signIn("fake")).toBe("started");
+    expect(test.control.accountChangeFailed("fake")).toBeNull();
+    await eventually(() => test.control.accountChangeFailed("fake") !== null, 15_000);
+    expect(test.control.accountChangeFailed("fake")).toBe("sign_in_unsupported");
+  });
+
+  it("says a sign-out or sign-in failed when the agent does not even start", async () => {
+    const test = setUp("exit_before_initialize", "dedicated");
+    expect(test.control.signOut({ agent_id: "fake", action: "change_account", own_login: false })).toBe("started");
+    await eventually(() => test.control.accountChangeFailed("fake") !== null, 15_000);
+    expect(test.control.accountChangeFailed("fake")).toBe("sign_out_failed");
+    expect(test.control.signIn("fake")).toBe("started");
+    await eventually(() => test.control.accountChangeFailed("fake") !== null, 15_000);
+    expect(test.control.accountChangeFailed("fake")).toBe("sign_in_failed");
   });
 
   it("answers not_available for an agent that isn't on this PC", () => {

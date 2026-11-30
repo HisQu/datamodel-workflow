@@ -135,6 +135,8 @@ export type SessionUse = ToServer.SessionUse;
 export type PageOpening = ToServer.PageOpening;
 /** What came of a request to start an agent's sign-in here. */
 export type AgentSignInStart = ToServer.AgentSignInStart;
+/** Why an agent's last sign-in or sign-out here failed, as the report carries it (IM-CONNECTORS). */
+export type AccountChangeFailure = ToServer.AccountChangeFailure;
 /** What came of a request to sign an agent out here, or change its account. */
 export type AgentSignOutStart = ToServer.AgentSignOutStart;
 /** The web app's request: which agent, sign-out or account change, and whether the person accepted signing out their own login. */

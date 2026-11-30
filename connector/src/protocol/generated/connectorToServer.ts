@@ -56,6 +56,16 @@ export type InReplyTo1 = string | null;
 export type MessageId1 = string;
 export type LiveAgentSessions = string[];
 export type PendingResultTurnIds = string[];
+/**
+ * Why the agent's last sign-in or sign-out on that PC failed (IM-CONNECTORS), so the web
+ * app can say it in its own words; never the agent's text. A cancelled one is not reported.
+ */
+export type AccountChangeFailure =
+  | "sign_out_unsupported"
+  | "sign_out_failed"
+  | "sign_in_unsupported"
+  | "sign_in_timed_out"
+  | "sign_in_failed";
 export type AcpProtocolVersion = number | null;
 export type Package = string;
 export type Version = string | null;
@@ -921,6 +931,11 @@ export interface CapabilityReport {
  * One configured agent. Facts the connector could not observe are `null`.
  */
 export interface AgentReport {
+  /**
+   * Why its last sign-in or sign-out there failed; `null` once the next one starts, when
+   * none failed, or from connectors that predate it.
+   */
+  account_change_failed?: AccountChangeFailure | null;
   acp_protocol_version: AcpProtocolVersion;
   adapter: AdapterInfo | null;
   agent_id: AgentId;

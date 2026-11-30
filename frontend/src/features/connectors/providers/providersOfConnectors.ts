@@ -1,5 +1,5 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
-import type { ReportedProgram, RouteUnavailability } from "../../../api/connectorStatus";
+import type { AccountChangeFailure, ReportedProgram, RouteUnavailability } from "../../../api/connectorStatus";
 import { testedVersionOffered } from "../management/catalogueNote";
 import { pcConnectorsOf } from "../setup/setupProgress";
 
@@ -22,6 +22,12 @@ export interface ProviderOnPc {
   readonly hasPage: boolean;
   /** The agent's program there and the tested one (ADR-0046 D-5); `null` for an API route, an agent without a known program, an older connector, or while the PC is offline. */
   readonly program: ReportedProgram | null;
+  /**
+   * Why the agent's last sign-in or sign-out there failed (IM-CONNECTORS), while it still says
+   * so: a failed sign-out while the agent is still signed in, a failed sign-in while it still
+   * needs one. `null` otherwise, for an API route, or while the PC is offline.
+   */
+  readonly accountChangeFailed: AccountChangeFailure | null;
 }
 
 export interface ProviderCard {
@@ -57,6 +63,15 @@ function agentState(because: RouteUnavailability | null): ProviderState {
   return because === null ? "ready" : because === "not_logged_in" ? "needs_sign_in" : because === "not_installed" ? "not_installed" : "not_working";
 }
 
+/** The state in which each failure is still true: a failed sign-out while the agent is still signed in, a failed sign-in while it still needs one. */
+const STATE_OF_FAILURE: Readonly<Record<AccountChangeFailure, ProviderState>> = {
+  sign_out_unsupported: "ready",
+  sign_out_failed: "ready",
+  sign_in_unsupported: "needs_sign_in",
+  sign_in_timed_out: "needs_sign_in",
+  sign_in_failed: "needs_sign_in",
+};
+
 interface Sighting {
   readonly card: Pick<ProviderCard, "key" | "kind" | "routeId" | "name" | "provider">;
   readonly pc: ProviderOnPc;
@@ -65,7 +80,7 @@ interface Sighting {
 
 function sightingsOf(connector: ListedConnector): Sighting[] {
   const { status } = connector;
-  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean, program: ReportedProgram | null = null): ProviderOnPc => ({
+  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean, program: ReportedProgram | null = null, accountChangeFailed: AccountChangeFailure | null = null): ProviderOnPc => ({
     connectorId: connector.connectorId,
     pcLabel: connector.name,
     state: status.online || state === "not_installed" ? state : "offline",
@@ -73,12 +88,13 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
     hasPage: hasPage && status.online,
     // Only what the PC reports while connected: an offline PC can't be switched, and its last report may be stale.
     program: status.online ? program : null,
+    accountChangeFailed: status.online && accountChangeFailed !== null && STATE_OF_FAILURE[accountChangeFailed] === state ? accountChangeFailed : null,
   });
   const pageOnPc = status.approvalPageUrl !== null;
   return [
     ...status.agents.map((agent) => ({
       card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId, provider: null },
-      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc, agent.program),
+      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc, agent.program, agent.accountChangeFailed),
       models: agent.models.length,
     })),
     ...status.apiRoutes.map((route) => {

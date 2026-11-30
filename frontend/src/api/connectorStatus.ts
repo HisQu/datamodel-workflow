@@ -70,7 +70,13 @@ export interface ReportedAgent {
   readonly omittedFacts: number;
   /** Which program runs, and the one the connector's release was tested with (ADR-0046 D-5); `null` without a known program or from older connectors. */
   readonly program: ReportedProgram | null;
+  /** Why its last sign-in or sign-out on that PC failed (IM-CONNECTORS); `null` when none did, or from older connectors. */
+  readonly accountChangeFailed: AccountChangeFailure | null;
 }
+
+export type AccountChangeFailure = ApiSchema<"AccountChangeFailure">;
+
+const ACCOUNT_CHANGE_FAILURES = enumMembers<AccountChangeFailure>({ sign_out_unsupported: true, sign_out_failed: true, sign_in_unsupported: true, sign_in_timed_out: true, sign_in_failed: true });
 
 /** An agent's program as its PC reports it: release versions only, never a path. */
 export interface ReportedProgram {
@@ -239,6 +245,7 @@ function decodeAgent(agent: JsonObject, availability: ReadonlyMap<string, RouteU
     problem: agent["problem"] === undefined || agent["problem"] === null ? null : readString(readObject(agent["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(agent),
     program: decodeProgram(agent["program"]),
+    accountChangeFailed: agent["account_change_failed"] === undefined || agent["account_change_failed"] === null ? null : readOneOf(agent, "account_change_failed", ACCOUNT_CHANGE_FAILURES),
   };
 }
 
