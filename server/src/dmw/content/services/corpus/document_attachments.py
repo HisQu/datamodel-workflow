@@ -146,7 +146,7 @@ class DocumentAttachmentsService:
         by_unit: bool = False,
     ) -> tuple[DocumentRestriction | None, dict[ItemId, DocumentAttachments]]:
         """The documents `wanted` leaves (`None` without a filter), its labels taken from
-        `segment_type` alone if one is named (F141), with `by_unit` where they lie, and what
+        `segment_type` alone if one is named (F141), with `by_unit` for unit hits, and what
         is attached to the projects' documents: what a search or a list over their corpora
         shows."""
         attached = [data for project in projects for data in await self.attached(project)]

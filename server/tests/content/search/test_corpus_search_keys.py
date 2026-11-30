@@ -210,8 +210,10 @@ async def test_a_cited_unit_keeps_a_label_only_on_that_unit_or_its_head(
     search_module: ContentModule, recorded: Recorded
 ) -> None:
     """#167, #218 (the orchestrator's default, built provisionally, awaiting acceptance; Sol r1
-    finding 1): a citation's part is the hit's unit, so a label the filter names counts for it
-    as for any unit, on that part or its head; a cited sibling without it is no hit."""
+    finding 1 and its re-check): a citation's part is the hit's unit, whether hits are units or
+    whole documents, so a label the filter names counts for it as for any unit, on that part
+    or its head; a cited sibling without it is no hit. The document's own key still finds the
+    document wherever its label lies."""
     cited = _KEYED.model_copy(
         update={"citation_forms": (CitationForm(short="{document}/{segment}", first=0),)}
     )
@@ -239,17 +241,23 @@ async def test_a_cited_unit_keeps_a_label_only_on_that_unit_or_its_head(
         kinds=frozenset(), labels=frozenset({place}), terms=frozenset(), accepted_only=False
     )
 
-    async def cited_units(query: str) -> tuple[list[str], int]:
+    async def by_key(query: str, unit_type: str | None) -> tuple[list[str | None], int]:
         result = await search_module.corpus_search.search(
             [register],
             query,
             segment_type=None,
-            unit_type="subentry",
+            unit_type=unit_type,
             limit=10,
             attached=with_place,
         )
-        units = [str(hit.unit.segment_path) for hit in result.hits if hit.by_key and hit.unit]
-        return units, result.total
+        found = [
+            None if hit.unit is None else str(hit.unit.segment_path)
+            for hit in result.hits
+            if hit.by_key
+        ]
+        return found, result.total
 
-    assert await cited_units("3/60/1") == (["subentry.1"], 1)
-    assert await cited_units("3/60/2") == ([], 0)
+    for unit_type in ("subentry", None):
+        assert await by_key("3/60/1", unit_type) == (["subentry.1"], 1)
+        assert await by_key("3/60/2", unit_type) == ([], 0)
+    assert await by_key("3/60", None) == ([None], 1)

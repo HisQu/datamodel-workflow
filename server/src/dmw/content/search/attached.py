@@ -322,10 +322,10 @@ class OnlyDocuments:
 
     item_ids: frozenset[ItemId]
     labelled_segments: tuple[frozenset[ItemSegment], ...] = ()
-    """For a search whose hit is a unit (#167, #218): for each label the filter names, the
-    segments it lies in, their parents included. A unit is left only where, for each, it or
-    its context is one of them: the label is on the unit or on its head (built
-    provisionally, awaiting acceptance). A document hit ignores them."""
+    """For each label the filter names, the segments it lies in, their parents included
+    (#167, #218). A unit hit, and the part a citation names whatever the hits are, is left
+    only where, for each, it or its context is one of them: the label is on the unit or on
+    its head (built provisionally, awaiting acceptance). A whole-document hit ignores them."""
 
     def leaves_unit(self, unit: ItemSegment, context: ItemSegment | None) -> bool:
         """Whether every label it names lies on `unit` or on its `context`: what each engine
@@ -350,10 +350,11 @@ def restriction_of(
     segment_type: str | None = None,
     by_unit: bool = False,
 ) -> DocumentRestriction:
-    """Which documents `wanted` leaves, as the engines and the entry index take it. A search
-    limited to a kind of segment (F141) takes the labels named from that kind only; with
-    `by_unit`, where each label lies, for a search whose hit is a unit. Kinds and terms count
-    over the whole document."""
+    """Which documents `wanted` leaves, as the engines and the entry index take it, and where
+    each label it names lies, for a unit hit and for a citation's part, whatever the hits are.
+    A search limited to a kind of segment (F141) takes the labels named from that kind only.
+    With `by_unit`, the hits are units, so a label that lies in no segment leaves none. Kinds
+    and terms count over the whole document."""
     counted = attachments_by_document(
         data
         for data in attached
@@ -370,8 +371,8 @@ def restriction_of(
         and wanted.terms <= attachments.terms
         and all(named.found_in(attachments) for named in wanted.named)
     }
-    labelled = _labelled_segments(left, wanted) if by_unit else ()
-    if not all(labelled):  # a label that lies in no segment is on no unit
+    labelled = _labelled_segments(left, wanted)
+    if by_unit and not all(labelled):  # a label that lies in no segment is on no unit
         return OnlyDocuments(frozenset())
     return OnlyDocuments(frozenset(left), labelled)
 

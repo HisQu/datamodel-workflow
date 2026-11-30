@@ -100,9 +100,9 @@ def _cited_and_labelled(
     path: SegmentPath,
     restriction: DocumentRestriction | None,
 ) -> bool:
-    """Whether the document has the part a citation names and, for a search whose hit is a
-    unit, every label the filter names lies on that part or on the segment that leads it
-    (`Segment.units`, #167, #218), as the engines ask of a unit."""
+    """Whether the document has the part a citation names and every label the filter names
+    lies on that part or on the segment that leads it (`Segment.units`, #167, #218), as the
+    engines ask of a unit hit: a citation's hit is that part, in either kind of search."""
     store = context.open_store(corpus_version.collection_id)
     document_version = read_document_version(store, document)
     if document_version is None:
