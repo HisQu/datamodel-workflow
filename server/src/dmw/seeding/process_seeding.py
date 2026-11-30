@@ -21,6 +21,7 @@ from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleK
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
+from dmw.seeding.corpus_moves import move_corpus
 from dmw.seeding.document_versions import loaded_seed
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
@@ -140,7 +141,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     or the project `project_id`, as the server loads the DMW library into its own project.
     `origin` is the server's, for the Git pushes of the hosted sources the seed carries.
     An existing corpus takes documents of another source commit than it records only with
-    `move_corpus_source` (corpus_loading.py), which loads the corpus and nothing else: it
+    `move_corpus_source` (corpus_moves.py), which loads the corpus and nothing else: it
     proposes the move for review and stops, and once merged records the source.
     `SeedingFailedError` if a step fails or a move waits for review; what was
     done before stays (and is skipped on the next run)."""
@@ -215,13 +216,12 @@ def _moved_corpus_only(
     if seed.corpus is None:
         message = f"The seed {seed.name} has no corpus to move."
         raise SeedingFailedError(message)
-    project_id, project_created = (
-        (project_id, False) if project_id is not None else _project(api, project_name)
-    )
-    corpus = import_corpus(api, project_id, seed.corpus, move_source=True)
+    # The project must be there already: a move never makes one (its corpus is checked next).
+    project_id = project_id or api.project_named(project_name).id
+    corpus = move_corpus(api, project_id, seed.corpus)
     return SeedReport(
         project_id=project_id,
-        project_created=project_created,
+        project_created=False,
         curated_kinds_added=(),
         corpus=record_seed_source(api, corpus, seed.corpus),
         layers=(),

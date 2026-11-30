@@ -5,19 +5,17 @@ merged import; a later connection retains partial scope and never treats a sampl
 from __future__ import annotations
 
 import json
-import shutil
 import time
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.api.resources import ApplicationResources
-from dmw.content.public.corpus import SegmentationConfiguration
 from dmw.content.public.git_host import MirrorIn
-from dmw.content.public.versioning import CollectionKind, canonical_json_bytes
+from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import (
     DmwApiClient,
     SeedingFailedError,
@@ -25,7 +23,6 @@ from dmw.seeding import (
     read_process_seed,
     seed_processes,
 )
-from dmw.seeding.process_seed import git_blob_id
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
@@ -33,6 +30,9 @@ from tests.seeding.in_process import (
     TestClientTransport,
     running_application,
 )
+from tests.seeding.source_seeds import OTHER_COMMIT, RECORDED_COMMIT
+from tests.seeding.source_seeds import fictional_source_seed as _seed
+from tests.seeding.source_seeds import upstream as _upstream
 from tests.source_control.live_git import commit_file, new_local_repository
 
 if TYPE_CHECKING:
@@ -48,61 +48,6 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     """The seeding package's server, its sources following a local upstream."""
     with running_application(tmp_path, local_mirrors=True) as test_client:
         yield test_client
-
-
-def _upstream(tmp_path: Path) -> Path:
-    """The local repository a test's source follows; the seed's evidence names it."""
-    return tmp_path / "upstream"
-
-
-def _seed(
-    tmp_path: Path,
-    commit: str,
-    *,
-    all_records: bool,
-    segmentation: bytes | None = None,
-    text: str = "Fabelbach, a fictional entry.",
-) -> Path:
-    directory = tmp_path / "seed"
-    (directory / "items/tools").mkdir(parents=True)
-    tool = SEED_DIRECTORY.parent / "rg/items/tools/convert-rg-source.py"
-    shutil.copyfile(tool, directory / "items/tools/converter.py")
-    (directory / "corpus").mkdir()
-    segmentation = segmentation or (SEED_DIRECTORY / "corpus/segmentation.json").read_bytes()
-    (directory / "corpus/segmentation.json").write_bytes(segmentation)
-    record = {"key": "fictional-1", "text": text, "metadata": {"volume": "1"}}
-    payload = compact_json_text(record).encode() + b"\n"
-    (directory / "corpus/documents.jsonl").write_bytes(payload)
-    source = {
-        "repository": str(_upstream(tmp_path)),
-        "commit": commit,
-        "converter": "01a17e05-0f00-75e0-8961-abb1bb6a944c@" + git_blob_id(tool.read_bytes()),
-        "converter_version": "fixture-converter/1",
-        "selection": "all" if all_records else ["fictional-1"],
-        "payload_sha256": sha256_digest(payload),
-        "verification": [
-            {
-                "fact": "commit",
-                "status": "verified",
-                "note": "Fictional source fixture at this commit.",
-            }
-        ],
-        "segmentation_sha256": sha256_digest(
-            canonical_json_bytes(
-                SegmentationConfiguration.model_validate_json(segmentation).model_dump(mode="json")
-            )
-        ),
-    }
-    (directory / "corpus/source.json").write_bytes(readable_json_bytes(source))
-    (directory / "seed.json").write_bytes(
-        readable_json_bytes(
-            {
-                "format": "dmw-seed/2",
-                "corpus_source": "corpus/source.json",
-            }
-        )
-    )
-    return directory
 
 
 def _source_fixture(
@@ -318,12 +263,6 @@ def test_source_finalization_checks_batches_under_the_same_document_limit(
         assert loaded.corpus.source_provenance is not None
 
 
-RECORDED_COMMIT = "a" * 40
-"""The source commit the project's corpus records from its first load."""
-OTHER_COMMIT = "b" * 40
-"""Another commit of the same source: a load from it would rewrite the documents' texts."""
-
-
 @pytest.mark.mongo_integration
 def test_a_load_from_another_source_commit_than_the_corpus_records_is_refused_unchanged(
     client: TestClient, tmp_path: Path
@@ -349,93 +288,6 @@ def test_a_load_from_another_source_commit_than_the_corpus_records_is_refused_un
     assert OTHER_COMMIT in refused.value.message
     [corpus] = api.corpora(first.project_id)
     assert corpus.latest_version == first.corpus.corpus_version
-
-
-@pytest.mark.mongo_integration
-def test_a_load_moves_the_corpus_to_another_source_commit_only_when_asked(
-    client: TestClient, tmp_path: Path
-) -> None:
-    """Spec (F158 part 2b): with `move_corpus_source`, the same load imports the documents and
-    the corpus records the new commit; a reload from the commit it records needs no flag."""
-    api = DmwApiClient(TestClientTransport(client))
-    user = api.log_in(CURATOR_EMAIL, PASSWORD)
-    seed_processes(
-        api,
-        read_process_seed(_seed(tmp_path / "recorded", RECORDED_COMMIT, all_records=False)),
-        project_name="Fictional source seed",
-        user=user,
-    )
-    other = read_process_seed(_seed(tmp_path / "other", OTHER_COMMIT, all_records=False))
-
-    moved = seed_processes(
-        api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
-    )
-    again = seed_processes(api, other, project_name="Fictional source seed", user=user)
-
-    assert moved.corpus is not None
-    assert moved.corpus.source_provenance is not None
-    assert OTHER_COMMIT in moved.corpus.source_provenance
-    assert again.corpus is not None
-    assert again.corpus.corpus_version == moved.corpus.corpus_version
-
-
-@pytest.mark.mongo_integration
-def test_a_move_that_changes_texts_waits_for_a_curators_merge_and_loads_only_the_corpus(
-    client: TestClient, tmp_path: Path
-) -> None:
-    """Spec (Q-30, Q-115 (b); #201): a move that would change documents' texts proposes them
-    as one corpus change set and stops, naming what it changes and its impact report, with
-    the corpus unchanged; after a curator merges it, the same load records the new source
-    and writes no items."""
-    api = DmwApiClient(TestClientTransport(client))
-    user = api.log_in(CURATOR_EMAIL, PASSWORD)
-    first = seed_processes(
-        api,
-        read_process_seed(_seed(tmp_path / "recorded", RECORDED_COMMIT, all_records=False)),
-        project_name="Fictional source seed",
-        user=user,
-    )
-    assert first.corpus is not None
-    other = read_process_seed(
-        _seed(tmp_path / "other", OTHER_COMMIT, all_records=False, text="Fabelbach, corrected.")
-    )
-
-    with pytest.raises(SeedingFailedError) as waiting:
-        seed_processes(
-            api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
-        )
-
-    with pytest.raises(SeedingFailedError) as still_waiting:
-        seed_processes(
-            api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
-        )
-
-    assert "1 modified" in waiting.value.message
-    assert "0 unchanged, 0 moved, 0 changed, 0 removed" in waiting.value.message
-    assert still_waiting.value.message == waiting.value.message  # the same change set, once
-    [corpus] = api.corpora(first.project_id)
-    assert corpus.latest_version == first.corpus.corpus_version
-    [proposed] = [
-        word.rstrip(".")
-        for word in waiting.value.message.split()
-        if word.count("-") == 4 and len(word) > 30
-    ]
-    read = api.json("GET", f"/content/corpus-change-sets/{proposed}", query={"limit": "1"})
-    assert isinstance(read, dict)
-    api.json(
-        "POST",
-        f"/content/corpus-change-sets/{proposed}/merge",
-        json_body={"reviewed_head": read["head"], "reason": "Fictional corrected source."},
-    )
-
-    moved = seed_processes(
-        api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
-    )
-
-    assert moved.layers == ()
-    assert moved.corpus is not None
-    assert moved.corpus.source_provenance is not None
-    assert OTHER_COMMIT in moved.corpus.source_provenance
 
 
 @pytest.mark.mongo_integration
