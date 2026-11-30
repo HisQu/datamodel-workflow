@@ -33,12 +33,12 @@ from dmw.content.process.declarations.input_sources import (
     carry_candidates,
     step_plans,
 )
-from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.item_reads import item_reads
+from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import item_read_inputs
-from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_readiness import readiness, unresolved
+from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.services.process.process_listing import step_version_declarations
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.process.run_versions import definition_reader
