@@ -113,14 +113,7 @@ LANES: Final = {
         ships_gta=True,
     ),
     # One shard of the server suite (SHARDS) against its own databases, no exchange stack, on the
-    # focused profile. Measured at ccd657d89 (31 Oct 2026, 4 workers each): 3.0 to 4.7 min, host
-    # rise 2.1 to 3.7 GB, mongod 0.60 to 0.74 GiB and mongot 0.21 to 0.53 GiB under the profile's
-    # 1g caps. The step's own cgroup peak, at 3130c6b0f (dmw-gate-server-*-3130c6b0-*): api and
-    # rest 2.8 GB (2.4 anonymous, no tmpfs), seeding 2.2, threads 1.8. ram_gb 4 is that peak times
-    # about 1.5 (the fleet owner, after an OOM kill of an 11 GB lane, 31 Oct 2026); the fleet sets
-    # the job's limit 1 GB above it, so it kills at 1.8 times the peak. 5 would halve the shards
-    # GamerGrill takes at once (its 8 GB of asks) for no measured need (the orchestrator). est_min
-    # the longest run times 1.5.
+    # focused profile. A shard in SHARD_ASKS asks what it says there; this ask is the others'.
     "server": Lane(
         needs=frozenset({Need.DOCKER}),
         ask=Ask(cores=4, ram_gb=4, est_min=7),
@@ -230,6 +223,19 @@ SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     # 08655db refuses an undeclared Docker job a host under an envelope could take).
     "containers": OWN_CONTAINER_TESTS,
     "rest": (),  # 1,030 s: content, data, setup, accounts, source_control, kernel, the top level
+}
+# Each shard's ask from its step's own cgroup (`Job memory`) in the merge gates of 23-29 Nov 2026,
+# 60-74 runs a shard. ram_gb: the anonymous peak times about 1.5, since the page cache fills what
+# the limit (ram_gb + 1) leaves: rest's total read 4.5-5.0 GB of 5.0. Peaks: api 3.2 GB
+# (dmw-gate-server-api-f13dbeb3-db12fa3a), seeding 2.8 (-seeding-e66274ff-872e800d), threads 1.8
+# and rest 4.2 (-threads- and -rest-7dbf9c6e-472716bb). est_min: the mean run, started to ended,
+# times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's: its tests' own
+# containers run outside its cgroup, undeclared.
+SHARD_ASKS: Final[Mapping[str, Ask]] = {
+    "api": Ask(cores=4, ram_gb=5, est_min=13),
+    "seeding": Ask(cores=4, ram_gb=4, est_min=9),
+    "threads": Ask(cores=4, ram_gb=3, est_min=8),
+    "rest": Ask(cores=4, ram_gb=6, est_min=28),
 }
 
 
