@@ -70,8 +70,9 @@ def replay_history(
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
     out: the project removed it, and a removed item comes back only as draft or active.
-    A project that merged one of the recorded change sets itself, as live RG merged its
-    repins, is past it and every one before it: they are not replayed over its later state."""
+    A project that merged one of the recorded change sets itself, as a deployed server merges
+    a targeted seed's repin, is past it and every one before it: they are not replayed over
+    its later state."""
     merged_here = {summary.change_set_id for summary in api.change_sets(project_id, state="merged")}
     past = max(
         (
