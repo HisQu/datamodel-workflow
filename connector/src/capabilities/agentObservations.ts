@@ -12,7 +12,12 @@ import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
  */
 export interface AgentObservations {
   observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void;
-  observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string): void;
+  /** A new reading of the observation clock; a turn takes it before the request whose answer it reports. */
+  observationMark(): number;
+  /** A session opened: the agent was signed in when it answered the request sent at `startedAt`. */
+  observeSignedIn(agentId: string, startedAt: number): void;
+  /** What an answer to the request sent at `startedAt` showed: a login request, or a missing program. */
+  observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string, startedAt: number): void;
   /** The `agentInfo` version a turn's `initialize` gave: a new one means the agent was updated. */
   observeAgentVersion(agentId: string, version: string | null): void;
   /** The window a completed turn stated (ACP `usage_update.size`), for the model it ran, identified by its ID. */
@@ -23,6 +28,8 @@ export interface AgentObservations {
 
 export const silentAgentObservations: AgentObservations = {
   observeSession: () => undefined,
+  observationMark: () => 0,
+  observeSignedIn: () => undefined,
   observeStatus: () => undefined,
   observeAgentVersion: () => undefined,
   observeContextWindow: () => undefined,

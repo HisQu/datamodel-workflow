@@ -250,6 +250,7 @@ agent({ name: "fake-acp-agent" })
     if (scenario === "honour_cancel") return waitForCancel(session);
     if (scenario === "crash") process.exit(3);
     if (scenario === "prompt_auth_required") throw RequestError.authRequired();
+    if (scenario === "prompt_auth_required_late") return new Promise((_resolve, reject) => { setTimeout(() => { reject(RequestError.authRequired()); }, 500); });
     // A provider refusal as an adapter passes it on, with a fictional key and a local path in it.
     if (scenario === "prompt_usage_limit") {
       throw RequestError.internalError({ details: "You've hit your usage limit (key sk-fictional0123456789abcd, C:\\Users\\someone\\config.toml)." });

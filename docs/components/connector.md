@@ -1298,10 +1298,13 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   `sign_out_failed`, `sign_in_unsupported`, `sign_in_timed_out`, `sign_in_failed`). The
   connector's agent control sets it when one fails and clears it when the next one starts; a
   cancelled one is not reported. It keeps the cause in `account-changes.json` in its folder for
-  that server, so a restart still reports it (Sol round 2), and ends it as soon as a check
-  started after the failure finds what the operation meant to reach, also when the person reached
-  it some other way, such as a login in a terminal (Sol rounds 3 and 4). The capability reporter
-  dates each status by when the check that found it started; a status found earlier ends nothing. The card says it in its own words
+  that server, so a restart still reports it (Sol round 2). It ends the cause as soon as a session
+  shows what the operation meant to reach, also when the person reached it some other way, such
+  as a login in a terminal (Sol rounds 3 to 5): a session that opens shows the agent signed in,
+  one refused for a login shows it signed out; `initialize` alone shows neither. The capability
+  reporter's `AuthenticationObservations` dates each such answer by a clock reading taken before
+  its request was sent, keeps per agent only the latest request's, and an answer to a request
+  sent before the failure ends nothing. The card says it in its own words
   until the PC's check finds what the operation meant to reach (signed out after a sign-out,
   signed in after a sign-in), also while the check can't tell, as when the agent no longer starts.
 - Which account an agent is signed in to is shown only on the PC's own page, never sent to the

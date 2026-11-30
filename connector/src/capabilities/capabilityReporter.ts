@@ -11,6 +11,7 @@ import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/a
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
+import { AuthenticationObservations } from "./agentAuthentication.js";
 import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
@@ -53,8 +54,8 @@ export class CapabilityReporter implements AgentObservations {
   private readonly changeListeners: (() => void)[] = [];
   /** Per agent, the newer version a turn showed that discovery ran again for, at most once. */
   private readonly rediscoveredFor = new Map<string, string | null>();
-  /** Counts each observation of an agent's status as it starts (a probe, a probe session, a turn's), so a status can be told from one found earlier. */
-  private observationClock = 0;
+  /** What sessions last showed of each agent's login, for ending a failed sign-in or sign-out (IM-CONNECTORS). */
+  readonly authentication = new AuthenticationObservations();
 
   constructor(private readonly dependencies: CapabilityReporterDependencies) {
     this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta, ...(dependencies.probeOptions.logger === undefined ? {} : { logger: dependencies.probeOptions.logger }) });
@@ -69,14 +70,12 @@ export class CapabilityReporter implements AgentObservations {
     this.notifyChange();
   }
 
-  /** Now on the observation clock: a status found by an observation started later has a higher `agentStatusObservedFrom`. */
   observationMark(): number {
-    return this.observationClock;
+    return this.authentication.mark();
   }
 
-  /** When the observation that found the agent's status started, on the observation clock; 0 before any. */
-  agentStatusObservedFrom(agentId: string): number {
-    return this.agents.get(agentId)?.statusFrom ?? 0;
+  observeSignedIn(agentId: string, startedAt: number): void {
+    this.authentication.record(agentId, true, startedAt);
   }
 
   agentIsReady(agentId: string): boolean {
@@ -105,7 +104,6 @@ export class CapabilityReporter implements AgentObservations {
 
   /** `initialize` and the agent's model catalogue, both read only (CN-4). */
   private async discoverAgent(agentId: string, agent: AgentConfiguration): Promise<void> {
-    const startedAt = ++this.observationClock;
     const [probe, catalogue, program] = await Promise.all([
       probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
         (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
@@ -122,7 +120,6 @@ export class CapabilityReporter implements AgentObservations {
       program,
       fingerprint,
       observedStatus: null,
-      statusFrom: startedAt,
       models: kept?.models ?? [],
       modelsObservedAt: kept?.modelsObservedAt ?? null,
       defaultModelId: kept?.defaultModelId ?? null,
@@ -170,7 +167,7 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    const startedAt = ++this.observationClock;
+    const startedAt = this.authentication.mark();
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
@@ -190,7 +187,8 @@ export class CapabilityReporter implements AgentObservations {
     if (refreshed.kind === "observed") {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
-      if (state !== undefined) Object.assign(state, { observedStatus: null, statusFrom: startedAt });
+      if (state !== undefined) state.observedStatus = null;
+      this.observeSignedIn(id, startedAt);
       this.observeFreshSession(id, refreshed.configOptions);
     } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.", startedAt);
     else this.observeStatus(id, "failed", refreshed.detail, startedAt);
@@ -259,11 +257,11 @@ export class CapabilityReporter implements AgentObservations {
     return changed;
   }
 
-  /** A status found after the probe; `startedAt` when its observation started, a turn's seen now. */
-  observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string, startedAt = ++this.observationClock): void {
+  observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string, startedAt: number): void {
+    if (status === "not_logged_in") this.authentication.record(agentId, false, startedAt);
     const state = this.agents.get(agentId);
     if (state === undefined) return;
-    Object.assign(state, { observedStatus: { status, detail }, statusFrom: startedAt });
+    state.observedStatus = { status, detail };
     this.notifyChange();
   }
 

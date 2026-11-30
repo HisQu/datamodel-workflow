@@ -64,16 +64,25 @@ fetch = "deny"
   // One turn at a time: no session gives way here.
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`), configuration.limits, () => false);
   registries.add(registry);
-  const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
+  const observations: AgentObservations & { clock: number; statuses: string[]; statusMarks: number[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
+    clock: 0,
     statuses: [],
+    // The clock reading each status was stamped with.
+    statusMarks: [],
     versions: [],
     contextWindows: [],
     sessionDefaultModels: [],
     observeSession(_agentId, options) {
       this.sessionDefaultModels.push(currentModelIdOf(options));
     },
-    observeStatus(_agentId, status) {
+    observationMark() {
+      this.clock += 1;
+      return this.clock;
+    },
+    observeSignedIn: () => undefined,
+    observeStatus(_agentId, status, _detail, startedAt) {
       this.statuses.push(status);
+      this.statusMarks.push(startedAt);
     },
     observeAgentVersion(_agentId, version) {
       this.versions.push(version);

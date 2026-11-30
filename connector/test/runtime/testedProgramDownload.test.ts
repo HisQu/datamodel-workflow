@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
 import type * as BundledPrograms from "../../src/agentPrograms/bundledPrograms.js";
 import { bundledProgramOf, pinnedDownloadOf } from "../../src/agentPrograms/bundledPrograms.js";
+import { AuthenticationObservations } from "../../src/capabilities/agentAuthentication.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import { agentProgramOf, claudeAdapter, codexAdapter } from "../../src/config/agentCatalogue.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
@@ -32,7 +33,7 @@ describe("the tested program's download, as the answer says it", () => {
     const reporter = {
       agentProgram: (): AgentProgramCheck | null => reported === null ? null : { kind: "missing", program: reported, choice: "own", bundled: { version: "1.0.0", present: false, downloadable: true }, installed: null },
       agentPermissionModes: () => [],
-      onChange: () => undefined,
+      onChange: () => undefined, authentication: new AuthenticationObservations(),
       recheckAgent: () => Promise.resolve(),
     } as unknown as CapabilityReporter;
     const fetches: string[] = [];

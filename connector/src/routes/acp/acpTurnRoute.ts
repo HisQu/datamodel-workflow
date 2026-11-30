@@ -80,19 +80,23 @@ export class AcpTurnRoute implements TurnRoute {
       result.raiseProviderContact("none");
       return { kind: "concluded" };
     }
+    const { agentObservations } = this.dependencies;
+    // Taken before the request: a late answer never stands for a later moment (IM-CONNECTORS).
+    const openedFrom = agentObservations.observationMark();
     try {
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal);
       this.dependencies.registry.add(session);
+      agentObservations.observeSignedIn(route.agent_id, openedFrom);
       return { kind: "ready", session };
     } catch (error) {
       // Stopped while the session opened: the opening's failure is the Stop's, and nothing reached a provider.
       if (isAborted(execution.stopSignal)) {
         concludeStopped(execution);
       } else if (isAuthenticationRequired(error)) {
-        this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
+        agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.", openedFrom);
         this.fail(execution, "agent_unavailable", "The agent is not logged in.", { reason: "not_logged_in", agent_id: route.agent_id });
       } else if (error instanceof AgentNotInstalledError) {
-        this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
+        agentObservations.observeStatus(route.agent_id, "not_installed", error.message, openedFrom);
         this.fail(execution, "agent_unavailable", "The agent adapter is not installed.", { reason: "not_installed", agent_id: route.agent_id });
       } else if (error instanceof PersonalSetupRefusedError) {
         // What it would have run with, so the person sees the setup and, for their own one, can try DMW only.
@@ -274,6 +278,7 @@ export class AcpTurnRoute implements TurnRoute {
     }
     await events.beforeProviderContact();
     result.raiseProviderContact("possible");
+    const promptedFrom = this.dependencies.agentObservations.observationMark();
     try {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
       // The model the session ended the turn on is the one that ran, its usage too (R3-7).
@@ -284,7 +289,7 @@ export class AcpTurnRoute implements TurnRoute {
       this.concludeFromStopReason(execution, response);
     } catch (error) {
       if (isAborted(stopSignal) || stopping.killedAfterGrace) concludeStopped(execution);
-      else this.failFromAgentError(execution, session, error);
+      else this.failFromAgentError(execution, session, error, promptedFrom);
       if (!connection.isAlive || stopping.killedAfterGrace) await this.dependencies.registry.discardLost(session.key);
     } finally {
       if (stopping.graceTimer !== null) clearTimeout(stopping.graceTimer);
@@ -334,8 +339,8 @@ export class AcpTurnRoute implements TurnRoute {
     execution.result.addUsageRecord(record);
   }
 
-  /** Keeps the agent's reason (F-2): a login request also marks the agent as not logged in. */
-  private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown): void {
+  /** Keeps the agent's reason (F-2): a login request also marks the agent as not logged in, as of the prompt's sending (`promptedFrom`). */
+  private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown, promptedFrom: number): void {
     const failure = describeAgentFailure(error, !session.connection.isAlive);
     this.dependencies.logger.log("warn", "acp_prompt_failed", {
       turn_id: execution.turn.turn_id,
@@ -345,7 +350,7 @@ export class AcpTurnRoute implements TurnRoute {
       agent_message: failure.agentMessage,
     });
     if (failure.reason === "not_logged_in") {
-      this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.");
+      this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.", promptedFrom);
       this.fail(execution, "agent_unavailable", failure.detail, { ...failure.details, agent_id: session.agentId });
     } else {
       this.fail(execution, "agent_failed", failure.detail, failure.details);

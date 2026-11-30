@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
+import { AuthenticationObservations } from "../../src/capabilities/agentAuthentication.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import { agentProgramOf, claudeAdapter } from "../../src/config/agentCatalogue.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
@@ -24,7 +25,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       agentCompatibility: () => ({ state: "compatible" }),
       agentAdapter: () => null,
       agentPermissionModes: (agentId: string) => (agentId === "codex" ? [{ value: "read-only", name: "Read-only", description: null }, { value: "agent-full-access", name: "Full access", description: null }] : []),
-      onChange: () => undefined,
+      onChange: () => undefined, authentication: new AuthenticationObservations(),
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({
@@ -81,7 +82,7 @@ program = "own"
     const reporter = {
       agentProgram: () => null,
       agentPermissionModes: () => [{ value: "read-only", name: "Read-only", description: null }],
-      onChange: () => undefined,
+      onChange: () => undefined, authentication: new AuthenticationObservations(),
       recheckAgent: () => Promise.resolve(),
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({
@@ -130,7 +131,7 @@ program = "own"
         agentCompatibility: () => null,
         agentAdapter: () => null,
         agentPermissionModes: () => [],
-        onChange: () => undefined,
+        onChange: () => undefined, authentication: new AuthenticationObservations(),
         recheckAgent: () => Promise.resolve(),
       } as unknown as CapabilityReporter;
       const downloads = new PinnedDownloads({ logger: silentLogger });
@@ -158,7 +159,7 @@ program = "own"
     const file = path.join(temporaryDirectory("agent-control-check-again"), "connector.toml");
     fs.writeFileSync(file, "", "utf8");
     const steps: string[] = [];
-    const reporter = { onChange: () => undefined, recheckAgents: () => { steps.push("agents checked again"); return Promise.resolve(); } } as unknown as CapabilityReporter;
+    const reporter = { onChange: () => undefined, authentication: new AuthenticationObservations(), recheckAgents: () => { steps.push("agents checked again"); return Promise.resolve(); } } as unknown as CapabilityReporter;
     const controlWith = (takeInSystemPath: () => Promise<readonly string[]>) => {
       const control = new RuntimeAgentControl({
         configuration: loadConfiguration(file),
@@ -198,7 +199,7 @@ program = "own"
       agentCompatibility: () => null,
       agentAdapter: () => null,
       agentPermissionModes: () => [],
-      onChange: () => undefined,
+      onChange: () => undefined, authentication: new AuthenticationObservations(),
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({
@@ -264,7 +265,7 @@ program = "own"
         agentCompatibility: () => null,
         agentAdapter: () => null,
         agentPermissionModes: () => [],
-        onChange: () => undefined,
+        onChange: () => undefined, authentication: new AuthenticationObservations(),
         recheckAgent: () => Promise.resolve(),
       } as unknown as CapabilityReporter;
       const downloads = new PinnedDownloads({ logger: silentLogger });
@@ -355,7 +356,7 @@ program = "bundled"`), "utf8");
       agentCompatibility: () => null,
       agentAdapter: () => null,
       agentPermissionModes: () => [],
-      onChange: () => undefined,
+      onChange: () => undefined, authentication: new AuthenticationObservations(),
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
     const started: string[] = [];

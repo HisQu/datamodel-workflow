@@ -3,9 +3,9 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { AuthenticationObservations } from "../../src/capabilities/agentAuthentication.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import type { ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
-import type { AgentReport } from "../../src/protocol/messages.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
 import { RuntimeAgentControl } from "../../src/runtime/runtimeAgentControl.js";
@@ -24,20 +24,24 @@ function setUp(scenario: string, profile: "user" | "dedicated", directory = temp
   const fake = required(configuration.agents["fake"], "fake agent");
   configuration.agents["fake"] = profile === "user" ? fake : { ...fake, profile: "dedicated", profile_environment_variable: "FAKE_AGENT_HOME" };
   const rechecked: string[] = [];
-  // What the agent's last check found, and when on the observation clock it started, as the test sets it. Like the
-  // reporter, `probed` and a change from outside tell the listeners at once.
-  const observations = { clock: 0, status: "not_logged_in" as AgentReport["status"], from: 0 };
+  // What the agent's last check found, as the test sets it. Like the reporter, a check and a change from outside tell
+  // the listeners at once; `sessionOpened` and `sessionRefused` are a probe session's answers, `initialized` only
+  // its `initialize`, which shows no login.
+  const authentication = new AuthenticationObservations();
   const listeners: (() => void)[] = [];
   const notify = () => { for (const listener of listeners) listener(); };
-  const probed = (status: AgentReport["status"]) => { observations.clock += 1; Object.assign(observations, { status, from: observations.clock }); notify(); };
+  const probed = (signedIn: boolean | null) => {
+    if (signedIn !== null) authentication.record("fake", signedIn, authentication.mark());
+    notify();
+  };
   const reporter = {
+    authentication,
     onChange: (listener: () => void) => { listeners.push(listener); },
     reportedStateChanged: notify,
     recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
-    agentStatus: () => ({ status: observations.status, detail: null, title: null }),
-    observationMark: () => observations.clock,
-    agentStatusObservedFrom: () => observations.from,
+    observationMark: () => authentication.mark(),
   } as unknown as CapabilityReporter;
+  const checks = { sessionOpened: () => { probed(true); }, sessionRefused: () => { probed(false); }, initialized: () => { probed(null); } };
   const control = new RuntimeAgentControl({
     configuration,
     configurationFile: file,
@@ -49,7 +53,7 @@ function setUp(scenario: string, profile: "user" | "dedicated", directory = temp
   control.attach(reporter);
   controls.push(control);
   const readRecord = (): Record<string, unknown> => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as Record<string, unknown>) : {});
-  return { control, rechecked, readRecord, directory, probed };
+  return { control, rechecked, readRecord, directory, ...checks };
 }
 
 describe("signing an agent out or changing its account, as the web app asks (IM-CONNECTORS)", () => {
@@ -139,26 +143,43 @@ describe("signing an agent out or changing its account, as the web app asks (IM-
   // brings it back. A status found before the failure, still cached, ends nothing.
   it("forgets a failed sign-in once a later check finds the agent signed in some other way, for good", async () => {
     const before = setUp("no_logout", "dedicated");
-    // Signed in when last checked, then signed out from outside: the reporter still holds that ready.
-    before.probed("ready");
+    // Signed in when last checked, then signed out from outside: the reporter still holds that.
+    before.sessionOpened();
     // The fake agent announces no sign-in method DMW can start.
     expect(before.control.signIn("fake")).toBe("started");
     await eventually(() => before.control.accountChangeFailed("fake") !== null, 15_000);
     expect(before.control.accountChangeFailed("fake")).toBe("sign_in_unsupported");
     // A check that still finds it signed out, or that can't tell, keeps the failure.
-    before.probed("not_logged_in");
-    before.probed("failed");
+    before.sessionRefused();
+    before.initialized();
     expect(before.control.accountChangeFailed("fake")).toBe("sign_in_unsupported");
 
-    // Signed in in a terminal: the next check finds it ready.
-    before.probed("ready");
+    // Signed in in a terminal: the next check's session opens.
+    before.sessionOpened();
     expect(before.control.accountChangeFailed("fake")).toBeNull();
     // Later signed out from outside, or its adapter fails: the old failure stays gone.
-    before.probed("not_logged_in");
-    before.probed("failed");
+    before.sessionRefused();
+    before.initialized();
     expect(before.control.accountChangeFailed("fake")).toBeNull();
     await before.control.stop();
     expect(setUp("no_logout", "dedicated", before.directory).control.accountChangeFailed("fake")).toBeNull();
+  });
+
+  // Spec: the orchestrator, 30 Nov (Sol round 5): after a restart, `initialize` alone never shows a login, so a
+  // restored failed sign-in stays until a session opens.
+  it("keeps a failed sign-in across a restart until a session opens, whatever initialize says", async () => {
+    const before = setUp("no_logout", "dedicated");
+    expect(before.control.signIn("fake")).toBe("started");
+    await eventually(() => before.control.accountChangeFailed("fake") !== null, 15_000);
+    await before.control.stop();
+
+    const after = setUp("no_logout", "dedicated", before.directory);
+    after.initialized();
+    expect(after.control.accountChangeFailed("fake")).toBe("sign_in_unsupported");
+    after.sessionRefused();
+    expect(after.control.accountChangeFailed("fake")).toBe("sign_in_unsupported");
+    after.sessionOpened();
+    expect(after.control.accountChangeFailed("fake")).toBeNull();
   });
 
   it("answers not_available for an agent that isn't on this PC", () => {

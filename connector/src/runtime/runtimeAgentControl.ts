@@ -10,7 +10,7 @@ import type { AgentConfiguration } from "../config/generated/connectorConfigurat
 import { ConfigurationError, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import { lacksItsProgram, pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../packaged/pinnedDownloads.js";
-import type { AccountChangeFailure, AgentProgramChoice, AgentReport, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
+import type { AccountChangeFailure, AgentProgramChoice, AgentSignInStart, AgentSignOutRequest, AgentSignOutStart } from "../protocol/messages.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import { signInAgent, type SignInOptions, type SignInOutcome } from "../routes/acp/agentSignIn.js";
 import { signOutAgent, type SignOutOutcome } from "../routes/acp/agentSignOut.js";
@@ -67,29 +67,26 @@ export class RuntimeAgentControl implements AgentControl {
 
   /**
    * Once attached, every change the reporter finds can start a chosen program's download, and
-   * ends a failed sign-in or sign-out its check now finds resolved.
+   * each login a session shows can end a failed sign-in or sign-out.
    */
   attach(reporter: CapabilityReporter): void {
     this.reporter = reporter;
-    reporter.onChange(() => {
-      this.downloadChosenPrograms();
-      this.forgetResolvedFailures(reporter);
-    });
+    reporter.onChange(() => { this.downloadChosenPrograms(); });
+    reporter.authentication.onRecorded((agentId) => { this.forgetIfResolved(agentId, reporter); });
   }
 
   /**
-   * A failure ends once a check started after it finds what the failed operation meant to reach,
-   * also when the person reached it some other way, such as a login in a terminal. Kept, it would
-   * come back with the next outage or outside sign-out, and after a restart (Sol round 3). A
-   * status found before the failure says nothing about it (Sol round 4): one restored at start
-   * counts from 0, before every check of this run.
+   * A failure ends once a session whose request was sent after it shows what the failed operation
+   * meant to reach, also when the person reached it some other way, such as a login in a terminal.
+   * Kept, it would come back with the next outage or outside sign-out, and after a restart (Sol
+   * round 3). An answer to an earlier request says nothing about it (rounds 4 and 5), nor does
+   * `initialize` alone; a failure restored at start counts from 0, before every request of this run.
    */
-  private forgetResolvedFailures(reporter: CapabilityReporter): void {
-    for (const agentId of Object.keys(this.input.configuration.agents)) {
-      const failure = this.accountFailures.of(agentId);
-      if (failure === null || reporter.agentStatusObservedFrom(agentId) <= (this.failedAt.get(agentId) ?? 0)) continue;
-      if (reporter.agentStatus(agentId).status === intendedStatusOf(failure)) this.recordAccountChange(agentId, null);
-    }
+  private forgetIfResolved(agentId: string, reporter: CapabilityReporter): void {
+    const failure = this.accountFailures.of(agentId);
+    const seen = reporter.authentication.of(agentId);
+    if (failure === null || seen === null || seen.startedAt <= (this.failedAt.get(agentId) ?? 0)) return;
+    if (seen.signedIn === meantToSignIn(failure)) this.recordAccountChange(agentId, null);
   }
 
   /**
@@ -442,9 +439,9 @@ function compatibilityOf(compatibility: AgentCompatibility | null): Pick<AgentPa
   return { compatibility: compatibility.state, compatibility_detail: compatibility.state === "compatible" ? null : compatibility.reason };
 }
 
-/** What the failed operation meant to reach: signed out after a sign-out, signed in after a sign-in. */
-function intendedStatusOf(failure: AccountChangeFailure): AgentReport["status"] {
-  return failure === "sign_out_unsupported" || failure === "sign_out_failed" ? "not_logged_in" : "ready";
+/** Whether the failed operation meant to sign the agent in, rather than out. */
+function meantToSignIn(failure: AccountChangeFailure): boolean {
+  return failure !== "sign_out_unsupported" && failure !== "sign_out_failed";
 }
 
 /** Why a sign-in failed, in the report's words; `null` when it finished or was ended early on purpose. */

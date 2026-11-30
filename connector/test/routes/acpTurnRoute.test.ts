@@ -402,6 +402,19 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
   });
 
+  // Spec: the orchestrator, 30 Nov (Sol round 5): a login request that comes late stands for the moment its prompt
+  // was sent, so it never ends a sign-out that failed while the prompt ran (IM-CONNECTORS).
+  it("dates a late login request by when its prompt was sent, not when it arrived", async () => {
+    const test = setUp("prompt_auth_required_late");
+    const running = test.run();
+    await eventually(() => test.contact.beforeCalls > 0, 15_000);
+    // A sign-out failing on this PC while the prompt waits for its answer.
+    const meanwhile = test.observations.observationMark();
+    await running;
+    expect(test.observations.statuses).toEqual(["not_logged_in"]);
+    expect(test.observations.statusMarks[0]).toBeLessThan(meanwhile);
+  });
+
   // Spec: F-2, and D-4 of the connector-setup draft (15 Nov 09:41): the provider's refusal is named in DMW's words.
   it("names the provider's refusal in DMW's words and keeps the agent's for the PC's log (F-2)", async () => {
     const test = setUp("prompt_usage_limit");
