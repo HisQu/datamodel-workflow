@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.content.public.project import read_item_file
 from dmw.kernel.json_forms import compact_json_text, readable_json_text
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
@@ -63,6 +64,13 @@ FIRST = _change_set(1, (ITEM, _file(ITEM, "one")), (OTHER, _file(OTHER, "x")))
 SECOND = _change_set(2, (ITEM, _file(ITEM, "two")))
 THIRD = _change_set(3, (ITEM, _file(ITEM, "three")), (OTHER, _file(OTHER, "y")))
 RECORDED = _recorded(FIRST, SECOND, THIRD)
+RECORDED_HISTORIES = (
+    ChangeSetHistory(
+        format="dmw-change-set-history/1",
+        exported_from=HistorySource(project="Fictional", model_version="fictional"),
+        change_sets=(FIRST, SECOND, THIRD),
+    ),
+)
 
 
 def _version(item_id: str, text: str) -> str | None:
@@ -80,19 +88,30 @@ def _held(*files: tuple[str, str]) -> Callable[[str], frozenset[str | None]]:
     return lambda _item_id: frozenset(_version(item_id, text) for item_id, text in files)
 
 
-def test_a_change_set_is_replayed_on_its_base_or_its_own_versions() -> None:
-    one, two = (ITEM, _file(ITEM, "one")), (ITEM, _file(ITEM, "two"))
+def test_a_change_set_is_replayed_on_its_base() -> None:
+    one = (ITEM, _file(ITEM, "one"))
     assert RECORDED.standing(SECOND, _at(one), _held(one)) is Standing.BASE
-    assert RECORDED.standing(SECOND, _at(two), _held(one, two)) is Standing.BASE
     half_written = _at((ITEM, _file(ITEM, "three")), (OTHER, _file(OTHER, "x")))
     assert RECORDED.standing(THIRD, half_written, _held()) is Standing.BASE
 
 
-def test_a_project_at_later_recorded_versions_is_past_it() -> None:
+def test_a_project_at_its_own_or_later_recorded_versions_is_past_it() -> None:
     current = _at((ITEM, _file(ITEM, "three")), (OTHER, _file(OTHER, "y")))
 
     assert RECORDED.standing(FIRST, current, _held()) is Standing.PAST
     assert RECORDED.standing(SECOND, current, _held()) is Standing.PAST
+    assert RECORDED.standing(THIRD, current, _held()) is Standing.PAST
+
+
+def test_a_seed_loaded_again_is_past_its_history() -> None:
+    """A second load of the same seed finds its `items/` versions and the items it retired
+    gone: the seed's last word on them, after every recorded change set."""
+    latest = read_item_file(_file(ITEM, "items/").encode())
+    recorded = RecordedVersions.of(RECORDED_HISTORIES, (latest,), (OTHER,))
+    loaded = {ITEM: _version(ITEM, _file(ITEM, "items/")), OTHER: None}
+
+    assert recorded.standing(FIRST, loaded, _held()) is Standing.PAST
+    assert recorded.standing(THIRD, loaded, _held()) is Standing.PAST
 
 
 @pytest.mark.parametrize(

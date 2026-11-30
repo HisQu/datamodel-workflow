@@ -1,9 +1,11 @@
-"""Which version of each item a seed's change set histories record, in replay order, so a
-replay never takes an item back. A recorded change set the project has no replay of is past
-when the project holds its items at its own or later recorded versions: it is left out, and the
-report names it. It stops the load for a curator when it would replace a newer version: a later
-recorded one beside one it would replace, or one the project made after it held the change
-set's base (the version the histories recorded before it).
+"""Which version of each item a seed's change set histories record, in replay order, and last
+the one its `items/` layer loads or its retirement leaves (none), so a replay never takes an
+item back. A recorded change set the project has no replay of is past when the project holds
+its items at its own or later recorded versions: it is left out, and the report names it. It
+stops the load for a curator when it would replace a newer version: a later recorded one beside
+one it would replace, or one the project made after it held the change set's base (the version
+the histories recorded before it). An item absent before the change set and after it, or at a
+base equal to a later version, goes with the rest of the change set.
 
 Versions compare as the server stores them: by their parsed content, so a recorded file an
 older server wrote and the upgraded form the server stores of it are one version."""
@@ -23,6 +25,7 @@ from dmw.seeding.process_seed import git_blob_id
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
+    from dmw.content.public.project import ItemFile
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.change_set_history import ChangeSetHistory
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
@@ -36,7 +39,8 @@ class Standing(StrEnum):
     """Where a project stands towards a recorded change set it has no replay of."""
 
     BASE = "base"
-    """Its items are at the versions it was recorded on, or at its own: replay it."""
+    """Some of its items are at the versions it was recorded on, the rest at its own: replay
+    it."""
     PAST = "past"
     """Its items are at its own or later recorded versions: it is behind the project."""
 
@@ -50,7 +54,14 @@ class RecordedVersions:
     """The recorded change set's ID → its position in replay order."""
 
     @classmethod
-    def of(cls, histories: Iterable[ChangeSetHistory]) -> RecordedVersions:
+    def of(
+        cls,
+        histories: Iterable[ChangeSetHistory],
+        latest: Iterable[ItemFile] = (),
+        retired: Iterable[str] = (),
+    ) -> RecordedVersions:
+        """`latest`: the item files the seed loads after its histories (its `items/`);
+        `retired`: the IDs of the items it removes after them."""
         by_item: dict[str, list[tuple[int, Version]]] = {}
         positions: dict[str, int] = {}
         position = 0
@@ -60,6 +71,10 @@ class RecordedVersions:
                 for item in _items(change_set):
                     by_item.setdefault(item.item_id, []).append((position, _version(item)))
                 position += 1
+        for file in latest:
+            by_item.setdefault(str(file.item_id), []).append((position, _content_state(file)))
+        for item_id in retired:
+            by_item.setdefault(item_id, []).append((position, None))
         return cls(
             by_item={item_id: tuple(versions) for item_id, versions in by_item.items()},
             positions=positions,
@@ -80,15 +95,19 @@ class RecordedVersions:
         replaced: list[str] = []
         ahead: list[str] = []
         newer: list[str] = []
+        either: list[str] = []
         for item in _items(change_set):
             versions = self.by_item[item.item_id]
             base = next((v for p, v in reversed(versions) if p < position), None)
             now = current[item.item_id]
+            later = now in {v for p, v in versions if p > position}
             if now in {v for p, v in versions if p == position}:
                 continue
-            if now == base:  # before later ones: an upgraded file can equal a later one
+            if now == base and later:  # absent before it and after, or an upgraded file
+                either.append(item.item_id)
+            elif now == base:
                 replaced.append(item.item_id)
-            elif now in {v for p, v in versions if p > position}:
+            elif later:
                 ahead.append(item.item_id)
             elif base is not None and base in held(item.item_id):
                 newer.append(item.item_id)
@@ -101,7 +120,9 @@ class RecordedVersions:
                 "curator decides in Reviews."
             )
             raise SeedingFailedError(message)
-        return Standing.PAST if ahead else Standing.BASE
+        if ahead or not (replaced or either):
+            return Standing.PAST
+        return Standing.BASE
 
     def current(
         self, api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet
@@ -140,5 +161,8 @@ def _stored(api: DmwApiClient, reference: str | None) -> Version:
 
 
 def _state(file: bytes) -> str:
-    content = read_item_file(file).content.model_dump(mode="json")
-    return git_blob_id(canonical_json_bytes(content))
+    return _content_state(read_item_file(file))
+
+
+def _content_state(file: ItemFile) -> str:
+    return git_blob_id(canonical_json_bytes(file.content.model_dump(mode="json")))

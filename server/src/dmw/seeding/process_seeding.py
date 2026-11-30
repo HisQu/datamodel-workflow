@@ -161,7 +161,8 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     _declare_library(api, project_id, seed)
     pins = _project_pins(seed)
     retired = frozenset(item.item_id for item in seed.retired)
-    recorded = RecordedVersions.of(seed.history)  # no replay takes an item back
+    # No replay takes an item back, past the seed's `items/` either.
+    recorded = RecordedVersions.of(seed.history, (item.file for item in seed.items), retired)
     history = tuple(
         replay_history(api, project_id, past, pins, retired=retired, recorded=recorded)
         for past in seed.history

@@ -5,7 +5,8 @@ committed to after its last write is left as it is and reported. Fictional data 
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NoReturn
+import json
+from typing import TYPE_CHECKING, Literal, NoReturn
 
 import pytest
 
@@ -13,12 +14,18 @@ from dmw.content.public.project import ReplaceItem, read_item_file
 from dmw.content.services.change_sets import project_change_sets
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.services.change_sets.proposal_retries import complete_proposal
+from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import VersionRef
 from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.saved_run_seeding import replay_history
-from dmw.seeding.saved_runs import ReplayedRevision, recorded_change_set
+from dmw.seeding.saved_runs import (
+    ReplayedChangeSet,
+    ReplayedItem,
+    ReplayedRevision,
+    recorded_change_set,
+)
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
@@ -44,6 +51,39 @@ if TYPE_CHECKING:
 _ITEM = read_item_file(
     (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
 )
+
+
+_OWN_ITEM = "01a00000-0000-7000-8000-00000000f0a1"
+"""The fixture item's content under an ID of its own, for a project of its own."""
+
+
+def _named_file(item_id: str, name: str) -> str:
+    """The fixture item's file as item `item_id`, named `name`."""
+    stored = json.loads(
+        (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
+    )
+    content = {**stored["content"], "name": name}
+    return readable_json_text({**stored, "item_id": item_id, "content": content})
+
+
+def _own_change_set(
+    number: int, operation: Literal["create", "replace"], name: str
+) -> ReplayedChangeSet:
+    """A recorded change set that names the item `_OWN_ITEM` `name`."""
+    return ReplayedChangeSet(
+        recorded_change_set_id=f"01a00000-0000-7000-8000-00000000e00{number}",
+        title=f"The fictional item named {name}",
+        merged=True,
+        merge_reason="A fictional curator merged it.",
+        items=(
+            ReplayedItem(
+                kind="artifact",
+                item_id=_OWN_ITEM,
+                operation=operation,
+                file=_named_file(_OWN_ITEM, name),
+            ),
+        ),
+    )
 
 
 def _create(item: ItemFile, name: str) -> JsonValue:
@@ -340,8 +380,8 @@ def test_a_replay_whose_first_revision_kept_no_item_opens_with_the_next(
         assert merged.title == recorded.replay_title
 
 
-def _file_now(api: DmwApiClient, project_id: str) -> str:
-    reference = api.item_reference(project_id, str(_ITEM.item_id))
+def _file_now(api: DmwApiClient, project_id: str, item_id: str = str(_ITEM.item_id)) -> str:
+    reference = api.item_reference(project_id, item_id)
     assert reference is not None
     return api.item_file(reference).decode()
 
@@ -373,7 +413,7 @@ def test_a_history_the_project_is_past_leaves_its_items_at_their_later_version(
     report = replay_history(api, project, history)
 
     assert report.change_sets_replayed == 0
-    assert report.replays_past == (elsewhere.replay_title,)
+    assert report.replays_past == (elsewhere.replay_title, recorded.replay_title)
     assert _file_now(api, project) == final
     assert '"Final"' in final
 
@@ -387,38 +427,30 @@ def test_a_replay_over_a_version_made_after_its_base_stops_unwritten(
     stops for a curator, and nothing of the replay is written."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
-    (recorded,) = _two_revision_history(api).change_sets
     target = api.create_project("Fictional target").id
-    first = recorded.model_copy(
-        update={
-            "recorded_change_set_id": "01a00000-0000-7000-8000-00000000e001",
-            "title": "The fictional item's first state",
-            "items": recorded.revisions[0].items,
-            "revisions": (),
-        }
-    )
-    based_on: ChangeSetHistory = ChangeSetHistory(
+    first = _own_change_set(1, "create", "First")
+    later = _own_change_set(2, "replace", "Final")
+    based_on = ChangeSetHistory(
         format="dmw-change-set-history/1",
         change_sets=(first,),
         exported_from=HistorySource(project="Fictional source", model_version="fictional"),
     )
     replay_history(api, target, based_on)
-    reference = api.item_reference(target, str(_ITEM.item_id))
+    reference = api.item_reference(target, _OWN_ITEM)
     assert reference is not None
     content = _ITEM.content.model_copy(update={"name": "A curator's own name"})
     edit: JsonValue = {
         "operation": "replace",
-        "item_id": str(_ITEM.item_id),
+        "item_id": _OWN_ITEM,
         "content": content.model_dump(mode="json"),
         "based_on": str(VersionRef.parse(reference).version),
     }
     own = api.propose_change_set(target, "A curator's rename", [edit])
     api.merge(own.change_set.change_set_id, own.head, "A curator renamed it.")
-    newer = _file_now(api, target)
-    later = recorded.model_copy(update={"title": "A later fictional state"})
+    newer = _file_now(api, target, _OWN_ITEM)
 
     with pytest.raises(SeedingFailedError, match="newer versions"):
         replay_history(api, target, based_on.model_copy(update={"change_sets": (first, later)}))
 
     assert api.change_sets(target, state="open") == []
-    assert _file_now(api, target) == newer
+    assert _file_now(api, target, _OWN_ITEM) == newer
