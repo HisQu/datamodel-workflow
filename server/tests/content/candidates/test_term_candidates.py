@@ -227,6 +227,11 @@ async def test_merge_into_rewrites_every_use_in_the_change_set_in_one_commit(
         for v in model.candidates
         if v.candidate.term == f"{EX}Abbey"
     )
+    # #242: the merge removed the term from the head; its resolved proposal still names it,
+    # as the model named it where it was resolved.
+    merged = next(v for v in model.candidates if v.candidate.candidate_id == candidate.candidate_id)
+    assert merged.term is not None
+    assert merged.term.label == "Abbey"
 
 
 @pytest.mark.asyncio
