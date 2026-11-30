@@ -274,6 +274,7 @@ async def test_older_preferences_default_content_to_new_tab_without_rewriting(
         before = await users.find_one({"_id": administrator.id.value})
         preferences = await accounts.preferences.read(principal_of(administrator))
         assert preferences.open_content_in_new_tab is True
+        assert preferences.composer_collapsed is False
         assert preferences.open_help_in_new_tab is False
         assert await users.find_one({"_id": administrator.id.value}) == before
 
