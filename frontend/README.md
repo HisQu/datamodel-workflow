@@ -105,7 +105,10 @@ src/
   contract before it is used. Each pane loads on its own (`useLoad`) and fails on its own.
 - **Session.** The browser uses a cookie session. The HTTP client adds `X-CSRF-Token` on
   every unsafe method, and reports `authentication_required` to the session, which then
-  asks the user to sign in again.
+  asks the user to sign in again. Each session the tab is in has its own epoch
+  (`api/http/sessionCredentials.ts`): an answer whose signed-in session ended meanwhile is
+  dropped as aborted, a late refusal ends only the session that sent it, and state kept
+  for one session forgets itself through `onSessionChange`.
 - **Errors.** Every failure is a `UiError` and is shown by `ErrorNotice`. Server errors are
   read from RFC 9457 problem details in one place (`api/problemResponses.ts`) and texts
   are chosen by problem code, never by matching message text. Unexpected errors are logged.

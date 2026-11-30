@@ -481,8 +481,12 @@ default; a new setting is one more typed field. Only the user reads and changes 
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
 change (a setting left out stays; unknown settings and values are refused with 422; a
 cookie session needs its CSRF token). Each setting is written as its own field, so two
-changes of different settings never undo each other. The web app changes the settings from
-Profile; the density there is the default for a Workflow view not yet set, and the graph's
+changes of different settings never undo each other. Every answer names the account it
+belongs to (`user_id`, the session's own): a browser tab that knows another account refuses
+it and ends its session, because another tab's sign-in replaced the shared session cookie.
+The web app's settings store forgets them at every session change and sends one read or
+change at a time, in order, so each answer is the newest state. The web app changes the
+settings from Profile; the density there is the default for a Workflow view not yet set, and the graph's
 toolbar sets the density of its own view only (F76).
 
 Since ADR-0031 D5 (2026-10-27, built provisionally, awaiting acceptance) the settings are
