@@ -158,6 +158,17 @@ def test_a_late_sign_out_of_one_tab_leaves_another_tabs_new_session(tmp_path: Pa
         assert ended.status_code == 401, ended.text
 
 
+class _BrowserEngine(FakeEngine):
+    """The recording engine, sending the browser to addresses on the engine's own host, as
+    the real one does: the HTTP client reads every redirect's address."""
+
+    async def accept_login(self, challenge: str, *, subject: str) -> str:
+        return f"{ISSUER}/{await super().accept_login(challenge, subject=subject)}"
+
+    async def reject_login(self, challenge: str, *, reason: str) -> str:
+        return f"{ISSUER}/{await super().reject_login(challenge, reason=reason)}"
+
+
 def test_the_companion_bridge_signs_in_only_the_tabs_own_session(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -166,7 +177,7 @@ def test_the_companion_bridge_signs_in_only_the_tabs_own_session(
     page, which asks the person before it continues with its tab's session. A continuation
     naming a session the cookie no longer holds (another tab signed in since) ends: the engine
     is told no, and no account reaches it. The tab's own session signs its account in."""
-    engine = FakeEngine()
+    engine = _BrowserEngine()
     monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
     with _open_client(tmp_path, COMPANION_SIGN_IN) as client:
         _two_accounts(client)
@@ -182,14 +193,17 @@ def test_the_companion_bridge_signs_in_only_the_tabs_own_session(
             f"{BRIDGE}&{SESSION_TAG_PARAMETER}={first_tab['session_tag']}",
             follow_redirects=False,
         )
-        assert (stale.status_code, stale.headers["location"]) == (303, f"rejected:{CHALLENGE}")
+        assert (stale.status_code, stale.headers["location"]) == (
+            303,
+            f"{ISSUER}/rejected:{CHALLENGE}",
+        )
         assert (engine.accepted_logins, engine.rejected) == ([], ["another_session"])
 
         own = client.get(
             f"{BRIDGE}&{SESSION_TAG_PARAMETER}={second_tab['session_tag']}",
             follow_redirects=False,
         )
-        assert (own.status_code, own.headers["location"]) == (303, f"accepted:{CHALLENGE}")
+        assert (own.status_code, own.headers["location"]) == (303, f"{ISSUER}/accepted:{CHALLENGE}")
         assert [_account_of(client, subject) for subject in engine.accepted_logins] == [
             MEMBER_EMAIL
         ]
