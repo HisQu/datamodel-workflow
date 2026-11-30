@@ -8,20 +8,28 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.corpus import (
+    AttachedData,
+    AttachedKind,
+    AttachedState,
+    AttachedWith,
     CitationForm,
     CorpusImportRecord,
     CorpusImportRequest,
     EntryOrder,
     ImportMode,
     KeyForm,
+    LabelMark,
+    LabelRef,
 )
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.search.corpus_search_support import ACTOR, make_corpus
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.kernel.refs import CollectionVersionRef
+    from tests.content.search.corpus_search_support import Recorded
 
 pytestmark = [pytest.mark.asyncio(loop_scope="module"), pytest.mark.xdist_group("corpus_search")]
 
@@ -196,3 +204,52 @@ async def test_a_citation_finds_its_document_first_and_opens_the_part_it_counts(
     keyed = await first("3/58")
     assert keyed is not None
     assert (keyed[0], keyed[3]) == ("10300058", None)
+
+
+async def test_a_cited_unit_keeps_a_label_only_on_that_unit_or_its_head(
+    search_module: ContentModule, recorded: Recorded
+) -> None:
+    """#167, #218 (the orchestrator's default, built provisionally, awaiting acceptance; Sol r1
+    finding 1): a citation's part is the hit's unit, so a label the filter names counts for it
+    as for any unit, on that part or its head; a cited sibling without it is no hit."""
+    cited = _KEYED.model_copy(
+        update={"citation_forms": (CitationForm(short="{document}/{segment}", first=0),)}
+    )
+    entry = CorpusImportRecord(
+        key="10300060",
+        text="Hugo Erdichtet, cleric.\n1. Asks for a benefice.\n2. Asks for a dispensation.",
+    )
+    register = await make_corpus(search_module, (entry,), cited)
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=1)
+    document = listed.documents[0].reference.item_id
+    labels = VersionRef(ItemId.generate(), GitObjectId("1" * 40))
+    place = LabelRef(labels.item_id, "place")
+    recorded.data = [
+        AttachedData(
+            document=document,
+            kind=AttachedKind.ANNOTATION,
+            state=AttachedState.ACCEPTED,
+            label_list=labels,
+            labels=frozenset({place}),
+            terms=frozenset(),
+            label_marks=frozenset({LabelMark(place, SegmentPath.parse("subentry.1"), "")}),
+        )
+    ]
+    with_place = AttachedWith(
+        kinds=frozenset(), labels=frozenset({place}), terms=frozenset(), accepted_only=False
+    )
+
+    async def cited_units(query: str) -> tuple[list[str], int]:
+        result = await search_module.corpus_search.search(
+            [register],
+            query,
+            segment_type=None,
+            unit_type="subentry",
+            limit=10,
+            attached=with_place,
+        )
+        units = [str(hit.unit.segment_path) for hit in result.hits if hit.by_key and hit.unit]
+        return units, result.total
+
+    assert await cited_units("3/60/1") == (["subentry.1"], 1)
+    assert await cited_units("3/60/2") == ([], 0)

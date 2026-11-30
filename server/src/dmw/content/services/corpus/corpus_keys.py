@@ -8,10 +8,11 @@ from typing import TYPE_CHECKING
 from dmw.content.corpus.corpus_repository import read_document_version
 from dmw.content.domain.document_keys import keys_written
 from dmw.content.domain.documents import CorpusSearchHit
+from dmw.content.search.attached import ItemSegment, OnlyDocuments
 from dmw.content.search.matching import text_start
 from dmw.content.search.ports import DocumentMatch
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import SegmentRef
+from dmw.kernel.refs import SegmentPath, SegmentRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import SearchedCorpus
     from dmw.content.services.context import ContentContext
-    from dmw.kernel.refs import CollectionVersionRef, SegmentPath, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
 def documents_by_key(
@@ -61,8 +62,8 @@ def documents_by_key(
                     for each in found
                 ):
                     continue
-                if segment_path is not None and (
-                    _cited_segment(context, corpus.version, entry.reference, segment_path) is None
+                if segment_path is not None and not _cited_and_labelled(
+                    context, corpus.version, entry.reference, segment_path, restriction
                 ):
                     continue
                 found.append(
@@ -90,6 +91,37 @@ def cited_hit(context: ContentContext, match: DocumentMatch, path: SegmentPath) 
         score=match.score,
         unit=reference,
     )
+
+
+def _cited_and_labelled(
+    context: ContentContext,
+    corpus_version: CollectionVersionRef,
+    document: VersionRef,
+    path: SegmentPath,
+    restriction: DocumentRestriction | None,
+) -> bool:
+    """Whether the document has the part a citation names and, for a search whose hit is a
+    unit, every label the filter names lies on that part or on the segment that leads it
+    (`Segment.units`, #167, #218), as the engines ask of a unit."""
+    store = context.open_store(corpus_version.collection_id)
+    document_version = read_document_version(store, document)
+    if document_version is None:
+        return False
+    root = document_version.document.root_segment
+    if root.descendant(path) is None:
+        return False
+    if not isinstance(restriction, OnlyDocuments) or not restriction.labelled_segments:
+        return True
+    *above, last = path.steps
+    parent = root.descendant(SegmentPath(tuple(above))) if above else root
+    leading = (
+        next((lead for child, lead in parent.units() if child.step == last), None)
+        if parent is not None
+        else None
+    )
+    item = document.item_id
+    lead = None if leading is None else ItemSegment(item, SegmentPath((*above, leading.step)))
+    return restriction.leaves_unit(ItemSegment(item, path), lead)
 
 
 def _cited_segment(

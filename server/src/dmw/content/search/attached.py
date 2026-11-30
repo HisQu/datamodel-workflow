@@ -327,6 +327,11 @@ class OnlyDocuments:
     its context is one of them: the label is on the unit or on its head (built
     provisionally, awaiting acceptance). A document hit ignores them."""
 
+    def leaves_unit(self, unit: ItemSegment, context: ItemSegment | None) -> bool:
+        """Whether every label it names lies on `unit` or on its `context`: what each engine
+        asks in its own filter, here for a part a citation names (`corpus_keys.py`)."""
+        return all(unit in each or context in each for each in self.labelled_segments)
+
 
 @dataclass(frozen=True, slots=True)
 class ExceptDocuments:

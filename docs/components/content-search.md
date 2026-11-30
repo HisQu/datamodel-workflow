@@ -294,7 +294,7 @@ segment reads with it (#104). The web app shows what it gets and keeps no copy o
 - **Index:** both engines keep one record per unit beside each document's
   (`segment_texts.indexed_units`): MongoDB Search a record with `unit_type`, `segments` and
   `context` in the same collection and index, light mode a row in `unit_texts`. Derived data:
-  a projection format (`_FORMAT`) or schema version (`_SCHEMA_VERSION`) newer than a
+  a projection format (`mongo_query.PROJECTION_FORMAT`) or schema version (`_SCHEMA_VERSION`) newer than a
   prepared version's makes it unprepared, and SG-8 prepares it again in the background.
 - **Labels:** a label the filter names, as a facet or a command, counts for a unit only where
   it lies on that unit or on its context, never on a sibling unit (#167, #218; the

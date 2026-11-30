@@ -17,8 +17,10 @@ date and runs the search.
   its own texts as `segments`, its context's as `context`, its `unit_type` and `unit_path`,
   and in `unit_segments` where it and its context lie, for the label filters.
   A document search leaves the unit records out (`mongo_query.corpus_operator`).
-- Records carry the projection's format (`_FORMAT`). A version prepared for an older format
-  is prepared again: its blobs' records are written anew, keeping the versions that hold them.
+- Records carry the projection's format (`mongo_query.PROJECTION_FORMAT`), and the index holds
+  it: a version prepared for an older format is prepared again, its blobs' records written
+  anew, keeping the versions that hold them, and an older record the index still holds is
+  neither counted as ready nor found.
 - What is prepared survives a restart: the versions collection says which versions, and
   `mongot` says whether the index serves today's definition. A new definition makes every
   version unprepared until `mongot` has rebuilt the index from the records, which stay.
@@ -32,9 +34,11 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.attached import ItemSegment
 from dmw.content.search.mongo_query import (
+    PROJECTION_FORMAT,
     SEARCH_INDEX_DEFINITION,
     SEARCH_INDEX_NAME,
     corpus_operator,
+    in_versions,
 )
 from dmw.content.search.ports import (
     DocumentMatch,
@@ -78,10 +82,7 @@ _MATCH_FIELDS: Final = (
     "version_keys",
     "unit_path",
 )
-_FORMAT: Final = 3
-"""The projection's format: 2 added the unit records, 3 their `unit_segments`. Kept in each
-document record and in the versions collection's IDs, so an older version is prepared again,
-never half read."""
+_FORMAT: Final = PROJECTION_FORMAT
 
 
 @final
@@ -260,7 +261,7 @@ class MongoCorpusSearch:
                 if record_id not in outdated:
                     records_by_blob[record_id] = 1 + int(str(record.get("units", 0)))
         expected = sum(records_by_blob.values())
-        visible: Document = {"in": {"path": "version_keys", "value": [key]}}
+        visible = in_versions([key])
 
         async def all_visible() -> bool:
             return await self._documents.search_count(SEARCH_INDEX.name, visible) >= expected
@@ -311,12 +312,12 @@ def _records(
             "document_key": document.key,
             "document_record": record_id,
             "version_keys": list(held) if isinstance(held, list) else [],
+            "format": _FORMAT,
         }
         records.append(
             {
                 "_id": record_id,
                 **common,
-                "format": _FORMAT,
                 "units": len(units),
                 "segments": list(texts.texts),
                 "segments_by_type": {
