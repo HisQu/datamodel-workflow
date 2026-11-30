@@ -51,7 +51,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { state, submit } = useSubmission();
   // What goes up: the picked files but those in Git's own folder, which decide the route too.
-  const uploaded = withoutGitFolder(picked?.files ?? []);
+  const uploaded = withoutGitFolder(picked?.files ?? [], picked?.name ?? null);
   const jsonLines = picked !== null && isJsonLinesFile(uploaded.documents);
   // The route is asked again for each version of the corpus: a direct import may have filled it meanwhile.
   const existing = corpus.fields.corpora.find((candidate) => candidate.corpusId === corpus.existingCorpusId);
@@ -65,7 +65,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     setPicked(next);
     setOutcome(null);
     // Documents take the converter's segments; JSON Lines are cut by rules, and an untouched template follows that.
-    const nextJsonLines = next !== null && isJsonLinesFile(withoutGitFolder(next.files).documents);
+    const nextJsonLines = next !== null && isJsonLinesFile(withoutGitFolder(next.files, next.name).documents);
     if (next !== null && (!nextJsonLines || isTemplateText(corpus.draft.segmentationText))) {
       corpus.setDraft({ ...corpus.draft, segmentationText: segmentationTemplateText(nextJsonLines ? "flat" : "fromInput") });
     }

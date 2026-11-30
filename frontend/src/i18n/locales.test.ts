@@ -87,6 +87,7 @@ const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
   connected: true,
   databaseUnavailable: true,
   unreachable: true,
+  timedOut: true,
   faulty: true,
 };
 

@@ -289,6 +289,15 @@ describe("Lokal", () => {
     expect(corporaApi.importJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", corpus.latestVersion, null);
   });
 
+  it("uploads nothing from a picked .git folder itself, and says why", async () => {
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await pick([file(".git/HEAD", "ref"), file(".git/config", "c")], true);
+
+    expect(document.body.textContent).toContain("2 files in the .git folder are not uploaded");
+    const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
+    expect(button?.disabled).toBe(true);
+  });
+
   it("imports one JSON Lines file directly into the chosen corpus", async () => {
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");

@@ -14,10 +14,11 @@ export interface UploadFile {
  * The picked files an upload sends: all but those in Git's own folder. A folder copied from a
  * Git checkout holds `.git`, Git's data and no documents, and a source cannot hold it (the
  * server's rule, `names_git_folder` in `server/src/dmw/content/versioning/ports.py`, which
- * refuses it in any form Git knows: any case, trailing dots or spaces, or `git~1`).
+ * refuses it in any form Git knows: any case, trailing dots or spaces, or `git~1`). `root` is
+ * the picked folder's own name, which the paths leave out: a picked `.git` sends nothing.
  */
-export function withoutGitFolder<T extends { readonly path: string }>(files: readonly T[]): { readonly documents: readonly T[]; readonly leftOut: number } {
-  const documents = files.filter((file) => !file.path.split("/").some(namesGitFolder));
+export function withoutGitFolder<T extends { readonly path: string }>(files: readonly T[], root: string | null): { readonly documents: readonly T[]; readonly leftOut: number } {
+  const documents = root !== null && namesGitFolder(root) ? [] : files.filter((file) => !file.path.split("/").some(namesGitFolder));
   return { documents, leftOut: files.length - documents.length };
 }
 

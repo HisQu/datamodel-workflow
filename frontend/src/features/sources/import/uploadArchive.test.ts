@@ -50,7 +50,7 @@ describe("Git's own folder in a picked folder", () => {
   // data and no documents, which the server refuses; the upload leaves it out and says how many.
   it("leaves out every file under .git, in any case or form Git knows, and keeps the checkout's other files", () => {
     const paths = ["brief.md", ".git/HEAD", ".git/objects/pack/p.pack", "sub/.GIT./config", "GIT~1/x", ".gitignore", ".github/notes.md", "a.git/b.md"];
-    const { documents, leftOut } = withoutGitFolder(paths.map((path) => ({ path, file: new File(["x"], "x") })));
+    const { documents, leftOut } = withoutGitFolder(paths.map((path) => ({ path, file: new File(["x"], "x") })), "Plays");
 
     expect(documents.map((file) => file.path)).toEqual(["brief.md", ".gitignore", ".github/notes.md", "a.git/b.md"]);
     expect(leftOut).toBe(4);
