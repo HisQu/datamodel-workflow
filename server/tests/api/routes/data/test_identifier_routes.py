@@ -143,7 +143,8 @@ def test_an_html_iri_continuation_whose_session_is_gone_ends(
         headers=browser,
         follow_redirects=False,
     )
-    assert (continued.status_code, continued.json()["code"]) == (401, "authentication_required")
+    assert continued.status_code == 401, continued.headers.get("location")
+    assert continued.json()["code"] == "authentication_required"
 
 
 def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld) -> None:

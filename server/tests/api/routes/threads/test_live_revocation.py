@@ -147,7 +147,7 @@ def test_revocation_closes_live_subscriptions(
 
 
 def test_a_tab_hears_over_a_real_socket_whether_its_session_goes_on(
-    world: ApiWorld, settings: DmwSettings
+    settings: DmwSettings,
 ) -> None:
     """Spec: Sol re-checks 3 to 6: the live stream's upgrade names the tab's session in the
     `dmw_session` query parameter. A browser reads a close code only from an opened socket
@@ -156,8 +156,12 @@ def test_a_tab_hears_over_a_real_socket_whether_its_session_goes_on(
     with 4401, and the tab ends its session. When the upgrade names none, as a tab of a build
     from before tags does, the handshake fails, and that tab retries, keeping its session.
     The tab's own session opens the stream. Over a real WebSocket, as a browser connects."""
-    _, first_tag = _administrator_cookie_session(world)
-    second_cookie, second_tag = _administrator_cookie_session(world)
+    with TestClient(create_app(settings)) as client:
+        world = build_api_world(client)
+        _, first_tag = _administrator_cookie_session(world)
+        second_cookie, second_tag = _administrator_cookie_session(world)
+    # One application at a time holds the server's local stores: the browser's server starts
+    # once this one has stopped. The sessions and the Thread are in the database.
     port = unused_local_port()
     origin = f"http://127.0.0.1:{port}"
     live = f"ws://127.0.0.1:{port}/api/threads/live"
