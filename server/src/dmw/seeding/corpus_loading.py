@@ -162,7 +162,7 @@ def _require_move_merged(api: DmwApiClient, corpus_id: str, corpus: CorpusSeed) 
     proposed = api.propose_json_lines(
         corpus_id,
         corpus.documents_json_lines,
-        title=f"Move {corpus.name} to {source}",
+        proposal_title=f"Move {corpus.name} to {source}",
         segmentation=compact_json_text(corpus.segmentation.model_dump(mode="json")),
     )
     if proposed is None:

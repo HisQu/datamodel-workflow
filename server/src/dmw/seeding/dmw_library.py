@@ -20,7 +20,7 @@ from dmw.seeding.process_seeding import seed_bindings, seed_processes
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.seeding.api_client import HttpTransport
+    from dmw.seeding.http_wire import HttpTransport
     from dmw.seeding.process_seed import ProcessSeed
     from dmw.seeding.process_seeding import SeedReport
 
