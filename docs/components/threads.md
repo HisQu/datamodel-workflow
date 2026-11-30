@@ -168,9 +168,11 @@ follows. Built provisionally, awaiting acceptance.
   (PG-5), such as `label_list`, is missing when the project binds nothing to that role and
   the Workflow gives no fixed default (`item_read_default`). The start form names the
   missing input and asks for a value for this Run. A step whose stored inputs leave that
-  part out is named too, though no value can stand in for it. The server refuses such a
-  start (`start_values`), and the step's own plan holds the step. The step is never
-  requested only to fail with `resource_not_found` on every run.
+  part out is named too, though no value can stand in for it. A start that gives values
+  is refused while such a role is unbound (`start_values`). A start with no values, which
+  may run a Workflow of an open change set that the preparation can't list, is not
+  checked again on the server. There the step's own plan holds the step. The step is
+  never requested only to fail with `resource_not_found` on every run.
 - **A document key is a key.** `read_source_text` takes an exact version or segment
   reference only when the text parses as one. Any other text, a file name with "@" in it
   included, is looked up as a document key at the Run's corpus version. A Run that binds

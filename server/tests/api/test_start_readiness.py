@@ -51,16 +51,18 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(
             )
         )
 
+    # This world binds the extraction's roles, not the label list or the term properties
+    # Modelling mode's later steps read: the start names them too (threads.md T-3a).
+    unbound = {("unbound_role", "annotate.labels"), ("unbound_role", "propose.term_properties")}
     without = prepared({**bindings, "subject": None, "selection": []})
     assert without["ready"] is False
-    assert _reasons(without) == [("missing_context", "subject")]
+    assert set(_reasons(without)) == {("missing_context", "subject"), *unbound}
     inputs = without["inputs"]
     assert isinstance(inputs, list)
     bound = {item["name"]: item["binding"] for item in inputs if isinstance(item, dict)}
     assert bound["subject"] == "subject"
     with_entry = prepared(bindings)
-    assert _reasons(with_entry) == []
-    assert with_entry["ready"] is True
+    assert set(_reasons(with_entry)) == unbound
     # Started from that entry, the chooser offers Modelling mode before any pick (F123).
     offered = _ok(
         world.client.post(
