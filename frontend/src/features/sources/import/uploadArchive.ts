@@ -22,9 +22,10 @@ export function withoutGitFolder<T extends { readonly path: string }>(files: rea
   return { documents, leftOut: files.length - documents.length };
 }
 
+/** The server's `names_git_folder`: libgit2's NTFS names, and `.git` past the code points HFS+ ignores. */
 function namesGitFolder(segment: string): boolean {
   const name = segment.replace(/[. ]+$/, "").toLowerCase();
-  return name === ".git" || name === "git~1";
+  return name === ".git" || name === "git~1" || segment.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, "").toLowerCase() === ".git";
 }
 
 const BLOCK = 512;

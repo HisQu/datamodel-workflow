@@ -139,6 +139,12 @@
     },
     "dependency_unavailable": {
       "message": "Das ist meist vorübergehend. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "reasons": {
+        "timeout": {
+          "message": "Ein Dienst, auf den DMW dafür wartet, hat nicht rechtzeitig geantwortet. Versuchen Sie es in einer Minute erneut; wenn es wieder passiert, melden Sie es bitte.",
+          "title": "Das hat zu lange gedauert"
+        }
+      },
       "title": "Ein Dienst, den DMW braucht, ist gerade nicht verfügbar"
     },
     "email_link_conflict": {

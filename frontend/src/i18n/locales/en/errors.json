@@ -139,6 +139,12 @@
     },
     "dependency_unavailable": {
       "message": "This is usually temporary. Wait a moment and try again.",
+      "reasons": {
+        "timeout": {
+          "message": "A service DMW waits on for this did not answer in time. Try again in a minute; if it happens again, please report it.",
+          "title": "That took too long"
+        }
+      },
       "title": "A service DMW needs is not available right now"
     },
     "email_link_conflict": {

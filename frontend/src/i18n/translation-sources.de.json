@@ -1498,6 +1498,8 @@
   "errors.problem.definition_invalid.reasons.workflow_name_held.title": "3f4b966184118b7d",
   "errors.problem.definition_invalid.title": "a9c7ed204342da10",
   "errors.problem.dependency_unavailable.message": "3d777e5afd3a5539",
+  "errors.problem.dependency_unavailable.reasons.timeout.message": "b64adf6e9524a53d",
+  "errors.problem.dependency_unavailable.reasons.timeout.title": "c2086c4c8ace0836",
   "errors.problem.dependency_unavailable.title": "00fec8677f06b2b2",
   "errors.problem.email_link_conflict.message": "a9f197f25a18e398",
   "errors.problem.email_link_conflict.title": "7547c3708f91c03a",

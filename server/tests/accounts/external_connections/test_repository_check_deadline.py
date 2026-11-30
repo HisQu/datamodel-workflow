@@ -14,6 +14,7 @@ from dmw.accounts.external_connections.service import ExternalConnectionService,
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
+from dmw.kernel.provider_http import provider_timed_out
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
@@ -98,3 +99,39 @@ async def test_a_repository_check_that_takes_too_long_answers_with_its_cause(cas
     assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
     assert raised.value.details["reason"] == "timeout"
     assert raised.value.details["provider"] == "github"
+
+
+class _TimingOutProvider:
+    """GitHub's own per-call timeout, as the provider HTTP boundary names it."""
+
+    kind = "github"
+    instance = "https://github.example"
+    display_name = "GitHub"
+
+    async def inspect(self, _repository: RepositoryLocator, _token: object) -> None:
+        raise provider_timed_out(self.display_name, 20)
+
+
+async def test_a_providers_timeout_reaches_the_person_as_one_not_as_connect() -> None:
+    # Spec (live, 30 Nov): when GitHub does not answer the view without credentials in time, the
+    # check cannot tell whether the repository is public, so it says GitHub took too long; it
+    # never asks the person to connect GitHub for a repository it could not see.
+    provider = cast("ExternalProvider", _TimingOutProvider())
+    service = ExternalConnectionService(
+        slots={"github": ProviderSlot("github", lambda _remote: REPOSITORY, provider, None)},
+        records=cast("ExternalConnectionRecords", _Records(connected=False)),
+        credentials=cast("ConnectionCredentials", object()),
+        access=cast("AccessControl", object()),
+        clock=cast("Clock", object()),
+        callback_url=lambda kind: f"https://dmw.example/{kind}",
+        attempt_lifetime=timedelta(minutes=10),
+    )
+
+    with pytest.raises(DmwError) as raised:
+        await service.check_repository(
+            cast("Principal", SimpleNamespace(user_id=UserId.generate())),
+            "https://github.example/team/letters",
+        )
+
+    assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert raised.value.details["reason"] == "timeout"

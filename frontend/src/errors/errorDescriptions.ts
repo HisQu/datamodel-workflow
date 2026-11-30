@@ -183,6 +183,9 @@ export const REASONS_WITH_OWN_TEXT = {
   definition_invalid: ["process_ontology_upgrade", "workflow_name_held"],
   // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6).
   invalid_value: ["thread_settings_route", "scope"],
+  // A service that did not answer in time, such as GitHub in a Cloud import's check (live, 30 Nov):
+  // it took too long, so waiting a minute helps; the server's sentence names the service.
+  dependency_unavailable: ["timeout"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;

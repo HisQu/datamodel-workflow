@@ -59,6 +59,15 @@ def provider_unavailable(provider: str) -> DmwError:
     )
 
 
+def provider_timed_out(provider: str, seconds: int) -> DmwError:
+    """`provider` gave no answer within `seconds`: reason `timeout`, which a caller keeps."""
+    return DmwError(
+        ErrorCode.DEPENDENCY_UNAVAILABLE,
+        f"{provider} did not answer within {seconds} seconds; try again in a minute.",
+        details={"provider": provider, "reason": "timeout", "limit_seconds": seconds},
+    )
+
+
 @final
 class ProviderHttp:
     __slots__ = ("_opener", "_provider", "_timeout_seconds")
@@ -91,5 +100,8 @@ class ProviderHttp:
         except urllib.error.HTTPError as error:
             with error:
                 return ProviderResponse(error.code, error.read(_MAXIMUM_RESPONSE_BYTES))
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (urllib.error.URLError, OSError) as error:
+            cause = error.reason if isinstance(error, urllib.error.URLError) else error
+            if isinstance(cause, TimeoutError):
+                raise provider_timed_out(self._provider, self._timeout_seconds) from None
             raise provider_unavailable(self._provider) from None

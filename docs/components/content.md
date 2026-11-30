@@ -793,7 +793,8 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   `up_to_date` only once the corpus holds the import (issue #224).
   Paths follow the source-path rule (`/`-separated, no `.` or `..`, no `\`, `:` or control
   characters), so names with spaces or umlauts are kept as they are. Nothing lies in Git's own
-  folder (`.git`, in any form Git refuses in a tree): a folder copied from a Git checkout holds
+  folder (`.git`, in any form libgit2 refuses in a tree under its NTFS and HFS+ rules, as a
+  native macOS install applies them): a folder copied from a Git checkout holds
   one, so the web app leaves it out and says how many files that were, and the server refuses
   it (rule `git_folder`) before anything is written (live, 30 Nov).
 - **Which Workflow updates.** The Workflow listing says whether a Workflow reads the bound

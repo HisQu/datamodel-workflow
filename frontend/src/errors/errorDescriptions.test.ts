@@ -106,6 +106,19 @@ describe("describeUiError", () => {
     expect([texts.message, texts.reasons.package_not_carried.message].join(" ")).not.toMatch(/internet/);
   });
 
+  // Spec (live, 30 Nov): a service that did not answer in time, such as GitHub in a Cloud import's
+  // check, reads as having taken too long, with the server's sentence naming it; others keep theirs.
+  it("reads a dependency that did not answer in time as taking too long", () => {
+    const slow = { ...problem("dependency_unavailable", 503), details: { provider: "GitHub", reason: "timeout" } };
+    expect(describeUiError({ kind: "problem", problem: slow })).toMatchObject({
+      titleKey: "errors.problem.dependency_unavailable.reasons.timeout.title",
+      messageKey: "errors.problem.dependency_unavailable.reasons.timeout.message",
+      technicalDetail: "English detail",
+      retryable: true,
+    });
+    expect(describeUiError({ kind: "problem", problem: problem("dependency_unavailable", 503) }).messageKey).toBe("errors.problem.dependency_unavailable.message");
+  });
+
   // Spec: SOT-01b: a turn ended because its host may no longer read the project says so; any other refusal keeps "your role".
   it("reads a turn ended by its host's lost access as that, and other refusals by their code", () => {
     const ended = { ...problem("permission_denied", 403), details: { reason: "project_access_ended" } };
