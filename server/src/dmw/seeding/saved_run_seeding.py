@@ -75,11 +75,10 @@ def replay_history(
     A recorded change set this project merged itself, as a deployed server merges a targeted
     seed's repin, is not replayed: each version it records is one of the project's, made by
     that very change set (`_merged_here`). Nothing is inferred about the others."""
-    latest = str(CollectionVersionRef.parse(api.project_content(project_id).latest_version).commit)
     change_sets = tuple(
         change_set
         for change_set in history.change_sets
-        if not _merged_here(api, project_id, latest, change_set)
+        if not _merged_here(api, project_id, change_set)
     )
     replays = [
         replay_change_set(
@@ -100,9 +99,7 @@ def replay_history(
     )
 
 
-def _merged_here(
-    api: DmwApiClient, project_id: str, latest: str, change_set: ReplayedChangeSet
-) -> bool:
+def _merged_here(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -> bool:
     """Whether the project merged `change_set` itself: every version it records is among
     the project's versions of that item, made by the recorded change set's own ID. A
     removal leaves no version to read who made it, so a change set with one is replayed."""
@@ -113,9 +110,12 @@ def _merged_here(
     ]
     if not versions or len(versions) < len(change_set.items):
         return False
+    # A project without one of the items, or without content yet (a fresh load), merged none.
+    if any(api.item_reference(project_id, item_id) is None for item_id, _ in versions):
+        return False
+    latest = str(CollectionVersionRef.parse(api.project_content(project_id).latest_version).commit)
     return all(
-        api.item_reference(project_id, item_id) is not None
-        and any(
+        any(
             origin.reference == version
             and origin.made_by is not None
             and origin.made_by.change_set_id == change_set.recorded_change_set_id
