@@ -38762,6 +38762,20 @@
               "description": "Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly.",
               "title": "Proposal Title"
             }
+          },
+          {
+            "description": "With `proposal_title`: a key naming this exact proposal. A call repeating it returns the change set it opened, in whatever state, never a second one.",
+            "in": "query",
+            "name": "client_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "minLength": 1, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "With `proposal_title`: a key naming this exact proposal. A call repeating it returns the change set it opened, in whatever state, never a second one.",
+              "title": "Client Key"
+            }
           }
         ],
         "requestBody": {
@@ -38860,7 +38874,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators",
+        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators (once per `client_key`)",
         "tags": ["corpora"]
       }
     },
