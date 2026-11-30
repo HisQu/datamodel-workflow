@@ -204,9 +204,12 @@ async def test_a_cancellation_while_git_starts_stops_what_it_started(
                 os.kill(pid, signal.SIGTERM)
 
 
-async def test_a_stopping_caller_starts_no_git(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Spec: once the server stops, no `git` starts (round 2 of the Sol re-check, P2): the
-    # stop is checked in the step that would start it.
+async def test_a_stop_that_comes_while_git_is_scheduled_starts_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Spec: once the server stops, no `git` starts (the Sol re-checks of 22aa32874 and
+    # 4a7846cd9, P2): the stop is checked in the step that would start it, so a stop that
+    # comes after `run_git` was entered, while the start is scheduled, still starts none.
     launched: list[object] = []
 
     async def counted(*arguments: object, **_options: object) -> object:
@@ -216,12 +219,16 @@ async def test_a_stopping_caller_starts_no_git(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", counted)
     stop = asyncio.Event()
+    environment = git_process_environment()
+
+    running = asyncio.create_task(
+        run_git("git", ("--version",), environment=environment, stop=stop)
+    )
+    await asyncio.sleep(0)  # `run_git` is entered and has scheduled the start
     stop.set()
 
     with pytest.raises(GitNotStarted):
-        await run_git("git", ("--version",), environment=git_process_environment(), stop=stop)
-    with pytest.raises(
-        OSError, match="no git here"
-    ):  # the same call starts `git` while the server runs
-        await run_git("git", ("--version",), environment=git_process_environment())
+        await running
+    with pytest.raises(OSError, match="no git here"):  # unstopped, the same call starts `git`
+        await run_git("git", ("--version",), environment=environment)
     assert len(launched) == 1

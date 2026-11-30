@@ -10,7 +10,7 @@ written.
 - `remote_identity`: one repository, however its address is written. Host names compare
   without case and keep an IPv6 host's brackets; a path compares as written, but for a
   trailing `/`, and a query is part of it. On GitHub, owner and name compare without case
-  and `.git` is optional (`github_repository`).
+  and `.git` is optional (`github_repository`, `github_repository_key`).
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def remote_identity(address: str) -> str:
         return address
     path = parts.path.rstrip("/")
     if (parts.hostname or "") == GITHUB_HOST and (named := github_repository(path)) is not None:
-        path = f"/{named[0].lower()}/{named[1].lower()}"
+        path = f"/{github_repository_key(*named)}"
     query = f"?{parts.query}" if parts.query else ""
     return f"{parts.scheme.lower()}://{_host(parts)}{path}{query}"
 
@@ -78,17 +78,17 @@ def remote_identity(address: str) -> str:
 def github_repository(path: str) -> tuple[str, str] | None:
     """The owner and name a GitHub repository path names, as written: `/<owner>/<name>`,
     with an optional trailing `/` and `.git` (lowercase, as Git writes it); `None` for any
-    other shape. Owner and name compare without case (`same_github_repository`)."""
+    other shape. Owner and name compare by `github_repository_key`."""
     segments = path.strip("/").removesuffix(".git").split("/")
     if len(segments) != 2 or not all(segments):
         return None
     return segments[0], segments[1]
 
 
-def same_github_repository(left: tuple[str, str], right: tuple[str, str]) -> bool:
-    """Whether two GitHub owner and name pairs name one repository: GitHub compares them
-    without case."""
-    return (left[0].lower(), left[1].lower()) == (right[0].lower(), right[1].lower())
+def github_repository_key(owner: str, name: str) -> str:
+    """The one key of a GitHub repository, `<owner>/<name>` without case, as GitHub compares
+    them: an identity's path and module A's lease comparison both use it."""
+    return f"{owner}/{name}".lower()
 
 
 def _host(parts: SplitResult) -> str:

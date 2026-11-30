@@ -41,10 +41,12 @@ from dmw.content.process.label_lists import AbsoluteIri
 from dmw.content.project.edit_operations import CreateItem, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.reference_texts import ItemIdText
-from dmw.kernel.remote_addresses import plain_remote
+from dmw.kernel.remote_addresses import plain_remote, public_remote
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
+
+    from pydantic import JsonValue
 
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.project.edit_operations import ItemEdit
@@ -110,7 +112,7 @@ def require_admissible_pins(pins: UpstreamModules) -> None:
     """Refuse pins a change set may not write (`DEFINITION_INVALID`, naming the module, never
     the address): two pins for one module, or a repository that is not a plain address
     (`plain_remote`): credentials come from external connections, never from a pin. Pins
-    already stored are read as they are; their addresses are shown by `shown_remote`."""
+    already stored are read as they are and shown by `shown_artifact`."""
     require_one_pin_per_module(pins, code=ErrorCode.DEFINITION_INVALID)
     for pin in pins.modules:
         if not plain_remote(pin.repository):
@@ -141,6 +143,25 @@ def require_admissible_pin_edits(edits: Iterable[ItemEdit]) -> None:
                 details={"rule": "upstream_modules_schema"},
             ) from error
         require_admissible_pins(pins)
+
+
+def shown_artifact(content: ArtifactContent) -> ArtifactContent:
+    """`content` as every artifact read shows it to a person or an agent: a pins artifact's
+    repositories by `public_remote` (scheme, host and path), so a pin stored before admission
+    refused credentials shows none; any other artifact as stored. It reads the JSON as it is,
+    so a pins artifact that doesn't follow its schema is shown safely too."""
+    if content.schema_name != UPSTREAM_MODULES_SCHEMA or not isinstance(content.content, dict):
+        return content
+    modules = content.content.get("modules")
+    if not isinstance(modules, list):
+        return content
+    shown: list[JsonValue] = [
+        {**pin, "repository": public_remote(repository)}
+        if isinstance(pin, dict) and isinstance(repository := pin.get("repository"), str)
+        else pin
+        for pin in modules
+    ]
+    return content.model_copy(update={"content": {**content.content, "modules": shown}})
 
 
 def require_one_pin_per_module(

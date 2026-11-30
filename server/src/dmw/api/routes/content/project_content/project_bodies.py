@@ -33,6 +33,7 @@ from dmw.content.public.project import (
     ProcessItemVersion,
     ProjectItemKind,
 )
+from dmw.content.public.reviews import shown_artifact
 from dmw.kernel.checks import InferenceMode
 
 if TYPE_CHECKING:
@@ -300,7 +301,9 @@ class ItemVersionBody(_Body):
                 choice_labels=choice_labels,
                 rdf=None,
                 competency_question=None,
-                definition=content,
+                definition=shown_artifact(content)
+                if isinstance(content, ArtifactContent)
+                else content,
                 environment=ToolEnvironmentBody.of(content)
                 if isinstance(content, ToolContent)
                 else None,

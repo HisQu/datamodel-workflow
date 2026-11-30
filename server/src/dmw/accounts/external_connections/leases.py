@@ -23,7 +23,6 @@ from dmw.accounts.external_connections.model import (
     RepositoryLease,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.remote_addresses import same_github_repository
 
 _ANY_PROVIDER: Final = "external"
 """Named in a refusal before the connection, and so its provider, is known."""
@@ -45,12 +44,6 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.ids import ProjectId, UserId
-
-
-def _same_repository(left: RepositoryLocator, right: RepositoryLocator) -> bool:
-    return left.host_url == right.host_url and same_github_repository(
-        (left.owner, left.name), (right.owner, right.name)
-    )
 
 
 async def anonymous_view(
@@ -109,7 +102,7 @@ class RepositoryLeases:
             raise access_refused(provider.kind, stored.connection.state.value)
         await self._require_owner_still_eligible(stored, project_id, provider)
         repository = provider.locate(remote)
-        if repository is None or not _same_repository(repository, binding.repository):
+        if repository is None or repository.key != binding.repository.key:
             raise access_refused(provider.kind, "repository")
 
         async def granted(current: StoredConnection, tokens: TokenSet) -> RepositoryLease:
@@ -229,7 +222,7 @@ class RepositoryLeases:
             (
                 binding.id
                 for binding in await self._records.active_bindings_in(project_id)
-                if _same_repository(binding.repository, repository)
+                if binding.repository.key == repository.key
             ),
             None,
         )

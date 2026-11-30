@@ -16,6 +16,7 @@ from dmw.accounts.external_connections.model import ProviderOff, RemoteRevocatio
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
 from dmw.kernel.config import GitHubAppSettings
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import remote_identity
 from tests.accounts.external_connections.fake_github import SECOND_INSTALLATION_ID, USER_LOGIN
 from tests.accounts.external_connections.support import (
     APP_ID,
@@ -245,6 +246,36 @@ def test_only_plain_repository_addresses_on_the_configured_host_are_located() ->
         "https://github.com/../RG_data.git",
     ):
         assert locate_repository(web, other) is None, other
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "same"),
+    [
+        (
+            "https://github.com/Fictional/Ontology",
+            "https://github.com/fictional/ontology.git",
+            True,
+        ),
+        (
+            "https://github.com/fictional/ontology",
+            "https://github.com/fictional/ontology-fork",
+            False,
+        ),
+        ("https://github.com/fictional/ontology", "https://github.com/other/ontology", False),
+    ],
+)
+def test_a_lease_and_a_pin_name_one_repository_by_the_same_rule(
+    left: str, right: str, *, same: bool
+) -> None:
+    """Module A's lease and module B's pinned module agree on which GitHub repository an
+    address names: a pin never follows one repository with another's credential."""
+    web = "https://github.com"
+    left_located, right_located = locate_repository(web, left), locate_repository(web, right)
+    assert left_located is not None
+    assert right_located is not None
+
+    assert (left_located.key == right_located.key) is same
+    assert (remote_identity(left) == remote_identity(right)) is same
 
 
 def test_without_settings_or_readable_secrets_github_is_off(

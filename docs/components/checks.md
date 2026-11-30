@@ -298,8 +298,11 @@ term past them. An unreadable pins artifact exempts nothing. A change set may no
 that name one module twice or a repository that is not a plain address (no user, password,
 query or fragment): credentials come from external connections, never from a pin. Both are
 refused as `DEFINITION_INVALID` (rules `one_pin_per_module`, `plain_repository`), naming
-the module, never the address. Pins already stored are read as they are: the listing, the
-MCP read and every message show such an address without its credentials.
+the module, never the address. Pins already stored are read as they are, and every read
+that shows them shows such an address without its credentials (`shown_artifact`, the pin
+owner's projection): the item's REST body, an agent's item input, the ontology listing, the
+MCP module listing and every message. Stored pins that name a module twice are ambiguous:
+the bound-pin reader refuses them, so they exempt no term and no import plans on them.
 
 **Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design
 "Daniel's ontology loop", gap 4). A repository whose pins all follow one branch or tag (`ref`;
@@ -317,7 +320,7 @@ person's import is not checked this way yet. Addresses are read, shown, admitted
 by one owner (`kernel/remote_addresses.py`), shared with module A's GitHub locator and
 connection leases and with corpus seeds: host names without case, an IPv6 host with its
 brackets, paths as written and a query as part of them, but on GitHub, where owner and name
-compare without case and `.git` is optional; text, titles and logs show host and path only,
+compare by one key (`github_repository_key`, without case) and `.git` is optional; text, titles and logs show host and path only,
 and the Git read refuses an address the URL parser can't read. One project's failure stops
 only it. A stopping server starts no further `git` (`GitNotStarted`, checked in the step that
 starts it) and cancels a running check: `git` is killed with what it started, within a

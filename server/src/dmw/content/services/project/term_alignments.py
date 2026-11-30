@@ -40,6 +40,7 @@ from dmw.content.term_alignment.upstream_modules import (
     UpstreamModules,
     imported_terms,
     moved_pins,
+    require_one_pin_per_module,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -124,7 +125,9 @@ def bound_upstream_modules(
     context: ContentContext, version: CollectionVersionRef
 ) -> tuple[VersionRef, StoredArtifact, UpstreamModules] | None:
     """The artifact the project binds to `upstream_modules`, with its pins; `None` if it
-    binds none, `INVALID_VALUE` if it cannot be read. Synchronous."""
+    binds none, `INVALID_VALUE` if it cannot be read or names a module twice (pins stored
+    before admission refused that are ambiguous: no import plans on them and they exempt no
+    term). Synchronous."""
     bound = _bound_artifact(context, version, UPSTREAM_MODULES_ROLE)
     if bound is None:
         return None
@@ -134,13 +137,15 @@ def bound_upstream_modules(
             f"The artifact bound to the role {UPSTREAM_MODULES_ROLE} {bound.problem}.",
         )
     try:
-        return bound[0], bound[1], UpstreamModules.model_validate(bound[1].content.content)
+        pins = UpstreamModules.model_validate(bound[1].content.content)
     except ValidationError as error:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "The upstream modules artifact does not follow its schema.",
             cause=error,
         ) from error
+    require_one_pin_per_module(pins)
+    return bound[0], bound[1], pins
 
 
 def bound_vocabularies(

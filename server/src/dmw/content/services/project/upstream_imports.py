@@ -40,7 +40,6 @@ from dmw.content.term_alignment.upstream_imports import (
     planned_import,
     requested_version,
 )
-from dmw.content.term_alignment.upstream_modules import require_one_pin_per_module
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.remote_addresses import shown_remote
@@ -279,7 +278,6 @@ class UpstreamImports:
                 "upstream_modules.",
             )
         reference, artifact, pins = bound
-        require_one_pin_per_module(pins)
         wanted = requested_version(requested, pins) if isinstance(requested, str) else requested
         modules = {
             pin.module: self._module(version, pin) for pin in pins_of(pins, wanted.repository)
