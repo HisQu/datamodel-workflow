@@ -130,7 +130,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Engine login: sign the DMW account in to a companion app */
+        /**
+         * Engine login: sign the DMW account in to a companion app
+         * @description Signs the companion app in as the account of the tab's session, as the browser-session
+         *     table says for a browser entry: the engine's own redirect names no tab and goes to the
+         *     sign-in page; a continuation naming a session that can't be read ends, the engine told
+         *     no.
+         */
         get: operations["log_in_companion_api_accounts_companion_login_get"];
         put?: never;
         post?: never;
@@ -945,7 +951,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A person's picture; kept for good when `version` names the current one */
+        /** A person's picture, asked for again each time (its ETag is its version) */
         get: operations["read_avatar_picture_api_accounts_users__user_id__avatar_picture_get"];
         put?: never;
         post?: never;
@@ -18093,6 +18099,8 @@ export interface components {
             expires_at: string;
             /** Permitted Actions */
             permitted_actions: components["schemas"]["Action"][];
+            /** Session Tag */
+            session_tag: string | null;
             /**
              * Started At
              * Format: date-time
@@ -26317,9 +26325,7 @@ export interface operations {
     };
     read_avatar_picture_api_accounts_users__user_id__avatar_picture_get: {
         parameters: {
-            query?: {
-                version?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 user_id: string;

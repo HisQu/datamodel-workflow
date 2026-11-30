@@ -1,11 +1,11 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { apiUrl } from "../http/apiConfiguration";
+import { browserApiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 
 /** The project's own Git as one Git bundle, for anyone who may read its repositories (F6, ADR-0042). */
 export function projectCheckpointUrl(projectId: string): string {
-  return apiUrl(`/projects/${encodeURIComponent(projectId)}/checkpoint`);
+  return browserApiUrl(`/projects/${encodeURIComponent(projectId)}/checkpoint`);
 }
 
 /**

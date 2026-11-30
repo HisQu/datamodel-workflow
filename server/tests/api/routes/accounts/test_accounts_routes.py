@@ -20,6 +20,7 @@ from tests.accounts.support import (
     accounts_test_settings,
 )
 from tests.api.account_signup import verify_and_approve
+from tests.api.browser_tab import act_as_tab_of
 from tests.api.project_groups import join_project_group, project_group_id
 from tests.mongo_databases import leased_database
 from tests.support import at
@@ -214,6 +215,7 @@ def test_cookie_session_needs_its_csrf_token_on_unsafe_requests(client: TestClie
         json={"email": ADMINISTRATOR_EMAIL, "password": PASSWORD.plaintext, "transport": "cookie"},
     )
     assert login.status_code == 201
+    act_as_tab_of(client, login)
     body = login.json()
     assert body["session_token"] is None, "a cookie session's token stays in the cookie"
     set_cookie = login.headers["set-cookie"].lower()
@@ -285,6 +287,7 @@ def test_two_cookie_names_isolate_login_read_and_logout(tmp_path: Path) -> None:
             )
             assert login.status_code == 201
             assert set(login.cookies) == {name}
+            act_as_tab_of(client, login)
             csrf_tokens.append(login.json()["session"]["csrf_token"])
 
         # A browser sends both cookies to either port on the same host.
@@ -299,9 +302,8 @@ def test_two_cookie_names_isolate_login_read_and_logout(tmp_path: Path) -> None:
             "/api/accounts/sessions/current", headers={CSRF_TOKEN_HEADER: csrf_tokens[0]}
         )
         assert logout.status_code == 204
-        assert logout.headers["set-cookie"].startswith('dmw_session_a="";')
-        assert "Max-Age=0" in logout.headers["set-cookie"]
-        assert set(first.cookies) == {"dmw_session_b"}
+        # The ended session's cookie stays, and no longer signs anyone in.
+        assert "set-cookie" not in logout.headers
         assert first.get("/api/accounts/sessions/current").status_code == 401
         second.cookies = first.cookies
         assert second.get("/api/accounts/sessions/current").status_code == 200

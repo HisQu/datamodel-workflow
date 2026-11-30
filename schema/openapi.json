@@ -20133,6 +20133,13 @@
             "title": "Permitted Actions",
             "type": "array"
           },
+          "session_tag": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Session Tag"
+          },
           "started_at": {"format": "date-time", "title": "Started At", "type": "string"},
           "transport": {"$ref": "#/components/schemas/SessionTransport"},
           "user": {"$ref": "#/components/schemas/UserBody"}
@@ -20143,6 +20150,7 @@
           "started_at",
           "expires_at",
           "csrf_token",
+          "session_tag",
           "permitted_actions",
           "decisions"
         ],
@@ -27712,6 +27720,7 @@
     },
     "/api/accounts/companion/login": {
       "get": {
+        "description": "Signs the companion app in as the account of the tab's session, as the browser-session\ntable says for a browser entry: the engine's own redirect names no tab and goes to the\nsign-in page; a continuation naming a session that can't be read ends, the engine told\nno.",
         "operationId": "log_in_companion_api_accounts_companion_login_get",
         "parameters": [
           {
@@ -31186,18 +31195,6 @@
             "name": "user_id",
             "required": true,
             "schema": {"title": "User Id", "type": "string"}
-          },
-          {
-            "in": "query",
-            "name": "version",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "title": "Version"
-            }
           }
         ],
         "responses": {
@@ -31254,7 +31251,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A person's picture; kept for good when `version` names the current one",
+        "summary": "A person's picture, asked for again each time (its ETag is its version)",
         "tags": ["accounts"]
       }
     },

@@ -15,7 +15,7 @@ import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthPageSwitcher from "./AuthPageSwitcher";
-import { companionLoginPathOf, resolverLoginPathOf } from "./companionLogin";
+import { signedInContinuationOf } from "./companionLogin";
 import Field from "../../ui/forms/Field";
 
 function returnPathOf(state: unknown): string {
@@ -30,13 +30,18 @@ export default function LoginForm() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { session, signIn } = useSession();
+  const { session, signIn, signOut } = useSession();
   const { state: submission, submit } = useSubmission();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const returnPath = returnPathOf(location.state);
-  const companionLoginPath = companionLoginPathOf(location.search) ?? resolverLoginPathOf(location.search);
   const submitting = submission.status === "submitting";
+  // A companion app's sign-in or an issued IRI sent the browser here (ADR-0024). Read in the render that has the session:
+  // the address names it, and the server goes on with no other.
+  const continuation = session.status === "signedIn" ? signedInContinuationOf(location.search) : null;
+  // A session this page signed in goes on at once. One it found (the shared cookie's, which another tab may have signed
+  // in) goes on only once the person confirms the account (Sol re-check 5).
+  const [signedInHere, setSignedInHere] = useState(false);
   const loadSetupOpen = useCallback((signal: AbortSignal) => readFirstAdministratorSetupOpen(signal), []);
   const { state: setupOpen } = useLoad(loadSetupOpen);
   const loadRegistration = useCallback((signal: AbortSignal) => readRegistrationStatus(signal), []);
@@ -44,9 +49,8 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (session.status !== "signedIn") return;
-    if (companionLoginPath !== null) {
-      // The sign-in bridge for a companion app (ADR-0024): the server finishes the OIDC request.
-      window.location.assign(companionLoginPath);
+    if (continuation !== null) {
+      if (signedInHere) window.location.assign(continuation);
       return;
     }
     if (!signInMayOpenGuide(returnPath)) {
@@ -61,13 +65,15 @@ export default function LoginForm() {
       () => { if (!controller.signal.aborted) void navigate(returnPath, { replace: true }); },
     );
     return () => { controller.abort(); };
-  }, [companionLoginPath, navigate, returnPath, session]);
+  }, [continuation, navigate, returnPath, session, signedInHere]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     submit(async () => {
+      setSignedInHere(true);
       try { await signIn({ email, password }); }
       catch (caught) {
+        setSignedInHere(false);
         const error = toUiError(caught);
         if (error.kind === "problem" && isProblemWithCode(error, "account_pending")) {
           setPassword("");
@@ -80,6 +86,27 @@ export default function LoginForm() {
       }
     });
   };
+
+  if (session.status === "signedIn" && continuation !== null && !signedInHere) {
+    const account = session.session.account;
+    return (
+      <div className="app-surface-muted app-auth-shell">
+        <div className="app-auth-panel-wrap app-auth-panel-width">
+          <div className="app-card w-full p-6 shadow-sm">
+            <h1 className="app-title mb-2 text-xl font-semibold">{t("login.continueAs", { name: account.displayName })}</h1>
+            <p className="mb-4 text-sm">{t("login.continueAsAccount", { email: account.email })}</p>
+            {submission.status === "failed" ? <ErrorNotice error={submission.error} className="mb-3" /> : null}
+            <AppButton className="w-full" variant="primary" disabled={submitting} onClick={() => { window.location.assign(continuation); }}>
+              {t("login.continue")}
+            </AppButton>
+            <AppButton className="mt-2 w-full" variant="secondary" disabled={submitting} onClick={() => { submit(signOut); }}>
+              {t("login.otherAccount")}
+            </AppButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-surface-muted app-auth-shell">

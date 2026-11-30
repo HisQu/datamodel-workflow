@@ -21,6 +21,7 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
+from dmw.api.browser_sessions import Door, Outcome, PresentedSession, Turned, enter
 from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -71,28 +72,47 @@ def _origin_allowed(websocket: WebSocket, allowed: tuple[str, ...]) -> bool:
     return urlsplit(origin).netloc == websocket.headers.get("host")
 
 
+async def _admitted(
+    websocket: WebSocket, resources: ApplicationResources
+) -> PresentedSession | None:
+    """The upgrade's session, accepted; or `None`, the upgrade answered as the browser-session
+    table says. The socket keeps this token; only its upgrade can meet a replaced cookie."""
+    if not _origin_allowed(websocket, resources.threads.settings.live_updates.allowed_origins):
+        await websocket.close(code=CLOSE_ORIGIN_REFUSED)
+        return None
+    try:
+        await resources.accounts.ensure_storage_ready()
+        await resources.threads.ensure_storage_ready()
+        entered = await enter(websocket, resources.accounts, Door.API)
+    except DmwError:
+        # The database is down: the handshake fails, and the browser tries again after a
+        # pause, as after any drop.
+        await websocket.close()
+        return None
+    if isinstance(entered, Turned) and entered.outcome is Outcome.REFUSE:
+        # A browser reads a close code only from an opened socket: accepted to say so, and
+        # nothing is subscribed.
+        await websocket.accept()
+        await websocket.close(code=CLOSE_SESSION_ENDED)
+        return None
+    if isinstance(entered, Turned):
+        # Out of step (a tab of a build from before tags): the handshake fails, which that tab
+        # retries, keeping its session while it is offered the reload.
+        await websocket.close()
+        return None
+    await websocket.accept()
+    return entered
+
+
 @live_router.websocket("/threads/live")
 async def thread_live(websocket: WebSocket) -> None:
     resources = resources_of(websocket)
-    accounts = resources.accounts
     threads = resources.threads
     live_settings = threads.settings.live_updates
-    if not _origin_allowed(websocket, live_settings.allowed_origins):
-        await websocket.close(code=CLOSE_ORIGIN_REFUSED)
+    entered = await _admitted(websocket, resources)
+    if entered is None:
         return
-    cookie = websocket.cookies.get(accounts.settings.session_cookie.name)
-    if cookie is None:
-        await websocket.close(code=CLOSE_SESSION_ENDED)
-        return
-    token = SecretToken(cookie)
-    try:
-        await accounts.ensure_storage_ready()
-        await threads.ensure_storage_ready()
-        session = await accounts.sessions.authenticate(token, SessionTransport.COOKIE)
-    except DmwError:
-        await websocket.close(code=CLOSE_SESSION_ENDED)
-        return
-    await websocket.accept()
+    session, token = entered.authenticated, entered.token
     principal = session.principal
     connection = threads.live.open(_BrowserSocket(websocket), principal.user_id)
     loop = asyncio.get_running_loop()
@@ -104,7 +124,9 @@ async def thread_live(websocket: WebSocket) -> None:
                     websocket.receive(), timeout=max(0, next_recheck - loop.time())
                 )
             except TimeoutError:
-                checked_principal = await _recheck(websocket, token, connection, resources)
+                checked_principal = await _recheck(
+                    websocket, token, entered.transport, connection, resources
+                )
                 if checked_principal is None:
                     return
                 principal = checked_principal
@@ -116,7 +138,9 @@ async def thread_live(websocket: WebSocket) -> None:
             if not isinstance(text, str):
                 continue
             # Every client message can change subscriptions; revalidate before handling it.
-            checked_principal = await _recheck(websocket, token, connection, resources)
+            checked_principal = await _recheck(
+                websocket, token, entered.transport, connection, resources
+            )
             if checked_principal is None:
                 return
             principal = checked_principal
@@ -136,11 +160,12 @@ async def thread_live(websocket: WebSocket) -> None:
 async def _recheck(
     websocket: WebSocket,
     token: SecretToken,
+    transport: SessionTransport,
     connection: LiveConnection,
     resources: ApplicationResources,
 ) -> Principal | None:
     try:
-        session = await resources.accounts.sessions.authenticate(token, SessionTransport.COOKIE)
+        session = await resources.accounts.sessions.authenticate(token, transport)
     except DmwError:
         await websocket.close(code=CLOSE_SESSION_ENDED)
         return None
