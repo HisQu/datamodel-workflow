@@ -146,7 +146,7 @@ it("starts on the model version the intent names, not the newest", async () => {
 // the change set to review ("Improve this process", purpose `change_process`); the prepared message waits as the
 // answer to its first person step. No free Run: its reply turn proposes nothing (the 25 Nov audit's finding 1).
 it("asks the agent in the process change Workflow: its first step's answer waits prepared, nothing goes to a chat", async () => {
-  const listing = { version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "change_process" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] };
+  const listing = { version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: "change_process" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] };
   vi.mocked(listWorkflows).mockResolvedValueOnce(listing);
   vi.mocked(listWorkflowsGiving).mockResolvedValueOnce(new Set(["improve@1"]));
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
