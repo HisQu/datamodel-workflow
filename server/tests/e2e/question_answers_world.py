@@ -2,7 +2,9 @@
 questions of its extraction (K-9; Johannes, 30 Nov: which questions are answered on real
 extractions): the seeded library's "Extraction: extract a unit's instance data" on a project
 that pins it, run with the fake connector and no LLM, up to the unit review. Its data model
-holds three questions: one the extraction answers, one it doesn't, and one with no query yet.
+holds two questions: one the extraction answers, one it doesn't. Each expects what the project's
+example gives, so its review merges them without an acknowledgement; a question with no query
+yet would ask for one, and the spec tests show it instead.
 
 - `checked`: the Run, its check step's report showing each question's answer.
 
@@ -16,7 +18,7 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.project import CompetencyQuestionContent
+from dmw.content.public.project import CompetencyQuestionContent, SolutionsExpectedResult
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.library_extraction import merge_reviewed, seed_library
 from tests.api.routes.data.test_instance_data_routes import EX, MODEL
@@ -33,11 +35,18 @@ QUESTIONS: Final = (
     (
         "Which persons are named, and how?",
         f"SELECT ?person ?name WHERE {{ ?person <{EX}name> ?name }}",
+        ("person", "name"),
+        (("<http://dmw.example.invalid/id/ortwin>", '"Ortwin Fabelmann"'),),
     ),
-    ("Which monasteries are there?", f"SELECT ?house WHERE {{ ?house a <{EX}Monastery> }}"),
-    ("Who founded the monastery?", None),
+    (
+        "Which monasteries are there?",
+        f"SELECT ?house WHERE {{ ?house a <{EX}Monastery> }}",
+        ("house",),
+        (),
+    ),
 )
-"""Ortwin's extraction names him, states no monastery, and the last has no query yet."""
+"""Each with its variables and the rows the project's example gives (`EXAMPLE`); Ortwin's
+extraction names him, as its own individual, and states no monastery."""
 
 
 def _stage(client: TestClient) -> Seed:
@@ -52,11 +61,13 @@ def _stage(client: TestClient) -> Seed:
                 question=question,
                 sparql=sparql,
                 example_answer=None,
-                expected_result=None,
+                expected_result=SolutionsExpectedResult(
+                    kind="solutions", variables=variables, rows=rows
+                ),
                 tags=(),
             ).model_dump(mode="json"),
         }
-        for question, sparql in QUESTIONS
+        for question, sparql, variables, rows in QUESTIONS
     ]
     merge_reviewed(world, "The register's questions", questions)
     with current_connector(world) as connector:
