@@ -262,8 +262,10 @@ export class WorkspaceController {
     const tab = tabById(this.model, into);
     if (closed === undefined || tab === null) return;
     this.recentlyClosed = remaining;
-    // As it was: its address names its project, or, saved before Q-37 and naming a thing, its page finds it.
+    // As it was, in the tab chosen in, now the one worked in (also by key); the list changes even if the route doesn't.
+    this.model.doAction(selectTab(into));
     this.navigateTab(tab, closed.route, false);
+    this.refresh(); this.scheduleSave();
   }
 
   /** The tab menu's "Close others": the group's other tabs, one after another, each through its guard. */

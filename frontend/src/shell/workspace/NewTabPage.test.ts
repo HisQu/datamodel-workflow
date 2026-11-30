@@ -90,12 +90,27 @@ describe("the new-tab page (SH-1a)", () => {
     expect(entries().map((entry) => entry.textContent)).toEqual(["Mein Profil", "Prozessschemata"]);
     expect(host.querySelectorAll("section li svg")).toHaveLength(2);
     const tabCount = controller.listTabs().length;
+    // Sol review P2 3: chosen by key while another tab is worked in, it still becomes the one worked in.
+    const [first] = controller.listTabs();
+    controller.selectTab(first?.id ?? "");
     await act(async () => { entries()[1]?.click(); await Promise.resolve(); });
+    expect(controller.getSnapshot().activeTab).toBe(newTab);
     // The new tab becomes the closed one, as a browser's new-tab page does: no second tab, and it leaves the list.
     expect(controller.listTabs()).toHaveLength(tabCount);
     expect(controller.getSnapshot().openRoutes).toEqual(["/documents", "/workflows"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/profile"]);
     expect(entries().map((entry) => entry.textContent)).toEqual(["Mein Profil"]);
+  });
+
+  // Spec: Sol review P2 1: an entry for the page the tab already shows leaves the list too, so the row under the
+  // pointer is never another closed tab's.
+  it("takes a chosen entry off the list even when this tab already shows its page", async () => {
+    await i18n.changeLanguage("en");
+    const { controller, newTab } = workspaceWithClosed("/documents", [["/workflows", "A"], ["/new-tab", "New tab"]]);
+    await show(controller, newTab);
+    expect(entries().map((entry) => entry.textContent)).toEqual(["New tab", "Process schemas"]);
+    await act(async () => { entries()[0]?.click(); await Promise.resolve(); });
+    expect(entries().map((entry) => entry.textContent)).toEqual(["Process schemas"]);
   });
 
   // Spec: the orchestrator's decision 5 of 19 Nov (a refused project's name shows nowhere) and Sol r2 S6: Recently
@@ -109,6 +124,8 @@ describe("the new-tab page (SH-1a)", () => {
     });
     projectList.value = listed(false);
     const { controller, newTab } = workspaceWithClosed("/p/project-a/documents", [["/p/core/settings", "Settings of Fictional core"], ["/p/project-a/settings", "Settings of Fictional A"]]);
+    // Sol review P2 2: the new tab is in the project of the tab it opened from, so its choices are places there.
+    expect(controller.listTabs().find(({ id }) => id === newTab)?.name).toBe("/p/project-a/new-tab");
     await show(controller, newTab);
     expect(entries().map((entry) => entry.textContent)).toContain("Settings of Fictional A");
     expect(host.textContent).not.toContain("Fictional core");

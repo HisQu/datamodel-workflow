@@ -137,9 +137,11 @@
 }
 
 /* On a phone the strip shows the tab you work in only, never a neighbour cut at the edge (visual review of 25 Nov:
-   "ofil" at 360 px); the top bar's tab switcher lists every tab. */
+   "ofil" at 360 px); the top bar's tab switcher lists every tab. The hidden tabs' dividers go too, or they push "+ ×"
+   away from the tab shown (Sol review, 30 Nov). */
 @media (max-width: 639px) {
-  .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected) {
+  .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected),
+  .app-tabs .flexlayout__tabset_tab_divider {
     display: none;
   }
 }
@@ -169,6 +171,12 @@
 
 .app-tabs .flexlayout__tab_button_content {
   flex: 1 1 auto;
+}
+
+/* A divider between tabs keeps its width as the tabs shrink, so the crowded strip's measure of it (wholeTabs.ts) holds
+   on both sides of the change (Sol review, 30 Nov: a resize into a crowded strip cut a tab). */
+.app-tabs .flexlayout__tabset_tab_divider {
+  flex-shrink: 0;
 }
 
 /* The count of tabs out of view reads on the bar as its other controls do (visual review of 25 Nov: 2.1:1 on dark). */
