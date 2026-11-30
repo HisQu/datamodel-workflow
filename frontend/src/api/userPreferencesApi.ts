@@ -96,8 +96,18 @@ function decodeLevels(preferences: JsonObject, member: string): Readonly<Record<
 
 const PATH = "/accounts/users/me/preferences";
 
-function decodePreferences(body: unknown): UserPreferences {
+/** The settings as the server answers them: with the account they belong to, the session's own. */
+export interface AccountPreferences {
+  readonly userId: string;
+  readonly preferences: UserPreferences;
+}
+
+function decodeAccountPreferences(body: unknown): AccountPreferences {
   const preferences = readObject(body, "view settings");
+  return { userId: readString(preferences, "user_id"), preferences: decodePreferences(preferences) };
+}
+
+function decodePreferences(preferences: JsonObject): UserPreferences {
   return {
     workflowGraphDensity: readOneOf(preferences, "workflow_graph_density", WORKFLOW_GRAPH_DENSITIES),
     personalMemoryPolicy: readOneOf(preferences, "personal_memory_policy", PERSONAL_MEMORY_POLICIES),
@@ -115,11 +125,11 @@ function decodePreferences(body: unknown): UserPreferences {
   };
 }
 
-export function readUserPreferences(signal?: AbortSignal): Promise<UserPreferences> {
-  return requestJson({ method: "GET", path: PATH, signal, decodeResponse: decodePreferences });
+export function readUserPreferences(signal?: AbortSignal): Promise<AccountPreferences> {
+  return requestJson({ method: "GET", path: PATH, signal, decodeResponse: decodeAccountPreferences });
 }
 
-export function changeUserPreferences(change: UserPreferencesChange): Promise<UserPreferences> {
+export function changeUserPreferences(change: UserPreferencesChange): Promise<AccountPreferences> {
   const body: ApiSchema<"UserPreferencesChangeBody"> = {
     ...(change.workflowGraphDensity === undefined ? {} : { workflow_graph_density: change.workflowGraphDensity }),
     ...(change.personalMemoryPolicy === undefined ? {} : { personal_memory_policy: change.personalMemoryPolicy }),
@@ -131,5 +141,5 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.starredLlm === undefined ? {} : { starred_llm: { llm: { route_kind: change.starredLlm.llm.routeKind, route: change.starredLlm.llm.route, model_id: change.starredLlm.llm.modelId }, starred: change.starredLlm.starred } }),
     ...(change.reasoningLevel === undefined ? {} : { reasoning_level: { agent_id: change.reasoningLevel.agentId, effort_id: change.reasoningLevel.effortId } }),
   };
-  return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
+  return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodeAccountPreferences });
 }

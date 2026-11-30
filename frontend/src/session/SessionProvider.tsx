@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
-import { listenForEndedSession, rememberCsrfToken } from "../api/http/sessionCredentials";
+import { listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
-import { csrfTokenOf, INITIAL_SESSION_STATE, transitionSession } from "./sessionMachine";
+import { INITIAL_SESSION_STATE, transitionSession } from "./sessionMachine";
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [session, dispatch] = useReducer(transitionSession, INITIAL_SESSION_STATE);
@@ -35,11 +35,13 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [session.status]);
 
-  // The HTTP client sends the CSRF token of the signed-in session, and none otherwise.
-  const csrfToken = csrfTokenOf(session);
-  useEffect(() => {
-    rememberCsrfToken(csrfToken);
-  }, [csrfToken]);
+  // The HTTP client sends the signed-in session's CSRF token, and tells its answers from an
+  // ended session's. A layout effect: it must run before any view's effect sends a request
+  // in the new session.
+  const signedInSession = session.status === "signedIn" ? session.session : null;
+  useLayoutEffect(() => {
+    rememberSession(signedInSession);
+  }, [signedInSession]);
 
   useEffect(() => {
     listenForEndedSession(() => {

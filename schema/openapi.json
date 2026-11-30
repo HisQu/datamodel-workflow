@@ -25855,10 +25855,16 @@
             "title": "Starred Llms",
             "type": "array"
           },
+          "user_id": {
+            "description": "The account these settings belong to: the session's own. A browser tab that knows another account refuses them (another tab replaced the session cookie).",
+            "title": "User Id",
+            "type": "string"
+          },
           "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"},
           "workflow_graph_layout": {"$ref": "#/components/schemas/WorkflowGraphLayout"}
         },
         "required": [
+          "user_id",
           "workflow_graph_density",
           "personal_memory_policy",
           "workflow_graph_layout",

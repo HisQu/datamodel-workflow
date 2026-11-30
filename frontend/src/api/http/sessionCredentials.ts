@@ -4,7 +4,13 @@
  *
  * The session token travels in an HttpOnly cookie that scripts cannot read. A cookie session
  * must also send its CSRF token in `X-CSRF-Token` on every unsafe method; the server hands it
- * out with the session. The session provider remembers it here, and the client adds it.
+ * out with the session. The session provider remembers the session here, and the client adds
+ * its token.
+ *
+ * Each session this tab is in gets a new epoch: at every sign-in, sign-out and end. A request
+ * keeps the epoch it was sent in, so an answer that arrives after its session ended can be
+ * told apart and dropped, and a late `authentication_required` ends only the session that
+ * sent it.
  *
  * When the server answers `authentication_required`, the session has ended (expired, or
  * ended elsewhere). The client reports that here, and the session provider listens.
@@ -16,12 +22,53 @@ export const CSRF_TOKEN_HEADER = "X-CSRF-Token";
 /** Methods that change nothing; the server checks the CSRF token on all others. */
 const SAFE_METHODS: ReadonlySet<HttpMethod> = new Set<HttpMethod>(["GET", "HEAD", "OPTIONS"]);
 
-let rememberedCsrfToken: string | null = null;
-let sessionEndedListener: (() => void) | null = null;
+/** What the session provider hands over of a signed-in session. */
+export interface RememberedSession {
+  readonly csrfToken: string | null;
+}
 
-/** Set while a session is signed in; `null` once it is not. */
-export function rememberCsrfToken(csrfToken: string | null): void {
-  rememberedCsrfToken = csrfToken;
+/** The session a request was sent in. */
+export interface SentInSession {
+  readonly epoch: number;
+  readonly signedIn: boolean;
+}
+
+let rememberedSession: RememberedSession | null = null;
+let currentEpoch = 0;
+let sessionEndedListener: (() => void) | null = null;
+const sessionChangeListeners = new Set<() => void>();
+
+/**
+ * Set to the signed-in session, or `null` once there is none. Another session than the one
+ * remembered starts a new epoch and tells every listener of `onSessionChange`.
+ */
+export function rememberSession(session: RememberedSession | null): void {
+  if (session === rememberedSession) return;
+  rememberedSession = session;
+  currentEpoch += 1;
+  for (const listener of sessionChangeListeners) listener();
+}
+
+/**
+ * Registers once, at module load, what keeps state for one session in this tab and forgets
+ * it when the session changes: at sign-in, sign-out and the session's end.
+ */
+export function onSessionChange(listener: () => void): void {
+  sessionChangeListeners.add(listener);
+}
+
+export function sessionNow(): SentInSession {
+  return { epoch: currentEpoch, signedIn: rememberedSession !== null };
+}
+
+/** Whether `sentIn` is still the tab's session. */
+export function isCurrentSession(sentIn: SentInSession): boolean {
+  return sentIn.epoch === currentEpoch;
+}
+
+/** Whether `sentIn` was a signed-in session that has ended in this tab: its answers belong to no one here now. */
+export function hasSessionEnded(sentIn: SentInSession): boolean {
+  return sentIn.signedIn && !isCurrentSession(sentIn);
 }
 
 /** The header to send with a request of `method`, or `null` if none is needed or known. */
@@ -36,7 +83,7 @@ export function csrfHeaderFor(
 }
 
 export function csrfHeaderForRequest(method: HttpMethod): readonly [name: string, value: string] | null {
-  return csrfHeaderFor(method, rememberedCsrfToken);
+  return csrfHeaderFor(method, rememberedSession?.csrfToken ?? null);
 }
 
 /** One listener at a time: the session provider. Pass `null` to stop listening. */

@@ -21406,6 +21406,11 @@ export interface components {
              * @description The LLMs you starred in the LLM picker, in the order starred (F106).
              */
             starred_llms: components["schemas"]["StarredLlmBody"][];
+            /**
+             * User Id
+             * @description The account these settings belong to: the session's own. A browser tab that knows another account refuses them (another tab replaced the session cookie).
+             */
+            user_id: string;
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
             workflow_graph_layout: components["schemas"]["WorkflowGraphLayout"];
         };

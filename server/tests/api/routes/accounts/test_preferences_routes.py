@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.api.routes.accounts.dependencies import CSRF_TOKEN_HEADER
 from tests.accounts.support import PASSWORD
 from tests.api.account_signup import verify_and_approve
 from tests.api.routes.accounts.test_accounts_routes import (
@@ -21,6 +22,9 @@ from tests.api.routes.accounts.test_accounts_routes import (
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from fastapi.testclient import TestClient
+    from httpx2 import Response
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -45,6 +49,19 @@ DEFAULTS = {
 }
 
 
+def _settings(response: Response) -> dict[str, object]:
+    """The settings an answer gives, without the account it names."""
+    body: dict[str, object] = response.json()
+    return {name: value for name, value in body.items() if name != "user_id"}
+
+
+def _session_user_id(client: TestClient, headers: dict[str, str] | None = None) -> str:
+    current = client.get("/api/accounts/sessions/current", headers=headers or {})
+    assert current.status_code == 200, current.text
+    user_id: str = current.json()["user"]["id"]
+    return user_id
+
+
 def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> None:
     with _open_client(tmp_path) as client:
         _set_up_administrator(client)
@@ -53,20 +70,20 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         verify_and_approve(client, MEMBER_EMAIL, _bearer(administrator))
         member = _log_in_with_bearer(client, MEMBER_EMAIL)
 
-        assert client.get(PATH, headers=_bearer(member)).json() == DEFAULTS
+        assert _settings(client.get(PATH, headers=_bearer(member))) == DEFAULTS
         changed = client.patch(
             PATH,
             headers=_bearer(member),
             json={"workflow_graph_density": "compact", "workflow_graph_layout": "vertical"},
         )
         assert changed.status_code == 200, changed.text
-        assert changed.json() == {
+        assert _settings(changed) == {
             **DEFAULTS,
             "workflow_graph_density": "compact",
             "workflow_graph_layout": "vertical",
         }
         assert client.get(PATH, headers=_bearer(member)).json() == changed.json()
-        assert client.get(PATH, headers=_bearer(administrator)).json() == DEFAULTS
+        assert _settings(client.get(PATH, headers=_bearer(administrator))) == DEFAULTS
         # A setting left out stays as it is.
         assert client.patch(PATH, headers=_bearer(member), json={}).json() == changed.json()
         # Their agents' personal memories wait for them (ADR-0031 D5).
@@ -88,7 +105,7 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         assert content_in_place.json()["open_content_in_new_tab"] is False
         assert content_in_place.json()["open_help_in_new_tab"] is False
         assert client.get(PATH, headers=_bearer(member)).json() == content_in_place.json()
-        assert client.get(PATH, headers=_bearer(administrator)).json() == DEFAULTS
+        assert _settings(client.get(PATH, headers=_bearer(administrator))) == DEFAULTS
         # Their own reasoning level for one agent, over the installation's.
         level = {"agent_id": "codex", "effort_id": "high"}
         leveled = client.patch(PATH, headers=_bearer(member), json={"reasoning_level": level})
@@ -148,7 +165,7 @@ def test_unknown_settings_and_values_are_refused(tmp_path: Path) -> None:
         assert unknown_value.status_code == 422
         unknown_setting = client.patch(PATH, headers=_bearer(token), json={"theme": "dark"})
         assert unknown_setting.status_code == 422
-        assert client.get(PATH, headers=_bearer(token)).json() == DEFAULTS
+        assert _settings(client.get(PATH, headers=_bearer(token))) == DEFAULTS
 
 
 def test_settings_need_a_session_and_a_cookie_change_needs_its_csrf_token(tmp_path: Path) -> None:
@@ -167,3 +184,38 @@ def test_settings_need_a_session_and_a_cookie_change_needs_its_csrf_token(tmp_pa
         assert client.get(PATH).status_code == 200
         refused = client.patch(PATH, json={"workflow_graph_density": "detailed"})
         assert refused.json()["code"] == "csrf_token_invalid"
+
+
+def test_settings_name_the_account_of_the_session_that_read_them(tmp_path: Path) -> None:
+    """Spec: a tab that knows one account can tell when another tab's sign-in replaced the
+    shared session cookie: every answer names the account it belongs to, the session's own."""
+    with _open_client(tmp_path) as client:
+        _set_up_administrator(client)
+        administrator = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
+        assert _accept(client, _invite(client, administrator, MEMBER_EMAIL)).status_code == 201
+        verify_and_approve(client, MEMBER_EMAIL, _bearer(administrator))
+
+        def sign_in_with_cookie(email: str) -> str:
+            login = client.post(
+                "/api/accounts/sessions",
+                json={"email": email, "password": PASSWORD.plaintext, "transport": "cookie"},
+            )
+            assert login.status_code == 201, login.text
+            csrf_token: str = login.json()["csrf_token"]
+            return csrf_token
+
+        sign_in_with_cookie(ADMINISTRATOR_EMAIL)
+        administrator_id = _session_user_id(client)
+        assert client.get(PATH).json()["user_id"] == administrator_id
+        # Another tab signs in as the member: the browser's one cookie now holds that session.
+        member_csrf_token = sign_in_with_cookie(MEMBER_EMAIL)
+        member_id = _session_user_id(client)
+        assert member_id != administrator_id
+        assert client.get(PATH).json()["user_id"] == member_id
+        changed = client.patch(
+            PATH,
+            headers={CSRF_TOKEN_HEADER: member_csrf_token},
+            json={"workflow_graph_layout": "vertical"},
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["user_id"] == member_id

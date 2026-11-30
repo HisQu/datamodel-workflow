@@ -15,6 +15,7 @@ from dmw.accounts import (
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
     PreferredReasoningLevel,
+    Principal,
     ReasoningLevelChange,
     StarredLlm,
     StarredLlmChange,
@@ -69,6 +70,10 @@ class ReasoningLevelBody(RequestBody):
 
 
 class UserPreferencesBody(ResponseBody):
+    user_id: str = Field(
+        description="The account these settings belong to: the session's own. A browser tab "
+        "that knows another account refuses them (another tab replaced the session cookie)."
+    )
     workflow_graph_density: WorkflowGraphDensity
     personal_memory_policy: PersonalMemoryPolicy = Field(
         description="What becomes of a memory your agents save for you alone: kept at once, "
@@ -97,10 +102,12 @@ class UserPreferencesBody(ResponseBody):
     @classmethod
     def of(
         cls,
+        principal: Principal,
         preferences: UserPreferences,
         installation_reasoning_levels: tuple[PreferredReasoningLevel, ...],
     ) -> "UserPreferencesBody":
         return cls(
+            user_id=str(principal.user_id),
             workflow_graph_density=preferences.workflow_graph_density,
             personal_memory_policy=preferences.personal_memory_policy,
             workflow_graph_layout=preferences.workflow_graph_layout,
@@ -158,6 +165,7 @@ class UserPreferencesChangeBody(RequestBody):
 @preferences_router.get("", summary="Your own settings", responses=AUTHENTICATED_ROUTE_RESPONSES)
 async def read_preferences(principal: CurrentPrincipal, accounts: Accounts) -> UserPreferencesBody:
     return UserPreferencesBody.of(
+        principal,
         await accounts.preferences.read(principal),
         await accounts.preferences.installation_reasoning_levels(),
     )
@@ -192,6 +200,7 @@ async def change_preferences(
         else ReasoningLevelChange(body.reasoning_level.agent_id, body.reasoning_level.effort_id),
     )
     return UserPreferencesBody.of(
+        principal,
         await accounts.preferences.change(principal, change),
         await accounts.preferences.installation_reasoning_levels(),
     )

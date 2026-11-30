@@ -5,7 +5,15 @@ import { apiUrl, resolverUrl } from "./apiConfiguration";
 import { JsonContractError } from "./jsonDecoding";
 import { PROBLEM_JSON_MEDIA_TYPE } from "./problemDetails";
 import { uiErrorFromFailedResponse } from "./problemResponses";
-import { csrfHeaderForRequest, reportEndedSession, type HttpMethod } from "./sessionCredentials";
+import {
+  csrfHeaderForRequest,
+  hasSessionEnded,
+  isCurrentSession,
+  reportEndedSession,
+  sessionNow,
+  type HttpMethod,
+  type SentInSession,
+} from "./sessionCredentials";
 
 export type { HttpMethod } from "./sessionCredentials";
 
@@ -66,10 +74,12 @@ function isValueList(value: string | number | readonly string[] | null): value i
  *
  * Rejects with `UiErrorException` for every failure: no answer (`serverUnreachable`), a
  * problem details answer (`problem`), or an answer that breaks the contract
- * (`unexpectedResponse`). An aborted request rejects with the browser's `AbortError`.
+ * (`unexpectedResponse`). An aborted request rejects with the browser's `AbortError`, and so
+ * does one whose signed-in session ended in this tab before its answer was read.
  */
 export async function requestJson<TResponse>(request: JsonRequest<TResponse>): Promise<TResponse> {
-  const response = await send(request);
+  const sentIn = sessionNow();
+  const response = await send(request, sentIn);
 
   let body: unknown;
   try {
@@ -81,8 +91,9 @@ export async function requestJson<TResponse>(request: JsonRequest<TResponse>): P
     throw await outOfStepChecked({ kind: "unexpectedResponse", status: response.status, reason: "invalidJson" });
   }
 
+  let decoded: TResponse;
   try {
-    return request.decodeResponse(body);
+    decoded = request.decodeResponse(body);
   } catch (error) {
     if (error instanceof JsonContractError) {
       console.error(`Response of ${request.method} ${request.path} breaks the API contract.`, error);
@@ -90,6 +101,8 @@ export async function requestJson<TResponse>(request: JsonRequest<TResponse>): P
     }
     throw error;
   }
+  dropIfSessionEnded(sentIn);
+  return decoded;
 }
 
 /** Answers that mean the request or the answer doesn't fit the API this tab was built for. */
@@ -115,15 +128,28 @@ export async function requestWithoutContent(request: ApiRequest): Promise<void> 
 
 /** Read a downloadable representation through the same session and error handling. */
 export async function requestBlob(request: ApiRequest): Promise<Blob> {
-  return (await send(request)).blob();
+  const sentIn = sessionNow();
+  const blob = await (await send(request, sentIn)).blob();
+  dropIfSessionEnded(sentIn);
+  return blob;
 }
 
 export function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
+/**
+ * An answer to a signed-in session that ended in this tab meanwhile belongs to no one here:
+ * it could fill the next session, of the same account or another, with the old one's data.
+ */
+function dropIfSessionEnded(sentIn: SentInSession): void {
+  if (hasSessionEnded(sentIn)) {
+    throw new DOMException("The session that sent this request has ended.", "AbortError");
+  }
+}
+
 /** Send the request with the session's CSRF header; reject unless the answer is a success. */
-async function send(request: ApiRequest): Promise<Response> {
+async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): Promise<Response> {
   const headers = new Headers({ Accept: request.accept ?? ACCEPTED_MEDIA_TYPES });
   // The person's language: content reads give names and descriptions in it (processes.md P-21).
   if (i18n.resolvedLanguage !== undefined) {
@@ -159,9 +185,11 @@ async function send(request: ApiRequest): Promise<Response> {
     throw new UiErrorException({ kind: "serverUnreachable" });
   }
 
+  dropIfSessionEnded(sentIn);
   if (!response.ok) {
     const error = await uiErrorFromFailedResponse(response);
-    if (isProblemWithCode(error, "authentication_required")) {
+    // A late refusal of a request sent before this session began says nothing about this one.
+    if (isProblemWithCode(error, "authentication_required") && isCurrentSession(sentIn)) {
       reportEndedSession();
     }
     throw await outOfStepChecked(error);
