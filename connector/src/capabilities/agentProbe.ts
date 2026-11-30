@@ -5,13 +5,13 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import { AcpAgentConnection } from "../routes/acp/acpAgentConnection.js";
-import { isAuthenticationRequired } from "../routes/acp/acpSessionOpener.js";
+import { isAuthenticationRequired, type AcpCall } from "../routes/acp/acpSessionOpener.js";
 import { adapterEnvironment, adapterLaunch, resolveAdapter } from "../routes/acp/adapterLaunch.js";
 import type { Logger } from "../logging/logger.js";
 import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
 import { withTimeout } from "../timing/timeouts.js";
 import { initializeFacts } from "./facts/acpFacts.js";
-import type { AccountCall, AccountEvidence } from "./agentAccounts.js";
+import type { AccountEvidence } from "./agentAccounts.js";
 import type { FoundFact } from "./facts/capabilityFacts.js";
 
 /** What `initialize` told about an agent; never more (CN-4: health checks open no session). */
@@ -104,7 +104,7 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
   if (adapter.kind === "not_installed") return { kind: "failed", detail: adapter.reason, evidence: { call: "initialize", outcome: "failed" } };
   return await inProbeFolder<ModelRefreshResult>(options, async (folder) => {
     let connection: AcpAgentConnection | null = null;
-    let call: AccountCall = "initialize";
+    let call: AcpCall = "initialize";
     try {
       connection = await AcpAgentConnection.start(
         adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),

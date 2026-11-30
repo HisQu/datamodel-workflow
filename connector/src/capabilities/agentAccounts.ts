@@ -1,4 +1,5 @@
 import type { Logger } from "../logging/logger.js";
+import type { AcpCall } from "../routes/acp/acpSessionOpener.js";
 import type { AccountChangeFailure } from "../protocol/messages.js";
 import { StateMachine } from "../stateMachine/stateMachine.js";
 import { readJsonFile, writeJsonFileAtomically } from "../storage/atomicJsonFile.js";
@@ -26,9 +27,6 @@ const agentAccountMachine = new StateMachine<AccountStateKind>("agent account", 
 /** How an operation ended: the login it reached, why it failed, or that it was ended early on purpose. */
 export type AccountOperationEnd = AccountLogin | AccountChangeFailure | "cancelled";
 
-/** An ACP call a check makes; `authenticate` and `logout` are the operations' own (`operationEnded`). */
-export type AccountCall = "initialize" | "session/new" | "session/prompt";
-
 /**
  * The raw outcome of one ACP call, as the probe or a turn saw it: answered, ended at a Stop,
  * refused with ACP `auth_required`, or failed otherwise. `authStatus` is what the agent itself
@@ -36,7 +34,8 @@ export type AccountCall = "initialize" | "session/new" | "session/prompt";
  * error message are no evidence: they stay in the turn's diagnostic.
  */
 export interface AccountEvidence {
-  readonly call: AccountCall;
+  /** `authenticate` and `logout` are the operations' own ends (`operationEnded`), not checks. */
+  readonly call: AcpCall;
   readonly outcome: "answered" | "cancelled" | "auth_required" | "failed";
   readonly authStatus?: "signed_in" | "none" | null;
 }

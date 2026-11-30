@@ -16,6 +16,7 @@ import {
   currentModelIdOf,
   currentReasoningEffortOf,
   isAuthenticationRequired,
+  LoginRefusedError,
   modeConfigOption,
   modelConfigOption,
   openAcpSession,
@@ -91,8 +92,8 @@ export class AcpTurnRoute implements TurnRoute {
       // Stopped while the session opened: the opening's failure is the Stop's, and nothing reached a provider.
       if (isAborted(execution.stopSignal)) {
         concludeStopped(execution);
-      } else if (isAuthenticationRequired(error)) {
-        login.observe({ call: "session/new", outcome: "auth_required" });
+      } else if (error instanceof LoginRefusedError) {
+        login.observe({ call: error.call, outcome: "auth_required" });
         this.fail(execution, "agent_unavailable", "The agent is not logged in.", { reason: "not_logged_in", agent_id: route.agent_id });
       } else if (error instanceof AgentNotInstalledError) {
         agentObservations.observeStatus(route.agent_id, "not_installed", error.message);

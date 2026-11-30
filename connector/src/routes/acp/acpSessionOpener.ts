@@ -62,6 +62,22 @@ export class SessionOpenFailedError extends Error {
 /** ACP error code for "authentication required". */
 const authenticationRequiredCode = -32000;
 
+/** The ACP calls whose answers say something of the agent's login (connector.md TA-5b). */
+export type AcpCall = "initialize" | "session/new" | "session/load" | "session/resume" | "session/prompt";
+
+/**
+ * ACP's `auth_required` from one call of opening a session, naming that call, so the account
+ * state can judge it (TA-5b: `initialize` proves nothing). It keeps ACP's code, so it is
+ * still a login request wherever that is checked.
+ */
+export class LoginRefusedError extends Error {
+  readonly code = authenticationRequiredCode;
+
+  constructor(readonly call: AcpCall, options?: ErrorOptions) {
+    super(`The agent asked for a login at ${call}.`, options);
+  }
+}
+
 export function isAuthenticationRequired(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === authenticationRequiredCode;
 }
@@ -144,12 +160,12 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   }
 }
 
-/** Marks where the opening stopped; a login request stays itself, for the route's own answer. */
-async function atStage<T>(stage: SessionOpenStage, step: Promise<T>): Promise<T> {
+/** Marks where the opening stopped; a login request names its call, for the route's own answer. */
+async function atStage<T>(stage: "initialize" | "session_new", step: Promise<T>): Promise<T> {
   try {
     return await step;
   } catch (error) {
-    if (isAuthenticationRequired(error)) throw error;
+    if (isAuthenticationRequired(error)) throw new LoginRefusedError(stage === "initialize" ? "initialize" : "session/new", { cause: error });
     throw new SessionOpenFailedError(error instanceof AgentProgramNotStartedError ? "program_start" : stage, error);
   }
 }
@@ -160,7 +176,7 @@ async function reopened(connection: AcpAgentConnection, request: LoadSessionRequ
   try {
     return { sessionId: request.sessionId, ...(await connection.reopenSession(request, reopening, limit)) };
   } catch (error) {
-    if (isAuthenticationRequired(error)) throw error;
+    if (isAuthenticationRequired(error)) throw new LoginRefusedError(`session/${reopening}`, { cause: error });
     const why = error instanceof AgentAnswerTimeoutError ? ": it did not answer in time" : "";
     throw new SessionNotReopenedError(`The agent did not reopen its session (session/${reopening})${why}.`);
   }

@@ -1356,14 +1356,15 @@ one. One rule in `AgentAccounts` decides what that proves (Sol round 6):
 | `session/new` answered, the agent reporting its login | signed in |
 | `session/new` answered, the agent reporting `none` | signed out |
 | `session/new` answered, the agent reporting nothing | nothing |
-| `session/new` or `session/prompt` refused with `auth_required` | signed out |
+| `session/new`, `session/load`, `session/resume` or `session/prompt` refused with `auth_required` | signed out |
 | `session/prompt` answered | signed in |
 | `session/prompt` ended at a Stop, or failed, whatever its words say (a "401") | nothing |
 | ACP `authenticate` finished (the sign-in's own end) | signed in |
 | ACP `logout` answered (the sign-out's own end) | signed out |
 
 A reason read from an error's words stays the turn's diagnostic; it is never evidence of
-the account.
+the account. A turn's session opener names the call a login request came from
+(`LoginRefusedError`), so a turn whose `initialize` is refused proves nothing either.
 
 - A check begins before its call is made, and per agent checks count in the order they
   began: evidence from a check begun before the last one that counted is void, and a sign-in

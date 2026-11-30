@@ -415,6 +415,17 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
   });
 
+  // Spec: connector.md TA-5b (orchestrator, 30 Nov 17:47): a turn whose `initialize` is refused for a login proves
+  // nothing of the account, as for the probe; the turn still says the agent is not logged in.
+  it("leaves a kept failed sign-out as it is when a turn's initialize is refused for a login", async () => {
+    const test = setUp("initialize_auth_required");
+    test.accounts.operationStarted("fake", "sign_out");
+    test.accounts.operationEnded("fake", "sign_out_failed");
+    await test.run();
+    expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+    expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
+  });
+
   // Spec: connector.md TA-5b (Sol round 6): a reason read from the error's words is the turn's diagnostic, never
   // evidence of the account: a "401" in a prompt's failure leaves a failed sign-out as it is.
   it("names a 401 in the agent's words as a missing login for the turn, and leaves the account state to ACP's own code", async () => {
