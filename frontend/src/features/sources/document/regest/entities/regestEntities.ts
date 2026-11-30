@@ -155,8 +155,10 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
     const named = new Set(statement.triples.flatMap(namedIris));
     // A declared mention is of the entity it stands for alone, not of what that entity's own description names (a
     // benefice's institution, its place): Daniel's mention -> attestation -> entity.
-    const byLink = [...named].flatMap((iri) => [...(standsFor.get(iri) ?? [])]);
-    const reached = source.isMention !== undefined && !statement.says ? byLink : [...(statement.says && source.involvement !== undefined ? involved(statement.triples, source.involvement) : named), ...byLink];
+    const byLink = [...new Set([...named].flatMap((iri) => [...(standsFor.get(iri) ?? [])]))];
+    // A row's words are one entity's: where its links name several (an attestation of one, an evidence set of another),
+    // the data does not say whose they are, and none takes them (#256).
+    const reached = source.isMention !== undefined && !statement.says ? (byLink.length === 1 ? byLink : []) : [...(statement.says && source.involvement !== undefined ? involved(statement.triples, source.involvement) : named), ...byLink];
     const touched = new Set(reached.filter((iri) => groupOf.has(iri)));
     for (const entity of touched) {
       if (statement.says) {

@@ -139,6 +139,9 @@ it("marks the exact words of an entity its own line attests, with or without a m
       triple("set7", "holdsAttestation", "ea7")], "Elsa"),
     words(8, [triple("f8", TYPE, "Factoid"), triple("f8", "assertsState", "st8"), triple("st8", TYPE, "Holding"), triple("st8", "participation", "p8"),
       triple("p8", "actor", "elsa"), triple("elsa", TYPE, "Person")], "per Elsa"),
+    // A row whose attestation names Elsa and whose evidence set names Fabel: whose words they are is not said, so neither
+    // card takes them (Sol re-check, 30 Nov 14:52).
+    words(9, [triple("ea9", TYPE, "Attestation"), triple("ea9", "attests", "elsa"), triple("set9", TYPE, "EvidenceSet"), triple("set9", "evidences", "fabel")], "per"),
   ];
   const profile = viewProfileOf({ schema: "dmw-abox-view/1", content: {
     evidence: { classes: [`${EX}Mention`, `${EX}Attestation`, `${EX}EvidenceSet`] },
