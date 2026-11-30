@@ -8,11 +8,21 @@ import hashlib
 import pytest
 
 from dmw.content.term_alignment.upstream_imports import (
+    ModuleSource,
+    PlannedImport,
     RequestedVersion,
+    follow_key,
+    followed_versions,
+    lost_local_edits,
     planned_import,
     requested_version,
 )
-from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
+from dmw.content.term_alignment.upstream_modules import (
+    UpstreamModule,
+    UpstreamModules,
+    require_admissible_pins,
+    require_one_pin_per_module,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
@@ -152,3 +162,104 @@ def test_pins_that_write_one_repository_differently_move_together() -> None:
 
     assert version == RequestedVersion(REPOSITORY, "core"), "one repository, not three"
     assert [(pin.commit, pin.ref) for pin in plan.pins.modules] == [(NEW, "core")] * 3
+
+
+def test_a_repository_is_followed_only_when_its_pins_follow_one_branch_or_tag() -> None:
+    split = UpstreamModules(
+        modules=(
+            _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core"),
+            _pin(2, REPOSITORY, "src/geo.ttl", "geo\n", "dev"),
+            _pin(3, STANDARD, "rdf/time.ttl", "time\n", "main"),
+            _pin(4, STANDARD, "rdf/time-entry.ttl", "entry\n", None),
+        )
+    )
+
+    assert followed_versions(PINS) == (RequestedVersion(REPOSITORY, "core"),), (
+        "a repository whose pins follow nothing is not read"
+    )
+    assert followed_versions(split) == (RequestedVersion(STANDARD, "main"),), (
+        "pins of one repository that follow two branches name no one to follow; a pin "
+        "written before pins named one follows the others', as a person's import does"
+    )
+    assert requested_version(STANDARD, split) == RequestedVersion(STANDARD, "main")
+
+
+def test_one_background_proposal_per_repository_and_commit() -> None:
+    fork = RequestedVersion("https://github.com/Fictional/Fork", "core")
+
+    assert follow_key(RequestedVersion(REPOSITORY, "core"), NEW) != follow_key(fork, NEW)
+    assert follow_key(RequestedVersion(f"{REPOSITORY.lower()}.git", "main"), NEW) == (
+        follow_key(RequestedVersion(REPOSITORY, "core"), NEW)
+    ), "one repository, however the pins write it"
+
+
+BASE = "1" * 64
+OURS = "2" * 64
+THEIRS = "3" * 64
+
+
+@pytest.mark.parametrize(
+    ("last_imported", "stored", "lost"),
+    [
+        (BASE, BASE, False),  # no edit in DMW: the new file is taken
+        (BASE, THEIRS, False),  # DMW's edit is in the new file already
+        (BASE, OURS, True),  # DMW's edit is not in the new file: taking it would drop it
+        (None, OURS, True),  # a pin without an item hash can't tell: nothing is lost on a guess
+        (None, THEIRS, False),  # ... unless the new file gives the stored item exactly
+    ],
+)
+def test_a_new_file_is_never_taken_over_an_edit_made_in_dmw_it_lacks(
+    last_imported: str | None, stored: str, *, lost: bool
+) -> None:
+    old = PINS.modules[0].model_copy(update={"item_sha256": last_imported})
+    new = old.model_copy(update={"commit": NEW, "item_sha256": THEIRS})
+    plan = PlannedImport(
+        pins=UpstreamModules(modules=(new,)), changed=(ModuleSource(pin=new, text="new\n"),)
+    )
+
+    found = lost_local_edits(UpstreamModules(modules=(old,)), plan, {old.module: stored})
+
+    assert found == ((old.module,) if lost else ())
+
+
+@pytest.mark.parametrize(
+    ("repository", "rule"),
+    [
+        ("https://fictional-user:fictional-marker@example.invalid/a.git", "plain_repository"),
+        ("https://example.invalid/a.git?token=fictional-marker", "plain_repository"),
+        ("urn:fictional:fictional-marker", "plain_repository"),
+        (REPOSITORY, None),
+    ],
+)
+def test_a_pin_names_a_plain_address_and_never_a_credential(
+    repository: str, rule: str | None
+) -> None:
+    """Credentials come from external connections: a pin that names one is refused when it
+    is written, by its module, never by its address."""
+    pins = UpstreamModules(modules=(_pin(1, repository, "src/core.ttl", "core\n", "core"),))
+
+    if rule is None:
+        require_admissible_pins(pins)
+        return
+    with pytest.raises(DmwError) as refused:
+        require_admissible_pins(pins)
+    assert (refused.value.code, (refused.value.details or {}).get("rule")) == (
+        ErrorCode.DEFINITION_INVALID,
+        rule,
+    )
+    assert "fictional-marker" not in str(refused.value)
+
+
+def test_one_module_follows_one_pin() -> None:
+    """Two pins for one module would let the edit guard read one and the import take the
+    other: they are refused when written, and an import or a check of them refuses too."""
+    pin = _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core")
+    twice = UpstreamModules(modules=(pin, pin.model_copy(update={"path": "src/other.ttl"})))
+
+    with pytest.raises(DmwError) as written:
+        require_admissible_pins(twice)
+    with pytest.raises(DmwError) as read:
+        require_one_pin_per_module(twice)
+
+    assert (written.value.details or {}).get("rule") == "one_pin_per_module"
+    assert (read.value.details or {}).get("rule") == "one_pin_per_module"

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion, RdfItemVersion
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_values import (
     FloatingItemSelector,
     PinnedItemSelector,
@@ -22,6 +23,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import item_version_from
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.term_alignment.upstream_modules import shown_artifact
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -124,7 +126,7 @@ class ItemResolution:
 
 
 def item_content_json(item_version: ProjectItemVersion) -> JsonValue:
-    """An item version's content as the API shows it."""
+    """An item version's content as the API shows it: an artifact by `shown_artifact`."""
     match item_version:
         case RdfItemVersion():
             return {
@@ -133,7 +135,10 @@ def item_content_json(item_version: ProjectItemVersion) -> JsonValue:
                 "turtle": item_version.turtle,
             }
         case ProcessItemVersion():
-            dumped: JsonValue = item_version.content.model_dump(mode="json", by_alias=True)
+            shown = item_version.content
+            if isinstance(shown, ArtifactContent):
+                shown = shown_artifact(shown)
+            dumped: JsonValue = shown.model_dump(mode="json", by_alias=True)
             return dumped
         case _:
             content: JsonValue = item_version.content.model_dump(mode="json", by_alias=True)
