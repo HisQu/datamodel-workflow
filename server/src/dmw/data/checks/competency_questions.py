@@ -101,8 +101,11 @@ def _boolean_result(
 ) -> CheckResult:
     expected = check.expected
     if expected is None:
-        return not_checked_result(
-            check.check_id, f"The answer is {str(value).lower()}; {_NO_EXPECTED_ANSWER}"
+        return replace(
+            not_checked_result(
+                check.check_id, f"The answer is {str(value).lower()}; {_NO_EXPECTED_ANSWER}"
+            ),
+            solution_count=int(value),
         )
     if not isinstance(expected, BooleanAnswer):
         raise _mismatched(expected, "an ASK query")
@@ -127,6 +130,8 @@ def _solutions_result(
     limits: CheckLimits,
 ) -> CheckResult:
     expected = check.expected
+    if expected is None:  # a row that binds nothing answers nothing
+        rows = [row for row in rows if any(value is not None for value in row)]
     if not isinstance(expected, ExactSolutions):
         return _counted_result(check, len(rows), limits)
     if set(expected.variables) != set(variables):

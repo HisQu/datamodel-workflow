@@ -369,6 +369,7 @@ export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
           findingCount: readInteger(readinessCase, "finding_count"),
           ruleSet: null,
           consolidation: null,
+          answer: null,
         };
       }),
     },

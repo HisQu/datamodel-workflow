@@ -115,6 +115,24 @@ describe("a tool step's block", () => {
     expect(visible).toContain(`${i18n.t("threads.toolStep.checks.passed", { count: 2 })} · ${i18n.t("reviews.checks.severityCounts.warning", { count: 1 })}`);
   });
 
+  // Spec: K-9 (Johannes, 30 Nov, gap 1; Sol round 1 of cq-over-extraction): the data model's questions asked over a
+  // Run's extraction say whether it answers them; the step's line counts the checks alone, the list line the answers.
+  it("counts no question a Run's data answers among the checks' outcomes", () => {
+    const question = (check_id: string, status: string, answer: string) => ({ check_id, kind: "competency_question", status, summary: "", findings: [], finding_count: 0, answer });
+    const results = [
+      { check_id: "consistency", kind: "consistency", status: "pass", summary: "Fictional clean check", findings: [], finding_count: 0 },
+      question("persons", "not_checked", "answered"),
+      question("houses", "not_checked", "unanswered"),
+    ];
+    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
+      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass", results },
+    } });
+    const visible = text(render([toolRequested(44, "t1"), output, toolFinished(46, "t1", "completed", [45])]));
+    expect(visible).toContain(i18n.t("threads.toolStep.checks.passed", { count: 1 }));
+    expect(visible).not.toContain(i18n.t("threads.toolStep.checks.notChecked", { count: 2 }));
+    expect(visible).toContain(i18n.t("reviews.checks.questionAnswers", { count: 2, answered: 1, unanswered: 1, notRunnable: 0 }));
+  });
+
   // Spec: #236 follow-up review (S1): the engine lists at most its limit of findings, most serious first, so the
   // folded line never reads the listed ones as all of them: the unlisted rest is counted apart.
   it("counts a capped check's unlisted findings apart in the step's folded line", () => {

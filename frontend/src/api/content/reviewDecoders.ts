@@ -48,6 +48,9 @@ export type FileChangeKind = ApiSchema<"FileChangeKind">;
 
 const CHANGE_SET_STATES = enumMembers<ChangeSetState>({ open: true, sent_back: true, merged: true, scrapped: true });
 export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true, not_checked: true });
+/** How far the data a question was asked over answers it, asked without its expected answer: the version's questions over a Run's extraction (K-9). */
+export type QuestionAnswer = "answered" | "unanswered" | "not_runnable";
+const QUESTION_ANSWERS = enumMembers<QuestionAnswer>({ answered: true, unanswered: true, not_runnable: true });
 const DECISION_KINDS = enumMembers<DecisionKind>({ approve: true, request_changes: true, scrap: true, merge: true });
 const FILE_CHANGE_KINDS = enumMembers<FileChangeKind>({ added: true, modified: true, removed: true });
 
@@ -118,6 +121,8 @@ export interface CheckResult {
   readonly ruleSet: RuleSet | null;
   /** A consolidation's relation of a question to the data model's (such as `possible_duplicate`): no query check; `null` for a check that ran. */
   readonly consolidation: string | null;
+  /** A question asked over a Run's extraction: whether that data answers it; `null` for any other result, and in reports stored before. */
+  readonly answer: QuestionAnswer | null;
 }
 
 export interface CheckRun {
@@ -307,6 +312,7 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),
       consolidation: result["consolidation"] === undefined ? null : readNullableString(result, "consolidation"),
+      answer: result["answer"] === undefined ? null : readOneOf(result, "answer", QUESTION_ANSWERS),
     };
   });
 }
