@@ -1,6 +1,7 @@
 import { isProblemWithCode, toUiError } from "../errors/uiError";
 import { enumMembers, type ApiSchema } from "./apiSchema";
-import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
+import { jsonBody, requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
+import { SESSION_TAG_PARAMETER } from "./http/sessionCredentials";
 import { readBoolean, readLiteral, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { readAccessDecisions, type AccessDecisions } from "./access/decisions";
 
@@ -119,11 +120,15 @@ export function startSession(credentials: SignInCredentials): Promise<BrowserSes
 }
 
 /** The session of this browser, or `null` when it has none (or it has ended). */
-export async function readCurrentSession(signal?: AbortSignal): Promise<BrowserSession | null> {
+/**
+ * The session the browser holds, or null. With `handedOn`, the session a browser entry handed this page on to: the check
+ * names it, and the server refuses another (null here), so the page never takes over another tab's account.
+ */
+export async function readCurrentSession(signal?: AbortSignal, handedOn: string | null = null): Promise<BrowserSession | null> {
   try {
     return await requestJson({
       method: "GET",
-      path: "/accounts/sessions/current",
+      path: withQuery("/accounts/sessions/current", { [SESSION_TAG_PARAMETER]: handedOn }),
       signal,
       decodeResponse: (response) => decodeBrowserSession(readObject(response, "session")),
     });

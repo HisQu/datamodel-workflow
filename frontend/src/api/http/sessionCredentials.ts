@@ -107,6 +107,23 @@ export function withSessionTag(url: string): string {
   return `${url}${separator}${SESSION_TAG_PARAMETER}=${encodeURIComponent(rememberedSession.sessionTag)}`;
 }
 
+/**
+ * The session a browser entry (an issued IRI) handed this page on to, named in its address, or null. The page's session
+ * check names it in turn, so a session another tab signed in meanwhile is refused, not taken over (accounts.md,
+ * Browser-session binding).
+ */
+export function handedOnSessionTag(search: string): string | null {
+  return new URLSearchParams(search).get(SESSION_TAG_PARAMETER);
+}
+
+/** Takes the handed-on session out of the page's address once the check used it: a reload checks the browser's own. */
+export function dropHandedOnSessionTag(): void {
+  const address = new URL(window.location.href);
+  if (!address.searchParams.has(SESSION_TAG_PARAMETER)) return;
+  address.searchParams.delete(SESSION_TAG_PARAMETER);
+  window.history.replaceState(window.history.state, "", address);
+}
+
 /** One listener at a time: the session provider. Pass `null` to stop listening. */
 export function listenForEndedSession(listener: ((reason: EndedSessionReason) => void) | null): void {
   sessionEndedListener = listener;

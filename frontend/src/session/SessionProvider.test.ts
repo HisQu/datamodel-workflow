@@ -27,8 +27,9 @@ const OTHER_SESSION: BrowserSession = {
 
 const server = vi.hoisted(() => ({ endSession: (): Promise<void> => Promise.resolve() }));
 const startSession = vi.hoisted(() => vi.fn<() => Promise<BrowserSession>>());
+const readCurrentSession = vi.hoisted(() => vi.fn<(signal?: AbortSignal, handedOn?: string | null) => Promise<BrowserSession | null>>());
 vi.mock("../api/accountsApi", () => ({
-  readCurrentSession: () => Promise.resolve(SESSION),
+  readCurrentSession,
   startSession,
   endCurrentSession: () => server.endSession(),
 }));
@@ -52,6 +53,7 @@ function Probe({ seen }: { seen: (value: SessionContextValue) => void }) {
 beforeEach(async () => {
   renders = [];
   startSession.mockResolvedValue(OTHER_SESSION);
+  readCurrentSession.mockResolvedValue(SESSION);
   container = document.createElement("div");
   root = createRoot(container);
   await act(async () => {
@@ -66,6 +68,28 @@ afterEach(() => {
   });
   forgotten.mockReset();
   startSession.mockReset();
+  readCurrentSession.mockReset();
+  window.history.replaceState(null, "", "/");
+});
+
+// Spec: Sol review of the browser-session table (P2): a page an issued IRI handed on to names the entry's session in its
+// session check, so the server refuses a session another tab signed in meanwhile instead of the page taking it over. The
+// address then forgets it, so a reload checks the browser's own session.
+it("names the session an entry handed the page on to in its check, then drops it from the address", async () => {
+  act(() => {
+    root.unmount();
+  });
+  window.history.replaceState(null, "", "/threads/fiktiv?beside=ontology&dmw_session=handed-on-tag");
+  readCurrentSession.mockReset();
+  readCurrentSession.mockResolvedValue(null);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(createElement(SessionProvider, null, createElement(Probe, { seen: (value) => { current = value; } })));
+    await Promise.resolve();
+  });
+  expect(readCurrentSession).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal), "handed-on-tag");
+  expect(window.location.search).toBe("?beside=ontology");
+  expect(current.session.status).toBe("signedOut");
 });
 
 // Spec: Sol r1 S2 (session isolation, 30 Nov): the server ends the session for a sign-out, and another request's refusal

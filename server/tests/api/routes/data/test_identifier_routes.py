@@ -5,6 +5,7 @@ data only."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -90,7 +91,11 @@ def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorl
     opens with the session cookie but without naming a tab's session (an outside link) goes
     through the sign-in page, which asks before it continues with its tab's session; named, it
     opens at once. A continuation naming a session the cookie no longer holds (another tab
-    signed in since) ends there: it is refused, not sent to the sign-in page again."""
+    signed in since) ends there: it is refused, not sent to the sign-in page again.
+
+    Sol review of the browser-session table (P2): the page it opens names that session in
+    turn, and the page's session check refuses it once another tab signed in meanwhile, so
+    the page never takes over the other account."""
     world = api_world
     world.client.cookies.clear()
     path = f"/id/threads/{world.thread_id}"
@@ -105,7 +110,9 @@ def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorl
         follow_redirects=False,
     )
     assert tagged.status_code == 303, tagged.text
-    assert not tagged.headers["location"].startswith("/login")
+    page = urlsplit(tagged.headers["location"])
+    assert not page.path.startswith("/login")
+    assert parse_qs(page.query)[SESSION_TAG_PARAMETER] == [world.session_tag]
 
     newer = world.client.post(
         "/api/accounts/sessions",
@@ -120,6 +127,15 @@ def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorl
         follow_redirects=False,
     )
     assert (stale.status_code, stale.json()["details"]) == (401, {"reason": "another_session"})
+    page_check = world.client.get(
+        "/api/accounts/sessions/current",
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers={"cookie": f"dmw_session={newer.cookies['dmw_session']}"},
+    )
+    assert (page_check.status_code, page_check.json()["details"]) == (
+        401,
+        {"reason": "another_session"},
+    )
 
 
 @pytest.mark.parametrize("lost", ["missing", "expired"])

@@ -27,8 +27,10 @@ TABLE: Final = {
     (Door.API, Named.TAG): (PROCEED, REFUSE, REFUSE, REFUSE),
     # A tab of a build from before tags.
     (Door.API, Named.NOTHING): (RELOAD, IMPOSSIBLE, REFUSE, REFUSE),
-    # The session check, by which a tab learns its session.
+    # The session check of a tab that opens: it learns its session.
     (Door.SESSION_CHECK, Named.NOTHING): (PROCEED, IMPOSSIBLE, REFUSE, REFUSE),
+    # The session check of a page a browser entry handed on to: it names the entry's session,
+    # so a session another tab signed in meanwhile is refused, not taken over.
     (Door.SESSION_CHECK, Named.TAG): (PROCEED, REFUSE, REFUSE, REFUSE),
     # The sign-in engine's redirect to the companion bridge, a link to an IRI.
     (Door.BROWSER_ENTRY, Named.NOTHING): (ASK, IMPOSSIBLE, SIGN_IN, SIGN_IN),

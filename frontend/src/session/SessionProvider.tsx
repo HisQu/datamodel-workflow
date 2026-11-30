@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
 import { isAbortError } from "../api/http/httpClient";
-import { listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
+import { dropHandedOnSessionTag, handedOnSessionTag, listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
@@ -11,6 +11,8 @@ import { mayReloadOutOfStep } from "./outOfStepReload";
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionState>(INITIAL_SESSION_STATE);
   const current = useRef<SessionState>(INITIAL_SESSION_STATE);
+  // The session a browser entry handed this page on to, if any: the check names it (accounts.md, Browser-session binding).
+  const [handedOn] = useState(() => handedOnSessionTag(window.location.search));
 
   /**
    * Moves the session machine. The HTTP client learns the new session at once (its CSRF token
@@ -29,11 +31,12 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     const controller = new AbortController();
-    accountsApi.readCurrentSession(controller.signal).then(
+    accountsApi.readCurrentSession(controller.signal, handedOn).then(
       (found) => {
         if (controller.signal.aborted) {
           return;
         }
+        dropHandedOnSessionTag();
         apply(found === null ? { type: "noSessionFound" } : { type: "sessionFound", session: found });
       },
       (caught: unknown) => {
@@ -48,7 +51,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       controller.abort();
     };
-  }, [session.status, apply]);
+  }, [session.status, apply, handedOn]);
 
   useEffect(() => {
     listenForEndedSession((reason) => {

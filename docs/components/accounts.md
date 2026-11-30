@@ -227,13 +227,18 @@ stateDiagram-v2
 |---|---|---|---|---|---|---|
 | A tab's request | API | tag | proceed | refuse | refuse | refuse |
 | A tab of a build from before tags | API | nothing | reload | — | refuse | refuse |
-| The session check | session check | nothing or tag | proceed | refuse | refuse | refuse |
+| The session check of a tab that opens | session check | nothing | proceed | — | refuse | refuse |
+| The session check of a page a browser entry handed on to | session check | tag | proceed | refuse | refuse | refuse |
 | Companion sign-in or outside link (the engine's redirect, a link to an IRI) | browser entry | nothing | ask | — | sign in | sign in |
 | Continuation from the sign-in page | browser entry | tag | proceed | refuse | refuse | refuse |
 | API client | any | bearer token | proceed | — | refuse | refuse |
 
-"Other" is possible only for a request that names a session. For a bearer token, "missing"
-is a header without one, and the cookie is not read. Each medium renders the outcomes:
+"Other" is possible only for a request that names a session. A tag sent empty still names
+one, which no session is: it is "other" or "missing", never "nothing". For a bearer token,
+"missing" is a header without one, and the cookie is not read. A browser entry that proceeds
+(an HTML IRI) sends the browser to the app's page with `dmw_session` naming the entry's
+session; that page's session check names it, so a session another tab signed in meanwhile is
+refused, never taken over, and the page then drops it from its address. Each medium renders the outcomes:
 
 | Outcome | REST, download, picture | Live socket | Companion bridge | HTML IRI |
 |---|---|---|---|---|

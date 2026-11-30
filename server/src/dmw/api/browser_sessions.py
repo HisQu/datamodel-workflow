@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, Final
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from dmw.accounts import (
     AccountsModule,
@@ -150,10 +151,29 @@ class Turned:
 
 
 def presented_session_tag(connection: HTTPConnection) -> str | None:
-    """The tag a request names: its header, else its query parameter."""
-    return connection.headers.get(SESSION_TAG_HEADER) or connection.query_params.get(
-        SESSION_TAG_PARAMETER
+    """The tag a request names: its header, else its query parameter; `None` only when it
+    sends neither. An empty one still names a session, which no session is, so it is refused,
+    never read as naming none."""
+    if SESSION_TAG_HEADER in connection.headers:
+        return connection.headers[SESSION_TAG_HEADER]
+    return connection.query_params.get(SESSION_TAG_PARAMETER)
+
+
+def handed_on(address: str, connection: HTTPConnection) -> str:
+    """The web app's `address` a browser entry that proceeded sends the browser to, naming
+    the session the entry named: the page's session check names it in turn (the table's
+    session check row), so a session another tab signed in meanwhile is refused there, not
+    taken over. An entry that named none (an API client's) hands on nothing."""
+    if "Authorization" in connection.headers:
+        return address
+    tag = presented_session_tag(connection)
+    if tag is None:
+        return address
+    parts = urlsplit(address)
+    query = urlencode(
+        [*parse_qsl(parts.query, keep_blank_values=True), (SESSION_TAG_PARAMETER, tag)]
     )
+    return urlunsplit(parts._replace(query=query))
 
 
 async def enter(

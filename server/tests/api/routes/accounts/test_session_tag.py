@@ -239,6 +239,32 @@ def test_a_continuation_whose_session_is_gone_ends_at_the_bridge(
         assert (engine.accepted_logins, engine.rejected) == ([], ["session_ended"])
 
 
+def test_an_empty_tag_names_a_session_and_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: Sol review of the browser-session table (P2): a tag sent empty, by header or by
+    query parameter, still names a session, which no session is: refused at the API, and at
+    a browser entry the engine is told no. It never reads as naming none, which would ask
+    "Continue as …?" for whichever account the cookie holds."""
+    engine = _BrowserEngine()
+    monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
+    with _open_client(tmp_path, COMPANION_SIGN_IN) as client:
+        _set_up_administrator(client)
+        _sign_in_with_cookie(client, ADMINISTRATOR_EMAIL)
+        empty_header: dict[str, str] = {SESSION_TAG_HEADER: ""}
+        empty_parameter: dict[str, str] = {SESSION_TAG_PARAMETER: ""}
+        for headers, params in ((empty_header, {}), ({}, empty_parameter)):
+            _assert_refused(
+                client.get(PREFERENCES, headers=headers, params=params), "another_session"
+            )
+            entry = client.get(BRIDGE, headers=headers, params=params, follow_redirects=False)
+            assert (entry.status_code, entry.headers["location"]) == (
+                303,
+                f"{ISSUER}/rejected:{CHALLENGE}",
+            )
+        assert (engine.accepted_logins, engine.rejected) == ([], ["another_session"] * 2)
+
+
 def _account_of(client: TestClient, subject: str) -> str:
     """The email of the account the engine was given `subject` for."""
     resources = client.app_state["application_resources"]
