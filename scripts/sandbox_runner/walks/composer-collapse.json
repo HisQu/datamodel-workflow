@@ -1,0 +1,30 @@
+{
+  "seed": "staged:tests.e2e.chat_correction_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "goto": "@started", "shot": "01-before-box-open", "wait": 6000},
+        {"click": true, "selector": "button[aria-label='Nachrichtenfeld ausblenden']", "shot": "02-after-collapsed", "wait": 1500},
+        {"dump": true, "goto": "@started", "shot": "03-reloaded-still-collapsed", "wait": 6000},
+        {"goto": "@waiting", "wait": 6000},
+        {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
+        {"click": "Wesentliches", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {"press": "End", "shot": "04-review-end-stays-collapsed", "wait": 1500},
+        {"click": "Korrektur anfordern", "dump": true, "exact": true, "nth": 0, "role": "button", "shot": "05-correction-opens", "wait": 1500},
+        {"goto": "@started", "shot": "06-back-in-run-still-collapsed", "wait": 6000},
+        {"click": true, "selector": "button[aria-label='Nachrichtenfeld einblenden']", "shot": "07-reopened", "wait": 1500},
+        {"dump": true, "goto": "@started", "shot": "08-reloaded-open", "wait": 6000}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"goto": "@started", "shot": "m380-01-box-open", "wait": 6000},
+        {"click": true, "selector": "button[aria-label='Nachrichtenfeld ausblenden']", "shot": "m380-02-collapsed", "wait": 1500},
+        {"click": true, "selector": "button[aria-label='Nachrichtenfeld einblenden']", "wait": 1500}
+      ],
+      "as": "administrator",
+      "width": 380
+    }
+  ]
+}
