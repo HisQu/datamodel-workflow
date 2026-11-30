@@ -24,16 +24,17 @@ from dmw.accounts import (
     SecretToken,
     SessionTransport,
     csrf_token_matches,
-    session_tag_for,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
+from dmw.api.session_tag import (
+    SESSION_TAG_HEADER,
+    SESSION_TAG_PARAMETER,
+    require_presented_session_tag,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 CSRF_TOKEN_HEADER: Final = "X-CSRF-Token"  # noqa: S105 - a header name, not a secret
-SESSION_TAG_HEADER: Final = "X-DMW-Session"
-SESSION_TAG_PARAMETER: Final = "dmw_session"
-ANOTHER_SESSION_REASON: Final = "another_session"
 _BEARER_SCHEME: Final = "bearer"
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -74,19 +75,6 @@ class PresentedSession:
 
 def _no_session(*, message: str) -> DmwError:
     return DmwError(ErrorCode.AUTHENTICATION_REQUIRED, message)
-
-
-def require_presented_session_tag(
-    authenticated: AuthenticatedSession, presented: str | None
-) -> None:
-    """Refuse a cookie session other than the one the browser tab knows. Without a tag (the
-    tab knows no session yet: the session check, a sign-in) the cookie decides."""
-    if presented is not None and presented != session_tag_for(authenticated.session.id):
-        raise DmwError(
-            ErrorCode.AUTHENTICATION_REQUIRED,
-            "The session cookie holds another session than this tab's: sign in again.",
-            details={"reason": ANOTHER_SESSION_REASON},
-        )
 
 
 async def presented_session(request: Request, accounts: Accounts) -> PresentedSession:

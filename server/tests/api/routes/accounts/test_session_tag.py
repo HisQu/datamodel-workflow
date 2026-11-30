@@ -8,11 +8,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.api.routes.accounts.dependencies import (
-    CSRF_TOKEN_HEADER,
-    SESSION_TAG_HEADER,
-    SESSION_TAG_PARAMETER,
-)
+from dmw.api.routes.accounts.dependencies import CSRF_TOKEN_HEADER
+from dmw.api.session_tag import SESSION_TAG_HEADER, SESSION_TAG_PARAMETER
 from tests.accounts.support import PASSWORD
 from tests.api.account_signup import verify_and_approve
 from tests.api.routes.accounts.test_accounts_routes import (

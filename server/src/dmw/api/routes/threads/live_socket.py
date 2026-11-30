@@ -23,7 +23,7 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
 from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
-from dmw.api.routes.accounts.dependencies import (
+from dmw.api.session_tag import (
     SESSION_TAG_PARAMETER,
     require_presented_session_tag,
 )
