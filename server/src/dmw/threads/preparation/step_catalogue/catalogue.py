@@ -119,7 +119,9 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
                 resource=ToolResource.CHANGE_SETS,
                 writes=True,
             ),
-            CatalogueTool("run_checks", submits=None, resource=ToolResource.CHANGE_SETS),
+            CatalogueTool(
+                "run_checks", submits=None, resource=ToolResource.CHANGE_SETS, writes=True
+            ),
             CatalogueTool("read_change_set", submits=None, resource=ToolResource.CHANGE_SETS),
             CatalogueTool(
                 "resubmit_change_set",

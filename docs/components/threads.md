@@ -166,12 +166,18 @@ follows. Built provisionally, awaiting acceptance.
   added. Its replies run as before, and its steps keep their own requirements (D17).
 - **Prerequisites are checked once, at start.** A part a step reads through a project role
   (PG-5), such as `label_list`, is missing when the project binds nothing to that role and
-  the Workflow gives no fixed default (`item_read_default`). Start then names the missing
-  input, and so does the step's own plan. The step is never requested only to fail with
-  `resource_not_found` on every run.
+  the Workflow gives no fixed default (`item_read_default`). The start form names the
+  missing input and asks for a value for this Run. A step whose stored inputs leave that
+  part out is named too, though no value can stand in for it. The server refuses such a
+  start (`start_values`), and the step's own plan holds the step. The step is never
+  requested only to fail with `resource_not_found` on every run.
 - **A document key is a key.** `read_source_text` takes an exact version or segment
   reference only when the text parses as one. Any other text, a file name with "@" in it
-  included, is looked up as a document key at the Run's corpus version.
+  included, is looked up as a document key at the Run's corpus version. A Run that binds
+  no corpus, such as an authoring Run, looks the key up in each of the project's corpora at
+  its latest version. Several matches are refused, each named by its exact reference.
+- **`run_checks` is a write:** it stores a check report on the change set, so only a step
+  that names it may call it.
 
 ### T-4 · Turns and frozen input
 

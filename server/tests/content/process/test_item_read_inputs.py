@@ -242,24 +242,23 @@ def test_a_part_read_through_a_role_the_project_leaves_unbound_holds_the_start_a
     ]
 
 
-def test_the_start_asks_for_an_unbound_part_the_workflow_does_not_expose() -> None:
-    """T-3a: checked once, at start, for every step, not only where the Workflow exposes
-    the part as its own input; the start form then names it and takes a value for this Run."""
-    definition = _step()
+def _start(
+    definition: AgentStepDefinition, values: dict[str, JsonValue], bound: frozenset[str]
+) -> PreparedWorkflow:
+    """The start of a one-step Workflow that exposes no input of its own."""
     reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
+    step = FlatStep(
+        key="annotate",
+        step=reference,
+        definition=definition,
+        role=WorkflowRole.MAIN,
+        start=StepStart.AUTOMATIC,
+        input_bindings=MappingProxyType({}),
+        enclosing=(),
+    )
     flat = FlatWorkflow(
         workflow=reference,
-        steps=(
-            FlatStep(
-                key="annotate",
-                step=reference,
-                definition=definition,
-                role=WorkflowRole.MAIN,
-                start=StepStart.AUTOMATIC,
-                input_bindings=MappingProxyType({}),
-                enclosing=(),
-            ),
-        ),
+        steps=(step,),
         exports=MappingProxyType({}),
         sub_workflows=MappingProxyType({}),
         resolved_outcomes=None,
@@ -277,26 +276,46 @@ def test_the_start_asks_for_an_unbound_part_the_workflow_does_not_expose() -> No
         workflow_defaults={},
         kind_class=DMWP.term("Workflow").value,
     )
+    intent = PrepareIntent(
+        version=CollectionVersionRef.parse(f"{ItemId.generate()}@{'e' * 40}"),
+        available=(),
+        wanted_output=None,
+        workflow=reference,
+        values=values,
+    )
+    return prepared_workflow(entry, intent, TYPES, (), bound_roles=bound)
 
-    def prepared(values: dict[str, JsonValue], bound: frozenset[str]) -> PreparedWorkflow:
-        intent = PrepareIntent(
-            version=CollectionVersionRef.parse(f"{ItemId.generate()}@{'e' * 40}"),
-            available=(),
-            wanted_output=None,
-            workflow=reference,
-            values=values,
-        )
-        return prepared_workflow(entry, intent, TYPES, (), bound_roles=bound)
 
-    unbound = prepared({}, frozenset())
+def test_the_start_asks_for_an_unbound_part_the_workflow_does_not_expose() -> None:
+    """T-3a: checked once, at start, for every step, not only where the Workflow exposes
+    the part as its own input; the start form then names it and takes a value for this Run."""
+    unbound = _start(_step(), {}, frozenset())
     assert [(reason.code, reason.input) for reason in unbound.readiness.reasons] == [
         (DisabledCode.UNBOUND_ROLE, "annotate.guideline")
     ]
     assert [asked.destination for asked in unbound.asked] == ["annotate.guideline"]
 
-    given = prepared({"annotate.guideline": PICKED_GUIDELINE}, frozenset())
+    given = _start(_step(), {"annotate.guideline": PICKED_GUIDELINE}, frozenset())
     assert given.readiness.ready
-    assert prepared({}, frozenset({"annotation_guideline"})).readiness.ready
+    assert _start(_step(), {}, frozenset({"annotation_guideline"})).readiness.ready
+
+
+def test_the_start_names_an_unbound_part_a_step_reads_but_does_not_store_as_an_input() -> None:
+    """Sol r1 P1-3: a step whose stored inputs leave the part out still reads it when its
+    prompt renders, so the start names it, though no value of the Run can stand in."""
+    whole = _step()
+    stored = tuple(
+        declaration
+        for declaration in step_declarations(whole, None).inputs
+        if declaration.name != "guideline"
+    )
+    definition = whole.model_copy(update={"declared_inputs": stored})
+
+    unbound = _start(definition, {}, frozenset())
+    assert [(reason.code, reason.input) for reason in unbound.readiness.reasons] == [
+        (DisabledCode.UNBOUND_ROLE, "annotate.guideline")
+    ]
+    assert _start(definition, {}, frozenset({"annotation_guideline"})).readiness.ready
 
 
 def test_a_step_that_stores_its_inputs_takes_an_item_read_only_where_it_declares_it() -> None:

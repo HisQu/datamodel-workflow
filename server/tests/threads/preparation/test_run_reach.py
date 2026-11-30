@@ -56,6 +56,7 @@ def test_the_reach_adds_no_write_and_none_of_the_settings_of_their_own() -> None
     reached = with_read_reach(_named(), may_call_tools=True).dmw
 
     assert not [name for name in reached if DMW_TOOLS[name].writes]
+    assert "run_checks" not in reached, "it stores a check report on the change set"
     assert not set(reached) & {*SKILL_READS, *MEMORY_READS}
     named = with_read_reach(_named("propose_change_set"), may_call_tools=True).dmw
     assert named.count("propose_change_set") == 1

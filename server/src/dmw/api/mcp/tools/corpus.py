@@ -145,11 +145,7 @@ async def _resolve(
         return await corpora.open_document(exact), None
     corpus_text = context.loaded.view.bindings.corpus_version
     if corpus_text is None:
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "The Thread binds no corpus version to look a document key up in.",
-            details={"resource_kind": "corpus_version"},
-        )
+        return await _by_key_in_project(context, reference), None
     corpus_version = CollectionVersionRef.parse(corpus_text)
     document = await corpora.find_document_by_key(corpus_version, reference)
     if document is None:
@@ -160,6 +156,40 @@ async def _resolve(
             details={"resource_kind": "document", "key": reference},
         )
     return document, None
+
+
+async def _by_key_in_project(context: ToolContext, key: str) -> DocumentVersion:
+    """A Run that binds no corpus reads what its person may read (threads.md T-3a): the
+    document with this key in the project's corpora, each at its latest version. One must
+    match; several are named by exact reference, for the agent to pick."""
+    corpora = context.content.corpora
+    found: list[DocumentVersion] = []
+    for record in await corpora.list_corpora(context.loaded.thread.project_id):
+        if record.archived_at is not None:
+            continue
+        latest = await corpora.latest_version(record.collection_id)
+        document = await corpora.find_document_by_key(latest, key)
+        if document is not None:
+            found.append(document)
+    if len(found) == 1:
+        return found[0]
+    if not found:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "No corpus of the project has a document with this key, and it is no exact "
+            "version reference ('<item id>@<blob>').",
+            details={"resource_kind": "document", "key": key},
+        )
+    raise DmwError(
+        ErrorCode.INVALID_VALUE,
+        "Several corpora of the project have a document with this key; name one by its exact "
+        "reference.",
+        details={
+            "field": "reference",
+            "rule": "ambiguous_key",
+            "references": [str(document.reference) for document in found],
+        },
+    )
 
 
 def _outline(

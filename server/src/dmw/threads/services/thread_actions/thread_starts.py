@@ -275,8 +275,9 @@ class ThreadStarts:
         bindings: ThreadBindings,
         values: Mapping[str, JsonValue],
     ) -> Mapping[str, JsonValue]:
-        """The start's values by destination, as module B checks and resolves them."""
-        if not values:
+        """The start's values by destination, as module B checks and resolves them, and the
+        start refused while a step reads a role the project leaves unbound (T-3a)."""
+        if workflow is None and not values:
             return MappingProxyType({})
         if workflow is None:
             raise DmwError(

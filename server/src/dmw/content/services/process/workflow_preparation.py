@@ -34,7 +34,9 @@ from dmw.content.process.declarations.input_sources import (
     step_plans,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.declarations.item_reads import item_reads
 from dmw.content.process.declarations.step_declarations import item_read_inputs
+from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_readiness import readiness, unresolved
 from dmw.content.services.process.process_listing import step_version_declarations
@@ -52,6 +54,7 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.fitting import Offered
     from dmw.content.process.declarations.model import WorkflowInputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
+    from dmw.content.process.flattening import FlatWorkflow
     from dmw.content.process.value_kinds import ValueKind
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_listing import WorkflowListingEntry
@@ -226,6 +229,7 @@ def prepared_workflow(
     reasons = (
         *_unstartable(entry),
         *prepared.reasons,
+        *(() if flat is None else _unbound_undeclared_reads(flat, bound_roles)),
         *unfit,
         *_unknown_destinations(by_destination, plans),
         *(_at_destination(reason, item) for item in asked for reason in _reasons_of(plans, item)),
@@ -321,6 +325,28 @@ def _asked_at_start(
             )
         )
     )
+
+
+def _unbound_undeclared_reads(
+    flat: FlatWorkflow, bound_roles: frozenset[str] | None
+) -> tuple[DisabledReason, ...]:
+    """A role a step's prompt reads that the project leaves unbound, where the step's stored
+    inputs leave that part out, so no value of the Run stands in (threads.md T-3a). A part the
+    step declares is asked at start instead (`_asked_at_start`)."""
+    if bound_roles is None:
+        return ()
+    found: list[DisabledReason] = []
+    for step in flat.steps:
+        declared = {read.placeholder for read in item_read_inputs(step.definition).values()}
+        for name, read in item_reads(step.definition, frozenset()).items():
+            target = read.target
+            if read.placeholder in declared or not isinstance(target, RoleItemSelector):
+                continue
+            if target.role not in bound_roles:
+                destination = f"{step.key}{DESTINATION_SEPARATOR}{read.placeholder}"
+                accepts = read.declaration(name).accepts
+                found.append(DisabledReason(DisabledCode.UNBOUND_ROLE, destination, accepts))
+    return tuple(found)
 
 
 def _reasons_of(plans: tuple[StepPlan, ...], asked: AskedInput) -> tuple[DisabledReason, ...]:
