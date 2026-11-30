@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
+    from tests.api.threads_setup import ApiWorld
     from tests.e2e.acceptance_demo import Demo
 
 TWO_CLASSES: Final = (
@@ -51,13 +52,12 @@ TWO_CLASSES: Final = (
 """Two new classes whose labels equal those of the seed's `pet:Monastery` and `pet:Church`."""
 
 
-def propose_classes(
+def _propose(
     demo: Demo,
     connector: WebSocketTestSession,
     start: dict[str, JsonValue],
-    *,
-    turtle: str = TWO_CLASSES,
-    title: str = "Two fictional classes",
+    turtle: str,
+    title: str,
 ) -> None:
     """The agent's proposal: `turtle` added to the seed's ontology module."""
     assert at(start, "step_key") == "propose"
@@ -77,17 +77,25 @@ def propose_classes(
     finish_agent(connector, start, f"Proposed: {title}.")
 
 
-def _stage(client: TestClient) -> Seed:
-    world = build_api_world(client)
+def staged_review(
+    world: ApiWorld, *, turtle: str = TWO_CLASSES, title: str = "Two fictional classes"
+) -> tuple[str, str]:
+    """A modelling Run in a seeded project of `world` whose change set, titled `title`, adds
+    `turtle` (classes on the seed's `pet:` prefix): the Run and its change set."""
     demo = seed_demo(world)
-    ada = administrator(world)
     with connected_connector(world) as connector:
-        thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model two fictional classes")
+        thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), f"Model {title.lower()}")
         annotate(demo, connector, attach(demo, thread, connector))
         confirm_annotations(demo, thread)
-        propose_classes(demo, connector, demo.next_start(connector))
+        _propose(demo, connector, demo.next_start(connector), turtle, title)
         check_report(demo, thread)
-    change_set = proposed_change_set(demo, thread)
+    return thread, proposed_change_set(demo, thread)
+
+
+def _stage(client: TestClient) -> Seed:
+    world = build_api_world(client)
+    ada = administrator(world)
+    thread, change_set = staged_review(world)
     review = client.get(f"/api/content/change-sets/{change_set}/review", headers=world.headers)
     assert review.status_code == 200, review.text
     assert at(review.json(), "open_findings", "open_candidate_count") == 2, review.text

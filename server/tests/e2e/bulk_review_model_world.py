@@ -16,16 +16,8 @@ from collections import Counter
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms import compact_json_text
-from tests.api.library_extraction import connected_connector
 from tests.api.threads_setup import build_api_world
-from tests.e2e.acceptance_demo import attach, proposed_change_set, seed_demo, start_run
-from tests.e2e.acceptance_script import (
-    MODELLING_WORKFLOW,
-    annotate,
-    check_report,
-    confirm_annotations,
-)
-from tests.e2e.review_path_world import propose_classes
+from tests.e2e.review_path_world import staged_review
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
 from tests.support import at
 
@@ -49,21 +41,8 @@ SIX_CLASSES: Final = "".join(
 
 def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
-    demo = seed_demo(world)
     ada = administrator(world)
-    with connected_connector(world) as connector:
-        thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model six fictional classes")
-        annotate(demo, connector, attach(demo, thread, connector))
-        confirm_annotations(demo, thread)
-        propose_classes(
-            demo,
-            connector,
-            demo.next_start(connector),
-            turtle=SIX_CLASSES,
-            title="Six fictional classes",
-        )
-        check_report(demo, thread)
-    change_set = proposed_change_set(demo, thread)
+    _, change_set = staged_review(world, turtle=SIX_CLASSES, title="Six fictional classes")
     units = client.get(f"/api/content/change-sets/{change_set}/units", headers=world.headers)
     assert units.status_code == 200, units.text
     refusals = Counter(

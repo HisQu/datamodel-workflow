@@ -29,6 +29,7 @@ from dmw.threads.domain.thread_status import (
     ThreadDisplayStatus,
     WaitKind,
     display_status,
+    ended_display_state,
     group_display_state,
     step_display_state,
     turn_display_state,
@@ -36,7 +37,7 @@ from dmw.threads.domain.thread_status import (
 from dmw.threads.domain.values import ThreadsModel
 from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
 from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
-from dmw.threads.protocol.turns import TurnKind, TurnOutcome
+from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -419,18 +420,14 @@ def _projected_run(
     waits: Sequence[TurnWait],
     turn_states: Mapping[str, TurnState],
 ) -> ProjectedToolRun:
-    """A call as its step shows it: by its outcome once finished, a cancelled one failed as a
-    step's is; one left open before a fork with no state, never active and never read from the
+    """A call as its step shows it: by its outcome once finished (`ended_display_state`);
+    one left open before a fork with no state, never active and never read from the
     parent's record (C1-02); else by C's one turn rule from its record and waits."""
     state: StepDisplayState | None
     if call.left_open:
         state = None
-    elif call.finished_entry is not None:
-        state = (
-            StepDisplayState.DONE
-            if call.outcome is TurnOutcome.COMPLETED
-            else StepDisplayState.FAILED
-        )
+    elif call.outcome is not None:
+        state = ended_display_state(call.outcome)
     else:
         state = turn_display_state(
             turn_states.get(call.turn_id),

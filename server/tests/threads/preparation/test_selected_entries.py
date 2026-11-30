@@ -140,8 +140,11 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
     reader = SelectorReader(world.content)
     subject = await reader.subject(bindings)
     rendered = await reader.render(selector, bindings, subject)
-    assert f"## Entry 1 \u00b7 1/1 ({bindings.selection[0]})" in rendered.levels[0]
-    assert f"## Entry 2 \u00b7 1/2 ({bindings.selection[1]})" in rendered.levels[0]
+    # Spec: run-view-polish, fault 7: the heading names the entry; its document's reference, as an
+    # anchor names it, stands on its own line, never glued into the heading as one long token.
+    first, second = (entry.document_reference for entry in await reader.selection(bindings))
+    assert f"## Entry 1 \u00b7 1/1\nDocument: {first}\n" in rendered.levels[0]
+    assert f"## Entry 2 \u00b7 1/2\nDocument: {second}\n" in rendered.levels[0]
     assert "[head] Imma Erfunden" in rendered.levels[0]
     assert "[subentry.2] 2. Asks for a dispensation" in rendered.levels[0]
     assert "Asks for protection" not in rendered.levels[0]

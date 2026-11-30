@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepRequestedBody } from "./HumanStepEntries";
 
@@ -32,5 +33,35 @@ describe("a person step's request in the log", () => {
     expect(markup).toContain(i18n.t("threads.humanStep.asked"));
     expect(markup).not.toContain(i18n.t("threads.humanStep.requested"));
     expect(markup).toContain(instructions);
+  });
+});
+
+// Spec: F104 and IM-THREAD ("A Run says a thing once"; "nothing twice between the log and the step card"): a review
+// request's annotation set, drawn at the entry that made it, is named and linked there, not drawn again. An input whose
+// making entry only names it, such as a release part's answer, stays drawn under the request.
+describe("a person step's request in the log, reviewing an earlier entry's result", () => {
+  const set = { output_kind: "annotations", document: "fictional-document@v1", label_list: "fictional-labels@v1", annotations: [] };
+  const reviewing = (value: object) => ({
+    kind: "human_step_requested", step_key: "review", instructions, response: { kind: "review_output", input: "made" },
+    inputs: [{ slot: "made", label: "Made", from_entry: 2, part: "result", text: "The fictional input as text.", value }],
+  }) as unknown as HumanStepRequestedPayload;
+  const context = {
+    threadId: "fictional-thread",
+    overview: { viewer: { actions: [] }, projection: { open_human_step: null } },
+    nameOf: () => "Hanna", viewerIsHost: true, openHumanStepEntry: null, requestInStep: null, supersededRequests: new Set(),
+  } as unknown as ThreadContextValue;
+  const shown = (payload: HumanStepRequestedPayload) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepRequestedBody, { entry, payload }))));
+
+  it("names an annotation set and links to the entry that drew it, without drawing it again", () => {
+    const markup = shown(reviewing(set));
+    expect(markup).toContain("Made");
+    expect(markup).toContain(`href="${appPaths.thread("fictional-thread", 2)}"`);
+    expect(markup).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 2 }));
+    expect(markup).not.toContain("<section");
+  });
+
+  it("keeps drawing an input its making entry does not draw", () => {
+    const markup = shown(reviewing({ output_kind: "value", value_kind: "text", digest: "d", value: "The fictional input as text." }));
+    expect(markup).toContain("The fictional input as text.");
   });
 });

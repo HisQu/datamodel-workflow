@@ -1,4 +1,4 @@
-import { isJsonObject, type JsonObject } from "../../api/http/jsonDecoding";
+import { isJsonObject, type JsonObject } from "../http/jsonDecoding";
 
 const STATES = ["draft", "active", "deprecated", "retired", "withdrawn"] as const;
 export type LifecycleState = (typeof STATES)[number];
@@ -16,7 +16,11 @@ export function itemLifecycle(definition: JsonObject | null): ItemLifecycle | nu
     return null;
   }
   const nested = definition["definition"];
-  const fields = definition["kind"] === "step" && isJsonObject(nested) ? nested : definition;
+  return lifecycleIn(definition["kind"] === "step" && isJsonObject(nested) ? nested : definition);
+}
+
+/** The `lifecycle` field of `fields`, an item's definition or a listing's entry; none is active. */
+export function lifecycleIn(fields: JsonObject): ItemLifecycle {
   const lifecycle = fields["lifecycle"];
   if (!isJsonObject(lifecycle)) {
     return { state: "active", reason: null, replacedBy: null };

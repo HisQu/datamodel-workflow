@@ -53,9 +53,10 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
             {placeholder.reduction_level > 0 ? ` (${t("threads.versions.reduced", { level: placeholder.reduction_level })})` : null}
           </DefinitionListItem>
         ))}
-        {versions.compaction === null ? null : (
-          <DefinitionListItem term={t("threads.versions.compaction")} valueClassName="font-mono">
-            {`${versions.compaction.method}@${String(versions.compaction.version)}: ${String(versions.compaction.estimated_tokens_before)} → ${String(versions.compaction.estimated_tokens_after)}`}
+        {/* Said only where the step's input was shortened to fit its budget; each shortened part says so on its row. */}
+        {versions.compaction === null || versions.compaction.estimated_tokens_after >= versions.compaction.estimated_tokens_before ? null : (
+          <DefinitionListItem term={t("threads.versions.compaction")}>
+            {t("threads.versions.compactionTokens", { before: versions.compaction.estimated_tokens_before, after: versions.compaction.estimated_tokens_after })}
           </DefinitionListItem>
         )}
       </dl>

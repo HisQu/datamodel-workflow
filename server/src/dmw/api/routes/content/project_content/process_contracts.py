@@ -212,9 +212,11 @@ async def list_workflows(  # noqa: PLR0913, PLR0917 - the route, its version, fi
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
-    listing = await caller.content.process_contracts.list_workflows(
+    listed = await caller.content.process_contracts.list_workflows(
         model_version, text_filter=query, named=named
     )
+    # Each one's lifecycle is the current word, at its own project's `main` (PG-6, #251).
+    listing = await caller.content.process_lifecycles.current_workflows(listed)
     # DMW's own project, which holds the library: known from its first install, also while
     # a later start reloads the library.
     basis = await caller.accounts.installation.dmw_project()

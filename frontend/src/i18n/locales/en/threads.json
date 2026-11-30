@@ -110,7 +110,7 @@
     "seeWhy": "See why in the log",
     "skip": "Skip",
     "stepReadFailed": "This step couldn't be read",
-    "stopped": "This attempt was stopped before it finished. Nothing is tried again on its own.",
+    "stopped": "This attempt was cancelled before it finished. Nothing is tried again on its own.",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
@@ -416,9 +416,11 @@
     "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
   "list": {
+    "allRuns": "Show all Runs",
     "chooseProject": "Choose a project to see its Runs.",
     "empty": "No Runs yet.",
     "fork": "Fork",
+    "ofWorkflow": "Runs of",
     "placement": {
       "custom": "Another time",
       "dropToPin": "Drop here to pin",
@@ -492,7 +494,6 @@
   "output": {
     "annotationAdd": "Add annotation",
     "annotationDelete": "Delete annotation",
-    "annotationDetails": "Details",
     "annotationDocument": "Document version",
     "annotationLabel": "Label",
     "annotationLabelList": "Label list version",
@@ -530,6 +531,7 @@
       "notFilled": "Not filled yet"
     },
     "producer": {
+      "cancelled": "“{{step}}” was cancelled and needs another try",
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
       "needs": "“{{step}}” needs input first",
@@ -824,12 +826,13 @@
     },
     "ready": {"explanation": "Nothing runs: it waits for a person to go on.", "label": "Input"},
     "waiting": {
-      "explanation": "Its turn waits for free capacity on the PC it runs on and starts by itself once there is some.",
+      "explanation": "Its turn hasn't started yet: it waits to start or for free capacity on the PC it runs on, and starts by itself.",
       "label": "Waiting"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "stepStates": {
+    "cancelled": "$t(threads.turn.outcomes.cancelled)",
     "deferred": "Deferred",
     "done": "Done",
     "failed": "Failed",
@@ -1142,7 +1145,8 @@
     "unknown": "unknown"
   },
   "versions": {
-    "compaction": "Shortened",
+    "compaction": "Input shortened",
+    "compactionTokens": "from about {{before}} to {{after}} tokens, to fit its budget",
     "corpusVersion": "Corpus version",
     "historyPreamble": "History method",
     "inputEntries": "Input entries",

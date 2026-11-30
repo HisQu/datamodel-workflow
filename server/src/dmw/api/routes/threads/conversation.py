@@ -18,6 +18,7 @@ from dmw.api.routes.threads.bodies import (
     HumanInputBody,
     PostMessageBody,
     RequestTurnBody,
+    RunCountBody,
     SearchHitBody,
     StartPreparationBody,
     StartThreadBody,
@@ -47,11 +48,14 @@ from dmw.api.routes.threads.tool_approval_bodies import (
 )
 from dmw.api.routes.threads.workflow_choice import start_action
 from dmw.api.threads_people import run_actions
-from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, ThreadListing, TurnKind, fork_refusal
 
 DEFAULT_PAGE: Final = 100
+FOLLOWING: Final = (
+    "A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192)."
+)
 _HUMAN_INPUT_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **THREAD_WRITE_RESPONSES,
     409: problem_response_documentation(
@@ -112,11 +116,30 @@ async def prepare_start(
     responses=THREAD_RESPONSES,
 )
 async def list_threads(
-    project_id: str, caller: Caller, limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE
+    project_id: str,
+    caller: Caller,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE,
+    workflow: Annotated[str | None, Query(description=FOLLOWING)] = None,
 ) -> list[ThreadListing]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    return await caller.threads.reads.list_threads(project, limit=limit)
+    following = None if workflow is None else ItemId.parse(workflow)
+    return await caller.threads.reads.list_threads(project, limit=limit, following=following)
+
+
+@threads_router.get(
+    "/projects/{project_id}/threads/count",
+    summary="How many of a project's Runs follow one Workflow now, whatever a page holds",
+    responses=THREAD_RESPONSES,
+)
+async def count_runs(
+    project_id: str, caller: Caller, workflow: Annotated[str, Query(description=FOLLOWING)]
+) -> RunCountBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    return RunCountBody(
+        count=await caller.threads.reads.count_following(project, ItemId.parse(workflow))
+    )
 
 
 @threads_router.get(

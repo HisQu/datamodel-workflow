@@ -4393,6 +4393,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many of a project's Runs follow one Workflow now, whatever a page holds */
+        get: operations["count_runs_api_projects__project_id__threads_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/erasures": {
         parameters: {
             query?: never;
@@ -17425,6 +17442,11 @@ export interface components {
              */
             rules: string[];
         };
+        /** RunCountBody */
+        RunCountBody: {
+            /** Count */
+            count: number;
+        };
         /** RunErasureBody */
         RunErasureBody: {
             /**
@@ -18686,7 +18708,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped" | "deferred";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "cancelled" | "skipped" | "deferred";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */
@@ -21903,6 +21925,8 @@ export interface components {
              * @description The library project the Workflow comes from; `null` for the project's own.
              */
             library?: string | null;
+            /** @description Its lifecycle as this model version says it (process-governance.md PG-6): its state, why, and what replaces it. */
+            lifecycle: components["schemas"]["ItemLifecycle"];
             /** Name */
             name: string;
             /**
@@ -21934,6 +21958,11 @@ export interface components {
              * @description What a list's search finds it by: its name and description in every language it has and its inputs' labels, one per line (processes.md P-21).
              */
             search_text: string;
+            /**
+             * Starts New Work
+             * @description Its state lets a new Run start with it: a retired or withdrawn Workflow starts none, so no start chooser offers it (#251). What it runs is checked at the start.
+             */
+            starts_new_work: boolean;
             /**
              * Step Count
              * @description The steps a run takes, those of its sub-workflows included, as a start's plan lists them.
@@ -44483,6 +44512,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192). */
+                workflow?: string | null;
             };
             header?: never;
             path: {
@@ -44634,6 +44665,80 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    count_runs_api_projects__project_id__threads_count_get: {
+        parameters: {
+            query: {
+                /** @description A Workflow's item ID: only the Runs that follow it now, at any of its versions (#192). */
+                workflow: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunCountBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

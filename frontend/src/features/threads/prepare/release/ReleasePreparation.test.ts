@@ -16,7 +16,7 @@ vi.mock("../../../../api/threads/startHoldApi", () => ({ readStartHold: () => Pr
 const MODULE_RELEASE = "https://example.org/fictional/process#ModuleRelease";
 /** A listed Workflow exporting one data type, in the shape `GET …/content/workflows` sends. */
 const listed = (reference: string, name: string, gives: string, inputs: readonly unknown[] = []) => ({
-  reference, name, description: "", step_count: 2, reads_source_version: false, runs_in_project: true, abstract: false, inputs,
+  reference, name, description: "", step_count: 2, reads_source_version: false, runs_in_project: true, abstract: false, starts_new_work: true, inputs,
   outputs: [{ name: "release", produces: [{ type: gives }] }], purpose: null, kind_class: processTerm("Workflow"), search_text: name,
 });
 
