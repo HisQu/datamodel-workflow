@@ -14,11 +14,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import contextmanager
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Final, override
 
 import uvicorn
 
 from dmw.api.application import create_app
+from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
@@ -94,10 +96,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Browser:
-    """One person's browser: its own cookie jar, redirects followed by `follow`."""
+    """One person's browser: its own cookie jar, redirects followed by `follow`, and the tag of
+    the DMW session it signed in to, which DMW's sign-in page sends on with a continuation."""
 
     def __init__(self) -> None:
         self.cookies = http.cookiejar.CookieJar()
+        self.session_tag: str | None = None
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.cookies), _NoRedirect()
         )
@@ -106,7 +110,12 @@ class Browser:
         return self._send(urllib.request.Request(url, headers=headers or {}))  # noqa: S310
 
     def post_json(self, url: str, body: dict[str, object] | list[str]) -> tuple[int, str, bytes]:
-        return self.post(url, compact_json_text(body).encode(), "application/json")
+        status, location, answer = self.post(
+            url, compact_json_text(body).encode(), "application/json"
+        )
+        if url == f"{DMW_ORIGIN}/api/accounts/sessions" and status == HTTPStatus.CREATED:
+            self.session_tag = json.loads(answer)["session"]["session_tag"]
+        return status, location, answer
 
     def post(
         self, url: str, body: bytes, media_type: str, headers: dict[str, str] | None = None
@@ -131,9 +140,20 @@ class Browser:
             target = urllib.parse.urljoin(url, location)
             if target.startswith(stop_at):
                 return status, target
-            url = target
+            url = self._signed_in_continuation(target) or target
         message = "Too many redirects."
         raise RuntimeError(message)
+
+    def _signed_in_continuation(self, target: str) -> str | None:
+        """What DMW's sign-in page does for a signed-in tab sent there by the bridge: it
+        continues to the bridge, naming its session (`dmw.api.browser_sessions`)."""
+        if self.session_tag is None or not target.startswith(f"{DMW_ORIGIN}/login?"):
+            return None
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(target).query)
+        if "companion_login" not in query:
+            return None
+        path = query["companion_login"][0]
+        return f"{DMW_ORIGIN}{path}&{SESSION_TAG_PARAMETER}={self.session_tag}"
 
     def _send(self, request: urllib.request.Request) -> tuple[int, str, bytes]:
         try:

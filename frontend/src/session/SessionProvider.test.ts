@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { allowing } from "../api/access/decisionFixtures";
 import type { BrowserSession } from "../api/accountsApi";
+import { browserApiUrl } from "../api/http/apiConfiguration";
 import { reportEndedSession } from "../api/http/sessionCredentials";
 import SessionProvider from "./SessionProvider";
 import { useSession, type SessionContextValue } from "./sessionContext";
@@ -38,13 +39,18 @@ onSignOut(forgotten);
 let container: HTMLDivElement;
 let root: Root;
 let current: SessionContextValue;
+/** What each render saw: the session's state, and the address a view builds in it. */
+let renders: { status: string; address: string }[] = [];
 
 function Probe({ seen }: { seen: (value: SessionContextValue) => void }) {
-  seen(useSession());
+  const value = useSession();
+  seen(value);
+  renders.push({ status: value.session.status, address: browserApiUrl("/accounts/users/fiktiv/avatar/picture") });
   return null;
 }
 
 beforeEach(async () => {
+  renders = [];
   startSession.mockResolvedValue(OTHER_SESSION);
   container = document.createElement("div");
   root = createRoot(container);
@@ -109,4 +115,34 @@ it("starts a sign-in only after a pending sign-out was answered, and keeps the n
   expect(startSession).toHaveBeenCalledOnce();
   expect(forgotten).toHaveBeenCalledExactlyOnceWith(SESSION.account.userId);
   expect(current.session).toEqual({ status: "signedIn", session: OTHER_SESSION });
+});
+
+// Spec: Sol re-check 4 P1 (session isolation, 30 Nov): the HTTP client knows the session before any view renders in it, so
+// an address a view builds in its first signed-in render (a picture, a download) already names the session, after the
+// session check and after a sign-in.
+it("names the session in the addresses of the first signed-in render", async () => {
+  const signedIn = renders.filter((render) => render.status === "signedIn");
+  expect(signedIn[0]?.address).toBe(`/api/accounts/users/fiktiv/avatar/picture?dmw_session=${SESSION.sessionTag}`);
+  act(() => {
+    reportEndedSession();
+  });
+  renders = [];
+  await act(async () => {
+    await current.signIn({ email: "max@example.org", password: "fictional-password" });
+  });
+  expect(renders.find((render) => render.status === "signedIn")?.address).toBe(
+    `/api/accounts/users/fiktiv/avatar/picture?dmw_session=${OTHER_SESSION.sessionTag}`,
+  );
+});
+
+// Spec: Sol re-check 4 P1: a request of the signed-in tab that the server refused for naming no session means the tab is
+// out of step with its own session: the page loads again, rather than signing the person out.
+it("loads the page again when the server says a request named no session", () => {
+  const reload = vi.spyOn(window.location, "reload").mockImplementation(() => undefined);
+  act(() => {
+    reportEndedSession("untagged");
+  });
+  expect(reload).toHaveBeenCalledOnce();
+  expect(current.session.status).toBe("signedIn");
+  reload.mockRestore();
 });

@@ -15,7 +15,7 @@ import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthPageSwitcher from "./AuthPageSwitcher";
-import { companionLoginPathOf, resolverLoginPathOf } from "./companionLogin";
+import { signedInContinuationOf } from "./companionLogin";
 import Field from "../../ui/forms/Field";
 
 function returnPathOf(state: unknown): string {
@@ -35,7 +35,6 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const returnPath = returnPathOf(location.state);
-  const companionLoginPath = companionLoginPathOf(location.search) ?? resolverLoginPathOf(location.search);
   const submitting = submission.status === "submitting";
   const loadSetupOpen = useCallback((signal: AbortSignal) => readFirstAdministratorSetupOpen(signal), []);
   const { state: setupOpen } = useLoad(loadSetupOpen);
@@ -44,9 +43,11 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (session.status !== "signedIn") return;
-    if (companionLoginPath !== null) {
-      // The sign-in bridge for a companion app (ADR-0024): the server finishes the OIDC request.
-      window.location.assign(companionLoginPath);
+    // Read now, when the session is known: the address names it.
+    const continuation = signedInContinuationOf(location.search);
+    if (continuation !== null) {
+      // The sign-in bridge for a companion app (ADR-0024) or an issued IRI: the server goes on.
+      window.location.assign(continuation);
       return;
     }
     if (!signInMayOpenGuide(returnPath)) {
@@ -61,7 +62,7 @@ export default function LoginForm() {
       () => { if (!controller.signal.aborted) void navigate(returnPath, { replace: true }); },
     );
     return () => { controller.abort(); };
-  }, [companionLoginPath, navigate, returnPath, session]);
+  }, [location.search, navigate, returnPath, session]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
 from tests.api.routes.data.knowledge_world import annotated, curated, ok
 from tests.support import at
@@ -80,6 +81,27 @@ def test_signed_out_html_iri_hands_off_to_login_and_machine_auth_stays_401(
     machine = world.client.get(path, headers={"Accept": "application/json"})
     assert machine.status_code == 401
     assert machine.json()["code"] == "authentication_required"
+
+
+def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorld) -> None:
+    """Spec: Sol re-check 4 P1 (session isolation, 30 Nov): an HTML IRI the browser opens with
+    the session cookie but without naming a tab's session (an outside link) goes through the
+    sign-in page, which continues with its tab's session; named, it opens at once."""
+    world = api_world
+    world.client.cookies.clear()
+    path = f"/id/threads/{world.thread_id}"
+    browser = {"Accept": "text/html", "cookie": world.cookie}
+    untagged = world.client.get(path, headers=browser, follow_redirects=False)
+    assert untagged.status_code == 303
+    assert untagged.headers["location"].startswith("/login?resolver_login=%2Fid%2Fthreads%2F")
+    tagged = world.client.get(
+        path,
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers=browser,
+        follow_redirects=False,
+    )
+    assert tagged.status_code == 303, tagged.text
+    assert not tagged.headers["location"].startswith("/login")
 
 
 def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld) -> None:

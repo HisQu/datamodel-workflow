@@ -57,6 +57,9 @@ class ApiWorld:
     client: TestClient
     headers: dict[str, str]
     cookie: str
+    """The `cookie` header of the administrator's cookie session."""
+    session_tag: str
+    """That cookie session's tag, which its browser tab names in every request."""
     project_id: str
     connector_id: str
     private_key: Ed25519PrivateKey
@@ -257,6 +260,7 @@ def build_api_world(
     )
     assert cookie_session.status_code == 201, cookie_session.text
     cookie = f"dmw_session={cookie_session.cookies['dmw_session']}"
+    session_tag = str(cookie_session.json()["session"]["session_tag"])
     client.cookies.clear()
     project = _ok(
         client.post("/api/projects", json={"name": "Fictional project"}, headers=headers), 201
@@ -351,6 +355,7 @@ def build_api_world(
         client=client,
         headers=headers,
         cookie=cookie,
+        session_tag=session_tag,
         project_id=project_id,
         connector_id=str(approved["connector_id"]),
         private_key=private_key,

@@ -31194,18 +31194,6 @@
             "name": "user_id",
             "required": true,
             "schema": {"title": "User Id", "type": "string"}
-          },
-          {
-            "in": "query",
-            "name": "version",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "title": "Version"
-            }
           }
         ],
         "responses": {
@@ -31262,7 +31250,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A person's picture; kept for good when `version` names the current one",
+        "summary": "A person's picture, asked for again each time (its ETag is its version)",
         "tags": ["accounts"]
       }
     },

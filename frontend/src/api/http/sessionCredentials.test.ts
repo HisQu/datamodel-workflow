@@ -119,6 +119,22 @@ describe("requests of the cookie session", () => {
     expect(sessionEnded).not.toHaveBeenCalled();
   });
 
+  // Spec: Sol re-check 4 P1: the server refuses a cookie request that names no session; the signed-in tab hears that as
+  // its own being out of step ("untagged"), not as a session that ended.
+  it("report a refusal for naming no session as untagged", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ ...AUTHENTICATION_REQUIRED, details: { reason: "session_tag_required" } }), {
+        status: 401,
+        headers: { "Content-Type": "application/problem+json" },
+      }),
+    );
+    const sessionEnded = vi.fn();
+    listenForEndedSession(sessionEnded);
+    rememberSession({ csrfToken: CSRF_TOKEN, sessionTag: SESSION_TAG });
+    await expect(requestWithoutContent({ method: "GET", path: "/projects" })).rejects.toThrow();
+    expect(sessionEnded).toHaveBeenCalledExactlyOnceWith("untagged");
+  });
+
   // Spec: Sol r2 N1: a refusal whose body is still being read when its session ends, and another session signs in, doesn't
   // end that other session.
   it("end no replacement session when a refusal's body arrives after its session ended", async () => {

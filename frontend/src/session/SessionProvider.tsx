@@ -1,14 +1,27 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
 import { isAbortError } from "../api/http/httpClient";
 import { listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
-import { INITIAL_SESSION_STATE, transitionSession } from "./sessionMachine";
+import { INITIAL_SESSION_STATE, transitionSession, type SessionEvent, type SessionState } from "./sessionMachine";
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
-  const [session, dispatch] = useReducer(transitionSession, INITIAL_SESSION_STATE);
+  const [session, setSession] = useState<SessionState>(INITIAL_SESSION_STATE);
+  const current = useRef<SessionState>(INITIAL_SESSION_STATE);
+
+  /**
+   * Moves the session machine. The HTTP client learns the new session at once (its CSRF token
+   * and tag, `sessionCredentials`), before any view renders or sends a request in it: an
+   * address built in the first signed-in render already names the session.
+   */
+  const apply = useCallback((event: SessionEvent) => {
+    const next = transitionSession(current.current, event);
+    current.current = next;
+    rememberSession(next.status === "signedIn" ? next.session : null);
+    setSession(next);
+  }, []);
 
   useEffect(() => {
     if (session.status !== "checking") {
@@ -16,11 +29,11 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     }
     const controller = new AbortController();
     accountsApi.readCurrentSession(controller.signal).then(
-      (current) => {
+      (found) => {
         if (controller.signal.aborted) {
           return;
         }
-        dispatch(current === null ? { type: "noSessionFound" } : { type: "sessionFound", session: current });
+        apply(found === null ? { type: "noSessionFound" } : { type: "sessionFound", session: found });
       },
       (caught: unknown) => {
         if (controller.signal.aborted) {
@@ -28,40 +41,35 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
         }
         const error = toUiError(caught);
         reportUiError(error);
-        dispatch({ type: "sessionCheckFailed", error });
+        apply({ type: "sessionCheckFailed", error });
       },
     );
     return () => {
       controller.abort();
     };
-  }, [session.status]);
-
-  // The HTTP client sends the signed-in session's CSRF token, and tells its answers from an
-  // ended session's. A layout effect: it must run before any view's effect sends a request
-  // in the new session.
-  const signedInSession = session.status === "signedIn" ? session.session : null;
-  useLayoutEffect(() => {
-    rememberSession(signedInSession);
-  }, [signedInSession]);
+  }, [session.status, apply]);
 
   useEffect(() => {
-    listenForEndedSession(() => {
-      dispatch({ type: "sessionEnded" });
+    listenForEndedSession((reason) => {
+      // A request that named no session comes from a tab that doesn't know its own: loading
+      // the page again asks the server which session the browser holds.
+      if (reason === "untagged") window.location.reload();
+      else apply({ type: "sessionEnded" });
     });
     return () => {
       listenForEndedSession(null);
     };
-  }, []);
+  }, [apply]);
 
-  // A sign-out still waiting for its answer: a sign-in waits for it, so the late answer of the
-  // old session's sign-out can't clear the new session's cookie or sign the new session out.
+  // A sign-out still waiting for its answer: a sign-in waits for it, so the old session's late
+  // answer can't sign the new session out.
   const pendingSignOut = useRef<Promise<unknown>>(Promise.resolve());
 
   const signIn = useCallback(async (credentials: accountsApi.SignInCredentials) => {
     await pendingSignOut.current;
     const started = await accountsApi.startSession(credentials);
-    dispatch({ type: "signedIn", session: started });
-  }, []);
+    apply({ type: "signedIn", session: started });
+  }, [apply]);
 
   const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const signOut = useCallback(async () => {
@@ -76,12 +84,12 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     }
     // What features kept in this browser for this account goes with it (W-06).
     if (signedInUserId !== null) runSignOutCleanups(signedInUserId);
-    dispatch({ type: "signedOut" });
-  }, [signedInUserId]);
+    apply({ type: "signedOut" });
+  }, [signedInUserId, apply]);
 
   const retrySessionCheck = useCallback(() => {
-    dispatch({ type: "retryRequested" });
-  }, []);
+    apply({ type: "retryRequested" });
+  }, [apply]);
 
   const value = useMemo<SessionContextValue>(
     () => ({ session, signIn, signOut, retrySessionCheck }),

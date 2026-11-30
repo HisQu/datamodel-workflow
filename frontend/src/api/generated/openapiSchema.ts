@@ -945,7 +945,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A person's picture; kept for good when `version` names the current one */
+        /** A person's picture, asked for again each time (its ETag is its version) */
         get: operations["read_avatar_picture_api_accounts_users__user_id__avatar_picture_get"];
         put?: never;
         post?: never;
@@ -26318,9 +26318,7 @@ export interface operations {
     };
     read_avatar_picture_api_accounts_users__user_id__avatar_picture_get: {
         parameters: {
-            query?: {
-                version?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 user_id: string;

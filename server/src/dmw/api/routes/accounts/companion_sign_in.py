@@ -18,12 +18,10 @@ from dmw.accounts import (
     AccountsModule,
     AuthenticatedSession,
     CompanionLoginService,
-    SecretToken,
-    SessionTransport,
 )
 from dmw.api.paths import api_path
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.dependencies import Accounts
+from dmw.api.routes.accounts.dependencies import Accounts, presented_session
 from dmw.kernel.errors import DmwError, ErrorCode
 
 companion_sign_in_router = APIRouter(prefix="/accounts/companion", tags=["accounts"])
@@ -38,11 +36,11 @@ SIGN_IN_RETURN_PARAMETER: Final = "companion_login"
 
 
 async def _session_of(request: Request, accounts: AccountsModule) -> AuthenticatedSession | None:
-    cookie = request.cookies.get(accounts.settings.session_cookie.name)
-    if cookie is None:
-        return None
+    """The session of the tab that sent the browser here, bound like every other request's.
+    The engine's own redirect names no tab, so it goes to the sign-in page, which continues
+    here with its tab's session (or signs in first)."""
     try:
-        return await accounts.sessions.authenticate(SecretToken(cookie), SessionTransport.COOKIE)
+        return (await presented_session(request, accounts)).authenticated
     except DmwError as error:
         if error.code is ErrorCode.AUTHENTICATION_REQUIRED:
             return None

@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { isProblemWithCode, UiErrorException, type UiError } from "../../errors/uiError";
+import { UiErrorException, type UiError } from "../../errors/uiError";
 import { servedBuildIsNewer } from "../../serverStatus/appBuild";
 import { apiUrl, resolverUrl } from "./apiConfiguration";
 import { JsonContractError } from "./jsonDecoding";
@@ -104,6 +104,9 @@ export async function requestJson<TResponse>(request: JsonRequest<TResponse>): P
   return decoded;
 }
 
+/** The server's reason for refusing a cookie request that named no session (`dmw.api.browser_sessions`). */
+const SESSION_TAG_REQUIRED = "session_tag_required";
+
 /** Answers that mean the request or the answer doesn't fit the API this tab was built for. */
 const CONTRACT_PROBLEM_CODES: ReadonlySet<string> = new Set(["route_not_found", "request_validation_failed", "malformed_request"]);
 
@@ -191,8 +194,8 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
     // Only a signed-in session can end; a refusal of a request sent while signed out (the session
     // check, one sent before a sign-in) says nothing about the session signed in since. An
     // ended session's own requests were dropped above.
-    if (isProblemWithCode(error, "authentication_required") && sentIn.signedIn) {
-      reportEndedSession();
+    if (error.kind === "problem" && error.problem.code === "authentication_required" && sentIn.signedIn) {
+      reportEndedSession(error.problem.details["reason"] === SESSION_TAG_REQUIRED ? "untagged" : "ended");
     }
     throw await outOfStepChecked(error);
   }

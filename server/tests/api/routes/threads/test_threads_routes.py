@@ -391,7 +391,8 @@ def test_browser_socket_delivers_exactly_the_missed_entries(api_world: ApiWorld)
         )
         assert posted.status_code == 201, posted.text
     headers = {"origin": "http://testserver", "cookie": world.cookie}
-    with world.client.websocket_connect("/api/threads/live", headers=headers) as live:
+    live_path = f"/api/threads/live?dmw_session={world.session_tag}"
+    with world.client.websocket_connect(live_path, headers=headers) as live:
         live.send_json({"type": "subscribe", "thread_id": world.thread_id, "after_entry": 2})
         backfill = each(receive_until(live, "entries"), "entries")
         assert [at(entry, "number") for entry in backfill] == [3, 4]
@@ -406,7 +407,7 @@ def test_browser_socket_delivers_exactly_the_missed_entries(api_world: ApiWorld)
     with (
         pytest.raises(WebSocketDisconnect),
         world.client.websocket_connect(
-            "/api/threads/live",
+            live_path,
             headers={"origin": "https://elsewhere.invalid", "cookie": world.cookie},
         ) as refused,
     ):

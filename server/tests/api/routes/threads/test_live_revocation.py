@@ -11,6 +11,7 @@ from starlette.websockets import WebSocketDisconnect
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
+from tests.api.browser_tab import tab_headers
 from tests.api.project_groups import join_project_group, project_group_id
 from tests.api.threads_setup import (
     EMAIL,
@@ -52,7 +53,8 @@ def world(tmp_path: Path) -> Iterator[ApiWorld]:
         release_test_database(settings)
 
 
-def _member_session(world: ApiWorld) -> tuple[str, str, str]:
+def _member_session(world: ApiWorld) -> tuple[str, str, str, str]:
+    """A member's new cookie session: its cookie, the member's ID, its CSRF token and tag."""
     email = "bea.fictional@example.invalid"
     invitation = world.client.post(
         "/api/accounts/invitations",
@@ -83,8 +85,8 @@ def _member_session(world: ApiWorld) -> tuple[str, str, str]:
     assert login.status_code == 201, login.text
     cookie = f"dmw_session={login.cookies['dmw_session']}"
     world.client.cookies.clear()
-    current = world.client.get("/api/accounts/sessions/current", headers={"cookie": cookie})
-    return cookie, current.json()["user"]["id"], current.json()["csrf_token"]
+    session = login.json()["session"]
+    return cookie, session["user"]["id"], session["csrf_token"], session["session_tag"]
 
 
 def _receive_until_closed(live: WebSocketTestSession) -> None:
@@ -98,9 +100,11 @@ def _receive_until_closed(live: WebSocketTestSession) -> None:
 def test_revocation_closes_live_subscriptions(
     world: ApiWorld, subscription: str, trigger: str, revocation: str
 ) -> None:
-    cookie, user_id, csrf = _member_session(world)
+    cookie, user_id, csrf, tag = _member_session(world)
     headers = {"origin": "http://testserver", "cookie": cookie}
-    with world.client.websocket_connect("/api/threads/live", headers=headers) as live:
+    with world.client.websocket_connect(
+        f"/api/threads/live?dmw_session={tag}", headers=headers
+    ) as live:
         if subscription == "thread":
             live.send_json({"type": "subscribe", "thread_id": world.thread_id, "after_entry": 0})
             receive_until(live, "entries")
@@ -111,7 +115,8 @@ def test_revocation_closes_live_subscriptions(
             receive_until(live, "thread_list")
         if revocation == "session":
             removed = world.client.delete(
-                "/api/accounts/sessions/current", headers={"cookie": cookie, "X-CSRF-Token": csrf}
+                "/api/accounts/sessions/current",
+                headers={"cookie": cookie, **tab_headers(tag, csrf_token=csrf)},
             )
         else:
             contributors = project_group_id(
@@ -129,20 +134,20 @@ def test_revocation_closes_live_subscriptions(
 
 
 def test_a_live_stream_opens_only_for_the_session_the_tab_knows(world: ApiWorld) -> None:
-    """Spec: Sol re-check 3 P1: the live stream's upgrade names the tab's session in the
-    `dmw_session` query parameter; when another sign-in replaced the cookie, it is refused
-    as an ended session (4401). The tab's own session opens it."""
+    """Spec: Sol re-checks 3 and 4 P1: the live stream's upgrade names the tab's session in
+    the `dmw_session` query parameter; when another sign-in replaced the cookie, or the
+    upgrade names no session, it is refused as an ended session (4401). The tab's own
+    session opens it."""
     _, first_tag = _administrator_cookie_session(world)
     second_cookie, second_tag = _administrator_cookie_session(world)
     headers = {"origin": "http://testserver", "cookie": second_cookie}
-    with (
-        pytest.raises(WebSocketDisconnect) as refused,
-        world.client.websocket_connect(
-            f"/api/threads/live?dmw_session={first_tag}", headers=headers
-        ) as live,
-    ):
-        _receive_until_closed(live)
-    assert refused.value.code == 4401
+    for refused_path in (f"/api/threads/live?dmw_session={first_tag}", "/api/threads/live"):
+        with (
+            pytest.raises(WebSocketDisconnect) as refused,
+            world.client.websocket_connect(refused_path, headers=headers) as live,
+        ):
+            _receive_until_closed(live)
+        assert refused.value.code == 4401
     with world.client.websocket_connect(
         f"/api/threads/live?dmw_session={second_tag}", headers=headers
     ) as live:

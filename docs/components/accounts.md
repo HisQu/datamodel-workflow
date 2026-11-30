@@ -188,11 +188,20 @@ are.
   the one cookie, so another tab's sign-in replaces it. A tab sends the tag of the session it
   knows with every request: header `X-DMW-Session`, or query parameter `dmw_session` where
   the browser requests by itself (an image, a download, a page in a frame, the live
-  socket's upgrade). A request whose cookie holds another session is refused with
+  socket's upgrade, a continuation the sign-in page sends the browser to). One place
+  authenticates the cookie (`dmw.api.browser_sessions`), for every route and the live
+  socket. A request whose cookie holds another session is refused with
   `authentication_required` (`details.reason`: `another_session`) before anything is read
-  for it, and the tab asks to sign in again. A request without a tag (the session check, a
-  sign-in, a full page load such as the companion sign-in or a resolver page) is the
-  cookie's.
+  for it, and the tab asks to sign in again; one that names no session is refused the same
+  way (`session_tag_required`), and the tab loads again. Only the session check
+  (`GET /accounts/sessions/current`), by which a tab learns its session, may name none; the
+  sign-in itself carries no cookie session. A browser request that can't name a tab (the
+  sign-in engine's redirect to the companion bridge, an issued IRI opened from elsewhere)
+  goes through the web app's sign-in page, which continues with its tab's session.
+  Signing out ends the session and leaves the cookie: it no longer authenticates, and the
+  next sign-in replaces it, so a late sign-out answer can't clear another tab's newer
+  session. Pictures and dataset packages are `private, no-cache`: a kept copy never skips
+  this check.
 - **Bearer** (API clients): `Authorization: Bearer <token>`, no CSRF header.
 
 A session works only on the transport it was started for. Tokens are 32 random bytes,

@@ -10,7 +10,8 @@
  * Every tab shares the one cookie, so another tab's sign-in replaces it. A signed-in tab sends
  * its session's tag with every request (`X-DMW-Session`, or the `dmw_session` query parameter
  * in a URL the browser requests itself: an image, a download, the live socket), and the server
- * refuses a request whose cookie holds another session with `authentication_required`.
+ * refuses a request whose cookie holds another session, or that names none, with
+ * `authentication_required`.
  *
  * Each session this tab is in gets a new epoch: at every sign-in, sign-out and end. A request
  * keeps the epoch it was sent in, so an answer that arrives after its session ended can be
@@ -43,7 +44,14 @@ export interface SentInSession {
 
 let rememberedSession: RememberedSession | null = null;
 let currentEpoch = 0;
-let sessionEndedListener: (() => void) | null = null;
+/**
+ * Why the server refused a request of the signed-in session: it ended (expired, signed out
+ * elsewhere, or another tab's sign-in replaced the cookie), or the request named no session
+ * (`session_tag_required`), which only a tab out of step with its own session sends.
+ */
+export type EndedSessionReason = "ended" | "untagged";
+
+let sessionEndedListener: ((reason: EndedSessionReason) => void) | null = null;
 const sessionChangeListeners = new Set<() => void>();
 
 /**
@@ -100,10 +108,10 @@ export function withSessionTag(url: string): string {
 }
 
 /** One listener at a time: the session provider. Pass `null` to stop listening. */
-export function listenForEndedSession(listener: (() => void) | null): void {
+export function listenForEndedSession(listener: ((reason: EndedSessionReason) => void) | null): void {
   sessionEndedListener = listener;
 }
 
-export function reportEndedSession(): void {
-  sessionEndedListener?.();
+export function reportEndedSession(reason: EndedSessionReason = "ended"): void {
+  sessionEndedListener?.(reason);
 }

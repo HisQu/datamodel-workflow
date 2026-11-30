@@ -19,6 +19,7 @@ from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentSession,
+    SessionCheck,
     client_address,
 )
 from dmw.api.routes.accounts.requests import (
@@ -96,7 +97,7 @@ async def log_in(
     summary="The current session and its user",
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
-async def report_current_session(session: CurrentSession, accounts: Accounts) -> SessionBody:
+async def report_current_session(session: SessionCheck, accounts: Accounts) -> SessionBody:
     authenticated = session.authenticated
     return SessionBody.of(
         authenticated.session,
@@ -112,17 +113,11 @@ async def report_current_session(session: CurrentSession, accounts: Accounts) ->
     status_code=HTTPStatus.NO_CONTENT,
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
-async def log_out(session: CurrentSession, response: Response, accounts: Accounts) -> None:
+async def log_out(session: CurrentSession, accounts: Accounts) -> None:
+    # The cookie stays: its session no longer authenticates, and the next sign-in replaces
+    # it. Clearing it would also clear a newer session another tab signed in to before this
+    # answer arrived, as cookies go by name, not by session.
     await accounts.sessions.log_out(session.authenticated.session.id)
-    if session.authenticated.session.transport is SessionTransport.COOKIE:
-        cookie = accounts.settings.session_cookie
-        response.delete_cookie(
-            cookie.name,
-            path="/",
-            secure=cookie.secure,
-            httponly=True,
-            samesite=cookie.same_site.value,
-        )
 
 
 def _set_session_cookie(

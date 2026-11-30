@@ -21,12 +21,9 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
+from dmw.api.browser_sessions import bound_cookie_session
 from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
-from dmw.api.session_tag import (
-    SESSION_TAG_PARAMETER,
-    require_presented_session_tag,
-)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, RequestId, ThreadId
 from dmw.kernel.problem_details import problem_details_for
@@ -84,17 +81,11 @@ async def thread_live(websocket: WebSocket) -> None:
     if not _origin_allowed(websocket, live_settings.allowed_origins):
         await websocket.close(code=CLOSE_ORIGIN_REFUSED)
         return
-    cookie = websocket.cookies.get(accounts.settings.session_cookie.name)
-    if cookie is None:
-        await websocket.close(code=CLOSE_SESSION_ENDED)
-        return
-    token = SecretToken(cookie)
     try:
         await accounts.ensure_storage_ready()
         await threads.ensure_storage_ready()
-        session = await accounts.sessions.authenticate(token, SessionTransport.COOKIE)
         # The socket keeps this token; only its upgrade can meet a replaced cookie.
-        require_presented_session_tag(session, websocket.query_params.get(SESSION_TAG_PARAMETER))
+        session, token = await bound_cookie_session(websocket, accounts)
     except DmwError:
         await websocket.close(code=CLOSE_SESSION_ENDED)
         return
