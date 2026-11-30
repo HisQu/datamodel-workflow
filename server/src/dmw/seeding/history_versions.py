@@ -4,8 +4,9 @@ item back. A recorded change set the project has no replay of is past when the p
 its items at its own or later recorded versions, or at a version it made after it held the
 change set's base (the version the histories recorded before it): it is left out, and the
 report names it. It stops the load for a curator when some of its items are at such newer
-versions and others at its base. An item absent before the change set and after it, or at a
-base equal to a later version, goes with the rest of the change set.
+versions and others at its base. An item absent before the change set and after it, at a base
+equal to a later version, or at a version no record holds (the loader's own, or RDF the server
+stores canonical) goes with the rest of the change set.
 
 Versions compare as the server stores them: by their parsed content, so a recorded file an
 older server wrote and the upgraded form the server stores of it are one version."""
@@ -109,8 +110,8 @@ class RecordedVersions:
                 replaced.append(item.item_id)
             elif later or (base is not None and base in held(item.item_id)):
                 ahead.append(item.item_id)
-            else:
-                replaced.append(item.item_id)  # at a version unrelated to its history
+            else:  # no record holds it: the loader's own, or RDF the server made canonical
+                either.append(item.item_id)
         if ahead and replaced:
             message = (
                 f"The replay of {change_set.recorded_change_set_id} would replace newer versions "

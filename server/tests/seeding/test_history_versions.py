@@ -132,8 +132,8 @@ def test_a_version_made_after_its_base_is_never_replaced() -> None:
         ),
         (
             FIRST,
-            _at((ITEM, _file(ITEM, "two")), (OTHER, _file(OTHER, "z"))),
-            _held((OTHER, _file(OTHER, "z"))),
+            {**_at((ITEM, _file(ITEM, "two"))), OTHER: None},
+            _held(),
         ),
     ],
     ids=["made after its base", "later recorded"],
@@ -148,12 +148,16 @@ def test_newer_versions_beside_ones_at_its_base_stop_the_load(
         RECORDED.standing(change_set, current, held)
 
 
-def test_a_version_unrelated_to_its_history_is_replaced_as_before() -> None:
-    """The loader's own items, made before the history (a library's declaration), or a
-    server that ran a release's `items/` first: the project never held the change set's
-    base, so nothing shows its version is newer."""
+def test_a_version_no_record_holds_goes_with_the_rest_of_its_change_set() -> None:
+    """The loader's own items, written before the histories (a project's core), or RDF the
+    server stores canonical: nothing shows such a version is newer or older, so the change
+    set's other items decide."""
     loaders = (ITEM, _file(ITEM, "loader's"))
     assert RECORDED.standing(SECOND, _at(loaders), _held(loaders)) is Standing.BASE
+    at_base = _at(loaders, (OTHER, _file(OTHER, "x")))
+    assert RECORDED.standing(THIRD, at_base, _held()) is Standing.BASE
+    loaded_again = _at((ITEM, _file(ITEM, "loader's")), (OTHER, _file(OTHER, "y")))
+    assert RECORDED.standing(FIRST, loaded_again, _held()) is Standing.PAST
 
 
 def test_a_file_an_older_server_wrote_is_the_version_the_server_stores_of_it() -> None:
