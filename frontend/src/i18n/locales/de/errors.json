@@ -500,8 +500,8 @@
   "requestReference": "Wenn Sie das melden, nennen Sie bitte die Referenz {{requestId}}.",
   "retry": "Erneut versuchen",
   "serverTimedOut": {
-    "message": "Er läuft, hat aber nicht rechtzeitig geantwortet und arbeitet womöglich noch daran. Versuchen Sie es in einer Minute erneut; wenn es wieder passiert, melden Sie es bitte.",
-    "title": "Der Server hat zu lange gebraucht"
+    "message": "Der Server hat nicht rechtzeitig geantwortet. Vielleicht ist er ausgelastet, etwa durch einen großen Import, und arbeitet noch an Ihrer Anfrage. Versuchen Sie es in einer Minute erneut; wenn es wieder passiert, melden Sie es bitte.",
+    "title": "Keine rechtzeitige Antwort"
   },
   "serverUnreachable": {
     "message": "Prüfen Sie, ob der DMW-Server läuft und dieser Rechner online ist, und versuchen Sie es erneut.",

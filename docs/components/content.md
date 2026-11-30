@@ -796,7 +796,8 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   folder (`.git`, in any form libgit2 refuses in a tree under its NTFS and HFS+ rules, as a
   native macOS install applies them): a folder copied from a Git checkout holds
   one, so the web app leaves it out and says how many files that were, and the server refuses
-  it (rule `git_folder`) before anything is written (live, 30 Nov).
+  it (rule `git_folder`) before anything is written (live, 30 Nov). Both read the names in
+  `schema/git-folder-names/golden.json` alike.
 - **Which Workflow updates.** The Workflow listing says whether a Workflow reads the bound
   source version (`reads_source_version`, sub-workflows included). Cloud takes the first one
   unless the person chooses another under "Erweitert"; a local upload source is created with

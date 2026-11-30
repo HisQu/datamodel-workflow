@@ -14,9 +14,9 @@ describe("connectionAfterFailedReadinessCheck", () => {
     expect(connectionAfterFailedReadinessCheck({ kind: "serverUnreachable" })).toEqual({ status: "unreachable" });
   });
 
-  // Spec (live, 30 Nov): a proxy's 504 means the server runs but did not answer in time; the
-  // indicator must not tell the person to check whether it runs (the shared client's serverTimedOut).
-  it("reads an answer that came too late as a slow server, not an unreachable one", () => {
+  // Spec (live, 30 Nov; Sol round 4): no answer in time (the shared client's serverTimedOut) reads as
+  // just that: neither as an unreachable server nor as one known to run.
+  it("reads a check that got no answer in time as that, not as an unreachable server", () => {
     expect(connectionAfterFailedReadinessCheck({ kind: "serverTimedOut" })).toEqual({ status: "timedOut" });
   });
 

@@ -5,7 +5,7 @@
     "connected": "Der DMW-Server und seine Datenbank sind bereit.",
     "databaseUnavailable": "Der DMW-Server läuft, erreicht aber seine Datenbank nicht. Bis dahin können keine Daten geladen oder gespeichert werden.",
     "faulty": "Die Antwort passt nicht zu dem, was diese Version der App erwartet. App und Server passen womöglich nicht zusammen.",
-    "timedOut": "Der DMW-Server läuft, hat aber nicht rechtzeitig geantwortet; er ist womöglich ausgelastet. Hält das an, melden Sie es bitte.",
+    "timedOut": "Die Prüfung des DMW-Servers hat nicht rechtzeitig eine Antwort bekommen. Vielleicht ist er ausgelastet, etwa durch einen großen Import, oder nicht erreichbar; DMW prüft weiter. Hält das an, melden Sie es bitte.",
     "unreachable": "Der DMW-Server antwortet nicht. Prüfen Sie, ob er läuft und ob dieser Rechner online ist."
   },
   "reload": "Neu laden",
@@ -14,7 +14,7 @@
     "connected": "Server verbunden",
     "databaseUnavailable": "Datenbank nicht erreichbar",
     "faulty": "Server antwortet unerwartet",
-    "timedOut": "Server antwortet zu langsam",
+    "timedOut": "Keine rechtzeitige Antwort",
     "unreachable": "Server nicht erreichbar"
   }
 }

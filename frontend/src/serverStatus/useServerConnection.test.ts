@@ -29,9 +29,9 @@ afterEach(async () => {
 });
 
 // Spec (live, 30 Nov): a proxy holds a request up to 120 s, longer than the 30 s between checks; a
-// check whose answer does not come before the next one reads as a slow server, not as "checking"
+// check whose answer does not come before the next one reads as no answer in time, not as "checking"
 // for ever or the last verdict, and never as an unreachable one.
-it("reads a readiness check that gets no answer before the next check as a slow server", async () => {
+it("reads a readiness check that gets no answer before the next check as no answer in time", async () => {
   vi.mocked(readServerReadiness).mockImplementation((signal) => new Promise((_resolve, reject) => {
     signal?.addEventListener("abort", () => { reject(new DOMException("Aborted", "AbortError")); });
   }));

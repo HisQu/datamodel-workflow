@@ -12,7 +12,7 @@ export type ServerConnection =
   | { readonly status: "databaseUnavailable" }
   /** No answer from the server. */
   | { readonly status: "unreachable" }
-  /** The server runs, but its answer did not come in time (a proxy's 504, `serverTimedOut`). */
+  /** The check got no answer in time (a proxy's 504 or the check's own deadline, `serverTimedOut`); whether the server runs is unknown. */
   | { readonly status: "timedOut" }
   /** The server answered in a way the app cannot interpret. */
   | { readonly status: "faulty"; readonly error: UiError };

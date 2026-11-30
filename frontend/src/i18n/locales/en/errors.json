@@ -500,8 +500,8 @@
   "requestReference": "If you report this, quote the reference {{requestId}}.",
   "retry": "Try again",
   "serverTimedOut": {
-    "message": "It runs, but did not answer in time and may still be working on it. Try again in a minute; if it happens again, please report it.",
-    "title": "The server took too long"
+    "message": "The server did not answer in time. It may be busy, for example with a large import, and still working on your request. Try again in a minute; if it happens again, please report it.",
+    "title": "No answer in time"
   },
   "serverUnreachable": {
     "message": "Check that the DMW server is running and that this computer is online, then try again.",

@@ -133,9 +133,6 @@ def _tar_with_huge_pax_digits() -> bytes:
         (_tar({"Briefe/brief.md": b"A", "Briefe/.git/HEAD": b"ref"}), "git_folder"),
         (_tar({"Briefe/.GIT. /config": b"A"}), "git_folder"),
         (_tar({"Briefe/GIT~1/config": b"A"}), "git_folder"),
-        # On a native macOS install (protectHFS), libgit2 reads `.git` past what HFS+ ignores.
-        (_tar({"Briefe/.g\u200cit/config": b"A"}), "git_folder"),
-        (_tar({"\ufeff.GIT\u200e/HEAD": b"A"}), "git_folder"),
         (_tar({"big.txt": b"x" * 10}, sparse_size=2 * 1024 * 1024), "member_kind"),
         (_tar({"a.txt": b"A" * 2000})[:1200], "archive"),
         (_tar_without_end_blocks({"a.txt": b"A"}), "archive"),
@@ -159,8 +156,6 @@ def _tar_with_huge_pax_digits() -> bytes:
         "git_folder",
         "git_folder_variant",
         "git_folder_short_name",
-        "git_folder_hfs_joiner",
-        "git_folder_hfs_marks",
         "sparse",
         "truncated",
         "missing_eof_zeros",
