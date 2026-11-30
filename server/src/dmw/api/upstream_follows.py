@@ -24,13 +24,18 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
     from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
 
 _logger: Final = logging.getLogger(__name__)
 
 
-async def follow_upstream_modules(accounts: AccountsModule, content: ContentModule) -> None:
-    """One check of every project's followed upstream repositories, as the installation."""
+async def follow_upstream_modules(
+    accounts: AccountsModule, content: ContentModule
+) -> tuple[ChangeSetView, ...]:
+    """One check of every project's followed upstream repositories, as the installation; the
+    change sets it proposed or found proposed for the commits read."""
     installation = await accounts.installation.principal()
+    proposals: list[ChangeSetView] = []
     for project in await accounts.projects.list_visible(installation):
         if await content.project_content.find_project_content(project.id) is None:
             continue
@@ -44,14 +49,21 @@ async def follow_upstream_modules(accounts: AccountsModule, content: ContentModu
             except DmwError as error:
                 _logger.warning(
                     "A pinned upstream repository was not followed",
-                    extra=log_fields(error_code=error.code.identifier, **fields),
+                    extra=log_fields(
+                        error_code=error.code.identifier,
+                        rule=(error.details or {}).get("rule"),
+                        reason=str(error),
+                        **fields,
+                    ),
                 )
                 continue
             if proposed is not None:
+                proposals.append(proposed)
                 _logger.info(
-                    "A newer upstream version of pinned modules was proposed",
+                    "A newer upstream version of pinned modules is proposed",
                     extra=log_fields(change_set=str(proposed.record.change_set_id), **fields),
                 )
+    return tuple(proposals)
 
 
 async def run_upstream_follows_in_background(
