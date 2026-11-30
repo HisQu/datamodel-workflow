@@ -7,11 +7,17 @@ Git host reads them at the version the person names, without a source or a clone
 name and graph and takes the new file as its Turtle, which the edit path stores canonically,
 and the pins name the new commit, branch and hashes. All of it is proposed as one change set
 for review, under the caller's key (`builtin:import_upstream_modules@1` passes its step's).
+
+A check in the background (`proposed_update`) does the same for a branch or tag the pins
+follow, when it names a commit the pins don't, as whoever the caller names, keyed by that
+commit; it never proposes a change that drops an edit made in DMW (`lost_local_edits`).
+Built provisionally 2026-11-30, awaiting Johannes (design: Daniel's ontology loop).
 """
 
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.item_values import fitted_name
@@ -24,6 +30,9 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.project.term_alignments import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import (
+    followed_versions,
+    lost_local_edits,
+    names_commit,
     pinned_paths,
     pins_of,
     planned_import,
@@ -33,14 +42,40 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
+    from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
+    from dmw.content.term_alignment.upstream_imports import PlannedImport, RequestedVersion
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+FOLLOW_KEY_PREFIX = "upstream-follow:"
+"""The client key of a background proposal, before the commit it moves the pins to."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Pinned:
+    """The project's pins at one version and the module items they name, by item ID."""
+
+    reference: VersionRef
+    artifact: StoredArtifact
+    pins: UpstreamModules
+    modules: dict[str, _PinnedModule]
+
+
+@dataclass(frozen=True, slots=True)
+class _PinnedModule:
+    reference: VersionRef
+    content: OntologyModuleContent
+    """Its name and graph; the Turtle is the import's."""
+    stored_sha256: str
+    """Its stored file's, as a pin's `item_sha256` hashes it."""
 
 
 @final
@@ -74,76 +109,164 @@ class UpstreamImports:
         (`UpstreamReads`). The same key returns the change set it wrote before.
         `INVALID_VALUE` saying why when the project pins nothing, the request names too
         little, or nothing changes."""
+        pinned, wanted = await in_worker_thread(lambda: self._pinned(version, requested))
+
+        async def keep(read: UpstreamFiles) -> ChangeSetView:
+            _, edits = await in_worker_thread(lambda: self._planned(pinned, wanted, read))
+            return await self._propose(
+                project_id, wanted, read.commit, edits, actor=person, origin=origin, key=client_key
+            )
+
+        return await self._read(project_id, person, wanted, pinned, keep)
+
+    async def followed(self, version: CollectionVersionRef) -> tuple[RequestedVersion, ...]:
+        """The repositories the project's pins at `version` follow, each with its branch or
+        tag (`followed_versions`); none when it pins nothing."""
         bound = await in_worker_thread(lambda: bound_upstream_modules(self._context, version))
+        return () if bound is None else followed_versions(bound[2])
+
+    async def proposed_update(
+        self,
+        project_id: ProjectId,
+        version: CollectionVersionRef,
+        followed: RequestedVersion,
+        *,
+        actor: UserId,
+    ) -> ChangeSetView | None:
+        """The change set, proposed by `actor`, that moves the pins at `version` to the
+        commit `followed` names now; `None` when the pins name that commit already. It is
+        keyed by the commit, so the same commit opens one change set, even after a person
+        scrapped it. A private repository is read only through the project's binding of it.
+        `INVALID_VALUE` with the rule `local_edits` when a module holds an edit made in DMW
+        that the new file lacks (`lost_local_edits`); a person's import decides that."""
+        pinned, _ = await in_worker_thread(lambda: self._pinned(version, followed))
+
+        async def keep(read: UpstreamFiles) -> ChangeSetView | None:
+            if names_commit(pinned.pins, followed.repository, read.commit):
+                return None
+            plan, edits = await in_worker_thread(lambda: self._planned(pinned, followed, read))
+            stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
+            lost = lost_local_edits(pinned.pins, plan, stored)
+            if lost:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    f"Modules {', '.join(lost)} hold changes made in DMW that "
+                    f"{followed.repository} at {read.commit[:8]} lacks; importing it would "
+                    "drop them.",
+                    details={"rule": "local_edits", "commit": read.commit},
+                )
+            return await self._propose(
+                project_id,
+                followed,
+                read.commit,
+                edits,
+                actor=actor,
+                origin=None,
+                key=f"{FOLLOW_KEY_PREFIX}{read.commit}",
+            )
+
+        return await self._read(project_id, None, followed, pinned, keep)
+
+    async def _read[KeptT](
+        self,
+        project_id: ProjectId,
+        person: UserId | None,
+        wanted: RequestedVersion,
+        pinned: _Pinned,
+        keep: Callable[[UpstreamFiles], Awaitable[KeptT]],
+    ) -> KeptT:
+        return await self._reads.read(
+            project_id=project_id,
+            person=person,
+            remote=wanted.repository,
+            ref=wanted.ref,
+            paths=pinned_paths(pinned.pins, wanted.repository),
+            keep=keep,
+        )
+
+    async def _propose(  # noqa: PLR0913 - one proposal, by keyword
+        self,
+        project_id: ProjectId,
+        wanted: RequestedVersion,
+        commit: str,
+        edits: list[ReplaceItemBody],
+        *,
+        actor: UserId,
+        origin: ChangeSetOrigin | None,
+        key: str,
+    ) -> ChangeSetView:
+        title = f"Upstream modules from {wanted.repository} at {wanted.ref} ({commit[:8]})"
+        return await self._change_sets.propose_change_set(
+            project_id=project_id,
+            title=fitted_name(title),
+            edits=[edit.to_edit() for edit in edits],
+            actor=actor,
+            origin=origin,
+            client_key=key,
+            admit_pins=NO_LIBRARY_PINS,
+        )
+
+    def _planned(
+        self, pinned: _Pinned, wanted: RequestedVersion, read: UpstreamFiles
+    ) -> tuple[PlannedImport, list[ReplaceItemBody]]:
+        """What the read changes, and the edits that store it. Synchronous."""
+
+        def item_sha256(pin: UpstreamModule, text: str) -> str:
+            module = pinned.modules[pin.module]
+            stored = self._context.item_files.serialise(
+                module.reference.item_id, _replaced(module.content, text)
+            )
+            return hashlib.sha256(stored).hexdigest()
+
+        plan = planned_import(
+            pinned.pins,
+            version=wanted,
+            commit=read.commit,
+            files=read.files,
+            item_sha256=item_sha256,
+        )
+        pins = plan.pins.model_dump(mode="json", exclude_none=True)
+        edits = [
+            *(
+                ReplaceItemBody(
+                    operation="replace",
+                    item_id=str(pinned.modules[source.pin.module].reference.item_id),
+                    content=_replaced(pinned.modules[source.pin.module].content, source.text),
+                    based_on=str(pinned.modules[source.pin.module].reference.version),
+                )
+                for source in plan.changed
+            ),
+            ReplaceItemBody(
+                operation="replace",
+                item_id=str(pinned.reference.item_id),
+                content=pinned.artifact.content.model_copy(update={"content": pins}),
+                based_on=str(pinned.reference.version),
+            ),
+        ]
+        return plan, edits
+
+    def _pinned(
+        self, version: CollectionVersionRef, requested: str | RequestedVersion
+    ) -> tuple[_Pinned, RequestedVersion]:
+        """The pins at `version`, the version `requested` names (a person's line is read by
+        `requested_version`), and the module items the pins of its repository name.
+        Synchronous."""
+        bound = bound_upstream_modules(self._context, version)
         if bound is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "The project pins no upstream modules: it binds no artifact to the role "
                 "upstream_modules.",
             )
-        pins_reference, pins_artifact, pins = bound
-        wanted = requested_version(requested, pins)
-        modules = await in_worker_thread(lambda: self._modules(version, pins, wanted.repository))
+        reference, artifact, pins = bound
+        wanted = requested_version(requested, pins) if isinstance(requested, str) else requested
+        modules = {
+            pin.module: self._module(version, pin) for pin in pins_of(pins, wanted.repository)
+        }
+        pinned = _Pinned(reference=reference, artifact=artifact, pins=pins, modules=modules)
+        return pinned, wanted
 
-        def item_sha256(pin: UpstreamModule, text: str) -> str:
-            reference, module = modules[pin.module]
-            stored = self._context.item_files.serialise(reference.item_id, _replaced(module, text))
-            return hashlib.sha256(stored).hexdigest()
-
-        def edits(read: UpstreamFiles) -> list[ReplaceItemBody]:
-            plan = planned_import(
-                pins, version=wanted, commit=read.commit, files=read.files, item_sha256=item_sha256
-            )
-            pinned = plan.pins.model_dump(mode="json", exclude_none=True)
-            return [
-                *(
-                    ReplaceItemBody(
-                        operation="replace",
-                        item_id=str(modules[source.pin.module][0].item_id),
-                        content=_replaced(modules[source.pin.module][1], source.text),
-                        based_on=str(modules[source.pin.module][0].version),
-                    )
-                    for source in plan.changed
-                ),
-                ReplaceItemBody(
-                    operation="replace",
-                    item_id=str(pins_reference.item_id),
-                    content=pins_artifact.content.model_copy(update={"content": pinned}),
-                    based_on=str(pins_reference.version),
-                ),
-            ]
-
-        async def keep(read: UpstreamFiles) -> ChangeSetView:
-            planned = await in_worker_thread(lambda: edits(read))
-            title = f"Upstream modules from {wanted.repository} at {wanted.ref} ({read.commit[:8]})"
-            return await self._change_sets.propose_change_set(
-                project_id=project_id,
-                title=fitted_name(title),
-                edits=[edit.to_edit() for edit in planned],
-                actor=person,
-                origin=origin,
-                client_key=client_key,
-                admit_pins=NO_LIBRARY_PINS,
-            )
-
-        return await self._reads.read(
-            project_id=project_id,
-            person=person,
-            remote=wanted.repository,
-            ref=wanted.ref,
-            paths=pinned_paths(pins, wanted.repository),
-            keep=keep,
-        )
-
-    def _modules(
-        self, version: CollectionVersionRef, pins: UpstreamModules, repository: str
-    ) -> dict[str, tuple[VersionRef, OntologyModuleContent]]:
-        """The module items the pins of `repository` name, by item ID. Synchronous."""
-        return {pin.module: self._module(version, pin) for pin in pins_of(pins, repository)}
-
-    def _module(
-        self, version: CollectionVersionRef, pin: UpstreamModule
-    ) -> tuple[VersionRef, OntologyModuleContent]:
+    def _module(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedModule:
         """The module item a pin names, as stored at `version`. Synchronous."""
         modules = searched_modules(self._context, version)
         reference = modules.stored_item(
@@ -157,11 +280,15 @@ class UpstreamImports:
                 "not hold.",
             )
         header = read_rdf_item_header(stored)
-        return reference, OntologyModuleContent(
-            kind="ontology_module",
-            name=header.name,
-            turtle="",
-            graph=header.graph or CheckedGraph.MODEL,
+        return _PinnedModule(
+            reference=reference,
+            content=OntologyModuleContent(
+                kind="ontology_module",
+                name=header.name,
+                turtle="",
+                graph=header.graph or CheckedGraph.MODEL,
+            ),
+            stored_sha256=hashlib.sha256(stored).hexdigest(),
         )
 
 

@@ -1,0 +1,156 @@
+"""Pinned upstream modules follow their repository in the background (design: Daniel's
+ontology loop, gap 4; built provisionally 2026-11-30): a new commit on the branch the pins
+follow is proposed once for review, a commit the pins name is not, and an edit made in DMW
+that the new commit lacks is never dropped. All data is fictional; the upstream is a local
+repository."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.process.bindings import ModuleKind
+from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import CreateItem, OntologyModuleContent, ReplaceItem
+from dmw.content.term_alignment.upstream_modules import (
+    UPSTREAM_MODULES_ROLE,
+    UPSTREAM_MODULES_SCHEMA,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+from tests.content.conftest import settings_for
+from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
+from tests.source_control.git_harness import GitUpstream
+
+if TYPE_CHECKING:
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
+    from dmw.content.term_alignment.upstream_imports import RequestedVersion
+    from dmw.kernel.config import DmwSettings
+
+pytestmark = pytest.mark.asyncio
+
+INSTALLATION: Final = UserId.generate()
+PATH: Final = "src/core.ttl"
+HEAD: Final = (
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    "<https://example.invalid/fictional/core#Office> a owl:Class .\n"
+)
+CHAPTER: Final = "<https://example.invalid/fictional/core#Chapter> a owl:Class .\n"
+FEAST: Final = "<https://example.invalid/fictional/core#Feast> a owl:Class .\n"
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> DmwSettings:
+    """The test settings, with a local repository allowed as the upstream."""
+    base = settings_for(tmp_path)
+    hosting = base.content.hosting.model_copy(update={"allow_local_mirrors": True})
+    return base.model_copy(update={"content": base.content.model_copy(update={"hosting": hosting})})
+
+
+def _module(turtle: str) -> OntologyModuleContent:
+    return OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=turtle)
+
+
+def _pins(module: ItemId, upstream: GitUpstream, commit: str) -> ArtifactContent:
+    """Pins written before item hashes: they follow `main` at `commit`."""
+    pin = {
+        "module": str(module),
+        "repository": Path(upstream.remote).as_uri(),
+        "commit": commit,
+        "path": PATH,
+        "sha256": hashlib.sha256(HEAD.encode()).hexdigest(),
+        "ref": "main",
+    }
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": "Upstream modules",
+            "description": "Where the fictional core comes from.",
+            "media_type": "application/json",
+            "schema": UPSTREAM_MODULES_SCHEMA,
+            "derived_from": [],
+            "content": {"modules": [pin]},
+        }
+    )
+
+
+async def _pinned_project(
+    content: ContentModule, upstream: GitUpstream
+) -> tuple[ProjectId, ItemId]:
+    """A project holding the upstream's file as a module, pinned to its first commit."""
+    first = upstream.commit("main", {PATH: HEAD.encode()})
+    project, module, pins = ProjectId.generate(), ItemId.generate(), ItemId.generate()
+    await merged(
+        content,
+        project,
+        [
+            CreateItem(_module(HEAD), item_id=module),
+            CreateItem(_pins(module, upstream, str(first)), item_id=pins),
+        ],
+    )
+    roles = {UPSTREAM_MODULES_ROLE: str(pins)}
+    await merged(content, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=roles))])
+    return project, module
+
+
+async def _followed(content: ContentModule, project: ProjectId) -> ChangeSetView | None:
+    """One background check of the project's one followed repository."""
+    version = await content.project_content.latest_version(project)
+    followed: tuple[RequestedVersion, ...] = await content.upstream_imports.followed(version)
+    (repository,) = followed
+    return await content.upstream_imports.proposed_update(
+        project, version, repository, actor=INSTALLATION
+    )
+
+
+async def _merge(content: ContentModule, view: ChangeSetView) -> None:
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Fictional."
+    )
+
+
+async def test_a_new_commit_is_proposed_once_and_a_commit_the_pins_name_not_at_all(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+
+    assert await _followed(content_module, project) is None, "the pins name main's commit"
+
+    second = str(upstream.commit("main", {PATH: (HEAD + FEAST).encode()}))
+    proposed = await _followed(content_module, project)
+    again = await _followed(content_module, project)
+
+    assert proposed is not None
+    assert again is not None
+    assert again.record.change_set_id == proposed.record.change_set_id, "one per commit"
+    assert proposed.record.open_for_commits, "proposed for review, never merged"
+    assert second[:8] in proposed.record.title
+    await _merge(content_module, proposed)
+    assert await _followed(content_module, project) is None, "the pins name it now"
+
+
+async def test_an_edit_made_in_dmw_is_never_dropped_and_moves_on_once_upstream_has_it(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, module = await _pinned_project(content_module, upstream)
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    imported = await _followed(content_module, project)
+    assert imported is not None
+    await _merge(content_module, imported)
+    await merged(content_module, project, [ReplaceItem(module, _module(HEAD + FEAST + CHAPTER))])
+
+    upstream.commit("main", {PATH: (HEAD + FEAST + "# a comment\n").encode()})
+    with pytest.raises(DmwError) as refused:
+        await _followed(content_module, project)
+    upstream.commit("main", {PATH: (HEAD + CHAPTER + FEAST).encode()})
+    taken = await _followed(content_module, project)
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    assert (refused.value.details or {}).get("rule") == "local_edits"
+    assert taken is not None, "upstream holds DMW's edit: the pins move on"

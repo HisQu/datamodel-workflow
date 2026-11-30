@@ -8,7 +8,11 @@ import hashlib
 import pytest
 
 from dmw.content.term_alignment.upstream_imports import (
+    ModuleSource,
+    PlannedImport,
     RequestedVersion,
+    followed_versions,
+    lost_local_edits,
     planned_import,
     requested_version,
 )
@@ -152,3 +156,48 @@ def test_pins_that_write_one_repository_differently_move_together() -> None:
 
     assert version == RequestedVersion(REPOSITORY, "core"), "one repository, not three"
     assert [(pin.commit, pin.ref) for pin in plan.pins.modules] == [(NEW, "core")] * 3
+
+
+def test_a_repository_is_followed_only_when_its_pins_follow_one_branch_or_tag() -> None:
+    split = UpstreamModules(
+        modules=(
+            _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core"),
+            _pin(2, REPOSITORY, "src/geo.ttl", "geo\n", "dev"),
+            _pin(3, STANDARD, "rdf/time.ttl", "time\n", "main"),
+        )
+    )
+
+    assert followed_versions(PINS) == (RequestedVersion(REPOSITORY, "core"),), (
+        "a repository whose pins follow nothing is not read"
+    )
+    assert followed_versions(split) == (RequestedVersion(STANDARD, "main"),), (
+        "pins of one repository that follow two branches name no one to follow"
+    )
+
+
+BASE = "1" * 64
+OURS = "2" * 64
+THEIRS = "3" * 64
+
+
+@pytest.mark.parametrize(
+    ("last_imported", "stored", "lost"),
+    [
+        (BASE, BASE, False),  # no edit in DMW: the new file is taken
+        (BASE, THEIRS, False),  # DMW's edit is in the new file already
+        (BASE, OURS, True),  # DMW's edit is not in the new file: taking it would drop it
+        (None, OURS, False),  # a pin written before item hashes tells no edit apart
+    ],
+)
+def test_a_new_file_is_never_taken_over_an_edit_made_in_dmw_it_lacks(
+    last_imported: str | None, stored: str, *, lost: bool
+) -> None:
+    old = PINS.modules[0].model_copy(update={"item_sha256": last_imported})
+    new = old.model_copy(update={"commit": NEW, "item_sha256": THEIRS})
+    plan = PlannedImport(
+        pins=UpstreamModules(modules=(new,)), changed=(ModuleSource(pin=new, text="new\n"),)
+    )
+
+    found = lost_local_edits(UpstreamModules(modules=(old,)), plan, {old.module: stored})
+
+    assert found == ((old.module,) if lost else ())

@@ -137,6 +137,43 @@ def planned_import(
     return PlannedImport(pins=updated, changed=tuple(changed))
 
 
+def followed_versions(pins: UpstreamModules) -> tuple[RequestedVersion, ...]:
+    """The repositories whose pins follow one branch or tag, each with it, in the pins'
+    order: what a check for newer upstream versions reads. A repository whose pins follow
+    none, or several, is not followed."""
+    followed: list[RequestedVersion] = []
+    repositories = {_repository_key(pin.repository): pin.repository for pin in pins.modules}
+    for repository in repositories.values():
+        refs = {pin.ref for pin in pins_of(pins, repository)}
+        if len(refs) == 1 and (ref := refs.pop()) is not None:
+            followed.append(RequestedVersion(repository=repository, ref=ref))
+    return tuple(followed)
+
+
+def names_commit(pins: UpstreamModules, repository: str, commit: str) -> bool:
+    """Whether every pin of `repository` already names `commit`."""
+    return all(pin.commit == commit for pin in pins_of(pins, repository))
+
+
+def lost_local_edits(
+    pins: UpstreamModules, plan: PlannedImport, stored_sha256: Mapping[str, str]
+) -> tuple[str, ...]:
+    """The modules, by item ID, whose stored item holds an edit made in DMW that the new
+    upstream file lacks, so taking the file would drop it: a three-way check of the item
+    as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as
+    derived from the new file (the planned pin's `item_sha256`). A pin without
+    `item_sha256` tells no edit apart and counts as unedited."""
+    lost: list[str] = []
+    for source in plan.changed:
+        module = source.pin.module
+        base = None if (old := pins.pin_of(module)) is None else old.item_sha256
+        theirs = None if (new := plan.pins.pin_of(module)) is None else new.item_sha256
+        ours = stored_sha256.get(module)
+        if base is not None and ours not in {base, theirs}:
+            lost.append(module)
+    return tuple(lost)
+
+
 def _repository_of(address: str, pins: UpstreamModules) -> tuple[str, str | None]:
     """The pinned repository `address` names, and the ref a GitHub link names in it."""
     link = _GITHUB_LINK.fullmatch(address)

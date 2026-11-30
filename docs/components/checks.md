@@ -296,6 +296,19 @@ they are the upstream owner's, and aligning them is a later Workflow run. A chan
 edits a pinned module without moving its pin gets every rule, so a local edit cannot slip a
 term past them. An unreadable pins artifact exempts nothing.
 
+**Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design
+"Daniel's ontology loop", gap 4). A repository whose pins all follow one branch or tag (`ref`;
+a person's import naming a branch sets it) is read every `[content.hosting]
+upstream_follow_interval_seconds` (3600; 0 never) by `api/upstream_follows.py`. When the branch
+names a commit the pins don't, the installation proposes the import as one change set keyed by
+that commit (`UpstreamImports.proposed_update`), so a commit is proposed once, even after a
+person scrapped it. It never merges. A private repository is read only through the project's
+binding of it. Before proposing, a three-way check per changed module compares the item as last
+imported (`item_sha256`), as stored, and as derived from the new file
+(`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
+with the rule `local_edits`; an edit the new file holds moves on. A person's import is not
+checked this way yet.
+
 **Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
 the project's data model request, as its process checks already do (PG-5), so a generic shape is
 written once in the library and checks every project that pins it.
