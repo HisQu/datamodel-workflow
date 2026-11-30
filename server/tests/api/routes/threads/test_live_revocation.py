@@ -142,11 +142,12 @@ def test_a_live_stream_opens_only_for_the_session_the_tab_knows(world: ApiWorld)
     second_cookie, second_tag = _administrator_cookie_session(world)
     headers = {"origin": "http://testserver", "cookie": second_cookie}
     for refused_path in (f"/api/threads/live?dmw_session={first_tag}", "/api/threads/live"):
+        # The upgrade is refused before it is accepted, so opening the stream raises.
         with (
             pytest.raises(WebSocketDisconnect) as refused,
-            world.client.websocket_connect(refused_path, headers=headers) as live,
+            world.client.websocket_connect(refused_path, headers=headers),
         ):
-            _receive_until_closed(live)
+            pytest.fail(f"the live stream opened for {refused_path}")
         assert refused.value.code == 4401
     with world.client.websocket_connect(
         f"/api/threads/live?dmw_session={second_tag}", headers=headers
