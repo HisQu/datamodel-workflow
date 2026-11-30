@@ -246,6 +246,18 @@ async def test_each_setting_changes_on_its_own(accounts: AccountsModule) -> None
         principal, UserPreferencesChange(open_help_in_new_tab=True)
     )
     assert changed.open_content_in_new_tab is False
+    # Spec: Johannes, 30 Nov 10:20: the Run's message box stays collapsed once the person
+    # collapses it, until they open it; no other setting moves with it.
+    assert UserPreferences().composer_collapsed is False
+    collapsed = await accounts.preferences.change(
+        principal, UserPreferencesChange(composer_collapsed=True)
+    )
+    assert collapsed == UserPreferences(
+        workflow_graph_density=WorkflowGraphDensity.DETAILED,
+        open_content_in_new_tab=False,
+        composer_collapsed=True,
+    )
+    assert (await accounts.preferences.read(principal)).composer_collapsed is True
 
 
 async def test_older_preferences_default_content_to_new_tab_without_rewriting(

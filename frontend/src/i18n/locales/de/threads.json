@@ -10,6 +10,8 @@
       "forkToContinue": "Forken Sie ihn, um selbst weiterzumachen.",
       "savedNotHost": "Dieser Durchlauf ist nicht verbunden: Der PC, auf dem er läuft, ist offline, also kann nur die Person schreiben, der er gehört."
     },
+    "collapse": "Nachrichtenfeld ausblenden",
+    "expand": "Nachrichtenfeld einblenden",
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
@@ -23,7 +25,6 @@
     "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
-    "show": "Nachricht an den Agenten",
     "suggestions": {
       "kinds": {
         "artifact": "Artefakt",

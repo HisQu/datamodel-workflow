@@ -25825,6 +25825,11 @@
             "$ref": "#/components/schemas/AutoSettleAfter",
             "description": "After how long without activity a Thread settles itself in your list."
           },
+          "composer_collapsed": {
+            "description": "Whether a Run's message box stays collapsed until you open it.",
+            "title": "Composer Collapsed",
+            "type": "boolean"
+          },
           "favourite_workflows": {
             "description": "The Workflows you starred, by item ID: every version of each (F97).",
             "items": {"type": "string"},
@@ -25864,6 +25869,7 @@
           "workflow_graph_layout",
           "open_help_in_new_tab",
           "open_content_in_new_tab",
+          "composer_collapsed",
           "auto_settle_after",
           "favourite_workflows",
           "starred_llms",
@@ -25882,6 +25888,13 @@
               {"$ref": "#/components/schemas/AutoSettleAfter"},
               {"type": "null"}
             ]
+          },
+          "composer_collapsed": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Composer Collapsed"
           },
           "favourite_workflow": {
             "anyOf": [

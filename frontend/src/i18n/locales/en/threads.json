@@ -10,6 +10,8 @@
       "forkToContinue": "Fork it to continue on your own.",
       "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write."
     },
+    "collapse": "Hide the message box",
+    "expand": "Show the message box",
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
@@ -23,7 +25,6 @@
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
-    "show": "Message the agent",
     "suggestions": {
       "kinds": {
         "artifact": "artifact",

@@ -33,6 +33,7 @@ DEFAULTS = {
     "personal_memory_policy": "off",
     "open_help_in_new_tab": True,
     "open_content_in_new_tab": True,
+    "composer_collapsed": False,
     "auto_settle_after": "off",
     "favourite_workflows": [],
     "starred_llms": [],
@@ -88,6 +89,10 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         assert content_in_place.json()["open_content_in_new_tab"] is False
         assert content_in_place.json()["open_help_in_new_tab"] is False
         assert client.get(PATH, headers=_bearer(member)).json() == content_in_place.json()
+        # Johannes, 30 Nov 10:20: the person keeps a Run's message box collapsed, theirs alone.
+        collapsed = client.patch(PATH, headers=_bearer(member), json={"composer_collapsed": True})
+        assert collapsed.status_code == 200, collapsed.text
+        assert collapsed.json() == {**content_in_place.json(), "composer_collapsed": True}
         assert client.get(PATH, headers=_bearer(administrator)).json() == DEFAULTS
         # Their own reasoning level for one agent, over the installation's.
         level = {"agent_id": "codex", "effort_id": "high"}
