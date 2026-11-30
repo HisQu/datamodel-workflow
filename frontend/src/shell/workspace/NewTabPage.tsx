@@ -43,7 +43,7 @@ export default function NewTabPage() {
               return (
                 // The same tab may be closed twice: an entry is its place in the list.
                 <li key={index}>
-                  <AppButton variant="ghost" fullWidth className="justify-start" onClick={() => { owner.reopenClosed(index, workspace.tab); }}>
+                  <AppButton variant="ghost" fullWidth className="!justify-start" onClick={() => { owner.reopenClosed(index, workspace.tab); }}>
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{closedTabLabel(closed, openableName, t)}</span>
                   </AppButton>
                 </li>
