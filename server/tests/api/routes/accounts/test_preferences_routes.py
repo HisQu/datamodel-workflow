@@ -23,7 +23,6 @@ from tests.api.routes.accounts.test_accounts_routes import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from fastapi.testclient import TestClient
     from httpx2 import Response
 
 pytestmark = pytest.mark.mongo_integration
@@ -53,13 +52,6 @@ def _settings(response: Response) -> dict[str, object]:
     """The settings an answer gives, without the account it names."""
     body: dict[str, object] = response.json()
     return {name: value for name, value in body.items() if name != "user_id"}
-
-
-def _session_user_id(client: TestClient, headers: dict[str, str] | None = None) -> str:
-    current = client.get("/api/accounts/sessions/current", headers=headers or {})
-    assert current.status_code == 200, current.text
-    user_id: str = current.json()["user"]["id"]
-    return user_id
 
 
 def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> None:
@@ -195,21 +187,20 @@ def test_settings_name_the_account_of_the_session_that_read_them(tmp_path: Path)
         assert _accept(client, _invite(client, administrator, MEMBER_EMAIL)).status_code == 201
         verify_and_approve(client, MEMBER_EMAIL, _bearer(administrator))
 
-        def sign_in_with_cookie(email: str) -> str:
+        def sign_in_with_cookie(email: str) -> tuple[str, str]:
+            """The signed-in user's ID and the session's CSRF token."""
             login = client.post(
                 "/api/accounts/sessions",
                 json={"email": email, "password": PASSWORD.plaintext, "transport": "cookie"},
             )
             assert login.status_code == 201, login.text
-            csrf_token: str = login.json()["csrf_token"]
-            return csrf_token
+            session = login.json()["session"]
+            return session["user"]["id"], session["csrf_token"]
 
-        sign_in_with_cookie(ADMINISTRATOR_EMAIL)
-        administrator_id = _session_user_id(client)
+        administrator_id, _ = sign_in_with_cookie(ADMINISTRATOR_EMAIL)
         assert client.get(PATH).json()["user_id"] == administrator_id
         # Another tab signs in as the member: the browser's one cookie now holds that session.
-        member_csrf_token = sign_in_with_cookie(MEMBER_EMAIL)
-        member_id = _session_user_id(client)
+        member_id, member_csrf_token = sign_in_with_cookie(MEMBER_EMAIL)
         assert member_id != administrator_id
         assert client.get(PATH).json()["user_id"] == member_id
         changed = client.patch(
