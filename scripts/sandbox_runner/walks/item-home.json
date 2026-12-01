@@ -4,11 +4,9 @@
     {
       "actions": [
         {"goto": "@own"},
-        {"until": "Derived from", "wait": 2500, "within": 60000},
-        {"shot": "01-project-derived"},
+        {"shot": "01-project-derived", "until": "Derived from", "wait": 2500, "within": 60000},
         {"goto": "@basis"},
-        {"until": "DMW basis", "wait": 2500, "within": 60000},
-        {"shot": "02-dmw-basis"}
+        {"shot": "02-dmw-basis", "until": "DMW basis", "wait": 2500, "within": 60000}
       ],
       "as": "administrator",
       "locale": "en-GB"
