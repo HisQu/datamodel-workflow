@@ -61,8 +61,11 @@ def _broken() -> str:
     return "".join(f"{line}\n" for line in lines)
 
 
-def _run_until_time_limit(world: ApiWorld, drafts: list[str]) -> None:
-    """The agent checks each draft in turn, never submits, and the turn hits its limit."""
+def _run_until_time_limit(
+    world: ApiWorld, drafts: list[str], *, next_step: bool = False
+) -> dict[str, JsonValue] | None:
+    """The agent checks each draft in turn, never submits, and the turn hits its limit;
+    with `next_step`, the step after it once it finished, while the host is still online."""
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
         token = str(at(start, "mcp", "token"))
@@ -71,13 +74,19 @@ def _run_until_time_limit(world: ApiWorld, drafts: list[str]) -> None:
             draft_tool(world, connector, token, "check_instance_data", text)
         connector.send_text(message("turn.finished", _timed_out(str(start["turn_id"]))))
         receive_until(connector, "turn.finished.ack")
+        if not next_step:
+            return None
+        finished = _payloads(world, "turn_finished")
+        assert [at(payload, "outcome") for payload in finished] == ["completed"], finished
+        return _check_step_finished(world)
 
 
 def test_a_timed_out_turn_hands_in_its_last_clean_checked_draft(api_world: ApiWorld) -> None:
     world = api_world
     clean = [_statement(f"ortwin{number}") for number in range(5)]
-    _run_until_time_limit(world, [_broken(), draft_text(clean, PREFIX_LINES)])
-    check_step = _check_step_finished(world)
+    check_step = _run_until_time_limit(
+        world, [_broken(), draft_text(clean, PREFIX_LINES)], next_step=True
+    )
 
     (finished,) = _payloads(world, "turn_finished")
     (output,) = _payloads(world, "step_output")
@@ -88,6 +97,7 @@ def test_a_timed_out_turn_hands_in_its_last_clean_checked_draft(api_world: ApiWo
     statements = at(output, "output", "statements")
     assert isinstance(statements, list)
     assert len(statements) == len(clean)
+    assert check_step is not None
     assert at(check_step, "outcome") == "completed", "the next step reads it like a submission"
 
 
