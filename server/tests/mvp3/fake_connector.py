@@ -97,7 +97,7 @@ class FakeConnector:
                     "signature": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
                     "connector_version": "0.0.1-fictional",
                     "protocol_versions": [1],
-                    "features": [TOOL_RUNS, "workspaces/1", "step_drafts/1"],
+                    "features": [TOOL_RUNS, "workspaces/1", "run_boxes/1"],
                 },
             )
             welcome = self.wait_for("connection.welcome")

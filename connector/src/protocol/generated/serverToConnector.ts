@@ -876,7 +876,7 @@ export interface TurnStart {
   attempt: Attempt;
   based_on_entry_number: BasedOnEntryNumber;
   /**
-   * The step's draft file (T-3b, feature `step_drafts/1`); absent for other turns.
+   * The step's draft file (T-3b, feature `run_boxes/1`); absent for other turns.
    */
   draft?: StepDraft | null;
   input: Input;
@@ -1233,7 +1233,7 @@ export interface PageOpen {
   section: PageSection;
 }
 /**
- * Feature `step_drafts/1`: the agent checks or submits its step's draft (T-3b). Lossy:
+ * Feature `run_boxes/1`: the agent checks or submits its step's draft (T-3b). Lossy:
  * answered once with `draft.read.answer`, never repeated.
  */
 export interface DraftReadMessage {

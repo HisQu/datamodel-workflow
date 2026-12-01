@@ -7,7 +7,8 @@ Versioning and features), checked before anything is sent or any provider is con
   (`tool_runs/2`): a server host, or an older connector, would take the turn and fail the
   tool when the agent calls it (Sol audit at 18dcf7e58, item 3).
 - A turn whose step writes a draft file (threads.md T-3b) needs a host that keeps one
-  (`step_drafts/1`): elsewhere the agent could neither write nor submit its output.
+  in its Run's box (`run_boxes/1`, T-3c): elsewhere the agent could neither write nor
+  submit its output.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.preparation.given_tools import RUN_TOOL
-from dmw.threads.protocol.draft_messages import STEP_DRAFTS_FEATURE
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from dmw.threads.protocol.turns import INPUT_PURPOSE_FEATURES
 
@@ -33,12 +34,12 @@ def unagreed_needs(request: TurnRequestedPayload, features: frozenset[str]) -> D
             "connector runs tools.",
             details={"missing": ["tool_runs"], "features": TOOL_RUNS_V2_FEATURE},
         )
-    if request.draft is not None and STEP_DRAFTS_FEATURE not in features:
+    if request.draft is not None and RUN_BOXES_FEATURE not in features:
         return DmwError(
             ErrorCode.CAPABILITY_MISMATCH,
             "This step writes its output into a draft file on the host's PC, and this host "
             "keeps none. Run it on a PC whose connector is 0.1.13 or newer.",
-            details={"missing": ["step_drafts"], "features": STEP_DRAFTS_FEATURE},
+            details={"missing": ["run_boxes"], "features": RUN_BOXES_FEATURE},
         )
     needed = {
         INPUT_PURPOSE_FEATURES[block.purpose]

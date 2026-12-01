@@ -12,7 +12,7 @@ from dmw.kernel.ids import ConnectorId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import CloseCode
 from dmw.threads.connector_hub.transport import TextFrame
-from dmw.threads.protocol.draft_messages import STEP_DRAFTS_FEATURE
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.server_keys.device_keys import DeviceKey
 from dmw.threads.server_keys.server_host import InProcessSocket, ServerHost
 from tests.threads.fictional_threads import capability_report
@@ -123,7 +123,7 @@ async def connected(
             "connector_version": "0.0.1-fictional",
             "protocol_versions": [1],
             # A step's draft file (threads.md T-3b) is every current connector's.
-            "features": [*(features or []), STEP_DRAFTS_FEATURE],
+            "features": [*(features or []), RUN_BOXES_FEATURE],
         },
     )
     await socket.wait_for("connection.welcome")

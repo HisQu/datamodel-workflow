@@ -1,4 +1,4 @@
-"""An agent step's draft file on the host's PC, feature `step_drafts/1` (threads.md T-3b).
+"""An agent step's draft file on the host's PC, feature `run_boxes/1` (threads.md T-3b).
 
 A step whose output is instance data has the agent write it into one file on the PC, check
 it and submit it. `turn.start` names the draft (`StepDraft`); the connector keeps the file
@@ -16,7 +16,7 @@ from pydantic import Field
 
 from dmw.threads.protocol.values import ProtocolModel, Sha256Digest, UuidV7
 
-STEP_DRAFTS_FEATURE: Final = "step_drafts/1"
+RUN_BOXES_FEATURE: Final = "run_boxes/1"
 
 
 class StepDraftOutput(StrEnum):

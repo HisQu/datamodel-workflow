@@ -50,6 +50,7 @@ from dmw.threads.protocol.connector_messages import (
     PageOpenedMessage,
     ToolApprovalAnsweredMessage,
 )
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.protocol.features import SERVER_FEATURES
 from dmw.threads.protocol.server_messages import (
     AgentSessionCloseReason,
@@ -206,6 +207,12 @@ class ConnectorHub:
         return await ask_draft_read(
             self._connected(connector_id), self._now(), turn_id, maximum_bytes
         )
+
+    def keeps_run_boxes(self, connector_id: ConnectorId) -> bool:
+        """Whether that connector is connected and gives each Run a box (T-3c), into which it
+        fetches a turn's skills."""
+        connection = self.connection(connector_id)
+        return connection is not None and RUN_BOXES_FEATURE in connection.features
 
     async def ask_to_install_update(self, connector_id: ConnectorId) -> UpdateRequestOutcome:
         """Pass the owner's Update to the PC's tray (F159; `send_update_install`)."""

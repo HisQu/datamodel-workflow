@@ -186,6 +186,12 @@ DMW tool that does not write, but a turn's own skills (P-10), personal memories 
 which their own settings give, and the check of a step's own draft, which comes with its
 submission. Each call is still checked against the host's rights."""
 
+SKILL_READS: Final = frozenset(
+    name for name, tool in DMW_TOOLS.items() if tool.resource is ToolResource.SKILLS
+)
+"""The MCP reads of a turn's skills (P-10 item 2), for a host without a Run's box. A host
+with one has the skills as files there (threads.md T-3c), so it is offered no second way."""
+
 
 def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
     """The DMW tools a turn of `step` names: its own, the skill tools if it uses skills, and

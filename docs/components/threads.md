@@ -247,7 +247,7 @@ sequenceDiagram
   ("an earlier turn's draft is in the file: check it first, then continue"). A turn that
   starts fresh empties it; the box's retention removes it (T-3c). A Run handed to another
   host starts an empty draft there.
-- **Older connectors.** The feature is `step_drafts/1`. A connector that has not agreed it
+- **Older connectors.** The feature is `run_boxes/1`. A connector that has not agreed it
   cannot run a step whose output is instance data: the turn gets a `problem`
   (`capability_mismatch`, naming the connector release), never a turn that can't submit.
 - **API-key routes.** There the connector is the agent's harness, so it offers the LLM
@@ -291,14 +291,23 @@ flowchart LR
   - `output/<step>/instance-data.jsonl` is T-3b's draft. It is unchanged in format, check,
     submission and `continues`.
   - `work/` is scratch, for notes, partial results and the agent's own files.
-  - `inputs/<step>/` holds one file per input value the turn already carries (document text
-    and segments, label lists, earlier outputs). It needs no new transfer. The prompt still
-    carries the values. Naming large ones only by reference is a follow-up (below).
+  - `inputs/<step>/` holds the turn's frozen input as files, one per purpose
+    (`step-prompt.md`, `turn-note.md`, …), replaced each turn. The document text and
+    earlier outputs a prompt carries are in them, to search and reread. It needs no new
+    transfer. The prompt still carries the values. Naming large ones only by reference is a
+    follow-up (below).
   - The step's pinned skills go into the harness's own skill folder inside the box
-    (P-10's synced folder, `skills_directory`): `.claude/skills/` for Claude Code,
-    `.agents/skills/` for Codex. Both load skills from the working folder natively. That
-    is a follow-up too. Until then, skills reach the agent through DMW's MCP (P-10 item 2),
-    as today.
+    (P-10's synced folder): the agent's `skills_directory`, by default `.claude/skills/`
+    for Claude Code, `.agents/skills/` for Codex, `skills/` on an API-key route. Both
+    harnesses load skills from the working folder natively, so a skill's `references/`
+    are read only when the agent needs them. For a fresh or isolated session the connector
+    fetches them with the session's MCP token (`GET <mcp path>/skills`, every file of each
+    skill as `read_skill` renders it, at most `maximum_skill_folder_bytes`) and replaces
+    the folder; a refused fetch fails the turn (`agent_session_unavailable`). The turn's
+    `agent_setup` records them by name, version and digest, offered by `folder`. On a host
+    with a box the MCP skill reads (`list_skills`, `read_skill`, `read_skill_file`) are
+    neither listed nor callable, so a skill reaches the agent one way. A host without a box
+    (an older connector, the server host until it has one) keeps them.
 - **Default access, under every permission profile.** The agent's native tools may read,
   search and edit inside the box, and nothing outside it. `inputs/` and the skill folder
   are read-only. Agent configuration folders stay unwritable (M-8). Fetch stays denied. A
@@ -326,8 +335,9 @@ flowchart LR
   Which harness has an engaged sandbox is an agent setting in `connector.toml`
   (`command_sandbox`), shipped per platform from the facts above, never a constant in code.
 - **API-key routes.** T-3b's three draft tools become box tools with a path inside the box:
-  list a folder, read lines, search, write (append or replace all) and replace one exact
-  text. They reach nothing outside the box and write nothing into `inputs/`.
+  `box_list`, `box_read` (by lines), `box_search` (a text, ignoring case), `box_write`
+  (append or replace all) and `box_replace` (one exact text). They reach nothing outside
+  the box and write nothing into `inputs/` or the skills.
 - **One permission choice per Run, at Start.** It is the hosting form's existing profile
   choice ("Runs on: ‹PC›", Change). The choice is recorded on the Thread's settings and on
   every turn, and shown in both. The choices:
@@ -336,8 +346,10 @@ flowchart LR
   - **Box plus named folders.** A profile with a `workspace` opens that folder in addition,
     under its own `read`, `write` and `execute` settings. The working folder stays the box.
     The folder goes to the session as ACP `additionalDirectories` (both pinned adapters
-    take it) only when the profile allows writing. Codex makes every added folder
-    writable for its commands. `item_tools_workspace` keeps Q-81's opt-in for item tools.
+    take it): for Claude Code when the profile allows reading or writing, since it asks
+    before each edit; for Codex only when it allows writing, since Codex makes every added
+    folder writable for its commands. `item_tools_workspace` keeps Q-81's opt-in for item
+    tools.
   - **One of the PC owner's own profiles.** These are as configured, plus the box.
 
   No new setting is needed. Profiles are already per Thread.
@@ -358,15 +370,14 @@ flowchart LR
   Watching tool calls has no gap. Acceptance includes one walk on a disposable server with
   a fictional account and fictional content, and nothing from RG.
 - **This package builds** the box (layout, retention, working folder, per-profile access,
-  added folders), `inputs/` from the turn's values, `execute = "sandboxed"` with Claude's
-  sandbox settings on Linux and macOS, box tools for API-key routes, the "Box only" label,
-  the three S editor gaps, and T-3b's draft, check and submission. **Follow-ups:**
+  added folders), `inputs/` from the turn's input, the step's skills in the box,
+  `execute = "sandboxed"` with Claude's sandbox settings on Linux and macOS, box tools for
+  API-key routes, the "Box only" label, the three S editor gaps, and T-3b's draft, check
+  and submission. The feature is `run_boxes/1` (it replaces T-3b's `step_drafts/1`, never
+  released). **Follow-ups:**
   - Commands denied reads outside the box: Claude's `sandbox.filesystem.denyRead`, and
     Codex's named permission profiles (codex-acp 2.6.0, newer than the pinned 2.2.2). S to
     M, after a live test on each platform.
-  - Skills rendered into the box (P-10 item 1). `turn.start` names the step's skills with
-    versions and digests, and the connector fetches their files with the turn's token and
-    caches them by digest. M, 250–400 lines.
   - Large inputs by reference. The prompt names `inputs/<step>/<name>`, and the connector
     fetches the value by digest (W2-2's blob fetch). M to L, 300–600 lines.
   - One change set holding a step's new skill and artifact. M, 180–350 lines.

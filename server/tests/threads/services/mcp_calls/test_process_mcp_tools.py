@@ -122,6 +122,30 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
     assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
 
 
+async def test_a_host_with_a_run_box_has_its_skills_as_files_and_no_second_way(
+    world: World,
+) -> None:
+    """threads.md T-3c: a connector that agreed `run_boxes/1` fetched the turn's skills into
+    the Run's box, so the MCP skill reads are neither listed nor callable while the turn runs
+    there; a host without a box keeps them (P-10 item 2)."""
+    loaded, _skill = await started_thread(world, StepStart.AUTOMATIC)
+    thread_id = loaded.thread.thread_id
+    tools = world.threads.tool_support
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        key, _turn_id = await accepted(world, socket)
+        active = await tools.active_turn(thread_id, key)
+        listed = await tools.session_tools(thread_id, key)
+        with pytest.raises(DmwError) as refused:
+            await tools.check_tool(active, "read_skill", "fictional-token")
+
+    assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+    assert "read_term_cards" in listed.tools
+    assert not {"list_skills", "read_skill", "read_skill_file"} & set(listed.tools)
+    await tools.check_tool(active, "read_skill", "fictional-token")
+    assert "read_skill" in (await tools.session_tools(thread_id, key)).tools
+
+
 async def test_a_token_may_make_its_calls_per_minute_and_no_more(world: World) -> None:
     """`calls_per_minute_per_token` (mcp-endpoint.md): counted per token, in a window of
     one minute; another token, or the same one a minute later, is admitted."""

@@ -11,7 +11,7 @@ import { ApiTurnRoute } from "../../src/routes/apiKey/apiTurnRoute.js";
 import { LocalFirstApiKeyResolver } from "../../src/secrets/apiKeyResolver.js";
 import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
 import { FakeOpenAiServer, textChunks, toolCallChunks } from "../fakes/fakeOpenAiServer.js";
-import { turnStartMessage } from "../support/fixtures.js";
+import { testBox, turnStartMessage } from "../support/fixtures.js";
 import { testGtaSidecar, uvIsInstalled } from "../support/gtaTestInstallation.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 
@@ -94,7 +94,7 @@ function setUp(sessions = new ApiSessionStore()) {
     await route.run({
       turn: message.payload,
       startMessageId: message.message_id,
-      draft: null,
+      box: testBox(),
       result,
       stopSignal: new AbortController().signal,
       events: {

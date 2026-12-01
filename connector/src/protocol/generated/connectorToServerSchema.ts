@@ -872,7 +872,7 @@ export const connectorToServerSchema: object = {
       "type": "object"
     },
     "DraftReadAnswerMessage": {
-      "description": "Feature `step_drafts/1`: the answer to `draft.read`, `in_reply_to` its message ID.",
+      "description": "Feature `run_boxes/1`: the answer to `draft.read`, `in_reply_to` its message ID.",
       "properties": {
         "in_reply_to": {
           "anyOf": [
@@ -965,6 +965,12 @@ export const connectorToServerSchema: object = {
       "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ErrorMessage",
       "type": "object"
+    },
+    "ExecuteSetting": {
+      "description": "Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own\nOS sandbox confines them to the Run's box.",
+      "enum": ["allow", "deny", "sandboxed"],
+      "title": "ExecuteSetting",
+      "type": "string"
     },
     "FactProvenance": {
       "description": "Whether a fact's value is what its source states, or only an estimate it passed on.",
@@ -1643,7 +1649,7 @@ export const connectorToServerSchema: object = {
     "ProfileReport": {
       "description": "A permission profile by name and access levels (connector.md CN-8).",
       "properties": {
-        "execute": {"$ref": "#/$defs/AccessSetting"},
+        "execute": {"$ref": "#/$defs/ExecuteSetting"},
         "fetch": {"$ref": "#/$defs/AccessSetting"},
         "has_workspace": {"title": "Has Workspace", "type": "boolean"},
         "item_tools_workspace": {

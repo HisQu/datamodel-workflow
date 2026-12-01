@@ -196,7 +196,7 @@ class PageOpenMessage(ProtocolMessage):
 
 
 class DraftReadMessage(ProtocolMessage):
-    """Feature `step_drafts/1`: the agent checks or submits its step's draft (T-3b). Lossy:
+    """Feature `run_boxes/1`: the agent checks or submits its step's draft (T-3b). Lossy:
     answered once with `draft.read.answer`, never repeated."""
 
     type: Literal["draft.read"]

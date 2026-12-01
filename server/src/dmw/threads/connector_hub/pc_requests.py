@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.threads.connector_hub import outbound
 from dmw.threads.protocol.agent_program_messages import AGENT_PROGRAMS_FEATURE
 from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
-from dmw.threads.protocol.draft_messages import STEP_DRAFTS_FEATURE, DraftRead
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE, DraftRead
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE, UpdateRequested
 
@@ -107,12 +107,12 @@ async def ask_draft_read(
     connection: ConnectorConnection, now: datetime, turn_id: str, maximum_bytes: int
 ) -> DraftText | DraftUnavailable | PcRequestUnanswered:
     """The draft file of the turn `turn_id` running on this connector, with its digest and
-    size (feature `step_drafts/1`, T-3b)."""
+    size (feature `run_boxes/1`, T-3b)."""
     frame, message_id = outbound.draft_read(
         now, DraftRead(turn_id=turn_id, maximum_bytes=maximum_bytes)
     )
     return await connection.draft_reads.ask(
-        connection, feature=STEP_DRAFTS_FEATURE, frame=frame, message_id=message_id
+        connection, feature=RUN_BOXES_FEATURE, frame=frame, message_id=message_id
     )
 
 

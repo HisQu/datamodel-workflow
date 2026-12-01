@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type { AgentConfiguration } from "../../../config/generated/connectorConfiguration.js";
 import { jcsDigest } from "../../../protocol/canonicalJson.js";
-import type { AgentSetupKind, AgentSetupRecord, PersonalLayerRecord } from "../../../protocol/messages.js";
+import type { AgentSetupKind, AgentSetupRecord, DmwSkillRecord, PersonalLayerRecord } from "../../../protocol/messages.js";
 import { claudeAdapter, codexAdapter, profileVariableOf } from "../adapterLaunch.js";
 import { environmentValue } from "../../../childProcess/environment.js";
 import { inspectClaudePersonalLayer } from "./claudePersonalLayer.js";
@@ -56,10 +56,10 @@ export function personalSetupRefusalDetail(refusal: PersonalSetupRefusal): strin
  * The `agent_setup` record of a turn. `setup_digest` covers both layers, so "same setup?"
  * between two runs is digest equality (AP-3).
  */
-export function agentSetupRecord(setup: AgentSetupKind, personal: PersonalLayerRecord | null, instructionsDigest: string | null): AgentSetupRecord {
-  // DMW's skills reach the agent through DMW's MCP (`read_skill`, P-10 route 2) until the
-  // skill folder sync (W2-5) renders them into the session folder.
-  const dmwLayer: AgentSetupRecord["dmw_layer"] = { instructions_sha256: instructionsDigest, skills: [], skills_offered_by: "mcp" };
+export function agentSetupRecord(setup: AgentSetupKind, personal: PersonalLayerRecord | null, instructionsDigest: string | null, boxSkills: readonly DmwSkillRecord[] = []): AgentSetupRecord {
+  // DMW's skills are files in the Run's box (threads.md T-3c, P-10 route 1) once a session's
+  // turn fetched them there; otherwise they reach the agent through DMW's MCP (route 2).
+  const dmwLayer: AgentSetupRecord["dmw_layer"] = { instructions_sha256: instructionsDigest, skills: [...boxSkills], skills_offered_by: boxSkills.length > 0 ? "folder" : "mcp" };
   return {
     setup,
     personal_layer: personal,

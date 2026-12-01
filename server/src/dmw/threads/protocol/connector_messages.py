@@ -211,7 +211,7 @@ class PageOpenedMessage(ProtocolMessage):
 
 
 class DraftReadAnswerMessage(ProtocolMessage):
-    """Feature `step_drafts/1`: the answer to `draft.read`, `in_reply_to` its message ID."""
+    """Feature `run_boxes/1`: the answer to `draft.read`, `in_reply_to` its message ID."""
 
     type: Literal["draft.read.answer"]
     payload: DraftReadAnswer

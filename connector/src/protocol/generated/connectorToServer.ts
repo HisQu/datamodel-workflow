@@ -332,6 +332,11 @@ export type Version3 = string | null;
  * PK-2 report their turn limit.
  */
 export type MaximumConcurrentTurns = number | null;
+/**
+ * Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own
+ * OS sandbox confines them to the Run's box.
+ */
+export type ExecuteSetting = "allow" | "deny" | "sandboxed";
 export type AccessSetting = "allow" | "deny";
 export type HasWorkspace = boolean;
 /**
@@ -1097,7 +1102,7 @@ export interface GtaComponent {
  * A permission profile by name and access levels (connector.md CN-8).
  */
 export interface ProfileReport {
-  execute: AccessSetting;
+  execute: ExecuteSetting;
   fetch: AccessSetting;
   has_workspace: HasWorkspace;
   item_tools_workspace?: ItemToolsWorkspace;
@@ -1560,7 +1565,7 @@ export interface PageOpened {
   outcome: PageOpening;
 }
 /**
- * Feature `step_drafts/1`: the answer to `draft.read`, `in_reply_to` its message ID.
+ * Feature `run_boxes/1`: the answer to `draft.read`, `in_reply_to` its message ID.
  */
 export interface DraftReadAnswerMessage {
   in_reply_to: InReplyTo11;

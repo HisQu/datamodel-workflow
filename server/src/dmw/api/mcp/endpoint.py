@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse
 from pydantic import JsonValue, ValidationError
 
 from dmw.accounts import ProjectResource
+from dmw.api.mcp.skill_folders import add_skill_folder_route
 from dmw.api.mcp.tool_framework import ToolContext, ToolScope
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.api.request_body import bounded_body
@@ -64,6 +65,7 @@ def mcp_router(path: str) -> APIRouter:
     async def mcp_delete() -> Response:
         return Response(status_code=HTTPStatus.METHOD_NOT_ALLOWED, headers={"Allow": "POST"})
 
+    add_skill_folder_route(router, path, _grant)
     return router
 
 

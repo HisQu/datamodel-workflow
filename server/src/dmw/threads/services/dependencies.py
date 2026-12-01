@@ -52,6 +52,11 @@ class HubControl(Protocol):
         """The draft file of a turn running on that connector (threads.md T-3b)."""
         ...
 
+    def keeps_run_boxes(self, connector_id: ConnectorId) -> bool:
+        """Whether that connector is connected and fetches a turn's skills into its Run's box
+        (threads.md T-3c)."""
+        ...
+
     def lane(self, turn_id: TurnId) -> AbstractAsyncContextManager[None]:
         """The turn's delivery lane: hold it from a record write through its frame."""
         ...

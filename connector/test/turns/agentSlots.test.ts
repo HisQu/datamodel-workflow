@@ -14,8 +14,7 @@ import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { TurnRunner } from "../../src/turns/turnRunner.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
-import { eventually, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
-import { StepDrafts } from "../../src/workspaces/stepDrafts.js";
+import { eventually, required, temporaryDirectory, testConfiguration, testRunBoxes, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
 
 const noObservations: AgentObservations = {
   observeSession: () => undefined,
@@ -61,7 +60,7 @@ function setUp({ evictionAgreed = true, agentsAtOnce = "2", apiKeyRoute = null a
     agentSlots: registry,
     reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
-    stepDrafts: new StepDrafts(path.join(directory, "data")),
+    runBoxes: testRunBoxes(path.join(directory, "data")),
     logger: silentLogger,
     tools: new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: path.join(directory, "tools"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
   });

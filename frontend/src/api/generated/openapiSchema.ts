@@ -10167,6 +10167,13 @@ export interface components {
             ];
         };
         /**
+         * ExecuteSetting
+         * @description Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own
+         *     OS sandbox confines them to the Run's box.
+         * @enum {string}
+         */
+        ExecuteSetting: "allow" | "deny" | "sandboxed";
+        /**
          * ExpectedOutput
          * @description What the turn's step must submit, resolved at preparation, so the MCP endpoint
          *     checks submissions against exact versions.
@@ -15052,7 +15059,7 @@ export interface components {
          * @description A permission profile by name and access levels (connector.md CN-8).
          */
         ProfileReport: {
-            execute: components["schemas"]["AccessSetting"];
+            execute: components["schemas"]["ExecuteSetting"];
             fetch: components["schemas"]["AccessSetting"];
             /** Has Workspace */
             has_workspace: boolean;
@@ -18718,6 +18725,26 @@ export interface components {
          * @enum {string}
          */
         StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "cancelled" | "skipped" | "deferred";
+        /**
+         * StepDraft
+         * @description The draft of the turn's step, in `turn.start`.
+         */
+        StepDraft: {
+            /**
+             * Continues
+             * @description True: an earlier turn of this step ended without its output, so the connector keeps
+             *     the file and tells the agent to check it first and go on. False: the connector empties
+             *     it before the turn.
+             */
+            continues: boolean;
+            output: components["schemas"]["StepDraftOutput"];
+        };
+        /**
+         * StepDraftOutput
+         * @description The output kinds a step writes as a draft file.
+         * @enum {string}
+         */
+        StepDraftOutput: "instance_data";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */
@@ -21020,6 +21047,11 @@ export interface components {
              * @description Message entries this turn hands over.
              */
             covers: number[];
+            /**
+             * @description The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is
+             *     instance data. Absent for every other turn, so earlier turns keep their bytes.
+             */
+            draft?: components["schemas"]["StepDraft"] | null;
             expected_output: components["schemas"]["ExpectedOutput"];
             /** Input */
             input: components["schemas"]["InputBlock"][];

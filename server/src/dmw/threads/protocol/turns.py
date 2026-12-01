@@ -204,7 +204,7 @@ class TurnStart(ProtocolModel):
     batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
     agent's configured profile."""
     draft: StepDraft | None = None
-    """The step's draft file (T-3b, feature `step_drafts/1`); absent for other turns."""
+    """The step's draft file (T-3b, feature `run_boxes/1`); absent for other turns."""
 
 
 # ---------------------------------------------------------------- result

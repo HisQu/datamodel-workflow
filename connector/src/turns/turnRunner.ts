@@ -32,7 +32,7 @@ import { interruptedToolTurnResult, runIdentity, toolTurnFinished } from "./tool
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
 import { admitTurn, takesAgentSlot, type TurnAdmission } from "./turnAdmission.js";
 import { sessionUseOf, TurnResultBuilder } from "../routes/turnResultBuilder.js";
-import type { StepDrafts } from "../workspaces/stepDrafts.js";
+import { SkillFetchRefused, type RunBoxes } from "../workspaces/runBoxes.js";
 
 /** Where the runner's messages go; the hub drops them while offline (CN-12 resends what matters). */
 export interface OutboundMessages {
@@ -56,8 +56,8 @@ export interface TurnRunnerDependencies {
   /** Whether the server agreed to `tool_model_provisioning/1`, so a model's download goes out as progress. */
   readonly reportsModelDownload: () => boolean;
   readonly outbound: OutboundMessages;
-  /** Each step's draft file (threads.md T-3b): opened before the route runs, kept when the turn ends. */
-  readonly stepDrafts: StepDrafts;
+  /** Each Run's box (threads.md T-3c): opened before the route runs, kept when the turn ends. */
+  readonly runBoxes: RunBoxes;
   readonly logger: Logger;
 }
 
@@ -328,13 +328,13 @@ export class TurnRunner {
       // In the slot admission claimed for it: once the idle session giving way has ended (CN-14).
       const givingWay = takesAgentSlot(turn) ? this.dependencies.agentSlots.givingWay(turn.agent_session.key) : null;
       if (givingWay !== null) await givingWay;
-      const draft = await this.dependencies.stepDrafts.open(turn);
+      const box = await this.dependencies.runBoxes.open(turn, running.stop.signal);
       await route.run({
         turn,
         startMessageId,
         result,
         stopSignal: running.stop.signal,
-        draft,
+        box,
         events: {
           progress: (event) => { progress.add(event); },
           beforeProviderContact: () => {
@@ -355,9 +355,12 @@ export class TurnRunner {
       });
     } catch (error) {
       logger.log("error", "turn_route_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
-      result.conclude({ outcome: "failed", problem: createProblem("internal_error", "The connector failed while running the turn.", startMessageId) });
+      const problem = error instanceof SkillFetchRefused
+        ? createProblem("agent_session_unavailable", `The step's skills could not be put into the Run's folder: ${error.message}`, startMessageId)
+        : createProblem("internal_error", "The connector failed while running the turn.", startMessageId);
+      if (!result.isConcluded) result.conclude({ outcome: "failed", problem });
     } finally {
-      this.dependencies.stepDrafts.close(turn.turn_id);
+      this.dependencies.runBoxes.close(turn.turn_id);
       clearTimeout(timeout);
       progress.flush();
       progress.close();

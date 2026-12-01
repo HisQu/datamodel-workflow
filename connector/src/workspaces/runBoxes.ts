@@ -1,0 +1,230 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+import { claudeAdapter, codexAdapter } from "../config/agentCatalogue.js";
+import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
+import type { DraftReadOutcome, DmwSkillRecord, TurnStart } from "../protocol/messages.js";
+import { removeFolder } from "../storage/folderRemoval.js";
+import { boundedFile } from "./boundedFiles.js";
+import { WorkspaceBoundary } from "./workspaceBoundary.js";
+
+/** The draft file of one running turn's step (threads.md T-3b). */
+export interface OpenedDraft {
+  /** The file's absolute path, in the box's `output/<step>/`; named to the agent. */
+  readonly file: string;
+  /** It holds an earlier turn's draft of this step, which the agent checks first and continues. */
+  readonly continued: boolean;
+}
+
+/** A Run's box as one turn opened it (threads.md T-3c). */
+export interface OpenedBox {
+  /** The box's absolute path: the agent's working folder, the one folder every profile lets it read and edit. */
+  readonly folder: string;
+  /** Folders in the box the agent may read but not change: `inputs/` and the skills. */
+  readonly readOnly: readonly string[];
+  /** Where in the box the turn's skills are, relative to it; `null` for a turn without any. */
+  readonly skillsFolder: string | null;
+  /** The skills fetched for this turn, by name, version and digest (agent-profiles.md AP-3); empty when the session already had them. */
+  readonly skills: readonly DmwSkillRecord[];
+  readonly draft: OpenedDraft | null;
+}
+
+/** A turn's skills as the server renders them (`GET <mcp>/skills`). */
+export interface FetchedSkill {
+  readonly name: string;
+  readonly skill: string;
+  readonly digest: string;
+  readonly files: Readonly<Record<string, string>>;
+}
+
+/** Fetches the turn's skills with its own MCP credential; supplied by the turn layer. */
+export type SkillFetcher = (access: NonNullable<TurnStart["mcp"]>, signal: AbortSignal) => Promise<readonly FetchedSkill[]>;
+
+export class SkillFetchRefused extends Error {}
+
+const draftFileNames: Readonly<Record<NonNullable<TurnStart["draft"]>["output"], string>> = { instance_data: "instance-data.jsonl" };
+const inputsFolder = "inputs";
+const outputFolder = "output";
+const workFolder = "work";
+const millisecondsPerDay = 86_400_000;
+
+export function runBoxesDirectory(dataDirectory: string): string {
+  return path.join(dataDirectory, "runs");
+}
+
+/** Same allow-list as config/paths.ts; the digest separates lossy and case aliases. */
+function safeName(prefix: string, ...ids: string[]): string {
+  const safe = (id: string): string => id.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 24);
+  const digest = createHash("sha256").update(JSON.stringify(ids)).digest("hex").slice(0, 24);
+  return `${prefix}-${ids.map(safe).join("-")}-${digest}`;
+}
+
+/** A Run's box: one per Thread on this PC, under the connector's data folder, outside every folder of the PC owner. */
+export function runBoxFolder(dataDirectory: string, threadId: string): string {
+  return path.resolve(runBoxesDirectory(dataDirectory), safeName("run", threadId));
+}
+
+/** Where the turn's harness loads skills from, relative to the box (P-10): the agent's own setting, else its adapter's folder. */
+export function skillsDirectoryOf(turn: TurnStart, configuration: ConnectorConfiguration): string {
+  if (turn.route.kind !== "agent") return "skills";
+  const agent = configuration.agents[turn.route.agent_id];
+  if (agent?.skills_directory !== undefined) return agent.skills_directory;
+  if (agent?.adapter === claudeAdapter) return path.join(".claude", "skills");
+  if (agent?.adapter === codexAdapter) return path.join(".agents", "skills");
+  return "skills";
+}
+
+/**
+ * Each Run's box (threads.md T-3c): the turn's input blocks as read-only files in `inputs/`,
+ * the step's pinned skills in the harness's own skill folder, the step's draft in
+ * `output/<step>/`, and `work/` for the agent's own files. Kept across the Run's turns,
+ * steps and agents; removed once untouched for `run_box_retention_days`.
+ */
+export class RunBoxes {
+  private readonly running = new Map<string, OpenedBox>();
+
+  constructor(
+    private readonly dataDirectory: string,
+    private readonly configuration: ConnectorConfiguration,
+    private readonly fetchSkills: SkillFetcher,
+  ) {}
+
+  /** The turn's box, ready before the agent starts. A fresh session's skills are fetched anew; a refused fetch fails the turn. */
+  async open(turn: TurnStart, signal: AbortSignal): Promise<OpenedBox> {
+    const folder = runBoxFolder(this.dataDirectory, turn.thread_id);
+    const part = turn.step_key ?? "turns";
+    await Promise.all([outputFolder, workFolder].map((name) => fs.promises.mkdir(path.join(folder, name), { recursive: true })));
+    await writeInputs(path.join(folder, inputsFolder, safeName("step", part)), turn);
+    const skillsFolder = skillsDirectoryOf(turn, this.configuration);
+    const skills = turn.mcp === null ? [] : await this.placeSkills(path.join(folder, skillsFolder), await this.fetchSkills(turn.mcp, signal));
+    const opened: OpenedBox = {
+      folder,
+      readOnly: [path.join(folder, inputsFolder), path.join(folder, skillsFolder)],
+      skillsFolder: skills.length > 0 || fs.existsSync(path.join(folder, skillsFolder)) ? skillsFolder : null,
+      skills,
+      draft: await openDraft(folder, turn),
+    };
+    this.running.set(turn.turn_id, opened);
+    return opened;
+  }
+
+  /** The turn ended: its box stays for the Run's next turn. */
+  close(turnId: string): void {
+    this.running.delete(turnId);
+  }
+
+  /** The draft of a running turn, as the server asks for it (`draft.read`): its text, SHA-256 and size. */
+  async read(turnId: string, maximumBytes: number): Promise<DraftReadOutcome> {
+    const draft = this.running.get(turnId)?.draft;
+    if (draft === undefined || draft === null) return { kind: "unavailable", reason: "no_turn" };
+    const checked = await boundedFile(new WorkspaceBoundary(path.dirname(draft.file)), draft.file, maximumBytes);
+    if (checked.kind === "refused") return { kind: "unavailable", reason: checked.reason === "too_large" ? "too_large" : "no_file" };
+    let bytes: Buffer;
+    try {
+      bytes = await fs.promises.readFile(draft.file);
+    } catch {
+      return { kind: "unavailable", reason: "no_file" };
+    }
+    // The agent may have grown it since the check.
+    if (bytes.length > maximumBytes) return { kind: "unavailable", reason: "too_large" };
+    let text: string;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      return { kind: "unavailable", reason: "not_text" };
+    }
+    return { kind: "read", text, sha256: `sha256:${createHash("sha256").update(bytes).digest("hex")}`, size_bytes: bytes.length };
+  }
+
+  /** At start: removes each box untouched for `retentionDays`, never one a turn runs in. Never throws. */
+  async removeStale(retentionDays: number, now: Date = new Date()): Promise<void> {
+    const parent = runBoxesDirectory(this.dataDirectory);
+    const live = new Set([...this.running.values()].map((box) => box.folder));
+    let names: string[];
+    try {
+      names = await fs.promises.readdir(parent);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      const folder = path.resolve(parent, name);
+      if (live.has(folder)) continue;
+      const touched = await newestChange(folder);
+      if (touched !== null && now.getTime() - touched > retentionDays * millisecondsPerDay) await removeFolder(folder);
+    }
+  }
+
+  /** Replaces the skill folder with the fetched skills; every path stays inside its skill's folder. */
+  private async placeSkills(skillsRoot: string, fetched: readonly FetchedSkill[]): Promise<DmwSkillRecord[]> {
+    if (!(await removeFolder(skillsRoot))) throw new SkillFetchRefused("The box's earlier skills could not be removed.");
+    for (const skill of fetched) {
+      const skillFolder = path.resolve(skillsRoot, skill.name);
+      const boundary = new WorkspaceBoundary(skillFolder);
+      if (path.dirname(skillFolder) !== path.resolve(skillsRoot)) throw new SkillFetchRefused(`A skill's name is not a folder name: ${skill.name}`);
+      for (const [relative, text] of Object.entries(skill.files)) {
+        const target = path.resolve(skillFolder, relative);
+        if (!boundary.contains(target) || target === skillFolder) throw new SkillFetchRefused(`A skill's file lies outside its folder: ${skill.name}`);
+        await fs.promises.mkdir(path.dirname(target), { recursive: true });
+        await fs.promises.writeFile(target, text, "utf8");
+      }
+    }
+    return fetched.map((skill) => ({ name: skill.name, version: skill.skill.split("@")[1] ?? skill.skill, sha256: skill.digest }));
+  }
+}
+
+/** One read-only file per input purpose of the turn, replaced each turn. */
+async function writeInputs(folder: string, turn: TurnStart): Promise<void> {
+  await removeFolder(folder);
+  await fs.promises.mkdir(folder, { recursive: true });
+  const byPurpose = new Map<string, string[]>();
+  for (const block of turn.input) byPurpose.set(block.purpose, [...(byPurpose.get(block.purpose) ?? []), block.text]);
+  for (const [purpose, texts] of byPurpose) await fs.promises.writeFile(path.join(folder, `${purpose.replaceAll("_", "-")}.md`), texts.join("\n\n"), "utf8");
+}
+
+/** The step's draft: kept when the server says the turn continues it and it holds something, else emptied. */
+async function openDraft(folder: string, turn: TurnStart): Promise<OpenedDraft | null> {
+  if (turn.draft === undefined || turn.draft === null || turn.step_key === null) return null;
+  const draftFolder = path.join(folder, outputFolder, safeName("step", turn.step_key));
+  const file = path.join(draftFolder, draftFileNames[turn.draft.output]);
+  await fs.promises.mkdir(draftFolder, { recursive: true });
+  const earlierBytes = turn.draft.continues ? await fs.promises.stat(file).then((stat) => (stat.isFile() ? stat.size : 0), () => 0) : 0;
+  if (earlierBytes === 0) await fs.promises.writeFile(file, "", "utf8");
+  return { file, continued: earlierBytes > 0 };
+}
+
+/** The newest change time of a folder and anything in it, in milliseconds; `null` if it can't be read. */
+async function newestChange(folder: string): Promise<number | null> {
+  try {
+    const own = (await fs.promises.stat(folder)).mtimeMs;
+    const entries = await fs.promises.readdir(folder, { recursive: true });
+    const times = await Promise.all(entries.map((entry) => fs.promises.stat(path.join(folder, entry)).then((stat) => stat.mtimeMs, () => 0)));
+    return Math.max(own, ...times);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The prompt block that names the box to the agent (T-3c), and its draft (T-3b). Paths stay on
+ * the PC, so the connector writes it; the draft's format is in the DMW tools' descriptions.
+ */
+export function boxPromptText(box: OpenedBox): string {
+  const lines = [
+    "## Your folder",
+    "",
+    `You work in ${box.folder}. Read, search and edit files there with your own tools:`,
+    `- \`${inputsFolder}/\`: this turn's input as files, to search and reread (read-only).`,
+    ...(box.skillsFolder === null ? [] : [`- \`${box.skillsFolder.split(path.sep).join("/")}/\`: this step's skills, one folder each; read a skill's SKILL.md before you use it, and its other files only when you need them (read-only).`]),
+    `- \`${workFolder}/\`: notes and files of your own, kept for the Run's later turns.`,
+  ];
+  if (box.draft !== null) {
+    lines.push(
+      "",
+      `Write this step's output into ${box.draft.file}, one JSON object per line: a few lines at a time, and correct single lines.`,
+      "`check_instance_data` checks it exactly as the submission will and names each problem by line; `submit_instance_data` submits it.",
+    );
+    if (box.draft.continued) lines.push("The file holds the draft of an earlier turn of this step that ended without submitting: check it first, then continue it.");
+  }
+  return lines.join("\n");
+}

@@ -126,7 +126,7 @@ def _authenticate(world: ApiWorld, session: WebSocketTestSession) -> None:
                 "connector_version": "0.0.1-fictional",
                 "protocol_versions": [1],
                 # A step's draft file (threads.md T-3b): `tests.api.draft_support` answers it.
-                "features": ["step_drafts/1"],
+                "features": ["run_boxes/1"],
             },
         )
     )

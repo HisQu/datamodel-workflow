@@ -37,7 +37,8 @@ import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
 import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
-import { StepDrafts } from "../workspaces/stepDrafts.js";
+import { RunBoxes } from "../workspaces/runBoxes.js";
+import { httpSkillFetcher } from "../turns/skillFetch.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "../config/connectorVersion.js";
 import { selfCommand } from "../packaged/packagedRuntime.js";
@@ -131,8 +132,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     removeLeftoverSessionFolders(input.dataDirectory);
     removeLeftoverRunFolders(input.dataDirectory);
     removeLeftoverProbeFolders(input.dataDirectory);
-    const stepDrafts = new StepDrafts(input.dataDirectory);
-    await stepDrafts.removeStale(configuration.limits.step_draft_retention_days);
+    const runBoxes = new RunBoxes(
+      input.dataDirectory,
+      configuration,
+      httpSkillFetcher(configuration.limits.http_request_timeout_seconds * 1000, configuration.limits.maximum_staged_input_megabytes * 1024 * 1024),
+    );
+    await runBoxes.removeStale(configuration.limits.run_box_retention_days);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
@@ -224,7 +229,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       agentSlots: acpSessions,
       reportsModelDownload: () => hub.agrees(toolModelProvisioningFeature),
       outbound: hub,
-      stepDrafts,
+      runBoxes,
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
@@ -321,7 +326,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             return;
           case "draft.read":
             // The agent checks or submits its step's draft (threads.md T-3b): its bytes, digest and size, never its path.
-            inBackground(stepDrafts.read(message.payload.turn_id, message.payload.maximum_bytes).then((outcome) => {
+            inBackground(runBoxes.read(message.payload.turn_id, message.payload.maximum_bytes).then((outcome) => {
               logger.log("info", "draft_read", { turn_id: message.payload.turn_id, outcome: outcome.kind === "read" ? "read" : outcome.reason });
               hub.send(buildConnectorMessage("draft.read.answer", { outcome }, message.message_id));
             }), "draft_read_failed");

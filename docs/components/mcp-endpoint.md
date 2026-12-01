@@ -200,6 +200,12 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 | `propose_term_candidates` | `change_set_id`, `head`, `candidates` (scores 0–1, evidence), `tool_run_entry?` | `proposed` candidate proposals for curators (curation-ui.md CU-6) | `propose_change` |
 | `correct_reviewed_result` | `messages`: the entry numbers of the person's messages asking for it, each their own, covered by this reply and newer than the review | `review` (the waiting review's `ThreadEntryRef`), `next`; after the reply, that review's talk runs with the person's messages ([workflows.md TA-6](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)) | `read_project`; a reply turn while a review that offers a talk waits |
 
+The three skill reads are offered only on a host without a Run's box. A connector with
+`run_boxes/1` fetches the turn's skills into the box instead: `GET <path>/skills` with the
+session's token answers each of the turn's skills as `read_skill` renders it, every file of
+its folder as text, at most `maximum_skill_folder_bytes` in all
+([threads.md T-3c](threads.md#t-3c--a-runs-box-on-its-host)).
+
 Details that matter:
 
 - **Depth of a slice:** 0 is the triples whose subject is one of the terms; 1 adds their
@@ -426,6 +432,7 @@ Section `[threads.mcp_endpoint]`. Connectors are told the URL `public_origin` (f
 | `maximum_tool_calls_per_turn` | 200 | ≥ 1 |
 | `calls_per_minute_per_token` | 120 | ≥ 1 |
 | `maximum_tool_result_characters` | 100000 | ≥ 1000 |
+| `maximum_skill_folder_bytes` | 16777216 (16 MiB) | ≥ 1; a turn's skills as its connector fetches them (threads.md T-3c) |
 | `maximum_search_results` | 50 | 1 to 500 |
 | `maximum_slice_iris`, `maximum_slice_depth` | 50, 2 | ≥ 1; 0 to 3 |
 | `maximum_annotations_per_submission` | 2000 | ≥ 1 |

@@ -10,7 +10,7 @@ import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
 import type { JournaledAgentSession } from "../../src/journal/turnJournal.js";
 import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
-import { temporaryDirectory, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
+import { temporaryDirectory, testBox, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 
 interface FakeAgentRecord {
@@ -109,7 +109,7 @@ fetch = "deny"
     route.run({
       turn: message.payload,
       startMessageId: message.message_id,
-      draft: null,
+      box: testBox(),
       result,
       stopSignal: stop.signal,
       events: {
@@ -132,7 +132,7 @@ fetch = "deny"
     await route.run({
       turn: next.payload,
       startMessageId: next.message_id,
-      draft: null,
+      box: testBox(),
       result: nextResult,
       stopSignal: new AbortController().signal,
       events: {

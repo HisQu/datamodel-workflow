@@ -181,10 +181,20 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
   it("Claude Code: allows only DMW's servers and the ticked ones, switches off plugins and keeps memory off", () => {
     const meta = claudeSessionMeta(agent("claude"), "extend", ["fictional-browser@fictional-market"], ["dmw", "fictional-skill-server"], "/fictional/session.memory");
     expect(meta.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }, { serverName: "fictional-skill-server" }, { serverName: "fictional-notes" }]);
-    expect(meta.claudeCode.options.settings).toEqual({ autoMemoryEnabled: false, autoMemoryDirectory: "/fictional/session.memory", enabledPlugins: { "fictional-browser@fictional-market": false } });
+    expect(meta.claudeCode.options.settings).toEqual({ autoMemoryEnabled: false, autoMemoryDirectory: "/fictional/session.memory", enabledPlugins: { "fictional-browser@fictional-market": false }, permissions: { blockReadsOutsideWorkingDirectories: true } });
     const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"], "/fictional/session.memory");
     expect(dmwOnly.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }]);
     expect(claudeSessionMeta(agent("claude-memory"), "extend", [], ["dmw"], "/fictional/session.memory").claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+  });
+
+  // Spec: threads.md T-3c. Claude Code's own file tools read nothing outside the Run's box and its added folders, and
+  // where the session may run programs only sandboxed, Claude Code's OS sandbox is on with no way out of it.
+  it("Claude Code: blocks reads outside the box and turns its command sandbox on only for sandboxed programs", () => {
+    const plain = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"], "/fictional/session.memory");
+    expect(plain.claudeCode.options.settings.permissions).toEqual({ blockReadsOutsideWorkingDirectories: true });
+    expect(plain.claudeCode.options.settings.sandbox).toBeUndefined();
+    const sandboxed = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"], "/fictional/session.memory", true);
+    expect(sandboxed.claudeCode.options.settings.sandbox).toEqual({ enabled: true, allowUnsandboxedCommands: false });
   });
 
   // Spec: agent-profiles.md AP-4; the C1 lead, 7 Nov 10:27: Claude Code lets writes into its auto-memory folder through
@@ -247,15 +257,14 @@ describe("a Codex turn whose starting folder turns its memories on", () => {
   });
 });
 
-describe("DMW's instructions in the session folder (AP-2)", () => {
-  it("writes them into a temporary session folder and never into a named workspace", () => {
-    const session = temporaryDirectory("session-folder");
-    const digest = writeSessionInstructions("@agentclientprotocol/codex-acp", { path: session, temporary: true, memoryRedirect: `${session}.memory` });
-    expect(fs.readFileSync(path.join(session, "AGENTS.md"), "utf8")).toBe(dmwSessionInstructions);
+describe("DMW's instructions in the Run's box (AP-2, threads.md T-3c)", () => {
+  it("writes them into the box, the session's working folder, as the harness's project file", () => {
+    const box = temporaryDirectory("run-box");
+    const digest = writeSessionInstructions("@agentclientprotocol/codex-acp", { path: box });
+    expect(fs.readFileSync(path.join(box, "AGENTS.md"), "utf8")).toBe(dmwSessionInstructions);
     expect(digest).toMatch(/^sha256:[0-9a-f]{64}$/);
-    const workspace = temporaryDirectory("named-workspace");
-    expect(writeSessionInstructions("@agentclientprotocol/claude-agent-acp", { path: workspace, temporary: false, memoryRedirect: `${session}-named.memory` })).toBeNull();
-    expect(fs.readdirSync(workspace)).toEqual([]);
+    expect(writeSessionInstructions("@agentclientprotocol/claude-agent-acp", { path: box })).toBe(digest);
+    expect(fs.existsSync(path.join(box, "CLAUDE.md"))).toBe(true);
   });
 });
 

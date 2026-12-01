@@ -666,7 +666,7 @@ export const serverToConnectorSchema: object = {
       "type": "object"
     },
     "DraftReadMessage": {
-      "description": "Feature `step_drafts/1`: the agent checks or submits its step's draft (T-3b). Lossy:\nanswered once with `draft.read.answer`, never repeated.",
+      "description": "Feature `run_boxes/1`: the agent checks or submits its step's draft (T-3b). Lossy:\nanswered once with `draft.read.answer`, never repeated.",
       "properties": {
         "in_reply_to": {
           "anyOf": [
@@ -1714,7 +1714,7 @@ export const serverToConnectorSchema: object = {
             {"type": "null"}
           ],
           "default": null,
-          "description": "The step's draft file (T-3b, feature `step_drafts/1`); absent for other turns."
+          "description": "The step's draft file (T-3b, feature `run_boxes/1`); absent for other turns."
         },
         "input": {
           "items": {"$ref": "#/$defs/InputBlock"},

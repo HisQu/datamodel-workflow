@@ -20,7 +20,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.step_drafts import step_draft
-from dmw.threads.protocol.draft_messages import STEP_DRAFTS_FEATURE, StepDraft, StepDraftOutput
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE, StepDraft, StepDraftOutput
 from dmw.threads.protocol.turns import TurnTools
 
 if TYPE_CHECKING:
@@ -104,4 +104,4 @@ def test_a_draft_turn_goes_only_to_a_connector_that_keeps_drafts() -> None:
 
     assert refused is not None
     assert refused.code is ErrorCode.CAPABILITY_MISMATCH
-    assert unagreed_needs(request, frozenset({STEP_DRAFTS_FEATURE})) is None
+    assert unagreed_needs(request, frozenset({RUN_BOXES_FEATURE})) is None

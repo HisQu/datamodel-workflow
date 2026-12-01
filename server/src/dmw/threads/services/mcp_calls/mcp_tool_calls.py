@@ -41,7 +41,11 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.given_tools import RUN_TOOL
-from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH, step_dmw_tools
+from dmw.threads.preparation.step_catalogue.catalogue import (
+    READ_REACH,
+    SKILL_READS,
+    step_dmw_tools,
+)
 from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
 from dmw.threads.services.mcp_calls.instance_data_outputs import (
     CheckedInstanceDataDraft,
@@ -187,6 +191,13 @@ class ToolSupport:
                 f"The tool {tool} is not allowed in this turn.",
                 details={"tool": tool, "allowed": list(active.request.tools.dmw)},
             )
+        if tool in SKILL_READS and self._in_box(active.turn):
+            raise DmwError(
+                ErrorCode.TOOL_NOT_ALLOWED,
+                "This turn's skills are files in its folder: read a skill's SKILL.md with "
+                "your own file tools.",
+                details={"tool": tool},
+            )
         calls = await self._context.storage.entries.count_of_turn(
             active.turn.turn_id, TOOL_CALL_KIND
         )
@@ -209,12 +220,17 @@ class ToolSupport:
         allow, and `run_tool` and `save_memory`, which later turns may gain while the agent
         lists tools only once. Each turn's effective tools still decide which calls may run."""
         session = await self._context.storage.sessions.find(session_key)
+        open_turn = await self._open_turn_of_session(thread_id, session_key)
+        hidden = (
+            SKILL_READS
+            if open_turn is not None and self._in_box(open_turn.turn)
+            else frozenset[str]()
+        )
         if session is not None and session.isolated:
-            open_turn = await self._open_turn_of_session(thread_id, session_key)
             if open_turn is None:
                 return SessionTools(tools=(), item_kinds=frozenset())
             return SessionTools(
-                tools=tuple(open_turn.request.tools.dmw),
+                tools=tuple(name for name in open_turn.request.tools.dmw if name not in hidden),
                 item_kinds=frozenset(open_turn.request.expected_output.allowed_item_kinds),
             )
         loaded = await self._context.runner.load(thread_id)
@@ -227,7 +243,18 @@ class ToolSupport:
                 if isinstance(opened.definition, AgentStepDefinition):
                     tools.update(step_dmw_tools(opened.definition))
                     item_kinds.update(kind.value for kind in proposed_item_kinds(opened.definition))
-        return SessionTools(tools=tuple(sorted(tools)), item_kinds=frozenset(item_kinds))
+        return SessionTools(
+            tools=tuple(sorted(tools.difference(hidden))), item_kinds=frozenset(item_kinds)
+        )
+
+    def _in_box(self, turn: TurnRecord) -> bool:
+        """The turn runs on a connector that fetched its skills into the Run's box (T-3c)."""
+        hub = self._context.hub
+        return (
+            hub is not None
+            and turn.connector_id is not None
+            and hub.keeps_run_boxes(turn.connector_id)
+        )
 
     async def record_tool_call(self, active: ActiveTurn, record: ToolCallRecord) -> int:
         return await self._append(
