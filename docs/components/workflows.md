@@ -1353,7 +1353,9 @@ It reuses the Thread runner and the batch runner; it adds no second runner.
   entry.
 - **S-3 Anchors.** Items of `submit_annotations` and evidence of `submit_instance_data` may
   name `document`. The default is the selection's only document, else the subject's
-  document. An anchor must lie inside one selected entry; otherwise its index is listed.
+  document. An anchor must lie inside one selected entry, or inside the context of a selected
+  unit (its head, #104, [threads.md, segment subjects](threads.md#as-built-segment-subjects-2026-10-20));
+  otherwise its index is listed.
 - **S-4 Outputs.** `AnnotationSet` and `InstanceDataSet` gain `documents`: the sorted,
   distinct documents their items anchor to, left out when it equals `[document]`.
   `document` stays the navigation document. Knowledge data gets the same field. Every anchor

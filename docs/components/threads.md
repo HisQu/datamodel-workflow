@@ -1227,13 +1227,14 @@ its type matches. Whole-document subjects keep their existing rendering.
 subentry. Where the subject segment is a unit, its context is the segment that leads its
 siblings, as content-search.md SG-9 defines it (`Segment.units`, module B; `context_of` gives
 it for one path). No corpus or segment type is named: a corpus's split rule makes the
-leading segment. `subject_text@2` renders the context before the unit, in the same rendering
-and with its own path (`[head] …` then `[subentry.5] …`); version 1 stays as it was (W-4,
-invariant 3). A step moves to version 2 by its own change.
+leading segment. `subject_text@2` renders the context's whole text on one line under its own path, before
+the unit (`[head] …` then `[subentry.5] …`), so no part of it falls between its children. A
+selection (W-15) shows each context once, and not where it selects the context as an entry
+itself. Version 1 stays as it was (W-4, invariant 3); a step moves to version 2 by its own
+change.
 
 The frozen turn records the full segment reference in `versions_used.subject` and in
-the selector's `references_read`; the context is derived from it at that version, so it is
-not recorded apart. Annotation submissions use full document paths and quotes within those
+the selector's `references_read`, with each context `@2` rendered. Annotation submissions use full document paths and quotes within those
 segments. A segment-bound turn admits the subject and, for a unit, its context, for
 annotations and instance-data evidence alike (`span_anchoring`, one rule for every Run, the
 selector version aside); it rejects sibling units, other paths and another document. The server anchors quotes to absolute, half-open Unicode code-point offsets

@@ -52,45 +52,38 @@ def subject_text(
     subject_segment: Segment,
     subject_path: tuple[SegmentStep, ...],
     selector: SubjectTextSelector,
+    *,
+    with_context: bool = True,
 ) -> str:
     """The subject (the whole document, or one segment) as the selector renders it; from
-    version 2, a unit (a subentry) after its context (its head), as the source writes them."""
+    version 2, a unit (a subentry) after its context (its head, `rendered_context`) unless
+    `with_context` is false, as a selection that shows that context already asks."""
     if isinstance(selector.scope, SegmentTypeScope):
         scoped = _segments_of_type(subject_segment, subject_path, selector.scope.segment_type)
     else:
         scoped = [(subject_segment, subject_path)]
-    text = _labelled(document, subject_path, scoped, selector.render)
-    context = (
-        _context(document, subject_path)
-        if text and selector.version >= SUBJECT_CONTEXT_VERSION
-        else None
-    )
-    if context is None:
-        return text
-    separator = "\n\n" if selector.render is SubjectRendering.PLAIN else "\n"
-    return f"{_labelled(document, context[1], [context], selector.render)}{separator}{text}"
-
-
-def _context(
-    document: CorpusDocument, path: tuple[SegmentStep, ...]
-) -> tuple[Segment, tuple[SegmentStep, ...]] | None:
-    """The context of the unit at `path` (`Segment.context_of`), if `path` names a unit."""
-    found = document.root_segment.context_of(SegmentPath(path)) if path else None
-    segment = document.root_segment.descendant(found) if found is not None else None
-    return (segment, found.steps) if segment is not None and found is not None else None
-
-
-def _labelled(
-    document: CorpusDocument,
-    subject_path: tuple[SegmentStep, ...],
-    scoped: list[tuple[Segment, tuple[SegmentStep, ...]]],
-    rendering: SubjectRendering,
-) -> str:
-    parts = [_render_segment(document, segment, path, rendering) for segment, path in scoped]
+    parts = [_render_segment(document, segment, path, selector.render) for segment, path in scoped]
     text = "\n\n".join(part for part in parts if part)
-    if subject_path and rendering is SubjectRendering.PLAIN and text:
-        return f"[{SegmentPath(subject_path)}] {text}"
-    return text
+    if subject_path and selector.render is SubjectRendering.PLAIN and text:
+        text = f"[{SegmentPath(subject_path)}] {text}"
+    context = rendered_context(document, subject_path, selector) if with_context else None
+    segment = document.root_segment.descendant(context) if context is not None else None
+    if segment is None or not text:
+        return text
+    # The context's whole text on one line under its own path, whatever segments it holds, so
+    # nothing of it (a petitioner's name) falls between its children.
+    separator = "\n\n" if selector.render is SubjectRendering.PLAIN else "\n"
+    return f"[{context}] {document.text_of(segment).strip()}{separator}{text}"
+
+
+def rendered_context(
+    document: CorpusDocument, subject_path: tuple[SegmentStep, ...], selector: SubjectTextSelector
+) -> SegmentPath | None:
+    """The context `subject_text` renders before a unit subject: from version 2, the segment
+    that leads it (`Segment.context_of`); `None` for any other subject or version."""
+    if not subject_path or selector.version < SUBJECT_CONTEXT_VERSION:
+        return None
+    return document.root_segment.context_of(SegmentPath(subject_path))
 
 
 def _segments_of_type(
