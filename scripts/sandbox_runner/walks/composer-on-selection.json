@@ -1,0 +1,185 @@
+{
+  "seed": "staged:tests.e2e.chat_correction_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "goto": "@waiting", "shot": "de-01-review-collapsed", "wait": 6000},
+        {
+          "dump": true,
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "shot": "de-02-mark-opens-box-selection-kept",
+          "wait": 1200
+        },
+        {
+          "click": "Frage stellen",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "de-03-asked-cursor-in-box",
+          "wait": 1500
+        },
+        {"goto": "@asked", "shot": "de-04-answer-visible", "wait": 6000},
+        {"goto": "@waiting", "wait": 6000},
+        {
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "wait": 1200
+        },
+        {
+          "click": "Korrektur anfordern",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "de-05-correction-after-mark",
+          "wait": 1500
+        },
+        {"goto": "@waiting", "wait": 6000},
+        {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
+        {"click": "Wesentliches", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {"press": "End", "shot": "de-06-end-shows-box", "wait": 1500},
+        {
+          "click": true,
+          "selector": "button[aria-label='Nachrichtenfeld ausblenden']",
+          "shot": "de-07-folded-by-hand",
+          "wait": 1500
+        },
+        {"goto": "@waiting", "wait": 6000},
+        {
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "shot": "de-08-mark-keeps-hand-folded",
+          "wait": 1200
+        },
+        {
+          "click": true,
+          "selector": "button[aria-label='Nachrichtenfeld einblenden']",
+          "shot": "de-09-reopened-by-hand",
+          "wait": 1500
+        },
+        {"goto": "@started", "shot": "de-10-no-review-as-before", "wait": 6000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"dump": true, "goto": "@waiting", "shot": "en-01-review-collapsed", "wait": 6000},
+        {
+          "dump": true,
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "shot": "en-02-mark-opens-box-selection-kept",
+          "wait": 1200
+        },
+        {
+          "click": "Ask a question",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-03-asked-cursor-in-box",
+          "wait": 1500
+        },
+        {"goto": "@asked", "shot": "en-04-answer-visible", "wait": 6000},
+        {"goto": "@waiting", "wait": 6000},
+        {
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "wait": 1200
+        },
+        {
+          "click": "Request a correction",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-05-correction-after-mark",
+          "wait": 1500
+        },
+        {"goto": "@waiting", "wait": 6000},
+        {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
+        {"click": "Essentials", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {"press": "End", "shot": "en-06-end-shows-box", "wait": 1500},
+        {
+          "click": true,
+          "selector": "button[aria-label='Hide the message box']",
+          "shot": "en-07-folded-by-hand",
+          "wait": 1500
+        },
+        {"goto": "@waiting", "wait": 6000},
+        {
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "shot": "en-08-mark-keeps-hand-folded",
+          "wait": 1200
+        },
+        {
+          "click": true,
+          "selector": "button[aria-label='Show the message box']",
+          "shot": "en-09-reopened-by-hand",
+          "wait": 1500
+        },
+        {"goto": "@started", "shot": "en-10-no-review-as-before", "wait": 6000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@waiting", "shot": "de-m380-01-review-collapsed", "wait": 6000},
+        {
+          "dump": true,
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "shot": "de-m380-02-mark-opens-box-selection-kept",
+          "wait": 1200
+        },
+        {
+          "click": "Frage stellen",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "de-m380-03-asked-cursor-in-box",
+          "wait": 1500
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 380
+    },
+    {
+      "actions": [
+        {"goto": "@waiting", "shot": "en-m380-01-review-collapsed", "wait": 6000},
+        {
+          "dump": true,
+          "mark": true,
+          "nth": 0,
+          "selector": "li.app-statement-card [data-chat-subject]",
+          "shot": "en-m380-02-mark-opens-box-selection-kept",
+          "wait": 1200
+        },
+        {
+          "click": "Ask a question",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-m380-03-asked-cursor-in-box",
+          "wait": 1500
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 380
+    }
+  ]
+}
