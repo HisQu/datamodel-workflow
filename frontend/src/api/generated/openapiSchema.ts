@@ -12407,6 +12407,27 @@ export interface components {
             triples: components["schemas"]["TripleDiffBody"] | null;
         };
         /**
+         * ItemHomeBody
+         * @description Where an item lives (F63): the project whose content holds it.
+         */
+        ItemHomeBody: {
+            /**
+             * Basis
+             * @description The project is DMW's own, which holds the DMW basis every project inherits (F63).
+             */
+            basis: boolean;
+            /**
+             * Project Id
+             * @description The project whose content holds the item.
+             */
+            project_id: string;
+            /**
+             * Project Name
+             * @description Its name, as anyone who may read the item may see it; none where the project no longer exists.
+             */
+            project_name: string | null;
+        };
+        /**
          * ItemLifecycle
          * @description `{"state": "deprecated", "reason": "…", "replaced_by": "<item id>" | "none"}`.
          */
@@ -12555,6 +12576,8 @@ export interface components {
             environment?: components["schemas"]["ToolEnvironmentBody"] | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
             few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
+            /** @description Where it lives: the project holding it, by name, and whether that is the DMW basis (F63), so a page says whose item it is. */
+            home?: components["schemas"]["ItemHomeBody"] | null;
             /**
              * Instructions
              * @description Person-step instructions in the viewer's language (P-21).
@@ -18753,6 +18776,12 @@ export interface components {
         StepListingEntryBody: {
             /** Description */
             description: string;
+            /**
+             * From Basis
+             * @description It comes from the DMW library the server installs, the DMW basis every project inherits (F63), as a listed Workflow's `from_basis` says.
+             * @default false
+             */
+            from_basis: boolean;
             /** Inputs */
             inputs: components["schemas"]["DeclaredInputBody"][];
             /**

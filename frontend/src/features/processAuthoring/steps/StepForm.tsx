@@ -8,7 +8,8 @@ import { askFromForm, useHerePath, useThreadPreparation } from "../../threads/pr
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { saveWording, changeSetName } from "../draft/saveWording";
-import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
+import { useCopyDestination } from "../draft/useCopyDestination";
+import { useProjectName } from "../../../projects/projectContext";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import { incompleteLanguages } from "../draft/bilingualTexts";

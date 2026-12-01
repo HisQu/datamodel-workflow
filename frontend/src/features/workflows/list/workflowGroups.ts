@@ -3,7 +3,7 @@ import { processTerm } from "../../../api/content/processTerms";
 import type { GeneralWorkflow, WorkflowSummary } from "../../../api/content/workflowsApi";
 
 /** The groups of a Workflow list (`workflows.list.groups.*`). */
-export type WorkflowGroupName = "favourites" | "recent" | "project" | "basis" | "parts";
+export type WorkflowGroupName = "favourites" | "recent" | "project" | "library" | "basis" | "parts";
 
 /** How many recently used Workflows lead the list. */
 export const RECENT_LIMIT = 3;
@@ -31,9 +31,9 @@ export interface WorkflowGroup {
 /**
  * The groups of every Workflow list, the Thread view's chooser and the Workflows sidebar alike
  * (F97, F111, F123): favourites first, then the few used most recently in the project, the
- * project's Workflows, the DMW basis, and last the parts of other Workflows, folded; each
+ * project's own Workflows, those of the libraries it pins, the DMW basis, and last the parts of other Workflows, folded; each
  * Workflow in one group only, empty groups left out. What a Workflow is comes from the listing
- * (`fromBasis`, `partOf`); within a group, those the project runs come first, in the server's
+ * (`library`, `fromBasis`, `partOf`); within a group, those the project runs come first, in the server's
  * order. `recent`: the item IDs of the project's Workflows by their latest start, newest first.
  *
  * What a Workflow is for (processes.md P-20, F123): `project` and `basis` each split into the
@@ -57,7 +57,9 @@ export function workflowGroups(workflows: readonly WorkflowSummary[], favourites
   const groups: WorkflowGroup[] = [
     { name: "favourites", kind: null, workflows: ordered.filter(starred), folded: false, marksOrigin: true },
     { name: "recent", kind: null, workflows: used, folded: false, marksOrigin: true },
-    ...byKind("project", whole.filter((workflow) => !workflow.fromBasis), themeTitle),
+    ...byKind("project", whole.filter((workflow) => workflow.library === null && !workflow.fromBasis), themeTitle),
+    // The libraries it pins besides the DMW basis, each row marked with its library's name (F63).
+    { name: "library", kind: null, workflows: whole.filter((workflow) => workflow.library !== null && !workflow.fromBasis), folded: false, marksOrigin: true },
     ...byKind("basis", whole.filter((workflow) => workflow.fromBasis), themeTitle),
     { name: "parts", kind: null, workflows: rest.filter((workflow) => workflow.partOf.length > 0), folded: true, marksOrigin: true },
   ];

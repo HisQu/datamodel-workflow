@@ -188,6 +188,9 @@ export function decodeProcessItem(body: unknown): ProcessItem {
 
 function decodeWorkflow(reference: string, content: JsonObject, shown: { readonly name: string; readonly description: string }): WorkflowDefinition {
   const declared = content["declared_inputs"];
+  // A Workflow version is `<item id>@<version>`; a Thread entry it was saved from has no `@` (P-16).
+  const sources = content["derived_from"];
+  const derivedFrom = (typeof sources === "string" ? [sources] : Array.isArray(sources) ? sources : []).filter((source): source is string => typeof source === "string" && source.includes("@"));
   return {
     reference,
     name: shown.name,
@@ -196,6 +199,7 @@ function decodeWorkflow(reference: string, content: JsonObject, shown: { readonl
     exports: decodeBindings(content["exports"], "exports"),
     // The step inputs the start form fills, so the graph says so (Johannes, 4 Nov 15:15).
     ...(declared === undefined || declared === null ? {} : { startInputs: readArray(declared, "declared inputs", (value) => readString(readObject(value, "declared input"), "destination")) }),
+    ...(derivedFrom.length === 0 ? {} : { derivedFrom }),
   };
 }
 

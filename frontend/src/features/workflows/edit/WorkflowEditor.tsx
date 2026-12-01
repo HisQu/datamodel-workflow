@@ -5,7 +5,8 @@ import { readAuthoredItem } from "../../../api/content/authoring/processAuthorin
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { definitionProblemText } from "../../../errors/definitionProblems";
-import { changeSetName, saveWording, targetCopyDestination, useCopyDestination, useProjectName } from "../../processAuthoring";
+import { changeSetName, saveWording, targetCopyDestination, useCopyDestination } from "../../processAuthoring";
+import { useProjectName } from "../../../projects/projectContext";
 import type { UiError } from "../../../errors/uiError";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";

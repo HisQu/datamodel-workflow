@@ -10,6 +10,7 @@ import CopyReference from "../../ui/content/CopyReference";
 import { DiscussionPanel } from "../discussion";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import KindOfLine from "./KindOfLine";
+import { ItemOriginLine } from "./home/ItemOrigin";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
 import ToolDetails from "./tool/ToolDetails";
@@ -45,6 +46,7 @@ export default function ItemPage() {
           {/* A tool keeps its reference in its stored-file fold (P-F). */}
           {item.kind === "tool" ? null : <CopyReference value={item.reference} />}
         </div>
+        {projectId === null ? null : <ItemOriginLine projectId={projectId} item={item} />}
         <KindOfLine definition={item.definition} />
         <ItemLifecycleBadge projectId={projectId} lifecycle={itemLifecycle(item.definition)} />
         {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
