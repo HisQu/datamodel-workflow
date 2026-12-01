@@ -6,9 +6,9 @@
         {"dump": true, "goto": "@waiting", "shot": "de-01-review-collapsed", "wait": 6000},
         {
           "dump": true,
-          "mark": true,
+          "exact": true,
+          "mark": "Ortwin",
           "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
           "shot": "de-02-mark-opens-box-selection-kept",
           "wait": 1200
         },
@@ -23,12 +23,7 @@
         },
         {"goto": "@asked", "shot": "de-04-answer-visible", "wait": 6000},
         {"goto": "@waiting", "wait": 6000},
-        {
-          "mark": true,
-          "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
-          "wait": 1200
-        },
+        {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
         {
           "click": "Korrektur anfordern",
           "dump": true,
@@ -50,9 +45,9 @@
         },
         {"goto": "@waiting", "wait": 6000},
         {
-          "mark": true,
+          "exact": true,
+          "mark": "Ortwin",
           "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
           "shot": "de-08-mark-keeps-hand-folded",
           "wait": 1200
         },
@@ -72,9 +67,9 @@
         {"dump": true, "goto": "@waiting", "shot": "en-01-review-collapsed", "wait": 6000},
         {
           "dump": true,
-          "mark": true,
+          "exact": true,
+          "mark": "Ortwin",
           "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
           "shot": "en-02-mark-opens-box-selection-kept",
           "wait": 1200
         },
@@ -89,12 +84,7 @@
         },
         {"goto": "@asked", "shot": "en-04-answer-visible", "wait": 6000},
         {"goto": "@waiting", "wait": 6000},
-        {
-          "mark": true,
-          "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
-          "wait": 1200
-        },
+        {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
         {
           "click": "Request a correction",
           "dump": true,
@@ -116,9 +106,9 @@
         },
         {"goto": "@waiting", "wait": 6000},
         {
-          "mark": true,
+          "exact": true,
+          "mark": "Ortwin",
           "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
           "shot": "en-08-mark-keeps-hand-folded",
           "wait": 1200
         },
@@ -138,9 +128,9 @@
         {"goto": "@waiting", "shot": "de-m380-01-review-collapsed", "wait": 6000},
         {
           "dump": true,
-          "mark": true,
+          "exact": true,
+          "mark": "Ortwin",
           "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
           "shot": "de-m380-02-mark-opens-box-selection-kept",
           "wait": 1200
         },
@@ -162,9 +152,9 @@
         {"goto": "@waiting", "shot": "en-m380-01-review-collapsed", "wait": 6000},
         {
           "dump": true,
-          "mark": true,
+          "exact": true,
+          "mark": "Ortwin",
           "nth": 0,
-          "selector": "li.app-statement-card [data-chat-subject]",
           "shot": "en-m380-02-mark-opens-box-selection-kept",
           "wait": 1200
         },
