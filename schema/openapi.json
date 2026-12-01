@@ -14476,6 +14476,7 @@
           "pin",
           "unpin",
           "thread_woke",
+          "thread_asked",
           "auto_settle"
         ],
         "title": "PlacementEvent",
