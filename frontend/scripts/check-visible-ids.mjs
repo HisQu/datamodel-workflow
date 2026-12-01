@@ -15,10 +15,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { addressIn, originOrExit } from "./disposableTarget.mjs";
+import { readableJsonText } from "../src/shared/formatting/readableJson.ts";
 import { abortedByNetworkChange, NETWORK_CHANGED } from "./networkChange.mjs";
 import { compareWithBaseline, rawIdentifiers } from "./visibleIds.mjs";
 
-const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), "visible-ids-baseline.json");
+const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
+const BASELINE = path.join(SCRIPTS, "visible-ids-baseline.json");
+// What a wait that ran out saw, for a person to read: the page's screenshot and the requests
+// still pending, `<page>-<language>.png` and `.json`. Under the checkout's check outputs, which a
+// gate copies into its lane's results as `check-out/` (gate_runner.common.CHECK_OUTPUTS).
+const EVIDENCE = path.join(SCRIPTS, "..", "..", ".local", "check-out", "visible-ids");
 const [given, planFile, ...options] = process.argv.slice(2);
 if (given === undefined || planFile === undefined) {
   console.error("Usage: check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]");
@@ -30,6 +36,7 @@ const plan = JSON.parse(fs.readFileSync(planFile, "utf8"));
 const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
 const [cookieName, cookieValue] = plan.cookie.split("=");
 if (shots !== undefined) fs.mkdirSync(shots, { recursive: true });
+fs.rmSync(EVIDENCE, { recursive: true, force: true }); // this check's own, from an earlier run
 
 // The browser Playwright installed for this version; CHECK_CHROMIUM names another (the server
 // refuses unknown DMW_ variables, and the world passes its environment on).
@@ -52,14 +59,45 @@ let networkChanged;
 // an error notice, a sign-in), so no raw IDs there says nothing (batches 24 and 31, 1 Nov 2026).
 const unshown = [];
 const SHOWN_TIMEOUT = 15000;
+// The page's requests not yet answered, with when each started, for a wait that runs out.
+const pending = new Map();
+
+/** A wait on `name` ran out: its screenshot and pending requests in EVIDENCE; why, in one phrase. */
+async function recordWait(page, language, name, waited) {
+  fs.mkdirSync(EVIDENCE, { recursive: true });
+  const stem = path.join(EVIDENCE, `${name}-${language}`);
+  const now = Date.now();
+  const open = [...pending.values()].map(({ method, url, started }) => ({
+    method,
+    address: url.startsWith(origin) ? url.slice(origin.length) : url,
+    waitingMs: now - started,
+  }));
+  const address = page.url().slice(origin.length);
+  const record = { page: name, language, waited, address, pending: open, consoleErrors };
+  fs.writeFileSync(`${stem}.json`, `${readableJsonText(record)}\n`);
+  const shot = await page.screenshot({ path: `${stem}.png`, fullPage: true }).then(
+    () => `check-out/visible-ids/${name}-${language}.png`,
+    (error) => `no screenshot (${String(error).slice(0, 200)})`,
+  );
+  const requests = open.slice(0, 5).map((request) => `${request.method} ${request.address.split("?")[0]}`);
+  const named = requests.length > 0 ? ` (${requests.join(", ")})` : "";
+  return `${String(open.length)} requests pending${named}; ${shot}`;
+}
+
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
     await context.addCookies([{ name: cookieName, value: cookieValue, url: origin }]);
     const page = await context.newPage();
+    pending.clear();
     page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
     page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
-    page.on("requestfailed", (request) => { if (abortedByNetworkChange(request)) networkChanged = true; });
+    page.on("request", (request) => { pending.set(request, { method: request.method(), url: request.url(), started: Date.now() }); });
+    page.on("requestfinished", (request) => { pending.delete(request); });
+    page.on("requestfailed", (request) => {
+      pending.delete(request);
+      if (abortedByNetworkChange(request)) networkChanged = true;
+    });
     for (const [name, address, shows] of plan.pages) {
       consoleErrors = [];
       networkChanged = false;
@@ -83,13 +121,15 @@ try {
           { timeout: SHOWN_TIMEOUT },
         );
       } catch {
-        unshown.push(`${language} ${name}: "${shows}" never showed within ${String(SHOWN_TIMEOUT / 1000)} s`);
+        const waited = `"${shows}" never showed within ${String(SHOWN_TIMEOUT / 1000)} s`;
+        unshown.push(`${language} ${name}: ${waited}; ${await recordWait(page, language, name, waited)}`);
       }
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
       try {
-        await page.waitForFunction(() => document.querySelector(".app-loading-indicator") === null, null, { timeout: 15000 });
+        await page.waitForFunction(() => document.querySelector(".app-loading-indicator") === null, null, { timeout: SHOWN_TIMEOUT });
       } catch {
-        broken.push(`${language}: ${name} still loading after 15 s`);
+        const waited = `still loading after ${String(SHOWN_TIMEOUT / 1000)} s`;
+        broken.push(`${language}: ${name} ${waited}; ${await recordWait(page, language, `${name}-loading`, waited)}`);
       }
       await page.waitForTimeout(1000);
       if (shots !== undefined) await page.screenshot({ path: path.join(shots, `${name}-${language}.png`), fullPage: true });
