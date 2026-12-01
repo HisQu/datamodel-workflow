@@ -436,6 +436,7 @@
       },
       "settle": "Settle",
       "settleTitle": "Settle: out of the list until you un-settle it",
+      "settleWaitingTitle": "Out of your list; it still waits for an answer.",
       "settled": "Settled ({{count}})",
       "shared": "Shared ({{count}})",
       "snooze": "Snooze",

@@ -161,9 +161,11 @@ class ThreadListing(LiveModel):
     """A person's message or answer; with the turn times, the list's order (F44, T3 Code)."""
     projection: ThreadProjection
     """Its status, as its overview and live state say it (W-22)."""
-    can_settle_or_snooze: bool
-    """Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+    can_settle: bool
+    """Not working (F44): a person may settle it, also while it waits for their input.
     Module C's own rule, so the web app offers what the server accepts."""
+    can_snooze: bool
+    """Neither working nor waiting for a person's input: a person may snooze it."""
     edited_item: str | None = None
     """What an "Edit an item" Thread edits, as its edit step's `item` input names it
     (`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files

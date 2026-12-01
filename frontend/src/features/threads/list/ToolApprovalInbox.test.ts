@@ -52,7 +52,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
       revision: 5, through_entry: 4, display_status: "approval",
       waits: [{ kind: "approval", turn_id: parentWaits ? "agent" : "run", request_entry: 3, step_key: null, approval: PENDING }],
     },
-    can_settle_or_snooze: false, created_at: "2026-10-29T12:00:00Z",
+    can_settle: false, can_snooze: false, created_at: "2026-10-29T12:00:00Z",
     latest_turn_requested_at: null, latest_turn_finished_at: null, latest_person_written_at: null,
   }]);
   if (summary === undefined) throw new Error("the listing must contain the Thread");

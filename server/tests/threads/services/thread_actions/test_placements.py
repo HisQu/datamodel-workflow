@@ -22,9 +22,9 @@ from dmw.threads.domain.placements import (
     ThreadActivity,
     active_placement,
     activity_of,
-    can_settle_or_snooze,
+    is_idle,
     placed,
-    require_idle_for,
+    require_placeable,
 )
 from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended, ThreadPlacementChanged
 from dmw.threads.persistence.storage import ThreadsStorage
@@ -41,6 +41,7 @@ from tests.content.mongo_support import (
 )
 from tests.threads.log_builder import OUTLINE, LogBuilder
 from tests.threads.services.thread_actions.placement_support import (
+    IDLE,
     LATER,
     NOW,
     PROJECT,
@@ -57,7 +58,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.dependencies import ServiceContext
 
 ACTIVE: Final = active_placement(ThreadId.generate())
-IDLE: Final = ThreadActivity(working=False, asks_for_input=False)
 
 
 def test_snoozing_keeps_when_it_began_and_waking_makes_it_active_again() -> None:
@@ -214,7 +214,7 @@ def test_pins_follow_t3_code() -> None:
     woke = placed(snoozed, PlacementEvent.THREAD_WOKE, now=NOW, snoozed_until=None)
     pinned_woke = placed(woke, PlacementEvent.PIN, now=LATER, snoozed_until=None)
     assert (pinned_woke.state, pinned_woke.woke_at) == (PlacementState.WOKE, NOW)
-    require_idle_for(PlacementEvent.PIN, ThreadActivity(working=True, asks_for_input=True))
+    require_placeable(PlacementEvent.PIN, ThreadActivity(working=True, asks_for_input=True))
 
 
 @pytest.mark.asyncio
@@ -301,33 +301,11 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
         assert calls == [expected]
 
 
-@pytest.mark.parametrize("event", [PlacementEvent.SETTLE, PlacementEvent.SNOOZE])
-@pytest.mark.parametrize(
-    ("activity", "reason"),
-    [
-        (ThreadActivity(working=True, asks_for_input=False), "working"),
-        (ThreadActivity(working=False, asks_for_input=True), "input"),
-    ],
-)
-def test_a_working_thread_or_one_waiting_for_input_cant_be_settled_or_snoozed(
-    event: PlacementEvent, activity: ThreadActivity, reason: str
-) -> None:
-    """Johannes (27 Oct): working Threads aren't snoozable; T3 Code's server refuses to settle
-    or snooze a running Thread or one with a pending question alike."""
-    with pytest.raises(DmwError) as raised:
-        require_idle_for(event, activity)
-    assert (raised.value.code, raised.value.details["reason"]) == (ErrorCode.THREAD_BUSY, reason)
-    assert not can_settle_or_snooze(activity)
-    for back in (PlacementEvent.UNSETTLE, PlacementEvent.WAKE, PlacementEvent.PIN):
-        require_idle_for(back, activity)
-    assert can_settle_or_snooze(IDLE)
-
-
-def test_a_run_closed_while_its_person_step_waits_asks_no_one_and_can_be_settled() -> None:
+def test_a_run_closed_while_its_person_step_waits_asks_no_one_and_is_idle() -> None:
     """Johannes (3 Nov, 18:13 and 21:32): broken Runs are closed and put away. A closed Run's
     guards refuse every answer (`request_audience`), so a request left open when it closed asks
-    no one, and the Run settles like any idle one; while it is open, the request still keeps it
-    from settling (F44)."""
+    no one, and the Run is idle: it snoozes and auto-settles like any other; while it is open,
+    the request still keeps it from both (F44)."""
     log = LogBuilder().started(workflow=True).attached()
     turn = TurnId.generate()
     log.finished(turn, log.requested(turn, step_key="annotate"))
@@ -338,10 +316,10 @@ def test_a_run_closed_while_its_person_step_waits_asks_no_one_and_can_be_settled
         assert view.open_human_step is not None
         return activity_of(view, turn_awaits_approval=False)
 
-    assert not can_settle_or_snooze(activity())
+    assert not is_idle(activity())
     log.closed()
     assert activity() == IDLE
-    require_idle_for(PlacementEvent.SETTLE, activity())
+    require_placeable(PlacementEvent.SNOOZE, activity())
 
 
 @pytest.mark.asyncio
@@ -427,7 +405,7 @@ def test_a_step_waiting_for_the_pc_owners_tool_approval_is_queued_and_can_be_sno
     runs once approved, and waiting for that approval is not work."""
     waiting = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_RETRIABLE)
     assert (waiting, waiting.is_final) == (TurnState.QUEUED, False)
-    assert can_settle_or_snooze(IDLE)
+    assert is_idle(IDLE)
 
 
 @pytest.mark.asyncio

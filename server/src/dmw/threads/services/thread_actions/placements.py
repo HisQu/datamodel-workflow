@@ -1,13 +1,14 @@
 """Settling, snoozing and pinning Threads in one person's list (F44), as T3 Code does.
 
 A placement is the person's own: the routes check that they may read the Thread's project,
-and nothing here touches the Thread or its log. Only a Thread that neither works nor waits for
-a person's input can be settled or snoozed; that is decided under the Thread's lock, the one
-work is requested under, from the folded log. The log wakes a snooze early (Johannes, 27 Oct):
-work that starts after the snooze began wakes everyone's snooze of the Thread; a person step
-asked for wakes only the snoozes of the people who may answer it. Each write is announced
-afterwards (`ThreadPlacementChanged`), so the people's open lists read it again over the live
-socket, whatever else arrived meanwhile.
+and nothing here touches the Thread or its log. A working Thread can't be settled or snoozed,
+nor one waiting for a person's input snoozed (settling it decides nothing); that is decided
+under the Thread's lock, the one work is requested under, from the folded log. The log wakes
+a snooze early (Johannes, 27 Oct): work that starts after the snooze began wakes everyone's
+snooze of the Thread; a person step asked for wakes only the snoozes of the people who may
+answer it. A settled Thread stays settled until its person brings it back. Each write is
+announced afterwards (`ThreadPlacementChanged`), so the people's open lists read it again
+over the live socket, whatever else arrived meanwhile.
 """
 
 from __future__ import annotations
@@ -24,13 +25,13 @@ from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE, REVIEW_MEMO
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
-    NEEDS_AN_IDLE_THREAD,
+    ASKS_ABOUT_ACTIVITY,
     PlacementEvent,
     activity_of,
     listed_placements,
     pin_order_entries,
     placed,
-    require_idle_for,
+    require_placeable,
     settles_by_inactivity,
 )
 from dmw.threads.events import ThreadPlacementChanged
@@ -153,9 +154,9 @@ class ThreadPlacements:
             # Read again under the lock: the Thread may have gone meanwhile (an imported Run's
             # retirement removes it under this lock), and `load` then refuses.
             loaded = await runner.load(thread.thread_id)
-            if event in NEEDS_AN_IDLE_THREAD:
+            if event in ASKS_ABOUT_ACTIVITY:
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
-                require_idle_for(event, activity_of(loaded.view, turn_awaits_approval=waits))
+                require_placeable(event, activity_of(loaded.view, turn_awaits_approval=waits))
 
             def moved(current: ThreadPlacement) -> ThreadPlacement:
                 return placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)

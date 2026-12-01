@@ -1435,10 +1435,14 @@ export type Type4 = "turn_snapshot";
 export type ProjectId2 = string;
 export type AttachedConnector1 = string | null;
 /**
- * Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+ * Not working (F44): a person may settle it, also while it waits for their input.
  * Module C's own rule, so the web app offers what the server accepts.
  */
-export type CanSettleOrSnooze = boolean;
+export type CanSettle = boolean;
+/**
+ * Neither working nor waiting for a person's input: a person may snooze it.
+ */
+export type CanSnooze = boolean;
 /**
  * When the Thread was started or forked; the Thread list's order counts it (F44).
  */
@@ -3047,7 +3051,8 @@ export interface ThreadListMessage {
  */
 export interface ThreadListing {
   attached_connector?: AttachedConnector1;
-  can_settle_or_snooze: CanSettleOrSnooze;
+  can_settle: CanSettle;
+  can_snooze: CanSnooze;
   created_at: CreatedAt;
   edited_item?: EditedItem;
   host: Host2;

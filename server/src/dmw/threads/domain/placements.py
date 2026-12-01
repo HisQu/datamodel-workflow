@@ -22,7 +22,10 @@ appended, so the badge stays until the person opens the Thread.
 
 What can be settled or snoozed follows T3 Code, and Johannes (27 Oct): a working Thread can't
 be snoozed ("Working threads are not snoozeable"), nor one waiting for a person's input, and T3
-Code's server refuses to settle a running Thread or one with a pending question alike.
+Code's server refuses to settle a running Thread alike. Unlike T3 Code, a Thread waiting for a
+person's input may be settled (Johannes, 1 Dec 13:15: "I at least want to be able to settle
+them, not being able to settle them clutters the left sidebar"): settling only takes it out of
+the person's list; nothing is decided, and its step waits on for whoever answers it.
 """
 
 from __future__ import annotations
@@ -145,7 +148,7 @@ class ThreadActivity:
     """A person step waits for an answer."""
 
 
-NEEDS_AN_IDLE_THREAD: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
+ASKS_ABOUT_ACTIVITY: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
 """Un-settling, waking and pinning take a Thread back to the list, so they stay open."""
 
 
@@ -173,15 +176,23 @@ def activity_of(view: PathView, *, turn_awaits_approval: bool) -> ThreadActivity
     )
 
 
-def can_settle_or_snooze(activity: ThreadActivity) -> bool:
-    """Neither working nor waiting for a person's input; the Thread list carries it."""
+def can_settle(activity: ThreadActivity) -> bool:
+    """Not working: a Thread waiting for a person's input may be settled, which decides
+    nothing (Johannes, 1 Dec 13:15). The Thread list carries it."""
+    return not activity.working
+
+
+def is_idle(activity: ThreadActivity) -> bool:
+    """Neither working nor waiting for a person's input: it may be snoozed, and auto-settle
+    takes it. The Thread list carries it as `can_snooze`."""
     return not (activity.working or activity.asks_for_input)
 
 
-def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
-    """A working Thread can't be settled or snoozed (Johannes, 27 Oct; T3 Code), nor one that
-    waits for a person's input (T3 Code refuses a pending question alike)."""
-    if event not in NEEDS_AN_IDLE_THREAD:
+def require_placeable(event: PlacementEvent, activity: ThreadActivity) -> None:
+    """A working Thread can't be settled or snoozed (Johannes, 27 Oct; T3 Code), nor snoozed
+    while it waits for a person's input: the request already woke any snooze it met. Settling
+    one that waits takes it out of the list only."""
+    if event not in ASKS_ABOUT_ACTIVITY:
         return
     if activity.working:
         raise DmwError(
@@ -189,11 +200,11 @@ def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
             f"A working Thread can't be {event.value}d. Try again once its turn has ended.",
             details={"reason": "working", "event": event.value},
         )
-    if activity.asks_for_input:
+    if event is PlacementEvent.SNOOZE and activity.asks_for_input:
         raise DmwError(
             ErrorCode.THREAD_BUSY,
-            f"This Thread waits for a person's input and can't be {event.value}d. "
-            "Answer the step first.",
+            "This Thread waits for a person's input and can't be snoozed. "
+            "Answer the step, or settle it.",
             details={"reason": "input", "event": event.value},
         )
 
@@ -219,7 +230,7 @@ def settles_by_inactivity(
         return False
     returned_at = placement.returned_at if placement is not None else None
     last_active = last_entry_at if returned_at is None else max(last_entry_at, returned_at)
-    return can_settle_or_snooze(activity) and last_active < cutoff
+    return is_idle(activity) and last_active < cutoff
 
 
 MAXIMUM_PIN_ORDER: Final = 1000

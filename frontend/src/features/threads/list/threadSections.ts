@@ -96,9 +96,9 @@ export function threadSections(
     const placement = placements.get(summary.threadId);
     const thread = { summary, placement, place: inboxPlace(placement, now) };
     const section = sectionOf(thread, currentUserId);
-    // Shared waiting work stays with its host (Johannes, 5 Nov 15:35); other waiting Runs
-    // retain their existing wake-to-Active policy, and a pin keeps its place.
-    sections[section !== "pinned" && section !== "shared" && waitingForMe.has(summary.threadId) ? "active" : section].push(thread);
+    // Shared waiting work stays with its host (Johannes, 5 Nov 15:35); a pin keeps its place, and a Run the person
+    // settled stays settled while it waits (1 Dec 13:15); other waiting Runs retain their wake-to-Active policy.
+    sections[section !== "pinned" && section !== "shared" && section !== "settled" && waitingForMe.has(summary.threadId) ? "active" : section].push(thread);
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section](now));
   return sections;

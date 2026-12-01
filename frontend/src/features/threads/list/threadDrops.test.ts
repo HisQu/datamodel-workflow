@@ -21,7 +21,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
   projection: { revision: 1, through_entry: 1, display_status: "done" },
-  canSettleOrSnooze: true,
+  canSettle: true, canSnooze: true,
   subject: null,
   ...facts,
 });
@@ -35,7 +35,7 @@ const sections = threadSections(
     thread("pin-2"),
     thread("pin-3"),
     thread("idle"),
-    thread("busy", { projection: { revision: 2, through_entry: 1, display_status: "working" }, canSettleOrSnooze: false }),
+    thread("busy", { projection: { revision: 2, through_entry: 1, display_status: "working" }, canSettle: false, canSnooze: false }),
     thread("settled"),
     thread("snoozed-pin"),
   ],

@@ -17,7 +17,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
   projection: { revision: 1, through_entry: 1, display_status: "done" },
-  canSettleOrSnooze: true,
+  canSettle: true, canSnooze: true,
   subject: null,
   ...facts,
 });
@@ -148,9 +148,10 @@ it("keeps a shared Run waiting for this person's input under Shared", () => {
 });
 
 // Spec: Johannes, 5 Nov 08:45: "i don'T see why it shoudn'T jsut be in a run, as when there is action to do, it halts the
-// run anyways". A Run that waits work for the person is in Active wherever it was placed, snoozed or settled too, so its
-// row is the one entrance; a pin keeps its place, which is in view.
-it("puts a snoozed or settled Run waiting for this person in Active; a pinned one stays pinned", () => {
+// run anyways". A Run that waits work for the person is in Active when snoozed, so its row is the one entrance; a pin keeps
+// its place, which is in view. Johannes, 1 Dec 13:15: "I at least want to be able to settle them, not being able to settle
+// them clutters the left sidebar": a Run the person settled stays settled while it waits.
+it("puts a snoozed Run waiting for this person in Active; a pinned one stays pinned, a settled one settled", () => {
   const sections = threadSections(
     [waitingAt("snoozed", "cs-1"), waitingAt("settled", "cs-2"), waitingAt("pinned", "cs-3"), thread("quiet-settled")],
     new Map([
@@ -163,9 +164,9 @@ it("puts a snoozed or settled Run waiting for this person in Active; a pinned on
     "ada",
     new Set(["snoozed", "settled", "pinned"]),
   );
-  expect(sections.active.map((placed) => placed.summary.threadId).sort()).toEqual(["settled", "snoozed"]);
+  expect(sections.active.map((placed) => placed.summary.threadId)).toEqual(["snoozed"]);
   expect(sections.pinned.map((placed) => placed.summary.threadId)).toEqual(["pinned"]);
-  expect(sections.settled.map((placed) => placed.summary.threadId)).toEqual(["quiet-settled"]);
+  expect(sections.settled.map((placed) => placed.summary.threadId).sort()).toEqual(["quiet-settled", "settled"]);
 });
 
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */

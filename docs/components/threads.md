@@ -888,12 +888,16 @@ Thread, its log and the other participants' lists don't change.
 - **What can be settled or snoozed** (Johannes, 27 Oct: "Working threads are not
   snoozeable"; T3 Code's server refuses to snooze with a pending approval or user-input
   request, and to settle a running Thread or one with a pending question). A Thread with an
-  open turn (queued, sent, running or being cancelled) or a person step waiting for an answer
-  can't be settled or snoozed: `thread_busy`, with `details.reason` `working` or `input` and
-  `details.event` (`require_idle_for`). The service decides under the Thread's lock, the one
-  turns are requested under, from the folded log, so no turn starts between the check and the
-  write (Sol S4). Un-settling and waking stay open. Each list line carries
-  `can_settle_or_snooze`, from the same rule (`can_settle_or_snooze`), and the web app offers
+  open turn (queued, sent, running or being cancelled) can't be settled or snoozed, and one
+  whose person step waits for an answer can't be snoozed: `thread_busy`, with
+  `details.reason` `working` or `input` and `details.event` (`require_placeable`). Unlike T3
+  Code, a waiting Thread may be settled (Johannes, 1 Dec 13:15: "I at least want to be able to
+  settle them, not being able to settle them clutters the left sidebar"): it leaves only the
+  person's list, nothing is decided, and its step waits on; it stays settled, also when the
+  step is answered or another asked, until the person brings it back. The service decides
+  under the Thread's lock, the one turns are requested under, from the folded log, so no turn
+  starts between the check and the write (Sol S4). Un-settling and waking stay open. Each list
+  line carries `can_settle` (`can_settle`) and `can_snooze` (`is_idle`), and the web app offers
   Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
   waiting for the PC owner's approval holds its turn queued (TR-B1-01): the connector rejects
   a tool version not yet approved there as retriable (`tool_consent_required`), the turn

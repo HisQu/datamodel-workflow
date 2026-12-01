@@ -135,7 +135,9 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           title={summary.title}
           place={place}
           pinned={pinned}
-          canSettleOrSnooze={summary.canSettleOrSnooze}
+          canSettle={summary.canSettle}
+          canSnooze={summary.canSnooze}
+          waitsForInput={status === "input"}
           onPlace={onPlace}
           rename={hostName === null && summary.state !== "closed" ? { threadId: summary.threadId, lastEntryNumber: summary.lastEntryNumber } : null}
         />
