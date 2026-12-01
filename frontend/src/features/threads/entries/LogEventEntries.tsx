@@ -129,11 +129,12 @@ export function HostChangedBody({ payload }: { payload: HostChangedPayload }) {
  */
 export function OutcomeNoticeBody({ payload }: { payload: OutcomeNoticePayload }) {
   const { t } = useTranslation();
-  const { nameOf, changeSetReviewAt, changeSetOutputAt } = useThreadContext();
+  const { nameOf, currentUserId, changeSetReviewAt, changeSetOutputAt } = useThreadContext();
   const shownAt = changeSetReviewAt(payload.change_set_id) ?? changeSetOutputAt(payload.change_set_id)?.entry ?? null;
   return (
     <>
-      {t(`threads.events.outcome.${payload.outcome}`, { by: nameOf(payload.by) })}
+      {/* The viewer's own decision reads "Sie haben …", never "Sie hat …", as the log's other lines (F155). */}
+      {t(`threads.events.outcome.${payload.outcome}`, { by: nameOf(payload.by), context: payload.by === currentUserId ? "you" : undefined })}
       {shownAt === null ? null : <> <EntryLink entry={shownAt}>{t("reviews.inThread.openDecided")}</EntryLink></>}
     </>
   );

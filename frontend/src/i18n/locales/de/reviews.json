@@ -348,6 +348,11 @@
       "merge_into": "2 · Zusammenführen mit {{target}}"
     },
     "resolved": {
+      "byYou": {
+        "drop_new": "Von Ihnen verworfen",
+        "keep_new": "Von Ihnen als eigener Begriff neben {{target}} beibehalten",
+        "merge_into": "Von Ihnen mit {{target}} zusammengeführt"
+      },
       "drop_new": "Verworfen von {{name}}",
       "dropped_one": "{{count}} Aussage ohne Ersatz entfernt",
       "dropped_other": "{{count}} Aussagen ohne Ersatz entfernt",

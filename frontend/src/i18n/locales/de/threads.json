@@ -171,10 +171,15 @@
     "noRoute": "keinen Agenten",
     "outcome": {
       "merge": "{{by}} hat den Änderungssatz übernommen.",
+      "merge_you": "Sie haben den Änderungssatz übernommen.",
       "reopen": "{{by}} hat den Änderungssatz wieder geöffnet.",
+      "reopen_you": "Sie haben den Änderungssatz wieder geöffnet.",
       "resubmit": "{{by}} hat den Änderungssatz erneut eingereicht.",
+      "resubmit_you": "Sie haben den Änderungssatz erneut eingereicht.",
       "scrap": "{{by}} hat den Änderungssatz verworfen.",
-      "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
+      "scrap_you": "Sie haben den Änderungssatz verworfen.",
+      "send_back": "{{by}} hat den Änderungssatz zurückgegeben.",
+      "send_back_you": "Sie haben den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
     "settingsChanged": "{{user}} hat die Einstellungen geändert: läuft mit {{route}}.",
