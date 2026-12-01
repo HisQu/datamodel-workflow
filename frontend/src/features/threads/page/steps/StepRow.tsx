@@ -146,7 +146,7 @@ function OpenedInputs({ plan, edits, stepName }: { plan: ThreadStepPlan; edits: 
   const parts = usePromptParts(threadId, plan.stepKind === "agent" ? plan.stepKey : null, edits?.values ?? NO_VALUES, overview.lastEntryNumber);
   return (
     <>
-      {edits === null ? null : <PlannedInputsList inputs={plan.inputs} parts={parts} stepName={stepName} values={edits.values} onChange={edits.onChange} pickItemsIn={overview.projectId} />}
+      {edits === null ? null : <PlannedInputsList inputs={plan.inputs} parts={parts} stepName={stepName} values={edits.values} onChange={edits.onChange} pickItemsIn={overview.projectId} pickAnnotationSetsFor={overview} />}
       {plan.prompt === null && (edits !== null || plan.inputs.length === 0) ? null : (
         <details>
           <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>

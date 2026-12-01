@@ -6,7 +6,7 @@ fitted by are the version's own, never the ones a value claims. Pure.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS
 from dmw.content.process.declarations.fitting import value_fits
@@ -40,6 +40,44 @@ def picked_reference(
         return None
     if value_fits(declaration, value, types):
         return None
+    return _version_text(value)
+
+
+def picked_annotation_set(
+    declaration: InputDeclaration, value: JsonValue, types: TypeModel
+) -> VersionRef | None:
+    """The annotation set a person picked for an input that takes annotations (#230), by the
+    version reference F38's picker sends: the server checks its fit and reads its annotations
+    in its place before the step runs (`ExampleEligibility.annotation_set_value`). `None` for
+    any other input or value, and for text an input that also takes text takes as given."""
+    if not isinstance(value, str) or not _takes_annotations(declaration, types):
+        return None
+    return None if value_fits(declaration, value, types) else _version_text(value)
+
+
+def takes_annotation_set(declaration: InputDeclaration, types: TypeModel) -> bool:
+    """Whether a picked annotation set fills the input (#230): it takes annotations, and a
+    version reference would not fit it as given, as text does, so `picked_annotation_set`
+    reads every reference a person picks for it. The one rule the picker is offered by."""
+    return _takes_annotations(declaration, types) and not value_fits(
+        declaration, _A_VERSION_REFERENCE, types
+    )
+
+
+_A_VERSION_REFERENCE: Final = f"{'0' * 8}-0000-7000-8000-{'0' * 12}@{'0' * 40}"
+"""The form of any version reference, for the types a reference text would fit."""
+
+
+def _takes_annotations(declaration: InputDeclaration, types: TypeModel) -> bool:
+    """Whether one of the input's types holds annotations."""
+    return any(
+        (base := types.base_of(reference.type)) is not None
+        and REPRESENTATIONS[base].value_kind is ValueKind.ANNOTATIONS
+        for reference in declaration.accepts
+    )
+
+
+def _version_text(value: str) -> VersionRef | None:
     try:
         return VersionRef.parse(value)
     except DmwError:

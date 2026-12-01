@@ -15,7 +15,7 @@ import pytest
 
 from dmw.content.public.corpus import CorpusDocument, ItemsScope, Segment
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent, ArtifactMediaType
-from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.project import AnnotationSetFit, ProjectItemKind
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
@@ -165,5 +165,7 @@ async def test_an_annotation_set_counts_only_with_the_label_list_version_held(
     annotation_set = _ref("6")
 
     examples = world.content.examples
-    assert await examples.annotation_set_eligible(version, annotation_set, labels)
-    assert not await examples.annotation_set_eligible(version, annotation_set, other)
+    fits = await examples.label_list_fit(version, annotation_set, labels)
+    assert fits is AnnotationSetFit.FITS
+    refused = await examples.label_list_fit(version, annotation_set, other)
+    assert refused is AnnotationSetFit.OTHER_LABEL_LIST

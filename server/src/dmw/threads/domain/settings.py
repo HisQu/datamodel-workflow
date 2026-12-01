@@ -96,6 +96,11 @@ class ThreadBindings(ThreadsModel):
         references = self.selection or ((self.subject,) if self.subject is not None else ())
         return tuple(bound_entry(reference) for reference in references)
 
+    @property
+    def bound_documents(self) -> frozenset[VersionRef]:
+        """The document versions the bound entries are in."""
+        return frozenset(document for document, _ in self.bound_entries)
+
     def onto_documents(
         self, corpus_version: str, documents: Mapping[ItemId, VersionRef]
     ) -> ThreadBindings:

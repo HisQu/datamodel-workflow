@@ -43,10 +43,12 @@ from dmw.content.process.declarations.fitting import (
 )
 from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
 from dmw.content.process.declarations.item_references import (
+    picked_annotation_set,
     picked_reference,
+    takes_annotation_set,
     takes_one_item,
 )
-from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.declarations.model import DESTINATION_SEPARATOR, at_step
 from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (
     InputTarget,
@@ -139,6 +141,9 @@ class PlannedInput:
     takes_item: bool = False
     """It takes a value and one item version: a version reference picked from the library
     fills it, and the run reads the item it names (F38, `picked_reference`)."""
+    takes_annotation_set: bool = False
+    """It takes a value and annotations: a picked annotation set's version reference fills
+    it, and the run reads its annotations if the set fits (#230, `picked_annotation_set`)."""
     lineages: tuple[TypeLineage, ...] = ()
     """Each accepted type's lineage (`input_types.lineages_of`)."""
     item_kinds: tuple[ProjectItemKind, ...] = ()
@@ -332,6 +337,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 wire,
                 takes_value=takes,
                 takes_item=takes and takes_one_item(declaration, types),
+                takes_annotation_set=takes and takes_annotation_set(declaration, types),
                 lineages=lineages_of(declaration, types),
                 item_kinds=item_kinds_of(declaration, types) if takes else (),
                 translations=definition.translations,
@@ -406,13 +412,15 @@ def input_reason(
     bound_roles: frozenset[str] | None,
 ) -> DisabledReason | None:
     """Why an input keeps its step, or its Workflow's start, from running: a value that doesn't
-    fit (unless it picks an item version, F38), an unbound role (T-3a), or a required one empty."""
+    fit (unless it picks an item version, F38, or an annotation set, #230), an unbound role
+    (T-3a), or a required one empty."""
     if unbound_role(source, value, bound_roles) is not None:
         return DisabledReason(DisabledCode.UNBOUND_ROLE, declaration.name, declaration.accepts)
     if (
         source in GIVEN_SOURCES
         and not value_fits(declaration, value, types)
         and picked_reference(declaration, value, types) is None
+        and picked_annotation_set(declaration, value, types) is None
     ):
         return DisabledReason(
             DisabledCode.INVALID_VALUE, declaration.name, declaration.accepts, source
@@ -477,24 +485,3 @@ def carry_candidates(
             if found:
                 candidates[f"{plan.key}{DESTINATION_SEPARATOR}{item.declaration.name}"] = found
     return MappingProxyType(candidates)
-
-
-def at_step(by_destination: Mapping[str, JsonValue], step_key: str) -> Mapping[str, JsonValue]:
-    """The entries for one flat step's inputs, by input name. A flat key may hold dots, so
-    the input is what follows the step's own key and holds none."""
-    prefix = f"{step_key}{DESTINATION_SEPARATOR}"
-    return MappingProxyType(
-        {
-            destination.removeprefix(prefix): value
-            for destination, value in by_destination.items()
-            if destination.startswith(prefix)
-            and DESTINATION_SEPARATOR not in destination.removeprefix(prefix)
-        }
-    )
-
-
-def as_destinations(step_key: str, by_name: Mapping[str, JsonValue]) -> Mapping[str, JsonValue]:
-    """One flat step's entries by destination: `at_step` the other way round."""
-    return MappingProxyType(
-        {f"{step_key}{DESTINATION_SEPARATOR}{name}": value for name, value in by_name.items()}
-    )
