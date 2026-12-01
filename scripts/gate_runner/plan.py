@@ -17,7 +17,8 @@ import mongo_search
 
 from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
-from .selection import held_modules, reaches, shard_holding
+from .selection import held_modules, nested, reaches, shard_holding
+from .shards import OWN_CONTAINER_TESTS, SHARDS, WEB_PACKAGE_TESTS
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -193,49 +194,23 @@ LANES: Final = {
 # their lane can: a full gate runs those its change selects, a builder's gate those its paths
 # select at the tip, and `just gate --stages` those it names (QL-R9b-3 (a), 1 Nov 2026).
 STAGE_LANES: Final = ("static", "exchange", "visible-ids", "packaged", "tray")
-# The server suite's shards: declared paths under server/, balanced by measured test-seconds
-# (dmw-gate-server-87826d43-0df8, 31 Oct 2026: 4,496 in all). `rest` holds every test outside
-# the others' paths, so a new folder runs there and none goes unrun; test_gate_plan.py checks
-# that each path exists and none holds another. Four, from measurements at 4 workers each (31
-# Oct 2026): as two, the longest ran 9.3 min and rose 4.2 GB, past the ask; as three, 6.0 min;
-# as four, 4.7 min, the jobs' summed time alike (15.3, 15.8 and 16.3 min).
-# Server tests that start containers of their own beside the MongoDB stack, with limits no
-# declaration names (deploy_setup's one-shot archive containers have none): a unit whose selection
-# reaches them declares none (fleet F61). The rest shard's runs list them in gate-phases.json's
-# container events (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026: the F144 proof's mongod and
-# the backup proof's five one-shot containers), and a declared job that starts another is stopped.
-OWN_CONTAINER_TESTS: Final = (
-    "tests/setup/test_deploy_setup.py",
-    "tests/setup/test_disposable_mongo.py",
-)
-# Server tests of checks that read TypeScript through the web app's compiler: a unit whose
-# selection reaches them installs the web app's packages first, so they never find them missing
-# (server-rest of merge gate b7ee0d6c6 failed 7 of them in a slot without them, 16 Nov 2026).
-WEB_PACKAGE_TESTS: Final = (
-    "tests/setup/test_test_waits.py",
-    "tests/setup/test_typing_escapes_check.py",
-)
-SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
-    "api": ("tests/api",),  # 1,400 s
-    "seeding": ("tests/seeding", "tests/seed"),  # 1,229 s
-    "threads": ("tests/threads",),  # 838 s
-    # Its own shard, the one that declares no containers, so the rest declares its stack (fleet
-    # 08655db refuses an undeclared Docker job a host under an envelope could take).
-    "containers": OWN_CONTAINER_TESTS,
-    "rest": (),  # 1,030 s: content, data, setup, accounts, source_control, kernel, the top level
-}
 # Each shard's ask from its step's own cgroup (`Job memory`) in the merge gates of 23-29 Nov 2026,
 # 60-74 runs a shard. ram_gb: the anonymous peak times about 1.5, since the page cache fills what
 # the limit (ram_gb + 1) leaves: rest's total read 4.5-5.0 GB of 5.0. Peaks: api 3.2 GB
 # (dmw-gate-server-api-f13dbeb3-db12fa3a), seeding 2.8 (-seeding-e66274ff-872e800d), threads 1.8
 # and rest 4.2 (-threads- and -rest-7dbf9c6e-472716bb). est_min: the mean run, started to ended,
 # times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's: its tests' own
-# containers run outside its cgroup, undeclared.
+# containers run outside its cgroup, undeclared. Unmeasured first guesses until a merge gate
+# measures them (1 Dec 2026): library, two workers, one for the install's chain and one for its
+# modules' other tests, its memory the api shard's that held the install; content and the rest,
+# each about half the old rest, its memory kept.
 SHARD_ASKS: Final[Mapping[str, Ask]] = {
     "api": Ask(cores=4, ram_gb=5, est_min=13),
     "seeding": Ask(cores=4, ram_gb=4, est_min=9),
     "threads": Ask(cores=4, ram_gb=3, est_min=8),
-    "rest": Ask(cores=4, ram_gb=6, est_min=28),
+    "library": Ask(cores=2, ram_gb=4, est_min=12),
+    "content": Ask(cores=4, ram_gb=6, est_min=12),
+    "rest": Ask(cores=4, ram_gb=6, est_min=15),
 }
 
 
@@ -467,9 +442,13 @@ def units_for(
         units = [
             unit("static", {Stage.STATIC}),
             *(
-                unit("server", {Stage.SERVER_TESTS}, folders, shard=name)
-                if folders
-                else unit("server", {Stage.SERVER_TESTS}, shard=name, ignores=declared)
+                unit(
+                    "server",
+                    {Stage.SERVER_TESTS},
+                    folders,
+                    shard=name,
+                    ignores=nested(name, SHARDS) if folders else declared,
+                )
                 for name, folders in SHARDS.items()
             ),
             stage_lane("exchange"),

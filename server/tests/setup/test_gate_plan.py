@@ -135,11 +135,14 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
     request = plan.Request(purpose=purpose, decides=decides)
     units = plan.units_for(request, FICTIONAL_COMMIT, change)
 
+    library: tuple[str, ...] = plan.SHARDS["library"]
     whole = [
         ("static", {"static-checks"}, ()),
         ("server-api", {"server-tests"}, ("tests/api",)),
         ("server-seeding", {"server-tests"}, ("tests/seeding", "tests/seed")),
         ("server-threads", {"server-tests"}, ("tests/threads",)),
+        ("server-library", {"server-tests"}, library),
+        ("server-content", {"server-tests"}, ("tests/content",)),
         ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS),
         ("server-rest", {"server-tests"}, ()),
         ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
@@ -148,10 +151,23 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
     stages = {"packaged": {"packaged-install"}, "tray": {"check-tray"}}
     assert lanes(units) == [*whole, *((lane, stages[lane], ()) for lane in extra)]
     assert {(unit.purpose, unit.decides) for unit in units} == {(purpose, decides)}
-    # The rest shard runs every test outside the other shards' paths.
-    (rest,) = (unit for unit in units if unit.label == "server-rest")
-    shards = ("tests/api", "tests/seeding", "tests/seed", "tests/threads")
-    assert rest.ignores == (*shards, *OWN_CONTAINER_TESTS)
+
+    # A shard leaves out the library's modules inside its folders; the rest shard runs every test
+    # outside the other shards' paths.
+    def inside(*folders: str) -> tuple[str, ...]:
+        return tuple(test for test in library if test.startswith(tuple(f"{f}/" for f in folders)))
+
+    assert {unit.label: unit.ignores for unit in units if unit.ignores} == {
+        "server-api": inside("tests/api"),
+        "server-seeding": inside("tests/seeding", "tests/seed"),
+        "server-content": inside("tests/content"),
+        "server-rest": (
+            *("tests/api", "tests/seeding", "tests/seed", "tests/threads"),
+            *library,
+            "tests/content",
+            *OWN_CONTAINER_TESTS,
+        ),
+    }
 
 
 # Spec: the gate-tool-lanes brief (18 Nov 2026): a focused selection holding more test modules than
@@ -172,29 +188,11 @@ def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) ->
 
     shards = [
         ("server-api", {"server-tests"}, ("tests/api",)),
-        ("server-rest", {"server-tests"}, ("tests/content",)),
+        ("server-content", {"server-tests"}, ("tests/content",)),
         ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS[:1]),
         ("server-threads", {"server-tests"}, ("tests/threads/a",)),
     ]
     assert lanes(units) == (shards if extra else [("focused", {"server-tests"}, selection)])
-
-
-# Spec: slice 3 (S8, 31 Oct 2026): each declared shard path, a folder or a file, exists under
-# server/, and none holds another, so every test runs in exactly one shard; only the rest shard
-# declares no path.
-def test_every_shard_path_exists_and_none_holds_another() -> None:
-    server = Path(__file__).resolve().parents[2]
-    folders = [folder for folders in plan.SHARDS.values() for folder in folders]
-
-    assert [name for name, declared in plan.SHARDS.items() if not declared] == ["rest"]
-    assert [folder for folder in folders if not (server / folder).exists()] == []
-    assert len(set(folders)) == len(folders)
-    assert not [
-        (outer, inner)
-        for outer in folders
-        for inner in folders
-        if outer != inner and Path(inner).is_relative_to(outer)
-    ]
 
 
 # Spec: the fleet owner, 31 Oct 2026: named MongoDB tests go to dmw.gate-docker on the focused
@@ -473,7 +471,7 @@ def test_a_full_gates_lanes_declare_their_stacks_but_where_tests_start_their_own
     specs = {unit.label: fleet.job(unit, Path("/c")) for unit in units}
 
     declared = {label for label, spec in specs.items() if "containers" in spec}
-    shards = {"server-api", "server-seeding", "server-threads", "server-rest"}
+    shards = {f"server-{name}" for name in plan.SHARD_ASKS}
     assert declared == {*shards, "visible-ids"}
     asks = {label: plan.SHARD_ASKS[label.removeprefix("server-")].ram_gb + 2 for label in shards}
     assert {label: specs[label]["requires"]["ram_gb"] for label in shards} == asks

@@ -33,9 +33,20 @@ def is_test_module(path: str) -> bool:  # a data file named test_* empties a pyt
 
 
 def shard_holding(test: str, shards: Mapping[str, Sequence[str]]) -> str:
-    """The shard whose paths hold a selected path; `rest` for one that none holds."""
-    inside = (name for name, paths in shards.items() if any(lies_in(test, p) for p in paths))
-    return next(inside, "rest")
+    """The shard whose most specific path holds a selected path; `rest` for one that none holds."""
+    holding = [(len(p), name) for name, paths in shards.items() for p in paths if lies_in(test, p)]
+    return max(holding)[1] if holding else "rest"
+
+
+def nested(shard: str, shards: Mapping[str, Sequence[str]]) -> tuple[str, ...]:
+    """The other shards' paths inside `shard`'s, which those shards run instead."""
+    return tuple(
+        inner
+        for name, paths in shards.items()
+        if name != shard
+        for inner in paths
+        if any(lies_in(inner, outer) for outer in shards[shard])
+    )
 
 
 def lies_in(test: str, path: str) -> bool:

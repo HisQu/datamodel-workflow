@@ -84,7 +84,7 @@ def test_only_requested_syntax_in_product_code_counts(
     if typescript:
         write(repository, "frontend/src/example.tsx", typescript)
     # Without the web app's packages this fails, naming them: a gate's lane installs them first
-    # (gate_runner.plan.WEB_PACKAGE_TESTS), so no case of it is skipped there.
+    # (gate_runner.shards.WEB_PACKAGE_TESTS), so no case of it is skipped there.
     result = check(repository)
     assert result.returncode == (0 if kind is None else 1), result.stderr
     if kind is None:
