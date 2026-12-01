@@ -241,6 +241,29 @@ class AnnotationSetBasis:
 
     label_list: VersionRef
     documents: tuple[VersionRef, ...]
+    annotations: int = 0
+    """How many annotations it holds."""
+
+
+class AnnotationSetFit(StrEnum):
+    """Whether an annotation set may be used where accepted annotations are read: the example
+    pool, and an annotations input a person fills with a set (#230). Module B's
+    `ExampleEligibility` alone decides it; the web app only shows it."""
+
+    FITS = "fits"
+    NOT_ACCEPTED = "not_accepted"
+    """A draft in an open change set: never accepted (Q-43)."""
+    OTHER_LABEL_LIST = "other_label_list"
+    """Made with another version of its label list than the content version holds."""
+    BEFORE_CUT_OFF = "before_cut_off"
+    """Last changed before the project's example cut-off."""
+    OTHER_DOCUMENTS = "other_documents"
+    """It does not annotate every document version the Run works on."""
+
+
+def documents_fit(basis: AnnotationSetBasis, subject: frozenset[VersionRef]) -> bool:
+    """Whether a set annotates every document version a Run works on; with none, any does."""
+    return subject <= frozenset(basis.documents)
 
 
 def annotation_set_basis(artifact: ArtifactContent) -> AnnotationSetBasis | None:
@@ -254,9 +277,11 @@ def annotation_set_basis(artifact: ArtifactContent) -> AnnotationSetBasis | None
     if not isinstance(label_list, str) or not isinstance(documents, list):
         return None
     try:
+        annotations = content.get("annotations")
         return AnnotationSetBasis(
             label_list=VersionRef.parse(label_list),
             documents=tuple(VersionRef.parse(str(document)) for document in documents),
+            annotations=len(annotations) if isinstance(annotations, list) else 0,
         )
     except DmwError:
         return None

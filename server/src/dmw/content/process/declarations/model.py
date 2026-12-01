@@ -20,7 +20,8 @@ Selectors stay how a step reads bound data.
 
 from __future__ import annotations
 
-from typing import Annotated, Final, Self
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import AfterValidator, Field, JsonValue, model_validator
 
@@ -34,6 +35,9 @@ from dmw.content.process.definition_values import (
     is_unset,
 )
 from dmw.content.process.tool_parameters import ToolParameter
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 MAXIMUM_DECLARED_INPUTS: Final = 60
 """Placeholder sources, slots and tool parameters together stay below this."""
@@ -145,3 +149,24 @@ DeclaredWorkflowInputs = Annotated[
     Field(exclude_if=is_unset),
 ]
 """A Workflow's `declared_inputs`: `None` (left out of the file) derives them on read."""
+
+
+def at_step(by_destination: Mapping[str, JsonValue], step_key: str) -> Mapping[str, JsonValue]:
+    """The entries for one flat step's inputs, by input name. A flat key may hold dots, so
+    the input is what follows the step's own key and holds none."""
+    prefix = f"{step_key}{DESTINATION_SEPARATOR}"
+    return MappingProxyType(
+        {
+            destination.removeprefix(prefix): value
+            for destination, value in by_destination.items()
+            if destination.startswith(prefix)
+            and DESTINATION_SEPARATOR not in destination.removeprefix(prefix)
+        }
+    )
+
+
+def as_destinations(step_key: str, by_name: Mapping[str, JsonValue]) -> Mapping[str, JsonValue]:
+    """One flat step's entries by destination: `at_step` the other way round."""
+    return MappingProxyType(
+        {f"{step_key}{DESTINATION_SEPARATOR}{name}": value for name, value in by_name.items()}
+    )

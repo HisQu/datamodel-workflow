@@ -20,10 +20,16 @@ examples decides it again.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.project_items import FewShotExampleVersion
-from dmw.content.process.artifacts import annotation_set_basis
+from dmw.content.process.artifacts import (
+    AnnotationSetBasis,
+    AnnotationSetFit,
+    annotation_set_basis,
+    documents_fit,
+)
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at, searched_modules
@@ -33,6 +39,8 @@ from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+
+    from pydantic import JsonValue
 
     from dmw.content.process.bindings import ExampleCutOff
     from dmw.content.services.context import ContentContext
@@ -88,6 +96,67 @@ class ExampleEligibility:
     ) -> AsyncIterator[VersionRef]:
         """The annotation pool at the content version, in item order."""
         found: list[tuple[VersionRef, _Source]] = []
+        async for choice in self._annotation_sets(content_version, _NO_SUBJECT):
+            if choice.fit is AnnotationSetFit.FITS:
+                documents = sorted({str(document.item_id) for document in choice.basis.documents})
+                found.append((choice.reference, tuple(documents)))
+        for reference in await self._newest_per_source(content_version, found):
+            yield reference
+
+    async def annotation_set_choices(
+        self, content_version: CollectionVersionRef, subject: frozenset[VersionRef]
+    ) -> tuple[AnnotationSetChoice, ...]:
+        """The sets a person may pick for an annotations input of a Run on `subject`'s
+        document versions (#230): those on any of its documents, any version, each with its
+        fit; the fitting first, then the rest, each group in item order. With no subject,
+        every set."""
+        items = {document.item_id for document in subject}
+        found = [
+            choice
+            async for choice in self._annotation_sets(content_version, subject)
+            if not items or items & {document.item_id for document in choice.basis.documents}
+        ]
+        return tuple(sorted(found, key=lambda choice: choice.fit is not AnnotationSetFit.FITS))
+
+    async def annotation_set_value(
+        self,
+        content_version: CollectionVersionRef,
+        reference: VersionRef,
+        subject: frozenset[VersionRef],
+    ) -> JsonValue:
+        """The annotations of the set a person picked for an annotations input of a Run on
+        `subject` (#230), read in its place before the step runs. Refuses a set the content
+        version doesn't hold (`RESOURCE_NOT_FOUND`) and one that doesn't fit, with its fit
+        (`INVALID_VALUE`)."""
+        choice = None
+        async for found in self._annotation_sets(content_version, subject):
+            if found.reference == reference:
+                choice = found
+                break
+        if choice is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The content version holds no such annotation set.",
+                details={"reference": str(reference)},
+            )
+        if choice.fit is not AnnotationSetFit.FITS:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The annotation set does not fit this Run.",
+                details={
+                    "reference": str(reference),
+                    "rule": "annotation_set",
+                    "fit": choice.fit.value,
+                },
+            )
+        content = (await self._process_items.open_artifact(reference)).content
+        return content.get("annotations", []) if isinstance(content, dict) else []
+
+    async def _annotation_sets(
+        self, content_version: CollectionVersionRef, subject: frozenset[VersionRef]
+    ) -> AsyncIterator[AnnotationSetChoice]:
+        """Each `dmw-annotation-set/1` artifact at the content version, in item order, with its
+        fit for a Run on `subject`: the one rule the pool and a picked set share."""
         async for reference in self._project_content.iter_item_references(
             content_version, ProjectItemKind.ARTIFACT
         ):
@@ -95,12 +164,12 @@ class ExampleEligibility:
             if basis is None:
                 continue
             if not await self._process_items.is_reviewed(reference, ProjectItemKind.ARTIFACT):
-                continue  # a draft in an open change set is never accepted
-            if await self.annotation_set_eligible(content_version, reference, basis.label_list):
-                documents = sorted({str(document.item_id) for document in basis.documents})
-                found.append((reference, tuple(documents)))
-        for reference in await self._newest_per_source(content_version, found):
-            yield reference
+                fit = AnnotationSetFit.NOT_ACCEPTED
+            else:
+                fit = await self.label_list_fit(content_version, reference, basis.label_list)
+            if fit is AnnotationSetFit.FITS and not documents_fit(basis, subject):
+                fit = AnnotationSetFit.OTHER_DOCUMENTS
+            yield AnnotationSetChoice(reference, basis, fit)
 
     async def _newest_per_source(
         self, content_version: CollectionVersionRef, found: list[tuple[VersionRef, _Source]]
@@ -139,12 +208,12 @@ class ExampleEligibility:
             return False
         return await self._renewed(content_version, example.reference.item_id)
 
-    async def annotation_set_eligible(
+    async def label_list_fit(
         self,
         content_version: CollectionVersionRef,
         annotation_set: VersionRef,
         label_list: VersionRef,
-    ) -> bool:
+    ) -> AnnotationSetFit:
         """An accepted annotation set counts when it was made with the label list version the
         content version holds (Q-43: examples are bound to the exact versions) and its last
         change is not older than the cut-off. Built provisionally, awaiting acceptance (G3)."""
@@ -154,8 +223,10 @@ class ExampleEligibility:
             )
         )
         if bound != label_list:
-            return False
-        return await self._renewed(content_version, annotation_set.item_id)
+            return AnnotationSetFit.OTHER_LABEL_LIST
+        if not await self._renewed(content_version, annotation_set.item_id):
+            return AnnotationSetFit.BEFORE_CUT_OFF
+        return AnnotationSetFit.FITS
 
     async def _renewed(self, content_version: CollectionVersionRef, item_id: ItemId) -> bool:
         """Whether the example's last change is at or after the project's cut-off, if any."""
@@ -168,6 +239,18 @@ class ExampleEligibility:
         if changed is None:
             return True  # not this project's example (a library's): its own project decides
         return _position(index, changed) >= _position(index, _cut_off_commit(index, cut_off))
+
+
+@dataclass(frozen=True, slots=True)
+class AnnotationSetChoice:
+    """An annotation set at a content version, what it was made from, and its fit."""
+
+    reference: VersionRef
+    basis: AnnotationSetBasis
+    fit: AnnotationSetFit
+
+
+_NO_SUBJECT: Final[frozenset[VersionRef]] = frozenset()
 
 
 type _Source = tuple[str, ...] | None

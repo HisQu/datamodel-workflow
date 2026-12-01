@@ -13,7 +13,12 @@ from typing import TYPE_CHECKING, Final, cast
 import pytest
 
 from dmw.content.domain.project_items import FewShotExampleVersion, ProjectItemEntry
-from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent, ArtifactMediaType
+from dmw.content.process.artifacts import (
+    ANNOTATION_SET_SCHEMA,
+    AnnotationSetFit,
+    ArtifactContent,
+    ArtifactMediaType,
+)
 from dmw.content.project.item_contents import FewShotExampleContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.project.example_eligibility import ExampleEligibility
@@ -133,7 +138,11 @@ def _owner(
         return True  # the other rules let every one count; only R7's is tested here
 
     monkeypatch.setattr(ExampleEligibility, "eligible", compatible)
-    monkeypatch.setattr(ExampleEligibility, "annotation_set_eligible", compatible)
+
+    async def label_list_fits(*_: object) -> AnnotationSetFit:
+        return AnnotationSetFit.FITS
+
+    monkeypatch.setattr(ExampleEligibility, "label_list_fit", label_list_fits)
 
     async def iter_items(version: CollectionVersionRef) -> AsyncIterator[ProjectItemEntry]:
         assert version == CONTENT_VERSION

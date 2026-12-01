@@ -40,6 +40,31 @@ def picked_reference(
         return None
     if value_fits(declaration, value, types):
         return None
+    return _version_text(value)
+
+
+def picked_annotation_set(
+    declaration: InputDeclaration, value: JsonValue, types: TypeModel
+) -> VersionRef | None:
+    """The annotation set a person picked for an input that takes annotations (#230), by the
+    version reference F38's picker sends: the server checks its fit and reads its annotations
+    in its place before the step runs (`ExampleEligibility.annotation_set_value`). `None` for
+    any other input or value, and for text an input that also takes text takes as given."""
+    if not isinstance(value, str) or not takes_annotations(declaration, types):
+        return None
+    return None if value_fits(declaration, value, types) else _version_text(value)
+
+
+def takes_annotations(declaration: InputDeclaration, types: TypeModel) -> bool:
+    """Whether one of the input's types holds annotations, which a picked set may fill."""
+    return any(
+        (base := types.base_of(reference.type)) is not None
+        and REPRESENTATIONS[base].value_kind is ValueKind.ANNOTATIONS
+        for reference in declaration.accepts
+    )
+
+
+def _version_text(value: str) -> VersionRef | None:
     try:
         return VersionRef.parse(value)
     except DmwError:

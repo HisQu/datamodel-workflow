@@ -10,6 +10,7 @@ import type { ItemAtVersion } from "../prepare";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 import { recordedProblemError } from "../entries/recordedProblems";
+import type { AnnotationSetSource } from "./AnnotationSetPicker";
 import { valueText } from "../status/valueText";
 import FilledText, { VALUE_PREVIEW_CLASS } from "./FilledText";
 import { shownValue, sourceNote, sourceText, type StepNameOf } from "./planText";
@@ -52,6 +53,8 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
   pickItemsIn?: string;
   /** The project whose undecided results an editable recorded-result input picks from (A8). */
   pickResultsIn?: string;
+  /** The Run whose documents an editable annotations input picks a reviewed annotation set for (#230). */
+  pickAnnotationSetsFor?: AnnotationSetSource;
   /** Opens the edit Thread on an item picked here (F51); none where nothing is edited. */
   onEditItem?: ((item: ItemAtVersion) => void) | null;
   /** The action below names every missing value (the start form's line beside Start, F101): a field then says no
@@ -70,7 +73,7 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  * A recorded result is picked among those the person may decide, never typed (A8).
  * Required ones first (R-5).
  */
-export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, contextParts = prompt !== null, pickItemsIn, pickResultsIn, onEditItem = null, missingNamedByAction = false }: PlannedInputsListProps<Input>) {
+export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, contextParts = prompt !== null, pickItemsIn, pickResultsIn, pickAnnotationSetsFor, onEditItem = null, missingNamedByAction = false }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
   // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
   // A part the step reads from the project (Q1 option A) holds the version its prompt read: the one the card shows.
@@ -130,7 +133,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const given = values?.[key];
         const editable = values !== null && input.takesValue && !FILLED_ELSEWHERE.has(input.source);
         // An input its kind's own picker edits states its need there; the list adds no second one.
-        const ownEditor = editable && picksItsValue(input, { items: pickItemsIn, results: pickResultsIn });
+        const ownEditor = editable && picksItsValue(input, { items: pickItemsIn, results: pickResultsIn, annotationSets: pickAnnotationSetsFor });
         const note = given === undefined ? sourceNote(input, t, stepName) : null;
         const prefilled = prefilledOf(input);
         const reference = itemReferenceOf(input);
@@ -155,7 +158,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
                   // A value given as `null`, text a number field can't take, stays given: never the prefill again (P2-01).
                   value={given === undefined ? prefilled : given}
                   onChange={(value) => { onChange({ ...values, [key]: value }); }}
-                  pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
+                  pickedIn={{ items: pickItemsIn, results: pickResultsIn, annotationSets: pickAnnotationSetsFor }}
                   itemName={item?.name ?? null}
                 />
                 {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}

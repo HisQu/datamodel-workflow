@@ -21,6 +21,7 @@ from dmw.content.process.declarations.input_sources import (
     step_plans,
 )
 from dmw.content.process.declarations.item_references import (
+    picked_annotation_set,
     picked_reference,
 )
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
@@ -300,6 +301,32 @@ def test_a_reference_picked_for_an_item_input_is_given_and_text_stays_text() -> 
 
     typed = _plans(flat, WiringFacts(values={"comment.feedback": "not a reference"}))["comment"]
     assert [reason.code for reason in typed.reasons] == [DisabledCode.INVALID_VALUE]
+
+
+def test_an_annotation_set_picked_for_an_annotations_input_is_given() -> None:
+    """#230: an annotations input takes a picked annotation set by the version reference F38's
+    picker sends; the run reads the set's annotations if module B says it fits, so the plan
+    counts it as given. Prose is never an annotations value."""
+    evidence = InputDeclaration(
+        name="annotations",  # the slot the fixture step's prompt reads
+        accepts=(TypeRef.of_stored(ValueKind.ANNOTATIONS),),
+        required=True,
+        label="Annotated entries",
+        description="",
+    )
+    reference = f"{ItemId.generate()}@{'e' * 40}"
+    flat = _flat(("draft", _step(evidence), {}))
+
+    picked = _plans(flat, WiringFacts(values={"draft.annotations": reference}))["draft"]
+    assert (picked.reasons, picked.ready) == ((), True)
+    assert picked.inputs[0].takes_annotation_set, "the web app offers the set picker"
+    assert not picked.inputs[0].takes_item
+    assert picked_annotation_set(evidence, reference, TYPES) == VersionRef.parse(reference)
+    assert picked_reference(evidence, reference, TYPES) is None, "never read as a library item"
+
+    prose = _plans(flat, WiringFacts(values={"draft.annotations": "Some annotated entries"}))
+    assert [reason.code for reason in prose["draft"].reasons] == [DisabledCode.INVALID_VALUE]
+    assert picked_annotation_set(FEEDBACK, reference, TYPES) is None
 
 
 def test_a_person_picks_the_entry_an_input_reads_while_nothing_at_hand_fills_it() -> None:
