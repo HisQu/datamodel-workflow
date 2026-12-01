@@ -31,7 +31,7 @@
         {"click": "Show the message box", "nth": 0, "role": "button", "wait": 1000},
         {
           "fill": "The extract step should also state each person's office; change the process.",
-          "nth": 0,
+          "nth": 1,
           "selector": "textarea"
         },
         {"click": "Send", "exact": true, "nth": 0, "role": "button", "wait": 2000},
