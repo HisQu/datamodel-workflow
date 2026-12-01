@@ -70,6 +70,8 @@ export interface PlannedInput {
   readonly takesValue: boolean;
   /** It takes one library item: a reference picked from the library fills it, and the server reads the item (F38). */
   readonly takesItem: boolean;
+  /** It takes annotations: a picked annotation set's version fills it, and the server reads its annotations if the set fits (#230). */
+  readonly takesAnnotationSet: boolean;
   /** Each accepted type's lineage, in the order of `accepts` (ADR-0032 D8): what a view is picked by. */
   readonly lineages: readonly TypeLineage[];
   /** With `takesItem`: the kinds whose versions may fill it; a project subtype is checked on the version when the step runs. */
@@ -255,6 +257,7 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     wiredFrom: wire === null ? null : { stepKey: readString(wire, "step_key"), part: readString(wire, "part") },
     takesValue: object["takes_value"] === undefined ? true : readBoolean(object, "takes_value"),
     takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
+    takesAnnotationSet: object["takes_annotation_set"] === undefined ? false : readBoolean(object, "takes_annotation_set"),
     lineages: object["lineages"] === undefined ? [] : readArray(object["lineages"], "type lineages", readTypeLineage),
     itemKinds: object["item_kinds"] === undefined ? [] : readArray(object["item_kinds"], "item kinds", (kind) => readOneOf({ kind }, "kind", ITEM_KINDS)),
     asksPerson: object["asks_person"] === undefined ? false : readBoolean(object, "asks_person"),

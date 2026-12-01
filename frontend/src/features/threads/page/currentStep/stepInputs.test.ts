@@ -4,7 +4,7 @@ import { OPEN_DOMAIN, type PlannedInput, type StepPlan } from "../../../../api/c
 import { stepInputs } from "./stepInputs";
 
 const TEXT = { type: literalType("string"), many: false, segmentType: null, holds: [] };
-const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
 const optionalTone: PlannedInput = { ...missingNotes, name: "tone", label: "Tone", required: false, asksPerson: false };
 const base: StepPlan = {
   stepKey: "draft",

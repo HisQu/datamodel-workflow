@@ -72,6 +72,21 @@
     "goTo": "To the current step",
     "handedOn": "Its input was handed on unreviewed, so it starts only when you run it.",
     "inputs": {
+      "annotationSets": {
+        "choose": "No annotation set chosen yet.",
+        "instruction": "Choose an annotation set",
+        "labelList": "Label list {{version}}",
+        "labelListUnlabelled": "Label list without a version label",
+        "loading": "Loading annotation sets…",
+        "none": "No accepted annotation set fits these entries.",
+        "refused": {
+          "before_cut_off": "Older than the project's cut-off for examples.",
+          "not_accepted": "Not accepted yet.",
+          "other_documents": "Annotates another entry or version.",
+          "other_label_list": "Made with another version of the label list.",
+          "superseded": "A newer set annotates the same entries."
+        }
+      },
       "changed": "Changed for this run",
       "choose": "Choose…",
       "chooseFor": "Choose an item for {{name}}",

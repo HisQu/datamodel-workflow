@@ -100,6 +100,8 @@ class PreparedInput:
     """The default that applies without a run value: the Workflow's, else the step's."""
     lineages: tuple[TypeLineage, ...] = ()
     """Each accepted type's lineage (`input_types.lineages_of`)."""
+    takes_annotation_set: bool = False
+    """A picked annotation set fills it (#230, `item_references.takes_annotation_set`)."""
     binding: ThreadBinding | None = None
     """A context input's Thread binding (`binding_of`): what the start binds to fill it;
     `None` for an input a value fills."""
