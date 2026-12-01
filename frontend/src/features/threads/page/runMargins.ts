@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 
 /**
  * The Run page's widths while a step puts side panes in its margins (Johannes, 4 Nov 09:34 and 11:11): the Run's
@@ -78,17 +79,6 @@ export function useElementHeight(element: HTMLElement | null): number {
     };
   }, [element]);
   return height;
-}
-
-/** The nearest ancestor of `element` that scrolls vertically, which a sticky pane inside it stays in view in. */
-export function scrollPaneOf(element: HTMLElement): HTMLElement | null {
-  let node = element.parentElement;
-  while (node !== null) {
-    const overflow = getComputedStyle(node).overflowY;
-    if (overflow === "auto" || overflow === "scroll") return node;
-    node = node.parentElement;
-  }
-  return null;
 }
 
 /**

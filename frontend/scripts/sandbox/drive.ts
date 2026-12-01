@@ -22,6 +22,8 @@
 //   {"click": "text or /regex/i", "role"?: "button|link|tab|option|menuitem|checkbox|radio",
 //    "nth"?: 0, "exact"?: false, "optional"?: false}, or {"click": true, "selector": "css", ...}
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
+//   {"mark": "words", "nth"?}, or {"mark": true, "selector": "css", "nth"?}: selects the words (or the
+//    element's first line of text) by dragging the mouse over them, as a reader marks a passage
 //   {"fill": "value", "label" | "selector", "nth"?}
 //   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
 //   {"attach": "file" or ["file", ...], "label" | "selector", "nth"?, "optional"?: false}: sets
@@ -106,6 +108,7 @@ type Step =
   | { readonly kind: "wait"; readonly ms: number }
   | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean }
   | { readonly kind: "hover"; readonly aim: Aim }
+  | { readonly kind: "mark"; readonly aim: Aim }
   | { readonly kind: "fill"; readonly value: string; readonly field: Field }
   | { readonly kind: "select"; readonly option: string; readonly field: Field }
   | { readonly kind: "attach"; readonly files: readonly Attached[]; readonly field: Field; readonly optional: boolean }
@@ -215,7 +218,7 @@ function attached(fields: Fields): Attached[] {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until", "drop", "respond"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "mark", "fill", "select", "attach", "until", "drop", "respond"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -225,6 +228,7 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "wait": return { kind, ms: count(fields, kind, 0) };
     case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
     case "hover": return { kind, aim: aim(fields, kind) };
+    case "mark": return { kind, aim: aim(fields, kind) };
     case "fill": return { kind, value: text(fields, kind), field: field(fields) };
     case "select": return { kind, option: text(fields, kind), field: field(fields) };
     case "attach": return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
@@ -328,6 +332,35 @@ function aimed(page: Page, at: Aim): Locator {
     ? page.getByText(matcher(at.text), { exact: at.exact })
     : page.getByRole(at.role, { name: matcher(at.text), exact: at.exact });
   return found.nth(at.nth);
+}
+
+/** Drags the mouse over the aimed words, or the aimed element's first text, so the page sees a reader's selection. */
+async function mark(page: Page, at: Aim): Promise<void> {
+  const holder = aimed(page, at);
+  await holder.scrollIntoViewIfNeeded({ timeout: CLICK_TIMEOUT });
+  const words = at.by === "text" && !at.text.startsWith("/") ? at.text : null;
+  const ends = await holder.evaluate((element, wanted) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const content = node.textContent ?? "";
+      const start = wanted === null ? content.search(/\S/) : content.indexOf(wanted);
+      if (start < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, wanted === null ? content.trimEnd().length : start + wanted.length);
+      const rects = range.getClientRects();
+      const first = rects[0];
+      const last = rects[rects.length - 1];
+      if (first === undefined || last === undefined) continue;
+      return { from: { x: first.left + 1, y: first.top + first.height / 2 }, to: { x: last.right - 1, y: last.top + last.height / 2 } };
+    }
+    return null;
+  }, words);
+  if (ends === null) throw new Error(`nothing to mark in ${JSON.stringify(at)}`);
+  await page.mouse.move(ends.from.x, ends.from.y);
+  await page.mouse.down();
+  await page.mouse.move(ends.to.x, ends.to.y, { steps: 8 });
+  await page.mouse.up();
 }
 
 async function controls(page: Page): Promise<void> {
@@ -436,6 +469,7 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       }
       return;
     case "hover": await aimed(page, todo.aim).hover(); return;
+    case "mark": await mark(page, todo.aim); return;
     case "fill": await located(page, todo.field).fill(todo.value); return;
     case "select": await located(page, todo.field).selectOption({ label: todo.option }); return;
     case "attach":
