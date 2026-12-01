@@ -157,13 +157,14 @@ def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) ->
         start = _started_turn(world, connector)
         token = str(at(start, "mcp", "token"))
         accept_turn(connector, start)
-        outside = _tool(
+        # A subentry's sibling stays outside; its head is its context (#104), cited below.
+        sibling = _tool(
             world,
             token,
             "submit_annotations",
-            {"annotations": [{"segment_path": "head", "quote": "Ortwin", "label": "person"}]},
+            {"annotations": [{"segment_path": "subentry.2", "quote": "Ortwin", "label": "person"}]},
         )
-        assert _problem_code(outside) == "output_invalid"
+        assert _problem_code(sibling) == "output_invalid"
         wrong_version = _tool(
             world,
             token,
@@ -178,12 +179,20 @@ def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) ->
             world,
             token,
             "submit_annotations",
-            {"annotations": [{"segment_path": "subentry.1", "quote": "Sonstwo", "label": "place"}]},
+            {
+                "annotations": [
+                    {"segment_path": "subentry.1", "quote": "Sonstwo", "label": "place"},
+                    {"segment_path": "head", "quote": "Ortwin", "label": "person"},
+                ]
+            },
         )
         assert accepted["isError"] is False, accepted
-        assert at(
-            accepted, "structuredContent", "annotations", "annotations", 0, "start"
-        ) == ENTRY.index("Sonstwo")
+        starts = [
+            at(accepted, "structuredContent", "annotations", "annotations", index, "start")
+            for index in (0, 1)
+        ]
+        assert ENTRY.index("Ortwin") in starts
+        assert ENTRY.index("Sonstwo") in starts
 
 
 def test_a_starts_route_options_read_only_this_projects_workflow_and_content(
