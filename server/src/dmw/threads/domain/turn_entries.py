@@ -56,6 +56,10 @@ if TYPE_CHECKING:
 MAXIMUM_ANNOTATION_NOTE: Final = 2000
 MAXIMUM_QUOTE: Final = 2000
 
+TimeLimitStop = Literal["time_limit"]
+"""The stop reason only the server records, never a connector: the turn's time limit ended
+it and the step's last checked draft was handed in as its output (threads.md T-3b)."""
+
 
 class RecordedProblem(ThreadsModel):
     """A problem as the log keeps it: the kernel's problem details without the request
@@ -426,7 +430,7 @@ class TurnFinishedPayload(ThreadsModel):
     turn_id: TurnIdText
     request_entry: EntryNumber
     outcome: TurnOutcome
-    stop_reason: StopReason | None
+    stop_reason: StopReason | TimeLimitStop | None = Field(title="Recorded stop reason")
     agent_messages: tuple[str, ...]
     """Every agent message in order; the last is the answer."""
     local_tool_calls: tuple[LocalToolCall, ...]

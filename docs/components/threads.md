@@ -92,7 +92,7 @@ a derived `search_text`.
 | `turn_requested` | the frozen turn (T-4) | the runner, or a participant's explicit run |
 | `tool_call` | turn, tool, recorded arguments, outcome or problem, references read, duration | the MCP endpoint ([mcp-endpoint.md](mcp-endpoint.md#what-is-recorded)) |
 | `step_output` | turn, part `result`, kind, validated payload | `submit_annotations` or `propose_change_set` |
-| `turn_finished` | turn, request entry, outcome `completed`/`failed`/`cancelled`, stop reason, agent messages, local tool calls, output entry, usage, agent and LLM actually used, session `continued`/`fresh`/`isolated`, problem, `provider_contact` | the connector hub |
+| `turn_finished` | turn, request entry, outcome `completed`/`failed`/`cancelled`, stop reason (the server's own `time_limit` after a draft hand-in, T-3b), agent messages, local tool calls, output entry, usage, agent and LLM actually used, session `continued`/`fresh`/`isolated`, problem, `provider_contact` | the connector hub |
 | `human_step_requested` | step key, step `VersionRef`, frozen instructions and inputs | the runner |
 | `human_input` | answers entry, comment, choice, edited `result` | a participant |
 | `settings_changed` | the complete new settings or bindings, previous revision | the host |
@@ -240,6 +240,28 @@ sequenceDiagram
   validation, and records the output only when every line passes, as today. The inline
   `statements` and `prefixes` arguments are removed. No second path stays beside the file.
   The recorded call names the draft's SHA-256, size and line count.
+- **A turn that reaches its time limit hands in its last checked draft.** Live on 1 Dec
+  (Run `01a2323d`), a turn checked its draft 11 times, the last 5 clean, then hit its
+  900 s limit, and nothing reached the review. The connector stops the turn as before
+  (CN-11) and has closed the box by the time its `turn_timed_out` arrives. So the server,
+  which ran the checks, is the owner. Each check or submission of a running turn keeps the
+  draft it read when it finds no problem, and drops it when it finds one or the connector
+  refuses to read the draft (a closed box at the limit is no verdict). When the
+  connector's result is `turn_timed_out` for a step with a draft, and the turn's last check
+  passed, the server submits that kept draft through `submit_instance_data`'s own path
+  (the same check, recorded all or nothing) before it writes the result. The turn then
+  records `completed` with the server's stop reason `time_limit`, its output entry names
+  the handed-in draft, and the step goes on as after a submission. The Run says the time
+  limit ended the turn and the last checked draft was handed in. Without a clean last
+  check, or when the handed-in draft no longer passes, the turn fails with
+  `turn_timed_out` as before; its problem adds `draft_handed_in: false`, and the Run says
+  nothing was handed in and to raise the step's time limit or give it a smaller part of
+  the document. The kept draft lives in the server's memory until the turn's result is
+  written (one server process, as the MCP rate windows); a server restart within the turn
+  loses it, and the turn then fails as before; the file stays in the box, and the step's
+  next turn continues it. The hand-in is keyed by the draft's digest, so a result
+  delivered again finds its entry. No protocol change: `time_limit` is a value
+  only the server writes into the log, never on the connector's socket.
 - **A turn that ends keeps its draft.** A timeout, failure or cancel leaves the file. The
   server decides whether the next turn of the step continues it: `continues` is true when
   the step's last turn on this path ended without recording the step's output. Otherwise
@@ -624,6 +646,7 @@ provider ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journ
 | Connection lost during a turn | The connector goes on, keeps the result, and delivers it on reconnect; delivery is idempotent. |
 | Connector stops during a turn | On restart its journal reports the turn `failed`, `turn_interrupted`, `provider_contact: possible`. |
 | Connector never returns | After `turn_orphan_timeout_seconds`: `failed`, `connector_lost`, `provider_contact: possible`. |
+| Server restarts during a draft step's turn (T-3b) | The kept clean draft lives in server memory and is lost. If the turn then reaches its time limit, it fails with `turn_timed_out` as before; the draft file stays in the box, and the step's next turn continues it. Built provisionally, awaiting acceptance (the orchestrator, 1 Dec). |
 | The server sends a turn, or its connector reads one of its frozen source inputs, after the host may no longer read the project | Each send (a first one, a retry's or a reconnect's) and each source read first asks module A (`ProjectReaders`); a deleted project holds the turn instead (F121). Refused: `failed`, `permission_denied`, reason `project_access_ended`; nothing is sent and the source-read token is revoked. A turn sent before may run already: `provider_contact: possible`, and its connector gets `turn.cancel`, again on its next `connector.hello`. The Run goes on. |
 | Server stops after `turn_finished`, before the next automatic step | Startup runs `decide` for every open Thread; the step is requested once, for the first time. |
 

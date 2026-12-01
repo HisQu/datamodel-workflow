@@ -262,9 +262,9 @@ class CheckInstanceData(TypedTool[InstanceDataDraftInput]):
     @override
     async def run(self, context: ToolContext, arguments: InstanceDataDraftInput) -> ToolResult:
         document = await _document(context, arguments.document)
-        support = context.threads.tool_support
-        draft = await support.read_instance_data_draft(context.active)
-        checked = await support.check_instance_data(context.active, draft, document=document)
+        support = context.threads.tool_support.instance_data
+        draft = await support.read(context.active)
+        checked = await support.check(context.active, draft, document=document)
         return ToolResult(
             output=CheckInstanceDataOutput(
                 problems=[CheckedLine.model_validate(item) for item in checked.problems],
@@ -316,9 +316,9 @@ class SubmitInstanceData(TypedTool[InstanceDataDraftInput]):
     @override
     async def run(self, context: ToolContext, arguments: InstanceDataDraftInput) -> ToolResult:
         document = await _document(context, arguments.document)
-        support = context.threads.tool_support
-        draft = await support.read_instance_data_draft(context.active)
-        output, entry = await support.submit_instance_data(context.active, draft, document=document)
+        support = context.threads.tool_support.instance_data
+        draft = await support.read(context.active)
+        output, entry = await support.submit(context.active, draft, document=document)
         triples = sum(len(statement.triples) for statement in output.statements)
         return ToolResult(
             output=SubmitInstanceDataOutput(

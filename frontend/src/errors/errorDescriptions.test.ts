@@ -139,6 +139,13 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: problem("turn_timed_out", 504) }).messageKey).toBe("errors.problem.turn_timed_out.message");
   });
 
+  // Spec: threads.md T-3b: a draft-writing step whose turn timed out without a clean checked draft says nothing was
+  // handed in and what to do.
+  it("says a timed-out turn handed in no draft, where its record says so", () => {
+    const nothing = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 900, draft_handed_in: false } };
+    expect(describeUiError({ kind: "problem", problem: nothing })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithoutDraft", messageValues: { seconds: 900 } });
+  });
+
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {
     expect(describeUiError({ kind: "serverUnreachable" }).retryable).toBe(true);
     expect(describeUiError({ kind: "invalidAddress", address: "/x" }).retryable).toBe(false);
