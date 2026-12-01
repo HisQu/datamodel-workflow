@@ -207,7 +207,7 @@ def turn_note(
         lines.append(given_line)
     if skills:
         lines.append(
-            "Skills in this turn (read one with the DMW tool read_skill before you use it): "
+            "Skills in this turn (read a skill's SKILL.md before you use it): "
             + "; ".join(f"{skill.name}: {skill.description}" for skill in skills)
         )
     lines.extend(

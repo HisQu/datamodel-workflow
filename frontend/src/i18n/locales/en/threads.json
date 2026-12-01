@@ -369,6 +369,8 @@
     "online": "online",
     "pairLink": "Pair a DMW Connector",
     "profile": "Permission profile",
+    "profileBoxAndFolder": "Box and a folder of yours · {{name}}",
+    "profileBoxOnly": "Box only · {{name}}",
     "unavailable": {
       "blocked": "key refused or no credit",
       "failed": "not working",

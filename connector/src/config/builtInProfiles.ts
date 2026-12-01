@@ -13,7 +13,7 @@ export const defaultPermissionProfile: PermissionProfileConfiguration = {
   workspace: "",
   read: "deny",
   write: "deny",
-  execute: "deny",
+  execute: "sandboxed",
   fetch: "deny",
   skill_servers: [],
   item_tools: "allow",

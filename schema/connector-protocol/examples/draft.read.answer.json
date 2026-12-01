@@ -1,0 +1,15 @@
+{
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000051",
+  "message_id": "0192f0d0-0000-7000-8000-000000000052",
+  "payload": {
+    "outcome": {
+      "kind": "read",
+      "sha256": "sha256:4f61f54643a053aa040469aa2afc7b268609d11165d8d9b11c6e83154cf975fa",
+      "size_bytes": 111,
+      "text": "{\"turtle\": \"entity:ortwin a ex:Person .\", \"evidence\": [{\"segment_path\": \"head\", \"quote\": \"Ortwin Fabelmann\"}]}\n"
+    }
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:06:01.000Z",
+  "type": "draft.read.answer"
+}

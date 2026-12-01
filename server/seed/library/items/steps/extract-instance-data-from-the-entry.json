@@ -115,7 +115,7 @@
     "intent": {"input": "intent", "source": "input"},
     "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@e4e362d12550a3fe2fd398e09006d804299e9c36",
+  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@90e3b7500994836a140bbf565322863f91bb1514",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},

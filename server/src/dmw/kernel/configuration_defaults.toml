@@ -609,6 +609,8 @@ maximum_request_bytes = 4194304
 maximum_tool_calls_per_turn = 200
 calls_per_minute_per_token = 120
 maximum_tool_result_characters = 100000
+# The most bytes of a turn's skills fetched into its Run's box (threads.md T-3c); 16 MiB.
+maximum_skill_folder_bytes = 16777216
 maximum_search_results = 50
 maximum_slice_iris = 50
 maximum_slice_depth = 2

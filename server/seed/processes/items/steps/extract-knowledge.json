@@ -52,7 +52,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a153bc-62c0-7702-84d4-97c7f889d665@d1821b29e90aee9c0a75df873ccc7dd5e580b33f",
+  "prompt": "01a153bc-62c0-7702-84d4-97c7f889d665@2e1014da3f141440977790cb9b9a46fbc5151b0c",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},

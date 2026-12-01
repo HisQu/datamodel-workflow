@@ -26,10 +26,11 @@ from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.seeding import DmwApiClient
 from tests.accounts.support import FAST_HASHING_CONFIGURATION
 from tests.accounts.test_companion_identity import FakeEngine
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.library_extraction import connected_connector, extractions, library_thread, prepare
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok, _statement
-from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
+from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import SERVER_ORIGIN, accept_turn, message, receive_until
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -328,13 +329,13 @@ def release(api: ApiWorld, library_project_id: str) -> Released:
         assert isinstance(next_start, dict)
         start = next_start
         accept_turn(connector, start)
-        submitted = _tool(
+        submitted = draft_tool(
             api,
+            connector,
             str(at(start, "mcp", "token")),
             "submit_instance_data",
-            {
-                "prefixes": "",
-                "statements": [
+            draft_text(
+                [
                     _statement(
                         f"<urn:dmw:entity:ortwin> a <{FICTIONAL_NAMESPACE}Person> .",
                         "head",
@@ -345,8 +346,8 @@ def release(api: ApiWorld, library_project_id: str) -> Released:
                         "head",
                         "Ortwin Fabelmann",
                     ),
-                ],
-            },
+                ]
+            ),
         )
         assert submitted["isError"] is False, submitted
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
