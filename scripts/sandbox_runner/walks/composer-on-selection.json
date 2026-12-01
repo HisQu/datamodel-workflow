@@ -151,6 +151,16 @@
           "role": "button",
           "shot": "de-m380-03-asked-cursor-in-box",
           "wait": 1500
+        },
+        {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
+        {
+          "click": "Korrektur anfordern",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "de-m380-04-correction-after-mark",
+          "wait": 1500
         }
       ],
       "as": "administrator",
@@ -174,6 +184,16 @@
           "nth": 0,
           "role": "button",
           "shot": "en-m380-03-asked-cursor-in-box",
+          "wait": 1500
+        },
+        {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
+        {
+          "click": "Request a correction",
+          "dump": true,
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-m380-04-correction-after-mark",
           "wait": 1500
         }
       ],
