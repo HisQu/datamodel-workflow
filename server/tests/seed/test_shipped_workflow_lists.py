@@ -51,10 +51,10 @@ BESIDE_THEIR_PARENT: Final = {
         'for one regest without a plan (Johannes, 3 Nov 21:41: "including a review step")'
     ),
     (
-        "Extract a regest's instance data with Daniel's extraction profile",
+        "Extract a regest's instance data with the extraction profile",
         "Extract a regest's instance data (demo)",
     ): (
-        "the demo with Daniel's extraction profile added as a skill, beside the demo it is made "
+        "the demo with the extraction profile added as a skill, beside the demo it is made "
         'from (Johannes, 30 Nov 14:36: "just the same workflow as the 4 step instance '
         'extraction workflow but with an added skill"; 1 Dec 04:36)'
     ),

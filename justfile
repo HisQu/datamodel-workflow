@@ -239,7 +239,7 @@ seed-rg-core-repin email project_id *flags:
 seed-rg-view-profile email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}
 
-# Add RG's skill "rg-extraction-profile" (Daniel Motz's extraction profile) and the Workflow "Extract a regest's instance data with Daniel's extraction profile" with its extract step, and move "rg-worked-vitae" (point 5 keeps every mention) and the demo Extraction and its step that pin it, over exactly the versions live RG holds, and nothing else (seed/rg/rg-derived/rg-extraction-skill): `just seed-rg-extraction-skill <email> <RG project ID>`; asks for the password.
+# Add RG's skill "rg-extraction-profile" with the full extraction profile as its reference, and the Workflow "Extract a regest's instance data with the extraction profile" with its extract step, and move "rg-worked-vitae" (point 5 keeps every mention) and the demo Extraction and its step that pin it, over exactly the versions live RG holds, and nothing else (seed/rg/rg-derived/rg-extraction-skill): `just seed-rg-extraction-skill <email> <RG project ID>`; asks for the password.
 seed-rg-extraction-skill email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extraction-skill {{flags}}
 

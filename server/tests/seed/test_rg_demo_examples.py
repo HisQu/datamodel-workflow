@@ -25,6 +25,7 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     require_valid_definitions,
 )
+from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.selectors import FewShotExamplesSelector
 from dmw.content.process.skills import SkillContent
@@ -71,9 +72,21 @@ ON_LIVE: Final = {
 }
 """The demo's extract step and Extraction as live RG holds them (b89's D-7, 5 Nov)."""
 PROFILE_EXTRACTION: Final = "01a22fb1-c128-7108-8e5f-a00b920dbbf4"
-"""RG's "Extract a regest's instance data with Daniel's extraction profile"."""
+"""RG's "Extract a regest's instance data with the extraction profile"."""
 PROFILE_EXTRACT_STEP: Final = "01a22fb1-c128-7108-8e5f-a00c68d2a943"
-"""Its extract step, "Extract instance data with Daniel's extraction profile"."""
+"""Its extract step, "Extract instance data with the extraction profile"."""
+PROFILE_REFERENCE: Final = "01a22fd1-2344-7052-b2ba-9f2afab367d7"
+"""RG's artifact "Extraction profile for the Repertorium Germanicum", the skill's reference."""
+CHECKED_TERMS: Final = (
+    "fco:ExplicitMention",
+    "fco:surfaceForm",
+    "fco:refersToEntityAttestation",
+    "fco:EntityAttestation",
+    "fco:attestsEntity",
+    "fco:hasCoherenceContext",
+    "prov:wasDerivedFrom",
+)
+"""The terms the profile's shapes check an extraction for (its rules 1.3, 4.4, 5.1, 5.2)."""
 OA_EXACT: Final = pyoxigraph.NamedNode("http://www.w3.org/ns/oa#exact")
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 MODEL_NAMESPACES: Final = (
@@ -123,6 +136,7 @@ def test_the_seed_only_adds_items_to_rg() -> None:
     assert [layer.name for layer in seed.layers] == ["items"]
     assert (seed.corpus, seed.history, seed.libraries, seed.retired) == (None, (), (), ())
     assert {item.kind for item in seed.items} == {
+        ProjectItemKind.ARTIFACT,
         ProjectItemKind.FEW_SHOT_EXAMPLE,
         ProjectItemKind.SKILL,
         ProjectItemKind.STEP,
@@ -135,9 +149,9 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 9, (
+    assert len(items) == len(DANIELS_VITAE) + 10, (
         "three examples, the extraction step, its skill, Demo 1's propose and review steps,"
-        " two Workflows, the extraction profile's skill, Workflow and step"
+        " two Workflows, the extraction profile's skill, reference, Workflow and step"
     )
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
@@ -343,9 +357,10 @@ def test_definitions_pass_the_cross_item_checks_with_rg_and_the_library() -> Non
 
 
 def test_the_extraction_skill_seed_adds_the_profile_workflow_made_from_the_demo() -> None:
-    """Johannes, 30 Nov 14:36: the demo Extraction "but with an added skill"; 15:15: Daniel's
-    profile inside the skill, unchanged; 16:04: point 5 of the worked-vitae skill fixed; 1 Dec
-    04:36: the Workflow installed, made out of the old demo. `rg-extraction-skill` adds the
+    """Johannes, 30 Nov 14:36: the demo Extraction "but with an added skill"; 16:04: point 5 of
+    the worked-vitae skill fixed; 1 Dec 04:36: the Workflow installed, made out of the old demo;
+    05:12: the skill condensed, agnostic, "without loosing functionality", the full profile its
+    reference. `rg-extraction-skill` adds the
     profile's skill and a copy of the demo Extraction, derived from it, whose own extract step
     (derived from the demo's) requests both skills; it moves the worked-vitae skill and the demo
     that pins it only over the versions the server holds, and touches nothing else."""
@@ -378,6 +393,7 @@ def test_the_extraction_skill_seed_adds_the_profile_workflow_made_from_the_demo(
         str(profile.file.item_id): None,
         PROFILE_EXTRACTION: None,
         PROFILE_EXTRACT_STEP: None,
+        PROFILE_REFERENCE: None,
     }, "added, and the rest only over the server's versions"
     assert new_flow.derived_from == (version(DEMO_EXTRACTION),), "made from the demo"
     assert new_step.definition.derived_from == (version(DEMO_EXTRACT_STEP),)
@@ -394,9 +410,16 @@ def test_the_extraction_skill_seed_adds_the_profile_workflow_made_from_the_demo(
     assert new_flow.translations is not None
     assert (
         new_flow.translations["de"].name
-        == "Instanzdaten eines Regests mit Daniels Extraktionsprofil gewinnen"
+        == "Instanzdaten eines Regests mit dem Extraktionsprofil gewinnen"
     )
     assert "fco:ExplicitMention" in vitae_skill.body, "point 5 keeps the mentions"
     assert "`rg-extraction-profile`" in vitae_skill.body
-    assert "# Extraction profile for the Repertorium Germanicum" in profile_skill.body
-    assert "HisQu/Ontology-Development, branch core, commit 5fbe063" in profile_skill.body
+    assert [(file.path, getattr(file, "artifact", None)) for file in profile_skill.files] == [
+        ("references/extraction-profile.md", PinnedItemSelector(version=version(PROFILE_REFERENCE)))
+    ], "the full profile is the skill's reference, read on demand"
+    reference = items[PROFILE_REFERENCE].content.decode("utf-8")
+    assert "# Extraction profile for the Repertorium Germanicum" in reference
+    assert [term for term in CHECKED_TERMS if term not in profile_skill.body] == [], (
+        "nothing the checks need is lost"
+    )
+    assert "Daniel" not in profile_skill.body, "agnostic (Johannes, 1 Dec 05:12)"

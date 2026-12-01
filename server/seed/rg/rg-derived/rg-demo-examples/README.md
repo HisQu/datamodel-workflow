@@ -23,15 +23,18 @@ items: no corpus, no history, no library pin. It holds:
   (role `ontology_conventions`): they say how a regest's date is written in OWL-Time (rule
   2.9). Measured on 4 Nov against the pinned route on two entries: the same claims, dates and
   passages, with fewer input tokens.
-- **RG's skill "rg-extraction-profile"**: Daniel Motz's extraction profile for the RG
-  (HisQu/Ontology-Development `core@5fbe063`, `src/guide/extraction.md`), unchanged, after a
-  short part on applying it in DMW. A server moves by `../rg-extraction-skill`, with point 5 of
-  "rg-worked-vitae", which keeps every mention, and the Workflow below.
-- **"Extract a regest's instance data with Daniel's extraction profile"** ("Instanzdaten eines
-  Regests mit Daniels Extraktionsprofil gewinnen"), derived from the demo Extraction below
-  (Johannes, 30 Nov 14:36 and 1 Dec 04:36): the same steps, except its own extract step, "Extract
-  instance data with Daniel's extraction profile", derived from the demo's, which requests both
-  "rg-extraction-profile" and "rg-worked-vitae".
+- **RG's skill "rg-extraction-profile"** and its reference, the artifact "Extraction profile for
+  the Repertorium Germanicum": the skill says how to extract an entry (the goal, the rules the
+  checks enforce, where judgment is wanted, an example, a self-check); the reference is the full
+  profile, unchanged from HisQu/Ontology-Development `core@5fbe063`, `src/guide/extraction.md`,
+  read on demand (Johannes, 1 Dec 05:12: "condense it woutout loosing functionality"). A server
+  moves by `../rg-extraction-skill`, with point 5 of "rg-worked-vitae", which keeps every
+  mention, and the Workflow below.
+- **"Extract a regest's instance data with the extraction profile"** ("Instanzdaten eines
+  Regests mit dem Extraktionsprofil gewinnen"), derived from the demo Extraction below
+  (Johannes, 30 Nov 14:36 and 1 Dec 04:36): the same steps, except its own extract step,
+  "Extract instance data with the extraction profile", derived from the demo's, which requests
+  both "rg-extraction-profile" and "rg-worked-vitae".
 - **"Extract a regest's instance data (demo)"** ("Instanzdaten eines Regests gewinnen
   (Demo)", the ABox demo), derived from the library's "Extraction: extract a unit's instance
   data" and "Extraction: extract instance data": select the slice, extract with the demo step,

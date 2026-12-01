@@ -45,14 +45,14 @@
         {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
-      "description": "Left empty: the agent reads Daniel's worked vitae through tools, as its skill says.",
+      "description": "Left empty: the agent reads the worked vitae through tools, as its skill says.",
       "label": "Examples",
       "name": "examples",
       "required": false
     }
   ],
   "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@d60a327067592551c25f1efafe7798d3b7c3c4e1"],
-  "description": "Write an entry's individuals and evidenced statements as Daniel Motz's extraction profile says, with a mention for every entity, reading his worked vitae on demand.",
+  "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity, reading the worked vitae on demand.",
   "format": "dmw-step/2",
   "inputs": {
     "examples": {
@@ -71,7 +71,7 @@
   "item_id": "01a22fb1-c128-7108-8e5f-a00c68d2a943",
   "kind": "agent",
   "limits": {"maximum_tool_rounds": 16, "maximum_tool_runs": 0, "timeout_seconds": 900},
-  "name": "Extract instance data with Daniel's extraction profile",
+  "name": "Extract instance data with the extraction profile",
   "output": {"kind": "instance_data", "required": true},
   "placeholders": {
     "corpus": {
@@ -116,7 +116,7 @@
   "session": {"mode": "isolated"},
   "skills": [
     {
-      "skill": "01a22cff-95df-7752-a465-42b6ad2cbc33@a650766135e0018ba197e3ace4a25db0f2ae0671",
+      "skill": "01a22cff-95df-7752-a465-42b6ad2cbc33@5f6f32b7d56768b458477b56dd75c5642d13715c",
       "use": "requested"
     },
     {
@@ -138,24 +138,24 @@
   },
   "translations": {
     "de": {
-      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach Daniel Motz' Extraktionsprofil, mit einer Erwähnung je Entität, und liest seine Viten bei Bedarf.",
+      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach dem Extraktionsprofil, mit einer Erwähnung je Entität, und liest die ausgearbeiteten Viten bei Bedarf.",
       "input_labels": {
         "examples": "Beispiele",
         "intent": "Forschungsanliegen",
         "slice": "Ontologieausschnitt",
         "subject": "Dokument oder Auswahl"
       },
-      "name": "Instanzdaten mit Daniels Extraktionsprofil gewinnen"
+      "name": "Instanzdaten mit dem Extraktionsprofil gewinnen"
     },
     "en": {
-      "description": "Write an entry's individuals and evidenced statements as Daniel Motz's extraction profile says, with a mention for every entity, reading his worked vitae on demand.",
+      "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity, reading the worked vitae on demand.",
       "input_labels": {
         "examples": "Examples",
         "intent": "Research intent",
         "slice": "Ontology slice",
         "subject": "Document or selection"
       },
-      "name": "Extract instance data with Daniel's extraction profile"
+      "name": "Extract instance data with the extraction profile"
     }
   }
 }
