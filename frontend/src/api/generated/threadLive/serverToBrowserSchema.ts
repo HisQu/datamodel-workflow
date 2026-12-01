@@ -577,7 +577,14 @@ export const serverToBrowserSchema: object = {
     "DmwSkillRecord": {
       "properties": {
         "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
-        "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"},
+        "sha256": {
+          "anyOf": [
+            {"pattern": "^sha256:[0-9a-f]{64}$", "type": "string"},
+            {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"}
+          ],
+          "description": "A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).",
+          "title": "Sha256"
+        },
         "version": {"maxLength": 200, "minLength": 1, "title": "Version", "type": "string"}
       },
       "required": ["name", "version", "sha256"],
@@ -2376,6 +2383,26 @@ export const serverToBrowserSchema: object = {
       "title": "StepDisplayState",
       "type": "string"
     },
+    "StepDraft": {
+      "description": "The draft of the turn's step, in `turn.start`.",
+      "properties": {
+        "continues": {
+          "description": "True: an earlier turn of this step ended without its output, so the connector keeps\nthe file and tells the agent to check it first and go on. False: the connector empties\nit before the turn.",
+          "title": "Continues",
+          "type": "boolean"
+        },
+        "output": {"$ref": "#/$defs/StepDraftOutput"}
+      },
+      "required": ["output", "continues"],
+      "title": "StepDraft",
+      "type": "object"
+    },
+    "StepDraftOutput": {
+      "description": "The output kinds a step writes as a draft file.",
+      "enum": ["instance_data"],
+      "title": "StepDraftOutput",
+      "type": "string"
+    },
     "StepOutputPayload": {
       "additionalProperties": false,
       "description": "A valid structured submission; a later one in the same turn replaces it. An agent\nstep's is part `result`; a tool step has one per output, named like the output, and\n`result` for the change set it proposed.",
@@ -4092,6 +4119,14 @@ export const serverToBrowserSchema: object = {
           "items": {"minimum": 1, "type": "integer"},
           "title": "Covers",
           "type": "array"
+        },
+        "draft": {
+          "anyOf": [
+            {"$ref": "#/$defs/StepDraft"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is\ninstance data. Absent for every other turn, so earlier turns keep their bytes."
         },
         "expected_output": {"$ref": "#/$defs/ExpectedOutput"},
         "input": {

@@ -1,4 +1,5 @@
 {
+  "agent_instructions": "01a2307b-f560-7721-93aa-d7595dba5cd8@4cf9158714352b667dc3440d2a6caff0b708e826",
   "context_compaction": {
     "method": "fit_to_budget",
     "parameters": {
@@ -51,7 +52,7 @@
       "required": false
     }
   ],
-  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@d60a327067592551c25f1efafe7798d3b7c3c4e1"],
+  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@c1957fcc01f07b45b78890f8aee0285dbea78f7f"],
   "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity, reading the worked vitae on demand.",
   "format": "dmw-step/2",
   "inputs": {
@@ -107,7 +108,7 @@
     "intent": {"input": "intent", "source": "input"},
     "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@e4e362d12550a3fe2fd398e09006d804299e9c36",
+  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@90e3b7500994836a140bbf565322863f91bb1514",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},
@@ -116,7 +117,7 @@
   "session": {"mode": "isolated"},
   "skills": [
     {
-      "skill": "01a22cff-95df-7752-a465-42b6ad2cbc33@5f6f32b7d56768b458477b56dd75c5642d13715c",
+      "skill": "01a22cff-95df-7752-a465-42b6ad2cbc33@f9bea3a5c88b3a0801e577ba37d0c30b8b767c67",
       "use": "requested"
     },
     {

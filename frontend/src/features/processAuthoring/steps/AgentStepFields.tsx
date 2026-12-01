@@ -20,13 +20,14 @@ interface AgentStepFieldsProps {
   check: DefinitionCheck;
   onChange: (step: AgentStepDefinition, prompt: PromptDraft) => void;
   onInstructions: (instructions: PromptDraft | null) => void;
+  onLimitsIncomplete?: (incomplete: boolean) => void;
 }
 
 /**
  * An agent step (AU-4): a task prompt whose placeholders are each wired to one source, the
  * step's own agent instructions if any, and what the agent may use and must deliver.
  */
-export default function AgentStepFields({ step, prompt, instructions, options, check, onChange, onInstructions }: AgentStepFieldsProps) {
+export default function AgentStepFields({ step, prompt, instructions, options, check, onChange, onInstructions, onLimitsIncomplete }: AgentStepFieldsProps) {
   const { t } = useTranslation();
   // An existing prompt's placeholders were read when it was chosen; a new one's follow its text.
   const names = prompt.kind === "new" ? placeholderNames(prompt.text) : Object.keys(step.placeholders);
@@ -88,7 +89,7 @@ export default function AgentStepFields({ step, prompt, instructions, options, c
           ))}
         </ul>
       </Section>
-      <AgentStepBehaviour step={step} names={names} options={options} check={check} onChange={(next) => { onChange(next, prompt); }} />
+      <AgentStepBehaviour step={step} names={names} options={options} check={check} onChange={(next) => { onChange(next, prompt); }} {...(onLimitsIncomplete === undefined ? {} : { onLimitsIncomplete })} />
     </>
   );
 }

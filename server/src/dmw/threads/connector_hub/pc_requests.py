@@ -1,7 +1,8 @@
 """What a person asks of their own PC through the server, and waits on: open the connector's
 page there at a section (F85), start one agent's sign-in there (F122), have one agent run the
-tested program there (ADR-0046 D-5), or answer a tool version waiting there (TA-6). And one
-that waits on nothing: have its tray install the newer connector release (F159).
+tested program there (ADR-0046 D-5), answer a tool version waiting there (TA-6), or read the
+draft file of a turn running there (T-3b). And one that waits on nothing: have its tray
+install the newer connector release (F159).
 
 The server sends the request and waits up to `PC_REQUEST_ANSWER_SECONDS` for the
 connector's one answer, `in_reply_to` the request. The PC decides and does the rest itself;
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.threads.connector_hub import outbound
 from dmw.threads.protocol.agent_program_messages import AGENT_PROGRAMS_FEATURE
 from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE, DraftRead
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE, UpdateRequested
 
@@ -27,6 +29,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+    from dmw.threads.protocol.draft_messages import DraftText, DraftUnavailable
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
 
 PC_REQUEST_ANSWER_SECONDS: Final = 10
@@ -97,6 +100,19 @@ async def ask_page_open(
     frame, message_id = outbound.page_open(now, section)
     return await connection.page_openings.ask(
         connection, feature=PAGES_FEATURE, frame=frame, message_id=message_id
+    )
+
+
+async def ask_draft_read(
+    connection: ConnectorConnection, now: datetime, turn_id: str, maximum_bytes: int
+) -> DraftText | DraftUnavailable | PcRequestUnanswered:
+    """The draft file of the turn `turn_id` running on this connector, with its digest and
+    size (feature `run_boxes/1`, T-3b)."""
+    frame, message_id = outbound.draft_read(
+        now, DraftRead(turn_id=turn_id, maximum_bytes=maximum_bytes)
+    )
+    return await connection.draft_reads.ask(
+        connection, feature=RUN_BOXES_FEATURE, frame=frame, message_id=message_id
     )
 
 

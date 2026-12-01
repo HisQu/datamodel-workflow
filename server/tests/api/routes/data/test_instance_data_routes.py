@@ -15,9 +15,10 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from dmw.content.public.project import OntologyModuleContent, ShapesContent
 from dmw.kernel.checks import InferenceMode
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.project_groups import stop_curating_kind
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
-from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
+from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import (
     ENTRY,
     SERVER_ORIGIN,
@@ -115,41 +116,41 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
         start = _started_turn(world, connector)
         token = str(at(start, "mcp", "token"))
         accept_turn(connector, start)
-        refused = _tool(
+        refused = draft_tool(
             world,
+            connector,
             token,
             "submit_instance_data",
-            {
-                "prefixes": PREFIX_LINES,
-                "statements": [
+            draft_text(
+                [
                     _statement('entity:x ex:invented "y" .', "head", "Not in the text"),
                     _statement("_:b a ex:Person .", "head", "cleric"),
                 ],
-            },
+                PREFIX_LINES,
+            ),
         )
         problems = _problems(refused)
         assert "no property of the bound data model" in problems
         assert "Blank nodes are not allowed" in problems
         assert "Evidence: 'Not in the text' in segment head: the quote occurs nowhere" in problems
-        nameless = _tool(
+        nameless = draft_tool(
             world,
+            connector,
             token,
             "submit_instance_data",
-            {
-                "prefixes": PREFIX_LINES,
-                "statements": [
-                    _statement("entity:ortwin a ex:Person .", "head", "Ortwin Fabelmann")
-                ],
-            },
+            draft_text(
+                [_statement("entity:ortwin a ex:Person .", "head", "Ortwin Fabelmann")],
+                PREFIX_LINES,
+            ),
         )
         assert "A person needs a name." in _problems(nameless)
-        submitted = _tool(
+        submitted = draft_tool(
             world,
+            connector,
             token,
             "submit_instance_data",
-            {
-                "prefixes": PREFIX_LINES,
-                "statements": [
+            draft_text(
+                [
                     _statement(
                         'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .',
                         "head",
@@ -161,7 +162,8 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
                         "Sonstwo",
                     ),
                 ],
-            },
+                PREFIX_LINES,
+            ),
         )
         assert submitted["isError"] is False, submitted
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))

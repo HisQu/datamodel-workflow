@@ -34,7 +34,7 @@ const connector: ListedConnector = {
   status: {
     online: true, lastSeenAt: "2026-11-25T08:00:00.000Z", reportReceivedAt: "2026-11-25T07:59:00.000Z", runningVersion: "0.1.7",
     agents: [{ agentId: "fake", title: "Fictional agent", status: "ready", unavailableBecause: null, models: [{ modelId: "fictional-llm-b", displayName: "Fictional LLM B" }], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null }],
-    apiRoutes: [], permissionProfiles: [{ name: "dmw_tools_only", itemToolsWorkspace: "none" }], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: 5,
+    apiRoutes: [], permissionProfiles: [{ name: "dmw_tools_only", hasWorkspace: false, itemToolsWorkspace: "none" }], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: 5,
   },
 };
 

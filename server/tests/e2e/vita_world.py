@@ -24,17 +24,18 @@ from typing import TYPE_CHECKING, Final
 from dmw.accounts import ProjectRole
 from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.kernel.json_forms import compact_json_text
+from tests.api.draft_support import draft_text
 from tests.api.library_extraction import seed_library
 from tests.api.project_groups import starter_group_in
 from tests.api.routes.data.test_instance_data_routes import MODEL, PREFIX_LINES, _statement
 from tests.api.threads_setup import accept_turn, build_api_world
 from tests.e2e.acceptance_demo import (
     answer,
-    call,
     finish_agent,
     go_live,
     run_when_due,
     step_outputs,
+    submit_draft,
     waiting_step,
 )
 from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector, pinned_project
@@ -112,12 +113,7 @@ def stage(client: TestClient) -> VitaWorld:
         extract = _examples_ranked(demo, connector, _unit_start(demo, connector, thread), ranking)
         assert at(extract, "step_key") == "extract"
         accept_turn(connector, extract)
-        call(
-            demo,
-            extract,
-            "submit_instance_data",
-            {"prefixes": PREFIX_LINES, "statements": STATEMENTS},
-        )
+        submit_draft(demo, connector, extract, draft_text(STATEMENTS, PREFIX_LINES))
         finish_agent(connector, extract, "Submitted the statements.")
         step_outputs(demo, thread, "check_vita")
         assert at(waiting_step(demo, thread), "step_key") == "review_vita"

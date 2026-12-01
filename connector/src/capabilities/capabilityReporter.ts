@@ -56,6 +56,8 @@ export interface CapabilityReporterDependencies {
   readonly gta: ApiCapabilitySource & Pick<GtaSidecar, "identity">;
   /** The local tool approval page's address (connector.md TA-4); never a token. */
   readonly approvalPageUrl?: string | null;
+  /** The server agreed `run_boxes/1` and knows `execute = "sandboxed"`; an older one is told `deny` (T-3c). */
+  readonly serverKnowsSandboxed?: () => boolean;
 }
 
 /**
@@ -339,7 +341,7 @@ export class CapabilityReporter implements AgentObservations {
               has_workspace: profile.workspace !== "",
               read: profile.read,
               write: profile.write,
-              execute: profile.execute,
+              execute: profile.execute === "sandboxed" && this.dependencies.serverKnowsSandboxed?.() === false ? "deny" : profile.execute,
               fetch: profile.fetch,
               skill_servers: [...profile.skill_servers],
               item_tools_workspace: profile.item_tools_workspace,

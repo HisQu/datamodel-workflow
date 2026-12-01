@@ -14,6 +14,7 @@ from pydantic import Field
 from dmw.threads.protocol.agent_program_messages import AgentProgramAnswer
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInAnswer
 from dmw.threads.protocol.capabilities import CapabilityReport
+from dmw.threads.protocol.draft_messages import DraftReadAnswer
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpened
 from dmw.threads.protocol.progress import ProgressEvent
@@ -209,6 +210,13 @@ class PageOpenedMessage(ProtocolMessage):
     payload: PageOpened
 
 
+class DraftReadAnswerMessage(ProtocolMessage):
+    """Feature `run_boxes/1`: the answer to `draft.read`, `in_reply_to` its message ID."""
+
+    type: Literal["draft.read.answer"]
+    payload: DraftReadAnswer
+
+
 class AgentSignInStartedMessage(ProtocolMessage):
     """Feature `agent_sign_in/1`: the answer to `agent_sign_in.start`, `in_reply_to` its
     message ID."""
@@ -242,6 +250,7 @@ class HeartbeatMessage(ProtocolMessage):
 
 type PcRequestAnswerMessage = (
     PageOpenedMessage
+    | DraftReadAnswerMessage
     | AgentSignInStartedMessage
     | AgentProgramChosenMessage
     | ToolApprovalAnsweredMessage
@@ -262,6 +271,7 @@ ConnectorToServerMessage = Annotated[
     | TurnCancelAckMessage
     | AgentSessionClosedMessage
     | PageOpenedMessage
+    | DraftReadAnswerMessage
     | AgentSignInStartedMessage
     | AgentProgramChosenMessage
     | ToolApprovalAnsweredMessage

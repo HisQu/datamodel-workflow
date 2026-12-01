@@ -63,7 +63,8 @@ async def test_a_tool_run_carries_its_tool_sdk_and_request_and_its_outputs_take_
     loaded = await _expand_run(world)
     async with connected(world, features=[TOOL_RUNS_V2_FEATURE]) as socket:
         welcome = at(socket.of_type("connection.welcome")[0], "payload", "features")
-        assert welcome == [TOOL_RUNS_V2_FEATURE]
+        assert isinstance(welcome, list)
+        assert TOOL_RUNS_V2_FEATURE in welcome
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")

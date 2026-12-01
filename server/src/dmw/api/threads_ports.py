@@ -54,6 +54,17 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
+SKILLS_ATTRIBUTE: Final = "skills"
+SKILLS_AS_FILES: Final = "files"
+"""A session token's mark that its skills are files in the Run's box (threads.md T-3c)."""
+
+
+def skills_are_files(grant: ScopedTokenGrant) -> bool:
+    """The session's skills are files in the Run's box: its MCP skill reads are refused, and
+    the skills route answers it."""
+    return grant.scope.attributes.get(SKILLS_ATTRIBUTE) == SKILLS_AS_FILES
+
+
 """The scope kind of MCP tokens (mcp-endpoint.md, Tokens); module A stores it unread."""
 TOOL_OUTPUT_UPLOAD_SCOPE: Final = "tool_output_upload"
 """The scope kind of a tool turn's upload token (processes.md P-7)."""
@@ -362,7 +373,7 @@ class AccountsSessionTokens:
         self._accounts = accounts
         self._lifetime = lifetime
 
-    async def issue(
+    async def issue(  # noqa: PLR0913 - keyword-only facts of one session
         self,
         *,
         host: UserId,
@@ -370,6 +381,7 @@ class AccountsSessionTokens:
         thread_id: ThreadId,
         session_key: AgentSessionKey,
         connector_id: ConnectorId,
+        skills_as_files: bool,
     ) -> IssuedSessionToken:
         issued = await self._accounts.scoped_tokens.issue(
             user_id=host,
@@ -380,6 +392,7 @@ class AccountsSessionTokens:
                     "thread_id": str(thread_id),
                     "session_key": str(session_key),
                     "connector_id": str(connector_id),
+                    **({SKILLS_ATTRIBUTE: SKILLS_AS_FILES} if skills_as_files else {}),
                 },
             ),
             lifetime=self._lifetime,

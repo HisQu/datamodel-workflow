@@ -11,10 +11,12 @@ import { temporaryDirectory } from "../support/fixtures.js";
 let workspaceRoot: string;
 let inside: string;
 let outside: string;
+let boxRoot: string;
 beforeEach(() => {
   workspaceRoot = temporaryDirectory("workspace");
   inside = path.join(workspaceRoot, "notes", "a.txt");
   outside = path.resolve(workspaceRoot, "..", "elsewhere.txt");
+  boxRoot = temporaryDirectory("run-box");
 });
 
 const options: PermissionOption[] = [
@@ -24,11 +26,13 @@ const options: PermissionOption[] = [
   { optionId: "never", name: "Never", kind: "reject_always" },
 ];
 
-function context(overrides: Partial<PermissionContext["profile"]> = {}, allowedMcpServers = ["dmw"]): PermissionContext {
+function context(overrides: Partial<PermissionContext["profile"]> = {}, allowedMcpServers = ["dmw"], commandsSandboxed = false): PermissionContext {
   return {
     profile: { ...defaultPermissionProfile, workspace: "notes", ...overrides },
+    box: { folder: new WorkspaceBoundary(boxRoot), readOnly: [new WorkspaceBoundary(path.join(boxRoot, "inputs")), new WorkspaceBoundary(path.join(boxRoot, ".claude", "skills"))] },
     workspace: new WorkspaceBoundary(workspaceRoot),
     allowedMcpServers: new Set(allowedMcpServers),
+    commandsSandboxed,
   };
 }
 
@@ -66,9 +70,33 @@ describe("permission answers (connector.md CN-8)", () => {
     }
   });
 
+  // Spec: threads.md T-3c. The Run's box is read and edited under every profile, the box-only default
+  // included, but never its inputs or skills; the profile's workspace still follows its settings.
+  it("lets every profile read, search and edit in the Run's box, but not change its inputs or skills", () => {
+    const boxOnly = context({ workspace: "", read: "deny", write: "deny" });
+    const work = path.join(boxRoot, "work", "notes.md");
+    const draft = path.join(boxRoot, "output", "step-extract", "instance-data.jsonl");
+    for (const kind of ["read", "search", "edit", "delete", "move"] as const) expect(decidePermission(call(kind, [work, draft]), boxOnly)).toBe("allow");
+    for (const kind of ["read", "search"] as const) {
+      expect(decidePermission(call(kind, [path.join(boxRoot, "inputs", "step-prompt.md")]), boxOnly)).toBe("allow");
+      expect(decidePermission(call(kind, [path.join(boxRoot, ".claude", "skills", "profile", "SKILL.md")]), boxOnly)).toBe("allow");
+    }
+    expect(decidePermission(call("edit", [path.join(boxRoot, "inputs", "step-prompt.md")]), boxOnly)).toBe("deny");
+    expect(decidePermission(call("edit", [path.join(boxRoot, ".claude", "skills", "profile", "SKILL.md")]), boxOnly)).toBe("deny");
+    expect(decidePermission(call("edit", [path.join(boxRoot, ".agents", "skills", "x", "SKILL.md")]), boxOnly)).toBe("deny");
+    expect(decidePermission(call("read", [inside]), boxOnly)).toBe("deny");
+    expect(decidePermission(call("edit", [work, inside]), boxOnly)).toBe("deny");
+  });
+
+  it("runs programs when sandboxed only where the harness confines them to the box", () => {
+    expect(decidePermission(call("execute"), context({ execute: "sandboxed" }, ["dmw"], true))).toBe("allow");
+    expect(decidePermission(call("execute"), context({ execute: "sandboxed" }, ["dmw"], false))).toBe("deny");
+    expect(decidePermission(call("execute"), context({ execute: "deny" }, ["dmw"], true))).toBe("deny");
+  });
+
   it("follows the execute and fetch settings, always allows thinking", () => {
     expect(decidePermission(call("execute"), context({ execute: "allow" }))).toBe("allow");
-    expect(decidePermission(call("execute"), context())).toBe("deny");
+    expect(decidePermission(call("execute"), context({ execute: "deny" }))).toBe("deny");
     expect(decidePermission(call("fetch"), context({ fetch: "allow" }))).toBe("allow");
     expect(decidePermission(call("think"), context())).toBe("allow");
   });

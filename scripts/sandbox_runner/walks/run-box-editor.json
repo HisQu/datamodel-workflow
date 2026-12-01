@@ -1,0 +1,37 @@
+{
+  "seed": "staged-over-api:tests.e2e.hand_authoring_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@library-agent-step-edit"},
+        {"until": "Copy into Letters of Sonstwo", "within": 60000},
+        {"until": "Tool rounds per turn", "within": 60000},
+        {"dump": true, "full": true, "shot": "box-01-agent-step-limits", "wait": 1500},
+        {"fill": "", "label": "Tool rounds per turn", "wait": 800},
+        {"shot": "box-02-limits-partial", "until": "Fill all three, or none", "within": 10000},
+        {"fill": "20", "label": "Tool rounds per turn", "wait": 800},
+        {"full": true, "shot": "box-03-limits-changed", "wait": 1500},
+        {"goto": "@library-extraction-edit"},
+        {"until": "Copy into Letters of Sonstwo", "within": 60000},
+        {"click": "Select Extract instance data from the entry", "role": "button", "wait": 1500},
+        {"until": "Copy as a new step…", "within": 30000},
+        {"full": true, "shot": "box-04-step-selected", "wait": 500},
+        {"click": "Copy as a new step…", "role": "button", "wait": 2500},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "box-05-step-copy-form",
+          "until": "Tool rounds per turn",
+          "within": 30000
+        },
+        {"goto": "@library-skill-edit"},
+        {"until": "Copy into Letters of Sonstwo", "within": 60000},
+        {"dump": true, "full": true, "shot": "box-06-skill-by-hand", "wait": 2500}
+      ],
+      "as": "contributor",
+      "height": 1400,
+      "locale": "en-GB",
+      "width": 1440
+    }
+  ]
+}
