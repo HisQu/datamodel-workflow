@@ -8,7 +8,8 @@ import CandidateDecisions from "./CandidateDecisions";
 
 const EX = "urn:fictional:";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "de" } }) }));
-vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: (id: string) => id, currentUserId: null }) }));
+const viewer = vi.hoisted(() => ({ id: null as string | null }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: (id: string) => id, currentUserId: viewer.id }) }));
 // At the head, the kept term and both targets have names; the dropped term is gone there.
 vi.mock("../conflicts/conflictTermNames", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -27,6 +28,7 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
+  viewer.id = null;
   act(() => { root.unmount(); });
   vi.unstubAllGlobals();
 });
@@ -53,4 +55,14 @@ it("lists each decided duplicate with its term, the dropped one named where it w
   const rows = [...host.querySelectorAll("summary")].map((summary) => summary.textContent);
   expect(rows).toEqual(["Abt: reviews.curation.resolved.keep_new", "Mönch: reviews.curation.resolved.drop_new"]);
   expect(host.querySelector("button, input, select, textarea")).toBeNull();
+});
+
+// Spec: the orchestrator, 1 Dec (#242 walk): the viewer's own resolution reads "by you" / "von Ihnen", as the change
+// set's decisions do, never "by You" / "von Sie" from the name of the current member.
+it("says the viewer's own resolution was theirs, in the by-you words", () => {
+  viewer.id = "u-ada";
+  act(() => {
+    root.render(createElement(CandidateDecisions, { review, views: [decided(`${EX}Monachus`, `${EX}Frater`, "drop_new")] }));
+  });
+  expect(host.querySelector("summary")?.textContent).toBe("Mönch: reviews.curation.resolved.byYou.drop_new");
 });

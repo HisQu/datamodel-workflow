@@ -29,9 +29,12 @@ export default function ResolvedCandidate({
     <details className="app-card p-2 text-sm">
       <summary className="cursor-pointer">
         {termName === undefined ? null : <span className="font-semibold">{termName}: </span>}
-        {resolution !== null
-          ? t(`reviews.curation.resolved.${resolution.kind}`, { target: targetName, name: people.nameOf(resolution.actor) })
-          : t(`reviews.curation.states.${candidate.state}`, { target: targetName })}
+        {/* The viewer's own resolution says "by you", as the change set's decisions do (DecisionHistory). */}
+        {resolution === null
+          ? t(`reviews.curation.states.${candidate.state}`, { target: targetName })
+          : resolution.actor === people.currentUserId
+            ? t(`reviews.curation.resolved.byYou.${resolution.kind}`, { target: targetName })
+            : t(`reviews.curation.resolved.${resolution.kind}`, { target: targetName, name: people.nameOf(resolution.actor) })}
         {last !== undefined && last.reason !== "" ? <span className="app-text-muted"> · {last.reason}</span> : null}
       </summary>
       {resolution !== null ? (
