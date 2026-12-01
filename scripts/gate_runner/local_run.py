@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 import docker_labels
 import mongo_search
 import pinned_versions
+from docker_command import DockerUnanswered
 from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
 
 from . import fleet, gta_input, packaged_install, proof_run
@@ -120,15 +121,14 @@ def windows_leftovers(*, remove: bool) -> None:
         return
     try:
         stale = stale_runs(leftover_runs(docker), DEFAULT_AGE_HOURS)
-    except GateError as error:
-        print(f"Earlier gate runs' leftovers could not be listed: {error}", flush=True)
-        return
-    for run_left in stale:
-        kinds = ", ".join(f"{kind} {identifier[:12]}" for kind, identifier in run_left.resources)
-        verb = "Removing" if remove else "Found (a dry run removes nothing)"
-        print(f"{verb} earlier gate run {run_left.run_id}: {kinds}.", flush=True)
-        if remove and (errors := remove_run(docker, run_left.run_id)):
-            print(f"  not all removed: {'; '.join(errors)}", flush=True)
+        for run_left in stale:
+            kinds = ", ".join(f"{kind} {ident[:12]}" for kind, ident in run_left.resources)
+            verb = "Removing" if remove else "Found (a dry run removes nothing)"
+            print(f"{verb} earlier gate run {run_left.run_id}: {kinds}.", flush=True)
+            if remove and (errors := remove_run(docker, run_left.run_id)):
+                print(f"  not all removed: {'; '.join(errors)}", flush=True)
+    except (GateError, DockerUnanswered) as error:
+        print(f"Earlier gate runs' leftovers could not be listed or removed: {error}", flush=True)
 
 
 def nrese_built(docker: str, image: str) -> bool:

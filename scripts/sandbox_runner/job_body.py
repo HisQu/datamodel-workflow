@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from browser_namespace import NamespaceError, isolated
+from docker_command import UNANSWERED_EXIT, DockerUnanswered
 from gate_runner import checkout_commit, fleet
 from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
@@ -115,12 +116,15 @@ def run_step(
     """One step under its deadline: `body` returns its outcome, a failure becomes one, and the
     summary is written on every exit; 0 for an outcome in SUCCEEDED. An error the tool didn't
     expect goes on after the summary names it (its traceback goes to the step's stderr, which
-    the job's results don't keep)."""
+    the job's results don't keep). A Docker that didn't answer ends it with the fleet's own exit
+    code for that (docker_command)."""
     stop_at(deadline_minutes)
     started = time.monotonic()
+    unanswered = False
     try:
         summary["outcome"] = body()
-    except (SandboxError, GateError, JobStopped, NamespaceError) as error:
+    except (SandboxError, GateError, JobStopped, NamespaceError, DockerUnanswered) as error:
+        unanswered = isinstance(error, DockerUnanswered)
         summary["outcome"] = f"failed: {error}"
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
     except Exception as error:
@@ -132,6 +136,8 @@ def run_step(
         summary["seconds"] = round(time.monotonic() - started)
         text = json.dumps(summary, indent=2)  # noqa: TID251 - the job runs on bare Python
         summary_file.write_text(text, encoding="utf-8")
+    if unanswered:
+        return UNANSWERED_EXIT
     return 0 if summary["outcome"] in SUCCEEDED else 1
 
 
