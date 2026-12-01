@@ -16,7 +16,7 @@ import { scrollPaneOf } from "../../../../shared/layout/scrollPane";
  *   scrolled to the Run's end, pressed the chevron, chose "Request a correction", which is written in the review's own
  *   talk, so the cursor goes there, not into the box, or selected a passage that offers the chat: it stays selected for
  *   its "Ask a question", so the cursor stays, and the view moves up only as far as keeps the passage's item above the
- *   box. Each holds while the Run stays at that step.
+ *   box, as it does again when what was asked about it grows the box. Each holds while the Run stays at that step.
  */
 export type ComposerAct =
   | { readonly by: "collapse" }
@@ -160,28 +160,37 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
       const pane = page === null ? null : scrollPaneOf(page);
       if (pane === null) return;
       pane.scrollTo({ top: pane.scrollHeight });
-    } else if (last.by === "selection") {
-      // The box grew over the steps' last lines: the view moves up as far as keeps the passage's item, its actions
-      // included (`CHAT_SELECTION_ITEM`), above the box; never so far that the passage's start leaves the pane's view.
-      const pane = page === null ? null : scrollPaneOf(page);
-      const range = page === null ? null : selectedRangeIn(page);
-      if (pane === null || range === null || composer === null) return;
-      const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
-      const item = start?.closest(`[${CHAT_SELECTION_ITEM}]`) ?? null;
-      const passage = range.getBoundingClientRect();
-      const hidden = (item?.getBoundingClientRect() ?? passage).bottom + PASSAGE_GAP_PX - composer.getBoundingClientRect().top;
-      const room = passage.top - pane.getBoundingClientRect().top - PASSAGE_GAP_PX;
-      const by = Math.min(hidden, room);
-      if (by > 0) pane.scrollBy({ top: by });
-    } else if (last.by === "button" || (last.by === "ask" && last.focus)) {
-      const field = composer?.querySelector("textarea");
-      if (field === null || field === undefined) return;
-      field.focus({ preventScroll: true });
+    } else {
+      // Opened for a selected passage, or grown by what was asked about it: the passage's item stays above the box.
+      if ((last.by === "selection" || last.by === "ask") && page !== null && composer !== null) keepSelectionAbove(page, composer);
+      if (last.by === "button" || (last.by === "ask" && last.focus)) {
+        const field = composer?.querySelector("textarea");
+        if (field === null || field === undefined) return;
+        field.focus({ preventScroll: true });
+      }
     }
     acted.current = last;
   }, [last, shown, page, composer]);
 
   return { shown, open, toggle };
+}
+
+/**
+ * The box grew over the steps' last lines: the view moves up as far as keeps the passage selected in `page` and its
+ * item, its actions included (`CHAT_SELECTION_ITEM`), above the box `composer`; never so far that the passage's start
+ * leaves the pane's view.
+ */
+function keepSelectionAbove(page: HTMLElement, composer: HTMLElement): void {
+  const pane = scrollPaneOf(page);
+  const range = selectedRangeIn(page);
+  if (pane === null || range === null) return;
+  const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+  const item = start?.closest(`[${CHAT_SELECTION_ITEM}]`) ?? null;
+  const passage = range.getBoundingClientRect();
+  const hidden = (item?.getBoundingClientRect() ?? passage).bottom + PASSAGE_GAP_PX - composer.getBoundingClientRect().top;
+  const room = passage.top - pane.getBoundingClientRect().top - PASSAGE_GAP_PX;
+  const by = Math.min(hidden, room);
+  if (by > 0) pane.scrollBy({ top: by });
 }
 
 /** A key typed into a field, which moves its caret, not the view. */
