@@ -10,11 +10,11 @@
         {"click": "Fictional demo", "exact": true, "role": "menuitem", "wait": 2500},
         {"goto": "/workflows", "wait": 4000},
         {"click": "Extraction mode: extract knowledge", "nth": 0, "role": "link", "wait": 5000},
-        {"click": "Run this Workflow…", "nth": 0, "wait": 4000},
+        {"click": "Start a Run…", "nth": 0, "role": "button", "wait": 4000},
         {"fill": "V12/0002", "label": "Search text or key"},
         {"role": "button", "until": "/V12\\/0002/", "within": 180000},
         {"click": "/V12\\/0002/", "nth": 0, "role": "button", "wait": 2000},
-        {"dump": true, "full": true, "shot": "box-agent-01-start-form"},
+        {"dump": true, "full": true, "shot": "box-agent-01-start-form", "wait": 500},
         {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {
           "clicking": "Approve",

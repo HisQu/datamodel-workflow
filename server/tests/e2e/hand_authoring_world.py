@@ -8,7 +8,7 @@ is installed; her project "Letters of Sonstwo", which pins it as every new proje
 Quellenfeld as its contributor. Pages: the project's Workflows, its new tool, Workflow, step
 and artifact forms, an edit by hand of the DMW library's `convert_text_documents` tool, of one
 of its steps, of one of its Workflows and of one of its artifacts in that project, of its agent
-step "Extract instance data from the entry", its extraction Workflow and one of its skills
+step "Extract instance data from the entry", a Workflow using it and one of its skills
 (T-3c's editor: limits, a step copied, a skill by hand), and the same
 tool's edit by hand prepared in DMW's own project, and edits the walk saves under requests of
 their own. The project holds its own Workflow
@@ -45,7 +45,6 @@ if TYPE_CHECKING:
 LIBRARY_TOOL: Final = "convert_text_documents"
 OWN_WORKFLOW: Final = "Straße lesen"
 AGENT_STEP: Final = "Extract instance data from the entry"
-EXTRACTION_WORKFLOW: Final = "Extraction mode: extract knowledge"
 
 
 def _library_item(api: DmwApiClient, project_id: str, kind: str, name: str | None) -> JsonValue:
@@ -65,6 +64,30 @@ def _library_item(api: DmwApiClient, project_id: str, kind: str, name: str | Non
         or at(item, "name") == name
     )
     return chosen
+
+
+def _workflow_using(api: DmwApiClient, project_id: str, step: JsonValue) -> JsonValue:
+    """A DMW library Workflow the project pins with `step` among its steps."""
+    found = api.json(
+        "GET",
+        f"/projects/{project_id}/content/library/search",
+        query={"kinds": "workflow", "limit": "100"},
+    )
+    items = at(found, "items")
+    assert isinstance(items, list), found
+    step_id = text_at(step, "reference").split("@")[0]
+    item: JsonValue
+    for item in items:
+        read = api.json("GET", f"/content/items/{text_at(item, 'reference')}")
+        definition = at(read, "definition")
+        steps = at(definition, "steps") if isinstance(definition, dict) else []
+        if isinstance(steps, list) and any(
+            isinstance(used, dict) and str(used.get("step", "")).startswith(f"{step_id}@")
+            for used in steps
+        ):
+            return item
+    detail = f"no library Workflow uses the step {AGENT_STEP}"
+    raise AssertionError(detail)
 
 
 def _edit_by_hand(project_id: str, item: JsonValue, item_kind: str, key: str) -> str:
@@ -128,7 +151,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     workflow = _library_item(administrator, project, "workflow", None)
     artifact = _library_item(administrator, project, "artifact", None)
     agent_step = _library_item(administrator, project, "step", AGENT_STEP)
-    extraction = _library_item(administrator, project, "workflow", EXTRACTION_WORKFLOW)
+    extraction = _workflow_using(administrator, project, agent_step)
     skill = _library_item(administrator, project, "skill", None)
     _merge_own_workflow(administrator, signed_in(api, konrad), project, workflow)
     address = f"/p/{quote(project, safe='@')}"
