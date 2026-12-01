@@ -152,6 +152,8 @@
           "shot": "de-m380-03-asked-cursor-in-box",
           "wait": 1500
         },
+        {"click": "Head entfernen", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"goto": "@waiting", "wait": 6000},
         {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
         {
           "click": "Korrektur anfordern",
@@ -186,6 +188,8 @@
           "shot": "en-m380-03-asked-cursor-in-box",
           "wait": 1500
         },
+        {"click": "Remove Head", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"goto": "@waiting", "wait": 6000},
         {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
         {
           "click": "Request a correction",
