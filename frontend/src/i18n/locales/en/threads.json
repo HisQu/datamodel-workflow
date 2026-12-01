@@ -156,10 +156,15 @@
     "noRoute": "no agent",
     "outcome": {
       "merge": "{{by}} merged the change set.",
+      "merge_you": "You merged the change set.",
       "reopen": "{{by}} reopened the change set.",
+      "reopen_you": "You reopened the change set.",
       "resubmit": "{{by}} resubmitted the change set.",
+      "resubmit_you": "You resubmitted the change set.",
       "scrap": "{{by}} scrapped the change set.",
-      "send_back": "{{by}} sent the change set back."
+      "scrap_you": "You scrapped the change set.",
+      "send_back": "{{by}} sent the change set back.",
+      "send_back_you": "You sent the change set back."
     },
     "problem": "Problem",
     "settingsChanged": "{{user}} changed the settings: runs with {{route}}.",
