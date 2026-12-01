@@ -21,6 +21,12 @@ if TYPE_CHECKING:
 COMMAND_SECONDS: Final = 120
 """A command's deadline unless its caller gives another: listing, inspecting, removing, a log or
 a copy. Under load these take seconds (the fleet's own check allows 5 s for `docker ps`)."""
+START_SECONDS: Final = 600
+"""The deadline of a command that may pull its image before it starts a container (`docker
+run`, `docker compose up`): nothing pulls the pinned images ahead, so a host without one (a new
+host, a pin bumped) pulls it inline. No pull was measured on the fleet; this is a stated bound:
+the larger pinned image, mongo at 385 MB compressed (Docker Hub, 1 Dec 2026), at about 5 Mbit/s
+with its extraction. A caller that also builds, or waits for health, gives its own longer one."""
 UNANSWERED_EXIT: Final = 125
 """A job step's exit code when Docker didn't answer, as the fleet's container check ends one."""
 
