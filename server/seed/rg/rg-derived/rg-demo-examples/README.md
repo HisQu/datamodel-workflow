@@ -18,7 +18,7 @@ items: no corpus, no history, no library pin. It holds:
   RG's skill **"rg-worked-vitae"**, which names exactly the three vitae above and has the agent
   find them with `find_process_items` and read the closest with `read_process_item`, never a
   mockup (Johannes, 3 Nov 18:44: "not hard dump"). The skill also says to write only FCO, FCX,
-  RGO and OWL-Time, to leave out what RGO has no term for, and to name a petitioner only where
+  RGO, OWL-Time and PROV, to leave out what RGO has no term for, and to name a petitioner only where
   the regest does. Its guideline is RG's modelling conventions
   (role `ontology_conventions`): they say how a regest's date is written in OWL-Time (rule
   2.9). Measured on 4 Nov against the pinned route on two entries: the same claims, dates and
