@@ -30,7 +30,7 @@ export default function SettleWaitingRuns({ runs, settleAll }: SettleWaitingRuns
   return (
     <>
       {runs.length < SEVERAL ? null : (
-        <AppButton variant="ghost" size="xs" onClick={() => { setConfirming(runs); }}>
+        <AppButton variant="secondary" size="xs" className="mx-2 mb-1" onClick={() => { setConfirming(runs); }}>
           {t("threads.list.placement.settleAllWaiting", { count: runs.length })}
         </AppButton>
       )}

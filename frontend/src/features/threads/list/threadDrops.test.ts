@@ -52,6 +52,17 @@ const sections = threadSections(
   "ada",
 );
 
+// Spec: Johannes, 30 Nov 13:40: other people's Runs are hidden, not settled; dropping one on Settled does nothing.
+it("doesn't settle someone else's Run by a drop", () => {
+  const theirs = threadSections(
+    [thread("theirs-pinned", { host: "bo" })],
+    new Map([["theirs-pinned", placement("theirs-pinned", { pinnedAt: PINNED_AT })]]),
+    NOW,
+    "ada",
+  );
+  expect(planThreadDrop(theirs, "theirs-pinned", { section: "settled", beforeThreadId: null })).toEqual(NO_DROP);
+});
+
 // Spec: F44, T3 Code's drop planner: onto Pinned pin it at that place, onto Settled settle it, onto Active bring it back; Working stays put.
 it("plans a drop as T3 Code does", () => {
   expect(planThreadDrop(sections, "idle", { section: "pinned", beforeThreadId: "pin-2" })).toEqual({

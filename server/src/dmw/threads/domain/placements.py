@@ -216,6 +216,20 @@ def require_placeable(event: PlacementEvent, activity: ThreadActivity) -> None:
         )
 
 
+def require_own_run(*, host: str, person: str) -> None:
+    """Only a Run's host settles it: other people's Runs are hidden, not settled (Johannes,
+    30 Nov 13:40: "we don'T want to settle them we can hide them and unhide them sure"; the
+    orchestrator, 1 Dec). The Thread list is the same for everyone and carries `host`, so the
+    web app offers Settle on the person's own Runs only, as it offers Rename. Un-settling
+    stays open, for what was settled before."""
+    if host != person:
+        raise DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "Only the Run's host settles it. Someone else's Run is hidden, not settled.",
+            details={"reason": "not_host", "event": PlacementEvent.SETTLE.value},
+        )
+
+
 def may_auto_settle(placement: ThreadPlacement) -> bool:
     """Auto-settle takes only an active, unpinned placement: pinned, snoozed, woken and settled
     Threads keep the place the person gave them."""

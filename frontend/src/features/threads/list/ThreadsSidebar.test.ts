@@ -47,7 +47,8 @@ vi.mock("../data/useProjectThreads", async () => {
   return { useProjectThreads: (_project: string, workflow: string | null = null) => ({ state: { status: "loaded", value: workflow === null ? chosen.threads : runsOfWorkflow(chosen.threads, workflow) }, reload: vi.fn() }) };
 });
 vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
-vi.mock("../../reviews", () => ({
+vi.mock("../../reviews", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   revalidateReviewInbox: vi.fn(), reviewAddress: () => appPaths.review("shared-proposal"),
   useReviewInbox: () => ({ status: "loaded", value: {
     waitingForMe: chosen.waiting, sentBackToMe: [], myOpenProposals: [], knowledgeData: { waitingForMe: [], myProposals: [] },

@@ -50,7 +50,7 @@ export function planThreadDrop(sections: ThreadSections, threadId: string, targe
   const { section, thread } = found;
   switch (target.section) {
     case "settled":
-      return section === "settled" || !thread.summary.canSettle ? NO_DROP : { changes: [{ threadId, event: "settle" }], pinOrder: null };
+      return section === "settled" || !thread.canSettle ? NO_DROP : { changes: [{ threadId, event: "settle" }], pinOrder: null };
     case "active":
       return { changes: backToActive(section, threadId, thread.placement?.pinnedAt != null), pinOrder: null };
     case "pinned": {

@@ -893,12 +893,17 @@ Thread, its log and the other participants' lists don't change.
   `details.reason` `working` or `input` and `details.event` (`require_placeable`). Unlike T3
   Code, a waiting Thread may be settled (Johannes, 1 Dec 13:15: "I at least want to be able to
   settle them, not being able to settle them clutters the left sidebar"): it leaves only the
-  person's list, nothing is decided, and its step waits on; it stays settled, also when the
-  step is answered or another asked, until the person brings it back. The service decides
+  person's list, nothing is decided, and its step waits on; it stays settled when the step is
+  answered, and a person step asked after the settle brings it back (`thread_asked`, Sol,
+  1 Dec). Only a Run's host settles it (`require_own_run`, `permission_denied` with
+  `details.reason` `not_host`): other people's Runs are hidden, not settled (Johannes, 30 Nov
+  13:40). The top bar's count leaves out what a settled Run decides (the orchestrator, 1 Dec,
+  provisional). The service decides
   under the Thread's lock, the one turns are requested under, from the folded log, so no turn
   starts between the check and the write (Sol S4). Un-settling and waking stay open. Each list
-  line carries `can_settle` (`can_settle`) and `can_snooze` (`is_idle`), and the web app offers
-  Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
+  line carries `can_settle` (`can_settle`) and `can_snooze` (`is_idle`); the line is the same
+  for everyone, so the web app offers Settle only on the person's own Runs, and Settle and
+  Snooze only when the line allows them. Settling ends a snooze, as in T3 Code. A tool step
   waiting for the PC owner's approval holds its turn queued (TR-B1-01): the connector rejects
   a tool version not yet approved there as retriable (`tool_consent_required`), the turn
   record keeps `awaiting_approval`, and the request the connector reports (`pending_approval`,

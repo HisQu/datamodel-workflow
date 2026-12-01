@@ -156,7 +156,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   });
   const rows = (threads: readonly PlacedThread[], section: ThreadSection) => (
     <ul className="space-y-0.5">
-      {threads.map(({ summary, place, placement }) => (
+      {threads.map(({ summary, place, placement, canSettle }) => (
         <ThreadListRow
           key={summary.threadId}
           summary={summary}
@@ -167,6 +167,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
           place={place}
           snoozedUntil={placement?.snoozedUntil ?? null}
           pinned={placement?.pinnedAt != null}
+          canSettle={canSettle}
           onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
           drag={
             // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).

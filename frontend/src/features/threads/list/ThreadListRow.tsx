@@ -27,6 +27,8 @@ interface ThreadListRowProps {
   snoozedUntil: string | null;
   /** Pinned by the viewer. */
   pinned: boolean;
+  /** The viewer may settle it: their own Run that isn't working (`PlacedThread.canSettle`). */
+  canSettle: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
   /** Dragging, as in T3 Code's sidebar; absent for a row that doesn't move (a working Thread). */
   drag?: RowDrag;
@@ -55,7 +57,7 @@ export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
  * (F44, F68, as in T3 Code), so they never cover the title; a woken Thread carries "Woke"
  * until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, canSettle, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
@@ -135,7 +137,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           title={summary.title}
           place={place}
           pinned={pinned}
-          canSettle={summary.canSettle}
+          canSettle={canSettle}
           canSnooze={summary.canSnooze}
           waitsForInput={status === "input"}
           onPlace={onPlace}

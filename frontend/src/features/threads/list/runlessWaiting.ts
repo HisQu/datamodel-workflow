@@ -1,6 +1,6 @@
 import type { Inbox, InboxEntry, KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
 import { proposalPath } from "../../knowledgeData";
-import { reviewAddress } from "../../reviews";
+import { decidingRunOfResult, decidingRunOfReview, reviewAddress, runOfEntry } from "../../reviews";
 
 /** A waiting item no shown Run row covers: a row of its own in the sidebar, as a Run's row (`WaitingItemRow`). */
 export interface RunlessItem {
@@ -26,8 +26,8 @@ export interface RunlessItem {
 export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>, settled: ReadonlySet<string> = new Set()): readonly RunlessItem[] {
   const owned = (runs: readonly string[], deciding: string | null) => runs.some((run) => inView.has(run)) || (deciding !== null && settled.has(deciding));
   return [
-    ...reviewItems([...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(madeBy(entry), entry.review.reviewSubject?.threadId ?? null))),
-    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned([runOf(entry.source)], runOf(entry.source)))),
+    ...reviewItems([...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(madeBy(entry), decidingRunOfReview(entry)))),
+    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned([decidingRunOfResult(entry)], decidingRunOfResult(entry)))),
   ];
 }
 
@@ -36,14 +36,14 @@ export function runlessProposals(inbox: Inbox, listed: ReadonlySet<string>): rea
   const unlisted = (runs: readonly string[]) => !runs.some((run) => listed.has(run));
   return [
     ...reviewItems(inbox.myOpenProposals.filter((entry) => unlisted(madeBy(entry)))),
-    ...resultItems(inbox.knowledgeData.myProposals.filter((entry) => unlisted([runOf(entry.source)]))),
+    ...resultItems(inbox.knowledgeData.myProposals.filter((entry) => unlisted([decidingRunOfResult(entry)]))),
   ];
 }
 
 /** The Runs a review or result waiting for the person belongs to, marked in their own section (`threadSections`). */
 export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
   const reviews = [...inbox.waitingForMe, ...inbox.sentBackToMe].flatMap(madeBy);
-  return new Set([...reviews, ...inbox.knowledgeData.waitingForMe.map((entry) => runOf(entry.source))]);
+  return new Set([...reviews, ...inbox.knowledgeData.waitingForMe.map(decidingRunOfResult)]);
 }
 
 function reviewItems(entries: readonly InboxEntry[]): RunlessItem[] {
@@ -55,11 +55,7 @@ function resultItems(entries: readonly KnowledgeInboxEntry[]): RunlessItem[] {
 }
 
 /** The Runs a proposal came from: the Run whose step decides it, and those it was made in. */
-function madeBy({ review }: InboxEntry): readonly string[] {
-  return [...(review.reviewSubject === null ? [] : [review.reviewSubject.threadId]), ...review.changeSet.originThreadEntries.map(runOf)];
-}
-
-/** The Run of a Thread entry reference, `<thread>#<entry>`. */
-function runOf(entry: string): string {
-  return entry.split("#")[0] ?? entry;
+function madeBy(entry: InboxEntry): readonly string[] {
+  const deciding = decidingRunOfReview(entry);
+  return [...(deciding === null ? [] : [deciding]), ...entry.review.changeSet.originThreadEntries.map(runOfEntry)];
 }

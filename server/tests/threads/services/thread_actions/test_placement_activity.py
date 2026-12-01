@@ -77,12 +77,17 @@ def test_a_thread_waiting_for_a_persons_input_can_be_settled() -> None:
 async def test_settling_a_run_waiting_for_input_writes_only_the_persons_placement() -> None:
     """Johannes, 1 Dec 13:15: settling a Run that waits for input takes it out of the
     person's list and decides nothing: the service has no log to write to here, and the step
-    still waits. Snoozing it stays refused."""
+    still waits. Snoozing it stays refused, and only its host settles it (30 Nov 13:40:
+    other people's Runs are hidden, not settled)."""
     stored: list[object] = []
     thread_id = ThreadId.generate()
     record = cast("ThreadRecord", SimpleNamespace(thread_id=thread_id, project_id=PROJECT))
+    host = UserId.generate()
     waiting_now = SimpleNamespace(
-        state=ThreadState.LIVE, open_turn=None, open_human_step=SimpleNamespace(step_key="accept")
+        state=ThreadState.LIVE,
+        open_turn=None,
+        open_human_step=SimpleNamespace(step_key="accept"),
+        host=str(host),
     )
 
     async def find(user_id: UserId, found_thread: ThreadId) -> object:
@@ -103,11 +108,12 @@ async def test_settling_a_run_waiting_for_input_writes_only_the_persons_placemen
     )
     service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
     with pytest.raises(DmwError) as raised:
-        await service.place(UserId.generate(), record, PlacementEvent.SNOOZE, snoozed_until=LATER)
+        await service.place(host, record, PlacementEvent.SNOOZE, snoozed_until=LATER)
     assert raised.value.details["reason"] == "input"
-    settled = await service.place(
-        UserId.generate(), record, PlacementEvent.SETTLE, snoozed_until=None
-    )
+    with pytest.raises(DmwError) as refused:
+        await service.place(UserId.generate(), record, PlacementEvent.SETTLE, snoozed_until=None)
+    assert refused.value.details["reason"] == "not_host"
+    settled = await service.place(host, record, PlacementEvent.SETTLE, snoozed_until=None)
     assert settled.state is PlacementState.SETTLED
     assert len(stored) == 1
 
