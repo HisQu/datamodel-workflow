@@ -30,6 +30,7 @@ vi.mock("../../items", () => ({
 }));
 vi.mock("../data/useWorkflowPlans", () => ({ useWorkflowPlans: () => new Map() }));
 vi.mock("./WorkflowActions", () => ({ default: () => null }));
+vi.mock("./WorkflowHome", () => ({ default: () => null }));
 vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useTabTitle: () => undefined, usePaneRedirect: () => (route: string) => { shown.replaced.push(route); } }));
 vi.mock("../view/ProcessView", () => ({
   default: ({ density, layout }: { density: WorkflowGraphDensity; layout: WorkflowGraphLayout }) => { shown.views.push({ view: "read", density, layout }); return null; },

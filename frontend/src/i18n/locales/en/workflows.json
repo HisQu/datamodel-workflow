@@ -321,7 +321,7 @@
       "anyType": "Any type",
       "empty": "There are no steps to add yet.",
       "gives": "Gives",
-      "groups": {"own": "This project", "workflows": "Process schemas, as sub-schemas"},
+      "groups": {"workflows": "Process schemas, as sub-schemas"},
       "library": "Library: {{name}}",
       "libraryUnnamed": "Library this project pins",
       "loading": "Reading the steps this project can use…",

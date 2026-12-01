@@ -321,7 +321,7 @@
       "anyType": "Jeder Typ",
       "empty": "Es gibt noch keine Schritte zum Hinzufügen.",
       "gives": "Gibt",
-      "groups": {"own": "Dieses Projekt", "workflows": "Prozessschemata, als Teilprozessschemata"},
+      "groups": {"workflows": "Prozessschemata, als Teilprozessschemata"},
       "library": "Bibliothek: {{name}}",
       "libraryUnnamed": "Bibliothek, die dieses Projekt anheftet",
       "loading": "Die Schritte, die dieses Projekt nutzen kann, werden gelesen …",

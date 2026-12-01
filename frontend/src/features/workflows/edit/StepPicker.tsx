@@ -1,12 +1,12 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import { useItemHomeText } from "../../items";
 import { typesHint, typesText } from "../inputCards/typeWords";
 import StepKindMark from "../graph/StepKindMark";
 import type { WorkflowRole } from "../model/workflowDraft";
@@ -80,12 +80,10 @@ export default function StepPicker({ projectId, selfItemId, onAdd, onNewStep }: 
 function Group({ group, onAdd }: { group: PickerGroup; onAdd: StepPickerProps["onAdd"] }) {
   const { t } = useTranslation();
   const headingId = useId();
-  const { projects } = useProjects();
   const source = group.source;
-  const heading =
-    source.kind === "library"
-      ? ((name) => (name === undefined ? t("workflows.edit.picker.libraryUnnamed") : t("workflows.edit.picker.library", { name })))(projects.status === "loaded" ? projects.value.find((project) => project.projectId === source.projectId)?.name : undefined)
-      : t(`workflows.edit.picker.groups.${source.kind}`);
+  // The project's own steps and a library's are headed by their home's one wording (`ItemHomeMark`).
+  const homeText = useItemHomeText(source.kind === "library" ? source : { kind: "project" });
+  const heading = source.kind === "workflows" ? t("workflows.edit.picker.groups.workflows") : homeText;
   return (
     <section className="space-y-1" aria-labelledby={headingId}>
       <h4 id={headingId} className="app-label text-xs">

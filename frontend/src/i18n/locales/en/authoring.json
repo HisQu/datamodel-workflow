@@ -235,10 +235,12 @@
     "withAgent": "Items of this kind are written with the agent: their text and code are reviewed as text."
   },
   "item": {
+    "derivedFrom": "Derived from",
     "edit": "Edit",
     "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",
     "editing": "Editing this item",
-    "kindOf": "Kind of"
+    "kindOf": "Kind of",
+    "version": "Version {{version}}"
   },
   "labelList": {
     "about": "About this label list",
