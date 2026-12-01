@@ -1,0 +1,65 @@
+{
+  "connectors": ["administrator"],
+  "minutes": 75,
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/threads", "wait": 2000},
+        {"click": "/^Project/", "role": "button", "wait": 800},
+        {"click": "Fictional demo", "exact": true, "role": "menuitem", "wait": 2500},
+        {"goto": "/workflows", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "nth": 0, "role": "link", "wait": 5000},
+        {"click": "Run this Workflow…", "nth": 0, "wait": 4000},
+        {"fill": "V12/0002", "label": "Search text or key"},
+        {"role": "button", "until": "/V12\\/0002/", "within": 180000},
+        {"click": "/V12\\/0002/", "nth": 0, "role": "button", "wait": 2000},
+        {"dump": true, "full": true, "shot": "box-agent-01-start-form"},
+        {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "box-agent-02-extracted-for-review",
+          "until": "Confirm",
+          "within": 1800000
+        },
+        {
+          "fill": "The extract step should also state each person's office; change the process.",
+          "nth": 0,
+          "selector": "textarea"
+        },
+        {"click": "Send", "exact": true, "nth": 0, "role": "button", "wait": 2000},
+        {"until": "/^The agent is working/", "within": 120000},
+        {
+          "dump": true,
+          "full": true,
+          "gone": true,
+          "shot": "box-agent-03-the-run-answered",
+          "until": "/^The agent is working/",
+          "within": 900000
+        },
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "li:has(> details > summary span:text-is('Talk to the process assistant')) summary button:text-is('Run')",
+          "wait": 3000
+        },
+        {"until": "/^The agent is working/", "within": 120000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "full": true,
+          "gone": true,
+          "shot": "box-agent-04-assistant-with-skills-as-files",
+          "until": "/^The agent is working/",
+          "within": 1800000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}
