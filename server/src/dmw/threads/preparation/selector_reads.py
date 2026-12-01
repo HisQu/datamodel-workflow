@@ -259,9 +259,7 @@ def _context_reference(subject: Subject, selector: SubjectTextSelector) -> str |
     return str(SegmentRef(document=subject.document_reference, segment_path=context))
 
 
-def selection_text(
-    entries: tuple[Subject, ...], selector: SubjectTextSelector
-) -> RenderedSelector:
+def selection_text(entries: tuple[Subject, ...], selector: SubjectTextSelector) -> RenderedSelector:
     """Each entry under its heading, its segments numbered. Its document's reference stands on
     its own line, as an anchor names it, apart from the text and outside what the budget
     measures. A unit's context comes once, and not where the selection holds it as an entry."""
