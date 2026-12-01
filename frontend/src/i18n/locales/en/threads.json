@@ -80,7 +80,8 @@
           "before_cut_off": "Older than the project's cut-off for examples.",
           "not_accepted": "Not accepted yet.",
           "other_documents": "Annotates another entry or version.",
-          "other_label_list": "Made with another version of the label list."
+          "other_label_list": "Made with another version of the label list.",
+          "superseded": "A newer set annotates the same entries."
         }
       },
       "changed": "Changed for this run",

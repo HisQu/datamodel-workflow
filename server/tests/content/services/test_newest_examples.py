@@ -218,3 +218,20 @@ async def test_only_the_newest_annotation_set_of_a_source_counts(
     pool = [reference async for reference in owner.accepted_annotation_sets(CONTENT_VERSION)]
 
     assert pool == [NEWER_SET]
+
+
+@pytest.mark.asyncio
+async def test_a_run_may_pick_only_the_newest_set_of_a_source_and_sees_why_not_the_older(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#230 (Sol r1 finding 4): the picker reads the pool's own rule. Of two sets that fit,
+    made from one source, only the newest fits; the older is listed as superseded, so no two
+    pickable choices show the same entry."""
+    owner = _owner(monkeypatch)
+
+    choices = await owner.annotation_set_choices(CONTENT_VERSION, frozenset())
+
+    assert [(choice.reference, choice.fit) for choice in choices] == [
+        (NEWER_SET, AnnotationSetFit.FITS),
+        (OLDER_SET, AnnotationSetFit.SUPERSEDED),
+    ]

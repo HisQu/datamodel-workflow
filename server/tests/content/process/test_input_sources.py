@@ -23,12 +23,14 @@ from dmw.content.process.declarations.input_sources import (
 from dmw.content.process.declarations.item_references import (
     picked_annotation_set,
     picked_reference,
+    takes_annotation_set,
 )
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.step_values import step_values
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
+from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.tools import parse_tool
@@ -323,6 +325,17 @@ def test_an_annotation_set_picked_for_an_annotations_input_is_given() -> None:
     assert not picked.inputs[0].takes_item
     assert picked_annotation_set(evidence, reference, TYPES) == VersionRef.parse(reference)
     assert picked_reference(evidence, reference, TYPES) is None, "never read as a library item"
+
+    # Sol r1 finding 3: where text is also accepted, a reference stays text, so no picker.
+    mixed = evidence.model_copy(
+        update={"accepts": (*evidence.accepts, TypeRef.of_stored(ValueKind.TEXT))}
+    )
+    assert not takes_annotation_set(mixed, TYPES)
+    assert picked_annotation_set(mixed, reference, TYPES) is None
+    # Sol r1 finding 2: a Workflow input that fills it offers the picker at the start too.
+    exposed = WorkflowInputDeclaration(**evidence.model_dump(), destination="draft.annotations")
+    (prepared,) = readiness((exposed,), (), {}, {}, {}, types=TYPES).inputs
+    assert prepared.takes_annotation_set
 
     prose = _plans(flat, WiringFacts(values={"draft.annotations": "Some annotated entries"}))
     assert [reason.code for reason in prose["draft"].reasons] == [DisabledCode.INVALID_VALUE]

@@ -45,7 +45,7 @@ from dmw.content.process.declarations.input_types import item_kinds_of, lineages
 from dmw.content.process.declarations.item_references import (
     picked_annotation_set,
     picked_reference,
-    takes_annotations,
+    takes_annotation_set,
     takes_one_item,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR, at_step
@@ -337,7 +337,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 wire,
                 takes_value=takes,
                 takes_item=takes and takes_one_item(declaration, types),
-                takes_annotation_set=takes and takes_annotations(declaration, types),
+                takes_annotation_set=takes and takes_annotation_set(declaration, types),
                 lineages=lineages_of(declaration, types),
                 item_kinds=item_kinds_of(declaration, types) if takes else (),
                 translations=definition.translations,

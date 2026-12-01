@@ -6399,7 +6399,7 @@ export interface components {
          *     `ExampleEligibility` alone decides it; the web app only shows it.
          * @enum {string}
          */
-        AnnotationSetFit: "fits" | "not_accepted" | "other_label_list" | "before_cut_off" | "other_documents";
+        AnnotationSetFit: "fits" | "not_accepted" | "other_label_list" | "before_cut_off" | "other_documents" | "superseded";
         /**
          * AnnotationSetState
          * @enum {string}
@@ -14817,6 +14817,12 @@ export interface components {
             name: string;
             /** Required */
             required: boolean;
+            /**
+             * Takes Annotation Set
+             * @description A picked annotation set's version reference fills it, and the server reads its annotations if the set fits (#230).
+             * @default false
+             */
+            takes_annotation_set: boolean;
             /** @description The value from its source; `null` from the context. */
             value: components["schemas"]["JsonValue"];
             value_source: components["schemas"]["ValueSource"];

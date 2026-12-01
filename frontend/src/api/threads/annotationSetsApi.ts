@@ -6,7 +6,7 @@ import type { ThreadBindings } from "./liveMessages";
 /** Whether a Run may give an annotations input this set, as module B decides it (#230); only `fits` may be picked. */
 export type AnnotationSetFit = ApiSchema<"AnnotationSetFit">;
 
-const ANNOTATION_SET_FITS = enumMembers<AnnotationSetFit>({ fits: true, not_accepted: true, other_label_list: true, before_cut_off: true, other_documents: true });
+const ANNOTATION_SET_FITS = enumMembers<AnnotationSetFit>({ fits: true, not_accepted: true, other_label_list: true, before_cut_off: true, other_documents: true, superseded: true });
 
 /** An annotation set on the Run's documents, and its fit. */
 export interface AnnotationSetChoice {

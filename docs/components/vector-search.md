@@ -114,7 +114,8 @@ example without a source is its own, and a library's example, with no label hist
 is kept (provisional). `content.examples` applies this for the frozen scope and the tagged
 `few_shot_examples@1` source alike. Not built yet: retired terms for a set's labels.
 The same rule, as one fit (`AnnotationSetFit`: fits, not accepted, another label list
-version, before the cut-off, another document version), also serves a Run's annotations
+version, before the cut-off, another document version, superseded by a newer set of the same
+source), also serves a Run's annotations
 input (#230, as built 1 Dec): `POST /projects/{project}/threads/annotation-sets` lists the
 sets on the bound documents with their fit, a person picks one by its version, and before
 the step runs `content.examples` reads its annotations in its place or refuses it with its fit.

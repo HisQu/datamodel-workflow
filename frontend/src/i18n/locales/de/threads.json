@@ -80,7 +80,8 @@
           "before_cut_off": "Älter als der Stichtag des Projekts für Beispiele.",
           "not_accepted": "Noch nicht angenommen.",
           "other_documents": "Annotiert einen anderen Eintrag oder eine andere Version.",
-          "other_label_list": "Mit einer anderen Version der Labelliste erstellt."
+          "other_label_list": "Mit einer anderen Version der Labelliste erstellt.",
+          "superseded": "Ein neuerer Satz annotiert dieselben Einträge."
         }
       },
       "changed": "Für diesen Durchlauf geändert",

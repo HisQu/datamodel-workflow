@@ -259,6 +259,8 @@ class AnnotationSetFit(StrEnum):
     """Last changed before the project's example cut-off."""
     OTHER_DOCUMENTS = "other_documents"
     """It does not annotate every document version the Run works on."""
+    SUPERSEDED = "superseded"
+    """A newer set that fits was made from the same documents (R7)."""
 
 
 def documents_fit(basis: AnnotationSetBasis, subject: frozenset[VersionRef]) -> bool:

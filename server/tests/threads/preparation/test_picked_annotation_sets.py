@@ -1,7 +1,8 @@
 """Spec: #230 (design A, accepted by the orchestrator, 1 Dec): a person fills an annotations input
 with a reviewed annotation set by its version; before the step runs, the Run asks module B whether
 the set fits the documents the Run works on, and reads its annotations in its place. Module B
-alone decides the fit; a refusal reaches the run as B gave it. In memory; fictional data only."""
+alone decides the fit; a refusal reaches the run as B gave it; a retry keeps the pick. In memory;
+fictional data only."""
 
 from __future__ import annotations
 
@@ -10,18 +11,30 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.content.public.process import InputDeclaration, TypeRef, ValueKind, core_types
+from dmw.content.public.process import (
+    AgentStepDefinition,
+    InputDeclaration,
+    InputSource,
+    TypeRef,
+    ValueKind,
+    core_types,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.domain.settings import ThreadBindings
+from dmw.threads.domain.turn_entries import PlaceholderUse
+from dmw.threads.preparation.prompt_filling import _read_from
+from dmw.threads.preparation.retry_basis import _picked
 from dmw.threads.preparation.turn_inputs import _items_read
+from tests.threads.fictional_threads import annotation_step
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
     from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.turn_entries import TurnRequestedPayload
 
 pytestmark = pytest.mark.asyncio
 
@@ -101,3 +114,39 @@ async def test_annotations_given_as_a_list_stay_as_given() -> None:
 
     assert read == {"evidence": ANNOTATIONS}
     assert asked == []
+
+
+async def test_a_turn_records_the_set_it_read_and_try_again_gives_the_set_back() -> None:
+    """Sol r1 finding 1: the request freezes the annotations the agent read, and the input's
+    placeholder records the set they came from; Try again gives that set again, so the picker
+    shows it and module B checks its fit again."""
+    given = {"evidence": str(PICKED), "notes": "Typed by the person"}
+    resolved: dict[str, JsonValue] = {"evidence": ANNOTATIONS, "notes": "Typed by the person"}
+    evidence = InputSource(source="input", input="evidence")
+    notes = InputSource(source="input", input="notes")
+
+    assert _read_from(evidence, given, resolved) == (str(PICKED),)
+    assert _read_from(notes, given, resolved) == ()
+
+    definition = annotation_step(
+        f"{ItemId.generate()}@{'f' * 40}", str(ItemId.generate()), required=False
+    ).definition
+    assert isinstance(definition, AgentStepDefinition)
+    definition = definition.model_copy(
+        update={"placeholders": {**definition.placeholders, "evidence": evidence}}
+    )
+    use = PlaceholderUse(
+        placeholder="evidence",
+        source="input",
+        selector_kind=None,
+        selector_version=None,
+        references_read=(str(PICKED),),
+        input_entry=None,
+        reduction_level=0,
+    )
+    payload = cast(
+        "TurnRequestedPayload",
+        SimpleNamespace(versions_used=SimpleNamespace(placeholders=(use,))),
+    )
+
+    assert _picked(payload, definition) == {"evidence": str(PICKED)}

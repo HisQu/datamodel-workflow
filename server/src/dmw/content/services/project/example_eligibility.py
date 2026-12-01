@@ -20,7 +20,7 @@ examples decides it again.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.project_items import FewShotExampleVersion
@@ -95,13 +95,9 @@ class ExampleEligibility:
         self, content_version: CollectionVersionRef
     ) -> AsyncIterator[VersionRef]:
         """The annotation pool at the content version, in item order."""
-        found: list[tuple[VersionRef, _Source]] = []
-        async for choice in self._annotation_sets(content_version, _NO_SUBJECT):
+        for choice in await self._annotation_sets(content_version, _NO_SUBJECT):
             if choice.fit is AnnotationSetFit.FITS:
-                documents = sorted({str(document.item_id) for document in choice.basis.documents})
-                found.append((choice.reference, tuple(documents)))
-        for reference in await self._newest_per_source(content_version, found):
-            yield reference
+                yield choice.reference
 
     async def annotation_set_choices(
         self, content_version: CollectionVersionRef, subject: frozenset[VersionRef]
@@ -113,7 +109,7 @@ class ExampleEligibility:
         items = {document.item_id for document in subject}
         found = [
             choice
-            async for choice in self._annotation_sets(content_version, subject)
+            for choice in await self._annotation_sets(content_version, subject)
             if not items or items & {document.item_id for document in choice.basis.documents}
         ]
         return tuple(sorted(found, key=lambda choice: choice.fit is not AnnotationSetFit.FITS))
@@ -128,11 +124,8 @@ class ExampleEligibility:
         `subject` (#230), read in its place before the step runs. Refuses a set the content
         version doesn't hold (`RESOURCE_NOT_FOUND`) and one that doesn't fit, with its fit
         (`INVALID_VALUE`)."""
-        choice = None
-        async for found in self._annotation_sets(content_version, subject):
-            if found.reference == reference:
-                choice = found
-                break
+        sets = await self._annotation_sets(content_version, subject)
+        choice = next((found for found in sets if found.reference == reference), None)
         if choice is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
@@ -154,9 +147,11 @@ class ExampleEligibility:
 
     async def _annotation_sets(
         self, content_version: CollectionVersionRef, subject: frozenset[VersionRef]
-    ) -> AsyncIterator[AnnotationSetChoice]:
+    ) -> list[AnnotationSetChoice]:
         """Each `dmw-annotation-set/1` artifact at the content version, in item order, with its
-        fit for a Run on `subject`: the one rule the pool and a picked set share."""
+        fit for a Run on `subject`: the one rule the pool and a picked set share. Of the sets
+        that fit made from one source, only the newest does (R7); the others are superseded."""
+        found: list[AnnotationSetChoice] = []
         async for reference in self._project_content.iter_item_references(
             content_version, ProjectItemKind.ARTIFACT
         ):
@@ -169,7 +164,22 @@ class ExampleEligibility:
                 fit = await self.label_list_fit(content_version, reference, basis.label_list)
             if fit is AnnotationSetFit.FITS and not documents_fit(basis, subject):
                 fit = AnnotationSetFit.OTHER_DOCUMENTS
-            yield AnnotationSetChoice(reference, basis, fit)
+            found.append(AnnotationSetChoice(reference, basis, fit))
+        fitting: list[tuple[VersionRef, _Source]] = [
+            (
+                choice.reference,
+                tuple(sorted({str(item.item_id) for item in choice.basis.documents})),
+            )
+            for choice in found
+            if choice.fit is AnnotationSetFit.FITS
+        ]
+        newest = set(await self._newest_per_source(content_version, fitting))
+        return [
+            choice
+            if choice.fit is not AnnotationSetFit.FITS or choice.reference in newest
+            else replace(choice, fit=AnnotationSetFit.SUPERSEDED)
+            for choice in found
+        ]
 
     async def _newest_per_source(
         self, content_version: CollectionVersionRef, found: list[tuple[VersionRef, _Source]]
