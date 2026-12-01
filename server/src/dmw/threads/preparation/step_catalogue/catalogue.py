@@ -213,6 +213,7 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
             CatalogueSelectorVersion(
                 SelectorKind.SUBJECT_TEXT, 1, ValueKind.TEXT_UNITS, renders_text=True
             ),
+            CatalogueSelectorVersion(SelectorKind.SUBJECT_TEXT, 2, None, renders_text=True),
             CatalogueSelectorVersion(SelectorKind.LABEL_LIST, 1, ValueKind.ITEM, renders_text=True),
             CatalogueSelectorVersion(SelectorKind.ONTOLOGY_TERMS, 1, None, renders_text=True),
             CatalogueSelectorVersion(

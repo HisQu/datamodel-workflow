@@ -1219,14 +1219,24 @@ Thread, its log and the other participants' lists don't change.
 
 A Thread may bind a document `VersionRef` or a `SegmentRef`. Starting, forking and
 changing bindings validate the segment against the pinned document and corpus version.
-`subject_text` renders only that subtree and keeps its document paths; plain rendering
+`subject_text@1` renders only that subtree and keeps its document paths; plain rendering
 also identifies the subject path. A segment-type scope includes the subject itself when
 its type matches. Whole-document subjects keep their existing rendering.
 
+**A unit with its context (#104, 1 Dec).** The analysis unit of a register is a head with one
+subentry. Where the subject segment is a unit, its context is the segment that leads its
+siblings, as content-search.md SG-9 defines it (`Segment.units`, module B; `context_of` gives
+it for one path). No corpus or segment type is named: a corpus's split rule makes the
+leading segment. `subject_text@2` renders the context before the unit, in the same rendering
+and with its own path (`[head] …` then `[subentry.5] …`); version 1 stays as it was (W-4,
+invariant 3). A step moves to version 2 by its own change.
+
 The frozen turn records the full segment reference in `versions_used.subject` and in
-the selector's `references_read`. Annotation submissions use full document paths and
-quotes within those segments. A segment-bound turn rejects sibling paths and another
-document. The server anchors quotes to absolute, half-open Unicode code-point offsets
+the selector's `references_read`; the context is derived from it at that version, so it is
+not recorded apart. Annotation submissions use full document paths and quotes within those
+segments. A segment-bound turn admits the subject and, for a unit, its context, for
+annotations and instance-data evidence alike (`span_anchoring`, one rule for every Run, the
+selector version aside); it rejects sibling units, other paths and another document. The server anchors quotes to absolute, half-open Unicode code-point offsets
 in the original document; exports and annotation review keep that same coordinate system.
 
 Sources links parent segment paths as well as leaves. A segment's detail view offers

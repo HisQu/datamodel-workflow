@@ -6,7 +6,9 @@ renders the same text: a change here needs a new selector version. Each renderer
 its reduction ladder, level 0 first; compaction picks a level (W-9).
 
 - `subject_text`: the subject's text; `numbered_segments` prefixes each leaf segment with
-  its path (`[subentry.2] …`) so the agent can cite it. No reductions.
+  its path (`[subentry.2] …`) so the agent can cite it; version 2 puts a unit's context (a
+  subentry's head, `Segment.context_of`) before it, which the agent may cite too. No
+  reductions.
 - `label_list`: one block per label; drops examples, then guidelines.
 - `ontology_terms`: term cards (or Turtle); drops definitions, then all but IRI and label.
 - `competency_questions`: a numbered list; drops SPARQL, then all but the first ones.
@@ -39,6 +41,8 @@ if TYPE_CHECKING:
     from dmw.content.public.project import CompetencyQuestionContent, OntologyTerm
     from dmw.threads.domain.turn_entries import Annotation, StructuredOutput
 
+SUBJECT_CONTEXT_VERSION: Final = 2
+"""The first `subject_text` version that renders a unit after its context (#104)."""
 QUESTIONS_KEPT_AT_LAST_LEVEL: Final = 20
 TERM_CARD_LEVELS: Final = 3
 
@@ -49,14 +53,42 @@ def subject_text(
     subject_path: tuple[SegmentStep, ...],
     selector: SubjectTextSelector,
 ) -> str:
-    """The subject (the whole document, or one segment) as the selector renders it."""
+    """The subject (the whole document, or one segment) as the selector renders it; from
+    version 2, a unit (a subentry) after its context (its head), as the source writes them."""
     if isinstance(selector.scope, SegmentTypeScope):
         scoped = _segments_of_type(subject_segment, subject_path, selector.scope.segment_type)
     else:
         scoped = [(subject_segment, subject_path)]
-    parts = [_render_segment(document, segment, path, selector.render) for segment, path in scoped]
+    text = _labelled(document, subject_path, scoped, selector.render)
+    context = (
+        _context(document, subject_path)
+        if text and selector.version >= SUBJECT_CONTEXT_VERSION
+        else None
+    )
+    if context is None:
+        return text
+    separator = "\n\n" if selector.render is SubjectRendering.PLAIN else "\n"
+    return f"{_labelled(document, context[1], [context], selector.render)}{separator}{text}"
+
+
+def _context(
+    document: CorpusDocument, path: tuple[SegmentStep, ...]
+) -> tuple[Segment, tuple[SegmentStep, ...]] | None:
+    """The context of the unit at `path` (`Segment.context_of`), if `path` names a unit."""
+    found = document.root_segment.context_of(SegmentPath(path)) if path else None
+    segment = document.root_segment.descendant(found) if found is not None else None
+    return (segment, found.steps) if segment is not None and found is not None else None
+
+
+def _labelled(
+    document: CorpusDocument,
+    subject_path: tuple[SegmentStep, ...],
+    scoped: list[tuple[Segment, tuple[SegmentStep, ...]]],
+    rendering: SubjectRendering,
+) -> str:
+    parts = [_render_segment(document, segment, path, rendering) for segment, path in scoped]
     text = "\n\n".join(part for part in parts if part)
-    if subject_path and selector.render is SubjectRendering.PLAIN and text:
+    if subject_path and rendering is SubjectRendering.PLAIN and text:
         return f"[{SegmentPath(subject_path)}] {text}"
     return text
 

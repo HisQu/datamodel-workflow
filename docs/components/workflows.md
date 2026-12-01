@@ -145,7 +145,7 @@ versions stay.
 
 | `kind` | Reads | Parameters | Renders as |
 |---|---|---|---|
-| `subject_text` | the Thread's subject document or segment, at its exact version | `scope`: `document` or `{segment_type}`; `render`: `plain` or `numbered_segments` | the text; `numbered_segments` prefixes each leaf segment with its segment path (`[subentry.2] …`), so the agent can cite segments |
+| `subject_text` | the Thread's subject document or segment, at its exact version | `scope`: `document` or `{segment_type}`; `render`: `plain` or `numbered_segments` | the text; `numbered_segments` prefixes each leaf segment with its segment path (`[subentry.2] …`), so the agent can cite segments. Version 2: a unit subject (a subentry) after its context (its head), which the agent may cite too ([threads.md, segment subjects](threads.md#as-built-segment-subjects-2026-10-20)) |
 | `label_list` | one label list | `label_list`: `ItemSelector`; `include_guidelines`, `include_examples`: `all`, `matching_subject` or `none` | one block per label: key, name, description, guidelines, examples |
 | `ontology_terms` | terms of the data model version | `term_kinds` (`class`, `object_property`, `datatype_property`, `annotation_property`, `individual`), `modules`: list of `ItemSelector` (empty: all), `filter`: `all` or `labels_matching_subject`, `render`: `term_cards` or `turtle` | one card per term (IRI, labels, definition, parents, domain and range), or a Turtle slice |
 | `competency_questions` | competency questions of the data model version | `tags` (empty: all), `include_sparql` | a numbered list |

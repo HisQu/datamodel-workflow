@@ -4,8 +4,9 @@ code-point offsets. Shared by annotations, the evidence of instance data (K-9) a
 model's readiness, whose examples' quotes it anchors for module B (ADR-0045).
 
 Where a quote may lie is one rule (`Admitted`): the entries a run selected, or its subject
-segment, or the whole document. It admits a path and bounds where a refused quote's repair is
-looked for, so a hint never names a segment the anchoring would refuse."""
+segment, each unit with its context (a subentry with its head), or the whole document. It
+admits a path and bounds where a refused quote's repair is looked for, so a hint never names
+a segment the anchoring would refuse."""
 
 from __future__ import annotations
 
@@ -57,7 +58,7 @@ def anchor_span(  # noqa: PLR0913 - the draft's three parts and where it may lie
         path = SegmentPath.parse(segment_path)
     except DmwError:
         return "The segment path is not a valid path."
-    roots = _roots(within, reference)
+    roots = _roots(document, within, reference)
     if not any(path.steps[: len(root)] == root for root in roots):
         return "The path is outside the entries this step may annotate."
     segment = document.root_segment.descendant(path)
@@ -89,16 +90,23 @@ class ThreadsQuoteAnchoring:
         return span if isinstance(span, str) else None
 
 
-def _roots(within: Admitted, reference: VersionRef) -> tuple[_Root, ...]:
-    """The admitted segments' paths in the document `reference` names; none if it admits
+def _roots(document: CorpusDocument, within: Admitted, reference: VersionRef) -> tuple[_Root, ...]:
+    """The admitted segments' paths in the document `reference` names, each unit's with the
+    path of its context (`Segment.context_of`: a subentry's head, #104); none if it admits
     nothing of it."""
     if not within:
         return ((),)
-    return tuple(
-        () if isinstance(entry, VersionRef) else entry.segment_path.steps
-        for entry in within
-        if (entry if isinstance(entry, VersionRef) else entry.document) == reference
-    )
+    roots: dict[_Root, None] = {}
+    for entry in within:
+        if isinstance(entry, VersionRef):
+            if entry == reference:
+                roots[()] = None
+        elif entry.document == reference:
+            roots[entry.segment_path.steps] = None
+            context = document.root_segment.context_of(entry.segment_path)
+            if context is not None:
+                roots[context.steps] = None
+    return tuple(roots)
 
 
 def _missing_occurrence(  # noqa: PLR0913 - the span as the agent named it, and where it may lie
