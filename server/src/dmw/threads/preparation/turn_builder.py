@@ -40,6 +40,7 @@ from dmw.threads.preparation.preamble import (
 )
 from dmw.threads.preparation.prompt_filling import PromptFiller
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
+from dmw.threads.preparation.step_drafts import step_draft
 from dmw.threads.preparation.talk_turns import (
     CORRECTION_LINE,
     EARLIER_EXCHANGE,
@@ -323,6 +324,9 @@ class TurnBuilder:
             input_values=dict(body.input_values),
             item_tools=tuple(str(tool.reference) for tool in given),
             talk=body.talk,
+            draft=step_draft(path, plan.step_key, body.expected)
+            if plan.turn_kind is TurnKind.STEP and body.talk is None
+            else None,
         )
         requirements = (
             body.requirements

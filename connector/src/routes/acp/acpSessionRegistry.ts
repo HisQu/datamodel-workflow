@@ -20,7 +20,12 @@ export interface AcpLiveSession {
   readonly connection: AcpAgentConnection;
   readonly acpSessionId: string;
   readonly workingFolder: WorkingFolder;
+  /** The Run's box, the session's working folder (threads.md T-3c). */
   readonly workspace: WorkspaceBoundary;
+  /** The profile's own workspace beside the box; `null` for the box only. */
+  readonly namedFolder: WorkspaceBoundary | null;
+  /** Its commands run in the harness's OS sandbox, confined to the box (T-3c). */
+  readonly commandsSandboxed: boolean;
   /** As the agent last stated them, kept by the connection for the session's life (R3-3). */
   readonly configOptions: readonly SessionConfigOption[];
   readonly modes: SessionModeState | null;

@@ -22,15 +22,14 @@ from dmw.kernel.checks import CheckStatus
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.json_forms import jcs_text
 from dmw.threads.domain.lifecycles import TurnState
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.library_extraction import extractions, finish_tool, merge_reviewed
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
-from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
     as_object,
     attach,
-    call,
     completed,
     eventually,
     finish_agent,
@@ -44,6 +43,7 @@ from tests.e2e.acceptance_demo import (
     requested,
     run_when_due,
     step_outputs,
+    submit_draft,
 )
 from tests.e2e.library_project import (
     ABBREVIATION,
@@ -228,20 +228,18 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
         inconsistent: list[JsonValue] = [
             _statement(f"{ORTWIN} entity:ortwin a ex:Monastery .", "head", "Ortwin")
         ]
-        refused = _tool(
+        refused = draft_tool(
             demo.world,
+            connector,
             demo.token(extract),
             "submit_instance_data",
-            {"prefixes": PREFIX_LINES, "statements": inconsistent},
+            draft_text(inconsistent, PREFIX_LINES),
         )
-        call(
+        submit_draft(
             demo,
+            connector,
             extract,
-            "submit_instance_data",
-            {
-                "prefixes": PREFIX_LINES,
-                "statements": [_statement(ORTWIN, "head", "Ortwin Fabelmann")],
-            },
+            draft_text([_statement(ORTWIN, "head", "Ortwin Fabelmann")], PREFIX_LINES),
         )
         finish_agent(connector, extract, "Submitted the statements.")
         assembly = as_object(at(step_outputs(demo, thread, "assemble")["assembly"], "value"))
@@ -457,7 +455,7 @@ def _submit(
 ) -> None:
     """The extracting agent submits `statements` as instance data and finishes."""
     accept_turn(connector, start)
-    call(demo, start, "submit_instance_data", {"prefixes": PREFIX_LINES, "statements": statements})
+    submit_draft(demo, connector, start, draft_text(statements, PREFIX_LINES))
     finish_agent(connector, start, "Submitted the statements.")
 
 

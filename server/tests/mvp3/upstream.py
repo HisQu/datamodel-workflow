@@ -13,6 +13,7 @@ from dmw.data import ResultKey
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
 from dmw.seeding import read_process_seed, seed_processes
+from tests.api.draft_support import draft_text
 from tests.api.library_extraction import kept_as_fixture
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
 from tests.api.routes.threads.test_threads_routes import MCP_HEADERS
@@ -321,20 +322,16 @@ def extract(
         name = "Imma Erfunden" if label == "c" else "Ortwin Fabelmann"
         local = "imma" if label == "c" else "ortwin"
         statements = [_statement(f'entity:{local} a ex:Person ; ex:name "{name}" .', "head", name)]
+    connector.draft = draft_text(
+        statements, PREFIX_LINES + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
+    )
     submitted = state.post(
         "/api/mcp",
         {
             "jsonrpc": "2.0",
             "id": 1,
             "method": "tools/call",
-            "params": {
-                "name": "submit_instance_data",
-                "arguments": {
-                    "prefixes": PREFIX_LINES
-                    + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n",
-                    "statements": statements,
-                },
-            },
+            "params": {"name": "submit_instance_data", "arguments": {}},
         },
         headers={**MCP_HEADERS, "Authorization": f"Bearer {at(start, 'mcp', 'token')}"},
     )

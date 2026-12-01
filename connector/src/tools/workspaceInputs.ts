@@ -4,10 +4,18 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 
+import { boundedFile, type BoundedFileRefusal } from "../workspaces/boundedFiles.js";
 import { WorkspaceBoundary } from "../workspaces/workspaceBoundary.js";
 import type { StagedWorkspaceFile } from "../protocol/generated/runFile.js";
 import type { RunFolder } from "./runFolder.js";
 import type { ToolInputFileReport } from "./toolRunTypes.js";
+
+const refusalText: Readonly<Record<BoundedFileRefusal, string>> = {
+  outside: "is outside the workspace.",
+  missing: "is not in the workspace.",
+  not_file: "is not a file.",
+  too_large: "is larger than limits.maximum_workspace_input_megabytes.",
+};
 
 export type StagedWorkspaceFiles =
   | {
@@ -36,18 +44,10 @@ export async function stageWorkspaceFiles(
   for (const [input, relativePath] of Object.entries(files).sort(([left], [right]) => left.localeCompare(right))) {
     const unavailable = (detail: string): StagedWorkspaceFiles => ({ kind: "unavailable", input, detail });
     if (workspaceRoot === null) return unavailable("The PC owner's profile gives tools no workspace.");
-    const boundary = new WorkspaceBoundary(workspaceRoot);
     const source = path.resolve(workspaceRoot, ...relativePath.split("/"));
-    if (!boundary.contains(source)) return unavailable(`${relativePath} is outside the workspace.`);
-    let size: number;
-    try {
-      const stat = await fs.promises.stat(source);
-      if (!stat.isFile()) return unavailable(`${relativePath} is not a file.`);
-      size = stat.size;
-    } catch {
-      return unavailable(`${relativePath} is not in the workspace.`);
-    }
-    if (size > maximumBytes) return unavailable(`${relativePath} is larger than limits.maximum_workspace_input_megabytes.`);
+    const checked = await boundedFile(new WorkspaceBoundary(workspaceRoot), source, maximumBytes);
+    if (checked.kind === "refused") return unavailable(`${relativePath} ${refusalText[checked.reason]}`);
+    const size = checked.sizeBytes;
     const targetDirectory = path.join(folder.inputDirectory, input);
     await fs.promises.mkdir(targetDirectory);
     const target = path.join(targetDirectory, path.basename(source));

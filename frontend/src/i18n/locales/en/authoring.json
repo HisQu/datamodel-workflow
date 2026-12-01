@@ -400,6 +400,14 @@
       "instructionsName": "{{name}}: agent instructions",
       "itemTools": "Reviewed tools",
       "labelListIn": "Label list in",
+      "limitNames": {
+        "maximum_tool_rounds": "Tool rounds per turn",
+        "maximum_tool_runs": "Reviewed tool runs per turn",
+        "timeout_seconds": "Turn time limit (seconds)"
+      },
+      "limits": "Limits",
+      "limitsHint": "Empty: the installation's defaults.",
+      "limitsPartial": "Fill all three, or none for the installation's defaults.",
       "loadingPrompt": "Reading the prompt…",
       "newPrompt": "New prompt",
       "newPromptHint": "A new prompt is saved with the step, in the same change set.",
@@ -417,7 +425,7 @@
       "promptHint": "Markdown; {name} is a placeholder, a doubled opening brace writes a literal one.",
       "promptName": "Name of the new prompt",
       "promptText": "Prompt text",
-      "running": "Session, compaction and requirements",
+      "running": "Session, compaction, requirements and limits",
       "session": "Session",
       "sessions": {"isolated": "Isolated session", "thread": "Run session"},
       "skillUse": "Use of the skill {{name}}",

@@ -12,6 +12,7 @@ this file.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -26,6 +27,7 @@ from dmw.content.process.definition_rules import (
     require_valid_definitions,
 )
 from dmw.content.process.definition_values import PinnedItemSelector
+from dmw.content.process.prompts import PromptContent
 from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.selectors import FewShotExamplesSelector
 from dmw.content.process.skills import SkillContent
@@ -138,6 +140,7 @@ def test_the_seed_only_adds_items_to_rg() -> None:
     assert {item.kind for item in seed.items} == {
         ProjectItemKind.ARTIFACT,
         ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.PROMPT,
         ProjectItemKind.SKILL,
         ProjectItemKind.STEP,
         ProjectItemKind.WORKFLOW,
@@ -149,9 +152,10 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 10, (
+    assert len(items) == len(DANIELS_VITAE) + 11, (
         "three examples, the extraction step, its skill, Demo 1's propose and review steps,"
-        " two Workflows, the extraction profile's skill, reference, Workflow and step"
+        " two Workflows, the extraction profile's skill, reference, Workflow, step and the"
+        " step's agent instructions"
     )
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
@@ -423,3 +427,66 @@ def test_the_extraction_skill_seed_adds_the_profile_workflow_made_from_the_demo(
         "nothing the checks need is lost"
     )
     assert "Daniel" not in profile_skill.body, "agnostic (Johannes, 1 Dec 05:12)"
+
+
+ON_LIVE_AFTER_THE_SKILL: Final = {
+    DEMO_EXTRACT_STEP: "d60a327067592551c25f1efafe7798d3b7c3c4e1",
+    DEMO_EXTRACTION: "fe12e5eae34418a2cfd11496264b3fdb91d70d41",
+    "01a22cff-95df-7752-a465-42b6ad2cbc33": "5f6f32b7d56768b458477b56dd75c5642d13715c",
+    PROFILE_EXTRACTION: "4ddcd1248dd7746353ccbdecd994c71d205e86bd",
+    PROFILE_EXTRACT_STEP: "5ab908f6dca19c1ec3fe9e95293cbae07637c89a",
+}
+"""What `rg-extraction-skill` left on live RG on 1 Dec 06:42 (4 added, 3 replaced, then 7 already
+there): what `rg-extraction-draft` may replace."""
+LIBRARY_EXTRACT_PROMPT: Final = "01a15e6f-2e31-773e-9a68-1b6f20fd571d"
+"""The library's "Extract instance data from the entry" prompt, which both RG extract steps pin."""
+RG_ENTRY: Final = re.compile(r"\bRG [IVX]+ \d{5}\b")
+
+
+def test_the_draft_seed_moves_both_extractions_to_the_checked_draft_and_names_no_entry() -> None:
+    """Johannes, 1 Dec 07:29: the agent saves its output in a file, corrects it and submits it
+    "when it was checked and is ready by its own standards" (threads.md T-3b); 08:14: the skill
+    names no real RG entry. Both RG extract steps pin the library's current extract prompt, which
+    asks for the draft; the profile's step has agent instructions of its own, sent as written;
+    the skill checks the draft before it submits. `rg-extraction-draft` moves exactly these over
+    live's versions and adds the instructions."""
+    items = {str(item.file.item_id): item for item in read_process_seed(DEMO).items}
+    [library_prompt] = [
+        item.version.reference
+        for item in loaded_items(LIBRARY_ITEMS)
+        if str(item.version.reference.item_id) == LIBRARY_EXTRACT_PROMPT
+    ]
+    steps = [items[key].file.content for key in (DEMO_EXTRACT_STEP, PROFILE_EXTRACT_STEP)]
+    definitions = [step.definition for step in steps if isinstance(step, StepContent)]
+    demo, profile = definitions
+    assert isinstance(demo, AgentStepDefinition)
+    assert isinstance(profile, AgentStepDefinition)
+    assert [demo.prompt, profile.prompt] == [str(library_prompt)] * 2, (
+        "both pin the library's current extract prompt"
+    )
+    assert demo.agent_instructions is None
+    assert profile.agent_instructions is not None
+    instructions_id = profile.agent_instructions.split("@")[0]
+    instructions = items[instructions_id].file.content
+    assert isinstance(instructions, PromptContent)
+    assert instructions.template().placeholder_names == frozenset(), "sent as written"
+    library_text = next(
+        item.version.content
+        for item in loaded_items(LIBRARY_ITEMS)
+        if isinstance(item.version, ProcessItemVersion) and item.version.reference == library_prompt
+    )
+    assert isinstance(library_text, PromptContent)
+    skill = next(
+        item.file.content
+        for item in items.values()
+        if isinstance(item.file.content, SkillContent)
+        and item.file.content.name == "rg-extraction-profile"
+    )
+    for text in (instructions.text, skill.body, library_text.text):
+        assert "check_instance_data" in text, "check before submitting"
+        assert "`prefixes`" not in text, "the inline arguments are gone"
+    for text in (instructions.text, skill.body):
+        assert RG_ENTRY.search(text) is None, "agnostic (Johannes, 1 Dec 08:14)"
+
+    (layer,) = read_process_seed(DEMO.parent / "rg-extraction-draft").layers
+    assert layer.replaces == {**ON_LIVE_AFTER_THE_SKILL, instructions_id: None}

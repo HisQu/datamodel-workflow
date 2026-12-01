@@ -285,6 +285,8 @@
     "changes": "Changes in this draft",
     "close": "Close the editor",
     "copyChangeSetTitle": "Copy process schema into {{project}}: {{name}}",
+    "copyName": "{{name}} (copy)",
+    "copyStep": "Copy as a new step…",
     "defaultValue": "Default value",
     "derive": "Derive…",
     "discard": "Discard",

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Final
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from dmw.content.public.process import WorkflowContent
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from tests.content.mongo_support import SETUP_TOKEN
@@ -22,6 +23,7 @@ from tests.threads.fictional_threads import (
     instance_data_step,
     one_step_workflow,
 )
+from tests.threads.process_support import tool_step
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -76,11 +78,14 @@ def _ok(response: Response, status: int = 200) -> dict[str, JsonValue]:
     return body
 
 
-def _new(view: dict[str, JsonValue], kind: str) -> str:
+def _new(view: dict[str, JsonValue], kind: str, *, besides: str | None = None) -> str:
+    """The change set's one new item of `kind`, beside the one named `besides`."""
     items = view["items"]
     assert isinstance(items, list)
     (reference,) = (
-        item["new"] for item in items if isinstance(item, dict) and item["kind"] == kind
+        item["new"]
+        for item in items
+        if isinstance(item, dict) and item["kind"] == kind and item["new"] != besides
     )
     return str(reference)
 
@@ -123,7 +128,8 @@ def _authenticate(world: ApiWorld, session: WebSocketTestSession) -> None:
                 "signature": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
                 "connector_version": "0.0.1-fictional",
                 "protocol_versions": [1],
-                "features": [],
+                # A step's draft file (threads.md T-3b): `tests.api.draft_support` answers it.
+                "features": ["run_boxes/1"],
             },
         )
     )
@@ -159,6 +165,30 @@ def accept_turn(session: WebSocketTestSession, start: dict[str, JsonValue]) -> N
     receive_until(session, "heartbeat.ack")
 
 
+INSTANCE_DATA_CHECK: Final = tool_step(
+    "builtin:run_checks@1",
+    name="Check the instance data",
+    inputs={"instance_data": {"source": "input", "input": "instance_data"}},
+    input_slots={"instance_data": {"accepts": ["instance_data"], "required": True}},
+)
+
+
+def checked_workflow(workflow: WorkflowContent, check_step: str) -> WorkflowContent:
+    """`workflow`'s one step, then the checks on its instance data (`check`)."""
+    steps = workflow.model_dump(mode="json")["steps"]
+    assert isinstance(steps, list)
+    steps.append(
+        {
+            "key": "check",
+            "step": check_step,
+            "role": "main",
+            "start": "automatic",
+            "input_bindings": {"instance_data": {"from_step": "annotate", "part": "result"}},
+        }
+    )
+    return WorkflowContent.model_validate({**workflow.model_dump(mode="json"), "steps": steps})
+
+
 def publish_workflow(
     client: TestClient,
     headers: dict[str, str],
@@ -166,9 +196,11 @@ def publish_workflow(
     *,
     annotation_destination: str = "knowledge_data",
     model: tuple[OntologyModuleContent | ShapesContent, ...] | None = None,
+    checked: bool = False,
 ) -> tuple[str, str]:
     """Publish a one-step annotation Workflow in the project: its reference and the content
-    version holding it."""
+    version holding it. `checked`: `builtin:run_checks@1` runs on the step's instance data
+    after it (`check`)."""
     view = _ok(
         client.post(
             f"/api/projects/{project_id}/content/change-sets",
@@ -210,7 +242,25 @@ def publish_workflow(
             headers=headers,
         )
     )
-    workflow = one_step_workflow(_new(view, "step"), start="automatic")
+    agent_step = _new(view, "step")
+    workflow = one_step_workflow(agent_step, start="automatic")
+    if checked:
+        view = _ok(
+            client.post(
+                f"/api/content/change-sets/{change_set_id}/commits",
+                json={
+                    "expected_head": view["head"],
+                    "edits": [
+                        {
+                            "operation": "create",
+                            "content": INSTANCE_DATA_CHECK.model_dump(mode="json"),
+                        }
+                    ],
+                },
+                headers=headers,
+            )
+        )
+        workflow = checked_workflow(workflow, _new(view, "step", besides=agent_step))
     view = _ok(
         client.post(
             f"/api/content/change-sets/{change_set_id}/commits",
@@ -232,6 +282,7 @@ def build_api_world(
     annotation_destination: str = "knowledge_data",
     model: tuple[OntologyModuleContent | ShapesContent, ...] | None = None,
     entry: str = ENTRY,
+    checked: bool = False,
 ) -> ApiWorld:
     """`model` (ontology modules and shapes) makes the step an instance-data extraction;
     `entry` is the text of the one document, `1/1`."""
@@ -303,6 +354,7 @@ def build_api_world(
         project_id,
         annotation_destination=annotation_destination,
         model=model,
+        checked=checked,
     )
 
     private_key = Ed25519PrivateKey.generate()

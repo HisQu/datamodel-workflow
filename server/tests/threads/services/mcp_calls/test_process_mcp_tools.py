@@ -122,6 +122,31 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
     assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
 
 
+async def test_a_session_whose_skills_are_files_has_no_second_way_to_them(world: World) -> None:
+    """threads.md T-3c: a connector that agreed `run_boxes/1` gets a session token that says so,
+    and fetches the turn's skills into the Run's box; for that session the MCP skill reads are
+    neither listed nor callable, whatever its connection does later. A session whose token
+    doesn't say so keeps them (P-10 item 2)."""
+    loaded, _skill = await started_thread(world, StepStart.AUTOMATIC)
+    thread_id = loaded.thread.thread_id
+    tools = world.threads.tool_support
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        key, _turn_id = await accepted(world, socket)
+        active = await tools.active_turn(thread_id, key)
+        listed = await tools.session_tools(thread_id, key, skills_as_files=True)
+        with pytest.raises(DmwError) as refused:
+            await tools.check_tool(active, "read_skill", "fictional-token", skills_as_files=True)
+        kept = await tools.session_tools(thread_id, key, skills_as_files=False)
+        await tools.check_tool(active, "read_skill", "fictional-token", skills_as_files=False)
+
+    assert world.tokens.skills_as_files[key] is True, "the box connector's token says so"
+    assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+    assert "read_term_cards" in listed.tools
+    assert not {"list_skills", "read_skill", "read_skill_file"} & set(listed.tools)
+    assert "read_skill" in kept.tools
+
+
 async def test_a_token_may_make_its_calls_per_minute_and_no_more(world: World) -> None:
     """`calls_per_minute_per_token` (mcp-endpoint.md): counted per token, in a window of
     one minute; another token, or the same one a minute later, is admitted."""

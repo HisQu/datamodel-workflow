@@ -400,7 +400,11 @@ a skill as `/<name>` to request it for the next reply turn, if it is in that lis
 
 Both, chosen per route from discovered facts ([capabilities.md](capabilities.md)):
 
-1. **Synced folder (native skills):** for a new session the connector renders the
+1. **Synced folder (native skills):** built 1 Dec as the Run's box's skill folder
+   ([threads.md T-3c](threads.md#t-3c--a-runs-box-on-its-host)): the connector fetches the
+   turn's skills with the session's MCP token and writes them where the harness loads
+   them; on such a host the MCP reads below are not offered. As first specced: for a new
+   session the connector renders the
    session's skills into the agent's skill folder before `session/new`. The folder is
    configuration per agent in `connector.toml` (`skills_directory`, relative to the
    session's working folder or the dedicated profile), never a path in code, because

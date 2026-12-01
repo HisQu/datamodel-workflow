@@ -369,6 +369,8 @@
     "online": "online",
     "pairLink": "DMW Connector koppeln",
     "profile": "Berechtigungsprofil",
+    "profileBoxAndFolder": "Box und ein Ordner von dir · {{name}}",
+    "profileBoxOnly": "Nur die Box · {{name}}",
     "unavailable": {
       "blocked": "Schlüssel abgelehnt oder kein Guthaben",
       "failed": "funktioniert nicht",

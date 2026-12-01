@@ -39,6 +39,8 @@ interface StepFormProps {
   projectId: string;
   options: AuthoringOptions;
   base: StepBase | null;
+  /** A new step's starting definition, such as a copy of an existing step (threads.md T-3c gap list); only without `base`. */
+  template?: StepDefinition | null;
   /** Called with the change set and the step's version in it once it is added. */
   onAdded?: (changeSetId: string, stepReference: string | null) => void | Promise<void>;
   /** The change set the save starts in: the Workflow editor's, so its copies stay together (D-8b). */
@@ -52,25 +54,27 @@ interface StepFormProps {
  * checked by the server as it changes, previewed as the stored file, and added to a change
  * set for review. Nothing is saved before that.
  */
-export default function StepForm({ projectId, options, base, onAdded, closeRef, changeSetId = null }: StepFormProps) {
+export default function StepForm({ projectId, options, base, template = null, onAdded, closeRef, changeSetId = null }: StepFormProps) {
   const { t } = useTranslation();
   const copyIn = useCopyDestination(projectId, base?.reference ?? null);
   const project = useProjectName(projectId);
-  const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
-  const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
-  const [instructions, setInstructions] = useState<PromptDraft | null>(() => (base?.definition.kind === "agent" && typeof base.definition.agent_instructions === "string" ? promptDraftOf(base.definition.agent_instructions) : null));
+  const start = base?.definition ?? template;
+  const [step, setStep] = useState<StepDefinition>(() => start ?? newStepDefinition("tool"));
+  const [prompt, setPrompt] = useState<PromptDraft>(() => (start?.kind === "agent" ? promptDraftOf(start.prompt) : NO_PROMPT));
+  const [instructions, setInstructions] = useState<PromptDraft | null>(() => (start?.kind === "agent" && typeof start.agent_instructions === "string" ? promptDraftOf(start.agent_instructions) : null));
   const chosenWithin = useDerivationRoot();
   const [target] = useState<ItemTarget>(() => derivingTargetOf(base, chosenWithin));
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const content = useMemo(() => stepContentOf(step), [step]);
-  const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt, instructions }, closeRef === undefined ? 0 : 1);
+  const [limitsIncomplete, setLimitsIncomplete] = useState(false);
+  const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt, instructions, limitsIncomplete }, closeRef === undefined ? 0 : 1);
   useImperativeHandle(closeRef, () => ({ requestClose }));
   const serverCheck = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);
   // A new prompt is written in the same change set: the server cannot see it yet.
   const check: DefinitionCheck = serverCheck.status === "checked" && prompt.kind === "new" ? { ...serverCheck, problems: serverCheck.problems.filter((problem) => definitionPath(problem) !== "prompt") } : serverCheck;
 
-  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : incompleteLanguages(step.translations).length > 0 ? t("authoring.bilingual.blocked") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : null;
+  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : incompleteLanguages(step.translations).length > 0 ? t("authoring.bilingual.blocked") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : step.kind === "agent" && limitsIncomplete ? t("authoring.step.agent.limitsPartial") : null;
 
   const instructionsName = t("authoring.step.agent.instructionsName", { name: step.name });
   const commits = useCallback((): readonly CommitBuilder[] => {
@@ -141,6 +145,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
             check={check}
             onChange={changeAgentStep}
             onInstructions={changeInstructions}
+            onLimitsIncomplete={setLimitsIncomplete}
           />
         ) : null}
         {step.kind === "human" ? <HumanStepFields step={step} options={options} check={check} onChange={setStep} /> : null}

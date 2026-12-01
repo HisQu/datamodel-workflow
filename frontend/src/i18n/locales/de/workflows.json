@@ -285,6 +285,8 @@
     "changes": "Änderungen in diesem Entwurf",
     "close": "Editor schließen",
     "copyChangeSetTitle": "Prozessschema nach {{project}} kopieren: {{name}}",
+    "copyName": "{{name}} (Kopie)",
+    "copyStep": "Als neuen Schritt kopieren …",
     "defaultValue": "Standardwert",
     "derive": "Ableiten …",
     "discard": "Verwerfen",
