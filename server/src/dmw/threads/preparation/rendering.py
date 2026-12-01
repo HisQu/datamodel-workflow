@@ -6,7 +6,9 @@ renders the same text: a change here needs a new selector version. Each renderer
 its reduction ladder, level 0 first; compaction picks a level (W-9).
 
 - `subject_text`: the subject's text; `numbered_segments` prefixes each leaf segment with
-  its path (`[subentry.2] …`) so the agent can cite it. No reductions.
+  its path (`[subentry.2] …`) so the agent can cite it; version 2 puts a unit's context (a
+  subentry's head, `Segment.context_of`) before it, which the agent may cite too. No
+  reductions.
 - `label_list`: one block per label; drops examples, then guidelines.
 - `ontology_terms`: term cards (or Turtle); drops definitions, then all but IRI and label.
 - `competency_questions`: a numbered list; drops SPARQL, then all but the first ones.
@@ -39,6 +41,8 @@ if TYPE_CHECKING:
     from dmw.content.public.project import CompetencyQuestionContent, OntologyTerm
     from dmw.threads.domain.turn_entries import Annotation, StructuredOutput
 
+SUBJECT_CONTEXT_VERSION: Final = 2
+"""The first `subject_text` version that renders a unit after its context (#104)."""
 QUESTIONS_KEPT_AT_LAST_LEVEL: Final = 20
 TERM_CARD_LEVELS: Final = 3
 
@@ -48,8 +52,12 @@ def subject_text(
     subject_segment: Segment,
     subject_path: tuple[SegmentStep, ...],
     selector: SubjectTextSelector,
+    *,
+    with_context: bool = True,
 ) -> str:
-    """The subject (the whole document, or one segment) as the selector renders it."""
+    """The subject (the whole document, or one segment) as the selector renders it; from
+    version 2, a unit (a subentry) after its context (its head, `rendered_context`) unless
+    `with_context` is false, as a selection that shows that context already asks."""
     if isinstance(selector.scope, SegmentTypeScope):
         scoped = _segments_of_type(subject_segment, subject_path, selector.scope.segment_type)
     else:
@@ -57,8 +65,25 @@ def subject_text(
     parts = [_render_segment(document, segment, path, selector.render) for segment, path in scoped]
     text = "\n\n".join(part for part in parts if part)
     if subject_path and selector.render is SubjectRendering.PLAIN and text:
-        return f"[{SegmentPath(subject_path)}] {text}"
-    return text
+        text = f"[{SegmentPath(subject_path)}] {text}"
+    context = rendered_context(document, subject_path, selector) if with_context else None
+    segment = document.root_segment.descendant(context) if context is not None else None
+    if segment is None or not text:
+        return text
+    # The context's whole text on one line under its own path, whatever segments it holds, so
+    # nothing of it (a petitioner's name) falls between its children.
+    separator = "\n\n" if selector.render is SubjectRendering.PLAIN else "\n"
+    return f"[{context}] {document.text_of(segment).strip()}{separator}{text}"
+
+
+def rendered_context(
+    document: CorpusDocument, subject_path: tuple[SegmentStep, ...], selector: SubjectTextSelector
+) -> SegmentPath | None:
+    """The context `subject_text` renders before a unit subject: from version 2, the segment
+    that leads it (`Segment.context_of`); `None` for any other subject or version."""
+    if not subject_path or selector.version < SUBJECT_CONTEXT_VERSION:
+        return None
+    return document.root_segment.context_of(SegmentPath(subject_path))
 
 
 def _segments_of_type(
