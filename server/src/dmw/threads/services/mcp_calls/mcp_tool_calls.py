@@ -33,7 +33,6 @@ from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,
-    InstanceDataSet,
     OutputKind,
     StepOutputPayload,
     ToolCallLine,
@@ -47,12 +46,9 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     step_dmw_tools,
 )
 from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
-from dmw.threads.services.mcp_calls.instance_data_outputs import read_draft
+from dmw.threads.services.mcp_calls.instance_data_outputs import InstanceDataSubmissions
+from dmw.threads.services.mcp_calls.submissions import ActiveTurn, invalid_submission
 from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
-from dmw.threads.services.output_checks.instance_data_draft_checks import (
-    CheckedInstanceDataDraft,
-    check_draft,
-)
 from dmw.threads.services.output_checks.selection_anchoring import (
     anchored_documents,
     selection_anchors,
@@ -66,24 +62,17 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.kernel.config.threads import McpEndpointSettings
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.domain.turn_entries import Annotation
-    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.output_checks.annotations import AnnotationDraft
-    from dmw.threads.services.output_checks.instance_data_drafts import InstanceDataDraft
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"
 _GAINED_LATER: Final = (RUN_TOOL, SAVE_MEMORY_TOOL, CORRECT_RESULT_TOOL)
 """Tools a later turn of the session may gain, listed at once: an agent lists tools once."""
-
-
-@dataclass(frozen=True, slots=True)
-class ActiveTurn:
-    turn: TurnRecord
-    request: TurnRequestedPayload
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -129,21 +118,19 @@ class ToolSupport:
         "_maximum_annotations",
         "_maximum_calls",
         "_token_calls",
+        "instance_data",
     )
 
-    def __init__(
-        self,
-        context: ServiceContext,
-        *,
-        maximum_calls_per_turn: int,
-        calls_per_minute_per_token: int,
-        maximum_annotations: int,
-    ) -> None:
+    def __init__(self, context: ServiceContext, limits: McpEndpointSettings) -> None:
         self._context = context
-        self._maximum_calls = maximum_calls_per_turn
-        self._calls_per_minute = calls_per_minute_per_token
+        self._maximum_calls = limits.maximum_tool_calls_per_turn
+        self._calls_per_minute = limits.calls_per_minute_per_token
         self._token_calls = SlidingWindows(timedelta(minutes=1))
-        self._maximum_annotations = maximum_annotations
+        self._maximum_annotations = limits.maximum_annotations_per_submission
+        self.instance_data = InstanceDataSubmissions(
+            context, self._append, maximum_statements=self._maximum_annotations
+        )
+        """An agent step's instance-data draft: its check and submission (T-3b)."""
 
     async def active_turn(self, thread_id: ThreadId, session_key: AgentSessionKey) -> ActiveTurn:
         """The Thread's open turn, if it is running in this agent session; a turn still
@@ -290,14 +277,16 @@ class ToolSupport:
             VersionRef.parse(expected.document) if expected.document is not None else None
         )
         if target is None:
-            raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
+            raise invalid_submission(
+                [{"index": None, "reason": "The Thread binds no subject document."}]
+            )
         scope = subject_scope(active.request.versions_used)
         if scope is not None and target != scope.document:
-            raise _invalid(
+            raise invalid_submission(
                 [{"index": None, "reason": "The document differs from the subject segment."}]
             )
         if len(drafts) > self._maximum_annotations:
-            raise _invalid(
+            raise invalid_submission(
                 [{"index": None, "reason": f"At most {self._maximum_annotations} annotations."}]
             )
         content = self._context.content
@@ -316,7 +305,7 @@ class ToolSupport:
         # An empty submission is a result too (no span fits the labels); only drafts that were
         # all refused record nothing (Sol S5).
         if problems and not annotations:
-            raise _invalid(problems)
+            raise invalid_submission(problems)
         navigation = (expected.document if sources.selection else None) or str(target)
         label_list = expected.label_list
         key = f"step-output:{active.turn.turn_id}:{uuid.uuid4()}"
@@ -334,7 +323,7 @@ class ToolSupport:
                 )
             }
             if len(recorded) > self._maximum_annotations:
-                raise _invalid(
+                raise invalid_submission(
                     [{"index": None, "reason": f"At most {self._maximum_annotations} annotations."}]
                 )
             output = AnnotationSet(
@@ -385,42 +374,6 @@ class ToolSupport:
         ):
             return ()
         return payload.output.annotations
-
-    async def read_instance_data_draft(self, active: ActiveTurn) -> InstanceDataDraft:
-        """The turn's draft file, read from its host's connector (threads.md T-3b)."""
-        return await read_draft(self._context.require_hub(), active)
-
-    async def check_instance_data(
-        self, active: ActiveTurn, draft: InstanceDataDraft, *, document: VersionRef | None
-    ) -> CheckedInstanceDataDraft:
-        """The submission's check on a draft, recording nothing (T-3b)."""
-        return await check_draft(
-            self._context.content,
-            active.request,
-            draft,
-            document=document,
-            maximum_statements=self._maximum_annotations,
-        )
-
-    async def submit_instance_data(
-        self, active: ActiveTurn, draft: InstanceDataDraft, *, document: VersionRef | None
-    ) -> tuple[InstanceDataSet, int]:
-        """Check, anchor and record a draft's instance data (K-9): all or nothing, every
-        problem listed by line."""
-        checked = await self.check_instance_data(active, draft, document=document)
-        if checked.output is None:
-            raise _invalid(checked.problems)
-        number = await self._append(
-            active,
-            StepOutputPayload(
-                kind="step_output",
-                turn_id=str(active.turn.turn_id),
-                part="result",
-                output=checked.output,
-            ),
-            key=f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
-        )
-        return checked.output, number
 
     async def change_set_opened_here(self, thread_id: ThreadId, change_set_id: str) -> bool:
         """Whether a `propose_change_set` call on this Thread's path opened it."""
@@ -473,11 +426,3 @@ class ToolSupport:
             idempotency_key=key,
             turn_id=active.turn.turn_id,
         )
-
-
-def _invalid(problems: list[JsonValue]) -> DmwError:
-    return DmwError(
-        ErrorCode.OUTPUT_INVALID,
-        "The submission is invalid; nothing was recorded. Correct the listed items or lines.",
-        details={"problems": problems},
-    )

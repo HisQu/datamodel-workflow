@@ -214,11 +214,8 @@ from dmw.threads.server_keys import (
     build_server_keys,
 )
 from dmw.threads.server_keys import Budget as KeyBudget
-from dmw.threads.services.mcp_calls.mcp_tool_calls import (
-    ActiveTurn,
-    SessionTools,
-    ToolCallRecord,
-)
+from dmw.threads.services.mcp_calls.mcp_tool_calls import SessionTools, ToolCallRecord
+from dmw.threads.services.mcp_calls.submissions import ActiveTurn
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
 from dmw.threads.services.output_checks.instance_data_drafts import (
     InstanceDataDraft,

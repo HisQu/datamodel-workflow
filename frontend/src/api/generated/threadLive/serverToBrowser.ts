@@ -664,6 +664,7 @@ export type ReportedBy = "connector" | "server";
 export type RequestEntry = number;
 export type SessionUse = "continued" | "fresh" | "isolated" | "resumed";
 export type StartedAt1 = string | null;
+export type RecordedStopReason = StopReason | "time_limit" | null;
 export type StopReason = "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
 export type TurnId4 = string;
 export type AgentName = string | null;
@@ -2054,7 +2055,7 @@ export interface TurnFinishedPayload {
   request_entry: RequestEntry;
   session_use: SessionUse | null;
   started_at: StartedAt1;
-  stop_reason: StopReason | null;
+  stop_reason: RecordedStopReason;
   turn_id: TurnId4;
   usage: TurnUsage;
 }

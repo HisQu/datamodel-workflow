@@ -350,8 +350,11 @@ function problemMessageKey(problem: ProblemDetails): string {
   const resourceKind = problem.details["resource_kind"];
   const ownText = RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.find((kind) => kind === resourceKind);
   if (problem.code === "resource_not_found" && ownText !== undefined) return `errors.problem.resource_not_found.resourceKinds.${ownText}`;
-  // A turn stopped at its time limit names it, where its record does (CN-11); older records keep the general text.
-  if (problem.code === "turn_timed_out" && "seconds" in limitValues(problem.details)) return "errors.problem.turn_timed_out.messageWithLimit";
+  // A turn stopped at its time limit names it, where its record does (CN-11); older records keep the general text. A
+  // step that writes a draft says that none was handed in (threads.md T-3b).
+  if (problem.code === "turn_timed_out" && "seconds" in limitValues(problem.details)) {
+    return problem.details["draft_handed_in"] === false ? "errors.problem.turn_timed_out.messageWithoutDraft" : "errors.problem.turn_timed_out.messageWithLimit";
+  }
   return `errors.problem.${problem.code}.message`;
 }
 

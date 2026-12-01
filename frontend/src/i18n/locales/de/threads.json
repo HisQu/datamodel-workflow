@@ -1146,7 +1146,8 @@
     "stopReasons": {
       "max_tokens": "Der Agent hielt an der Ausgabegrenze seines LLM an, bevor seine Antwort fertig war. Führen Sie es mit weniger auf einmal erneut aus oder mit einem LLM, das längere Antworten schreibt.",
       "max_turn_requests": "Der Agent hielt an seiner Grenze für LLM-Anfragen in einem Zug an, bevor er fertig war. Führen Sie es erneut aus oder geben Sie ihm weniger auf einmal.",
-      "refusal": "Das LLM hat die Antwort verweigert. Ändern Sie die Anfrage oder führen Sie es mit einem anderen LLM aus."
+      "refusal": "Das LLM hat die Antwort verweigert. Ändern Sie die Anfrage oder führen Sie es mit einem anderen LLM aus.",
+      "time_limit": "Der Zug erreichte sein Zeitlimit. Der Entwurf, der zuletzt seine Prüfung bestand, wurde eingereicht; er deckt vielleicht nicht alles ab, was der Schritt verlangte."
     },
     "talkContinuations": {
       "rebuilt": "Die Sitzung des Agenten ließ sich nicht fortsetzen; er bekam stattdessen den früheren Austausch.",

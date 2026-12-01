@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
     from dmw.kernel.refs import VersionRef
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.mcp_calls.mcp_tool_calls import ActiveTurn
+    from dmw.threads.services.mcp_calls.submissions import ActiveTurn
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

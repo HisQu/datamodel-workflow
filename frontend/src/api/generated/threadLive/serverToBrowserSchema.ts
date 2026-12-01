@@ -4026,8 +4026,10 @@ export const serverToBrowserSchema: object = {
         "stop_reason": {
           "anyOf": [
             {"$ref": "#/$defs/StopReason"},
+            {"const": "time_limit", "type": "string"},
             {"type": "null"}
-          ]
+          ],
+          "title": "Recorded stop reason"
         },
         "turn_id": {"title": "Turn Id", "type": "string"},
         "usage": {"$ref": "#/$defs/TurnUsage"}

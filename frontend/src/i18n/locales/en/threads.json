@@ -1139,7 +1139,8 @@
     "stopReasons": {
       "max_tokens": "The agent stopped at its LLM's output limit before it finished its answer. Run it again with less to do at once, or with an LLM that writes longer answers.",
       "max_turn_requests": "The agent stopped at its limit of LLM requests for one turn before it finished. Run it again, or give it less to do at once.",
-      "refusal": "The LLM refused to answer. Change the request, or run it with another LLM."
+      "refusal": "The LLM refused to answer. Change the request, or run it with another LLM.",
+      "time_limit": "The turn reached its time limit. The draft that last passed its check was handed in; it may not cover everything the step asked for."
     },
     "talkContinuations": {
       "rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.",

@@ -21110,7 +21110,8 @@ export interface components {
             session_use: components["schemas"]["SessionUse"] | null;
             /** Started At */
             started_at: string | null;
-            stop_reason: components["schemas"]["StopReason"] | null;
+            /** Recorded stop reason */
+            stop_reason: components["schemas"]["StopReason"] | "time_limit" | null;
             /** Turn Id */
             turn_id: string;
             usage: components["schemas"]["TurnUsage"];

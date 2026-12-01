@@ -1,9 +1,12 @@
 import type { ThreadEntry, ToolTurnFinishedPayload, TurnFinishedPayload } from "../../../api/threads/liveMessages";
 
-/** Why a completed turn's answer is not whole, by the stop reason it recorded (ACP `StopReason`, CN-6): an agent's limit, or a refusal. */
-export type IncompleteReason = "max_tokens" | "max_turn_requests" | "refusal";
+/**
+ * Why a completed turn's answer is not whole, by the stop reason it recorded (ACP `StopReason`, CN-6): an agent's limit,
+ * a refusal, or the turn's time limit, after which the server handed in its last checked draft (threads.md T-3b).
+ */
+export type IncompleteReason = "max_tokens" | "max_turn_requests" | "refusal" | "time_limit";
 
-const INCOMPLETE: ReadonlySet<string> = new Set<IncompleteReason>(["max_tokens", "max_turn_requests", "refusal"]);
+const INCOMPLETE: ReadonlySet<string> = new Set<IncompleteReason>(["max_tokens", "max_turn_requests", "refusal", "time_limit"]);
 
 /** The reason a completed turn stopped short; `null` for a whole answer, and for a turn that failed or was stopped. */
 export function incompleteReasonOf(payload: Pick<TurnFinishedPayload, "outcome" | "stop_reason">): IncompleteReason | null {

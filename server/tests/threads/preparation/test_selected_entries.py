@@ -20,7 +20,7 @@ from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
-from dmw.threads.services.mcp_calls.mcp_tool_calls import ActiveTurn
+from dmw.threads.services.mcp_calls.submissions import ActiveTurn
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
 from tests.api.draft_support import parsed_draft
 from tests.content.fictional_corpora import REGISTER_RECORDS
@@ -289,7 +289,7 @@ async def test_both_submission_tools_anchor_in_either_document_and_report_outsid
                 }
             ]
         )
-        result, _ = await world.threads.tool_support.submit_instance_data(
+        result, _ = await world.threads.tool_support.instance_data.submit(
             instance, statements, document=None
         )
         assert result.document == first
@@ -305,5 +305,5 @@ async def test_both_submission_tools_anchor_in_either_document_and_report_outsid
             ]
         )
         with pytest.raises(DmwError) as refused:
-            await world.threads.tool_support.submit_instance_data(instance, bad, document=None)
+            await world.threads.tool_support.instance_data.submit(instance, bad, document=None)
         assert at(dict(refused.value.details), "problems", 0, "line") == 1

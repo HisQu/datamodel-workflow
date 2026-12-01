@@ -465,7 +465,10 @@ flowchart TB
 - API-key route: the request is aborted; outcome `cancelled`, `provider_contact:
   possible` once a request was sent.
 - A turn that runs past its `timeout_seconds` is stopped the same way and finishes
-  `failed` with `turn_timed_out`.
+  `failed` with `turn_timed_out`. The connector does nothing more for a step's draft:
+  the server, which ran its checks, hands in the draft the last check passed
+  ([threads.md T-3b](threads.md#t-3b--an-agent-steps-large-output-is-a-draft-file)).
+  So every released connector, 0.1.13 included, gets it unchanged.
 
 ### CN-12 · Crash, reconnect and the journal
 

@@ -424,6 +424,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         run_results=run_results,
         uploads=tool_uploads,
     )
+    tool_support = ToolSupport(context, mcp)
+    results.connect_checked_drafts(tool_support.instance_data)
     return ThreadsModule(
         settings=settings,
         storage=storage,
@@ -436,12 +438,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         placements=placements,
         route_options=options,
         automatic_hosting=automatic_hosting,
-        tool_support=ToolSupport(
-            context,
-            maximum_calls_per_turn=mcp.maximum_tool_calls_per_turn,
-            calls_per_minute_per_token=mcp.calls_per_minute_per_token,
-            maximum_annotations=mcp.maximum_annotations_per_submission,
-        ),
+        tool_support=tool_support,
         tool_runs=AgentToolRuns(context, wait_seconds=mcp.run_tool_wait_seconds),
         tool_approvals=ToolApprovals(
             hub=hub, sender=sender, storage=storage, runner=runner, now=now

@@ -170,7 +170,7 @@ async def submit(world: World, socket: FakeConnectorSocket, start: dict[str, obj
             for document in documents
         ]
     )
-    await world.threads.tool_support.submit_instance_data(active, draft, document=None)
+    await world.threads.tool_support.instance_data.submit(active, draft, document=None)
     await finish(socket, turn)
     await settle(world, socket)
 
