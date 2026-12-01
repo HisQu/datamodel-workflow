@@ -1376,13 +1376,18 @@
             "$ref": "#/components/schemas/AnnotationSetFit",
             "description": "Whether a Run on these bindings may use it, as module B decides it; only `fits` may be picked."
           },
+          "label_list": {
+            "description": "The label list version it was made with.",
+            "title": "Label List",
+            "type": "string"
+          },
           "reference": {
             "description": "The set's version, `<item id>@<blob id>`: the value an annotations input is given.",
             "title": "Reference",
             "type": "string"
           }
         },
-        "required": ["reference", "documents", "annotations", "fit"],
+        "required": ["reference", "documents", "label_list", "annotations", "fit"],
         "title": "AnnotationSetChoiceBody",
         "type": "object"
       },

@@ -145,7 +145,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
           <InputCard
             key={key}
             title={input.label}
-            facts={plannedCardFacts(input, item, t)}
+            // One radio picks one whole set: the card says so instead of the input's types (image check, 1 Dec).
+            facts={ownEditor && input.takesAnnotationSet ? { ...plannedCardFacts(input, item, t), type: t("threads.current.inputs.annotationSets.instruction"), typeHint: null } : plannedCardFacts(input, item, t)}
             need={input.required ? t("threads.current.inputs.required") : t("threads.current.inputs.optional")}
             description={input.description}
             onEdit={onEditItem}

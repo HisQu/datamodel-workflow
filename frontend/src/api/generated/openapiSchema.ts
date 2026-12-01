@@ -6379,6 +6379,11 @@ export interface components {
             /** @description Whether a Run on these bindings may use it, as module B decides it; only `fits` may be picked. */
             fit: components["schemas"]["AnnotationSetFit"];
             /**
+             * Label List
+             * @description The label list version it was made with.
+             */
+            label_list: string;
+            /**
              * Reference
              * @description The set's version, `<item id>@<blob id>`: the value an annotations input is given.
              */

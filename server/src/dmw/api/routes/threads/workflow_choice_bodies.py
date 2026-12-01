@@ -75,6 +75,7 @@ class AnnotationSetChoiceBody(_Body):
         "is given."
     )
     documents: list[str] = Field(description="The document versions it annotates.")
+    label_list: str = Field(description="The label list version it was made with.")
     annotations: int = Field(description="How many annotations it holds.")
     fit: AnnotationSetFit = Field(
         description="Whether a Run on these bindings may use it, as module B decides it; "
@@ -86,6 +87,7 @@ class AnnotationSetChoiceBody(_Body):
         return cls(
             reference=str(choice.reference),
             documents=[str(document) for document in choice.basis.documents],
+            label_list=str(choice.basis.label_list),
             annotations=choice.basis.annotations,
             fit=choice.fit,
         )

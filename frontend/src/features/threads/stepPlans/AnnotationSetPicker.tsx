@@ -2,11 +2,14 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listAnnotationSetChoices, type AnnotationSetChoice } from "../../../api/threads/annotationSetsApi";
 import type { ThreadBindings } from "../../../api/threads/liveMessages";
+import type { VersionLabel } from "../../../api/content/versionDecoders";
+import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import PickList from "../../../ui/forms/PickList";
 import { useDocumentName } from "../../sources";
+import { labelOf, useVersionLabels } from "../../versions";
 
 /** Where an annotations input picks a set: the Run's project and bindings, whose documents a set must annotate. */
 export interface AnnotationSetSource {
@@ -37,13 +40,16 @@ export default function AnnotationSetPicker({ source, label, value, required, on
   const bindings = JSON.stringify(source.bindings);
   const load = useCallback((signal: AbortSignal) => listAnnotationSetChoices(projectId, JSON.parse(bindings) as ThreadBindings, signal), [projectId, bindings]);
   const { state, reload } = useLoad(load);
+  const choices = state.status === "loaded" ? state.value : [];
+  // Each row says which set it is: its label list's version and its own date (image check, 1 Dec).
+  const labels = useVersionLabels(projectId, { itemVersions: choices.flatMap((choice) => [choice.reference, choice.labelList]), collectionVersions: [] });
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.current.inputs.annotationSets.loading")} onRetry={reload} />;
   return (
     <PickList
       label={label}
       options={state.value.map((choice) => ({
         key: choice.reference,
-        text: <ChoiceText choice={choice} />,
+        text: <ChoiceText choice={choice} labelList={labelOf(labels, choice.labelList)} set={labelOf(labels, choice.reference)} />,
         refusal: choice.fit === "fits" ? null : t(`threads.current.inputs.annotationSets.refused.${choice.fit}`),
       }))}
       value={value}
@@ -54,15 +60,24 @@ export default function AnnotationSetPicker({ source, label, value, required, on
   );
 }
 
-function ChoiceText({ choice }: { choice: AnnotationSetChoice }) {
-  const { t } = useTranslation();
+/** A set by its documents, then its count, its label list's version and its date, where it has a label. */
+function ChoiceText({ choice, labelList, set }: { choice: AnnotationSetChoice; labelList: VersionLabel | null; set: VersionLabel | null }) {
+  const { t, i18n } = useTranslation();
   const [first = "", ...more] = choice.documents;
   const name = useDocumentName(parseDocumentVersionRef(first));
   return (
     <span>
       {name ?? "…"}
       {more.length === 0 ? null : ` +${String(more.length)}`}
-      <span className="app-text-muted block text-xs">{t("data.index.annotations", { count: choice.annotations })}</span>
+      <span className="app-text-muted block text-xs">
+        {[
+          t("data.index.annotations", { count: choice.annotations }),
+          labelList === null ? t("threads.current.inputs.annotationSets.labelListUnlabelled") : t("threads.current.inputs.annotationSets.labelList", { version: labelList.version }),
+          set === null ? "" : formatDateTime(set.labelledAt, i18n.language),
+        ]
+          .filter((part) => part !== "")
+          .join(" · ")}
+      </span>
     </span>
   );
 }

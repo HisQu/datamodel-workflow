@@ -14,6 +14,8 @@ export interface AnnotationSetChoice {
   readonly reference: string;
   /** The document versions it annotates, `<item id>@<blob id>`. */
   readonly documents: readonly string[];
+  /** The label list version it was made with, `<item id>@<blob id>`. */
+  readonly labelList: string;
   readonly annotations: number;
   readonly fit: AnnotationSetFit;
 }
@@ -31,6 +33,7 @@ export function listAnnotationSetChoices(projectId: string, bindings: ThreadBind
         return {
           reference: readString(choice, "reference"),
           documents: readArray(choice["documents"], "documents", (document) => readString({ document }, "document")),
+          labelList: readString(choice, "label_list"),
           annotations: readInteger(choice, "annotations"),
           fit: readOneOf(choice, "fit", ANNOTATION_SET_FITS),
         };

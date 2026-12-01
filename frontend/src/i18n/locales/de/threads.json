@@ -73,9 +73,12 @@
     "handedOn": "Seine Eingabe kam ungeprüft, darum startet der Schritt erst, wenn Sie ihn ausführen.",
     "inputs": {
       "annotationSets": {
-        "choose": "Wählen Sie Annotationen aus.",
-        "loading": "Annotationen werden geladen…",
-        "none": "Keine angenommenen Annotationen passen zu diesen Einträgen.",
+        "choose": "Noch kein Annotationssatz gewählt.",
+        "instruction": "Annotationssatz wählen",
+        "labelList": "Labelliste {{version}}",
+        "labelListUnlabelled": "Labelliste ohne Versionsbezeichnung",
+        "loading": "Annotationssätze werden geladen…",
+        "none": "Kein angenommener Annotationssatz passt zu diesen Einträgen.",
         "refused": {
           "before_cut_off": "Älter als der Stichtag des Projekts für Beispiele.",
           "not_accepted": "Noch nicht angenommen.",
