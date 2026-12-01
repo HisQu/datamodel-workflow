@@ -179,6 +179,22 @@ describe("selected text sent to the chat (F96)", () => {
     expect(offered).toHaveBeenCalledTimes(1);
     await select("Sonstwo");
     expect(offered).toHaveBeenCalledTimes(2);
+
+    // Scrolled, as when the Run makes room for its message box: the toolbar stays with its selection, told once.
+    const moved = vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue({ top: 300, bottom: 320, left: 40, right: 120, width: 80, height: 20, x: 40, y: 300, toJSON: () => ({}) });
+    await act(async () => { window.dispatchEvent(new Event("scroll")); await Promise.resolve(); });
+    expect(button(i18n.t("chatReferences.ask"))).toBeTruthy();
+    expect(offered).toHaveBeenCalledTimes(2);
+    await ask();
+    expect(tray()).toContainEqual(expect.objectContaining({ quote: "Sonstwo" }));
+
+    // Scrolled out of the window, it hides.
+    await select("Wido");
+    expect(document.querySelector("[role=toolbar]")).not.toBeNull();
+    moved.mockReturnValue({ top: -200, bottom: -180, left: 40, right: 120, width: 80, height: 20, x: 40, y: -200, toJSON: () => ({}) });
+    await act(async () => { window.dispatchEvent(new Event("scroll")); await Promise.resolve(); });
+    expect(document.querySelector("[role=toolbar]")).toBeNull();
+    moved.mockRestore();
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {

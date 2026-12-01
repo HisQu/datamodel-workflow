@@ -114,8 +114,25 @@ function runPage() {
   page.append(passage);
   pane.append(page);
   document.body.append(pane);
-  return { page, selectPassage: () => act(async () => { passage.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true })); await Promise.resolve(); }) };
+  panes.push(pane);
+  const selectPassage = () => act(async () => {
+    const range = document.createRange();
+    range.selectNodeContents(passage);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+    passage.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true }));
+    await Promise.resolve();
+  });
+  return { pane, page, selectPassage };
 }
+const panes: HTMLElement[] = [];
+afterEach(() => {
+  for (const pane of panes.splice(0)) pane.remove();
+  window.getSelection()?.removeAllRanges();
+  vi.restoreAllMocks();
+});
+/** A layout box `height` high whose top is at `top`, as the browser measures it. */
+const measured = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
 
 it("brings the box back during a review when a passage in the Run is selected, leaving the selection where it is (#255)", async () => {
   const { page, selectPassage } = runPage();
@@ -136,4 +153,25 @@ it("keeps the box the person collapsed collapsed when a passage is selected", as
   await show({ a: { request: review(21), page } });
   await selectPassage();
   expect(run("a").shown).toBe(false);
+});
+
+it("moves the view up as the box grows over a selected passage, never so far that the passage's start leaves it (Sol P2)", async () => {
+  const { pane, page, selectPassage } = runPage();
+  const scrolled = vi.fn();
+  pane.scrollBy = scrolled as typeof pane.scrollBy;
+  vi.spyOn(pane, "getBoundingClientRect").mockReturnValue(measured(0, 1000));
+  // Folded, the box is its 30 px bar; open, 180 px.
+  const heights = [30, 180];
+  vi.spyOn(box, "getBoundingClientRect").mockImplementation(() => measured(0, heights.shift() ?? 180));
+  const passageAt = vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(measured(800, 20));
+  await show({ a: { request: review(21), page } });
+  await selectPassage();
+  expect(scrolled).toHaveBeenLastCalledWith({ top: 150 });
+
+  // A passage near the pane's top moves up only as far as keeps it in view.
+  heights.splice(0, heights.length, 30, 180);
+  passageAt.mockReturnValue(measured(40, 20));
+  await show({ a: { request: review(25), page } });
+  await selectPassage();
+  expect(scrolled).toHaveBeenLastCalledWith({ top: 32 });
 });

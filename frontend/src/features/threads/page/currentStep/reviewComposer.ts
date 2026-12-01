@@ -4,6 +4,7 @@ import { CHAT_SELECTION_OFFERED, useChatReferences } from "../../../chatReferenc
 import { keepComposerCollapsed, keepComposerOpen, useComposerChoice } from "../../preferences/composerChoice";
 import { atEndOf } from "../../entries/logFollow";
 import { responseDefinition, reviewPartOf } from "../../entries/humanStepResponse";
+import { selectedRangeIn } from "../../../../shared/selection/selectedRange";
 import { scrollPaneOf } from "../runMargins";
 
 /**
@@ -13,13 +14,15 @@ import { scrollPaneOf } from "../runMargins";
  *   the box could have been collapsed then, so the cursor goes into it.
  * - `end`, `button`, `correction`, `selection` at the waiting step `request` (`null` when none waits): the reader
  *   scrolled to the Run's end, pressed the chevron, chose "Request a correction", which is written in the review's own
- *   talk, so the cursor goes there, not into the box, or selected a passage that offers the chat, which stays selected
- *   for its "Ask a question", so neither the cursor nor the view moves. Each holds while the Run stays at that step.
+ *   talk, so the cursor goes there, not into the box, or selected a passage that offers the chat, with the box `folded`
+ *   pixels high then: the passage stays selected for its "Ask a question", so the cursor stays, and the view moves up as
+ *   the box grows. Each holds while the Run stays at that step.
  */
 export type ComposerAct =
   | { readonly by: "collapse" }
   | { readonly by: "ask"; readonly focus: boolean }
-  | { readonly by: "end" | "button" | "correction" | "selection"; readonly request: number | null };
+  | { readonly by: "end" | "button" | "correction"; readonly request: number | null }
+  | { readonly by: "selection"; readonly request: number | null; readonly folded: number };
 
 export interface ComposerFacts {
   /** The waiting step the Run is at; `null` when none waits. */
@@ -65,14 +68,17 @@ function isReview(request: ThreadEntry): boolean {
 /** How long after the reader's own scrolling input a scroll still counts as theirs. */
 const READER_SCROLL_MS = 1500;
 const DOWN_KEYS = new Set(["End", "PageDown", "ArrowDown", " "]);
+/** Room kept above a selected passage when the view moves up for the box. */
+const PASSAGE_GAP_PX = 8;
 
 /**
  * The one owner of whether the Run page's message box shows (`composerCollapse`), at the waiting step `request`, on the
  * page `page` in its scroll pane, with the box in `composer`. During a review, scrolling to the pane's end by the reader's
  * own hand opens it and keeps the end in view; the page's own scrolling, as to a step that comes into view, never does;
  * a box the person collapsed stays so. Selecting a passage that offers the chat in the page (`CHAT_SELECTION_OFFERED`)
- * opens it during a review and leaves the selection as it is. Asking about something or its chevron opens it with the
- * cursor in it; a correction (`open("correction")`) opens it. Each act moves the view or the cursor once. `toggle` is the chevron's: collapsing
+ * opens it during a review, leaves the selection as it is and moves the view up as the box grows, so the passage and what
+ * stands beside it stay in view. Asking about something or its chevron opens it with the cursor in it; a correction
+ * (`open("correction")`) opens it. Each act moves the view or the cursor once. `toggle` is the chevron's: collapsing
  * keeps the box collapsed by the person's choice and closes it in every Run of this window; opening it ends that choice.
  */
 export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boolean, projectId: string, page: HTMLElement | null, composer: HTMLElement | null) {
@@ -98,7 +104,7 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
   if (next !== last) setLast(next);
   const collapse = composerCollapse({ request, agentAnswers, last: next, asked: asked > 0, keptCollapsed });
   const shown = collapse === null;
-  const open = useCallback((by: "end" | "correction" | "selection") => {
+  const open = useCallback((by: "end" | "correction") => {
     setLast({ by, request: number });
   }, [number]);
   const toggle = useCallback(() => {
@@ -113,7 +119,7 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
   useEffect(() => {
     const pane = page === null ? null : scrollPaneOf(page);
     if (page === null || pane === null || collapse !== "review") return undefined;
-    const onSelection = () => { open("selection"); };
+    const onSelection = () => { setLast({ by: "selection", request: number, folded: composer?.getBoundingClientRect().height ?? 0 }); };
     // The reader's own input that scrolls: a wheel or key down, a touch, a press on the scrollbar while held.
     let readerAt = -Infinity;
     let pressed = false;
@@ -144,7 +150,7 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
       window.removeEventListener("pointerup", onRelease);
       pane.removeEventListener("scroll", onScroll);
     };
-  }, [page, collapse, open]);
+  }, [page, composer, collapse, number, open]);
 
   // Each act moves the view or the cursor once, as soon as the box shows and what it moves exists.
   const acted = useRef<ComposerAct | null>(null);
@@ -155,6 +161,16 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
       const pane = page === null ? null : scrollPaneOf(page);
       if (pane === null) return;
       pane.scrollTo({ top: pane.scrollHeight });
+    } else if (last.by === "selection") {
+      // The box grew over the steps' last lines: the view moves up by as much, as if the box took its room below them,
+      // so the passage and the actions beside it stay in view; never so far that the passage's start leaves it.
+      const pane = page === null ? null : scrollPaneOf(page);
+      if (page === null || pane === null || composer === null) return;
+      const growth = composer.getBoundingClientRect().height - last.folded;
+      const passage = selectedRangeIn(page)?.getBoundingClientRect().top;
+      const room = passage === undefined ? growth : passage - pane.getBoundingClientRect().top - PASSAGE_GAP_PX;
+      const by = Math.min(growth, room);
+      if (by > 0) pane.scrollBy({ top: by });
     } else if (last.by === "button" || (last.by === "ask" && last.focus)) {
       const field = composer?.querySelector("textarea");
       if (field === null || field === undefined) return;

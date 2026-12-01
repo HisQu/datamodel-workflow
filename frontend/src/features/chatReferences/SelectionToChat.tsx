@@ -64,23 +64,28 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
     const onSelectionChange = () => {
       if (selectedRangeIn(container.current) === null) read();
     };
-    const hide = () => { setSelected(null); };
+    // Scrolled, as when a Run makes room for its message box, the toolbar stays beside its selection; out of view, it hides.
+    const follow = () => {
+      const next = selectionIn(container.current, id);
+      setSelected((current) => (current === null || next === null || !inView(next.rect) ? null : { ...current, rect: next.rect }));
+    };
     document.addEventListener("pointerup", afterRelease);
     document.addEventListener("keyup", afterRelease);
     document.addEventListener("selectionchange", onSelectionChange);
-    window.addEventListener("scroll", hide, true);
+    window.addEventListener("scroll", follow, true);
     return () => {
       document.removeEventListener("pointerup", afterRelease);
       document.removeEventListener("keyup", afterRelease);
       document.removeEventListener("selectionchange", onSelectionChange);
-      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("scroll", follow, true);
     };
   }, [id]);
 
-  // Once per selection offered: a new text, not a re-read of the same one.
+  // Once per selection offered: a new text, not the same one read again or moved by a scroll.
+  const offered = selected?.text;
   useEffect(() => {
-    if (selected !== null) container.current?.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true }));
-  }, [selected]);
+    if (offered !== undefined) container.current?.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true }));
+  }, [offered]);
 
   return (
     <div ref={container} {...{ [SUBJECT_ATTRIBUTE]: id }} className={className}>
@@ -133,6 +138,11 @@ function selectionIn(container: HTMLElement | null, id: string): Selected | null
   if (element?.closest(`[${SUBJECT_ATTRIBUTE}]`)?.getAttribute(SUBJECT_ATTRIBUTE) !== id) return null;
   const text = range.toString();
   return text.trim() === "" ? null : { text, rect: range.getBoundingClientRect() };
+}
+
+/** Whether any of `rect` is inside the window. */
+function inView(rect: DOMRect): boolean {
+  return rect.bottom > 0 && rect.top < window.innerHeight;
 }
 
 /** Ask about the whole thing, nothing selected in it: a term, an annotation, an artifact. */
