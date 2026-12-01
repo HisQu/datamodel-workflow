@@ -17,17 +17,17 @@ export interface RunlessItem {
 /**
  * What waits for the person and no Run row in view owns (IM-THREADS: reviews waiting for you show in the sidebar's Input
  * group; Johannes, 4 Nov 23:04: "one run is one thread like in t3 code, we don't dublicate jobs"; the orchestrator, 5 Nov
- * 08:32: an item whose Run is listed is that Run's row). `inView`: pinned, active, shared and settled Runs, including
- * collapsed host groups (5 Nov 15:35). A review belongs to its deciding Run and the Runs it came from, sent back too; a
- * result to the Run that made it. A Run folded under Working or Snoozed leaves its item a row of its own, the one entrance
- * (4 Nov 23:27); one the person settled keeps it there (1 Dec 13:15: "not being able to settle them clutters the left
- * sidebar").
+ * 08:32: an item whose Run is listed is that Run's row). `inView`: pinned, active and shared Runs, including collapsed
+ * host groups (5 Nov 15:35). A review belongs to its deciding Run and the Runs it came from, sent back too; a result to
+ * the Run that made it. A Run folded under Working or Snoozed leaves its item a row of its own, the one entrance (4 Nov
+ * 23:27). A Run the person `settled` keeps the item it decides, the request they set aside (1 Dec 13:15: "not being able
+ * to settle them clutters the left sidebar"), but a review it only came from, decided elsewhere, keeps its row (Sol, 1 Dec).
  */
-export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>): readonly RunlessItem[] {
-  const owned = (runs: readonly string[]) => runs.some((run) => inView.has(run));
+export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>, settled: ReadonlySet<string> = new Set()): readonly RunlessItem[] {
+  const owned = (runs: readonly string[], deciding: string | null) => runs.some((run) => inView.has(run)) || (deciding !== null && settled.has(deciding));
   return [
-    ...reviewItems([...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(madeBy(entry)))),
-    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned([runOf(entry.source)]))),
+    ...reviewItems([...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(madeBy(entry), entry.review.reviewSubject?.threadId ?? null))),
+    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned([runOf(entry.source)], runOf(entry.source)))),
   ];
 }
 

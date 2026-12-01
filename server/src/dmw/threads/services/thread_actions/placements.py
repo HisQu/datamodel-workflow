@@ -6,8 +6,9 @@ nor one waiting for a person's input snoozed (settling it decides nothing); that
 under the Thread's lock, the one work is requested under, from the folded log. The log wakes
 a snooze early (Johannes, 27 Oct): work that starts after the snooze began wakes everyone's
 snooze of the Thread; a person step asked for wakes only the snoozes of the people who may
-answer it. A settled Thread stays settled until its person brings it back. Each write is
-announced afterwards (`ThreadPlacementChanged`), so the people's open lists read it again
+answer it. A settled Thread stays settled, through work and answers, until its person brings
+it back or it asks them for a new person step after they settled it. Each write is announced
+afterwards (`ThreadPlacementChanged`), so the people's open lists read it again
 over the live socket, whatever else arrived meanwhile.
 """
 
@@ -84,7 +85,8 @@ class SnoozeWake(StrEnum):
     """Work started: a turn was requested, by a message, an automatic step or the host's
     connector coming back to a due step."""
     ASKED = "asked"
-    """A person step was asked for: the people who may answer it."""
+    """A person step was asked for: the people who may answer it, whose settles it also ends
+    (`thread_asked`)."""
 
 
 def snooze_wake_of(entry: ThreadEntry) -> SnoozeWake | None:
@@ -321,7 +323,8 @@ class ThreadPlacements:
         )
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
-        """Work starting, or a person step asked for, wakes snoozes begun before the entry."""
+        """Work starting, or a person step asked for, wakes snoozes begun before the entry; a
+        person step also brings the Thread back to the asked people who settled it before."""
         if event.imported_example:
             return
         stored = await self._context.storage.entries.find(event.thread_id, event.number)
@@ -336,14 +339,16 @@ class ThreadPlacements:
             case SnoozeWake.EVERYONE:
                 only = None
             case SnoozeWake.ASKED:
-                snoozing = await repository.snoozing(event.thread_id, stored.at)
-                if not snoozing:
+                set_aside = await repository.set_aside(event.thread_id, stored.at)
+                if not set_aside:
                     return
                 loaded = await self._context.runner.load(event.thread_id)
-                only = await self._asked(event.project_id, loaded.view, entry, snoozing)
+                only = await self._asked(event.project_id, loaded.view, entry, set_aside)
                 if not only:
                     return
         woken = await repository.wake_snoozed(event.thread_id, stored.at, only=only)
+        if only is not None:
+            woken += await repository.return_settled(event.thread_id, stored.at, only=only)
         if woken:
             await self._events.publish(
                 ThreadPlacementChanged(project_id=event.project_id, user_ids=tuple(woken))

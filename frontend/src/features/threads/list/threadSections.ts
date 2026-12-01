@@ -110,3 +110,12 @@ export function threadSections(
 export function waitingForInput(active: readonly PlacedThread[], waitingForMe: ReadonlySet<string>): readonly PlacedThread[] {
   return active.filter(({ summary }) => summary.canSettle && rowStatus(summary.projection.display_status, waitingForMe.has(summary.threadId)) === "input");
 }
+
+/** The confirmed Runs split by whether they wait for input still: one answered while the dialog was open isn't settled. */
+export function confirmedNow(confirmed: readonly PlacedThread[], waitingNow: readonly PlacedThread[]) {
+  const waiting = new Set(waitingNow.map(({ summary }) => summary.threadId));
+  return {
+    stillWaiting: confirmed.filter(({ summary }) => waiting.has(summary.threadId)),
+    noLongerWaiting: confirmed.filter(({ summary }) => !waiting.has(summary.threadId)),
+  };
+}

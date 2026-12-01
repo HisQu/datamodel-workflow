@@ -65,6 +65,10 @@ class PlacementEvent(StrEnum):
     THREAD_WOKE = "thread_woke"
     """After the snooze began, the Thread started working or asked this person for a person
     step; module C's own event."""
+    THREAD_ASKED = "thread_asked"
+    """After the person settled the Thread, it asked them for a new person step: it comes back
+    to their active list. The request they set aside keeps it settled (Johannes, 1 Dec 13:15);
+    fresh work for them doesn't stay hidden (Sol, 1 Dec). Module C's own event."""
     AUTO_SETTLE = "auto_settle"
     """The person's auto-settle time passed (F69); module C's own event. Unlike their own
     Settle, it takes only an active, unpinned placement (`may_auto_settle`)."""
@@ -80,8 +84,8 @@ PERSON_PLACEMENT_EVENTS: Final = frozenset(
         PlacementEvent.UNPIN,
     }
 )
-"""The events a person sends; `thread_woke` comes only from the Thread's log, `auto_settle`
-only from the person's auto-settle."""
+"""The events a person sends; `thread_woke` and `thread_asked` come only from the Thread's log,
+`auto_settle` only from the person's auto-settle."""
 
 
 PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
@@ -93,6 +97,7 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
         # Auto-settle leaves snoozed and woken Threads where the person put them.
         Transition(PlacementState.ACTIVE, PlacementEvent.AUTO_SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SETTLED, PlacementEvent.UNSETTLE, PlacementState.ACTIVE),
+        Transition(PlacementState.SETTLED, PlacementEvent.THREAD_ASKED, PlacementState.ACTIVE),
         Transition(PlacementState.ACTIVE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.WOKE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
@@ -112,7 +117,9 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
     ],
 )
 
-_RETURNS: Final = frozenset({PlacementEvent.UNSETTLE, PlacementEvent.WAKE, PlacementEvent.PIN})
+_RETURNS: Final = frozenset(
+    {PlacementEvent.UNSETTLE, PlacementEvent.WAKE, PlacementEvent.PIN, PlacementEvent.THREAD_ASKED}
+)
 """The events that take a Thread from Settled or Snoozed back to the active list."""
 
 
@@ -194,13 +201,13 @@ def require_placeable(event: PlacementEvent, activity: ThreadActivity) -> None:
     one that waits takes it out of the list only."""
     if event not in ASKS_ABOUT_ACTIVITY:
         return
-    if activity.working:
+    if not can_settle(activity):
         raise DmwError(
             ErrorCode.THREAD_BUSY,
             f"A working Thread can't be {event.value}d. Try again once its turn has ended.",
             details={"reason": "working", "event": event.value},
         )
-    if event is PlacementEvent.SNOOZE and activity.asks_for_input:
+    if event is PlacementEvent.SNOOZE and not is_idle(activity):
         raise DmwError(
             ErrorCode.THREAD_BUSY,
             "This Thread waits for a person's input and can't be snoozed. "

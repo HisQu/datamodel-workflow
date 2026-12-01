@@ -127,13 +127,15 @@ def test_the_thread_wakes_a_snooze_early_and_only_the_person_ends_it() -> None:
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
 async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -> None:
-    """Only snoozes begun before the entry wake; a settled placement stays settled."""
+    """Only snoozes begun before the entry wake, and a settled placement stays settled; a
+    person step asked of someone who settled the Thread before it brings it back (Sol, 1 Dec:
+    fresh work for them doesn't stay hidden); a settle after the request stays."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection)
         await storage.ensure_ready()
         thread, project = ThreadId.generate(), ProjectId.generate()
-        ada, bea, cem, dan = (UserId.generate() for _ in range(4))
+        ada, bea, cem, dan, eve = (UserId.generate() for _ in range(5))
         before = placed(
             active_placement(thread), PlacementEvent.SNOOZE, now=NOW, snoozed_until=LATER
         )
@@ -146,14 +148,27 @@ async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -
         settled = placed(
             active_placement(thread), PlacementEvent.SETTLE, now=NOW, snoozed_until=None
         )
-        for person, placement in ((ada, before), (bea, after), (cem, settled), (dan, before)):
+        settled_after = placed(
+            active_placement(thread),
+            PlacementEvent.SETTLE,
+            now=NOW + timedelta(hours=1),
+            snoozed_until=None,
+        )
+        placements = (
+            (ada, before),
+            (bea, after),
+            (cem, settled),
+            (dan, before),
+            (eve, settled_after),
+        )
+        for person, placement in placements:
             await storage.placements.save(
                 person, project, placement, replacing=active_placement(thread)
             )
 
         asked_at = NOW + timedelta(minutes=30)
-        assert sorted(await storage.placements.snoozing(thread, asked_at), key=str) == sorted(
-            [ada, dan], key=str
+        assert sorted(await storage.placements.set_aside(thread, asked_at), key=str) == sorted(
+            [ada, cem, dan], key=str
         )
         assert await storage.placements.wake_snoozed(thread, asked_at, only=[dan]) == [dan]
         assert await storage.placements.wake_snoozed(thread, asked_at) == [ada]
@@ -161,6 +176,14 @@ async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -
         assert (woke.state, woke.woke_at) == (PlacementState.WOKE, asked_at)
         assert (await storage.placements.find(bea, thread)).state is PlacementState.SNOOZED
         assert (await storage.placements.find(cem, thread)).state is PlacementState.SETTLED
+        assert await storage.placements.return_settled(thread, asked_at, only=[cem, eve]) == [cem]
+        back = await storage.placements.find(cem, thread)
+        assert (back.state, back.settled_at, back.returned_at) == (
+            PlacementState.ACTIVE,
+            None,
+            asked_at,
+        )
+        assert (await storage.placements.find(eve, thread)).state is PlacementState.SETTLED
 
 
 def test_work_starting_wakes_everyone_and_a_person_step_the_people_it_asks() -> None:
@@ -254,7 +277,7 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
         del thread_id, found
         return SimpleNamespace(entry=lambda: entry, at=entry.at)
 
-    async def snoozing(thread_id: ThreadId, before: datetime) -> list[UserId]:
+    async def set_aside(thread_id: ThreadId, before: datetime) -> list[UserId]:
         del thread_id, before
         return list(people.values())
 
@@ -264,6 +287,12 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
         del thread_id, at
         calls.append(only)
         return list(only) if only is not None else list(people.values())
+
+    async def return_settled(
+        thread_id: ThreadId, at: datetime, *, only: frozenset[UserId]
+    ) -> list[UserId]:
+        del thread_id, at, only
+        return []
 
     async def may_comment(project_id: ProjectId, candidates: object) -> frozenset[UserId]:
         """Everyone but cem may comment in the project."""
@@ -279,7 +308,9 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
 
     storage = SimpleNamespace(
         entries=SimpleNamespace(find=find_entry),
-        placements=SimpleNamespace(snoozing=snoozing, wake_snoozed=wake_snoozed),
+        placements=SimpleNamespace(
+            set_aside=set_aside, wake_snoozed=wake_snoozed, return_settled=return_settled
+        ),
     )
     service = ThreadPlacements(
         cast("ServiceContext", SimpleNamespace(storage=storage, runner=placement_runner(view))),

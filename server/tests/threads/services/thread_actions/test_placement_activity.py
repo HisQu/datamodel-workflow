@@ -13,12 +13,14 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
+    PERSON_PLACEMENT_EVENTS,
     PlacementEvent,
     PlacementState,
     ThreadActivity,
     active_placement,
     can_settle,
     is_idle,
+    placed,
     require_placeable,
 )
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
@@ -108,3 +110,15 @@ async def test_settling_a_run_waiting_for_input_writes_only_the_persons_placemen
     )
     assert settled.state is PlacementState.SETTLED
     assert len(stored) == 1
+
+
+def test_a_new_person_step_brings_a_settled_thread_back_and_only_the_log_sends_it() -> None:
+    """Sol, 1 Dec: settling sets aside the request it waits for, not every later one. A
+    person step asked after the settle brings the Thread back to the active list, as a return
+    the active order counts; a person can't send that event."""
+    settled = placed(
+        active_placement(ThreadId.generate()), PlacementEvent.SETTLE, now=NOW, snoozed_until=None
+    )
+    back = placed(settled, PlacementEvent.THREAD_ASKED, now=LATER, snoozed_until=None)
+    assert (back.state, back.settled_at, back.returned_at) == (PlacementState.ACTIVE, None, LATER)
+    assert PlacementEvent.THREAD_ASKED not in PERSON_PLACEMENT_EVENTS

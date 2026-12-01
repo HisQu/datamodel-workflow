@@ -130,10 +130,11 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   const read = inbox?.status === "loaded" ? inbox.value : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
-  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35), settled ones too (1 Dec 13:15).
-  const inView = [...sections.pinned, ...sections.active, ...sections.shared, ...sections.settled].map(({ summary }) => summary.threadId);
+  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); settled ones what they decide (1 Dec 13:15).
+  const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
+  const settled = new Set(sections.settled.map(({ summary }) => summary.threadId));
   // Filtered by a Workflow, the list holds its Runs only: what belongs to no Run waits in the unfiltered list.
-  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView));
+  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView), settled);
   const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
   const proposals = read === null || workflow !== null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
   const mine = proposals.length === 0 ? null : (

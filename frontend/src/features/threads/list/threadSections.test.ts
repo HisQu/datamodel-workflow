@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { THREAD_SECTIONS, threadSections, waitingForInput } from "./threadSections";
+import { THREAD_SECTIONS, confirmedNow, threadSections, waitingForInput } from "./threadSections";
 
 const NOW = Date.parse("2026-10-27T12:00:00Z");
 
@@ -186,4 +186,13 @@ it("offers Settle all for the Active Runs waiting for input that may be settled"
     new Set(["review-waits"]),
   );
   expect(waitingForInput(sections.active, new Set(["review-waits"])).map((placed) => placed.summary.threadId).sort()).toEqual(["review-waits", "step-waits"]);
+});
+
+// Spec: Sol, 1 Dec, on Johannes's 13:15 Settle all: a Run answered while the confirmation was open no longer waits for
+// input, so it isn't settled with the others; it is named apart.
+it("settles only the confirmed Runs that still wait for input", () => {
+  const placedRun = (threadId: string) => ({ summary: thread(threadId), placement: undefined, place: "active" as const });
+  const split = confirmedNow([placedRun("a"), placedRun("b"), placedRun("c")], [placedRun("a"), placedRun("c"), placedRun("d")]);
+  expect(split.stillWaiting.map(({ summary }) => summary.threadId)).toEqual(["a", "c"]);
+  expect(split.noLongerWaiting.map(({ summary }) => summary.threadId)).toEqual(["b"]);
 });
