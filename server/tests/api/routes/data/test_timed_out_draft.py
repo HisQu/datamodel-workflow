@@ -89,7 +89,8 @@ def test_a_timed_out_turn_hands_in_its_last_clean_checked_draft(api_world: ApiWo
     )
 
     (finished,) = _payloads(world, "turn_finished")
-    (output,) = _payloads(world, "step_output")
+    turn_outputs = _payloads(world, "step_output")
+    (output,) = (out for out in turn_outputs if out["turn_id"] == finished["turn_id"])
     assert at(finished, "outcome") == "completed", finished
     assert at(finished, "stop_reason") == "time_limit", "the Run says the time limit ended it"
     assert at(finished, "problem") is None
