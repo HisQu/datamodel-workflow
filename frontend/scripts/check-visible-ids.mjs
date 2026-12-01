@@ -22,9 +22,12 @@ import { compareWithBaseline, rawIdentifiers } from "./visibleIds.mjs";
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.join(SCRIPTS, "visible-ids-baseline.json");
 // What a wait that ran out saw, for a person to read: the page's screenshot and the requests
-// still pending, `<page>-<language>.png` and `.json`. Under the checkout's check outputs, which a
-// gate copies into its lane's results as `check-out/` (gate_runner.common.CHECK_OUTPUTS).
-const EVIDENCE = path.join(SCRIPTS, "..", "..", ".local", "check-out", "visible-ids");
+// still pending, `<page>-<language>.png` and `.json`, in a folder of this run's own. Under the
+// checkout's check outputs, which a gate copies into its lane's results as `check-out/`
+// (gate_runner.common.CHECK_OUTPUTS).
+const RUN = `run-${new Date().toISOString().replace(/[:.]/g, "-")}-${String(process.pid)}`;
+const EVIDENCE_IN_RESULTS = `check-out/visible-ids/${RUN}`;
+const EVIDENCE = path.join(SCRIPTS, "..", "..", ".local", "check-out", "visible-ids", RUN);
 const [given, planFile, ...options] = process.argv.slice(2);
 if (given === undefined || planFile === undefined) {
   console.error("Usage: check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]");
@@ -36,7 +39,6 @@ const plan = JSON.parse(fs.readFileSync(planFile, "utf8"));
 const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
 const [cookieName, cookieValue] = plan.cookie.split("=");
 if (shots !== undefined) fs.mkdirSync(shots, { recursive: true });
-fs.rmSync(EVIDENCE, { recursive: true, force: true }); // this check's own, from an earlier run
 
 // The browser Playwright installed for this version; CHECK_CHROMIUM names another (the server
 // refuses unknown DMW_ variables, and the world passes its environment on).
@@ -62,26 +64,33 @@ const SHOWN_TIMEOUT = 15000;
 // The page's requests not yet answered, with when each started, for a wait that runs out.
 const pending = new Map();
 
-/** A wait on `name` ran out: its screenshot and pending requests in EVIDENCE; why, in one phrase. */
+/**
+ * A wait on `name` ran out: its screenshot and pending requests in EVIDENCE; why, in one phrase.
+ * It never throws: a recording that fails says so, beside the failure it was for.
+ */
 async function recordWait(page, language, name, waited) {
-  fs.mkdirSync(EVIDENCE, { recursive: true });
-  const stem = path.join(EVIDENCE, `${name}-${language}`);
-  const now = Date.now();
-  const open = [...pending.values()].map(({ method, url, started }) => ({
-    method,
-    address: url.startsWith(origin) ? url.slice(origin.length) : url,
-    waitingMs: now - started,
-  }));
-  const address = page.url().slice(origin.length);
-  const record = { page: name, language, waited, address, pending: open, consoleErrors };
-  fs.writeFileSync(`${stem}.json`, `${readableJsonText(record)}\n`);
-  const shot = await page.screenshot({ path: `${stem}.png`, fullPage: true }).then(
-    () => `check-out/visible-ids/${name}-${language}.png`,
-    (error) => `no screenshot (${String(error).slice(0, 200)})`,
-  );
-  const requests = open.slice(0, 5).map((request) => `${request.method} ${request.address.split("?")[0]}`);
-  const named = requests.length > 0 ? ` (${requests.join(", ")})` : "";
-  return `${String(open.length)} requests pending${named}; ${shot}`;
+  try {
+    fs.mkdirSync(EVIDENCE, { recursive: true });
+    const stem = path.join(EVIDENCE, `${name}-${language}`);
+    const now = Date.now();
+    const open = [...pending.values()].map(({ method, url, started }) => ({
+      method,
+      address: url.startsWith(origin) ? url.slice(origin.length) : url,
+      waitingMs: now - started,
+    }));
+    const address = page.url().slice(origin.length);
+    const record = { page: name, language, waited, address, pending: open, consoleErrors };
+    fs.writeFileSync(`${stem}.json`, `${readableJsonText(record)}\n`);
+    const shot = await page.screenshot({ path: `${stem}.png`, fullPage: true }).then(
+      () => `${EVIDENCE_IN_RESULTS}/${name}-${language}.png`,
+      (error) => `no screenshot (${String(error).slice(0, 200)})`,
+    );
+    const requests = open.slice(0, 5).map((request) => `${request.method} ${request.address.split("?")[0]}`);
+    const named = requests.length > 0 ? ` (${requests.join(", ")})` : "";
+    return `${String(open.length)} requests pending${named}; ${shot}`;
+  } catch (error) {
+    return `not recorded (${String(error).slice(0, 200)})`;
+  }
 }
 
 try {
@@ -106,7 +115,11 @@ try {
         await page.waitForLoadState("networkidle");
       } catch (error) {
         // A navigation a network change aborted is this page's NETWORK CHANGED, not the check's end.
-        if (!String(error).includes(NETWORK_CHANGED)) throw error;
+        if (!String(error).includes(NETWORK_CHANGED)) {
+          const waited = `navigation failed: ${String(error).split("\n")[0].slice(0, 300)}`;
+          console.error(`${language} ${name}: ${waited}; ${await recordWait(page, language, `${name}-navigation`, waited)}`);
+          throw error;
+        }
         networkChanged = true;
       }
       // Its own data in a visible tab's frame (the tab's sidebar and page, TabHost), not in the top

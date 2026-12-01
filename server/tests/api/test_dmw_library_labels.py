@@ -17,12 +17,12 @@ from tests.api.shipped_library import (
     SHIPPED_LIBRARY_GROUP,
     ShippedLibraryStarts,
     project_starts,
-    published_library,
     started_at,
 )
 from tests.api.test_dmw_library import (
     _dmw_project,
     _installing,
+    _load_outcome,
     _log_in_headers,
     _open_offers,
     _pins,
@@ -72,7 +72,8 @@ def test_a_project_pinned_before_the_library_started_keeps_its_pin(tmp_path: Pat
 
         with _installing(settings, tmp_path) as client:
             administrator = _log_in_headers(client)
-            _wait_for(partial(published_library, client, administrator))
+            outcome = _load_outcome(client, administrator)
+            assert outcome["state"] == "installed", outcome["reason"]
             started = started_at(client, library)
             assert pinned == {library: str(started)}
             _reconcile(client, library)

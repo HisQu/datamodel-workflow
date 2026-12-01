@@ -31,7 +31,7 @@ path = "server/tests/api/test_dmw_library.py"
 symbol = "_wait_for"
 kind = "time.sleep"
 count = 1
-reason = "real: polls found() until the library load shows it; HTTP reads expose no installation notification; 0.2 s steps within `within`, or until the load ends by its own state with None; step can drop below 100 ms."
+reason = "real: polls found() until the shipped library project is installed; HTTP reads expose no installation notification; 0.2 s steps within within; step can drop below 100 ms."
 
 [[entries]]
 language = "python"

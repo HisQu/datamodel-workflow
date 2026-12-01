@@ -330,23 +330,19 @@ def _library_seed(
     return seed
 
 
-def _wait_for[T](
-    found: Callable[[], T | None], *, within: float | None = _INSTALLED_WITHIN_SECONDS
-) -> T:
+def _wait_for[T](found: Callable[[], T | None], *, within: float = _INSTALLED_WITHIN_SECONDS) -> T:
     """What the installation, running in the background, has done once `found` sees it,
-    within `within` seconds; with None, no bound of its own, for a wait on something that
-    ends by itself (_load_outcome): the run's own bound then ends a hang."""
-    deadline = None if within is None else time.monotonic() + within
+    within `within` seconds: the shipped library, with its history, takes longer than the
+    fictional one."""
+    deadline = time.monotonic() + within
     while (result := found()) is None or result == []:
-        assert deadline is None or time.monotonic() < deadline, (
-            "The DMW library was not installed in time."
-        )
+        assert time.monotonic() < deadline, "The DMW library was not installed in time."
         time.sleep(0.2)
     return result
 
 
 def _load_outcome(
-    client: TestClient, headers: dict[str, str], *, within: float | None = _INSTALLED_WITHIN_SECONDS
+    client: TestClient, headers: dict[str, str], *, within: float = _INSTALLED_WITHIN_SECONDS
 ) -> dict[str, JsonValue]:
     """This start's library load once it has ended, by its own state (ADR-0037): `installed`
     or `failed` with its reason, never `loading`."""

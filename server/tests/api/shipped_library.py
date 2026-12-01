@@ -38,6 +38,14 @@ if TYPE_CHECKING:
     from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
     from dmw.kernel.refs import CollectionVersionRef
 
+SHIPPED_LOAD_BOUND_SECONDS: Final = 1200.0
+"""The shipped library replays every version it shipped at its first start: the slowest of its
+tests, both starts with it, took 198 to 430 s in 62 passing lanes, and the first start alone
+more than 600 s beside a second worker on phuoc-yu (dmw-gate-focused-779f6771-0e7ae7dd, 30
+Nov), which a 600 s bound here cut while it still loaded. So a start ends by its own state
+(installed, or failed with its reason), and this bound only stops a hang where nothing else
+does: above a gate's per-test bound (gate_runner's TEST_TIMEOUT_SECONDS, 900 s), which ends a
+hang there first with every thread's traceback; plain pytest stops here."""
 SHIPPED_LIBRARY_GROUP: Final = "shipped_library"
 _PAGE: Final = 100
 """Items listed, and their versions labelled, per request."""
@@ -103,20 +111,9 @@ def shipped_library_starts(shipped_library_world: ShippedLibraryWorld) -> Shippe
 
 
 def shipped_load_outcome(client: TestClient, headers: dict[str, str]) -> dict[str, JsonValue]:
-    """This start's load of the shipped library once it has ended by its own state, with no
-    bound of its own. It replays every version the library shipped: the slowest of its tests,
-    both starts with it, took 198 to 430 s in 62 passing lanes, and the first start alone more
-    than 600 s beside a second worker on phuoc-yu (dmw-gate-focused-779f6771-0e7ae7dd, 30 Nov),
-    which a 600 s bound here cut while it still loaded. A gate's per-test bound (gate_runner's
-    TEST_TIMEOUT_SECONDS) ends a hang, with every thread's traceback."""
-    return _load_outcome(client, headers, within=None)
-
-
-def published_library(client: TestClient, headers: dict[str, str]) -> str | None:
-    """The DMW library this start published, once its load has finished."""
-    installed = client.get("/api/dmw-library", headers=headers).json()
-    project_id = at(installed, "project_id")
-    return None if project_id is None else str(project_id)
+    """This start's load of the shipped library once it has ended by its own state, within
+    SHIPPED_LOAD_BOUND_SECONDS."""
+    return _load_outcome(client, headers, within=SHIPPED_LOAD_BOUND_SECONDS)
 
 
 def started_at(client: TestClient, project_id: str) -> CollectionVersionRef | None:
