@@ -1,4 +1,5 @@
 import type { CandidateListing, CandidateView, FieldAction, FieldComparison, ResolutionKind, ResolutionRequest, TermSummary } from "../../../api/content/curationApi";
+import { compactIri } from "../../ontology";
 
 /**
  * What a curator chooses for one possible duplicate (curation-ui.md CU-6, after v1's
@@ -45,6 +46,19 @@ export function predicateKey(iri: string): string | null {
  */
 export function candidateTermName(iri: string, summary: TermSummary | null, labels: Readonly<Record<string, string>>): string | null {
   return labels[iri] ?? summary?.label ?? null;
+}
+
+/**
+ * A proposal's term and target by name, told apart where they share one: each then also by the name the ontology viewer
+ * gives it (`compactIri`), where that differs from its label. Pure.
+ */
+export function distinctNames(term: { readonly iri: string; readonly name: string }, target: { readonly iri: string; readonly name: string }): { readonly term: string; readonly target: string } {
+  if (term.name !== target.name) return { term: term.name, target: target.name };
+  const told = (named: { readonly iri: string; readonly name: string }) => {
+    const compact = compactIri(named.iri);
+    return compact === named.name ? named.name : `${named.name} (${compact})`;
+  };
+  return { term: told(term), target: told(target) };
 }
 
 /**

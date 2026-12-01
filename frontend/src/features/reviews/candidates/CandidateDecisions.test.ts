@@ -16,7 +16,8 @@ vi.mock("../conflicts/conflictTermNames", async (importOriginal) => ({
   useReviewTermNames: () => ({ [`${EX}Abbas`]: "Abt", [`${EX}Abt`]: "Abt (Kern)", [`${EX}Frater`]: "Bettelmönch" }),
 }));
 // The version each proposal was decided at still holds the dropped term, by the name the reviewer saw.
-vi.mock("../../ontology", () => ({
+vi.mock("../../ontology", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useTermCardsByCommit: () => new Map([["decided-1", new Map([[`${EX}Monachus`, { iri: `${EX}Monachus`, labels: [{ text: "Mönch", language: "de" }] }]])]]),
 }));
 

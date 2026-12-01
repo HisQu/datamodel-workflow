@@ -4,7 +4,7 @@ import type { CandidateView, TermSummary } from "../../../api/content/curationAp
 import type { Review } from "../../../api/content/reviewDecoders";
 import { useTermCardsByCommit } from "../../ontology";
 import { labelIn, useReviewTermNames } from "../conflicts/conflictTermNames";
-import { candidateTermName } from "./candidateModel";
+import { candidateTermName, distinctNames } from "./candidateModel";
 import ResolvedCandidate from "./ResolvedCandidate";
 
 /**
@@ -27,16 +27,13 @@ export default function CandidateDecisions({ review, views }: { review: Review; 
   return (
     <section className="space-y-1" aria-labelledby={headingId}>
       <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.candidates.title", { count: views.length })}</h4>
-      {views.map((view) => (
-        <ResolvedCandidate
-          key={view.candidate.candidateId}
-          view={view}
-          termName={nameOf(view.candidate.term, view.termSummary, view)}
-          targetName={nameOf(view.candidate.target, view.targetSummary, view)}
-          labels={labels}
-          projectId={review.changeSet.projectId}
-        />
-      ))}
+      {views.map((view) => {
+        const names = distinctNames(
+          { iri: view.candidate.term, name: nameOf(view.candidate.term, view.termSummary, view) },
+          { iri: view.candidate.target, name: nameOf(view.candidate.target, view.targetSummary, view) },
+        );
+        return <ResolvedCandidate key={view.candidate.candidateId} view={view} termName={names.term} targetName={names.target} labels={labels} projectId={review.changeSet.projectId} />;
+      })}
     </section>
   );
 }
