@@ -38,14 +38,16 @@ def shard_holding(test: str, shards: Mapping[str, Sequence[str]]) -> str:
     return max(holding)[1] if holding else "rest"
 
 
-def nested(shard: str, shards: Mapping[str, Sequence[str]]) -> tuple[str, ...]:
-    """The other shards' paths inside `shard`'s, which those shards run instead."""
+def nested(
+    shard: str, selection: Sequence[str], shards: Mapping[str, Sequence[str]]
+) -> tuple[str, ...]:
+    """The other shards' paths inside `shard`'s selection, which those shards run instead."""
     return tuple(
         inner
         for name, paths in shards.items()
         if name != shard
         for inner in paths
-        if any(lies_in(inner, outer) for outer in shards[shard])
+        if any(lies_in(inner, outer) for outer in selection)
     )
 
 

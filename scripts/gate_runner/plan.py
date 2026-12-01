@@ -447,7 +447,7 @@ def units_for(
                     {Stage.SERVER_TESTS},
                     folders,
                     shard=name,
-                    ignores=nested(name, SHARDS) if folders else declared,
+                    ignores=nested(name, folders, SHARDS) if folders else declared,
                 )
                 for name, folders in SHARDS.items()
             ),
@@ -463,13 +463,21 @@ def units_for(
     units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
     focused = found.focused_tests
     if held_modules(focused, found.server_tests) > FOCUSED_MODULES:
-        # As the merge gate's shards run: each selected path in the job of the shard holding it.
+        # As the merge gate's shards run: each selected path in the job of the shard holding it,
+        # and another shard's path inside a selected folder in that shard's job, not the folder's.
         # A builder's split keeps `fail: continue` (fleet_set.py), so one round names every
         # shard's failures under one verdict: the orchestrator's exception, 18 Nov 2026.
         parts: dict[str, list[str]] = {}
         for test in focused:
             parts.setdefault(shard_holding(test, SHARDS), []).append(test)
-        units += [unit("server", {Stage.SERVER_TESTS}, tuple(p), shard=s) for s, p in parts.items()]
+        for name, paths in list(parts.items()):
+            for inner in nested(name, paths, SHARDS):
+                if inner not in (moved := parts.setdefault(shard_holding(inner, SHARDS), [])):
+                    moved.append(inner)
+        units += [
+            unit("server", {Stage.SERVER_TESTS}, tuple(p), shard=s, ignores=nested(s, p, SHARDS))
+            for s, p in parts.items()
+        ]
     elif focused:
         units.append(unit("focused", {Stage.SERVER_TESTS}, focused))
     for tag, name in (("exchange", "exchange"), ("packaged-narrow", "packaged"), ("tray", "tray")):

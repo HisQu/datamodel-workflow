@@ -10,17 +10,15 @@ import importlib
 import json
 from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from tests.setup.gate_support import FICTIONAL_COMMIT, REPOSITORY, gate_unit
+from tests.setup.gate_support import FICTIONAL_COMMIT, REPOSITORY, found, gate_unit, lanes
 
 if TYPE_CHECKING:
-    from types import ModuleType
+    from types import ModuleType, SimpleNamespace
 
-    from tests.setup.gate_support import Unit
 
 # The fleet's owner set DMW's band: at or below 550, after OWL-RS's work (26 Oct 2026).
 DMW_PRIORITY_CEILING: Final = 550
@@ -36,28 +34,6 @@ OWN_CONTAINER_TESTS: Final = (
     "tests/setup/test_deploy_setup.py",
     "tests/setup/test_disposable_mongo.py",
 )
-
-
-def found(
-    at_tip: set[str] | None = None,
-    focused: tuple[str, ...] = (),
-    *,
-    packaged: bool = False,
-    tray: bool = False,
-    server_tests: frozenset[str] = frozenset(),
-) -> SimpleNamespace:
-    """What levels.classify found that the planner reads."""
-    return SimpleNamespace(
-        stages_at_tip=at_tip or set(),
-        focused_tests=focused,
-        packaged_in_full_gate=packaged,
-        tray_in_full_gate=tray,
-        server_tests=server_tests,
-    )
-
-
-def lanes(units: tuple[Unit, ...]) -> list[tuple[str, set[str], tuple[str, ...]]]:
-    return [(unit.label, {str(stage) for stage in unit.stages}, unit.tests) for unit in units]
 
 
 # Spec: the signed-off shape (S8 sketch, 31 Oct 2026): a builder's gate runs the static check
@@ -168,31 +144,6 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
             *OWN_CONTAINER_TESTS,
         ),
     }
-
-
-# Spec: the gate-tool-lanes brief (18 Nov 2026): a focused selection holding more test modules than
-# the lane was measured for (plan.FOCUSED_MODULES) runs as the merge gate's shards, each path in
-# the job of the shard holding it, others in the rest shard's; one within it stays one job.
-@pytest.mark.parametrize("extra", [0, 1])
-def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) -> None:
-    def modules(folder: str, count: int) -> set[str]:
-        return {f"{folder}/test_{number}.py" for number in range(count)}
-
-    limit = plan.FOCUSED_MODULES
-    selection = ("tests/api", "tests/content", OWN_CONTAINER_TESTS[0], "tests/threads/a")
-    tests = modules("tests/api", limit // 2) | modules("tests/threads/a", limit // 2 - 1)
-    tests |= modules("tests/content", extra) | {OWN_CONTAINER_TESTS[0]}
-    tests |= modules("tests/threads/b", limit) | {"tests/api/support.py"}
-    change = found(focused=selection, server_tests=frozenset(tests))
-    units = plan.units_for(plan.Request(), FICTIONAL_COMMIT, change)[1:]
-
-    shards = [
-        ("server-api", {"server-tests"}, ("tests/api",)),
-        ("server-content", {"server-tests"}, ("tests/content",)),
-        ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS[:1]),
-        ("server-threads", {"server-tests"}, ("tests/threads/a",)),
-    ]
-    assert lanes(units) == (shards if extra else [("focused", {"server-tests"}, selection)])
 
 
 # Spec: the fleet owner, 31 Oct 2026: named MongoDB tests go to dmw.gate-docker on the focused
