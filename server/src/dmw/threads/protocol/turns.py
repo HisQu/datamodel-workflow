@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
 from dmw.kernel.json_forms import JcsDigest
+from dmw.threads.protocol.draft_messages import StepDraft
 from dmw.threads.protocol.progress import ToolCallIdentifier, ToolCallStatus, ToolKind
 from dmw.threads.protocol.values import (
     GtaComponent,
@@ -202,6 +203,8 @@ class TurnStart(ProtocolModel):
     """`dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
     batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
     agent's configured profile."""
+    draft: StepDraft | None = None
+    """The step's draft file (T-3b, feature `run_boxes/1`); absent for other turns."""
 
 
 # ---------------------------------------------------------------- result
@@ -391,7 +394,8 @@ class PersonalLayerRecord(ProtocolModel):
 class DmwSkillRecord(ProtocolModel):
     name: ShortText
     version: ShortText
-    sha256: Sha256Digest
+    sha256: Sha256Digest | JcsDigest
+    """A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c)."""
 
 
 class DmwLayerRecord(ProtocolModel):

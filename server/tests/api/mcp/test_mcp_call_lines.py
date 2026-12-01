@@ -127,8 +127,12 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
         {"count": 2, "document": None},
         {"accepted": 2, "output_entry": 4},
     ),
+    "check_instance_data": (
+        {"document": None, "draft_sha256": "sha256:" + "b" * 64, "statements": 2},
+        {"problems": 1, "coverage": {"statements": 2, "triples": 4}},
+    ),
     "submit_instance_data": (
-        {"count": 2, "document": None},
+        {"document": None, "draft_sha256": "sha256:" + "b" * 64, "statements": 2},
         {"accepted": 2, "triples": 4, "output_entry": 4},
     ),
     "propose_term_candidates": (

@@ -33,6 +33,8 @@ interface NodeInspectorProps {
   refusedBindings: ReadonlySet<string>;
   dispatch: (action: WorkflowDraftAction) => void;
   onEditStep: (reference: string) => void;
+  /** A new, separate step from this step's definition; every placement of this step keeps it. */
+  onCopyStep: (reference: string) => void;
   onAskAgent: (reference: string, name: string, kind: "step" | "workflow") => void;
 }
 
@@ -46,7 +48,7 @@ const DEFAULT_CHOICE = "default";
  * ask, remove. A default is given with the field a Run's start gives that input's value with
  * (WD-1+3 S4-G1), where module B plans the input as taking a value.
  */
-export default function NodeInspector({ projectId, draft, stepKey, plan, declaredInputs, catalogue, ports, problems, refusedBindings, dispatch, onEditStep, onAskAgent }: NodeInspectorProps) {
+export default function NodeInspector({ projectId, draft, stepKey, plan, declaredInputs, catalogue, ports, problems, refusedBindings, dispatch, onEditStep, onCopyStep, onAskAgent }: NodeInspectorProps) {
   const { t } = useTranslation();
   const headingId = useId();
   /** The input whose "Default value" the person chose and has given no value yet. */
@@ -182,7 +184,10 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
         {reference === null ? null : (
           <>
             {isStepUse(step) ? (
-              <AppButton variant="secondary" size="xs" onClick={() => { onEditStep(reference); }}>{t("workflows.edit.editStep")}</AppButton>
+              <>
+                <AppButton variant="secondary" size="xs" onClick={() => { onEditStep(reference); }}>{t("workflows.edit.editStep")}</AppButton>
+                <AppButton variant="secondary" size="xs" onClick={() => { onCopyStep(reference); }}>{t("workflows.edit.copyStep")}</AppButton>
+              </>
             ) : (
               <WorkspaceLink route={appPaths.workflow(reference)} className="app-link text-xs underline">{t("workflows.edit.openSubWorkflow")}</WorkspaceLink>
             )}

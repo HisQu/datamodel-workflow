@@ -18,6 +18,7 @@ from dmw.threads.protocol.capabilities import (
     ApiRouteStatus,
     CapabilityFact,
     CapabilityReport,
+    ExecuteSetting,
     ModelListSource,
     OfferedModel,
     Platform,
@@ -89,7 +90,7 @@ def capability_report(
                 has_workspace=False,
                 read=AccessSetting.DENY,
                 write=AccessSetting.DENY,
-                execute=AccessSetting.DENY,
+                execute=ExecuteSetting.DENY,
                 fetch=AccessSetting.DENY,
                 skill_servers=[],
             )

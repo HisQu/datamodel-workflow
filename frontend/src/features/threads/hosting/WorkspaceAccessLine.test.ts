@@ -32,7 +32,7 @@ const ALLOWED = { refusal: null, concern: null, remedy: null };
 const officePc = {
   connectorId: "office-pc",
   name: "Fictional office PC",
-  status: { permissionProfiles: [{ name: "dmw_tools_only", itemToolsWorkspace: "none" }, { name: "reports-read", itemToolsWorkspace: "read" }] },
+  status: { permissionProfiles: [{ name: "dmw_tools_only", hasWorkspace: false, itemToolsWorkspace: "none" }, { name: "reports-read", hasWorkspace: true, itemToolsWorkspace: "read" }] },
 } as unknown as ListedConnector;
 
 /** The part of the step card that asks for the path: the notice where the workspace is closed, else Send may go. */

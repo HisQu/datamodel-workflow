@@ -17,7 +17,7 @@ import type { ApprovalLevel, ToolConsentGate } from "../../src/tools/consent/too
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
-import { eventually, everySlotFree, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
+import { eventually, everySlotFree, required, temporaryDirectory, testConfiguration, testRunBoxes, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
 import { askingCheck, toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
 /** A route that records its runs and finishes when told to. */
@@ -70,6 +70,7 @@ function setUp(
     agentSlots,
     reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
+    runBoxes: testRunBoxes(temporaryDirectory("runner-boxes")),
     logger: silentLogger,
     tools: new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("runner-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
   });
@@ -99,6 +100,8 @@ describe("the turn runner", () => {
     const test = setUp();
     const start = turnStartMessage();
     test.runner.handleTurnStart(start);
+    // Once its box is open and its route runs (T-3c).
+    await eventually(() => test.route.runs.length === 1);
     test.runner.handleTurnStart({ ...start, message_id: turnStartMessage().message_id });
     expect(test.ofType("turn.status")[0]?.payload).toEqual({ turn_id: start.payload.turn_id, state: "running" });
     test.route.finishAll();

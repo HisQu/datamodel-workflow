@@ -195,9 +195,18 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 | `read_change_set` | `change_set_id`, `offset?`, `limit?` (1–100, default 20), `triples_per_unit?` (0–20, default 3), `token_budget?` (200–8000, default 2000) | the header, review state and one page of review units ([Change sets](#change-sets)) | `read_project` |
 | `resubmit_change_set` | `change_set_id`, `reason` | `change_set_id`, `state`, `head`, the new check run | `propose_change`; only a change set this Thread opened |
 | `submit_annotations` | `annotations: [{segment_path, quote, occurrence, label, note}]`, `document?` (default: the Thread's subject) | `accepted` (this call's), the turn's annotations for the document so far, each anchored as `{segment, start, end}`, and `refused: [{index, reason}]`. What anchors is recorded and added to the turn's output; a span with the same label is replaced, not doubled; with nothing that anchors, `output_invalid` (TB3-03) | the turn's step must declare an `annotations` output |
-| `submit_instance_data` | `statements: [{turtle, evidence: [{segment_path, quote, occurrence}], note}]`, `prefixes?`, `document?` | `accepted`, `triples`, `output_entry` (the `step_output` entry it is recorded in); never the statements themselves, so a large extraction's answer stays under the result limit | the step declares an `instance_data` output; terms of the bound data model only, its shapes pass ([knowledge-data.md K-9](knowledge-data.md#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118)) |
+| `check_instance_data` | `document?` | `problems: [{line, reason}]` (`line: null` for the draft as a whole), `coverage` (statements, triples, individuals, individuals per class), `draft_sha256`; records nothing | comes with `submit_instance_data`; reads the turn's draft file from its host's connector (`draft.read`, [threads.md T-3b](threads.md#t-3b--an-agent-steps-large-output-is-a-draft-file)) and runs the submission's own check |
+| `submit_instance_data` | `document?`; the statements are the turn's draft file, one JSON object per line (`{turtle, evidence: [{segment_path, quote, occurrence}], note, claim}`, one optional `{prefixes}` line) | `accepted`, `triples`, `output_entry` (the `step_output` entry it is recorded in); never the statements themselves, so a large extraction's answer stays under the result limit; the call records the draft's SHA-256, size and statement count | the step declares an `instance_data` output; terms of the bound data model only, its shapes pass ([knowledge-data.md K-9](knowledge-data.md#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118)); every problem by line, nothing recorded until all pass |
 | `propose_term_candidates` | `change_set_id`, `head`, `candidates` (scores 0–1, evidence), `tool_run_entry?` | `proposed` candidate proposals for curators (curation-ui.md CU-6) | `propose_change` |
 | `correct_reviewed_result` | `messages`: the entry numbers of the person's messages asking for it, each their own, covered by this reply and newer than the review | `review` (the waiting review's `ThreadEntryRef`), `next`; after the reply, that review's talk runs with the person's messages ([workflows.md TA-6](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)) | `read_project`; a reply turn while a review that offers a talk waits |
+
+The three skill reads are offered only to a session without a Run's box. A session whose
+connector agreed `run_boxes/1` gets a token marked so (`skills = files`); it fetches the
+turn's skills into the box instead, and its skill reads are neither listed nor callable.
+`GET <path>/skills` with that token answers each of the turn's skills as `read_skill`
+renders it, every file of its folder as text, at most `maximum_skill_folder_bytes` in all.
+It needs the host's right to read the project, as the skill reads do, and refuses a token
+without the mark ([threads.md T-3c](threads.md#t-3c--a-runs-box-on-its-host)).
 
 Details that matter:
 
@@ -425,6 +434,7 @@ Section `[threads.mcp_endpoint]`. Connectors are told the URL `public_origin` (f
 | `maximum_tool_calls_per_turn` | 200 | ≥ 1 |
 | `calls_per_minute_per_token` | 120 | ≥ 1 |
 | `maximum_tool_result_characters` | 100000 | ≥ 1000 |
+| `maximum_skill_folder_bytes` | 16777216 (16 MiB) | ≥ 1; a turn's skills as its connector fetches them (threads.md T-3c) |
 | `maximum_search_results` | 50 | 1 to 500 |
 | `maximum_slice_iris`, `maximum_slice_depth` | 50, 2 | ≥ 1; 0 to 3 |
 | `maximum_annotations_per_submission` | 2000 | ≥ 1 |

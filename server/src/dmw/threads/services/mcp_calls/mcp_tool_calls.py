@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.public.process import AgentStepDefinition, proposed_item_kinds
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import VersionRef
 from dmw.kernel.sliding_windows import SlidingWindows
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnState
@@ -41,14 +41,17 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.given_tools import RUN_TOOL
-from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH, step_dmw_tools
+from dmw.threads.preparation.step_catalogue.catalogue import (
+    READ_REACH,
+    SKILL_READS,
+    step_dmw_tools,
+)
 from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
+from dmw.threads.services.mcp_calls.instance_data_outputs import read_draft
 from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
-from dmw.threads.services.output_checks.instance_data_submission import (
-    StatementDraft,
-    anchored_evidence,
-    model_problems,
-    recorded_statements,
+from dmw.threads.services.output_checks.instance_data_draft_checks import (
+    CheckedInstanceDataDraft,
+    check_draft,
 )
 from dmw.threads.services.output_checks.selection_anchoring import (
     anchored_documents,
@@ -69,6 +72,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.output_checks.annotations import AnnotationDraft
+    from dmw.threads.services.output_checks.instance_data_drafts import InstanceDataDraft
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"
@@ -180,12 +184,23 @@ class ToolSupport:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request entry is missing.")
         return ActiveTurn(turn=turn, request=payload)
 
-    async def check_tool(self, active: ActiveTurn, tool: str, token_id: str) -> None:
+    async def check_tool(
+        self, active: ActiveTurn, tool: str, token_id: str, *, skills_as_files: bool = False
+    ) -> None:
+        """`skills_as_files`: the session's token says its skills are files in the Run's box
+        (T-3c), so the MCP skill reads are refused."""
         if tool not in active.request.tools.dmw:
             raise DmwError(
                 ErrorCode.TOOL_NOT_ALLOWED,
                 f"The tool {tool} is not allowed in this turn.",
                 details={"tool": tool, "allowed": list(active.request.tools.dmw)},
+            )
+        if tool in SKILL_READS and skills_as_files:
+            raise DmwError(
+                ErrorCode.TOOL_NOT_ALLOWED,
+                "This turn's skills are files in its folder: read a skill's SKILL.md with "
+                "your own file tools.",
+                details={"tool": tool},
             )
         calls = await self._context.storage.entries.count_of_turn(
             active.turn.turn_id, TOOL_CALL_KIND
@@ -202,19 +217,20 @@ class ToolSupport:
         self._token_calls.count(token_id, now)
 
     async def session_tools(
-        self, thread_id: ThreadId, session_key: AgentSessionKey
+        self, thread_id: ThreadId, session_key: AgentSessionKey, *, skills_as_files: bool = False
     ) -> SessionTools:
         """For `tools/list`: an isolated session's step tools and item kinds; otherwise the
         Run's reads (T-3a), every tool and item kind its Workflow steps and reply settings
         allow, and `run_tool` and `save_memory`, which later turns may gain while the agent
         lists tools only once. Each turn's effective tools still decide which calls may run."""
         session = await self._context.storage.sessions.find(session_key)
+        open_turn = await self._open_turn_of_session(thread_id, session_key)
+        hidden = SKILL_READS if skills_as_files else frozenset[str]()
         if session is not None and session.isolated:
-            open_turn = await self._open_turn_of_session(thread_id, session_key)
             if open_turn is None:
                 return SessionTools(tools=(), item_kinds=frozenset())
             return SessionTools(
-                tools=tuple(open_turn.request.tools.dmw),
+                tools=tuple(name for name in open_turn.request.tools.dmw if name not in hidden),
                 item_kinds=frozenset(open_turn.request.expected_output.allowed_item_kinds),
             )
         loaded = await self._context.runner.load(thread_id)
@@ -227,7 +243,9 @@ class ToolSupport:
                 if isinstance(opened.definition, AgentStepDefinition):
                     tools.update(step_dmw_tools(opened.definition))
                     item_kinds.update(kind.value for kind in proposed_item_kinds(opened.definition))
-        return SessionTools(tools=tuple(sorted(tools)), item_kinds=frozenset(item_kinds))
+        return SessionTools(
+            tools=tuple(sorted(tools.difference(hidden))), item_kinds=frozenset(item_kinds)
+        )
 
     async def record_tool_call(self, active: ActiveTurn, record: ToolCallRecord) -> int:
         return await self._append(
@@ -368,76 +386,41 @@ class ToolSupport:
             return ()
         return payload.output.annotations
 
+    async def read_instance_data_draft(self, active: ActiveTurn) -> InstanceDataDraft:
+        """The turn's draft file, read from its host's connector (threads.md T-3b)."""
+        return await read_draft(self._context.require_hub(), active)
+
+    async def check_instance_data(
+        self, active: ActiveTurn, draft: InstanceDataDraft, *, document: VersionRef | None
+    ) -> CheckedInstanceDataDraft:
+        """The submission's check on a draft, recording nothing (T-3b)."""
+        return await check_draft(
+            self._context.content,
+            active.request,
+            draft,
+            document=document,
+            maximum_statements=self._maximum_annotations,
+        )
+
     async def submit_instance_data(
-        self,
-        active: ActiveTurn,
-        drafts: Sequence[StatementDraft],
-        *,
-        prefixes: str,
-        document: VersionRef | None,
+        self, active: ActiveTurn, draft: InstanceDataDraft, *, document: VersionRef | None
     ) -> tuple[InstanceDataSet, int]:
-        """Check, anchor and record instance data (K-9): all or nothing, every problem listed."""
-        expected = active.request.expected_output
-        if expected.kind is not OutputKind.INSTANCE_DATA:
-            raise DmwError(
-                ErrorCode.TOOL_NOT_ALLOWED,
-                "This turn's step does not ask for instance data.",
-                details={"tool": "submit_instance_data"},
-            )
-        target = document or (
-            VersionRef.parse(expected.document) if expected.document is not None else None
-        )
-        if target is None:
-            raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
-        scope = subject_scope(active.request.versions_used)
-        if scope is not None and target != scope.document:
-            raise _invalid(
-                [{"index": None, "reason": "The document differs from the subject segment."}]
-            )
-        if not drafts or len(drafts) > self._maximum_annotations:
-            raise _invalid(
-                [
-                    {
-                        "index": None,
-                        "reason": f"Between 1 and {self._maximum_annotations} statements.",
-                    }
-                ]
-            )
-        content = self._context.content
-        sources = await selection_anchors(content, active.request.versions_used, target)
-        evidence, problems = anchored_evidence(
-            next(iter(sources.documents.values())),
-            sources.default,
-            drafts,
-            scope=scope,
-            sources=sources,
-        )
-        model = CollectionVersionRef.parse(active.request.versions_used.content_version)
-        checked = await content.instance_data.check(
-            model, prefixes=prefixes, statements=[draft.turtle for draft in drafts]
-        )
-        problems.extend(model_problems(checked))
-        if problems:
-            raise _invalid(problems)
-        navigation = (expected.document if sources.selection else None) or str(target)
-        output = InstanceDataSet(
-            output_kind="instance_data",
-            document=navigation,
-            documents=anchored_documents(
-                [span.segment for spans in evidence for span in spans],
-                navigation,
-            ),
-            model=str(model),
-            statements=recorded_statements(drafts, evidence, checked),
-        )
+        """Check, anchor and record a draft's instance data (K-9): all or nothing, every
+        problem listed by line."""
+        checked = await self.check_instance_data(active, draft, document=document)
+        if checked.output is None:
+            raise _invalid(checked.problems)
         number = await self._append(
             active,
             StepOutputPayload(
-                kind="step_output", turn_id=str(active.turn.turn_id), part="result", output=output
+                kind="step_output",
+                turn_id=str(active.turn.turn_id),
+                part="result",
+                output=checked.output,
             ),
             key=f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
         )
-        return output, number
+        return checked.output, number
 
     async def change_set_opened_here(self, thread_id: ThreadId, change_set_id: str) -> bool:
         """Whether a `propose_change_set` call on this Thread's path opened it."""
@@ -495,6 +478,6 @@ class ToolSupport:
 def _invalid(problems: list[JsonValue]) -> DmwError:
     return DmwError(
         ErrorCode.OUTPUT_INVALID,
-        "The submission is invalid; nothing was recorded. Correct the listed items.",
+        "The submission is invalid; nothing was recorded. Correct the listed items or lines.",
         details={"problems": problems},
     )
