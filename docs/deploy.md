@@ -365,7 +365,9 @@ it then ranks with merge gates (the fleet's deploy-check class), as a sandbox wa
 It submits one fleet job (`scripts/deploy_rehearse.py`) with one step, on a Linux host that may
 build images. The step writes an installation for `localhost` with Caddy's own CA on
 `https://localhost:18443` (loopback only) and starts the production stack, every container
-labelled with the job and capped as the job declares to the fleet.
+labelled with the job and capped as the job declares to the fleet. That stack keeps production's
+fixed network and ports, so the fleet runs one rehearsal per host (kind `dmw.sandbox-deploy`),
+a held one included; another waits for the host or takes a free one.
 
 **Stored data.** With `--from <deployed commit>`, the step first proves the deploy on a
 disposable copy of the deployed shape: that commit's own `deploy_setup.py` writes the

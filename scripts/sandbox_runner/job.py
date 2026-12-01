@@ -33,6 +33,9 @@ PRIORITY_REASON: Final = (
 # class), in a kind of the same needs that runs one per host; the fleet folds the kind back into
 # KIND once a slot can name a class (the fleet owner, 31 Oct 2026).
 DEPLOY_KIND: Final = "dmw.sandbox-deploy"
+# The purpose of a job in DEPLOY_KIND that decides no deploy: the one KIND's jobs have, so it
+# keeps the host to itself without ranking as a deploy check.
+BUILDER_PURPOSE: Final = "builder"
 # ram_gb, measured 31 Oct 2026 (`Host memory during the gate`): 2.1 GB peak rise with the rg-texts
 # seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
 # (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
@@ -149,17 +152,20 @@ def step(argv: list[str]) -> list[str]:
     return ["sh", "-c", fleet.LINUX_STEP, "sandbox", *argv]
 
 
-def ranked(decides: str | None, reason: str) -> dict[str, object]:
+def ranked(decides: str | None, reason: str, *, one_per_host: bool = False) -> dict[str, object]:
     """A sandbox-host job's kind and rank: KIND with `reason`, or, when it `decides` a deploy, a
-    deploy check (DEPLOY_KIND, fleet.DEPLOY_CHECK_CLASS) that says what it decides. A deploy
-    rehearsal ranks so too (scripts/deploy_rehearse.py)."""
-    if decides is None:
-        return {"kind": KIND, "priority_reason": reason}
-    return {
-        "kind": DEPLOY_KIND,
-        "priority_class": fleet.DEPLOY_CHECK_CLASS,
-        "priority_reason": decides,
-    }
+    deploy check (DEPLOY_KIND, fleet.DEPLOY_CHECK_CLASS) that says what it decides. A job whose
+    stack can't share its host (`one_per_host`) is in DEPLOY_KIND either way, which the fleet runs
+    one per host (its slot `dmw-deploy`), and ranks as a builder when it decides nothing."""
+    if decides is not None:
+        return {
+            "kind": DEPLOY_KIND,
+            "priority_class": fleet.DEPLOY_CHECK_CLASS,
+            "priority_reason": decides,
+        }
+    if one_per_host:
+        return {"kind": DEPLOY_KIND, "purpose": BUILDER_PURPOSE, "priority_reason": reason}
+    return {"kind": KIND, "priority_reason": reason}
 
 
 def common(

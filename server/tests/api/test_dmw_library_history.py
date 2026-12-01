@@ -33,6 +33,7 @@ from tests.api.test_dmw_library import (
     _installing,
     _latest,
     _library_seed,
+    _load_outcome,
     _log_in_headers,
     _pins,
     _wait_for,
@@ -48,7 +49,6 @@ from tests.seeding.in_process import TestClientTransport
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
 PROMPT: Final = LIBRARY / "items" / "prompts" / "draft-competency-questions.md"
@@ -132,14 +132,14 @@ def test_a_start_after_its_items_were_recorded_replays_nothing_and_installs(
     try:
         with _installing(settings, tmp_path, seed) as client:
             _, administrator, _, _ = _project_with_reader(client)
-            assert _installed(client, administrator)["state"] == "installed"
+            assert _load_outcome(client, administrator)["state"] == "installed"
         manifest = json.loads((seed / "seed.json").read_bytes()) | {"history": "history"}
         (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
         assert record_history(["--seed", str(seed)]) == 0
         assert list((seed / "history").iterdir()), "the start's items/ are recorded now"
 
         with _installing(settings, tmp_path, seed) as client:
-            outcome = _installed(client, _log_in_headers(client))
+            outcome = _load_outcome(client, _log_in_headers(client))
 
         assert outcome["state"] == "installed", outcome
     finally:
@@ -160,13 +160,13 @@ def test_a_start_leaves_out_a_retired_item_it_removed_that_the_history_records_l
     try:
         with _installing(settings, tmp_path, seed) as client:
             _, administrator, _, _ = _project_with_reader(client)
-            assert _installed(client, administrator)["state"] == "installed"
+            assert _load_outcome(client, administrator)["state"] == "installed"
         # The next release retires the notes; its start removes them.
         notes.unlink()
         manifest["retired"] = [*manifest["retired"], {"item_id": NOTES_ID, "kind": "artifact"}]
         (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
         with _installing(settings, tmp_path, seed) as client:
-            assert _installed(client, _log_in_headers(client))["state"] == "installed"
+            assert _load_outcome(client, _log_in_headers(client))["state"] == "installed"
         # A later history file records their deprecated version, as a backfill does.
         deprecated = DefinitionFile(
             NOTES_ID, ProjectItemKind.ARTIFACT, _artifact(NOTES_ID, "Old notes.", deprecated=True)
@@ -177,7 +177,7 @@ def test_a_start_leaves_out_a_retired_item_it_removed_that_the_history_records_l
         assert recorded is not None
 
         with _installing(settings, tmp_path, seed) as client:
-            outcome = _installed(client, _log_in_headers(client))
+            outcome = _load_outcome(client, _log_in_headers(client))
 
         assert outcome["state"] == "installed", outcome
     finally:
@@ -203,15 +203,3 @@ def _artifact(item_id: str, text: str, *, deprecated: bool = False) -> bytes:
             "replaced_by": "none",
         }
     return readable_json_bytes(content)
-
-
-def _installed(client: TestClient, headers: dict[str, str]) -> dict[str, JsonValue]:
-    """This start's outcome once its load has ended: installed or failed."""
-
-    def ended() -> dict[str, JsonValue] | None:
-        outcome = client.get("/api/dmw-library", headers=headers)
-        assert outcome.status_code == 200, outcome.text
-        body: dict[str, JsonValue] = outcome.json()
-        return None if body["state"] == "loading" else body
-
-    return _wait_for(ended)
