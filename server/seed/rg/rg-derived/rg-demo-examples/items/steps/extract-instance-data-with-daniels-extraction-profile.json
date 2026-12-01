@@ -52,7 +52,7 @@
     }
   ],
   "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@d60a327067592551c25f1efafe7798d3b7c3c4e1"],
-  "description": "Write an entry's individuals and evidenced statements as Daniel Motz's extraction profile says, with a mention for every entity, reading his three worked vitae on demand through tools, without the corpus index.",
+  "description": "Write an entry's individuals and evidenced statements as Daniel Motz's extraction profile says, with a mention for every entity, reading his worked vitae on demand.",
   "format": "dmw-step/2",
   "inputs": {
     "examples": {
@@ -138,7 +138,7 @@
   },
   "translations": {
     "de": {
-      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach Daniel Motz' Extraktionsprofil, mit einer Erwähnung für jede Entität, und liest dabei seine drei ausgearbeiteten Viten bei Bedarf über Werkzeuge, ohne den Korpusindex.",
+      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach Daniel Motz' Extraktionsprofil, mit einer Erwähnung je Entität, und liest seine Viten bei Bedarf.",
       "input_labels": {
         "examples": "Beispiele",
         "intent": "Forschungsanliegen",
@@ -148,7 +148,7 @@
       "name": "Instanzdaten mit Daniels Extraktionsprofil gewinnen"
     },
     "en": {
-      "description": "Write an entry's individuals and evidenced statements as Daniel Motz's extraction profile says, with a mention for every entity, reading his three worked vitae on demand through tools, without the corpus index.",
+      "description": "Write an entry's individuals and evidenced statements as Daniel Motz's extraction profile says, with a mention for every entity, reading his worked vitae on demand.",
       "input_labels": {
         "examples": "Examples",
         "intent": "Research intent",

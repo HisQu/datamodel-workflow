@@ -26,7 +26,7 @@
     }
   ],
   "derived_from": ["01a1a183-07d5-712c-83c5-d3fd193ef4f5@fe12e5eae34418a2cfd11496264b3fdb91d70d41"],
-  "description": "Extract a regest's individuals and evidenced statements as Daniel Motz's extraction profile says, reading his three worked vitae on demand, check them, and accept them into RG's knowledge data.",
+  "description": "Extract a regest's individuals and evidenced statements as Daniel Motz's extraction profile says, check them, and accept them into RG's knowledge data.",
   "exports": {
     "instance_data": {"from_step": "extract", "part": "result"}
   },
@@ -52,7 +52,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a22fb1-c128-7108-8e5f-a00c68d2a943@8780366d9e80b08196f450ac4a9467822f4c4515"
+      "step": "01a22fb1-c128-7108-8e5f-a00c68d2a943@acb2ebdb1827c39e721c4fb5c96efc069c2192bb"
     },
     {
       "input_bindings": {
@@ -77,12 +77,12 @@
   "theme": "knowledge_data",
   "translations": {
     "de": {
-      "description": "Gewinnt die Individuen und belegten Aussagen eines Regests nach Daniel Motz' Extraktionsprofil, liest dabei seine drei ausgearbeiteten Viten bei Bedarf, prüft sie und übernimmt sie in die Wissensdaten von RG.",
+      "description": "Gewinnt die Individuen und belegten Aussagen eines Regests nach Daniel Motz' Extraktionsprofil, prüft sie und übernimmt sie in die Wissensdaten von RG.",
       "input_labels": {"intent": "Forschungsanliegen", "subject": "Dokument oder Auswahl"},
       "name": "Instanzdaten eines Regests mit Daniels Extraktionsprofil gewinnen"
     },
     "en": {
-      "description": "Extract a regest's individuals and evidenced statements as Daniel Motz's extraction profile says, reading his three worked vitae on demand, check them, and accept them into RG's knowledge data.",
+      "description": "Extract a regest's individuals and evidenced statements as Daniel Motz's extraction profile says, check them, and accept them into RG's knowledge data.",
       "input_labels": {"intent": "Research intent", "subject": "Document or selection"},
       "name": "Extract a regest's instance data with Daniel's extraction profile"
     }
