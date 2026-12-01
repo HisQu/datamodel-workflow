@@ -40,7 +40,7 @@ from tests.data.knowledge.companion_admissions.support import capture, replace_v
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at, clear_dmw_environment, unused_local_port
+from tests.support import at, clear_dmw_environment
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -119,7 +119,7 @@ def capture_database(directory: Path, state: StoredState | None = None) -> Itera
     of `state` if given, with a new, empty Graph Store stand-in as its export target."""
     with (
         pytest.MonkeyPatch.context() as patch,
-        GraphStoreStandIn(unused_local_port(), token=None) as stand_in,
+        GraphStoreStandIn(0, token=None) as stand_in,
     ):
         # Session fixtures start before the autouse `isolated_environment`.
         clear_dmw_environment(patch)

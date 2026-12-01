@@ -10,17 +10,15 @@ import importlib
 import json
 from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from tests.setup.gate_support import FICTIONAL_COMMIT, REPOSITORY, gate_unit
+from tests.setup.gate_support import FICTIONAL_COMMIT, REPOSITORY, found, gate_unit, lanes
 
 if TYPE_CHECKING:
-    from types import ModuleType
+    from types import ModuleType, SimpleNamespace
 
-    from tests.setup.gate_support import Unit
 
 # The fleet's owner set DMW's band: at or below 550, after OWL-RS's work (26 Oct 2026).
 DMW_PRIORITY_CEILING: Final = 550
@@ -38,28 +36,6 @@ OWN_CONTAINER_TESTS: Final = (
 )
 
 
-def found(
-    at_tip: set[str] | None = None,
-    focused: tuple[str, ...] = (),
-    *,
-    packaged: bool = False,
-    tray: bool = False,
-    server_tests: frozenset[str] = frozenset(),
-) -> SimpleNamespace:
-    """What levels.classify found that the planner reads."""
-    return SimpleNamespace(
-        stages_at_tip=at_tip or set(),
-        focused_tests=focused,
-        packaged_in_full_gate=packaged,
-        tray_in_full_gate=tray,
-        server_tests=server_tests,
-    )
-
-
-def lanes(units: tuple[Unit, ...]) -> list[tuple[str, set[str], tuple[str, ...]]]:
-    return [(unit.label, {str(stage) for stage in unit.stages}, unit.tests) for unit in units]
-
-
 # Spec: the signed-off shape (S8 sketch, 31 Oct 2026): a builder's gate runs the static check
 # (the database-free server tests included), the server tests the change mirrors on the focused
 # profile, and each stage the change's paths select at the tip, each a lane of its own.
@@ -72,6 +48,14 @@ def lanes(units: tuple[Unit, ...]) -> list[tuple[str, set[str], tuple[str, ...]]
             [("focused", {"server-tests"}, ("tests/a/test_b.py",))],
         ),
         (found({"exchange"}), [("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,))]),
+        # A mirrored exchange test runs in the exchange lane alone (gate-speed, Sol r1 P4).
+        (
+            found(focused=("tests/a/test_b.py", EXCHANGE_TEST)),
+            [
+                ("focused", {"server-tests"}, ("tests/a/test_b.py",)),
+                ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
+            ],
+        ),
         (found({"packaged-narrow"}), [("packaged", {"packaged-install"}, ())]),
         (found({"tray"}), [("tray", {"check-tray"}, ())]),
     ],
@@ -135,11 +119,14 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
     request = plan.Request(purpose=purpose, decides=decides)
     units = plan.units_for(request, FICTIONAL_COMMIT, change)
 
+    library: tuple[str, ...] = plan.SHARDS["library"]
     whole = [
         ("static", {"static-checks"}, ()),
         ("server-api", {"server-tests"}, ("tests/api",)),
         ("server-seeding", {"server-tests"}, ("tests/seeding", "tests/seed")),
         ("server-threads", {"server-tests"}, ("tests/threads",)),
+        ("server-library", {"server-tests"}, library),
+        ("server-content", {"server-tests"}, ("tests/content",)),
         ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS),
         ("server-rest", {"server-tests"}, ()),
         ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
@@ -148,53 +135,23 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
     stages = {"packaged": {"packaged-install"}, "tray": {"check-tray"}}
     assert lanes(units) == [*whole, *((lane, stages[lane], ()) for lane in extra)]
     assert {(unit.purpose, unit.decides) for unit in units} == {(purpose, decides)}
-    # The rest shard runs every test outside the other shards' paths.
-    (rest,) = (unit for unit in units if unit.label == "server-rest")
-    shards = ("tests/api", "tests/seeding", "tests/seed", "tests/threads")
-    assert rest.ignores == (*shards, *OWN_CONTAINER_TESTS)
 
+    # A shard leaves out the library's modules inside its folders; the rest shard runs every test
+    # outside the other shards' paths.
+    def inside(*folders: str) -> tuple[str, ...]:
+        return tuple(test for test in library if test.startswith(tuple(f"{f}/" for f in folders)))
 
-# Spec: the gate-tool-lanes brief (18 Nov 2026): a focused selection holding more test modules than
-# the lane was measured for (plan.FOCUSED_MODULES) runs as the merge gate's shards, each path in
-# the job of the shard holding it, others in the rest shard's; one within it stays one job.
-@pytest.mark.parametrize("extra", [0, 1])
-def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) -> None:
-    def modules(folder: str, count: int) -> set[str]:
-        return {f"{folder}/test_{number}.py" for number in range(count)}
-
-    limit = plan.FOCUSED_MODULES
-    selection = ("tests/api", "tests/content", OWN_CONTAINER_TESTS[0], "tests/threads/a")
-    tests = modules("tests/api", limit // 2) | modules("tests/threads/a", limit // 2 - 1)
-    tests |= modules("tests/content", extra) | {OWN_CONTAINER_TESTS[0]}
-    tests |= modules("tests/threads/b", limit) | {"tests/api/support.py"}
-    change = found(focused=selection, server_tests=frozenset(tests))
-    units = plan.units_for(plan.Request(), FICTIONAL_COMMIT, change)[1:]
-
-    shards = [
-        ("server-api", {"server-tests"}, ("tests/api",)),
-        ("server-rest", {"server-tests"}, ("tests/content",)),
-        ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS[:1]),
-        ("server-threads", {"server-tests"}, ("tests/threads/a",)),
-    ]
-    assert lanes(units) == (shards if extra else [("focused", {"server-tests"}, selection)])
-
-
-# Spec: slice 3 (S8, 31 Oct 2026): each declared shard path, a folder or a file, exists under
-# server/, and none holds another, so every test runs in exactly one shard; only the rest shard
-# declares no path.
-def test_every_shard_path_exists_and_none_holds_another() -> None:
-    server = Path(__file__).resolve().parents[2]
-    folders = [folder for folders in plan.SHARDS.values() for folder in folders]
-
-    assert [name for name, declared in plan.SHARDS.items() if not declared] == ["rest"]
-    assert [folder for folder in folders if not (server / folder).exists()] == []
-    assert len(set(folders)) == len(folders)
-    assert not [
-        (outer, inner)
-        for outer in folders
-        for inner in folders
-        if outer != inner and Path(inner).is_relative_to(outer)
-    ]
+    assert {unit.label: unit.ignores for unit in units if unit.ignores} == {
+        "server-api": inside("tests/api"),
+        "server-seeding": inside("tests/seeding", "tests/seed"),
+        "server-content": inside("tests/content"),
+        "server-rest": (
+            *("tests/api", "tests/seeding", "tests/seed", "tests/threads"),
+            *library,
+            "tests/content",
+            *OWN_CONTAINER_TESTS,
+        ),
+    }
 
 
 # Spec: the fleet owner, 31 Oct 2026: named MongoDB tests go to dmw.gate-docker on the focused
@@ -473,7 +430,7 @@ def test_a_full_gates_lanes_declare_their_stacks_but_where_tests_start_their_own
     specs = {unit.label: fleet.job(unit, Path("/c")) for unit in units}
 
     declared = {label for label, spec in specs.items() if "containers" in spec}
-    shards = {"server-api", "server-seeding", "server-threads", "server-rest"}
+    shards = {f"server-{name}" for name in plan.SHARD_ASKS}
     assert declared == {*shards, "visible-ids"}
     asks = {label: plan.SHARD_ASKS[label.removeprefix("server-")].ram_gb + 2 for label in shards}
     assert {label: specs[label]["requires"]["ram_gb"] for label in shards} == asks

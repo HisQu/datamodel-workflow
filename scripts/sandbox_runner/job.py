@@ -40,10 +40,12 @@ BUILDER_PURPOSE: Final = "builder"
 # seed built (dmw-sandbox-smoke-b1de1c21-caca, khaleesi-wsl) and 2.2 GB on gamergrill
 # (dmw-sandbox-vf1-dmw-core-b1de1c21-9a6b); 1.7 GB restored with a 44-action walk. The peak and a
 # fifth, rounded up: 3. A batch adds no memory: its walks run one after another on one stack and
-# one browser. cores: still the first guess. The step's own processes, containers apart, peaked at
+# one browser. The step's own processes, containers apart, peaked at
 # 2.2 GB (gate.log's job memory, dmw-sandbox-step-kinds-26e9935a-1f54, khaleesi-wsl, 31 Oct): 3
-# holds for them, and the ask adds the declared containers on top (common).
-CORES: Final = 4
+# holds for them, and the ask adds the declared containers on top (common). cores: the fleet's
+# expected 1.41 cores, containers included (`fleet show dmw-sandbox-review-decisions-34129689-77fc`,
+# 1 Dec 2026), times 1.5, rounded up; it holds the declared containers' 2 CPUs and one for the step.
+CORES: Final = 3
 RAM_GB: Final = 3
 # Measured: 279 s for a seed built and a 4-shot walk; 7 s to restore the seed. EST_MIN covers a
 # seed built and one walk of WALK_MIN; each walk adds its own minutes (walks.py; unmeasured).

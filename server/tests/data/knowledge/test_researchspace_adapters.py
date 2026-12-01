@@ -24,7 +24,6 @@ from dmw.data.knowledge.researchspace.tool_configurator import ToolConfigurator
 from dmw.kernel.config import GraphStoreTargetSettings, load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
-from tests.support import unused_local_port
 
 if TYPE_CHECKING:
     from dmw.kernel.config import ResearchSpaceSettings
@@ -142,7 +141,7 @@ async def test_the_runtime_installs_through_the_store_target_then_restarts(tmp_p
         remove=(EX + "gone",),
     )
     shipped = load_settings(local_configuration_file=None)
-    with GraphStoreStandIn(unused_local_port(), token=TOKEN) as stand_in:
+    with GraphStoreStandIn(0, token=TOKEN) as stand_in:
         target = GraphStoreTargetSettings.model_validate(
             {
                 "id": "rs",
