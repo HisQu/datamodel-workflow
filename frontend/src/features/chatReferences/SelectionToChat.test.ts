@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { allowing, refused } from "../../api/access/decisionFixtures";
 import i18n from "../../i18n";
 import type * as ProjectContext from "../../projects/projectContext";
@@ -73,8 +73,13 @@ async function ask() {
   await act(async () => { button?.click(); await Promise.resolve(); });
 }
 
+/** Where the browser draws a selection: happy-dom draws none, so each test places it, in view unless it moves it. */
+const drawnAt = (top: number) => ({ top, bottom: top + 20, left: 40, right: 120, width: 80, height: 20, x: 40, y: top, toJSON: () => ({}) });
+let selectionAt: MockInstance<() => DOMRect>;
+
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  selectionAt = vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(drawnAt(300));
   await i18n.changeLanguage("en");
   host = document.createElement("div");
   document.body.append(host);
@@ -90,12 +95,16 @@ afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
   sessionStorage.clear();
+  selectionAt.mockRestore();
 });
 
 /** The view, with `beside` mounted next to it as another work tab shows it. */
 async function show(beside: ReturnType<typeof createElement>) {
   await act(async () => { root.render([createElement(View, { key: "view" }), createElement("div", { key: "beside" }, beside)]); await Promise.resolve(); });
 }
+
+/** The view scrolls: what scrolls is any pane, as the window hears it. */
+const scrolled = () => act(async () => { window.dispatchEvent(new Event("scroll")); await Promise.resolve(); });
 
 const button = (text: string) => [...document.querySelectorAll("button")].find((found) => found.textContent === text);
 
@@ -181,20 +190,29 @@ describe("selected text sent to the chat (F96)", () => {
     expect(offered).toHaveBeenCalledTimes(2);
 
     // Scrolled, as when the Run makes room for its message box: the toolbar stays with its selection, told once.
-    const moved = vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue({ top: 300, bottom: 320, left: 40, right: 120, width: 80, height: 20, x: 40, y: 300, toJSON: () => ({}) });
-    await act(async () => { window.dispatchEvent(new Event("scroll")); await Promise.resolve(); });
+    selectionAt.mockReturnValue(drawnAt(260));
+    await scrolled();
     expect(button(i18n.t("chatReferences.ask"))).toBeTruthy();
     expect(offered).toHaveBeenCalledTimes(2);
     await ask();
     expect(tray()).toContainEqual(expect.objectContaining({ quote: "Sonstwo" }));
+  });
 
-    // Scrolled out of the window, it hides.
+  it("hides Ask while its passage is scrolled out of its pane's view, under the tabs above it, and offers it again when it comes back (#255)", async () => {
+    // The view scrolls in a pane that starts 100 px down the window, below the tabs.
+    host.style.overflowY = "auto";
+    vi.spyOn(host, "getBoundingClientRect").mockReturnValue({ ...drawnAt(100), bottom: 700, height: 600 });
     await select("Wido");
-    expect(document.querySelector("[role=toolbar]")).not.toBeNull();
-    moved.mockReturnValue({ top: -200, bottom: -180, left: 40, right: 120, width: 80, height: 20, x: 40, y: -200, toJSON: () => ({}) });
-    await act(async () => { window.dispatchEvent(new Event("scroll")); await Promise.resolve(); });
+    expect(button(i18n.t("chatReferences.ask"))).toBeTruthy();
+
+    selectionAt.mockReturnValue(drawnAt(60));
+    await scrolled();
     expect(document.querySelector("[role=toolbar]")).toBeNull();
-    moved.mockRestore();
+
+    selectionAt.mockReturnValue(drawnAt(300));
+    await scrolled();
+    await ask();
+    expect(tray()).toContainEqual({ ...SEGMENT, quote: "Wido" });
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {

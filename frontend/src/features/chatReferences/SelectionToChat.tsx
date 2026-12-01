@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { useTranslation } from "react-i18next";
 import AppButton from "../../ui/buttons/AppButton";
 import SelectionToolbar from "../../ui/overlays/SelectionToolbar";
+import { scrollPaneOf } from "../../shared/layout/scrollPane";
 import { clearSelection, selectedRangeIn } from "../../shared/selection/selectedRange";
 import { referenceWithQuote, sameChatReference, type ChatReference } from "./chatReference";
 import { sendToChat, useChatReferences } from "./referenceTray";
@@ -16,6 +17,12 @@ const SUBJECT_ATTRIBUTE = "data-chat-subject";
  * chat: a Run whose message box a review collapsed brings it back (#255). The view decides; the selection only tells.
  */
 export const CHAT_SELECTION_OFFERED = "dmw-chat-selection-offered";
+
+/**
+ * The attribute a view puts on the item a selection belongs to, with the actions beside it (a statement's card with its
+ * "Request a correction"), so a view that makes room for the chat keeps all of it in view.
+ */
+export const CHAT_SELECTION_ITEM = "data-chat-item";
 
 /** The subject a nested one lies in, which its selection sends too (PC-6). */
 const EnclosingSubject = createContext<Omit<ChatReference, "quote"> | null>(null);
@@ -33,6 +40,8 @@ interface SelectionToChatProps {
 interface Selected {
   readonly text: string;
   readonly rect: DOMRect;
+  /** Some of it shows in the pane it scrolls in: only then does its toolbar. */
+  readonly visible: boolean;
 }
 
 /**
@@ -64,10 +73,11 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
     const onSelectionChange = () => {
       if (selectedRangeIn(container.current) === null) read();
     };
-    // Scrolled, as when a Run makes room for its message box, the toolbar stays beside its selection; out of view, it hides.
+    // Scrolled, as when a Run makes room for its message box, the toolbar stays beside its selection; it hides while the
+    // selection is out of its pane's view and comes back with it.
     const follow = () => {
       const next = selectionIn(container.current, id);
-      setSelected((current) => (current === null || next === null || !inView(next.rect) ? null : { ...current, rect: next.rect }));
+      setSelected((current) => (current === null || next === null ? null : { ...current, rect: next.rect, visible: next.visible }));
     };
     document.addEventListener("pointerup", afterRelease);
     document.addEventListener("keyup", afterRelease);
@@ -90,7 +100,7 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
   return (
     <div ref={container} {...{ [SUBJECT_ATTRIBUTE]: id }} className={className}>
       <EnclosingSubject.Provider value={subject}>{children}</EnclosingSubject.Provider>
-      {selected !== null ? (
+      {selected?.visible === true ? (
         <SelectionToolbar selection={selected.rect} label={t("chatReferences.selection")} onClose={() => { setSelected(null); }}>
           {sent ? (
             <SentToChat projectId={projectId} />
@@ -135,14 +145,17 @@ function selectionIn(container: HTMLElement | null, id: string): Selected | null
   if (range === null) return null;
   const common = range.commonAncestorContainer;
   const element = common instanceof Element ? common : common.parentElement;
-  if (element?.closest(`[${SUBJECT_ATTRIBUTE}]`)?.getAttribute(SUBJECT_ATTRIBUTE) !== id) return null;
+  if (element === null || element.closest(`[${SUBJECT_ATTRIBUTE}]`)?.getAttribute(SUBJECT_ATTRIBUTE) !== id) return null;
   const text = range.toString();
-  return text.trim() === "" ? null : { text, rect: range.getBoundingClientRect() };
+  if (text.trim() === "") return null;
+  const rect = range.getBoundingClientRect();
+  return { text, rect, visible: inView(rect, element) };
 }
 
-/** Whether any of `rect` is inside the window. */
-function inView(rect: DOMRect): boolean {
-  return rect.bottom > 0 && rect.top < window.innerHeight;
+/** Whether any of `rect` shows in the part of the window the pane `element` scrolls in shows, not under its tabs. */
+function inView(rect: DOMRect, element: Element): boolean {
+  const pane = scrollPaneOf(element)?.getBoundingClientRect();
+  return rect.bottom > Math.max(0, pane?.top ?? 0) && rect.top < Math.min(window.innerHeight, pane?.bottom ?? window.innerHeight);
 }
 
 /** Ask about the whole thing, nothing selected in it: a term, an annotation, an artifact. */

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
-import { scrollPaneOf } from "./runMargins";
+import { scrollPaneOf } from "./scrollPane";
 
 // Spec: Sol review R13 (4 Nov): a margin's pane must fit the scroll pane the Run page sits in, which starts below the
 // top bar and the tabs, not the window; at a 1,277 x 1,000 window the window's height left 36 px of it under the

@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import { keepComposerCollapsed, keepComposerOpen } from "../../preferences/composerChoice";
-import { CHAT_SELECTION_OFFERED } from "../../../chatReferences";
+import { CHAT_SELECTION_ITEM, CHAT_SELECTION_OFFERED } from "../../../chatReferences";
 import { useReviewComposer } from "./reviewComposer";
 
 // Spec: Johannes, 30 Nov 10:20 (IM-THREAD): the person collapses the Run's message box by its chevron and opens it again;
@@ -104,14 +104,19 @@ it("shows what the chat holds when a Run opens with its box collapsed, with the 
   expect(run("a").shown).toBe(false);
 });
 
-/** A Run page in its scroll pane, with a passage in it that offers the chat when selected. */
+/** A Run page in its scroll pane, with a statement in it whose passage offers the chat when selected. */
 function runPage() {
   const pane = document.createElement("div");
   pane.style.overflowY = "auto";
   const page = document.createElement("div");
+  const item = document.createElement("li");
+  item.setAttribute(CHAT_SELECTION_ITEM, "");
   const passage = document.createElement("p");
   passage.textContent = "Abbot Wido of Sonstwo";
-  page.append(passage);
+  const correction = document.createElement("button");
+  correction.textContent = "Request a correction";
+  item.append(passage, correction);
+  page.append(item);
   pane.append(page);
   document.body.append(pane);
   panes.push(pane);
@@ -123,7 +128,7 @@ function runPage() {
     passage.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true }));
     await Promise.resolve();
   });
-  return { pane, page, selectPassage };
+  return { pane, page, item, selectPassage };
 }
 const panes: HTMLElement[] = [];
 afterEach(() => {
@@ -155,23 +160,30 @@ it("keeps the box the person collapsed collapsed when a passage is selected", as
   expect(run("a").shown).toBe(false);
 });
 
-it("moves the view up as the box grows over a selected passage, never so far that the passage's start leaves it (Sol P2)", async () => {
-  const { pane, page, selectPassage } = runPage();
+it("moves the view up as far as keeps the selected statement and its actions above the box, never so far that the passage's start leaves the pane (Sol P2, re-check)", async () => {
+  const { pane, page, item, selectPassage } = runPage();
   const scrolled = vi.fn();
   pane.scrollBy = scrolled as typeof pane.scrollBy;
   vi.spyOn(pane, "getBoundingClientRect").mockReturnValue(measured(0, 1000));
-  // Folded, the box is its 30 px bar; open, 180 px.
-  const heights = [30, 180];
-  vi.spyOn(box, "getBoundingClientRect").mockImplementation(() => measured(0, heights.shift() ?? 180));
-  const passageAt = vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(measured(800, 20));
+  // The open box starts 820 px down; the statement's card, its "Request a correction" included, ends at 900 px.
+  vi.spyOn(box, "getBoundingClientRect").mockReturnValue(measured(820, 180));
+  const card = vi.spyOn(item, "getBoundingClientRect").mockReturnValue(measured(760, 140));
+  const passageAt = vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(measured(780, 20));
   await show({ a: { request: review(21), page } });
   await selectPassage();
-  expect(scrolled).toHaveBeenLastCalledWith({ top: 150 });
+  expect(scrolled).toHaveBeenLastCalledWith({ top: 88 });
 
-  // A passage near the pane's top moves up only as far as keeps it in view.
-  heights.splice(0, heights.length, 30, 180);
+  // On a narrow screen the card is taller than the room above the box: the passage's start stays in view.
+  card.mockReturnValue(measured(30, 960));
   passageAt.mockReturnValue(measured(40, 20));
   await show({ a: { request: review(25), page } });
   await selectPassage();
   expect(scrolled).toHaveBeenLastCalledWith({ top: 32 });
+
+  // A card the box leaves in view doesn't move.
+  card.mockReturnValue(measured(400, 200));
+  passageAt.mockReturnValue(measured(420, 20));
+  await show({ a: { request: review(30), page } });
+  await selectPassage();
+  expect(scrolled).toHaveBeenCalledTimes(2);
 });
