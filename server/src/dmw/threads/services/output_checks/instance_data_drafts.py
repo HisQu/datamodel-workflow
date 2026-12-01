@@ -139,7 +139,7 @@ def _first_error(error: ValidationError) -> str:
 def coverage(statement_triples: Sequence[Sequence[str]]) -> dict[str, JsonValue]:
     """What the checked statements hold, for the agent to judge its own coverage: statements,
     triples, individuals (the distinct subjects) and individuals per class (`rdf:type`). No
-    project's classes are named here; an RG project sees its own among the classes."""
+    project's classes are named here; each project sees its own among the classes."""
     subjects: set[str] = set()
     typed: dict[str, set[str]] = {}
     triples = 0

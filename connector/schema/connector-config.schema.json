@@ -3,10 +3,6 @@
     "Access": {
       "enum": ["allow", "deny"]
     },
-    "ExecuteAccess": {
-      "description": "Running programs. sandboxed: only where the agent's own OS sandbox confines them to the Run's box and denies their network (the agent's command_sandbox); elsewhere as deny (threads.md T-3c).",
-      "enum": ["allow", "deny", "sandboxed"]
-    },
     "AgentConfiguration": {
       "additionalProperties": false,
       "description": "Exactly one of adapter and command (checked by the loader).",
@@ -21,15 +17,15 @@
           "items": {"$ref": "#/$defs/HostCapabilityOverride"},
           "type": "array"
         },
-        "command_sandbox": {
-          "description": "Whether this agent's harness confines the commands it runs with an OS sandbox the connector turns on (threads.md T-3c). Unset: harness for Claude Code and Codex on Linux and macOS, none elsewhere.",
-          "enum": ["harness", "none"]
-        },
         "command": {
           "description": "An adapter the user installed, instead of a pinned one.",
           "items": {"minLength": 1, "type": "string"},
           "minItems": 1,
           "type": "array"
+        },
+        "command_sandbox": {
+          "description": "Whether this agent's harness confines the commands it runs with an OS sandbox the connector turns on (threads.md T-3c). Unset: harness for Claude Code and Codex on Linux and macOS, none elsewhere.",
+          "enum": ["harness", "none"]
         },
         "enabled": {
           "default": true,
@@ -146,6 +142,10 @@
       },
       "required": ["api", "key", "models", "capability_overrides"],
       "type": "object"
+    },
+    "ExecuteAccess": {
+      "description": "Running programs. sandboxed: only where the agent's own OS sandbox confines them to the Run's box and denies their network (the agent's command_sandbox); elsewhere as deny (threads.md T-3c).",
+      "enum": ["allow", "deny", "sandboxed"]
     },
     "GtaConfiguration": {
       "additionalProperties": false,
@@ -307,16 +307,16 @@
           "minimum": 10,
           "type": "integer"
         },
-        "run_box_retention_days": {
-          "default": 7,
-          "description": "A Run's box (threads.md T-3c) untouched this long is removed when the connector starts.",
-          "minimum": 1,
-          "type": "integer"
-        },
         "result_resend_seconds": {
           "default": 30,
           "description": "An unacknowledged turn.finished is sent again after this long within a connection.",
           "minimum": 5,
+          "type": "integer"
+        },
+        "run_box_retention_days": {
+          "default": 7,
+          "description": "A Run's box (threads.md T-3c) untouched this long is removed when the connector starts.",
+          "minimum": 1,
           "type": "integer"
         }
       },
@@ -389,7 +389,10 @@
           "items": {"$ref": "#/$defs/Name"},
           "type": "array"
         },
-        "workspace": {"description": "Empty: the Run's box only (threads.md T-3c). A workspace's name: that folder too, as read, write and execute allow; the agent still works in the box.", "type": "string"},
+        "workspace": {
+          "description": "Empty: the Run's box only (threads.md T-3c). A workspace's name: that folder too, as read, write and execute allow; the agent still works in the box.",
+          "type": "string"
+        },
         "write": {"$ref": "#/$defs/Access"}
       },
       "required": [

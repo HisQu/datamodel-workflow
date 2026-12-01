@@ -47,12 +47,12 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     step_dmw_tools,
 )
 from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
-from dmw.threads.services.mcp_calls.instance_data_outputs import (
+from dmw.threads.services.mcp_calls.instance_data_outputs import read_draft
+from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
+from dmw.threads.services.output_checks.instance_data_draft_checks import (
     CheckedInstanceDataDraft,
     check_draft,
-    read_draft,
 )
-from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
 from dmw.threads.services.output_checks.selection_anchoring import (
     anchored_documents,
     selection_anchors,
@@ -405,7 +405,7 @@ class ToolSupport:
         """The submission's check on a draft, recording nothing (T-3b)."""
         return await check_draft(
             self._context.content,
-            active,
+            active.request,
             draft,
             document=document,
             maximum_statements=self._maximum_annotations,
