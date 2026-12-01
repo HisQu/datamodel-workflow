@@ -100,6 +100,8 @@ describe("the turn runner", () => {
     const test = setUp();
     const start = turnStartMessage();
     test.runner.handleTurnStart(start);
+    // Once its box is open and its route runs (T-3c).
+    await eventually(() => test.route.runs.length === 1);
     test.runner.handleTurnStart({ ...start, message_id: turnStartMessage().message_id });
     expect(test.ofType("turn.status")[0]?.payload).toEqual({ turn_id: start.payload.turn_id, state: "running" });
     test.route.finishAll();

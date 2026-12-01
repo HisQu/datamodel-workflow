@@ -55,7 +55,10 @@ export class ApiTurnRoute implements TurnRoute {
     result.setAgent({ name: route.route_id, version: null, model_id: route.model_id });
     const historyBefore = session.history.length;
     session.busy = true;
-    session.history.push(...turnMessages(turn, execution.box));
+    // The box's tools and its block only where the turn has something there to use: a draft or skills (T-3c). A plain
+    // turn's input is in its prompt already, and tool definitions cost tokens on every request.
+    const box = execution.box.draft !== null || execution.box.skillsFolder !== null ? execution.box : null;
+    session.history.push(...turnMessages(turn, box));
     let tools: DmwToolClient | null = null;
     let completed = false;
     try {
@@ -66,7 +69,7 @@ export class ApiTurnRoute implements TurnRoute {
       const toolDefinitions: GtaToolDefinition[] = (await tools.listTools())
         .filter((tool) => allowed.has(tool.name))
         .map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.inputSchema }))
-        .concat(boxToolDefinitions)
+        .concat(box === null ? [] : boxToolDefinitions)
         .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
       await execution.events.beforeProviderContact();
       result.raiseProviderContact("possible");

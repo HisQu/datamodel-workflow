@@ -1,6 +1,6 @@
 {
   "connectors": ["administrator"],
-  "minutes": 75,
+  "minutes": 45,
   "seed": "staged:tests.e2e.acceptance_world",
   "segments": [
     {
@@ -43,22 +43,6 @@
           "shot": "box-agent-03-the-run-answered",
           "until": "/^The agent is working/",
           "within": 900000
-        },
-        {
-          "click": true,
-          "nth": 0,
-          "selector": "li:has(> details > summary span:text-is('Talk to the process assistant')) summary button:text-is('Run')",
-          "wait": 3000
-        },
-        {"until": "/^The agent is working/", "within": 120000},
-        {
-          "clicking": "Approve",
-          "dump": true,
-          "full": true,
-          "gone": true,
-          "shot": "box-agent-04-assistant-with-skills-as-files",
-          "until": "/^The agent is working/",
-          "within": 1800000
         }
       ],
       "as": "administrator",

@@ -78,11 +78,14 @@ def _ok(response: Response, status: int = 200) -> dict[str, JsonValue]:
     return body
 
 
-def _new(view: dict[str, JsonValue], kind: str) -> str:
+def _new(view: dict[str, JsonValue], kind: str, *, besides: str | None = None) -> str:
+    """The change set's one new item of `kind`, beside the one named `besides`."""
     items = view["items"]
     assert isinstance(items, list)
     (reference,) = (
-        item["new"] for item in items if isinstance(item, dict) and item["kind"] == kind
+        item["new"]
+        for item in items
+        if isinstance(item, dict) and item["kind"] == kind and item["new"] != besides
     )
     return str(reference)
 
@@ -239,7 +242,8 @@ def publish_workflow(
             headers=headers,
         )
     )
-    workflow = one_step_workflow(_new(view, "step"), start="automatic")
+    agent_step = _new(view, "step")
+    workflow = one_step_workflow(agent_step, start="automatic")
     if checked:
         view = _ok(
             client.post(
@@ -256,7 +260,7 @@ def publish_workflow(
                 headers=headers,
             )
         )
-        workflow = checked_workflow(workflow, _new(view, "step"))
+        workflow = checked_workflow(workflow, _new(view, "step", besides=agent_step))
     view = _ok(
         client.post(
             f"/api/content/change-sets/{change_set_id}/commits",

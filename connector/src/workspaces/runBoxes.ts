@@ -119,7 +119,11 @@ export class RunBoxes {
     await Promise.all([outputFolder, workFolder].map((name) => boxFolder(folder, name)));
     await writeInputs(folder, path.join(inputsFolder, safeName("step", turn.step_key ?? "turns")), turn);
     // A new session's harness loads the agents' configuration from the box: nothing an earlier session wrote there stays (M-8).
-    if (turn.mcp !== null) for (const written of boxAgentConfiguration(folder)) await removeInBox(folder, written);
+    if (turn.mcp !== null) {
+      // Another live session in the box keeps its skills (two agents of one Run share it).
+      const kept = [...this.running.values()].flatMap((other) => (other.folder === folder && other.skillsFolder !== null ? [path.join(folder, other.skillsFolder)] : []));
+      for (const written of boxAgentConfiguration(folder)) await clearInBox(folder, written, kept);
+    }
     const fetching = access !== null && this.serverKeepsBoxes();
     const skills = fetching ? await this.placeSkills(folder, skillsFolder, await this.fetchSkills(access, signal)) : [];
     const opened: OpenedBox = {
@@ -217,9 +221,25 @@ async function boxFolder(box: string, relative: string): Promise<string> {
     const found = await fs.promises.lstat(current).catch(() => null);
     if (found?.isDirectory() === true) continue;
     if (found !== null) await fs.promises.rm(current, { force: true });
-    await fs.promises.mkdir(current);
+    // Another turn of the Run may make it at the same time; a folder is all that counts.
+    await fs.promises.mkdir(current).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    });
+    if (!(await fs.promises.lstat(current)).isDirectory()) throw new BoxNotReady(`Not a folder: ${path.relative(box, current)}`);
   }
   return target;
+}
+
+/** Removes `target` from the box but the folders in `kept` and what leads to them; links are removed, never followed. */
+async function clearInBox(box: string, target: string, kept: readonly string[]): Promise<void> {
+  if (kept.includes(target)) return;
+  const holds = kept.some((folder) => folder.startsWith(target + path.sep));
+  const found = await fs.promises.lstat(target).catch(() => null);
+  if (!holds || found?.isDirectory() !== true) {
+    await removeInBox(box, target);
+    return;
+  }
+  for (const entry of await fs.promises.readdir(target)) await clearInBox(box, path.join(target, entry), kept);
 }
 
 /** Removes `target`, in the box, without following a link out of it: a link itself is removed, never what it leads to. */
