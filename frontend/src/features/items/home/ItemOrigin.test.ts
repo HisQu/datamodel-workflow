@@ -12,7 +12,7 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, valu
 const LISTED = vi.hoisted((): Readonly<Record<string, string>> => ({ "fictional-project": "Fictional Charters" }));
 vi.mock("../../../projects/projectContext", () => ({ useProjectName: (projectId: string) => LISTED[projectId] }));
 vi.mock("../../versions", () => ({ useVersionLabels: () => ({ status: "loaded", value: new Map() }), labelOf: () => ({ version: "1.2.0", changeLine: "" }) }));
-vi.mock("../ItemReferenceName", () => ({ default: ({ reference }: { reference: string }) => createElement("a", { "data-item": reference }) }));
+vi.mock("../ItemReferenceName", () => ({ default: ({ reference, showVersion = true }: { reference: string; showVersion?: boolean }) => createElement("a", { "data-item": reference, "data-short-version": String(showVersion) }) }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ route, children }: { route: string; children: ReactNode }) => createElement("a", { "data-route": route }, children) }));
 
 let container: HTMLDivElement;
@@ -56,6 +56,9 @@ it("names a pinned library by the server's name, though the person's projects li
 it("links what a derived schema was derived from, a version and a Run entry", () => {
   origin({ projectId: "fictional-project", projectName: "Fictional Charters", basis: false }, { kind: "workflow", derived_from: ["source@3", "fictional-run#7"] });
   expect(container.querySelector("[data-item]")?.getAttribute("data-item")).toBe("source@3");
+  // The source is named with its label, never its short reference (ADR-0033 D1, the image review of 1 Dec).
+  expect(container.querySelector("[data-item]")?.getAttribute("data-short-version")).toBe("false");
+  expect(container.querySelector("[data-item]")?.parentElement?.textContent).toContain("1.2.0");
   expect(container.querySelector("[data-route]")?.getAttribute("data-route")).toBe(appPaths.thread("fictional-run", 7));
   // A Workflow saved from a Run stores its one source as text.
   origin({ projectId: "fictional-project", projectName: "Fictional Charters", basis: false }, { kind: "workflow", derived_from: "fictional-run#7" });
