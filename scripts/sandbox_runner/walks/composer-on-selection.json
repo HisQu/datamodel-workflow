@@ -5,11 +5,37 @@
       "actions": [
         {"dump": true, "goto": "@waiting", "shot": "de-01-review-collapsed", "wait": 6000},
         {
+          "click": true,
+          "selector": "button[aria-label='Nachrichtenfeld einblenden']",
+          "wait": 1000
+        },
+        {
+          "click": true,
+          "selector": "button[aria-label='Nachrichtenfeld ausblenden']",
+          "shot": "de-02-folded-by-hand",
+          "wait": 1000
+        },
+        {
           "dump": true,
           "exact": true,
           "mark": "Ortwin",
           "nth": 0,
-          "shot": "de-02-mark-opens-box-selection-kept",
+          "shot": "de-03-mark-keeps-hand-folded",
+          "wait": 1200
+        },
+        {
+          "click": true,
+          "selector": "button[aria-label='Nachrichtenfeld einblenden']",
+          "shot": "de-04-reopened-by-hand",
+          "wait": 1000
+        },
+        {"goto": "@waiting", "wait": 6000},
+        {
+          "dump": true,
+          "exact": true,
+          "mark": "Ortwin",
+          "nth": 0,
+          "shot": "de-05-mark-opens-box-selection-kept",
           "wait": 1200
         },
         {
@@ -18,10 +44,10 @@
           "exact": true,
           "nth": 0,
           "role": "button",
-          "shot": "de-03-asked-cursor-in-box",
+          "shot": "de-06-asked-cursor-in-box",
           "wait": 1500
         },
-        {"goto": "@asked", "shot": "de-04-answer-visible", "wait": 6000},
+        {"goto": "@asked", "shot": "de-07-answer-visible", "wait": 6000},
         {"goto": "@waiting", "wait": 6000},
         {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
         {
@@ -30,33 +56,14 @@
           "exact": true,
           "nth": 0,
           "role": "button",
-          "shot": "de-05-correction-after-mark",
+          "shot": "de-08-correction-after-mark",
           "wait": 1500
         },
+        {"click": "Head entfernen", "exact": true, "nth": 0, "role": "button", "wait": 500},
         {"goto": "@waiting", "wait": 6000},
         {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
         {"click": "Wesentliches", "exact": true, "nth": 0, "role": "button", "wait": 300},
-        {"press": "End", "shot": "de-06-end-shows-box", "wait": 1500},
-        {
-          "click": true,
-          "selector": "button[aria-label='Nachrichtenfeld ausblenden']",
-          "shot": "de-07-folded-by-hand",
-          "wait": 1500
-        },
-        {"goto": "@waiting", "wait": 6000},
-        {
-          "exact": true,
-          "mark": "Ortwin",
-          "nth": 0,
-          "shot": "de-08-mark-keeps-hand-folded",
-          "wait": 1200
-        },
-        {
-          "click": true,
-          "selector": "button[aria-label='Nachrichtenfeld einblenden']",
-          "shot": "de-09-reopened-by-hand",
-          "wait": 1500
-        },
+        {"press": "End", "shot": "de-09-end-shows-box", "wait": 1500},
         {"goto": "@started", "shot": "de-10-no-review-as-before", "wait": 6000}
       ],
       "as": "administrator",
@@ -65,12 +72,34 @@
     {
       "actions": [
         {"dump": true, "goto": "@waiting", "shot": "en-01-review-collapsed", "wait": 6000},
+        {"click": true, "selector": "button[aria-label='Show the message box']", "wait": 1000},
+        {
+          "click": true,
+          "selector": "button[aria-label='Hide the message box']",
+          "shot": "en-02-folded-by-hand",
+          "wait": 1000
+        },
         {
           "dump": true,
           "exact": true,
           "mark": "Ortwin",
           "nth": 0,
-          "shot": "en-02-mark-opens-box-selection-kept",
+          "shot": "en-03-mark-keeps-hand-folded",
+          "wait": 1200
+        },
+        {
+          "click": true,
+          "selector": "button[aria-label='Show the message box']",
+          "shot": "en-04-reopened-by-hand",
+          "wait": 1000
+        },
+        {"goto": "@waiting", "wait": 6000},
+        {
+          "dump": true,
+          "exact": true,
+          "mark": "Ortwin",
+          "nth": 0,
+          "shot": "en-05-mark-opens-box-selection-kept",
           "wait": 1200
         },
         {
@@ -79,10 +108,10 @@
           "exact": true,
           "nth": 0,
           "role": "button",
-          "shot": "en-03-asked-cursor-in-box",
+          "shot": "en-06-asked-cursor-in-box",
           "wait": 1500
         },
-        {"goto": "@asked", "shot": "en-04-answer-visible", "wait": 6000},
+        {"goto": "@asked", "shot": "en-07-answer-visible", "wait": 6000},
         {"goto": "@waiting", "wait": 6000},
         {"exact": true, "mark": "Ortwin", "nth": 0, "wait": 1200},
         {
@@ -91,33 +120,14 @@
           "exact": true,
           "nth": 0,
           "role": "button",
-          "shot": "en-05-correction-after-mark",
+          "shot": "en-08-correction-after-mark",
           "wait": 1500
         },
+        {"click": "Remove Head", "exact": true, "nth": 0, "role": "button", "wait": 500},
         {"goto": "@waiting", "wait": 6000},
         {"click": true, "nth": 0, "selector": "li.app-statement-card", "wait": 1000},
         {"click": "Essentials", "exact": true, "nth": 0, "role": "button", "wait": 300},
-        {"press": "End", "shot": "en-06-end-shows-box", "wait": 1500},
-        {
-          "click": true,
-          "selector": "button[aria-label='Hide the message box']",
-          "shot": "en-07-folded-by-hand",
-          "wait": 1500
-        },
-        {"goto": "@waiting", "wait": 6000},
-        {
-          "exact": true,
-          "mark": "Ortwin",
-          "nth": 0,
-          "shot": "en-08-mark-keeps-hand-folded",
-          "wait": 1200
-        },
-        {
-          "click": true,
-          "selector": "button[aria-label='Show the message box']",
-          "shot": "en-09-reopened-by-hand",
-          "wait": 1500
-        },
+        {"press": "End", "shot": "en-09-end-shows-box", "wait": 1500},
         {"goto": "@started", "shot": "en-10-no-review-as-before", "wait": 6000}
       ],
       "as": "administrator",
