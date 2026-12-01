@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bundledFileRow, NEW_SKILL, skillContent, skillDraftOf, skillDraftProblems, type SkillDraft } from "./skillDraft";
+import { editFormFits } from "../itemEditForms";
+import { bundledFileRow, NEW_SKILL, skillContent, skillDraftOf, skillDraftProblems, type SkillContent, type SkillDraft } from "./skillDraft";
 
 const TOOL = { kind: "tool", itemId: "01a154bc-e163-715a-b054-d92f592b47df", name: "find_candidate_passages", reference: "01a154bc-e163-715a-b054-d92f592b47df@d107fd8d979447869e5eda801c603ad1a743f47b" } as const;
 const GLOSSARY = { kind: "artifact", itemId: "01a15428-d255-768d-89f7-aa109b9ce426", name: "Fabelwerk Glossar", reference: "01a15428-d255-768d-89f7-aa109b9ce426@1e011be680f07242752d3df8be689ca25bfa5a2f" } as const;
@@ -57,7 +58,7 @@ describe("an existing skill in the form", () => {
       { path: "references/terms.md", artifact: { item: "0192f0d0-6666-7000-8000-000000000001" } },
       { path: "scripts/count", tool: "0192f0d0-7777-7000-8000-000000000001@abc" },
     ],
-  } as const;
+  } satisfies SkillContent;
 
   it("starts from the stored skill and gives it back as it was", () => {
     const draft = skillDraftOf(stored);
@@ -65,7 +66,10 @@ describe("an existing skill in the form", () => {
     expect(draft === null ? null : skillContent(draft)).toEqual(stored);
   });
 
-  it("leaves a skill with a pinned artifact to the agent", () => {
-    expect(skillDraftOf({ ...stored, files: [{ path: "references/x.md", artifact: { version: "0192f0d0-6666-7000-8000-000000000001@def" } }] })).toBeNull();
+  it("leaves a skill with a pinned artifact to the agent, so its edit by hand offers the agent instead of an empty form", () => {
+    const pinned = { ...stored, files: [{ path: "references/x.md", artifact: { version: "0192f0d0-6666-7000-8000-000000000001@def" } }] };
+    expect(skillDraftOf(pinned)).toBeNull();
+    expect(editFormFits({ kind: "skill", definition: pinned })).toBe(false);
+    expect(editFormFits({ kind: "skill", definition: stored })).toBe(true);
   });
 });

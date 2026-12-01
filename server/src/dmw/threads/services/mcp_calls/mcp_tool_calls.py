@@ -184,14 +184,18 @@ class ToolSupport:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request entry is missing.")
         return ActiveTurn(turn=turn, request=payload)
 
-    async def check_tool(self, active: ActiveTurn, tool: str, token_id: str) -> None:
+    async def check_tool(
+        self, active: ActiveTurn, tool: str, token_id: str, *, skills_as_files: bool = False
+    ) -> None:
+        """`skills_as_files`: the session's token says its skills are files in the Run's box
+        (T-3c), so the MCP skill reads are refused."""
         if tool not in active.request.tools.dmw:
             raise DmwError(
                 ErrorCode.TOOL_NOT_ALLOWED,
                 f"The tool {tool} is not allowed in this turn.",
                 details={"tool": tool, "allowed": list(active.request.tools.dmw)},
             )
-        if tool in SKILL_READS and self._in_box(active.turn):
+        if tool in SKILL_READS and skills_as_files:
             raise DmwError(
                 ErrorCode.TOOL_NOT_ALLOWED,
                 "This turn's skills are files in its folder: read a skill's SKILL.md with "
@@ -213,7 +217,7 @@ class ToolSupport:
         self._token_calls.count(token_id, now)
 
     async def session_tools(
-        self, thread_id: ThreadId, session_key: AgentSessionKey
+        self, thread_id: ThreadId, session_key: AgentSessionKey, *, skills_as_files: bool = False
     ) -> SessionTools:
         """For `tools/list`: an isolated session's step tools and item kinds; otherwise the
         Run's reads (T-3a), every tool and item kind its Workflow steps and reply settings
@@ -221,11 +225,7 @@ class ToolSupport:
         lists tools only once. Each turn's effective tools still decide which calls may run."""
         session = await self._context.storage.sessions.find(session_key)
         open_turn = await self._open_turn_of_session(thread_id, session_key)
-        hidden = (
-            SKILL_READS
-            if open_turn is not None and self._in_box(open_turn.turn)
-            else frozenset[str]()
-        )
+        hidden = SKILL_READS if skills_as_files else frozenset[str]()
         if session is not None and session.isolated:
             if open_turn is None:
                 return SessionTools(tools=(), item_kinds=frozenset())
@@ -245,15 +245,6 @@ class ToolSupport:
                     item_kinds.update(kind.value for kind in proposed_item_kinds(opened.definition))
         return SessionTools(
             tools=tuple(sorted(tools.difference(hidden))), item_kinds=frozenset(item_kinds)
-        )
-
-    def _in_box(self, turn: TurnRecord) -> bool:
-        """The turn runs on a connector that fetched its skills into the Run's box (T-3c)."""
-        hub = self._context.hub
-        return (
-            hub is not None
-            and turn.connector_id is not None
-            and hub.keeps_run_boxes(turn.connector_id)
         )
 
     async def record_tool_call(self, active: ActiveTurn, record: ToolCallRecord) -> int:

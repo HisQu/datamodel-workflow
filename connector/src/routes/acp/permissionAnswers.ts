@@ -1,16 +1,10 @@
 import type { PermissionOption, RequestPermissionOutcome, RequestPermissionRequest, ToolCallUpdate } from "@agentclientprotocol/sdk";
 
 import type { PermissionProfileConfiguration } from "../../config/generated/connectorConfiguration.js";
+import { type BoxAccess, boxWritable, isAgentConfiguration } from "../../workspaces/boxAccess.js";
 import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 
 export type PermissionDecision = "allow" | "deny";
-
-/** The Run's box (threads.md T-3c): read and edited under every profile, but its read-only folders. */
-export interface BoxAccess {
-  readonly folder: WorkspaceBoundary;
-  /** `inputs/` and the skills: read, never changed. */
-  readonly readOnly: readonly WorkspaceBoundary[];
-}
 
 /** What the profile allows for one turn: the box, its settings and workspace, the MCP servers it may call. */
 export interface PermissionContext {
@@ -31,20 +25,6 @@ export interface PermissionContext {
  */
 export function isMcpToolApproval(request: Pick<RequestPermissionRequest, "_meta">): boolean {
   return request._meta?.["is_mcp_tool_approval"] === true;
-}
-
-/**
- * Folders and files in a workspace where agents keep settings that run code: hooks in
- * `.claude/settings.json`, MCP servers in `.mcp.json`, `.codex/config.toml`,
- * `.gemini/settings.json`. Writing there would turn a write permission into running
- * commands, so it is refused (security review M-8).
- */
-const agentConfigurationFolders = new Set([".claude", ".codex", ".gemini", ".agents"]);
-const agentConfigurationFiles = new Set([".mcp.json"]);
-
-function isAgentConfiguration(root: WorkspaceBoundary, location: string): boolean {
-  const segments = root.reportableLocation(location).toLowerCase().split("/");
-  return segments.some((segment) => agentConfigurationFolders.has(segment)) || agentConfigurationFiles.has(segments.at(-1) ?? "");
 }
 
 /**
@@ -91,7 +71,7 @@ function readable(location: string, { box, workspace, profile }: PermissionConte
 }
 
 function writable(location: string, { box, workspace, profile }: PermissionContext): boolean {
-  if (box.folder.contains(location)) return !box.readOnly.some((part) => part.contains(location)) && !isAgentConfiguration(box.folder, location);
+  if (box.folder.contains(location)) return boxWritable(box, location);
   return profile.write === "allow" && workspace !== null && workspace.contains(location) && !isAgentConfiguration(workspace, location);
 }
 

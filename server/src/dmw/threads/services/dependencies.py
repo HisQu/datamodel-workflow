@@ -12,12 +12,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from contextlib import AbstractAsyncContextManager
     from datetime import datetime
+    from enum import StrEnum
 
     from dmw.content import ContentModule
     from dmw.kernel.config import ThreadsSettings
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId
-    from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import RemovedProjects, RunPermissions
@@ -48,13 +48,9 @@ class HubControl(Protocol):
 
     async def read_draft(
         self, connector_id: ConnectorId, turn_id: str
-    ) -> DraftText | DraftUnavailable | PcRequestUnanswered:
-        """The draft file of a turn running on that connector (threads.md T-3b)."""
-        ...
-
-    def keeps_run_boxes(self, connector_id: ConnectorId) -> bool:
-        """Whether that connector is connected and fetches a turn's skills into its Run's box
-        (threads.md T-3c)."""
+    ) -> DraftText | DraftUnavailable | StrEnum:
+        """The draft file of a turn running on that connector (threads.md T-3b), else why the
+        PC gave no answer."""
         ...
 
     def lane(self, turn_id: TurnId) -> AbstractAsyncContextManager[None]:

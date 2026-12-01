@@ -33,4 +33,13 @@ describe("an API-key route's box tools", () => {
     expect(await callBoxTool(box, "box_replace", { path: "work/none.md", old_text: "a", new_text: "b" })).toMatchObject({ isError: true });
     expect(await callBoxTool(box, "box_write", { path: "work/x.md", mode: "sideways", text: "x" })).toMatchObject({ isError: true });
   });
+
+  // Security review M-8, by the same rule as the agents' own file tools: a later agent session in the box would load it.
+  it("writes nothing into the agents' configuration in the box", async () => {
+    const box = testBox();
+    for (const file of [".claude/settings.json", ".agents/skills/planted/SKILL.md", ".codex/config.toml", ".mcp.json"]) {
+      expect(await callBoxTool(box, "box_write", { path: file, mode: "replace_all", text: "{}" })).toMatchObject({ isError: true });
+      expect(fs.existsSync(path.join(box.folder, file))).toBe(false);
+    }
+  });
 });

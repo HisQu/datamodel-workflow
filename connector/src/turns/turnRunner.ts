@@ -9,6 +9,7 @@ import {
   isToolRunStart,
   type AgentSessionClosedReason,
   type ConnectorToServerMessage,
+  type McpAccess,
   type RunningTurnState,
   type ServerMessageOfType,
   type ToolRunRuntimeIdentity,
@@ -32,7 +33,7 @@ import { interruptedToolTurnResult, runIdentity, toolTurnFinished } from "./tool
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
 import { admitTurn, takesAgentSlot, type TurnAdmission } from "./turnAdmission.js";
 import { sessionUseOf, TurnResultBuilder } from "../routes/turnResultBuilder.js";
-import { SkillFetchRefused, type RunBoxes } from "../workspaces/runBoxes.js";
+import { BoxNotReady, type RunBoxes } from "../workspaces/runBoxes.js";
 
 /** Where the runner's messages go; the hub drops them while offline (CN-12 resends what matters). */
 export interface OutboundMessages {
@@ -76,6 +77,8 @@ interface RunningTurn {
 export class TurnRunner {
   private readonly running = new Map<string, RunningTurn>();
   private readonly finished = new Set<Promise<void>>();
+  /** Each live session's MCP credential from the turn that opened it, so a continued session fetches its turn's skills too (T-3c). */
+  private readonly sessionAccess = new Map<string, McpAccess>();
   /** Set by `drain`: no new turn is accepted. */
   private draining = false;
 
@@ -142,6 +145,7 @@ export class TurnRunner {
   }
 
   async handleAgentSessionClose(message: ServerMessageOfType<"agent_session.close">): Promise<void> {
+    this.sessionAccess.delete(message.payload.session_key);
     await this.dependencies.sessions.close(message.payload.session_key);
     this.dependencies.outbound.send(
       buildConnectorMessage("agent_session.closed", { session_key: message.payload.session_key, reason: "closed_by_server" }, message.message_id),
@@ -150,6 +154,7 @@ export class TurnRunner {
 
   /** A session the connector lost or gave up by itself (an adapter exit, or `evicted` for another session, CN-14). */
   reportSessionClosed(sessionKey: string, reason: AgentSessionClosedReason): void {
+    this.sessionAccess.delete(sessionKey);
     this.dependencies.logger.log("info", "agent_session_closed", { session_key: sessionKey, reason });
     this.dependencies.outbound.send(buildConnectorMessage("agent_session.closed", { session_key: sessionKey, reason }));
   }
@@ -328,7 +333,8 @@ export class TurnRunner {
       // In the slot admission claimed for it: once the idle session giving way has ended (CN-14).
       const givingWay = takesAgentSlot(turn) ? this.dependencies.agentSlots.givingWay(turn.agent_session.key) : null;
       if (givingWay !== null) await givingWay;
-      const box = await this.dependencies.runBoxes.open(turn, running.stop.signal);
+      if (turn.mcp !== null) this.sessionAccess.set(turn.agent_session.key, turn.mcp);
+      const box = await this.dependencies.runBoxes.open(turn, running.stop.signal, turn.mcp ?? this.sessionAccess.get(turn.agent_session.key) ?? null);
       await route.run({
         turn,
         startMessageId,
@@ -355,8 +361,8 @@ export class TurnRunner {
       });
     } catch (error) {
       logger.log("error", "turn_route_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
-      const problem = error instanceof SkillFetchRefused
-        ? createProblem("agent_session_unavailable", `The step's skills could not be put into the Run's folder: ${error.message}`, startMessageId)
+      const problem = error instanceof BoxNotReady
+        ? createProblem("agent_session_unavailable", `The Run's folder could not be made ready for this turn: ${error.message}`, startMessageId)
         : createProblem("internal_error", "The connector failed while running the turn.", startMessageId);
       if (!result.isConcluded) result.conclude({ outcome: "failed", problem });
     } finally {

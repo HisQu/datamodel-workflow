@@ -7,7 +7,9 @@ Stages, against the started app: Ada Curator as the first administrator, once th
 is installed; her project "Letters of Sonstwo", which pins it as every new project does; Konrad
 Quellenfeld as its contributor. Pages: the project's Workflows, its new tool, Workflow, step
 and artifact forms, an edit by hand of the DMW library's `convert_text_documents` tool, of one
-of its steps, of one of its Workflows and of one of its artifacts in that project, and the same
+of its steps, of one of its Workflows and of one of its artifacts in that project, of its agent
+step "Extract instance data from the entry", its extraction Workflow and one of its skills
+(T-3c's editor: limits, a step copied, a skill by hand), and the same
 tool's edit by hand prepared in DMW's own project, and edits the walk saves under requests of
 their own. The project holds its own Workflow
 "Straße lesen", a copy of that library Workflow, so a new Workflow named "STRASSE lesen" is
@@ -42,6 +44,8 @@ if TYPE_CHECKING:
 
 LIBRARY_TOOL: Final = "convert_text_documents"
 OWN_WORKFLOW: Final = "Straße lesen"
+AGENT_STEP: Final = "Extract instance data from the entry"
+EXTRACTION_WORKFLOW: Final = "Extraction mode: extract knowledge"
 
 
 def _library_item(api: DmwApiClient, project_id: str, kind: str, name: str | None) -> JsonValue:
@@ -123,6 +127,9 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     step = _library_item(administrator, project, "step", None)
     workflow = _library_item(administrator, project, "workflow", None)
     artifact = _library_item(administrator, project, "artifact", None)
+    agent_step = _library_item(administrator, project, "step", AGENT_STEP)
+    extraction = _library_item(administrator, project, "workflow", EXTRACTION_WORKFLOW)
+    skill = _library_item(administrator, project, "skill", None)
     _merge_own_workflow(administrator, signed_in(api, konrad), project, workflow)
     address = f"/p/{quote(project, safe='@')}"
     pages = {
@@ -139,6 +146,13 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         "library-artifact-edit": _edit_by_hand(
             project, artifact, "artifact", "hand-authoring-artifact"
         ),
+        "library-agent-step-edit": _edit_by_hand(
+            project, agent_step, "step", "hand-authoring-agent-step"
+        ),
+        "library-extraction-edit": _edit_by_hand(
+            project, extraction, "workflow", "hand-authoring-extraction"
+        ),
+        "library-skill-edit": _edit_by_hand(project, skill, "skill", "hand-authoring-skill"),
         "core-tool-edit": _edit_by_hand(core, tool, "tool", "hand-authoring-core"),
         # Edits the walk saves, each under its own request, so one save never answers another's.
         "library-tool-save": _edit_by_hand(project, tool, "tool", "hand-authoring-tool-save"),

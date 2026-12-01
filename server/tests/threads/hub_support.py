@@ -122,8 +122,8 @@ async def connected(
             "signature": VALID_SIGNATURE,
             "connector_version": "0.0.1-fictional",
             "protocol_versions": [1],
-            # A step's draft file (threads.md T-3b) is every current connector's.
-            "features": [*(features or []), RUN_BOXES_FEATURE],
+            # Unnamed: a current connector's, which keeps a Run's box (threads.md T-3b, T-3c).
+            "features": features if features is not None else [RUN_BOXES_FEATURE],
         },
     )
     await socket.wait_for("connection.welcome")

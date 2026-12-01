@@ -3,8 +3,10 @@ import type { LoadSessionRequest, McpServer, SessionConfigOption, SessionConfigS
 import { neverAskingModeOf } from "../../config/agentCatalogue.js";
 import type { PermissionProfileConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
-import type { AgentReport, AgentSetupRecord, DmwSkillRecord, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
+import type { AgentReport, AgentSetupRecord, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
 import type { SecretStore } from "../../secrets/secretStore.js";
+import { boxProtectedPaths } from "../../workspaces/boxAccess.js";
+import type { OpenedBox } from "../../workspaces/runBoxes.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import { AcpAgentConnection, AgentAnswerTimeoutError, AgentProgramNotStartedError, type AnswerLimit, type ReopenedSession } from "./acpAgentConnection.js";
@@ -84,7 +86,7 @@ export function isAuthenticationRequired(error: unknown): boolean {
  * `agent_session_open_timeout_seconds`), and `stopSignal`, the turn's Stop, ends the wait at
  * once; either way the adapter's process tree is stopped.
  */
-export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null, stopSignal?: AbortSignal, boxSkills: readonly DmwSkillRecord[] = []): Promise<AcpLiveSession> {
+export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null, stopSignal?: AbortSignal, box: Pick<OpenedBox, "readOnly" | "skills"> = { readOnly: [], skills: [] }): Promise<AcpLiveSession> {
   const { configuration } = dependencies;
   const agent = configuration.agents[agentId];
   const profile = configuration.permission_profiles[turn.permission_profile];
@@ -97,6 +99,8 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   const workingFolder = prepareWorkingFolder(profile, configuration, dependencies.dataDirectory, turn.thread_id, agentId);
   const sandboxed = commandsSandboxed(agent);
   const runsPrograms = commandsAllowed(profile, sandboxed);
+  // Programs the harness's sandbox confines: their writes stay in the box (T-3c), out of its protected paths.
+  const confinedPrograms = runsPrograms && profile.execute === "sandboxed";
   let connection: AcpAgentConnection | null = null;
   try {
     const setup = effectiveAgentSetup(agent, turn.agent_setup);
@@ -120,15 +124,15 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
-    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect, runsPrograms && profile.execute === "sandboxed") } } : {};
-    const additionalDirectories = addedFolders(agent.adapter, profile, workingFolder.namedFolder);
+    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect, confinedPrograms ? commandWriteDenials(workingFolder.path, box.readOnly, workingFolder.namedFolder) : null) } } : {};
+    const additionalDirectories = addedFolders(agent.adapter, profile, workingFolder.namedFolder, confinedPrograms);
     const created = reopen === null ? await atStage("session_new", connection.newSession({ cwd: workingFolder.path, additionalDirectories, mcpServers, ...meta }, opening)) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, additionalDirectories, mcpServers, ...meta }, opening);
     const opened = connection;
     return {
       key: turn.agent_session.key,
       agentId,
       profileName: turn.permission_profile,
-      agentSetup: agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, instructionsDigest, boxSkills),
+      agentSetup: agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, instructionsDigest, box.skills),
       skillServers: [...turn.tools.skill_servers],
       connection,
       acpSessionId: created.sessionId,
@@ -157,10 +161,20 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
  * and asks before each edit; Codex makes every added folder writable for its commands, so it
  * gets one only when the profile allows writing.
  */
-function addedFolders(adapter: string | undefined, profile: PermissionProfileConfiguration, namedFolder: string | null): string[] {
+/**
+ * The profile's own folder beside the box, as ACP `additionalDirectories`. For Codex it is a
+ * writable root of its sandbox, so it is added only for writing, and never while its programs
+ * run confined: their writes stay in the box. Claude's sandbox is told to deny it instead.
+ */
+function addedFolders(adapter: string | undefined, profile: PermissionProfileConfiguration, namedFolder: string | null, confinedPrograms: boolean): string[] {
   if (namedFolder === null) return [];
-  const opened = adapter === codexAdapter ? profile.write === "allow" : profile.read === "allow" || profile.write === "allow";
+  const opened = adapter === codexAdapter ? profile.write === "allow" && !confinedPrograms : profile.read === "allow" || profile.write === "allow";
   return opened ? [namedFolder] : [];
+}
+
+/** Where Claude's sandboxed commands may not write: the box's protected paths, and the profile's own folder. */
+function commandWriteDenials(boxFolder: string, readOnly: readonly string[], namedFolder: string | null): string[] {
+  return [...boxProtectedPaths({ folder: boxFolder, readOnly }), ...(namedFolder === null ? [] : [namedFolder])];
 }
 
 /** Marks where the opening stopped; a login request stays itself, for the route's own answer. */

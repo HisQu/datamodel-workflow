@@ -10,7 +10,7 @@ import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
 import { createProblem, type ProblemDetails } from "../../protocol/problems.js";
 import { WorkingFolderInUseError } from "../../workspaces/workingFolders.js";
 import { concludeStopped, promptTexts, type TurnExecution, type TurnRoute } from "../turnRoute.js";
-import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
+import { boxAccessOf } from "../../workspaces/boxAccess.js";
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
   AgentNotInstalledError,
@@ -82,7 +82,7 @@ export class AcpTurnRoute implements TurnRoute {
       return { kind: "concluded" };
     }
     try {
-      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box.skills);
+      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };
     } catch (error) {
@@ -222,7 +222,7 @@ export class AcpTurnRoute implements TurnRoute {
 
     const permissionContext: PermissionContext = {
       profile: this.dependencies.configuration.permission_profiles[turn.permission_profile] ?? defaultPermissionProfile,
-      box: { folder: session.workspace, readOnly: execution.box.readOnly.map((folder) => new WorkspaceBoundary(folder)) },
+      box: boxAccessOf(execution.box),
       workspace: session.namedFolder,
       allowedMcpServers: new Set(["dmw", ...session.skillServers]),
       commandsSandboxed: session.commandsSandboxed,

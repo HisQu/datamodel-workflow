@@ -574,6 +574,9 @@ export type AgentMessages = string[];
  */
 export type InstructionsSha256 = string | null;
 export type Name2 = string;
+/**
+ * A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).
+ */
 export type Sha256 = string;
 export type Version3 = string;
 export type Skills1 = DmwSkillRecord[];

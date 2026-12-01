@@ -1,8 +1,9 @@
 """Spec (threads.md T-3c, processes.md P-10 item 1): the connector fetches a turn's skills
 for the Run's box with the agent session's token: each skill the turn offers or requests,
 rendered as `read_skill` renders it, with its digest and every file of its folder; nothing
-else, and nothing beyond `maximum_skill_folder_bytes`. Pure: the threads and content modules
-are fakes; fictional skills only."""
+else, nothing beyond `maximum_skill_folder_bytes`, only for a session whose token says its
+skills are files in the box, and only while the host may read the project. Pure: the
+threads, content and accounts modules are fakes; fictional skills only."""
 
 from __future__ import annotations
 
@@ -54,15 +55,24 @@ def _resources(limit: int) -> tuple[ApplicationResources, AsyncMock]:
         settings=SimpleNamespace(mcp_endpoint=SimpleNamespace(maximum_skill_folder_bytes=limit)),
     )
     content = SimpleNamespace(process_items=SimpleNamespace(render_skill=render))
-    return cast("ApplicationResources", SimpleNamespace(threads=threads, content=content)), render
+    accounts = SimpleNamespace(access=SimpleNamespace(require=AsyncMock()))
+    resources = SimpleNamespace(threads=threads, content=content, accounts=accounts)
+    return cast("ApplicationResources", resources), render
 
 
-GRANT: Final = cast(
-    "ScopedTokenGrant",
-    SimpleNamespace(
-        scope=SimpleNamespace(attributes={"thread_id": THREAD, "session_key": SESSION})
-    ),
-)
+def _grant(**marks: str) -> ScopedTokenGrant:
+    attributes = {"thread_id": THREAD, "session_key": SESSION, **marks}
+    return cast(
+        "ScopedTokenGrant",
+        SimpleNamespace(
+            scope=SimpleNamespace(attributes=attributes),
+            principal=SimpleNamespace(),
+            project_id="0192f0d0-4444-7000-8000-000000000004",
+        ),
+    )
+
+
+GRANT: Final = _grant(skills="files")
 
 
 async def test_the_turns_skills_come_rendered_with_every_file_of_their_folder() -> None:
@@ -92,3 +102,26 @@ async def test_skills_beyond_the_limit_are_refused_whole() -> None:
         await _turn_skills(resources, GRANT)
 
     assert refused.value.code is ErrorCode.CONTENT_LIMIT_EXCEEDED
+
+
+async def test_a_session_without_a_box_reads_its_skills_through_mcp_and_gets_no_files() -> None:
+    resources, render = _resources(limit=10_000)
+
+    with pytest.raises(DmwError) as refused:
+        await _turn_skills(resources, _grant())
+
+    assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+    render.assert_not_awaited()
+
+
+async def test_a_host_who_may_no_longer_read_the_project_gets_no_skills() -> None:
+    resources, render = _resources(limit=10_000)
+    resources.accounts.access.require.side_effect = DmwError(  # type: ignore[attr-defined]
+        ErrorCode.PERMISSION_DENIED, "Fictional: no longer a member."
+    )
+
+    with pytest.raises(DmwError) as refused:
+        await _turn_skills(resources, GRANT)
+
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    render.assert_not_awaited()

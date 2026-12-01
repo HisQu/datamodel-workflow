@@ -16,9 +16,11 @@ from typing import TYPE_CHECKING
 from fastapi import Request, Response
 from pydantic import BaseModel, ConfigDict
 
+from dmw.accounts import Action, ProjectResource
 from dmw.api.problem_responses import error_response
 from dmw.api.request_ids import request_id_of
 from dmw.api.resources import resources_of
+from dmw.api.threads_ports import skills_are_files
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -77,6 +79,15 @@ async def _turn_skills(resources: ApplicationResources, grant: ScopedTokenGrant)
         raise DmwError(
             ErrorCode.AUTHENTICATION_REQUIRED, "The token names no agent session."
         ) from error
+    if not skills_are_files(grant):
+        raise DmwError(
+            ErrorCode.TOOL_NOT_ALLOWED,
+            "This session reads its skills with the MCP skill tools: its connector keeps no "
+            "Run's box.",
+        )
+    await resources.accounts.access.require(
+        grant.principal, Action.READ_PROJECT, ProjectResource(grant.project_id)
+    )
     threads = resources.threads
     await threads.ensure_storage_ready()
     active = await threads.tool_support.active_turn(thread_id, session_key)

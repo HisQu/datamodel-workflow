@@ -29,6 +29,7 @@ from dmw.threads.domain.turn_control import Offer, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.protocol.turns import McpAccess, TurnStart
 from dmw.threads.protocol.values import format_timestamp
 
@@ -268,6 +269,7 @@ class TurnSender:
             thread_id=turn.thread_id,
             session_key=key,
             connector_id=connection.connector_id,
+            skills_as_files=RUN_BOXES_FEATURE in connection.features,
         )
         existing = await self._storage.sessions.find(key)
         if existing is None:

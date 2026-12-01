@@ -18,7 +18,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import { agentSessionEvictionFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
+import { agentSessionEvictionFeature, runBoxesFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -135,7 +135,9 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const runBoxes = new RunBoxes(
       input.dataDirectory,
       configuration,
-      httpSkillFetcher(configuration.limits.http_request_timeout_seconds * 1000, configuration.limits.maximum_staged_input_megabytes * 1024 * 1024),
+      httpSkillFetcher(configuration.limits.http_request_timeout_seconds * 1000, configuration.limits.maximum_skill_folder_megabytes * 1024 * 1024),
+      // The hub is made below; boxes are opened only for its turns.
+      () => hub.agrees(runBoxesFeature),
     );
     await runBoxes.removeStale(configuration.limits.run_box_retention_days);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
@@ -182,6 +184,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       factStore,
       gta,
       approvalPageUrl: page.url,
+      serverKnowsSandboxed: () => hub.agrees(runBoxesFeature),
     });
     agentControl.attach(reporter);
     // API routes are checked in the background: the first start installs GTA (ADR-0020).

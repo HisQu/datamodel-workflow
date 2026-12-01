@@ -39,10 +39,12 @@ interface AgentStepBehaviourProps {
   options: AuthoringOptions;
   check: DefinitionCheck;
   onChange: (step: AgentStepDefinition) => void;
+  /** The limits' fields hold something incomplete, which is not saved. */
+  onLimitsIncomplete?: (incomplete: boolean) => void;
 }
 
 /** What an agent step may use (tools, skills) and must deliver (output), and how it runs. */
-export default function AgentStepBehaviour({ step, names, options, check, onChange }: AgentStepBehaviourProps) {
+export default function AgentStepBehaviour({ step, names, options, check, onChange, onLimitsIncomplete }: AgentStepBehaviourProps) {
   const { t } = useTranslation();
   const catalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
   const dmwTools = [...new Set([...(catalogue?.dmwTools.map((tool) => tool.name) ?? []), ...step.tools.dmw])].sort();
@@ -139,7 +141,7 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         <FieldProblems check={check} path="context_compaction" />
         <RequirementsEditor requirements={step.requirements} onChange={(requirements) => { onChange({ ...step, requirements }); }} />
         <FieldProblems check={check} path="requirements" />
-        <StepLimitsFields step={step} onChange={onChange} />
+        <StepLimitsFields step={step} onChange={onChange} {...(onLimitsIncomplete === undefined ? {} : { onIncomplete: onLimitsIncomplete })} />
         <FieldProblems check={check} path="limits" />
       </Section>
     </>

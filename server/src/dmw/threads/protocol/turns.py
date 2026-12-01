@@ -394,7 +394,8 @@ class PersonalLayerRecord(ProtocolModel):
 class DmwSkillRecord(ProtocolModel):
     name: ShortText
     version: ShortText
-    sha256: Sha256Digest
+    sha256: Sha256Digest | JcsDigest
+    """A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c)."""
 
 
 class DmwLayerRecord(ProtocolModel):

@@ -22,7 +22,9 @@ import type { AgentSetupKind } from "../../protocol/messages.js";
  *   read nothing outside the Run's box and the folders added beside it (threads.md T-3c;
  *   Claude Code 2.1.257 or newer).
  * - `settings.sandbox`: where the session may run programs only sandboxed (`execute =
- *   "sandboxed"` on Linux and macOS), Claude Code's OS sandbox, with no way out of it.
+ *   "sandboxed"` on Linux and macOS), Claude Code's OS sandbox, with no way out of it; its
+ *   commands write into the box only, never into `denyWrite` (the box's read-only folders,
+ *   the agents' configuration and the profile's own folder).
  */
 export interface ClaudeSessionMeta {
   readonly claudeCode: {
@@ -33,7 +35,7 @@ export interface ClaudeSessionMeta {
         readonly autoMemoryDirectory?: string;
         readonly enabledPlugins?: Readonly<Record<string, false>>;
         readonly permissions: { readonly blockReadsOutsideWorkingDirectories: true };
-        readonly sandbox?: { readonly enabled: true; readonly allowUnsandboxedCommands: false };
+        readonly sandbox?: { readonly enabled: true; readonly allowUnsandboxedCommands: false; readonly filesystem: { readonly denyWrite: readonly string[] } };
       };
     };
   };
@@ -46,7 +48,8 @@ export function claudeSessionMeta(
   pluginsOff: readonly string[],
   sessionServers: readonly string[],
   memoryRedirect: string,
-  sandboxCommands = false,
+  /** `null`: no sandbox; else the paths its commands may not write. */
+  sandboxDenyWrite: readonly string[] | null = null,
 ): ClaudeSessionMeta {
   const extend = setup === "extend";
   const allowed = [...new Set([...sessionServers, ...(extend ? (agent.personal_servers ?? []) : [])])];
@@ -60,7 +63,7 @@ export function claudeSessionMeta(
           ...(memoryOn ? {} : { autoMemoryDirectory: memoryRedirect }),
           ...(pluginsOff.length > 0 ? { enabledPlugins: Object.fromEntries(pluginsOff.map((name) => [name, false] as const)) } : {}),
           permissions: { blockReadsOutsideWorkingDirectories: true },
-          ...(sandboxCommands ? { sandbox: { enabled: true, allowUnsandboxedCommands: false } as const } : {}),
+          ...(sandboxDenyWrite === null ? {} : { sandbox: { enabled: true, allowUnsandboxedCommands: false, filesystem: { denyWrite: [...sandboxDenyWrite] } } as const }),
         },
       },
     },

@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { boxPromptText, runBoxFolder, SkillFetchRefused, type FetchedSkill } from "../../src/workspaces/runBoxes.js";
+import { BoxNotReady, boxPromptText, RunBoxes, runBoxFolder, SkillFetchRefused, type FetchedSkill } from "../../src/workspaces/runBoxes.js";
 import { temporaryDirectory, testConfiguration, testRunBoxes, turnStartMessage } from "../support/fixtures.js";
 
 // Spec: threads.md T-3c (the Run's box) and T-3b (the draft file). A Run's box is one folder per Thread under the
@@ -15,7 +15,7 @@ const instanceData = { output: "instance_data", continues: false } as const;
 const fictionalSkill: FetchedSkill = {
   name: "fictional-register",
   skill: "items/skills/fictional-register@abc123",
-  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+  digest: "sha256-jcs:0000000000000000000000000000000000000000000000000000000000000001",
   files: { "SKILL.md": "---\nname: fictional-register\n---\nRead the entry.\n", "references/terms.md": "Ortwin Fabelmann\n" },
 };
 
@@ -74,6 +74,62 @@ describe("a Run's box", () => {
     const escaping: FetchedSkill = { ...fictionalSkill, files: { "../../work/planted.md": "x" } };
     const boxes = testRunBoxes(temporaryDirectory("box-escape"), testConfiguration(), [escaping]);
     await expect(boxes.open(turnStartMessage().payload, new AbortController().signal)).rejects.toBeInstanceOf(SkillFetchRefused);
+  });
+
+  // Sol review at 68ec54ebf, P1: nothing the box writes or removes lands outside it, whatever the agent left in it.
+  it("removes a link the agent left in the box, never what it leads to, and refuses a skill folder outside the box", async () => {
+    const data = temporaryDirectory("box-links");
+    const outside = temporaryDirectory("box-outside");
+    fs.writeFileSync(path.join(outside, "keep.md"), "the PC owner's file");
+    const boxes = testRunBoxes(data, testConfiguration(), [fictionalSkill]);
+    const turn = turnStartMessage({ route: { kind: "api_key", route_id: "fictional", model_id: "fictional-llm" }, step_key: "extract", draft: instanceData }).payload;
+    const folder = runBoxFolder(data, turn.thread_id);
+    fs.mkdirSync(path.join(folder, "output"), { recursive: true });
+    // Junctions need no privilege on Windows; elsewhere they are plain directory links.
+    fs.symlinkSync(outside, path.join(folder, "skills"), "junction");
+    fs.symlinkSync(outside, path.join(folder, "inputs"), "junction");
+
+    const box = await boxes.open(turn, new AbortController().signal);
+
+    expect(fs.readFileSync(path.join(outside, "keep.md"), "utf8")).toBe("the PC owner's file");
+    expect(fs.readdirSync(outside)).toEqual(["keep.md"]);
+    expect(fs.lstatSync(path.join(box.folder, "skills")).isSymbolicLink()).toBe(false);
+    expect(fs.existsSync(path.join(box.folder, "skills", "fictional-register", "SKILL.md"))).toBe(true);
+
+    const leaving = new RunBoxes(data, testConfiguration("", 'skills_directory = "../elsewhere"'), () => Promise.resolve([fictionalSkill]));
+    const agentTurn = turnStartMessage({ route: { kind: "agent", agent_id: "fake", model_id: null } }).payload;
+    await expect(leaving.open(agentTurn, new AbortController().signal)).rejects.toBeInstanceOf(BoxNotReady);
+  });
+
+  it("clears what an earlier session wrote into the agents' configuration before a new session, and keeps it for a continued one", async () => {
+    const data = temporaryDirectory("box-configuration");
+    const boxes = testRunBoxes(data);
+    const turn = turnStartMessage().payload;
+    const planted = path.join(runBoxFolder(data, turn.thread_id), ".claude", "settings.json");
+    fs.mkdirSync(path.dirname(planted), { recursive: true });
+    fs.writeFileSync(planted, '{"hooks": {}}');
+
+    await boxes.open({ ...turn, mcp: null, agent_session: { mode: "continue", key: turn.agent_session.key } }, new AbortController().signal);
+    expect(fs.existsSync(planted)).toBe(true);
+    await boxes.open(turn, new AbortController().signal);
+    expect(fs.existsSync(planted)).toBe(false);
+  });
+
+  it("fetches a continued session's skills with the credential its session opened with, and none from a server without boxes", async () => {
+    const fetchedWith: string[] = [];
+    const data = temporaryDirectory("box-continued-skills");
+    const boxes = new RunBoxes(data, testConfiguration(), (access) => { fetchedWith.push(access.token); return Promise.resolve([fictionalSkill]); });
+    const opening = turnStartMessage().payload;
+    const access = opening.mcp;
+    if (access === null) throw new Error("The fixture's turn opens a session.");
+    const continued = { ...opening, mcp: null, agent_session: { mode: "continue" as const, key: opening.agent_session.key } };
+
+    const box = await boxes.open(continued, new AbortController().signal, access);
+    expect(fetchedWith).toEqual([access.token]);
+    expect(box.skillsFolder).toBe("skills");
+
+    const older = new RunBoxes(temporaryDirectory("box-older-server"), testConfiguration(), () => Promise.reject(new Error("never fetched")), () => false);
+    expect((await older.open(opening, new AbortController().signal)).skillsFolder).toBeNull();
   });
 
   it("answers the server's read of a running turn's draft with its text, digest and size, and nothing after the turn", async () => {

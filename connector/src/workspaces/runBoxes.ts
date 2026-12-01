@@ -4,8 +4,9 @@ import path from "node:path";
 
 import { claudeAdapter, codexAdapter } from "../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { DraftReadOutcome, DmwSkillRecord, TurnStart } from "../protocol/messages.js";
+import type { DraftReadOutcome, DmwSkillRecord, McpAccess, TurnStart } from "../protocol/messages.js";
 import { removeFolder } from "../storage/folderRemoval.js";
+import { boxAgentConfiguration } from "./boxAccess.js";
 import { boundedFile } from "./boundedFiles.js";
 import { WorkspaceBoundary } from "./workspaceBoundary.js";
 
@@ -39,15 +40,20 @@ export interface FetchedSkill {
 }
 
 /** Fetches the turn's skills with its own MCP credential; supplied by the turn layer. */
-export type SkillFetcher = (access: NonNullable<TurnStart["mcp"]>, signal: AbortSignal) => Promise<readonly FetchedSkill[]>;
+export type SkillFetcher = (access: McpAccess, signal: AbortSignal) => Promise<readonly FetchedSkill[]>;
 
-export class SkillFetchRefused extends Error {}
+/** The box could not be made ready for the turn; the turn fails before its agent starts. */
+export class BoxNotReady extends Error {}
+
+export class SkillFetchRefused extends BoxNotReady {}
 
 const draftFileNames: Readonly<Record<NonNullable<TurnStart["draft"]>["output"], string>> = { instance_data: "instance-data.jsonl" };
 const inputsFolder = "inputs";
 const outputFolder = "output";
 const workFolder = "work";
 const millisecondsPerDay = 86_400_000;
+/** How often a running connector sweeps old boxes, beside its start. */
+const sweepIntervalMilliseconds = 3_600_000;
 
 export function runBoxesDirectory(dataDirectory: string): string {
   return path.join(dataDirectory, "runs");
@@ -65,14 +71,21 @@ export function runBoxFolder(dataDirectory: string, threadId: string): string {
   return path.resolve(runBoxesDirectory(dataDirectory), safeName("run", threadId));
 }
 
-/** Where the turn's harness loads skills from, relative to the box (P-10): the agent's own setting, else its adapter's folder. */
+/**
+ * Where the turn's harness loads skills from, relative to the box (P-10): the agent's own
+ * setting, else its adapter's folder. A setting that leaves the box, or names the box itself
+ * or one of its own folders, is refused: the folder is replaced each time skills are fetched.
+ */
 export function skillsDirectoryOf(turn: TurnStart, configuration: ConnectorConfiguration): string {
-  if (turn.route.kind !== "agent") return "skills";
-  const agent = configuration.agents[turn.route.agent_id];
-  if (agent?.skills_directory !== undefined) return agent.skills_directory;
-  if (agent?.adapter === claudeAdapter) return path.join(".claude", "skills");
-  if (agent?.adapter === codexAdapter) return path.join(".agents", "skills");
-  return "skills";
+  const agent = turn.route.kind === "agent" ? configuration.agents[turn.route.agent_id] : undefined;
+  const adapterFolder = agent?.adapter === claudeAdapter ? path.join(".claude", "skills") : agent?.adapter === codexAdapter ? path.join(".agents", "skills") : "skills";
+  const chosen = agent?.skills_directory ?? adapterFolder;
+  const relative = path.normalize(chosen);
+  const first = relative.split(path.sep)[0] ?? "";
+  if (path.isAbsolute(relative) || [".", "..", "", inputsFolder, outputFolder, workFolder].includes(first)) {
+    throw new BoxNotReady(`The agent's skills_directory must be a folder inside the Run's box, outside inputs/, output/ and work/: ${chosen}`);
+  }
+  return relative;
 }
 
 /**
@@ -83,29 +96,41 @@ export function skillsDirectoryOf(turn: TurnStart, configuration: ConnectorConfi
  */
 export class RunBoxes {
   private readonly running = new Map<string, OpenedBox>();
+  private lastSweep = Number.NEGATIVE_INFINITY;
 
+  /** `serverKeepsBoxes`: the server agreed `run_boxes/1`, so skills reach the agent as files here, not through its MCP tools. */
   constructor(
     private readonly dataDirectory: string,
     private readonly configuration: ConnectorConfiguration,
     private readonly fetchSkills: SkillFetcher,
+    private readonly serverKeepsBoxes: () => boolean = () => true,
   ) {}
 
-  /** The turn's box, ready before the agent starts. A fresh session's skills are fetched anew; a refused fetch fails the turn. */
-  async open(turn: TurnStart, signal: AbortSignal): Promise<OpenedBox> {
+  /**
+   * The turn's box, ready before the agent starts. `access`: the session's MCP credential, the
+   * turn's own for a new session, else the one its session opened with; with it the step's
+   * skills are fetched anew, so a continued session has this step's skills, not the last
+   * one's. A refused fetch fails the turn. Every folder written or replaced stays in the box.
+   */
+  async open(turn: TurnStart, signal: AbortSignal, access: McpAccess | null = turn.mcp): Promise<OpenedBox> {
     const folder = runBoxFolder(this.dataDirectory, turn.thread_id);
-    const part = turn.step_key ?? "turns";
-    await Promise.all([outputFolder, workFolder].map((name) => fs.promises.mkdir(path.join(folder, name), { recursive: true })));
-    await writeInputs(path.join(folder, inputsFolder, safeName("step", part)), turn);
+    await fs.promises.mkdir(folder, { recursive: true });
     const skillsFolder = skillsDirectoryOf(turn, this.configuration);
-    const skills = turn.mcp === null ? [] : await this.placeSkills(path.join(folder, skillsFolder), await this.fetchSkills(turn.mcp, signal));
+    await Promise.all([outputFolder, workFolder].map((name) => boxFolder(folder, name)));
+    await writeInputs(folder, path.join(inputsFolder, safeName("step", turn.step_key ?? "turns")), turn);
+    // A new session's harness loads the agents' configuration from the box: nothing an earlier session wrote there stays (M-8).
+    if (turn.mcp !== null) for (const written of boxAgentConfiguration(folder)) await removeInBox(folder, written);
+    const fetching = access !== null && this.serverKeepsBoxes();
+    const skills = fetching ? await this.placeSkills(folder, skillsFolder, await this.fetchSkills(access, signal)) : [];
     const opened: OpenedBox = {
       folder,
       readOnly: [path.join(folder, inputsFolder), path.join(folder, skillsFolder)],
-      skillsFolder: skills.length > 0 || fs.existsSync(path.join(folder, skillsFolder)) ? skillsFolder : null,
-      skills,
+      skillsFolder: skills.length > 0 ? skillsFolder : null,
+      skills: turn.mcp === null ? [] : skills,
       draft: await openDraft(folder, turn),
     };
     this.running.set(turn.turn_id, opened);
+    if (Date.now() - this.lastSweep > sweepIntervalMilliseconds) void this.removeStale(this.configuration.limits.run_box_retention_days);
     return opened;
   }
 
@@ -118,7 +143,9 @@ export class RunBoxes {
   async read(turnId: string, maximumBytes: number): Promise<DraftReadOutcome> {
     const draft = this.running.get(turnId)?.draft;
     if (draft === undefined || draft === null) return { kind: "unavailable", reason: "no_turn" };
-    const checked = await boundedFile(new WorkspaceBoundary(path.dirname(draft.file)), draft.file, maximumBytes);
+    const box = this.running.get(turnId)?.folder ?? path.dirname(draft.file);
+    // Links count by where they lead: a draft file or folder linked outside the box is not read.
+    const checked = await boundedFile(new WorkspaceBoundary(box), draft.file, maximumBytes);
     if (checked.kind === "refused") return { kind: "unavailable", reason: checked.reason === "too_large" ? "too_large" : "no_file" };
     let bytes: Buffer;
     try {
@@ -137,8 +164,9 @@ export class RunBoxes {
     return { kind: "read", text, sha256: `sha256:${createHash("sha256").update(bytes).digest("hex")}`, size_bytes: bytes.length };
   }
 
-  /** At start: removes each box untouched for `retentionDays`, never one a turn runs in. Never throws. */
+  /** At start, and hourly as turns open: removes each box untouched for `retentionDays`, never one a turn runs in. Never throws. */
   async removeStale(retentionDays: number, now: Date = new Date()): Promise<void> {
+    this.lastSweep = now.getTime();
     const parent = runBoxesDirectory(this.dataDirectory);
     const live = new Set([...this.running.values()].map((box) => box.folder));
     let names: string[];
@@ -156,7 +184,8 @@ export class RunBoxes {
   }
 
   /** Replaces the skill folder with the fetched skills; every path stays inside its skill's folder. */
-  private async placeSkills(skillsRoot: string, fetched: readonly FetchedSkill[]): Promise<DmwSkillRecord[]> {
+  private async placeSkills(folder: string, skillsFolder: string, fetched: readonly FetchedSkill[]): Promise<DmwSkillRecord[]> {
+    const skillsRoot = await boxFolder(folder, skillsFolder);
     if (!(await removeFolder(skillsRoot))) throw new SkillFetchRefused("The box's earlier skills could not be removed.");
     for (const skill of fetched) {
       const skillFolder = path.resolve(skillsRoot, skill.name);
@@ -173,10 +202,39 @@ export class RunBoxes {
   }
 }
 
+/**
+ * `relative`, a folder in the box, made: a link or file in its way inside the box is removed
+ * first, so nothing written there lands outside the box. Throws `BoxNotReady` for a path
+ * outside the box or the box itself.
+ */
+async function boxFolder(box: string, relative: string): Promise<string> {
+  const target = path.resolve(box, relative);
+  const inside = path.relative(box, target);
+  if (inside === "" || inside.startsWith("..") || path.isAbsolute(inside)) throw new BoxNotReady(`Not a folder inside the Run's box: ${relative}`);
+  let current = box;
+  for (const part of inside.split(path.sep)) {
+    current = path.join(current, part);
+    const found = await fs.promises.lstat(current).catch(() => null);
+    if (found?.isDirectory() === true) continue;
+    if (found !== null) await fs.promises.rm(current, { force: true });
+    await fs.promises.mkdir(current);
+  }
+  return target;
+}
+
+/** Removes `target`, in the box, without following a link out of it: a link itself is removed, never what it leads to. */
+async function removeInBox(box: string, target: string): Promise<void> {
+  const found = await fs.promises.lstat(target).catch(() => null);
+  if (found === null) return;
+  if (!found.isDirectory()) await fs.promises.rm(target, { force: true });
+  else if (!(await removeFolder(await boxFolder(box, path.relative(box, target))))) throw new BoxNotReady(`The box's ${path.basename(target)} could not be removed.`);
+}
+
 /** One read-only file per input purpose of the turn, replaced each turn. */
-async function writeInputs(folder: string, turn: TurnStart): Promise<void> {
-  await removeFolder(folder);
-  await fs.promises.mkdir(folder, { recursive: true });
+async function writeInputs(box: string, relative: string, turn: TurnStart): Promise<void> {
+  const folder = await boxFolder(box, relative);
+  if (!(await removeFolder(folder))) throw new BoxNotReady("The box's earlier inputs could not be removed.");
+  await boxFolder(box, relative);
   const byPurpose = new Map<string, string[]>();
   for (const block of turn.input) byPurpose.set(block.purpose, [...(byPurpose.get(block.purpose) ?? []), block.text]);
   for (const [purpose, texts] of byPurpose) await fs.promises.writeFile(path.join(folder, `${purpose.replaceAll("_", "-")}.md`), texts.join("\n\n"), "utf8");
@@ -185,11 +243,15 @@ async function writeInputs(folder: string, turn: TurnStart): Promise<void> {
 /** The step's draft: kept when the server says the turn continues it and it holds something, else emptied. */
 async function openDraft(folder: string, turn: TurnStart): Promise<OpenedDraft | null> {
   if (turn.draft === undefined || turn.draft === null || turn.step_key === null) return null;
-  const draftFolder = path.join(folder, outputFolder, safeName("step", turn.step_key));
+  const draftFolder = await boxFolder(folder, path.join(outputFolder, safeName("step", turn.step_key)));
   const file = path.join(draftFolder, draftFileNames[turn.draft.output]);
-  await fs.promises.mkdir(draftFolder, { recursive: true });
-  const earlierBytes = turn.draft.continues ? await fs.promises.stat(file).then((stat) => (stat.isFile() ? stat.size : 0), () => 0) : 0;
-  if (earlierBytes === 0) await fs.promises.writeFile(file, "", "utf8");
+  // `lstat`: a link in the draft's place is never followed, only replaced by a new file.
+  const found = await fs.promises.lstat(file).catch(() => null);
+  const earlierBytes = turn.draft.continues && found?.isFile() === true ? found.size : 0;
+  if (earlierBytes === 0) {
+    if (found !== null) await fs.promises.rm(file, { force: true, recursive: found.isDirectory() });
+    await fs.promises.writeFile(file, "", { encoding: "utf8", flag: "wx" });
+  }
   return { file, continued: earlierBytes > 0 };
 }
 

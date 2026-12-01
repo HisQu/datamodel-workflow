@@ -6936,7 +6936,14 @@
       "DmwSkillRecord": {
         "properties": {
           "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
-          "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"},
+          "sha256": {
+            "anyOf": [
+              {"pattern": "^sha256:[0-9a-f]{64}$", "type": "string"},
+              {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"}
+            ],
+            "description": "A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).",
+            "title": "Sha256"
+          },
           "version": {"maxLength": 200, "minLength": 1, "title": "Version", "type": "string"}
         },
         "required": ["name", "version", "sha256"],

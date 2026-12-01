@@ -66,13 +66,14 @@ export default function StepForm({ projectId, options, base, template = null, on
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const content = useMemo(() => stepContentOf(step), [step]);
-  const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt, instructions }, closeRef === undefined ? 0 : 1);
+  const [limitsIncomplete, setLimitsIncomplete] = useState(false);
+  const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt, instructions, limitsIncomplete }, closeRef === undefined ? 0 : 1);
   useImperativeHandle(closeRef, () => ({ requestClose }));
   const serverCheck = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);
   // A new prompt is written in the same change set: the server cannot see it yet.
   const check: DefinitionCheck = serverCheck.status === "checked" && prompt.kind === "new" ? { ...serverCheck, problems: serverCheck.problems.filter((problem) => definitionPath(problem) !== "prompt") } : serverCheck;
 
-  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : incompleteLanguages(step.translations).length > 0 ? t("authoring.bilingual.blocked") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : null;
+  const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : incompleteLanguages(step.translations).length > 0 ? t("authoring.bilingual.blocked") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : step.kind === "agent" && limitsIncomplete ? t("authoring.step.agent.limitsPartial") : null;
 
   const instructionsName = t("authoring.step.agent.instructionsName", { name: step.name });
   const commits = useCallback((): readonly CommitBuilder[] => {
@@ -143,6 +144,7 @@ export default function StepForm({ projectId, options, base, template = null, on
             check={check}
             onChange={changeAgentStep}
             onInstructions={changeInstructions}
+            onLimitsIncomplete={setLimitsIncomplete}
           />
         ) : null}
         {step.kind === "human" ? <HumanStepFields step={step} options={options} check={check} onChange={setStep} /> : null}

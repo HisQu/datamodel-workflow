@@ -267,6 +267,12 @@ export const connectorConfigurationSchema: object = {
           "minimum": 65536,
           "type": "integer"
         },
+        "maximum_skill_folder_megabytes": {
+          "default": 64,
+          "description": "The largest answer the connector reads when it fetches a turn's skills into the Run's box (threads.md T-3c): the server's own limit on the skills' files, written as JSON text.",
+          "minimum": 1,
+          "type": "integer"
+        },
         "maximum_staged_input_files": {
           "default": 200000,
           "description": "How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.",
@@ -339,6 +345,7 @@ export const connectorConfigurationSchema: object = {
         "maximum_workspace_input_megabytes",
         "maximum_staged_input_megabytes",
         "maximum_staged_input_files",
+        "maximum_skill_folder_megabytes",
         "run_box_retention_days"
       ],
       "type": "object"

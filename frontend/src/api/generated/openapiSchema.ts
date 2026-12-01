@@ -9846,7 +9846,10 @@ export interface components {
         DmwSkillRecord: {
             /** Name */
             name: string;
-            /** Sha256 */
+            /**
+             * Sha256
+             * @description A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).
+             */
             sha256: string;
             /** Version */
             version: string;

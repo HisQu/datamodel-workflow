@@ -73,15 +73,15 @@ export interface AgentConfiguration {
    */
   capability_overrides: HostCapabilityOverride[];
   /**
-   * Whether this agent's harness confines the commands it runs with an OS sandbox the connector turns on (threads.md T-3c). Unset: harness for Claude Code and Codex on Linux and macOS, none elsewhere.
-   */
-  command_sandbox?: "harness" | "none";
-  /**
    * An adapter the user installed, instead of a pinned one.
    *
    * @minItems 1
    */
   command?: [string, ...string[]];
+  /**
+   * Whether this agent's harness confines the commands it runs with an OS sandbox the connector turns on (threads.md T-3c). Unset: harness for Claude Code and Codex on Linux and macOS, none elsewhere.
+   */
+  command_sandbox?: "harness" | "none";
   /**
    * Off: the connector neither probes nor reports this agent, and runs no turn with it. Built-in agents are on unless turned off (F49).
    */
@@ -260,6 +260,10 @@ export interface LimitsConfiguration {
    */
   maximum_frame_bytes: number;
   /**
+   * The largest answer the connector reads when it fetches a turn's skills into the Run's box (threads.md T-3c): the server's own limit on the skills' files, written as JSON text.
+   */
+  maximum_skill_folder_megabytes: number;
+  /**
    * How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.
    */
   maximum_staged_input_files: number;
@@ -288,13 +292,13 @@ export interface LimitsConfiguration {
    */
   reconnect_maximum_delay_milliseconds: number;
   /**
-   * A Run's box (threads.md T-3c) untouched this long is removed when the connector starts.
-   */
-  run_box_retention_days: number;
-  /**
    * An unacknowledged turn.finished is sent again after this long within a connection.
    */
   result_resend_seconds: number;
+  /**
+   * A Run's box (threads.md T-3c) untouched this long is removed when the connector starts.
+   */
+  run_box_retention_days: number;
 }
 export interface LoggingConfiguration {
   files_kept: number;
@@ -468,6 +472,10 @@ export interface LimitsConfiguration1 {
    */
   maximum_frame_bytes: number;
   /**
+   * The largest answer the connector reads when it fetches a turn's skills into the Run's box (threads.md T-3c): the server's own limit on the skills' files, written as JSON text.
+   */
+  maximum_skill_folder_megabytes: number;
+  /**
    * How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.
    */
   maximum_staged_input_files: number;
@@ -496,13 +504,13 @@ export interface LimitsConfiguration1 {
    */
   reconnect_maximum_delay_milliseconds: number;
   /**
-   * A Run's box (threads.md T-3c) untouched this long is removed when the connector starts.
-   */
-  run_box_retention_days: number;
-  /**
    * An unacknowledged turn.finished is sent again after this long within a connection.
    */
   result_resend_seconds: number;
+  /**
+   * A Run's box (threads.md T-3c) untouched this long is removed when the connector starts.
+   */
+  run_box_retention_days: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema

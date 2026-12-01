@@ -14,6 +14,7 @@ import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, personalS
 import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
 import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { SecretStore } from "../../src/secrets/secretStore.js";
+import { checkOutbound } from "../../src/protocol/validation.js";
 import { admitTurn } from "../../src/turns/turnAdmission.js";
 import { required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
 
@@ -167,6 +168,17 @@ describe("the personal layer by names and digests only (AP-3)", () => {
     expect(agentSetupRecord("extend", facts.record, "sha256:" + "0".repeat(64)).setup_digest).toBe(first.setup_digest);
     expect(agentSetupRecord("dmw_only", null, "sha256:" + "0".repeat(64)).setup_digest).not.toBe(first.setup_digest);
   });
+
+  // Spec: threads.md T-3c, agent-profiles.md AP-3. The box's skills are recorded with the digest the server renders for the
+  // folder (`sha256-jcs:`), and the turn's result carrying them is valid on the wire.
+  it("records the box's skills by their rendered folder digest in a valid turn result", () => {
+    const skill = { name: "fictional-register", version: "abc123", sha256: "sha256-jcs:" + "1".repeat(64) };
+    const record = agentSetupRecord("dmw_only", null, "sha256:" + "0".repeat(64), [skill]);
+    const example = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../../../schema/connector-protocol/examples/turn.finished.json"), "utf8")) as { payload: Record<string, unknown> };
+    const finished = { ...example, payload: { ...example.payload, agent_setup: record } };
+    expect(record.dmw_layer.skills).toEqual([skill]);
+    expect(checkOutbound(finished)).toEqual([]);
+  });
 });
 
 describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
@@ -188,13 +200,15 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
   });
 
   // Spec: threads.md T-3c. Claude Code's own file tools read nothing outside the Run's box and its added folders, and
-  // where the session may run programs only sandboxed, Claude Code's OS sandbox is on with no way out of it.
+  // where the session may run programs only sandboxed, Claude Code's OS sandbox is on with no way out of it, its commands
+  // denied writes to the box's protected paths.
   it("Claude Code: blocks reads outside the box and turns its command sandbox on only for sandboxed programs", () => {
     const plain = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"], "/fictional/session.memory");
     expect(plain.claudeCode.options.settings.permissions).toEqual({ blockReadsOutsideWorkingDirectories: true });
     expect(plain.claudeCode.options.settings.sandbox).toBeUndefined();
-    const sandboxed = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"], "/fictional/session.memory", true);
-    expect(sandboxed.claudeCode.options.settings.sandbox).toEqual({ enabled: true, allowUnsandboxedCommands: false });
+    const denied = ["/fictional/box/inputs", "/fictional/box/.claude"];
+    const sandboxed = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"], "/fictional/session.memory", denied);
+    expect(sandboxed.claudeCode.options.settings.sandbox).toEqual({ enabled: true, allowUnsandboxedCommands: false, filesystem: { denyWrite: denied } });
   });
 
   // Spec: agent-profiles.md AP-4; the C1 lead, 7 Nov 10:27: Claude Code lets writes into its auto-memory folder through

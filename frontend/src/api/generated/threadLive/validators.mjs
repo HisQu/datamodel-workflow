@@ -11230,15 +11230,74 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
                           if (data2.sha256 !== void 0) {
                             let data4 = data2.sha256;
                             const _errs14 = errors;
-                            if (errors === _errs14) {
+                            const _errs15 = errors;
+                            let valid5 = false;
+                            const _errs16 = errors;
+                            if (errors === _errs16) {
                               if (typeof data4 === "string") {
                                 if (!pattern46.test(data4)) {
-                                  validate79.errors = [{ instancePath: instancePath + "/skills/" + i0 + "/sha256", schemaPath: "#/$defs/DmwSkillRecord/properties/sha256/pattern", keyword: "pattern", params: { pattern: "^sha256:[0-9a-f]{64}$" }, message: 'must match pattern "^sha256:[0-9a-f]{64}$"' }];
-                                  return false;
+                                  const err4 = { instancePath: instancePath + "/skills/" + i0 + "/sha256", schemaPath: "#/$defs/DmwSkillRecord/properties/sha256/anyOf/0/pattern", keyword: "pattern", params: { pattern: "^sha256:[0-9a-f]{64}$" }, message: 'must match pattern "^sha256:[0-9a-f]{64}$"' };
+                                  if (vErrors === null) {
+                                    vErrors = [err4];
+                                  } else {
+                                    vErrors.push(err4);
+                                  }
+                                  errors++;
                                 }
                               } else {
-                                validate79.errors = [{ instancePath: instancePath + "/skills/" + i0 + "/sha256", schemaPath: "#/$defs/DmwSkillRecord/properties/sha256/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                return false;
+                                const err5 = { instancePath: instancePath + "/skills/" + i0 + "/sha256", schemaPath: "#/$defs/DmwSkillRecord/properties/sha256/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err5];
+                                } else {
+                                  vErrors.push(err5);
+                                }
+                                errors++;
+                              }
+                            }
+                            var _valid1 = _errs16 === errors;
+                            valid5 = valid5 || _valid1;
+                            const _errs18 = errors;
+                            if (errors === _errs18) {
+                              if (typeof data4 === "string") {
+                                if (!pattern24.test(data4)) {
+                                  const err6 = { instancePath: instancePath + "/skills/" + i0 + "/sha256", schemaPath: "#/$defs/DmwSkillRecord/properties/sha256/anyOf/1/pattern", keyword: "pattern", params: { pattern: "^sha256-jcs:[0-9a-f]{64}$" }, message: 'must match pattern "^sha256-jcs:[0-9a-f]{64}$"' };
+                                  if (vErrors === null) {
+                                    vErrors = [err6];
+                                  } else {
+                                    vErrors.push(err6);
+                                  }
+                                  errors++;
+                                }
+                              } else {
+                                const err7 = { instancePath: instancePath + "/skills/" + i0 + "/sha256", schemaPath: "#/$defs/DmwSkillRecord/properties/sha256/anyOf/1/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err7];
+                                } else {
+                                  vErrors.push(err7);
+                                }
+                                errors++;
+                              }
+                            }
+                            var _valid1 = _errs18 === errors;
+                            valid5 = valid5 || _valid1;
+                            if (!valid5) {
+                              const err8 = { instancePath: instancePath + "/skills/" + i0 + "/sha256", schemaPath: "#/$defs/DmwSkillRecord/properties/sha256/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                              if (vErrors === null) {
+                                vErrors = [err8];
+                              } else {
+                                vErrors.push(err8);
+                              }
+                              errors++;
+                              validate79.errors = vErrors;
+                              return false;
+                            } else {
+                              errors = _errs15;
+                              if (vErrors !== null) {
+                                if (_errs15) {
+                                  vErrors.length = _errs15;
+                                } else {
+                                  vErrors = null;
+                                }
                               }
                             }
                             var valid4 = _errs14 === errors;
@@ -11248,8 +11307,8 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
                           if (valid4) {
                             if (data2.version !== void 0) {
                               let data5 = data2.version;
-                              const _errs16 = errors;
-                              if (errors === _errs16) {
+                              const _errs20 = errors;
+                              if (errors === _errs20) {
                                 if (typeof data5 === "string") {
                                   if (func2(data5) > 200) {
                                     validate79.errors = [{ instancePath: instancePath + "/skills/" + i0 + "/version", schemaPath: "#/$defs/DmwSkillRecord/properties/version/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" }];
@@ -11265,7 +11324,7 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
                                   return false;
                                 }
                               }
-                              var valid4 = _errs16 === errors;
+                              var valid4 = _errs20 === errors;
                             } else {
                               var valid4 = true;
                             }
@@ -11294,7 +11353,7 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
           if (valid0) {
             if (data.skills_offered_by !== void 0) {
               let data6 = data.skills_offered_by;
-              const _errs18 = errors;
+              const _errs22 = errors;
               if (typeof data6 !== "string") {
                 validate79.errors = [{ instancePath: instancePath + "/skills_offered_by", schemaPath: "#/$defs/SkillDelivery/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
@@ -11303,7 +11362,7 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
                 validate79.errors = [{ instancePath: instancePath + "/skills_offered_by", schemaPath: "#/$defs/SkillDelivery/enum", keyword: "enum", params: { allowedValues: schema114.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
-              var valid0 = _errs18 === errors;
+              var valid0 = _errs22 === errors;
             } else {
               var valid0 = true;
             }
@@ -12230,7 +12289,7 @@ function validate86(data, { instancePath = "", parentData, parentDataProperty, r
 validate86.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var schema135 = { "enum": ["agent", "api_key"], "title": "RouteKind", "type": "string" };
 var schema136 = { "enum": ["provider_reported", "agent_reported"], "title": "UsageSource", "type": "string" };
-var pattern55 = new RegExp("^[A-Z]{3}$", "u");
+var pattern56 = new RegExp("^[A-Z]{3}$", "u");
 function validate89(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -12587,7 +12646,7 @@ function validate89(data, { instancePath = "", parentData, parentDataProperty, r
                             const _errs32 = errors;
                             if (errors === _errs32) {
                               if (typeof data6 === "string") {
-                                if (!pattern55.test(data6)) {
+                                if (!pattern56.test(data6)) {
                                   const err21 = { instancePath: instancePath + "/cost/currency", schemaPath: "#/$defs/UsageCost/properties/currency/pattern", keyword: "pattern", params: { pattern: "^[A-Z]{3}$" }, message: 'must match pattern "^[A-Z]{3}$"' };
                                   if (vErrors === null) {
                                     vErrors = [err21];
@@ -13408,7 +13467,7 @@ function validate91(data, { instancePath = "", parentData, parentDataProperty, r
                         const _errs20 = errors;
                         if (errors === _errs20) {
                           if (typeof data4 === "string") {
-                            if (!pattern55.test(data4)) {
+                            if (!pattern56.test(data4)) {
                               const err11 = { instancePath: instancePath + "/cost/currency", schemaPath: "#/$defs/UsageCost/properties/currency/pattern", keyword: "pattern", params: { pattern: "^[A-Z]{3}$" }, message: 'must match pattern "^[A-Z]{3}$"' };
                               if (vErrors === null) {
                                 vErrors = [err11];
@@ -14828,7 +14887,7 @@ function validate101(data, { instancePath = "", parentData, parentDataProperty, 
 }
 validate101.evaluated = { "props": { "digest": true, "kind": true, "value": true }, "dynamicProps": false, "dynamicItems": false };
 var schema150 = { "enum": ["local", "api"], "title": "ToolModelLocation", "type": "string" };
-var pattern63 = new RegExp("^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$", "u");
+var pattern64 = new RegExp("^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$", "u");
 function validate103(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -14884,7 +14943,7 @@ function validate103(data, { instancePath = "", parentData, parentDataProperty, 
                     validate103.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                     return false;
                   } else {
-                    if (!pattern63.test(data1)) {
+                    if (!pattern64.test(data1)) {
                       validate103.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$"' }];
                       return false;
                     }
@@ -24182,9 +24241,9 @@ function validate173(data, { instancePath = "", parentData, parentDataProperty, 
 }
 validate173.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var schema234 = { "enum": ["approval", "slot"], "title": "WaitKind", "type": "string" };
-var pattern89 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$", "u");
+var pattern90 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$", "u");
 var schema231 = { "description": "What a tool version uses a model for, as its owner is told.", "enum": ["none", "local_embedding", "api_embedding"], "title": "ToolModelUseShown", "type": "string" };
-var pattern94 = new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$", "u");
+var pattern95 = new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$", "u");
 function validate177(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -24928,7 +24987,7 @@ function validate177(data, { instancePath = "", parentData, parentDataProperty, 
                                       const _errs77 = errors;
                                       if (errors === _errs77) {
                                         if (typeof data24 === "string") {
-                                          if (!pattern94.test(data24)) {
+                                          if (!pattern95.test(data24)) {
                                             validate177.errors = [{ instancePath: instancePath + "/tool_ref", schemaPath: "#/properties/tool_ref/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$"' }];
                                             return false;
                                           }
@@ -25016,7 +25075,7 @@ function validate176(data, { instancePath = "", parentData, parentDataProperty, 
           const _errs1 = errors;
           if (errors === _errs1) {
             if (typeof data0 === "string") {
-              if (!pattern89.test(data0)) {
+              if (!pattern90.test(data0)) {
                 validate176.errors = [{ instancePath: instancePath + "/expires_at", schemaPath: "#/properties/expires_at/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"' }];
                 return false;
               }

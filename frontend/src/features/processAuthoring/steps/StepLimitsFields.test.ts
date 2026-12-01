@@ -57,4 +57,22 @@ describe("an agent step's own limits", () => {
     await type(runs, "");
     expect(drafts.at(-1)?.limits).toBeNull();
   });
+
+  // Sol review at 68ec54ebf, P2: the form never saves limits other than the fields show, so it is told while they are
+  // incomplete, also after valid ones, and saves nothing until they are whole again.
+  it("tells the form while the limits are incomplete, also after valid ones were set", async () => {
+    const incomplete: boolean[] = [];
+    const limited: AgentStepDefinition = { ...STEP, limits: { timeout_seconds: 900, maximum_tool_rounds: 12, maximum_tool_runs: 0 } };
+    await act(async () => {
+      root.render(createElement(StepLimitsFields, { step: limited, onChange: () => undefined, onIncomplete: (value: boolean) => { incomplete.push(value); } }));
+      await Promise.resolve();
+    });
+    const [, rounds] = [...container.querySelectorAll("input")];
+
+    await type(rounds, "");
+    expect(incomplete.at(-1)).toBe(true);
+    expect(container.textContent).toContain("authoring.step.agent.limitsPartial");
+    await type(rounds, "20");
+    expect(incomplete.at(-1)).toBe(false);
+  });
 });

@@ -14,9 +14,10 @@ const LEAST: Readonly<Record<LimitName, number>> = { timeout_seconds: 1, maximum
 /**
  * An agent step's own limits (threads.md T-3c gap list): its turn's time limit, its tool rounds and its tool runs.
  * All three empty: the installation's defaults apply (`limits: null`); the step holds limits only once all three are
- * whole numbers, as the server takes them, so no default is copied here.
+ * whole numbers, as the server takes them, so no default is copied here. Anything between is incomplete, which the form
+ * is told (`onIncomplete`), so it saves nothing other than what the fields show.
  */
-export default function StepLimitsFields({ step, onChange }: { step: AgentStepDefinition; onChange: (step: AgentStepDefinition) => void }) {
+export default function StepLimitsFields({ step, onChange, onIncomplete }: { step: AgentStepDefinition; onChange: (step: AgentStepDefinition) => void; onIncomplete?: (incomplete: boolean) => void }) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState<Readonly<Record<LimitName, string>>>(() => {
     const limits = step.limits;
@@ -27,10 +28,12 @@ export default function StepLimitsFields({ step, onChange }: { step: AgentStepDe
     setTyped(next);
     const values = LIMIT_NAMES.map((limit) => (/^\d+$/.test(next[limit]) ? Number(next[limit]) : null));
     const complete = values.every((value, index) => value !== null && value >= LEAST[LIMIT_NAMES[index] ?? "timeout_seconds"]);
-    if (LIMIT_NAMES.every((limit) => next[limit] === "")) onChange({ ...step, limits: null });
+    const empty = LIMIT_NAMES.every((limit) => next[limit] === "");
+    if (empty) onChange({ ...step, limits: null });
     else if (complete) onChange({ ...step, limits: { timeout_seconds: values[0] ?? 0, maximum_tool_rounds: values[1] ?? 0, maximum_tool_runs: values[2] ?? 0 } });
+    onIncomplete?.(!empty && !complete);
   };
-  const partial = LIMIT_NAMES.some((limit) => typed[limit] !== "") && step.limits === null;
+  const partial = !LIMIT_NAMES.every((limit) => typed[limit] === "") && !LIMIT_NAMES.every((limit) => /^\d+$/.test(typed[limit]) && Number(typed[limit]) >= LEAST[limit]);
   return (
     <FieldGroup legend={t("authoring.step.agent.limits")} className="space-y-1">
       {LIMIT_NAMES.map((name) => (

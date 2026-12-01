@@ -49,10 +49,10 @@ CHECK_SECONDS: Final = 60
 def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
     settings = mongo_test_settings(
         tmp_path,
+        # Its first line lands in the base configuration's [threads.tools] table.
         extra_configuration=(
-            "[threads]\n"
+            f"maximum_inline_input_bytes = {INLINE_BYTES}\n"
             f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
-            f"[threads.tools]\nmaximum_inline_input_bytes = {INLINE_BYTES}\n"
             f'[data.identifiers]\niri_base = "{IRI_BASE}"\n'
         ),
     )

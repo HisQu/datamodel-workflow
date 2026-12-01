@@ -285,7 +285,7 @@ flowchart LR
   replaces the empty session folder per Thread and agent (as built, 25 Oct). The rule of one
   live session per Thread and agent stays. Each session's memory folder stays outside the
   box. The box is removed once it has gone untouched for `[limits] run_box_retention_days`
-  (7). This replaces T-3b's `step_draft_retention_days`. A Run handed to another host starts
+  (7), swept at the connector's start and hourly as turns open. This replaces T-3b's `step_draft_retention_days`. A Run handed to another host starts
   a new box there, since its outputs are on the server.
 - **What is in it.**
   - `output/<step>/instance-data.jsonl` is T-3b's draft. It is unchanged in format, check,
@@ -300,14 +300,24 @@ flowchart LR
     (P-10's synced folder): the agent's `skills_directory`, by default `.claude/skills/`
     for Claude Code, `.agents/skills/` for Codex, `skills/` on an API-key route. Both
     harnesses load skills from the working folder natively, so a skill's `references/`
-    are read only when the agent needs them. For a fresh or isolated session the connector
-    fetches them with the session's MCP token (`GET <mcp path>/skills`, every file of each
-    skill as `read_skill` renders it, at most `maximum_skill_folder_bytes`) and replaces
-    the folder; a refused fetch fails the turn (`agent_session_unavailable`). The turn's
-    `agent_setup` records them by name, version and digest, offered by `folder`. On a host
-    with a box the MCP skill reads (`list_skills`, `read_skill`, `read_skill_file`) are
-    neither listed nor callable, so a skill reaches the agent one way. A host without a box
-    (an older connector, the server host until it has one) keeps them.
+    are read only when the agent needs them. Each turn the connector fetches them with its
+    session's MCP token (`GET <mcp path>/skills`, every file of each skill as `read_skill`
+    renders it, at most `maximum_skill_folder_bytes`; the connector reads at most
+    `[limits] maximum_skill_folder_megabytes`) and replaces the folder, so a continued
+    session has its own step's skills. A refused fetch fails the turn
+    (`agent_session_unavailable`). A new session's `agent_setup` records them by name,
+    version and folder digest (`sha256-jcs:`), offered by `folder`.
+  - One way to a skill. The session's MCP token says whether its connector agreed
+    `run_boxes/1` when the session opened. For such a session the MCP skill reads
+    (`list_skills`, `read_skill`, `read_skill_file`) are neither listed nor callable, and
+    only it may fetch skills; a dropped connection changes neither. A session without the
+    mark (an older connector, the server host until it has a box) keeps the MCP reads. The
+    fetch also needs the host's right to read the project, as the MCP reads do.
+  - Nothing outside the box is written or removed. A link or file the agent left where the
+    box makes a folder is removed first, never what it leads to, and a `skills_directory`
+    outside the box is refused. A new session starts without what an earlier one wrote into
+    the agents' configuration in the box (`.claude/`, `.agents/`, `.codex/`, `.gemini/`,
+    `.mcp.json`); the skills are put back after.
 - **Default access, under every permission profile.** The agent's native tools may read,
   search and edit inside the box, and nothing outside it. `inputs/` and the skill folder
   are read-only. Agent configuration folders stay unwritable (M-8). Fetch stays denied. A
@@ -347,9 +357,11 @@ flowchart LR
     under its own `read`, `write` and `execute` settings. The working folder stays the box.
     The folder goes to the session as ACP `additionalDirectories` (both pinned adapters
     take it): for Claude Code when the profile allows reading or writing, since it asks
-    before each edit; for Codex only when it allows writing, since Codex makes every added
-    folder writable for its commands. `item_tools_workspace` keeps Q-81's opt-in for item
-    tools.
+    before each edit; for Codex only when it allows writing and its programs don't run
+    confined, since Codex makes every added folder writable for its commands. Claude's
+    confined commands are denied writes to that folder, to `inputs/`, the skills and the
+    agents' configuration (`sandbox.filesystem.denyWrite`). `item_tools_workspace` keeps
+    Q-81's opt-in for item tools.
   - **One of the PC owner's own profiles.** These are as configured, plus the box.
 
   No new setting is needed. Profiles are already per Thread.
@@ -376,14 +388,20 @@ flowchart LR
   and submission. The feature is `run_boxes/1` (it replaces T-3b's `step_drafts/1`, never
   released). **Follow-ups:**
   - Commands denied reads outside the box: Claude's `sandbox.filesystem.denyRead`, and
-    Codex's named permission profiles (codex-acp 2.6.0, newer than the pinned 2.2.2). S to
-    M, after a live test on each platform.
+    Codex's named permission profiles (codex-acp 2.6.0, newer than the pinned 2.2.2), which
+    also keep Codex's confined commands out of `inputs/`, the skills and the agents'
+    configuration within a turn (a new session already starts without the latter). S to M,
+    after a live test on each platform.
+  - API-key turns record no `agent_setup` (AP-3), so their box skills show only in the
+    turn's prompt. S, with AP-3's record for API-key routes.
   - Large inputs by reference. The prompt names `inputs/<step>/<name>`, and the connector
     fetches the value by digest (W2-2's blob fetch). M to L, 300–600 lines.
   - One change set holding a step's new skill and artifact. M, 180–350 lines.
   - The box's files in the web app, read-only. M, 200–300 lines.
-  - A server-hosted Run (`server_keys`) has no box, so its instance-data steps are refused.
-    M, 200–300 lines.
+  - A box for server-hosted Runs (`server_keys`). Today they keep the MCP skill reads, and
+    their instance-data steps are refused with `capability_mismatch`, whose remedy names a
+    PC with connector 0.1.13 or newer. Live server hosts hold no keys (1 Dec), so no Run
+    loses a route. M, 350–450 lines.
 
 ### T-4 · Turns and frozen input
 

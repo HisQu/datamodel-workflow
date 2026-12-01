@@ -2,14 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { GtaToolDefinition } from "../../gta/gtaContract.js";
+import { type BoxAccess, boxAccessOf, boxWritable } from "../../workspaces/boxAccess.js";
 import type { OpenedBox } from "../../workspaces/runBoxes.js";
-import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 
 /**
  * An API-key route's file tools, on the Run's box only (threads.md T-3c). There the connector
  * is the agent's harness, so it gives the LLM what an agent's own file tools give: list,
  * read, search, write and replace, with paths relative to the box. They reach nothing outside
- * it and change nothing in its read-only folders (`inputs/`, the skills).
+ * it and change nothing in its read-only folders (`inputs/`, the skills) or the agents'
+ * configuration, by the same rule as the agents' own file tools (`boxWritable`).
  */
 const pathProperty = { type: "string", description: "A path in your folder, relative to it, with forward slashes." } as const;
 
@@ -159,29 +160,27 @@ async function runBoxTool(paths: BoxPaths, name: string, argumentsJson: Readonly
 
 /** Paths the LLM gives, resolved inside the box; links that lead outside count as outside. */
 class BoxPaths {
-  private readonly boundary: WorkspaceBoundary;
-  private readonly readOnly: readonly WorkspaceBoundary[];
+  private readonly access: BoxAccess;
 
   constructor(private readonly box: OpenedBox) {
-    this.boundary = new WorkspaceBoundary(box.folder);
-    this.readOnly = box.readOnly.map((folder) => new WorkspaceBoundary(folder));
+    this.access = boxAccessOf(box);
   }
 
   inside(given: unknown): string {
     if (typeof given !== "string" || given === "") throw new BoxToolError("Give a `path` in your folder.");
     const resolved = path.resolve(this.box.folder, given);
-    if (!this.boundary.contains(resolved)) throw new BoxToolError("That path is outside your folder.");
+    if (!this.access.folder.contains(resolved)) throw new BoxToolError("That path is outside your folder.");
     return resolved;
   }
 
   writable(given: unknown): string {
     const resolved = this.inside(given);
-    if (this.readOnly.some((folder) => folder.contains(resolved))) throw new BoxToolError("That folder is read-only: write into work/ or the output file.");
+    if (!boxWritable(this.access, resolved)) throw new BoxToolError("That path is read-only: write into work/ or the output file.");
     return resolved;
   }
 
   relative(location: string): string {
-    return this.boundary.reportableLocation(location);
+    return this.access.folder.reportableLocation(location);
   }
 }
 
