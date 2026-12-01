@@ -136,8 +136,10 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
   `prov:wasDerivedFrom` the document and label list versions, `prov:generatedAtTime` the
   output entry's time, `dcterms:source` the output entry, and `prov:has_provenance` this graph;
 - an **agent turn** is a `prov:Activity` (`dcterms:type dmwt:AgentTurn`) that `prov:used`
-  every version and reference it read, the Workflow, step and prompt versions and the
-  input entries; `prov:wasAssociatedWith` the software agent (route kind, route name and
+  every version and reference it read (Thread entries included), the Workflow, step and
+  prompt versions and the input entries; a read citation without a version form (a DMW
+  vocabulary release, a person's memory) stays in the Thread log only and never stops the
+  recording (built provisionally, awaiting acceptance, 1 Dec 2026); `prov:wasAssociatedWith` the software agent (route kind, route name and
   the model actually used; the requested model is a separate `dmwt:requestedModel`) and
   the host, with qualified associations naming the step version as `prov:hadPlan`; the
   software agent `prov:actedOnBehalfOf` the host; times as `prov:startedAtTime` and
