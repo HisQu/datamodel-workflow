@@ -25,6 +25,7 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     require_valid_definitions,
 )
+from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.selectors import FewShotExamplesSelector
 from dmw.content.process.skills import SkillContent
@@ -60,6 +61,32 @@ DEMO_EXTRACTION: Final = "01a1a183-07d5-712c-83c5-d3fd193ef4f5"
 LIBRARY_EXTRACT_STEP: Final = "01a15e6f-347c-74c0-bd8c-5e88ab740cb7"
 """The library's "Extract instance data from the entry", which it runs."""
 DANIELS_VITAE: Final = ("RG III 01482", "RG VI 02029", "RG IX 00185")
+VITAE_SKILL_ON_LIVE: Final = "372ab949728940dff5366b27e8261207314787e4"
+"""The "rg-worked-vitae" version the 4 Nov D-7 load left on live RG, read there on 30 Nov (the
+seed's version from 88c8afa68 on): what `rg-extraction-skill` may replace."""
+DEMO_EXTRACT_STEP: Final = "01a1a183-07d5-712c-83c5-d3fc2fb8093b"
+"""RG's "Extract instance data with Daniel's worked vitae (demo)"."""
+ON_LIVE: Final = {
+    DEMO_EXTRACT_STEP: "7f3a86b7be9c602713a343174130e17aaec42497",
+    DEMO_EXTRACTION: "ebc3cb0a1522d1e8063c75728ede8b4ae8ddc81b",
+}
+"""The demo's extract step and Extraction as live RG holds them (b89's D-7, 5 Nov)."""
+PROFILE_EXTRACTION: Final = "01a22fb1-c128-7108-8e5f-a00b920dbbf4"
+"""RG's "Extract a regest's instance data with the extraction profile"."""
+PROFILE_EXTRACT_STEP: Final = "01a22fb1-c128-7108-8e5f-a00c68d2a943"
+"""Its extract step, "Extract instance data with the extraction profile"."""
+PROFILE_REFERENCE: Final = "01a22fd1-2344-7052-b2ba-9f2afab367d7"
+"""RG's artifact "Extraction profile for the Repertorium Germanicum", the skill's reference."""
+CHECKED_TERMS: Final = (
+    "fco:ExplicitMention",
+    "fco:surfaceForm",
+    "fco:refersToEntityAttestation",
+    "fco:EntityAttestation",
+    "fco:attestsEntity",
+    "fco:hasCoherenceContext",
+    "prov:wasDerivedFrom",
+)
+"""The terms the profile's shapes check an extraction for (its rules 1.3, 4.4, 5.1, 5.2)."""
 OA_EXACT: Final = pyoxigraph.NamedNode("http://www.w3.org/ns/oa#exact")
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 MODEL_NAMESPACES: Final = (
@@ -88,8 +115,7 @@ def _demo_step() -> tuple[VersionRef, AgentStepDefinition]:
         for reference, content in definitions_of(loaded_items(DEMO_ITEMS)).items()
         if isinstance(content, StepContent)
         and isinstance(content.definition, AgentStepDefinition)
-        and [str(source).split("@")[0] for source in content.definition.derived_from or ()]
-        == [LIBRARY_EXTRACT_STEP]
+        and str(reference.item_id) == DEMO_EXTRACT_STEP
     ]
     assert isinstance(content.definition, AgentStepDefinition)
     return reference, content.definition
@@ -110,6 +136,7 @@ def test_the_seed_only_adds_items_to_rg() -> None:
     assert [layer.name for layer in seed.layers] == ["items"]
     assert (seed.corpus, seed.history, seed.libraries, seed.retired) == (None, (), (), ())
     assert {item.kind for item in seed.items} == {
+        ProjectItemKind.ARTIFACT,
         ProjectItemKind.FEW_SHOT_EXAMPLE,
         ProjectItemKind.SKILL,
         ProjectItemKind.STEP,
@@ -122,9 +149,9 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 6, (
+    assert len(items) == len(DANIELS_VITAE) + 10, (
         "three examples, the extraction step, its skill, Demo 1's propose and review steps,"
-        " two Workflows"
+        " two Workflows, the extraction profile's skill, reference, Workflow and step"
     )
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
@@ -327,3 +354,72 @@ def test_definitions_pass_the_cross_item_checks_with_rg_and_the_library() -> Non
             maximum_workflow_depth=content_defaults()["maximum_workflow_depth"],
         ),
     )
+
+
+def test_the_extraction_skill_seed_adds_the_profile_workflow_made_from_the_demo() -> None:
+    """Johannes, 30 Nov 14:36: the demo Extraction "but with an added skill"; 16:04: point 5 of
+    the worked-vitae skill fixed; 1 Dec 04:36: the Workflow installed, made out of the old demo;
+    05:12: the skill condensed, agnostic, "without loosing functionality", the full profile its
+    reference. `rg-extraction-skill` adds the
+    profile's skill and a copy of the demo Extraction, derived from it, whose own extract step
+    (derived from the demo's) requests both skills; it moves the worked-vitae skill and the demo
+    that pins it only over the versions the server holds, and touches nothing else."""
+    items = {str(item.file.item_id): item for item in read_process_seed(DEMO).items}
+    skills = {
+        skill.name: (item, skill)
+        for item in items.values()
+        if isinstance(skill := item.file.content, SkillContent)
+    }
+    (profile, profile_skill) = skills["rg-extraction-profile"]
+    (vitae, vitae_skill) = skills["rg-worked-vitae"]
+    demo_flow, new_flow = (items[key].file.content for key in (DEMO_EXTRACTION, PROFILE_EXTRACTION))
+    demo_step, new_step = (
+        items[key].file.content for key in (DEMO_EXTRACT_STEP, PROFILE_EXTRACT_STEP)
+    )
+    assert isinstance(demo_flow, WorkflowContent)
+    assert isinstance(new_flow, WorkflowContent)
+    assert isinstance(demo_step, StepContent)
+    assert isinstance(new_step, StepContent)
+    assert isinstance(demo_step.definition, AgentStepDefinition)
+    assert isinstance(new_step.definition, AgentStepDefinition)
+
+    def version(key: str) -> str:
+        return f"{key}@{items[key].blob}"
+
+    (layer,) = read_process_seed(DEMO.parent / "rg-extraction-skill").layers
+    assert layer.replaces == {
+        str(vitae.file.item_id): VITAE_SKILL_ON_LIVE,
+        **ON_LIVE,
+        str(profile.file.item_id): None,
+        PROFILE_EXTRACTION: None,
+        PROFILE_EXTRACT_STEP: None,
+        PROFILE_REFERENCE: None,
+    }, "added, and the rest only over the server's versions"
+    assert new_flow.derived_from == (version(DEMO_EXTRACTION),), "made from the demo"
+    assert new_step.definition.derived_from == (version(DEMO_EXTRACT_STEP),)
+    assert [use.skill for use in demo_step.definition.skills] == [version(str(vitae.file.item_id))]
+    assert [use.skill for use in new_step.definition.skills] == [
+        version(str(profile.file.item_id)),
+        version(str(vitae.file.item_id)),
+    ], "the copy adds the profile"
+    steps = {use.key: getattr(use, "step", None) for use in new_flow.steps}
+    demo_steps = {use.key: getattr(use, "step", None) for use in demo_flow.steps}
+    assert steps == {**demo_steps, "extract": version(PROFILE_EXTRACT_STEP)}, (
+        "else the demo's steps"
+    )
+    assert new_flow.translations is not None
+    assert (
+        new_flow.translations["de"].name
+        == "Instanzdaten eines Regests mit dem Extraktionsprofil gewinnen"
+    )
+    assert "fco:ExplicitMention" in vitae_skill.body, "point 5 keeps the mentions"
+    assert "`rg-extraction-profile`" in vitae_skill.body
+    assert [(file.path, getattr(file, "artifact", None)) for file in profile_skill.files] == [
+        ("references/extraction-profile.md", PinnedItemSelector(version=version(PROFILE_REFERENCE)))
+    ], "the full profile is the skill's reference, read on demand"
+    reference = items[PROFILE_REFERENCE].content.decode("utf-8")
+    assert "# Extraction profile for the Repertorium Germanicum" in reference
+    assert [term for term in CHECKED_TERMS if term not in profile_skill.body] == [], (
+        "nothing the checks need is lost"
+    )
+    assert "Daniel" not in profile_skill.body, "agnostic (Johannes, 1 Dec 05:12)"
