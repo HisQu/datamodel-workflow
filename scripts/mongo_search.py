@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pinned_versions
+from docker_command import DockerUnanswered, run_docker
 from docker_labels import label_arguments, owned
 
 if TYPE_CHECKING:
@@ -168,18 +169,10 @@ def loopback_url(address: str) -> str:
 
 
 def _docker(argv: list[str], password: str | None = None) -> subprocess.CompletedProcess[str]:
-    """Run a Docker command; a password reaches it only through the environment."""
+    """Run a Docker command within its deadline (docker_command); a password reaches it only
+    through the environment."""
     environment = None if password is None else {**os.environ, MONGOT_PASSWORD_VARIABLE: password}
-    return subprocess.run(  # noqa: S603 - argv built here, no shell
-        argv,
-        env=environment,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    return run_docker(argv, env=environment)
 
 
 def _checked(argv: list[str], password: str | None = None) -> str:
@@ -347,7 +340,10 @@ def remove_disposable(docker: str, stack: SearchStack) -> list[str]:
 
 def _still_there(docker: str, kind: str, name: str) -> bool:
     """Unless Docker says it has no such object: a Docker that does not answer proves nothing."""
-    inspected = _docker([docker, kind, "inspect", name])
+    try:
+        inspected = _docker([docker, kind, "inspect", name])
+    except DockerUnanswered:
+        return True
     return inspected.returncode == 0 or re.search(r"No such|not found", inspected.stderr) is None
 
 

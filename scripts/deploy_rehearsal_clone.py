@@ -25,7 +25,8 @@ from typing import TYPE_CHECKING, Final
 
 import deploy_installation
 from deploy_rehearsal_stack import FLEET_JOB_LABEL, RehearsalStack, overrides, tree
-from gate_runner.common import capture, tool
+from docker_command import run_docker
+from gate_runner.common import tool
 from sandbox_runner import SandboxError, accounts
 from sandbox_runner.stack import free_port, own_environment
 
@@ -96,7 +97,7 @@ def _all_labelled(project: str) -> None:
     find them: COMPOSE_FILE reached compose."""
     listed = ["docker", "ps", "-a", "--filter", f"label=com.docker.compose.project={project}"]
     format_ = ["--format", f'{{{{.Names}}}} {{{{.Label "{FLEET_JOB_LABEL}"}}}}']
-    lines = capture([*listed, *format_]).stdout.splitlines()
+    lines = run_docker([*listed, *format_]).stdout.splitlines()
     unlabelled = [line.strip() for line in lines if " " not in line.strip()]
     if unlabelled:
         message = f"containers without the job's label: {', '.join(unlabelled)}"
