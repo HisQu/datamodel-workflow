@@ -1,5 +1,6 @@
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
+import { rowStatus } from "../status/runStateLabels";
 import { inboxPlace, type InboxPlace } from "./inboxPlacement";
 
 /**
@@ -102,4 +103,10 @@ export function threadSections(
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section](now));
   return sections;
+}
+
+/** The Active Runs whose row says Input (`rowStatus`) and that module C lets the person settle: what Settle all takes
+ * out of the list, deciding nothing (Johannes, 1 Dec 13:07 with seven waiting Runs, and 13:15). */
+export function waitingForInput(active: readonly PlacedThread[], waitingForMe: ReadonlySet<string>): readonly PlacedThread[] {
+  return active.filter(({ summary }) => summary.canSettle && rowStatus(summary.projection.display_status, waitingForMe.has(summary.threadId)) === "input");
 }

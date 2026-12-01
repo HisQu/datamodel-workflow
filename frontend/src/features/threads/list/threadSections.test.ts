@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { THREAD_SECTIONS, threadSections } from "./threadSections";
+import { THREAD_SECTIONS, threadSections, waitingForInput } from "./threadSections";
 
 const NOW = Date.parse("2026-10-27T12:00:00Z");
 
@@ -174,3 +174,16 @@ function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<
   const step = { request_entry: 7, step_key: "review", response_kind: changeSetId === null ? "text" : "review_change_set", audience: "change_set_curators" as const, change_set_id: changeSetId };
   return thread(threadId, { projection: { revision: 1, through_entry: 7, display_status: "input", open_human_step: step }, ...facts });
 }
+
+// Spec: Johannes, 1 Dec 13:07 (seven waiting Runs) and 13:15: Settle all takes the Active Runs whose row says Input, by
+// module C's status or a review waiting for this person, that may be settled; not a working one, nor one with no input.
+it("offers Settle all for the Active Runs waiting for input that may be settled", () => {
+  const sections = threadSections(
+    [waitingAt("step-waits", null), thread("review-waits", { projection: { revision: 1, through_entry: 1, display_status: "ready" } }), waitingAt("busy", null, { canSettle: false }), thread("quiet")],
+    new Map(),
+    NOW,
+    "ada",
+    new Set(["review-waits"]),
+  );
+  expect(waitingForInput(sections.active, new Set(["review-waits"])).map((placed) => placed.summary.threadId).sort()).toEqual(["review-waits", "step-waits"]);
+});

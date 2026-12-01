@@ -435,6 +435,11 @@
         "tomorrow": "Morgen"
       },
       "settle": "Archivieren",
+      "settleAllWaiting": "Alle {{count}} wartenden archivieren",
+      "settleAllWaitingConfirm": "Alle archivieren",
+      "settleAllWaitingText": "Sie verlassen Ihre Liste und warten weiter auf eine Antwort. Unter „Archiviert“ holen Sie einen zurück, um ihn zu beantworten.",
+      "settleAllWaitingTitle": "{{count}} Durchläufe archivieren, die auf eine Eingabe warten?",
+      "settleFailed": "Nicht archiviert: {{title}}",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",
       "settleWaitingTitle": "Aus Ihrer Liste; er wartet weiter auf eine Antwort.",
       "settled": "Archiviert ({{count}})",

@@ -23,7 +23,8 @@ import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
+import SettleWaitingRuns from "./SettleWaitingRuns";
+import { threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
@@ -200,6 +201,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
         </section>
       )}
       <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
+        <SettleWaitingRuns runs={waitingForInput(sections.active, waitingRuns ?? new Set())} settleAll={placements.settleAll} />
         {waiting}
         {rows(sections.active, "active")}
       </div>
