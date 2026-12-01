@@ -25,9 +25,13 @@ items: no corpus, no history, no library pin. It holds:
   passages, with fewer input tokens.
 - **RG's skill "rg-extraction-profile"**: Daniel Motz's extraction profile for the RG
   (HisQu/Ontology-Development `core@5fbe063`, `src/guide/extraction.md`), unchanged, after a
-  short part on applying it in DMW. No step requests it yet: Johannes builds the Workflow that
-  does (30 Nov 14:36). A server moves by `../rg-extraction-skill`, with point 5 of
-  "rg-worked-vitae", which keeps every mention.
+  short part on applying it in DMW. A server moves by `../rg-extraction-skill`, with point 5 of
+  "rg-worked-vitae", which keeps every mention, and the Workflow below.
+- **"Extract a regest's instance data with Daniel's extraction profile"** ("Instanzdaten eines
+  Regests mit Daniels Extraktionsprofil gewinnen"), derived from the demo Extraction below
+  (Johannes, 30 Nov 14:36 and 1 Dec 04:36): the same steps, except its own extract step, "Extract
+  instance data with Daniel's extraction profile", derived from the demo's, which requests both
+  "rg-extraction-profile" and "rg-worked-vitae".
 - **"Extract a regest's instance data (demo)"** ("Instanzdaten eines Regests gewinnen
   (Demo)", the ABox demo), derived from the library's "Extraction: extract a unit's instance
   data" and "Extraction: extract instance data": select the slice, extract with the demo step,

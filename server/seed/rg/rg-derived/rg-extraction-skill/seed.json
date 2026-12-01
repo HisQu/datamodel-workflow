@@ -2,7 +2,11 @@
   "format": "dmw-seed/2",
   "items": ["../rg-demo-examples/items"],
   "replaces": {
+    "01a1a183-07d5-712c-83c5-d3fc2fb8093b": "7f3a86b7be9c602713a343174130e17aaec42497",
+    "01a1a183-07d5-712c-83c5-d3fd193ef4f5": "ebc3cb0a1522d1e8063c75728ede8b4ae8ddc81b",
     "01a1a362-d9a7-721c-b2c5-e7d70c2c49df": "372ab949728940dff5366b27e8261207314787e4",
-    "01a22cff-95df-7752-a465-42b6ad2cbc33": null
+    "01a22cff-95df-7752-a465-42b6ad2cbc33": null,
+    "01a22fb1-c128-7108-8e5f-a00b920dbbf4": null,
+    "01a22fb1-c128-7108-8e5f-a00c68d2a943": null
   }
 }

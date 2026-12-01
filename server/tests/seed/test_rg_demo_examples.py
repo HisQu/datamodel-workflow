@@ -63,6 +63,17 @@ DANIELS_VITAE: Final = ("RG III 01482", "RG VI 02029", "RG IX 00185")
 VITAE_SKILL_ON_LIVE: Final = "372ab949728940dff5366b27e8261207314787e4"
 """The "rg-worked-vitae" version the 4 Nov D-7 load left on live RG, read there on 30 Nov (the
 seed's version from 88c8afa68 on): what `rg-extraction-skill` may replace."""
+DEMO_EXTRACT_STEP: Final = "01a1a183-07d5-712c-83c5-d3fc2fb8093b"
+"""RG's "Extract instance data with Daniel's worked vitae (demo)"."""
+ON_LIVE: Final = {
+    DEMO_EXTRACT_STEP: "7f3a86b7be9c602713a343174130e17aaec42497",
+    DEMO_EXTRACTION: "ebc3cb0a1522d1e8063c75728ede8b4ae8ddc81b",
+}
+"""The demo's extract step and Extraction as live RG holds them (b89's D-7, 5 Nov)."""
+PROFILE_EXTRACTION: Final = "01a22fb1-c128-7108-8e5f-a00b920dbbf4"
+"""RG's "Extract a regest's instance data with Daniel's extraction profile"."""
+PROFILE_EXTRACT_STEP: Final = "01a22fb1-c128-7108-8e5f-a00c68d2a943"
+"""Its extract step, "Extract instance data with Daniel's extraction profile"."""
 OA_EXACT: Final = pyoxigraph.NamedNode("http://www.w3.org/ns/oa#exact")
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 MODEL_NAMESPACES: Final = (
@@ -91,8 +102,7 @@ def _demo_step() -> tuple[VersionRef, AgentStepDefinition]:
         for reference, content in definitions_of(loaded_items(DEMO_ITEMS)).items()
         if isinstance(content, StepContent)
         and isinstance(content.definition, AgentStepDefinition)
-        and [str(source).split("@")[0] for source in content.definition.derived_from or ()]
-        == [LIBRARY_EXTRACT_STEP]
+        and str(reference.item_id) == DEMO_EXTRACT_STEP
     ]
     assert isinstance(content.definition, AgentStepDefinition)
     return reference, content.definition
@@ -125,9 +135,9 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 7, (
+    assert len(items) == len(DANIELS_VITAE) + 9, (
         "three examples, the extraction step, its skill, Demo 1's propose and review steps,"
-        " two Workflows, the extraction profile's skill"
+        " two Workflows, the extraction profile's skill, Workflow and step"
     )
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
@@ -332,27 +342,60 @@ def test_definitions_pass_the_cross_item_checks_with_rg_and_the_library() -> Non
     )
 
 
-def test_the_extraction_skill_seed_adds_the_profile_and_moves_the_vitae_skill_alone() -> None:
+def test_the_extraction_skill_seed_adds_the_profile_workflow_made_from_the_demo() -> None:
     """Johannes, 30 Nov 14:36: the demo Extraction "but with an added skill"; 15:15: Daniel's
-    profile inside the skill, unchanged; 16:04: point 5 of the worked-vitae skill fixed.
-    `rg-extraction-skill` brings both skills to a server's RG project and nothing else: it adds
-    the profile's skill and replaces "rg-worked-vitae" only over the version the server holds."""
+    profile inside the skill, unchanged; 16:04: point 5 of the worked-vitae skill fixed; 1 Dec
+    04:36: the Workflow installed, made out of the old demo. `rg-extraction-skill` adds the
+    profile's skill and a copy of the demo Extraction, derived from it, whose own extract step
+    (derived from the demo's) requests both skills; it moves the worked-vitae skill and the demo
+    that pins it only over the versions the server holds, and touches nothing else."""
+    items = {str(item.file.item_id): item for item in read_process_seed(DEMO).items}
     skills = {
         skill.name: (item, skill)
-        for item in read_process_seed(DEMO).items
+        for item in items.values()
         if isinstance(skill := item.file.content, SkillContent)
     }
     (profile, profile_skill) = skills["rg-extraction-profile"]
     (vitae, vitae_skill) = skills["rg-worked-vitae"]
+    demo_flow, new_flow = (items[key].file.content for key in (DEMO_EXTRACTION, PROFILE_EXTRACTION))
+    demo_step, new_step = (
+        items[key].file.content for key in (DEMO_EXTRACT_STEP, PROFILE_EXTRACT_STEP)
+    )
+    assert isinstance(demo_flow, WorkflowContent)
+    assert isinstance(new_flow, WorkflowContent)
+    assert isinstance(demo_step, StepContent)
+    assert isinstance(new_step, StepContent)
+    assert isinstance(demo_step.definition, AgentStepDefinition)
+    assert isinstance(new_step.definition, AgentStepDefinition)
+
+    def version(key: str) -> str:
+        return f"{key}@{items[key].blob}"
 
     (layer,) = read_process_seed(DEMO.parent / "rg-extraction-skill").layers
-    assert {item.path.resolve() for item in layer.items} == {
-        profile.path.resolve(),
-        vitae.path.resolve(),
-    }
-    assert layer.replaces is not None
-    assert layer.replaces[str(profile.file.item_id)] is None, "added"
-    assert layer.replaces[str(vitae.file.item_id)] == VITAE_SKILL_ON_LIVE, "over the server's"
+    assert layer.replaces == {
+        str(vitae.file.item_id): VITAE_SKILL_ON_LIVE,
+        **ON_LIVE,
+        str(profile.file.item_id): None,
+        PROFILE_EXTRACTION: None,
+        PROFILE_EXTRACT_STEP: None,
+    }, "added, and the rest only over the server's versions"
+    assert new_flow.derived_from == (version(DEMO_EXTRACTION),), "made from the demo"
+    assert new_step.definition.derived_from == (version(DEMO_EXTRACT_STEP),)
+    assert [use.skill for use in demo_step.definition.skills] == [version(str(vitae.file.item_id))]
+    assert [use.skill for use in new_step.definition.skills] == [
+        version(str(profile.file.item_id)),
+        version(str(vitae.file.item_id)),
+    ], "the copy adds the profile"
+    steps = {use.key: getattr(use, "step", None) for use in new_flow.steps}
+    demo_steps = {use.key: getattr(use, "step", None) for use in demo_flow.steps}
+    assert steps == {**demo_steps, "extract": version(PROFILE_EXTRACT_STEP)}, (
+        "else the demo's steps"
+    )
+    assert new_flow.translations is not None
+    assert (
+        new_flow.translations["de"].name
+        == "Instanzdaten eines Regests mit Daniels Extraktionsprofil gewinnen"
+    )
     assert "fco:ExplicitMention" in vitae_skill.body, "point 5 keeps the mentions"
     assert "`rg-extraction-profile`" in vitae_skill.body
     assert "# Extraction profile for the Repertorium Germanicum" in profile_skill.body
