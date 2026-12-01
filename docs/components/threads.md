@@ -245,7 +245,8 @@ sequenceDiagram
   900 s limit, and nothing reached the review. The connector stops the turn as before
   (CN-11) and has closed the box by the time its `turn_timed_out` arrives. So the server,
   which ran the checks, is the owner. Each check or submission of a running turn keeps the
-  draft it read when it finds no problem, and drops it when it finds one. When the
+  draft it read when it finds no problem, and drops it when it finds one or the connector
+  refuses to read the draft (a closed box at the limit is no verdict). When the
   connector's result is `turn_timed_out` for a step with a draft, and the turn's last check
   passed, the server submits that kept draft through `submit_instance_data`'s own path
   (the same check, recorded all or nothing) before it writes the result. The turn then
@@ -257,7 +258,9 @@ sequenceDiagram
   nothing was handed in and to raise the step's time limit or give it a smaller part of
   the document. The kept draft lives in the server's memory until the turn's result is
   written (one server process, as the MCP rate windows); a server restart within the turn
-  loses it, and the turn then fails as before. No protocol change: `time_limit` is a value
+  loses it, and the turn then fails as before; the file stays in the box, and the step's
+  next turn continues it. The hand-in is keyed by the draft's digest, so a result
+  delivered again finds its entry. No protocol change: `time_limit` is a value
   only the server writes into the log, never on the connector's socket.
 - **A turn that ends keeps its draft.** A timeout, failure or cancel leaves the file. The
   server decides whether the next turn of the step continues it: `continues` is true when

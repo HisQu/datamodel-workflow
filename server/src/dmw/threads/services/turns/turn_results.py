@@ -234,6 +234,7 @@ class TurnResults:
             or problem.code != ErrorCode.TURN_TIMED_OUT.identifier
             or request.draft is None
             or self._checked_drafts is None
+            or turn.completion is not None  # another end was kept first: it counts, not this
         ):
             return TurnEnding(result.outcome, result.stop_reason, problem)
         if await self._checked_drafts.hand_in_checked_draft(turn, request):

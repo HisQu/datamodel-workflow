@@ -76,6 +76,9 @@ class InstanceDataSubmissions:
                 answer.text, sha256=answer.sha256, size_bytes=answer.size_bytes
             )
         if isinstance(answer, DraftUnavailable):
+            if answer.reason is not DraftUnavailableReason.NO_TURN:
+                # A draft the connector refused fails its check; a closed box says nothing of it.
+                self._clean_drafts.checked(active.turn.turn_id, None)
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,
                 _UNAVAILABLE[answer.reason],
@@ -126,7 +129,7 @@ class InstanceDataSubmissions:
             ),
             key=key or f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
         )
-        self._clean_drafts.recorded(active.turn.turn_id)
+        self._clean_drafts.recorded(active.turn.turn_id, draft)
         return checked.output, number
 
     async def hand_in_checked_draft(self, turn: TurnRecord, request: TurnRequestedPayload) -> bool:
@@ -143,7 +146,8 @@ class InstanceDataSubmissions:
                 ActiveTurn(turn=turn, request=request),
                 clean.draft,
                 document=clean.document,
-                key=f"step-output:{turn.turn_id}:time-limit",
+                # By digest: a result delivered again finds its entry, even after a later check.
+                key=f"step-output:{turn.turn_id}:time-limit:{clean.draft.sha256}",
             )
         except DmwError as error:
             if error.code is not ErrorCode.OUTPUT_INVALID:
