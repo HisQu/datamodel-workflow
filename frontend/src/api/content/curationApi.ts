@@ -73,6 +73,8 @@ export interface CandidateResolution {
 
 export interface TermCandidate {
   readonly candidateId: string;
+  /** The model version it was found at, where its term still has its name after a resolution dropped it. */
+  readonly foundAtHead: string;
   readonly term: string;
   readonly target: string;
   readonly scores: CandidateScores;
@@ -213,6 +215,7 @@ export function readTermCandidate(value: unknown): TermCandidate {
   const scores = readObject(body["scores"], "scores");
   return {
     candidateId: readString(body, "candidate_id"),
+    foundAtHead: readString(body, "found_at_head"),
     term: readString(body, "term"),
     target: readString(body, "target"),
     scores: {

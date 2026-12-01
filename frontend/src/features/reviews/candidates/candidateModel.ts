@@ -1,4 +1,4 @@
-import type { CandidateListing, CandidateView, FieldAction, FieldComparison, ResolutionKind, ResolutionRequest } from "../../../api/content/curationApi";
+import type { CandidateListing, CandidateView, FieldAction, FieldComparison, ResolutionKind, ResolutionRequest, TermSummary } from "../../../api/content/curationApi";
 
 /**
  * What a curator chooses for one possible duplicate (curation-ui.md CU-6, after v1's
@@ -37,6 +37,14 @@ const PREDICATE_NAMES: Readonly<Record<string, string>> = {
 /** An i18n key under `reviews.curation.fields`, or `null` to show the IRI's local name. */
 export function predicateKey(iri: string): string | null {
   return PREDICATE_NAMES[iri] ?? null;
+}
+
+/**
+ * A proposal's term or target as the rest of the review names it (P-E): its name in the reader's language first, then
+ * the summary's label (English or untagged, from the server); `null` without either, never its IRI (P-F).
+ */
+export function candidateTermName(iri: string, summary: TermSummary | null, labels: Readonly<Record<string, string>>): string | null {
+  return labels[iri] ?? summary?.label ?? null;
 }
 
 /** The proposals for one term: open ones first, best score first. */

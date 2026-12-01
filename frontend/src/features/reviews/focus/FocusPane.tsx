@@ -100,7 +100,7 @@ export default function FocusPane({
       {editedItem !== undefined ? <TurtleEditor key={editedItem.itemId} review={review} item={editedItem} onClose={onEditDone} onChanged={onChanged} /> : null}
       {unit.kind === "conversation" ? (
         <div className="space-y-4">
-          <DecisionHistory review={review} />
+          <DecisionHistory review={review} candidates={candidates} />
           <BulkDecisions review={review} rows={rows} candidates={candidates} canMark={canMarkInBulk} canEdit={canEdit} onChanged={onChanged} />
           <TermDiscussionsPanel review={review} discussion={discussion} onChanged={onChanged} />
           <TermAlignmentsPanel key={review.head} changeSetId={review.changeSet.changeSetId} />

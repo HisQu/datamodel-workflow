@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import type { CandidateListing } from "../../../api/content/curationApi";
 import type { Review } from "../../../api/content/reviewDecoders";
+import CandidateDecisions from "../candidates/CandidateDecisions";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import { useMemberNames } from "../../../projects/members/useMemberNames";
@@ -8,15 +10,19 @@ import ConfirmedVersions from "../../versions/merge/ConfirmedVersions";
 import { changedItemName, mergeApprovalText } from "./decisionLabels";
 import HistoricalDecisions from "./HistoricalDecisions";
 
-/** The decisions taken on the change set, newest first; those on an earlier head are greyed. */
-export default function DecisionHistory({ review }: { review: Review }) {
+/**
+ * The decisions taken on the change set, newest first, those on an earlier head greyed; then each possible duplicate
+ * decided on it (#242). `candidates`: the review's proposals, `null` while they load.
+ */
+export default function DecisionHistory({ review, candidates }: { review: Review; candidates: CandidateListing | null }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const people = useMemberNames(review.changeSet.projectId);
+  const decidedCandidates = (candidates?.candidates ?? []).filter((view) => view.candidate.state !== "open");
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
       <h3 id={headingId} className="app-title text-base font-semibold">{t("reviews.decisions.title")}</h3>
-      {review.decisions.length === 0 ? <EmptyState>{t("reviews.decisions.none")}</EmptyState> : null}
+      {review.decisions.length === 0 && decidedCandidates.length === 0 ? <EmptyState>{t("reviews.decisions.none")}</EmptyState> : null}
       <ul className="space-y-1 text-sm">
         {review.decisions.map((decision) => (
           <li key={decision.decisionId} className={decision.outdated ? "app-text-muted" : ""}>
@@ -34,6 +40,7 @@ export default function DecisionHistory({ review }: { review: Review }) {
           </li>
         ))}
       </ul>
+      <CandidateDecisions review={review} views={decidedCandidates} />
       {review.historicalReview ? <HistoricalDecisions history={review.historicalReview} /> : null}
     </section>
   );
