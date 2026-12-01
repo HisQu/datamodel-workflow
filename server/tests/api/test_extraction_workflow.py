@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import SystemGroup
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.library_extraction import connected_connector, extractions, library_thread, prepare
 from tests.api.project_groups import curate_kind, stop_curating_kind
 from tests.api.routes.data.knowledge_world import member as _member
@@ -50,23 +51,21 @@ def test_library_extraction_records_a_review_with_stable_individuals(
         assert "submit_instance_data" in names
         assert "propose_change_set" not in names
         assert _tool(world, token, "propose_change_set", {})["isError"] is True
-        refused = _tool(
+        refused = draft_tool(
             world,
+            connector,
             token,
             "submit_instance_data",
-            {
-                "prefixes": PREFIX_LINES,
-                "statements": [_statement("ex:Person a owl:Class .", "head", "cleric")],
-            },
+            draft_text([_statement("ex:Person a owl:Class .", "head", "cleric")], PREFIX_LINES),
         )
         assert "never data model terms" in _problems(refused)
-        submitted = _tool(
+        submitted = draft_tool(
             world,
+            connector,
             token,
             "submit_instance_data",
-            {
-                "prefixes": PREFIX_LINES,
-                "statements": [
+            draft_text(
+                [
                     _statement(
                         'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .',
                         "head",
@@ -78,7 +77,8 @@ def test_library_extraction_records_a_review_with_stable_individuals(
                         "Sonstwo",
                     ),
                 ],
-            },
+                PREFIX_LINES,
+            ),
         )
         assert submitted["isError"] is False, submitted
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))

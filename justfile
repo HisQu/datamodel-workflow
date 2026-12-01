@@ -243,6 +243,10 @@ seed-rg-view-profile email project_id *flags:
 seed-rg-extraction-skill email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extraction-skill {{flags}}
 
+# Move RG's two extraction Workflows to the checked draft file (threads.md T-3b): the skill "rg-extraction-profile" (invented example, check before submit), the profile's extract step with its own agent instructions (added), and the demo Extraction and its step, which pin the library's new extract prompt, over exactly the versions live RG holds, and nothing else (seed/rg/rg-derived/rg-extraction-draft). Run after the deploy that brings the library's prompt: `just seed-rg-extraction-draft <email> <RG project ID>`; asks for the password.
+seed-rg-extraction-draft email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extraction-draft {{flags}}
+
 # Move one RG project's modelling conventions to the RG seed's (seed/rg/rg-derived/rg-conventions-update: F165, a register form that matches a taxonomy concept means reuse, and the mappings AL-3 accepts), and nothing else: `just seed-rg-conventions-update <email> <RG project ID>`. It stops before writing anything if the project holds the conventions at another version than the one it replaces; asks for the password.
 seed-rg-conventions-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-conventions-update {{flags}}

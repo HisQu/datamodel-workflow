@@ -65,6 +65,9 @@ if TYPE_CHECKING:
 
     from dmw.threads.ports import RunPermission
 
+CHECK_INSTANCE_DATA_TOOL: Final = "check_instance_data"
+SUBMIT_INSTANCE_DATA_TOOL: Final = "submit_instance_data"
+
 DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
     {
         tool.name: tool
@@ -135,7 +138,10 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
                 writes=True,
             ),
             CatalogueTool(
-                "submit_instance_data",
+                CHECK_INSTANCE_DATA_TOOL, submits=None, resource=ToolResource.STEP_OUTPUT
+            ),
+            CatalogueTool(
+                SUBMIT_INSTANCE_DATA_TOOL,
                 submits=ValueKind.INSTANCE_DATA,
                 resource=ToolResource.STEP_OUTPUT,
                 writes=True,
@@ -171,17 +177,24 @@ reply tools' default while memories are on (`dmw.threads.memories.MEMORY_REPLY_T
 READ_REACH: Final = tuple(
     name
     for name, tool in DMW_TOOLS.items()
-    if not tool.writes and tool.resource is not ToolResource.SKILLS and name not in MEMORY_READS
+    if not tool.writes
+    and tool.resource not in {ToolResource.SKILLS, ToolResource.STEP_OUTPUT}
+    and name not in MEMORY_READS
 )
 """What every agent turn of a Run may read, whatever its step names (threads.md T-3a): every
-DMW tool that does not write, but a turn's own skills (P-10) and personal memories (MEM-3),
-which their own settings give. Each call is still checked against the host's rights."""
+DMW tool that does not write, but a turn's own skills (P-10), personal memories (MEM-3),
+which their own settings give, and the check of a step's own draft, which comes with its
+submission. Each call is still checked against the host's rights."""
 
 
 def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
-    """The DMW tools a turn of `step` names: its own, and the skill tools if it uses skills.
-    The Run's reads come on top (`turn_policy.with_read_reach`)."""
+    """The DMW tools a turn of `step` names: its own, the skill tools if it uses skills, and
+    the draft's check beside `submit_instance_data` (threads.md T-3b): what a step submits
+    from its draft file, it can check first. The Run's reads come on top
+    (`turn_policy.with_read_reach`)."""
     tools = dict.fromkeys(step.tools.dmw)
+    if SUBMIT_INSTANCE_DATA_TOOL in tools:
+        tools[CHECK_INSTANCE_DATA_TOOL] = None
     if step.skills:
         tools.update(dict.fromkeys(SKILL_TOOLS))
     return list(tools)

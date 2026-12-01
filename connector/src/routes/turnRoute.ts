@@ -1,5 +1,6 @@
 import type { ProgressEvent, TurnStart } from "../protocol/messages.js";
 import { createProblem } from "../protocol/problems.js";
+import { draftPromptText, type OpenedDraft } from "../workspaces/stepDrafts.js";
 import type { TurnResultBuilder } from "./turnResultBuilder.js";
 
 /** Why a running turn is being stopped (CN-11). */
@@ -26,6 +27,8 @@ export interface TurnExecution {
   readonly events: TurnEventSink;
   /** Aborted with a `TurnStopReason` as its reason. */
   readonly stopSignal: AbortSignal;
+  /** The step's draft file, for a step whose output is one (threads.md T-3b); `null` otherwise. */
+  readonly draft: OpenedDraft | null;
 }
 
 /**
@@ -51,4 +54,10 @@ export function concludeStopped(execution: TurnExecution): void {
   } else {
     execution.result.conclude({ outcome: "cancelled" });
   }
+}
+
+/** The turn's input as the agent reads it, and the draft's block after it (T-3b): the connector names the draft's path, which stays on the PC. */
+export function promptTexts(execution: TurnExecution): string[] {
+  const texts = execution.turn.input.map((block) => block.text);
+  return execution.draft === null ? texts : [...texts, draftPromptText(execution.draft)];
 }

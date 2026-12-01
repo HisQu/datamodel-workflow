@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.public.process import AgentStepDefinition, proposed_item_kinds
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import VersionRef
 from dmw.kernel.sliding_windows import SlidingWindows
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnState
@@ -43,13 +43,12 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH, step_dmw_tools
 from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
-from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
-from dmw.threads.services.output_checks.instance_data_submission import (
-    StatementDraft,
-    anchored_evidence,
-    model_problems,
-    recorded_statements,
+from dmw.threads.services.mcp_calls.instance_data_outputs import (
+    CheckedInstanceDataDraft,
+    check_draft,
+    read_draft,
 )
+from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
 from dmw.threads.services.output_checks.selection_anchoring import (
     anchored_documents,
     selection_anchors,
@@ -69,6 +68,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.output_checks.annotations import AnnotationDraft
+    from dmw.threads.services.output_checks.instance_data_drafts import InstanceDataDraft
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"
@@ -368,76 +368,41 @@ class ToolSupport:
             return ()
         return payload.output.annotations
 
+    async def read_instance_data_draft(self, active: ActiveTurn) -> InstanceDataDraft:
+        """The turn's draft file, read from its host's connector (threads.md T-3b)."""
+        return await read_draft(self._context.require_hub(), active)
+
+    async def check_instance_data(
+        self, active: ActiveTurn, draft: InstanceDataDraft, *, document: VersionRef | None
+    ) -> CheckedInstanceDataDraft:
+        """The submission's check on a draft, recording nothing (T-3b)."""
+        return await check_draft(
+            self._context.content,
+            active,
+            draft,
+            document=document,
+            maximum_statements=self._maximum_annotations,
+        )
+
     async def submit_instance_data(
-        self,
-        active: ActiveTurn,
-        drafts: Sequence[StatementDraft],
-        *,
-        prefixes: str,
-        document: VersionRef | None,
+        self, active: ActiveTurn, draft: InstanceDataDraft, *, document: VersionRef | None
     ) -> tuple[InstanceDataSet, int]:
-        """Check, anchor and record instance data (K-9): all or nothing, every problem listed."""
-        expected = active.request.expected_output
-        if expected.kind is not OutputKind.INSTANCE_DATA:
-            raise DmwError(
-                ErrorCode.TOOL_NOT_ALLOWED,
-                "This turn's step does not ask for instance data.",
-                details={"tool": "submit_instance_data"},
-            )
-        target = document or (
-            VersionRef.parse(expected.document) if expected.document is not None else None
-        )
-        if target is None:
-            raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
-        scope = subject_scope(active.request.versions_used)
-        if scope is not None and target != scope.document:
-            raise _invalid(
-                [{"index": None, "reason": "The document differs from the subject segment."}]
-            )
-        if not drafts or len(drafts) > self._maximum_annotations:
-            raise _invalid(
-                [
-                    {
-                        "index": None,
-                        "reason": f"Between 1 and {self._maximum_annotations} statements.",
-                    }
-                ]
-            )
-        content = self._context.content
-        sources = await selection_anchors(content, active.request.versions_used, target)
-        evidence, problems = anchored_evidence(
-            next(iter(sources.documents.values())),
-            sources.default,
-            drafts,
-            scope=scope,
-            sources=sources,
-        )
-        model = CollectionVersionRef.parse(active.request.versions_used.content_version)
-        checked = await content.instance_data.check(
-            model, prefixes=prefixes, statements=[draft.turtle for draft in drafts]
-        )
-        problems.extend(model_problems(checked))
-        if problems:
-            raise _invalid(problems)
-        navigation = (expected.document if sources.selection else None) or str(target)
-        output = InstanceDataSet(
-            output_kind="instance_data",
-            document=navigation,
-            documents=anchored_documents(
-                [span.segment for spans in evidence for span in spans],
-                navigation,
-            ),
-            model=str(model),
-            statements=recorded_statements(drafts, evidence, checked),
-        )
+        """Check, anchor and record a draft's instance data (K-9): all or nothing, every
+        problem listed by line."""
+        checked = await self.check_instance_data(active, draft, document=document)
+        if checked.output is None:
+            raise _invalid(checked.problems)
         number = await self._append(
             active,
             StepOutputPayload(
-                kind="step_output", turn_id=str(active.turn.turn_id), part="result", output=output
+                kind="step_output",
+                turn_id=str(active.turn.turn_id),
+                part="result",
+                output=checked.output,
             ),
             key=f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
         )
-        return output, number
+        return checked.output, number
 
     async def change_set_opened_here(self, thread_id: ThreadId, change_set_id: str) -> bool:
         """Whether a `propose_change_set` call on this Thread's path opened it."""
@@ -495,6 +460,6 @@ class ToolSupport:
 def _invalid(problems: list[JsonValue]) -> DmwError:
     return DmwError(
         ErrorCode.OUTPUT_INVALID,
-        "The submission is invalid; nothing was recorded. Correct the listed items.",
+        "The submission is invalid; nothing was recorded. Correct the listed items or lines.",
         details={"problems": problems},
     )

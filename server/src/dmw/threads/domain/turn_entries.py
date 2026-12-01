@@ -31,6 +31,7 @@ from dmw.threads.domain.values import (
     UserIdText,
     VersionRefText,
 )
+from dmw.threads.protocol.draft_messages import StepDraft
 from dmw.threads.protocol.turns import (
     AgentRan,
     AgentSessionRequest,
@@ -237,6 +238,9 @@ class TurnRequestedPayload(ThreadsModel):
     talk: TalkUse | None = Field(default=None, exclude_if=lambda value: value is None)
     """A person's talk with the agent of a reviewed step (F105): this turn is a run of that
     agent step, in its own session. Absent for every other turn."""
+    draft: StepDraft | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is
+    instance data. Absent for every other turn, so earlier turns keep their bytes."""
 
 
 class ToolCallLine(ThreadsModel):

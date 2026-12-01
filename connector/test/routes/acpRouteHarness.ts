@@ -109,6 +109,7 @@ fetch = "deny"
     route.run({
       turn: message.payload,
       startMessageId: message.message_id,
+      draft: null,
       result,
       stopSignal: stop.signal,
       events: {
@@ -131,6 +132,7 @@ fetch = "deny"
     await route.run({
       turn: next.payload,
       startMessageId: next.message_id,
+      draft: null,
       result: nextResult,
       stopSignal: new AbortController().signal,
       events: {

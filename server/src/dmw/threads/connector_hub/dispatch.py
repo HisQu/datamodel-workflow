@@ -234,6 +234,7 @@ class TurnSender:
             limits=request.limits,
             mcp=mcp,
             agent_setup=request.agent_setup,
+            draft=request.draft,
         )
         await connection.send(outbound.turn_start(now, start, start_message))
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)

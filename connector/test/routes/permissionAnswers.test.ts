@@ -29,6 +29,7 @@ function context(overrides: Partial<PermissionContext["profile"]> = {}, allowedM
     profile: { ...defaultPermissionProfile, workspace: "notes", ...overrides },
     workspace: new WorkspaceBoundary(workspaceRoot),
     allowedMcpServers: new Set(allowedMcpServers),
+    draftFile: null,
   };
 }
 

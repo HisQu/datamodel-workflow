@@ -327,6 +327,16 @@ export type Requirements = RequirementBasis[];
  */
 export type Covers = number[];
 /**
+ * True: an earlier turn of this step ended without its output, so the connector keeps
+ * the file and tells the agent to check it first and go on. False: the connector empties
+ * it before the turn.
+ */
+export type Continues = boolean;
+/**
+ * The output kinds a step writes as a draft file.
+ */
+export type StepDraftOutput = "instance_data";
+/**
  * For change sets, and for `reply` turns: item kinds `propose_change_set` may touch.
  */
 export type AllowedItemKinds = string[];
@@ -1735,6 +1745,11 @@ export interface TurnRequestedPayload {
    */
   capabilities?: TurnCapabilityBasis | null;
   covers: Covers;
+  /**
+   * The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is
+   * instance data. Absent for every other turn, so earlier turns keep their bytes.
+   */
+  draft?: StepDraft | null;
   expected_output: ExpectedOutput;
   input: Input1;
   input_digest: InputDigest;
@@ -1791,6 +1806,13 @@ export interface RequirementHint {
   observed_at: ObservedAt;
   source: CapabilitySource;
   value: Value;
+}
+/**
+ * The draft of the turn's step, in `turn.start`.
+ */
+export interface StepDraft {
+  continues: Continues;
+  output: StepDraftOutput;
 }
 /**
  * What the turn's step must submit, resolved at preparation, so the MCP endpoint

@@ -181,6 +181,199 @@ follows. Built provisionally, awaiting acceptance.
 - **`run_checks` is a write:** it stores a check report on the change set, so only a step
   that names it may call it.
 
+### T-3b · An agent step's large output is a draft file
+
+Johannes, 1 Dec 07:29: "I would rather have the agent work on the file that it has, having
+also the tooling for checkign output in the step where the agent works, so it can save its
+output directly in file and correct the file and submit the file to the human review when
+it was checked and is ready by its own standards. Without wasting too many tokens". Big
+picture M3, V1 and V5. Built provisionally, awaiting acceptance.
+
+Live on 1 Dec, a step's instance data came as one tool call. The call grew past the agent's
+output limit and arrived empty (`{}`), or never came before the turn's time limit. One way
+replaces it: the agent writes the output into a file, checks it and submits it. Instance
+data is the first output that works this way. An annotation step can follow when its
+outputs grow; its tool is unchanged for now.
+
+```mermaid
+sequenceDiagram
+  participant A as Agent (own file tools)
+  participant C as Host's connector
+  participant S as Server (MCP endpoint)
+  S->>C: turn.start {draft: {output: instance_data, continues}}
+  C->>C: the step's draft file: kept, or emptied
+  C->>A: prompt + "Your draft: <path>"
+  A->>A: write lines, edit lines
+  A->>S: check_instance_data {}
+  S->>C: draft.read {turn}
+  C->>S: draft.read.answer {text, sha256, size_bytes}
+  S->>A: problems by line, coverage counts (nothing recorded)
+  A->>A: fix the lines named
+  A->>S: submit_instance_data {}
+  S->>C: draft.read {turn}
+  C->>S: draft.read.answer
+  S->>S: the same validation; record the output (all or nothing)
+```
+
+- **The draft.** One file per Run and step key: `output/<step>/instance-data.jsonl` in the
+  Run's box (T-3c), a folder the connector owns under its data folder. Nothing is written
+  into the PC owner's own folders. Each line is one JSON
+  object. A statement line has the fields the submission takes: `turtle`, `evidence`
+  (`segment_path`, `quote`, `occurrence`, optional `document`), `note`, `claim`. One
+  optional `{"prefixes": "…"}` line gives the prefixes the statements share. Blank lines
+  are skipped. The tool descriptions state the format (the server's). The connector adds
+  one prompt block that names the file's path, since paths stay on the PC.
+- **The agent's own tools write it.** It writes the draft in parts and corrects single
+  lines with its own edit tool. So no single answer has to hold the whole output, and a
+  correction costs one line, not a new submission. Every permission profile allows it,
+  since it lies in the box (T-3c).
+- **The check.** `check_instance_data` takes no arguments but an optional `document`. The
+  server asks the host's connector for the turn's draft (`draft.read`). The connector reads
+  it with Q-81's staging rules (a regular file, links resolved, inside its folder, under
+  the size limit) and answers with the text, its SHA-256 and size. The server parses each
+  line, then runs **the submission's own validation**: one function for both. It returns
+  the problems by line, and coverage counts: statements, triples, individuals, and
+  individuals per class (an RG project sees its attestations and mentions there; no
+  project's classes are named in code). It records no output; its `tool_call` entry
+  records the draft's digest.
+- **The submission.** `submit_instance_data` reads the draft the same way, runs the same
+  validation, and records the output only when every line passes, as today. The inline
+  `statements` and `prefixes` arguments are removed. No second path stays beside the file.
+  The recorded call names the draft's SHA-256, size and line count.
+- **A turn that ends keeps its draft.** A timeout, failure or cancel leaves the file. The
+  server decides whether the next turn of the step continues it: `continues` is true when
+  the step's last turn on this path ended without recording the step's output. Otherwise
+  the connector empties the file before the turn. The connector's prompt block says which
+  ("an earlier turn's draft is in the file: check it first, then continue"). A turn that
+  starts fresh empties it; the box's retention removes it (T-3c). A Run handed to another
+  host starts an empty draft there.
+- **Older connectors.** The feature is `step_drafts/1`. A connector that has not agreed it
+  cannot run a step whose output is instance data: the turn gets a `problem`
+  (`capability_mismatch`, naming the connector release), never a turn that can't submit.
+- **API-key routes.** There the connector is the agent's harness, so it offers the LLM
+  file tools of its own, limited to the box (T-3c).
+
+A later step gets a large output **from the log, not through the frame**.
+`maximum_inline_input_bytes` is the connector's frame budget (`turn.start`). A built-in
+tool runs on the server: its input never crosses a frame, so the limit applies only to a
+turn sent to a connector. The value stays in the turn's entry, with its digest, as today. Live on 1 Dec, `builtin:run_checks@1` refused 284,882 bytes of instance data
+for the frame it never uses. A connector tool's input above the limit still needs blob
+fetch (W2-2).
+
+### T-3c · A Run's box on its host
+
+Johannes, 1 Dec 08:37: "make sure someone as an actual user would be ableto do that too.
+One of the main problems so far was that agents had too limited access to documetns and
+tools and skills and being ableto creatively navitgate to solve a task in their box on the
+users PC. there must be a good wayto do this". Built provisionally, awaiting acceptance.
+T-3b's draft folder becomes the Run's box. The box is no exception for one file.
+
+```mermaid
+flowchart LR
+  subgraph Box["&lt;connector data&gt;/runs/&lt;Run&gt;/ (the agent's working folder)"]
+    I["inputs/&lt;step&gt;/ · the turn's input values, read-only"]
+    K["&lt;skills_directory&gt;/&lt;skill&gt;/ · pinned skills, read-only"]
+    O["output/&lt;step&gt;/instance-data.jsonl · the draft"]
+    W["work/ · scratch"]
+  end
+  P["Named folders: the profile's workspace, opt-in"] -.-> Box
+```
+
+- **The box.** There is one folder per Run on its host: `runs/<Run>/` under the
+  connector's data folder. The connector owns it, and it lies outside the user's folders.
+  Every agent session of the Run works in it, across its turns, steps and agents. It
+  replaces the empty session folder per Thread and agent (as built, 25 Oct). The rule of one
+  live session per Thread and agent stays. Each session's memory folder stays outside the
+  box. The box is removed once it has gone untouched for `[limits] run_box_retention_days`
+  (7). This replaces T-3b's `step_draft_retention_days`. A Run handed to another host starts
+  a new box there, since its outputs are on the server.
+- **What is in it.**
+  - `output/<step>/instance-data.jsonl` is T-3b's draft. It is unchanged in format, check,
+    submission and `continues`.
+  - `work/` is scratch, for notes, partial results and the agent's own files.
+  - `inputs/<step>/` holds one file per input value the turn already carries (document text
+    and segments, label lists, earlier outputs). It needs no new transfer. The prompt still
+    carries the values. Naming large ones only by reference is a follow-up (below).
+  - The step's pinned skills go into the harness's own skill folder inside the box
+    (P-10's synced folder, `skills_directory`): `.claude/skills/` for Claude Code,
+    `.agents/skills/` for Codex. Both load skills from the working folder natively. That
+    is a follow-up too. Until then, skills reach the agent through DMW's MCP (P-10 item 2),
+    as today.
+- **Default access, under every permission profile.** The agent's native tools may read,
+  search and edit inside the box, and nothing outside it. `inputs/` and the skill folder
+  are read-only. Agent configuration folders stay unwritable (M-8). Fetch stays denied. A
+  later step reads nothing from a box. It reads the recorded output from the log (T-3b).
+  The connector's answers to `session/request_permission` (CN-8) enforce this for the
+  harness's own file tools. Claude Code reads inside its working folder without asking,
+  which is exactly the box. The connector also sets its
+  `blockReadsOutsideWorkingDirectories` (2.1.257 or newer; DMW pins 2.1.300). CN-8's honest
+  limit stays. A command the harness runs without asking can read outside the box. Pinned
+  Codex was seen doing so in `read-only` mode.
+- **Executing programs** is the profile's `execute` setting, with a new value `sandboxed`
+  beside `allow` and `deny`. It allows commands only where the harness's own OS sandbox
+  confines their writes to the box and denies their network. Elsewhere it acts as `deny`.
+  The built-in profile's default is `sandboxed`. Facts checked on 1 Dec, for the pinned
+  Claude Code 2.1.300 and Codex 0.160.1:
+
+  | Harness | Windows 11 | Linux | macOS |
+  |---|---|---|---|
+  | Claude Code | no command sandbox (WSL2 only): `deny` | opt-in Bubblewrap: the connector turns it on (writes to the box, empty network allow-list) | opt-in Seatbelt: as on Linux |
+  | Codex | a sandbox only with a configured backend (`elevated` or MXC). Without one: `deny` | Bubblewrap and seccomp by default in `workspace-write`, with the box as working folder and network off | Seatbelt by default: as on Linux |
+
+  So on this Windows PC an agent works in the box with its file tools and runs no programs.
+  On Linux and macOS it may also run programs, confined to the box. Commands still read
+  broadly in both sandboxes; denying reads outside the box for commands is a follow-up.
+  Which harness has an engaged sandbox is an agent setting in `connector.toml`
+  (`command_sandbox`), shipped per platform from the facts above, never a constant in code.
+- **API-key routes.** T-3b's three draft tools become box tools with a path inside the box:
+  list a folder, read lines, search, write (append or replace all) and replace one exact
+  text. They reach nothing outside the box and write nothing into `inputs/`.
+- **One permission choice per Run, at Start.** It is the hosting form's existing profile
+  choice ("Runs on: ‹PC›", Change). The choice is recorded on the Thread's settings and on
+  every turn, and shown in both. The choices:
+  - **Box only.** This is the default, the built-in `dmw_tools_only`, and the form names it
+    so.
+  - **Box plus named folders.** A profile with a `workspace` opens that folder in addition,
+    under its own `read`, `write` and `execute` settings. The working folder stays the box.
+    The folder goes to the session as ACP `additionalDirectories` (both pinned adapters
+    take it) only when the profile allows writing. Codex makes every added folder
+    writable for its commands. `item_tools_workspace` keeps Q-81's opt-in for item tools.
+  - **One of the PC owner's own profiles.** These are as configured, plus the box.
+
+  No new setting is needed. Profiles are already per Thread.
+- **Building the step in the web app with no seed files.** A user derives the Workflow from
+  the library, then edits the agent step: prompts, instructions, skills, tools and session
+  mode. The user starts a Run, watches its tool calls, and the agent checks and submits.
+  Gaps (source audit, `d302ff184`):
+  - The step's `limits`, including the turn's time limit, have no field. S, 60–120 lines,
+    `AgentStepBehaviour.tsx`.
+  - An existing skill's body and files can't be edited by hand. S, 90–140 lines,
+    `SkillForm.tsx` and `ItemEditForm.tsx`.
+  - A project-owned step can't be copied as a separate step. S, 40–100 lines,
+    `WorkflowEditor.tsx`.
+  - A new skill or artifact must be merged before a step can pick it, so one change set
+    can't hold all three. M, 180–350 lines, `authoringOptions.ts` and the shared
+    definition check.
+
+  Watching tool calls has no gap. Acceptance includes one walk on a disposable server with
+  a fictional account and fictional content, and nothing from RG.
+- **This package builds** the box (layout, retention, working folder, per-profile access,
+  added folders), `inputs/` from the turn's values, `execute = "sandboxed"` with Claude's
+  sandbox settings on Linux and macOS, box tools for API-key routes, the "Box only" label,
+  the three S editor gaps, and T-3b's draft, check and submission. **Follow-ups:**
+  - Commands denied reads outside the box: Claude's `sandbox.filesystem.denyRead`, and
+    Codex's named permission profiles (codex-acp 2.6.0, newer than the pinned 2.2.2). S to
+    M, after a live test on each platform.
+  - Skills rendered into the box (P-10 item 1). `turn.start` names the step's skills with
+    versions and digests, and the connector fetches their files with the turn's token and
+    caches them by digest. M, 250–400 lines.
+  - Large inputs by reference. The prompt names `inputs/<step>/<name>`, and the connector
+    fetches the value by digest (W2-2's blob fetch). M to L, 300–600 lines.
+  - One change set holding a step's new skill and artifact. M, 180–350 lines.
+  - The box's files in the web app, read-only. M, 200–300 lines.
+  - A server-hosted Run (`server_keys`) has no box, so its instance-data steps are refused.
+    M, 200–300 lines.
+
 ### T-4 · Turns and frozen input
 
 Preparation is pure functions over values read from module B. For a `step` turn:

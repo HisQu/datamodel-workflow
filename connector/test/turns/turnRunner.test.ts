@@ -19,6 +19,7 @@ import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, everySlotFree, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
 import { askingCheck, toolTurnStartMessage } from "../support/toolTurnFixtures.js";
+import { StepDrafts } from "../../src/workspaces/stepDrafts.js";
 
 /** A route that records its runs and finishes when told to. */
 class ScriptedRoute implements TurnRoute {
@@ -70,6 +71,7 @@ function setUp(
     agentSlots,
     reportsModelDownload: () => true,
     outbound: { send: (message) => sent.push(message) },
+    stepDrafts: new StepDrafts(temporaryDirectory("runner-drafts")),
     logger: silentLogger,
     tools: new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("runner-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
   });

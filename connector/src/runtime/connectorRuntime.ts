@@ -37,6 +37,7 @@ import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
 import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
+import { StepDrafts } from "../workspaces/stepDrafts.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "../config/connectorVersion.js";
 import { selfCommand } from "../packaged/packagedRuntime.js";
@@ -130,6 +131,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     removeLeftoverSessionFolders(input.dataDirectory);
     removeLeftoverRunFolders(input.dataDirectory);
     removeLeftoverProbeFolders(input.dataDirectory);
+    const stepDrafts = new StepDrafts(input.dataDirectory);
+    await stepDrafts.removeStale(configuration.limits.step_draft_retention_days);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
@@ -221,6 +224,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       agentSlots: acpSessions,
       reportsModelDownload: () => hub.agrees(toolModelProvisioningFeature),
       outbound: hub,
+      stepDrafts,
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
@@ -314,6 +318,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
               logger.log("info", "page_open_requested", { section: message.payload.section, outcome });
               hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
             }), "page_open_failed");
+            return;
+          case "draft.read":
+            // The agent checks or submits its step's draft (threads.md T-3b): its bytes, digest and size, never its path.
+            inBackground(stepDrafts.read(message.payload.turn_id, message.payload.maximum_bytes).then((outcome) => {
+              logger.log("info", "draft_read", { turn_id: message.payload.turn_id, outcome: outcome.kind === "read" ? "read" : outcome.reason });
+              hub.send(buildConnectorMessage("draft.read.answer", { outcome }, message.message_id));
+            }), "draft_read_failed");
             return;
           case "update.install":
             // The owner's Update (F159): the tray asks the channel, verifies and installs.

@@ -301,6 +301,12 @@ export const connectorConfigurationSchema: object = {
           "description": "An unacknowledged turn.finished is sent again after this long within a connection.",
           "minimum": 5,
           "type": "integer"
+        },
+        "step_draft_retention_days": {
+          "default": 7,
+          "description": "A step's draft file (threads.md T-3b) untouched this long is removed when the connector starts; a turn that starts its step afresh empties it sooner.",
+          "minimum": 1,
+          "type": "integer"
         }
       },
       "required": [
@@ -319,7 +325,8 @@ export const connectorConfigurationSchema: object = {
         "maximum_tool_stderr_log_bytes",
         "maximum_workspace_input_megabytes",
         "maximum_staged_input_megabytes",
-        "maximum_staged_input_files"
+        "maximum_staged_input_files",
+        "step_draft_retention_days"
       ],
       "type": "object"
     },

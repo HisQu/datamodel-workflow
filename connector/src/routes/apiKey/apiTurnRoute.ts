@@ -11,7 +11,9 @@ import { createProblem } from "../../protocol/problems.js";
 import type { ApiKeyResolver } from "../../secrets/apiKeyResolver.js";
 import { concludeStopped, type TurnExecution, type TurnRoute } from "../turnRoute.js";
 import { MissingKeyError, problemOfApiFailure, TurnStoppedError } from "./apiFailures.js";
+import { draftPromptText, type OpenedDraft } from "../../workspaces/stepDrafts.js";
 import type { ApiLiveSession, ApiSessionStore } from "./apiSessionStore.js";
+import { callDraftTool, draftToolDefinitions, isDraftTool } from "./draftTools.js";
 
 /** What the route needs of GTA (ADR-0020). */
 export type ApiModelGateway = Pick<GtaSidecar, "stream" | "probe" | "identity">;
@@ -53,7 +55,7 @@ export class ApiTurnRoute implements TurnRoute {
     result.setAgent({ name: route.route_id, version: null, model_id: route.model_id });
     const historyBefore = session.history.length;
     session.busy = true;
-    session.history.push(...turnMessages(turn));
+    session.history.push(...turnMessages(turn, execution.draft));
     let tools: DmwToolClient | null = null;
     let completed = false;
     try {
@@ -64,6 +66,7 @@ export class ApiTurnRoute implements TurnRoute {
       const toolDefinitions: GtaToolDefinition[] = (await tools.listTools())
         .filter((tool) => allowed.has(tool.name))
         .map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.inputSchema }))
+        .concat(execution.draft === null ? [] : draftToolDefinitions)
         .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
       await execution.events.beforeProviderContact();
       result.raiseProviderContact("possible");
@@ -140,7 +143,10 @@ export class ApiTurnRoute implements TurnRoute {
       for (const call of calls) {
         if (stopSignal.aborted) throw new TurnStoppedError();
         events.progress({ kind: "tool_call", tool_call_id: call.id, title: call.name, tool_kind: "other", status: "in_progress" });
-        const toolResult = await tools.callTool(call.name, call.arguments ?? {}, stopSignal);
+        const toolResult =
+          execution.draft !== null && isDraftTool(call.name)
+            ? await callDraftTool(execution.draft, call.name, call.arguments ?? {})
+            : await tools.callTool(call.name, call.arguments ?? {}, stopSignal);
         events.progress({ kind: "tool_call", tool_call_id: call.id, title: call.name, tool_kind: "other", status: toolResult.isError ? "failed" : "completed" });
         const content = toolResult.isError ? `The tool reported an error:\n${toolResult.text}` : toolResult.text;
         session.history.push({ role: "tool", tool_call_id: call.id, content });
@@ -216,15 +222,16 @@ export class ApiTurnRoute implements TurnRoute {
   }
 }
 
-/** CN-6: `agent_instructions` is the system message of a new session; the other blocks form one user message. */
-export function turnMessages(turn: TurnStart): GtaMessage[] {
+/** CN-6: `agent_instructions` is the system message of a new session; the other blocks form one user message, with the draft's block last (T-3b). */
+export function turnMessages(turn: TurnStart, draft: OpenedDraft | null = null): GtaMessage[] {
   const messages: GtaMessage[] = [];
   const newSession = turn.agent_session.mode !== "continue";
   const instructions = turn.input.filter((block) => block.purpose === "agent_instructions");
   if (newSession && instructions.length > 0) {
     messages.push({ role: "system", content: instructions.map((block) => block.text).join("\n\n") });
   }
-  const userBlocks = turn.input.filter((block) => !(newSession && block.purpose === "agent_instructions"));
-  if (userBlocks.length > 0) messages.push({ role: "user", content: userBlocks.map((block) => block.text).join("\n\n") });
+  const userTexts = turn.input.filter((block) => !(newSession && block.purpose === "agent_instructions")).map((block) => block.text);
+  if (draft !== null) userTexts.push(draftPromptText(draft));
+  if (userTexts.length > 0) messages.push({ role: "user", content: userTexts.join("\n\n") });
   return messages;
 }

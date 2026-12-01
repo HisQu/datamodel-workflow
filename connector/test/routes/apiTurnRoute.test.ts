@@ -94,6 +94,7 @@ function setUp(sessions = new ApiSessionStore()) {
     await route.run({
       turn: message.payload,
       startMessageId: message.message_id,
+      draft: null,
       result,
       stopSignal: new AbortController().signal,
       events: {

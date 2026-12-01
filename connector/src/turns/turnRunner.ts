@@ -32,6 +32,7 @@ import { interruptedToolTurnResult, runIdentity, toolTurnFinished } from "./tool
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
 import { admitTurn, takesAgentSlot, type TurnAdmission } from "./turnAdmission.js";
 import { sessionUseOf, TurnResultBuilder } from "../routes/turnResultBuilder.js";
+import type { StepDrafts } from "../workspaces/stepDrafts.js";
 
 /** Where the runner's messages go; the hub drops them while offline (CN-12 resends what matters). */
 export interface OutboundMessages {
@@ -55,6 +56,8 @@ export interface TurnRunnerDependencies {
   /** Whether the server agreed to `tool_model_provisioning/1`, so a model's download goes out as progress. */
   readonly reportsModelDownload: () => boolean;
   readonly outbound: OutboundMessages;
+  /** Each step's draft file (threads.md T-3b): opened before the route runs, kept when the turn ends. */
+  readonly stepDrafts: StepDrafts;
   readonly logger: Logger;
 }
 
@@ -325,11 +328,13 @@ export class TurnRunner {
       // In the slot admission claimed for it: once the idle session giving way has ended (CN-14).
       const givingWay = takesAgentSlot(turn) ? this.dependencies.agentSlots.givingWay(turn.agent_session.key) : null;
       if (givingWay !== null) await givingWay;
+      const draft = await this.dependencies.stepDrafts.open(turn);
       await route.run({
         turn,
         startMessageId,
         result,
         stopSignal: running.stop.signal,
+        draft,
         events: {
           progress: (event) => { progress.add(event); },
           beforeProviderContact: () => {
@@ -352,6 +357,7 @@ export class TurnRunner {
       logger.log("error", "turn_route_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
       result.conclude({ outcome: "failed", problem: createProblem("internal_error", "The connector failed while running the turn.", startMessageId) });
     } finally {
+      this.dependencies.stepDrafts.close(turn.turn_id);
       clearTimeout(timeout);
       progress.flush();
       progress.close();

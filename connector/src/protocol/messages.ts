@@ -42,6 +42,8 @@ export const agentSessionEvictionFeature = "agent_session_eviction/1";
 export const toolModelProvisioningFeature = "tool_model_provisioning/1";
 /** A step's own agent instructions arrive as a `step_instructions` input block; both routes pass it on as turn content, never as a system message (WD-1+3 D-2). */
 export const stepInstructionsFeature = "step_instructions/1";
+/** A step whose output is instance data writes it into a draft file this connector keeps and reads back for the server (threads.md T-3b). */
+export const stepDraftsFeature = "step_drafts/1";
 /** The owner's Update on the Connectors page reaches this PC's tray, which installs the newer signed release itself (F159). Listed only under a tray (`run --tray`). */
 export const updatesFeature = "updates/1";
 
@@ -81,6 +83,9 @@ export type ToolApprovalAnswer = ToConnector.ToolApprovalAnswer;
 
 // Connector to server.
 export type CapabilityReport = ToServer.CapabilityReport;
+/** What came of reading a turn's draft file (`draft.read.answer`). */
+export type DraftReadOutcome = ToServer.DraftReadAnswer["outcome"];
+export type StepDraft = ToConnector.StepDraft;
 export type AgentReport = ToServer.AgentReport;
 export type ModelCatalogueReport = ToServer.ModelCatalogueReport;
 export type ApiRouteReport = ToServer.ApiRouteReport;

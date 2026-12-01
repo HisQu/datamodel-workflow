@@ -26,6 +26,7 @@ from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.connection import ConnectorConnection, SentCancel
 from dmw.threads.connector_hub.pc_requests import (
     ask_agent_sign_in,
+    ask_draft_read,
     ask_page_open,
     ask_tested_program,
     send_update_install,
@@ -45,6 +46,7 @@ from dmw.threads.protocol.connector_messages import (
     AgentProgramChosenMessage,
     AgentSignInStartedMessage,
     AuthResponseMessage,
+    DraftReadAnswerMessage,
     PageOpenedMessage,
     ToolApprovalAnsweredMessage,
 )
@@ -75,6 +77,7 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+    from dmw.threads.protocol.draft_messages import DraftText, DraftUnavailable
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
     from dmw.threads.protocol.workspace_messages import (
         WorkspaceChanged,
@@ -84,6 +87,8 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
+_FRAME_ENVELOPE_BYTES: Final = 65536
+"""Room in a frame for the envelope around a payload, as for inline tool values."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -190,6 +195,17 @@ class ConnectorHub:
         with a link only it makes (F85), and wait for its answer. Raises `connector_offline`
         when it is not connected."""
         return await ask_page_open(self._connected(connector_id), self._now(), section)
+
+    async def read_draft(
+        self, connector_id: ConnectorId, turn_id: str
+    ) -> DraftText | DraftUnavailable | PcRequestUnanswered:
+        """The draft file of a turn running on a connected connector (T-3b). Its text must fit
+        an answer frame, even with every character escaped, so it gets under half the frame
+        limit. Raises `connector_offline` when the connector is not connected."""
+        maximum_bytes = (self._policy.maximum_frame_bytes - _FRAME_ENVELOPE_BYTES) // 2
+        return await ask_draft_read(
+            self._connected(connector_id), self._now(), turn_id, maximum_bytes
+        )
 
     async def ask_to_install_update(self, connector_id: ConnectorId) -> UpdateRequestOutcome:
         """Pass the owner's Update to the PC's tray (F159; `send_update_install`)."""
@@ -359,6 +375,7 @@ class ConnectorHub:
             if isinstance(
                 message,
                 PageOpenedMessage
+                | DraftReadAnswerMessage
                 | AgentSignInStartedMessage
                 | AgentProgramChosenMessage
                 | ToolApprovalAnsweredMessage,

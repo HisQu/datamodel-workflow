@@ -72,6 +72,8 @@ class FakeConnector:
         self._stopped = threading.Event()
         self._failure: Exception | None = None
         self._running_turns: set[str] = set()
+        self.draft = ""
+        """The agent's draft file (threads.md T-3b), which the receiver gives each `draft.read`."""
         self._lifecycle = ExitStack()
         self._socket = self._lifecycle.enter_context(
             connect(
@@ -95,7 +97,7 @@ class FakeConnector:
                     "signature": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
                     "connector_version": "0.0.1-fictional",
                     "protocol_versions": [1],
-                    "features": [TOOL_RUNS, "workspaces/1"],
+                    "features": [TOOL_RUNS, "workspaces/1", "step_drafts/1"],
                 },
             )
             welcome = self.wait_for("connection.welcome")
@@ -126,6 +128,9 @@ class FakeConnector:
                 kind = str(received["type"])
                 payload = received["payload"]
                 assert isinstance(payload, dict)
+                if kind == "draft.read":
+                    self._answer_draft_read(str(received["message_id"]))
+                    continue
                 with self._condition:
                     self._messages[kind].append(payload)
                     if kind in {"workspace.changed", "workspace.source_moved"}:
@@ -136,6 +141,24 @@ class FakeConnector:
                 with self._condition:
                     self._failure = error
                     self._condition.notify_all()
+
+    def _answer_draft_read(self, request_id: str) -> None:
+        data = self.draft.encode()
+        answer = json.loads(
+            message(
+                "draft.read.answer",
+                {
+                    "outcome": {
+                        "kind": "read",
+                        "text": self.draft,
+                        "sha256": f"sha256:{hashlib.sha256(data).hexdigest()}",
+                        "size_bytes": len(data),
+                    }
+                },
+            )
+        )
+        answer["in_reply_to"] = request_id
+        self._socket.send(compact_json_text(answer))
 
     def _heartbeats(self) -> None:
         while not self._stopped.wait(self._heartbeat_interval / 2):

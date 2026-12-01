@@ -273,6 +273,10 @@ export interface LimitsConfiguration {
    */
   reconnect_maximum_delay_milliseconds: number;
   /**
+   * A step's draft file (threads.md T-3b) untouched this long is removed when the connector starts; a turn that starts its step afresh empties it sooner.
+   */
+  step_draft_retention_days: number;
+  /**
    * An unacknowledged turn.finished is sent again after this long within a connection.
    */
   result_resend_seconds: number;
@@ -476,6 +480,10 @@ export interface LimitsConfiguration1 {
    * Reconnect back-off never waits longer than this (CN-12).
    */
   reconnect_maximum_delay_milliseconds: number;
+  /**
+   * A step's draft file (threads.md T-3b) untouched this long is removed when the connector starts; a turn that starts its step afresh empties it sooner.
+   */
+  step_draft_retention_days: number;
   /**
    * An unacknowledged turn.finished is sent again after this long within a connection.
    */
