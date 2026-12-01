@@ -48,6 +48,14 @@ OWN_CONTAINER_TESTS: Final = (
             [("focused", {"server-tests"}, ("tests/a/test_b.py",))],
         ),
         (found({"exchange"}), [("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,))]),
+        # A mirrored exchange test runs in the exchange lane alone (gate-speed, Sol r1 P4).
+        (
+            found(focused=("tests/a/test_b.py", EXCHANGE_TEST)),
+            [
+                ("focused", {"server-tests"}, ("tests/a/test_b.py",)),
+                ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
+            ],
+        ),
         (found({"packaged-narrow"}), [("packaged", {"packaged-install"}, ())]),
         (found({"tray"}), [("tray", {"check-tray"}, ())]),
     ],

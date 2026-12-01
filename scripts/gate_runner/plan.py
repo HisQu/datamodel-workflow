@@ -460,9 +460,12 @@ def units_for(
         if found is None or found.tray_in_full_gate:
             units.append(stage_lane("tray"))
         return tuple(units)
-    at_tip = {str(tag) for tag in found.stages_at_tip}
+    # The exchange test runs beside its stack, in the exchange lane: pytest collects a file named
+    # on its line despite an --ignore, so a lane without the stack would skip it and fail.
+    named_exchange = {"exchange"} if EXCHANGE_TEST in found.focused_tests else set()
+    at_tip = {str(tag) for tag in found.stages_at_tip} | named_exchange
     units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
-    focused = found.focused_tests
+    focused = tuple(test for test in found.focused_tests if test != EXCHANGE_TEST)
     if held_modules(focused, found.server_tests) > FOCUSED_MODULES:
         # As the merge gate's shards run: each selected path in the job of the shard holding it,
         # and another shard's path inside a selected folder in that shard's job, not the folder's.
