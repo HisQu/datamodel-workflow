@@ -11,6 +11,12 @@ import SentToChat from "./SentToChat";
 /** The attribute that marks a selection's subject; the innermost one holding a selection takes it. */
 const SUBJECT_ATTRIBUTE = "data-chat-subject";
 
+/**
+ * The event a selection that offers the chat sends up from where it lies, so the view around it can make room for the
+ * chat: a Run whose message box a review collapsed brings it back (#255). The view decides; the selection only tells.
+ */
+export const CHAT_SELECTION_OFFERED = "dmw-chat-selection-offered";
+
 /** The subject a nested one lies in, which its selection sends too (PC-6). */
 const EnclosingSubject = createContext<Omit<ChatReference, "quote"> | null>(null);
 
@@ -70,6 +76,11 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
       window.removeEventListener("scroll", hide, true);
     };
   }, [id]);
+
+  // Once per selection offered: a new text, not a re-read of the same one.
+  useEffect(() => {
+    if (selected !== null) container.current?.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true }));
+  }, [selected]);
 
   return (
     <div ref={container} {...{ [SUBJECT_ATTRIBUTE]: id }} className={className}>

@@ -4,13 +4,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import { keepComposerCollapsed, keepComposerOpen } from "../../preferences/composerChoice";
+import { CHAT_SELECTION_OFFERED } from "../../../chatReferences";
 import { useReviewComposer } from "./reviewComposer";
 
 // Spec: Johannes, 30 Nov 10:20 (IM-THREAD): the person collapses the Run's message box by its chevron and opens it again;
 // the choice is this browser's. Ask and Correction still open it (the brief); a collapse closes it in every Run of the
 // window, and an ask that comes with a step change holds (Sol re-checks). Fictional entries and references only.
 let references: readonly unknown[];
-vi.mock("../../../chatReferences", () => ({ useChatReferences: () => references }));
+vi.mock("../../../chatReferences", async (importOriginal) => ({ ...(await importOriginal<object>()), useChatReferences: () => references }));
 
 const review = (number: number) =>
   ({ number, author: { kind: "agent" }, payload: { kind: "human_step_requested", response: { kind: "review_change_set", input: "change_set", talk: "agent" }, inputs: [] } }) as unknown as ThreadEntry;
@@ -19,8 +20,8 @@ const ASKED = [{ kind: "fictional" }];
 type View = ReturnType<typeof useReviewComposer>;
 const views = new Map<string, View>();
 const seen = (name: string, view: View) => { views.set(name, view); };
-function Run({ name, request, composer }: { name: string; request: ThreadEntry | null; composer: HTMLElement | null }) {
-  const view = useReviewComposer(request, true, "fictional-project", null, composer);
+function Run({ name, request, composer, page }: { name: string; request: ThreadEntry | null; composer: HTMLElement | null; page: HTMLElement | null }) {
+  const view = useReviewComposer(request, true, "fictional-project", page, composer);
   useLayoutEffect(() => { seen(name, view); });
   return null;
 }
@@ -29,9 +30,9 @@ const run = (name: string) => views.get(name) ?? (() => { throw new Error(`no Ru
 let root: Root;
 let box: HTMLDivElement;
 let field: HTMLTextAreaElement;
-const show = (runs: Record<string, { request: ThreadEntry | null; composer?: HTMLElement | null }>) =>
+const show = (runs: Record<string, { request: ThreadEntry | null; composer?: HTMLElement | null; page?: HTMLElement | null }>) =>
   act(async () => {
-    root.render(createElement(Fragment, null, ...Object.entries(runs).map(([name, { request, composer = box }]) => createElement(Run, { key: name, name, request, composer }))));
+    root.render(createElement(Fragment, null, ...Object.entries(runs).map(([name, { request, composer = box, page = null }]) => createElement(Run, { key: name, name, request, composer, page }))));
     await Promise.resolve();
   });
 const press = (name: string, action: (view: View) => void) => act(async () => { action(run(name)); await Promise.resolve(); });
@@ -100,5 +101,39 @@ it("shows what the chat holds when a Run opens with its box collapsed, with the 
   // Sent: the chat is empty, and the person's choice holds again.
   references = [];
   await show({ a: { request: null } });
+  expect(run("a").shown).toBe(false);
+});
+
+/** A Run page in its scroll pane, with a passage in it that offers the chat when selected. */
+function runPage() {
+  const pane = document.createElement("div");
+  pane.style.overflowY = "auto";
+  const page = document.createElement("div");
+  const passage = document.createElement("p");
+  passage.textContent = "Abbot Wido of Sonstwo";
+  page.append(passage);
+  pane.append(page);
+  document.body.append(pane);
+  return { page, selectPassage: () => act(async () => { passage.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true })); await Promise.resolve(); }) };
+}
+
+it("brings the box back during a review when a passage in the Run is selected, leaving the selection where it is (#255)", async () => {
+  const { page, selectPassage } = runPage();
+  await show({ a: { request: review(21), page } });
+  expect(run("a").shown).toBe(false);
+  await selectPassage();
+  expect(run("a").shown).toBe(true);
+  expect(document.activeElement).not.toBe(field);
+
+  // A review that asks anew has the room again.
+  await show({ a: { request: review(25), page } });
+  expect(run("a").shown).toBe(false);
+});
+
+it("keeps the box the person collapsed collapsed when a passage is selected", async () => {
+  keepComposerCollapsed();
+  const { page, selectPassage } = runPage();
+  await show({ a: { request: review(21), page } });
+  await selectPassage();
   expect(run("a").shown).toBe(false);
 });

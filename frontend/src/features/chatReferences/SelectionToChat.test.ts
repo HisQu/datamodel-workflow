@@ -6,7 +6,7 @@ import { allowing, refused } from "../../api/access/decisionFixtures";
 import i18n from "../../i18n";
 import type * as ProjectContext from "../../projects/projectContext";
 import { useChatDestination, type ChatDestination } from "./referenceTray";
-import SelectionToChat, { AskInChatButton } from "./SelectionToChat";
+import SelectionToChat, { AskInChatButton, CHAT_SELECTION_OFFERED } from "./SelectionToChat";
 import { removeFromChat } from "./referenceTray";
 
 const prepare = vi.hoisted(() => vi.fn());
@@ -168,6 +168,17 @@ describe("selected text sent to the chat (F96)", () => {
     expect(ask()).toBeNull();
     await act(async () => { removeFromChat("fictional", { ...term, quote: null }); await Promise.resolve(); });
     expect(ask()).not.toBeNull();
+  });
+
+  it("tells the view around it once per selection that offers the chat, so a Run can make room for the chat (#255)", async () => {
+    const offered = vi.fn();
+    host.addEventListener(CHAT_SELECTION_OFFERED, offered);
+    await select("Wido");
+    expect(offered).toHaveBeenCalledTimes(1);
+    await select("Wido");
+    expect(offered).toHaveBeenCalledTimes(1);
+    await select("Sonstwo");
+    expect(offered).toHaveBeenCalledTimes(2);
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {
