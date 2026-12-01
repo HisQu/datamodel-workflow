@@ -26,6 +26,9 @@
           "until": "Confirm",
           "within": 1800000
         },
+        {"click": "/^Worked .*tool calls?$/", "nth": 0, "wait": 1500},
+        {"dump": true, "full": true, "shot": "box-agent-02b-the-agents-tool-calls", "wait": 500},
+        {"click": "Show the message box", "nth": 0, "role": "button", "wait": 1000},
         {
           "fill": "The extract step should also state each person's office; change the process.",
           "nth": 0,
