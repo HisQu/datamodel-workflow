@@ -200,17 +200,18 @@ STAGE_LANES: Final = ("static", "exchange", "visible-ids", "packaged", "tray")
 # (dmw-gate-server-api-f13dbeb3-db12fa3a), seeding 2.8 (-seeding-e66274ff-872e800d), threads 1.8
 # and rest 4.2 (-threads- and -rest-7dbf9c6e-472716bb). est_min: the mean run, started to ended,
 # times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's: its tests' own
-# containers run outside its cgroup, undeclared. Unmeasured first guesses until a merge gate
-# measures them (1 Dec 2026): library, two workers, one for the install's chain and one for its
-# modules' other tests, its memory the api shard's that held the install; content and the rest,
-# each about half the old rest, its memory kept.
+# containers run outside its cgroup, undeclared. After gate-speed (1 Dec 2026), from the two
+# gates of its shards (dmw-gate-server-<shard>-45821726-47547ea5 and -4f76bade-a987ec79): library
+# 1.5 GB anonymous peak, 6.2 and 13.2 min (two workers: one runs the install's chain, the other
+# its modules' other tests); content 2.2 GB, 4.8 and 3.7 min; rest 4.5 GB, 6.3 min, since each
+# worker builds the seeded library; seeding 2.7 GB, 1.5 and 3.7 min without the install.
 SHARD_ASKS: Final[Mapping[str, Ask]] = {
     "api": Ask(cores=4, ram_gb=5, est_min=13),
-    "seeding": Ask(cores=4, ram_gb=4, est_min=9),
+    "seeding": Ask(cores=4, ram_gb=4, est_min=4),
     "threads": Ask(cores=4, ram_gb=3, est_min=8),
-    "library": Ask(cores=2, ram_gb=4, est_min=12),
-    "content": Ask(cores=4, ram_gb=6, est_min=12),
-    "rest": Ask(cores=4, ram_gb=6, est_min=15),
+    "library": Ask(cores=2, ram_gb=3, est_min=15),
+    "content": Ask(cores=4, ram_gb=4, est_min=7),
+    "rest": Ask(cores=4, ram_gb=7, est_min=10),
 }
 
 
