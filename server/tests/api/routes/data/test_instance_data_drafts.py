@@ -1,8 +1,9 @@
 """Spec (threads.md T-3b): an agent step's instance data is a draft file on the host's PC.
 The turn names its draft; `check_instance_data` runs the submission's own check on it and
 names each problem by line, recording nothing; `submit_instance_data` records the draft's
-statements and the call records the draft's digest, never its text; and the step after it
-reads the output from the log, however large, since a built-in crosses no frame. MongoDB;
+statements and the call records the draft's digest, never its text; the step after it
+reads the output from the log, however large, since a built-in crosses no frame; and the
+output is the step's extraction result that the accept step reads (K-3). MongoDB;
 the fake connector answers `draft.read` (`tests.api.draft_support`). Fictional text only."""
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from dmw.api.application import create_app
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.draft_support import draft_text, draft_tool
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, MODEL, PREFIX_LINES
-from tests.api.routes.threads.test_threads_routes import _rpc, _started_turn
+from tests.api.routes.threads.test_threads_routes import _rpc, _started_turn, _tool
 from tests.api.threads_setup import (
     SERVER_ORIGIN,
     ApiWorld,
@@ -123,6 +124,8 @@ def test_the_agent_checks_its_draft_by_line_submits_it_and_the_next_step_reads_i
         accept_turn(connector, start)
         listed = _rpc(world, token, "tools/list")
         tools = {str(at(tool, "name")) for tool in each(listed, "result", "tools")}
+        # As the rehearsal's agent did (1 Dec): it reads its Thread before it writes.
+        read = _tool(world, token, "read_thread_entries", {"entry": "#1", "after": 2})
         checked = draft_tool(world, connector, token, "check_instance_data", broken)
         outputs_after_check = _payloads(world, "step_output")
         submitted = draft_tool(world, connector, token, "submit_instance_data", whole)
@@ -153,3 +156,14 @@ def test_the_agent_checks_its_draft_by_line_submits_it_and_the_next_step_reads_i
 
     assert len(compact_json_text(at(_payloads(world, "step_output")[0], "output"))) > INLINE_BYTES
     assert at(check_step, "outcome") == "completed", check_step
+
+    # The submission is the step's extraction result, recorded with its statements, which
+    # the accept step reads (K-3); reading the Thread recorded entries, not versions, as read.
+    assert read["isError"] is False, read
+    assert _payloads(world, "problem") == []
+    output_entry = at(submitted, "structuredContent", "output_entry")
+    extraction = world.client.get(
+        f"/api/knowledge-data/extractions/{world.thread_id}/{output_entry}", headers=world.headers
+    )
+    assert extraction.status_code == 200, extraction.text
+    assert len(each(extraction.json(), "instance_statements")) == len(many)

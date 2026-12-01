@@ -132,6 +132,27 @@ def test_a_turn_is_part_of_its_step_run_which_corresponds_to_its_workflow_step()
     assert _objects(provenance, route, RDF_TYPE) == {DMWP.term("AgentRoute")}
 
 
+def test_a_thread_entry_the_turn_read_is_used_like_a_version_it_read() -> None:
+    """mcp-endpoint.md: a tool's `references_read` names Thread entries too (an agent that
+    reads its Thread around entry 1); its turn's provenance names each entry it read, and
+    recording the result does not fail on one (rehearsal of 1 Dec: a version reference
+    problem, and the accept step found no result)."""
+    read = f"{fictional.THREAD}#1"
+    data = fictional.agent_facts().model_dump(mode="json")
+    generation = data["generation"]
+    assert isinstance(generation, dict)
+    generation["references_read"] = sorted([*generation["references_read"], read])
+    facts = ExtractionFacts.model_validate(data)
+
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    (activity,) = _objects(provenance, IRIS.extraction(facts.source), PROV["wasGeneratedBy"])
+    assert isinstance(activity, Iri)
+
+    assert IRIS.thread_entry(ThreadEntryRef.parse(read)) in _objects(
+        provenance, activity, PROV["used"]
+    )
+
+
 def test_a_step_run_corresponds_to_the_placement_module_c_recorded() -> None:
     """Sol round 3, S1: D writes the placement C recorded from B's flattened plan; it reads
     nothing into the flattened key. A step inside a sub-workflow is placed by that one."""
