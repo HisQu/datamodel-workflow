@@ -82,7 +82,7 @@ function Group({ group, onAdd }: { group: PickerGroup; onAdd: StepPickerProps["o
   const headingId = useId();
   const source = group.source;
   // The project's own steps and a library's are headed by their home's one wording (`ItemHomeMark`).
-  const homeText = useItemHomeText(source.kind === "library" ? source : { kind: "project" });
+  const homeText = useItemHomeText(source.kind !== "library" ? { kind: "project" } : source.fromBasis ? { kind: "basis" } : { kind: "library", projectId: source.projectId, name: null });
   const heading = source.kind === "workflows" ? t("workflows.edit.picker.groups.workflows") : homeText;
   return (
     <section className="space-y-1" aria-labelledby={headingId}>

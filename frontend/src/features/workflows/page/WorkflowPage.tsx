@@ -13,9 +13,8 @@ import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../view/processDisplay";
 import ProcessView from "../view/ProcessView";
 import { useProcessViewChoices } from "../view/useProcessViewChoices";
 import WorkflowActions from "./WorkflowActions";
-import WorkflowHome from "./WorkflowHome";
 import WorkflowStar from "../list/WorkflowStar";
-import { CurrentItemLifecycle } from "../../items";
+import { CurrentItemLifecycle, ItemOrigin } from "../../items";
 import { WorkflowRunsLink } from "../../threads";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { WorkspaceLink, usePaneRedirect, useTabTitle } from "../../../shell/workspace";
@@ -72,7 +71,7 @@ function WorkflowViewOf({ reference }: { reference: string }) {
               <h2 className="app-title text-xl font-bold">{state.value.workflow.name}</h2>
               <WorkflowStar reference={reference} name={state.value.workflow.name} />
             </div>
-            {projectId === null ? null : <WorkflowHome projectId={projectId} reference={reference} derivedFrom={state.value.workflow.derivedFrom ?? []} />}
+            {projectId === null ? null : <ItemOrigin projectId={projectId} reference={reference} />}
             {state.value.workflow.description === "" ? null : <p className="app-text-muted max-w-3xl text-sm">{state.value.workflow.description}</p>}
             <p className="app-text-muted flex items-center gap-1 text-xs">
               <WorkspaceLink route={appPaths.item(reference)} className="app-link underline">{t("workflows.view.definition")}</WorkspaceLink>

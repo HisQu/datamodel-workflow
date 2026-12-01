@@ -28,6 +28,7 @@ from dmw.api.routes.content.project_content.document_annotation_bodies import (
 )
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
+    ItemHomeBody,
     ItemMadeByBody,
     ItemProjectsBody,
     ItemVersionBody,
@@ -295,7 +296,9 @@ async def _item_version_body(
     reference: VersionRef, caller: Caller, request: Request, language: str | None
 ) -> ItemVersionBody:
     item_version = await caller.content.project_content.open_item(reference)
-    body = ItemVersionBody.of(item_version, language)
+    body = ItemVersionBody.of(item_version, language).model_copy(
+        update={"home": await _item_home(reference, caller)}
+    )
     if isinstance(item_version, ProcessItemVersion) and isinstance(
         item_version.content, StepContent
     ):
@@ -308,6 +311,17 @@ async def _item_version_body(
     if body.kind is not ProjectItemKind.ARTIFACT:
         return body
     return body.model_copy(update={"made_by": await _made_by(reference, caller, request)})
+
+
+async def _item_home(reference: VersionRef, caller: Caller) -> ItemHomeBody:
+    """The project holding the item (F63): its name is shown to whoever may read the item,
+    a pinned library's to a member of the project pinning it."""
+    holder = (await caller.content.project_content.collection_of_item(reference.item_id)).project_id
+    names = await caller.accounts.projects.names([holder])
+    basis = await caller.accounts.installation.dmw_project()
+    return ItemHomeBody(
+        project_id=str(holder), project_name=names.get(holder), basis=holder == basis
+    )
 
 
 async def _made_by(

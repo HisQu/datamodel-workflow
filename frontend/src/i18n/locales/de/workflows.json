@@ -437,6 +437,7 @@
       "basis": "DMW-Basis",
       "favourites": "Favoriten",
       "kind": "{{origin}} · {{kind}}",
+      "library": "Bibliotheken, die dieses Projekt anheftet",
       "parts_one": "{{count}} Teil anderer Prozessschemata",
       "parts_other": "{{count}} Teile anderer Prozessschemata",
       "project": "Dieses Projekt",

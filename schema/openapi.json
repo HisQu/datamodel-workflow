@@ -11123,6 +11123,33 @@
         "title": "ItemDiffBody",
         "type": "object"
       },
+      "ItemHomeBody": {
+        "additionalProperties": false,
+        "description": "Where an item lives (F63): the project whose content holds it.",
+        "properties": {
+          "basis": {
+            "description": "The project is DMW's own, which holds the DMW basis every project inherits (F63).",
+            "title": "Basis",
+            "type": "boolean"
+          },
+          "project_id": {
+            "description": "The project whose content holds the item.",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its name, as anyone who may read the item may see it; none where the project no longer exists.",
+            "title": "Project Name"
+          }
+        },
+        "required": ["project_id", "project_name", "basis"],
+        "title": "ItemHomeBody",
+        "type": "object"
+      },
       "ItemLifecycle": {
         "additionalProperties": false,
         "description": "`{\"state\": \"deprecated\", \"reason\": \"…\", \"replaced_by\": \"<item id>\" | \"none\"}`.",
@@ -11363,6 +11390,13 @@
               {"type": "null"}
             ],
             "description": "Set for few-shot examples; the output in canonical Turtle."
+          },
+          "home": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemHomeBody"},
+              {"type": "null"}
+            ],
+            "description": "Where it lives: the project holding it, by name, and whether that is the DMW basis (F63), so a page says whose item it is."
           },
           "instructions": {
             "anyOf": [
@@ -21187,6 +21221,12 @@
         "additionalProperties": false,
         "properties": {
           "description": {"title": "Description", "type": "string"},
+          "from_basis": {
+            "default": false,
+            "description": "It comes from the DMW library the server installs, the DMW basis every project inherits (F63), as a listed Workflow's `from_basis` says.",
+            "title": "From Basis",
+            "type": "boolean"
+          },
           "inputs": {
             "items": {"$ref": "#/components/schemas/DeclaredInputBody"},
             "title": "Inputs",

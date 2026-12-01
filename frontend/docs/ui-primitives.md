@@ -221,6 +221,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `ReplacementLine` | `features/items/ReplacementLine.tsx` | "Replaced by" and the replacing item by name, linked at its latest version. | — | 3 |
 | `FieldChangeList` | `features/items/changes/FieldChangeList.tsx` | A field-level diff as `path: old → new`, one line per leaf (AU-8). | — | 3 |
 | `ItemHomeMark` | `features/items/home/ItemHomeMark.tsx` | An item's home as one mark, the same in a list's card and on the item's own page. | — | 2 |
+| `ItemOrigin` | `features/items/home/ItemOrigin.tsx` | The origin line of an item a page has not read itself, such as a Workflow's, whose page reads its graph. | — | 3 |
 | `ABoxView` | `features/knowledgeData/abox/ABoxView.tsx` | The one view of instance data (F84 H-21, F154): its document's regest, each statement beside the part of the text that says it (`TextWithStatements`, the Documents page's view), a proposal's statements drawn apart from accepted ones; the Turtle one click away; and, for a recorded result, its provenance. | — | 4 |
 | `StatementSummary` | `features/knowledgeData/abox/StatementSummary.tsx` | One statement as a historian reads it (F94, O-1): the class of what it is about and its name, then one row per property under the data model's label. | — | 1 |
 | `DescriptionRows` | `features/knowledgeData/abox/StatementSummary.tsx` | What the data says about one individual, row by row under the data model's labels (an entity card's details). | — | 1 |
@@ -357,7 +358,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `AppShell` | `shell/AppShell.tsx` | The working app (web-app.md WA-10, F90): one top bar over the whole width and the work tabs in groups under it; each tab draws its own section's sidebar in its pane. | — | 1 |
 | `NewTabPage` | `shell/workspace/NewTabPage.tsx` | The new tab's choices (SH-1a); /threads owns starting a new Thread and its permission checks. | — | 1 |
 | `TabOpenActions` | `shell/workspace/TabOpenActions.tsx` | "Open in new tab" and "Open beside" for a result that opens a page (F90 Q2, TR-B4-02): the same as Ctrl+click and Alt+click on its link, for those who don't know the keys. | — | 1 |
-| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 78 |
+| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 79 |
 | `ThemeProvider` | `theme/ThemeProvider.tsx` | **No doc comment.** | — | 1 |
 
 <!-- catalogue:end -->

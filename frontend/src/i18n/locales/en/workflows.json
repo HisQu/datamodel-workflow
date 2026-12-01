@@ -437,6 +437,7 @@
       "basis": "DMW basis",
       "favourites": "Favourites",
       "kind": "{{origin}} · {{kind}}",
+      "library": "Libraries this project pins",
       "parts_one": "{{count}} part of other process schemas",
       "parts_other": "{{count}} parts of other process schemas",
       "project": "This project",

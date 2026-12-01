@@ -270,7 +270,8 @@ async def list_steps(  # noqa: PLR0913, PLR0917 - the route, its version, filter
     listing = await caller.content.process_contracts.list_steps(
         model_version, text_filter=query, kind=kind
     )
-    return StepListingBody.of(listing, language)
+    basis = await caller.accounts.installation.dmw_project()
+    return StepListingBody.of(listing, language, basis)
 
 
 @process_contracts_router.post(
