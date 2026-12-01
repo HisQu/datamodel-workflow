@@ -7,6 +7,7 @@ import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import Section from "../../../ui/forms/Section";
 import RequirementsEditor from "./RequirementsEditor";
+import StepLimitsFields from "./StepLimitsFields";
 import { withDmwTool } from "./stepDefinitions";
 import { NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
@@ -138,6 +139,8 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         <FieldProblems check={check} path="context_compaction" />
         <RequirementsEditor requirements={step.requirements} onChange={(requirements) => { onChange({ ...step, requirements }); }} />
         <FieldProblems check={check} path="requirements" />
+        <StepLimitsFields step={step} onChange={onChange} />
+        <FieldProblems check={check} path="limits" />
       </Section>
     </>
   );

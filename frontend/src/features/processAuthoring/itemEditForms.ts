@@ -5,6 +5,7 @@ export const EDIT_FORMS = {
   artifact: { texts: "authoring.artifact" },
   capability_overrides: { texts: "authoring.capabilities" },
   tool: { texts: "authoring.tool" },
+  skill: { texts: "authoring.skill" },
 } as const;
 
 export type EditFormKind = keyof typeof EDIT_FORMS;

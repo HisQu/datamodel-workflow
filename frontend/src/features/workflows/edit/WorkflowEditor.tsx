@@ -1,3 +1,4 @@
+import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { useId, lazy, Suspense, useCallback, useMemo, useReducer, useRef, useState } from "react";
 import { kindsText } from "../inputCards/typeWords";
 import { useTranslation } from "react-i18next";
@@ -64,7 +65,8 @@ interface WorkflowEditorProps {
   carry?: string | null;
 }
 
-type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | null };
+/** The step drawer: a placement's step to edit, a new step, or a new step copied from one (`template`). */
+type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | null; readonly template?: StepDefinition };
 type CheckedDraft = Extract<DefinitionCheck, { readonly status: "checked" }>;
 
 /**
@@ -161,6 +163,19 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
       },
     );
   }, []);
+
+  // A separate step made from a step's definition: saved as a new step and placed beside the others, while every placement
+  // of the original keeps it (the T-3c gap list's copy of a project-owned step).
+  const openStepCopy = useCallback((reference: string) => {
+    readAuthoredItem(reference).then(
+      (item) => {
+        if (item.content?.kind === "step") setDrawer({ forKey: null, base: null, template: { ...item.content.definition, name: t("workflows.edit.copyName", { name: item.content.definition.name }) } });
+      },
+      (caught: unknown) => {
+        reportUiError(toUiError(caught));
+      },
+    );
+  }, [t]);
 
   const stepAdded = async (addedTo: string, reference: string | null) => {
     setStepChangeSetId(addedTo);
@@ -268,6 +283,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
             refusedBindings={problems.refusedBindings}
             dispatch={dispatch}
             onEditStep={(reference) => { openStepForm(selectedKey, reference); }}
+            onCopyStep={(reference) => { openStepCopy(reference); }}
             onAskAgent={(reference, name, kind) => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, here)); }}
           />
         )}
@@ -319,7 +335,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2), and copies the Workflows on the way. */}
           <ChangeSetStepContext.Provider value={COMMIT_ONLY}>
             <DerivationRootContext.Provider value={null}>
-              <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} changeSetId={sessionChangeSetId} />
+              <StepForm projectId={projectId} options={options} base={drawer.base} template={drawer.template ?? null} closeRef={drawerCloseRef} onAdded={stepAdded} changeSetId={sessionChangeSetId} />
             </DerivationRootContext.Provider>
           </ChangeSetStepContext.Provider>
         </ModalShell>
