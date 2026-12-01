@@ -222,8 +222,10 @@ export interface ThreadSummary {
   readonly latestTurnRequestedAt: string | null;
   readonly latestTurnFinishedAt: string | null;
   readonly latestPersonWrittenAt: string | null;
-  /** Neither working nor waiting for a person's input: module C accepts a settle or snooze (F44). */
-  readonly canSettleOrSnooze: boolean;
+  /** Not working: module C accepts a settle (F44), also while it waits for a person's input, which settling leaves waiting. */
+  readonly canSettle: boolean;
+  /** Neither working nor waiting for a person's input: module C accepts a snooze (F44). */
+  readonly canSnooze: boolean;
 }
 
 export interface EntriesPage {
@@ -366,7 +368,8 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     lastEntryNumber: listing.last_entry_number,
     lastEntryAt: listing.last_entry_at,
     projection: listing.projection,
-    canSettleOrSnooze: listing.can_settle_or_snooze,
+    canSettle: listing.can_settle,
+    canSnooze: listing.can_snooze,
     createdAt: listing.created_at,
     latestTurnRequestedAt: listing.latest_turn_requested_at ?? null,
     latestTurnFinishedAt: listing.latest_turn_finished_at ?? null,

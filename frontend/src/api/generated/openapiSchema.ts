@@ -14612,7 +14612,7 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke" | "auto_settle";
+        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke" | "thread_asked" | "auto_settle";
         /**
          * PlacementState
          * @enum {string}
@@ -19877,11 +19877,16 @@ export interface components {
             /** Attached Connector */
             attached_connector?: string | null;
             /**
-             * Can Settle Or Snooze
-             * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+             * Can Settle
+             * @description Not working (F44): a person may settle it, also while it waits for their input.
              *     Module C's own rule, so the web app offers what the server accepts.
              */
-            can_settle_or_snooze: boolean;
+            can_settle: boolean;
+            /**
+             * Can Snooze
+             * @description Neither working nor waiting for a person's input: a person may snooze it.
+             */
+            can_snooze: boolean;
             /**
              * Created At
              * Format: date-time

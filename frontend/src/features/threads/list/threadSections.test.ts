@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { THREAD_SECTIONS, threadSections } from "./threadSections";
+import { THREAD_SECTIONS, confirmedNow, threadSections, waitingForInput } from "./threadSections";
 
 const NOW = Date.parse("2026-10-27T12:00:00Z");
 
@@ -17,7 +17,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
   projection: { revision: 1, through_entry: 1, display_status: "done" },
-  canSettleOrSnooze: true,
+  canSettle: true, canSnooze: true,
   subject: null,
   ...facts,
 });
@@ -128,6 +128,20 @@ it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed 
   ).toMatchObject({ pinned: ["theirs-pinned"], active: ["mine"], shared: ["theirs", "theirs-working"], settled: ["theirs-settled"] });
 });
 
+// Spec: Johannes, 30 Nov 13:40: "we don'T want to settle them we can hide them and unhide them sure". Only the person's
+// own Runs may be settled, waiting or not, wherever they sit; module C refuses the rest.
+it("lets the person settle only their own Runs", () => {
+  const sections = threadSections(
+    [waitingAt("mine", null), waitingAt("theirs", null, { host: "bo" }), waitingAt("theirs-pinned", null, { host: "bo" })],
+    new Map([["theirs-pinned", placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" })]]),
+    NOW,
+    "ada",
+  );
+  const settleable = [...sections.pinned, ...sections.active, ...sections.shared].filter(({ canSettle }) => canSettle);
+  expect(settleable.map(({ summary }) => summary.threadId)).toEqual(["mine"]);
+  expect(threadSections([waitingAt("mine", null)], new Map(), NOW, null).active[0]?.canSettle).toBe(false);
+});
+
 // Spec: Johannes, 4 Nov 23:04, replacing run-frame P3's one inbox entrance: "one run is one thread like in t3 code, we
 // don't dublicate jobs". A Run waiting at its review is its own row in its own section, once; a pin keeps its place.
 it("lists a Run waiting at its review in its own section, once", () => {
@@ -148,9 +162,10 @@ it("keeps a shared Run waiting for this person's input under Shared", () => {
 });
 
 // Spec: Johannes, 5 Nov 08:45: "i don'T see why it shoudn'T jsut be in a run, as when there is action to do, it halts the
-// run anyways". A Run that waits work for the person is in Active wherever it was placed, snoozed or settled too, so its
-// row is the one entrance; a pin keeps its place, which is in view.
-it("puts a snoozed or settled Run waiting for this person in Active; a pinned one stays pinned", () => {
+// run anyways". A Run that waits work for the person is in Active when snoozed, so its row is the one entrance; a pin keeps
+// its place, which is in view. Johannes, 1 Dec 13:15: "I at least want to be able to settle them, not being able to settle
+// them clutters the left sidebar": a Run the person settled stays settled while it waits.
+it("puts a snoozed Run waiting for this person in Active; a pinned one stays pinned, a settled one settled", () => {
   const sections = threadSections(
     [waitingAt("snoozed", "cs-1"), waitingAt("settled", "cs-2"), waitingAt("pinned", "cs-3"), thread("quiet-settled")],
     new Map([
@@ -163,9 +178,9 @@ it("puts a snoozed or settled Run waiting for this person in Active; a pinned on
     "ada",
     new Set(["snoozed", "settled", "pinned"]),
   );
-  expect(sections.active.map((placed) => placed.summary.threadId).sort()).toEqual(["settled", "snoozed"]);
+  expect(sections.active.map((placed) => placed.summary.threadId)).toEqual(["snoozed"]);
   expect(sections.pinned.map((placed) => placed.summary.threadId)).toEqual(["pinned"]);
-  expect(sections.settled.map((placed) => placed.summary.threadId)).toEqual(["quiet-settled"]);
+  expect(sections.settled.map((placed) => placed.summary.threadId).sort()).toEqual(["quiet-settled", "settled"]);
 });
 
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */
@@ -173,3 +188,25 @@ function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<
   const step = { request_entry: 7, step_key: "review", response_kind: changeSetId === null ? "text" : "review_change_set", audience: "change_set_curators" as const, change_set_id: changeSetId };
   return thread(threadId, { projection: { revision: 1, through_entry: 7, display_status: "input", open_human_step: step }, ...facts });
 }
+
+// Spec: Johannes, 1 Dec 13:07 (seven waiting Runs) and 13:15: Settle all takes the Active Runs whose row says Input, by
+// module C's status or a review waiting for this person, that may be settled; not a working one, nor one with no input.
+it("offers Settle all for the Active Runs waiting for input that may be settled", () => {
+  const sections = threadSections(
+    [waitingAt("step-waits", null), thread("review-waits", { projection: { revision: 1, through_entry: 1, display_status: "ready" } }), waitingAt("busy", null, { canSettle: false }), thread("quiet")],
+    new Map(),
+    NOW,
+    "ada",
+    new Set(["review-waits"]),
+  );
+  expect(waitingForInput(sections.active, new Set(["review-waits"])).map((placed) => placed.summary.threadId).sort()).toEqual(["review-waits", "step-waits"]);
+});
+
+// Spec: Sol, 1 Dec, on Johannes's 13:15 Settle all: a Run answered while the confirmation was open no longer waits for
+// input, so it isn't settled with the others; it is named apart.
+it("settles only the confirmed Runs that still wait for input", () => {
+  const placedRun = (threadId: string) => ({ summary: thread(threadId), placement: undefined, place: "active" as const, canSettle: true });
+  const split = confirmedNow([placedRun("a"), placedRun("b"), placedRun("c")], [placedRun("a"), placedRun("c"), placedRun("d")]);
+  expect(split.stillWaiting.map(({ summary }) => summary.threadId)).toEqual(["a", "c"]);
+  expect(split.noLongerWaiting.map(({ summary }) => summary.threadId)).toEqual(["b"]);
+});

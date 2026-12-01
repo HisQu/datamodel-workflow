@@ -14555,6 +14555,7 @@
           "pin",
           "unpin",
           "thread_woke",
+          "thread_asked",
           "auto_settle"
         ],
         "title": "PlacementEvent",
@@ -22984,9 +22985,14 @@
             ],
             "title": "Attached Connector"
           },
-          "can_settle_or_snooze": {
-            "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
-            "title": "Can Settle Or Snooze",
+          "can_settle": {
+            "description": "Not working (F44): a person may settle it, also while it waits for their input.\nModule C's own rule, so the web app offers what the server accepts.",
+            "title": "Can Settle",
+            "type": "boolean"
+          },
+          "can_snooze": {
+            "description": "Neither working nor waiting for a person's input: a person may snooze it.",
+            "title": "Can Snooze",
             "type": "boolean"
           },
           "created_at": {
@@ -23066,7 +23072,8 @@
           "latest_turn_finished_at",
           "latest_person_written_at",
           "projection",
-          "can_settle_or_snooze"
+          "can_settle",
+          "can_snooze"
         ],
         "title": "ThreadListing",
         "type": "object"

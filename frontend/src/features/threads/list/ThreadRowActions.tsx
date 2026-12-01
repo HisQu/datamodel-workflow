@@ -17,8 +17,11 @@ interface ThreadRowActionsProps {
   place: InboxPlace;
   /** Pinned by this person: the Pinned section holds it, unless it is snoozed or settled. */
   pinned: boolean;
-  /** From the list line, by module C's rule: neither working nor waiting for a person's input. */
-  canSettleOrSnooze: boolean;
+  /** From the list line, by module C's rules: settle while not working, snooze while neither working nor waiting. */
+  canSettle: boolean;
+  canSnooze: boolean;
+  /** Its row says Input: settling only takes it out of the list, and the step waits on (Johannes, 1 Dec 13:15). */
+  waitsForInput: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
   /** The viewer hosts it and it is open: they may rename it (F68), on the newest entry they listed. */
   rename: { readonly threadId: string; readonly lastEntryNumber: number } | null;
@@ -31,11 +34,13 @@ const BUTTON_CLASS = "h-5 w-5 p-0.5";
  * A listed Thread's own buttons (F44), as T3 Code's row actions: Pin or Unpin; Settle or
  * Un-settle; and Snooze, which asks until when (T3 Code's choices or a time of one's own), or
  * Wake now. The choice is a dialog, so a narrow, scrolling sidebar never cuts it off. A
- * working Thread, or one waiting for input, offers neither Settle nor Snooze (Johannes,
- * 27 Oct; T3 Code); Pin, Un-settle and Wake stay. Pinning a settled Thread un-settles it.
+ * working Thread offers neither Settle nor Snooze (Johannes, 27 Oct; T3 Code), one waiting for
+ * input no Snooze, but Settle, which leaves it waiting (1 Dec 13:15: "not being able to settle
+ * them clutters the left sidebar"); Pin, Un-settle and Wake stay. Pinning a settled Thread
+ * un-settles it.
  * Its host renames it here too (F68).
  */
-export default function ThreadRowActions({ title, place, pinned, canSettleOrSnooze, onPlace, rename }: ThreadRowActionsProps) {
+export default function ThreadRowActions({ title, place, pinned, canSettle, canSnooze, waitsForInput, onPlace, rename }: ThreadRowActionsProps) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -74,13 +79,13 @@ export default function ThreadRowActions({ title, place, pinned, canSettleOrSnoo
         <IconButton label={t("threads.list.placement.wake")} title={t("threads.list.placement.wake")} onClick={() => { onPlace("wake"); }} className={BUTTON_CLASS}>
           <BellAlertIcon className={ICON_CLASS} />
         </IconButton>
-      ) : canSettleOrSnooze ? (
+      ) : canSnooze ? (
         <IconButton label={t("threads.list.placement.snoozeMenu", { title })} title={t("threads.list.placement.snooze")} onClick={() => { setChoosing(true); }} className={BUTTON_CLASS}>
           <ClockIcon className={ICON_CLASS} />
         </IconButton>
       ) : null}
-      {canSettleOrSnooze ? (
-        <IconButton label={t("threads.list.placement.settle")} title={t("threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className={BUTTON_CLASS}>
+      {canSettle ? (
+        <IconButton label={t("threads.list.placement.settle")} title={t(waitsForInput ? "threads.list.placement.settleWaitingTitle" : "threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className={BUTTON_CLASS}>
           <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
         </IconButton>
       ) : null}
