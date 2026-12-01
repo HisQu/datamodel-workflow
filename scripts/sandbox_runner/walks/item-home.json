@@ -1,0 +1,17 @@
+{
+  "seed": "staged-over-api:tests.e2e.workflow_lifecycle_world",
+  "segments": [
+    {
+      "as": "administrator",
+      "locale": "en-GB",
+      "actions": [
+        {"goto": "@own"},
+        {"until": "Derived from", "wait": 2500, "within": 60000},
+        {"shot": "01-project-derived"},
+        {"goto": "@basis"},
+        {"until": "DMW basis", "wait": 2500, "within": 60000},
+        {"shot": "02-dmw-basis"}
+      ]
+    }
+  ]
+}
