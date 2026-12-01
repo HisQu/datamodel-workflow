@@ -55,6 +55,8 @@ export interface CandidateResolution {
   readonly module: string | null;
   readonly reason: string;
   readonly target: string;
+  /** The model version it was decided at, where its term has the name the reviewer saw, even once it dropped the term. */
+  readonly resolvedHead: string;
   readonly resultHead: string | null;
   readonly items: readonly {
     readonly itemId: string;
@@ -73,8 +75,6 @@ export interface CandidateResolution {
 
 export interface TermCandidate {
   readonly candidateId: string;
-  /** The model version it was found at, where its term still has its name after a resolution dropped it. */
-  readonly foundAtHead: string;
   readonly term: string;
   readonly target: string;
   readonly scores: CandidateScores;
@@ -190,6 +190,7 @@ function readResolution(value: unknown): CandidateResolution {
     module: readNullableString(body, "module"),
     reason: readString(body, "reason"),
     target: readString(body, "target"),
+    resolvedHead: readString(body, "resolved_head"),
     resultHead: readNullableString(body, "result_head"),
     items: readArray(body["items"], "rewritten items", (item) => {
       const entry = readObject(item, "rewritten item");
@@ -215,7 +216,6 @@ export function readTermCandidate(value: unknown): TermCandidate {
   const scores = readObject(body["scores"], "scores");
   return {
     candidateId: readString(body, "candidate_id"),
-    foundAtHead: readString(body, "found_at_head"),
     term: readString(body, "term"),
     target: readString(body, "target"),
     scores: {

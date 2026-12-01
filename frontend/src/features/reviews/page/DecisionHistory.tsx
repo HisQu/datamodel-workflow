@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { CandidateListing } from "../../../api/content/curationApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import CandidateDecisions from "../candidates/CandidateDecisions";
+import { decidedByPerson } from "../candidates/candidateModel";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import { useMemberNames } from "../../../projects/members/useMemberNames";
@@ -12,13 +13,13 @@ import HistoricalDecisions from "./HistoricalDecisions";
 
 /**
  * The decisions taken on the change set, newest first, those on an earlier head greyed; then each possible duplicate
- * decided on it (#242). `candidates`: the review's proposals, `null` while they load.
+ * a person decided on it (#242). `candidates`: the review's proposals, `null` while they load.
  */
 export default function DecisionHistory({ review, candidates }: { review: Review; candidates: CandidateListing | null }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const people = useMemberNames(review.changeSet.projectId);
-  const decidedCandidates = (candidates?.candidates ?? []).filter((view) => view.candidate.state !== "open");
+  const decidedCandidates = (candidates?.candidates ?? []).filter(decidedByPerson);
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
       <h3 id={headingId} className="app-title text-base font-semibold">{t("reviews.decisions.title")}</h3>

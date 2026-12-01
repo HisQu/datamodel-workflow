@@ -14,9 +14,9 @@ vi.mock("../conflicts/conflictTermNames", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useReviewTermNames: () => ({ [`${EX}Abbas`]: "Abt", [`${EX}Abt`]: "Abt (Kern)", [`${EX}Frater`]: "Bettelmönch" }),
 }));
-// The version each proposal was found at still holds the dropped term.
+// The version each proposal was decided at still holds the dropped term, by the name the reviewer saw.
 vi.mock("../../ontology", () => ({
-  useTermCardsByCommit: () => new Map([["found-1", new Map([[`${EX}Monachus`, { iri: `${EX}Monachus`, labels: [{ text: "Mönch", language: "de" }] }]])]]),
+  useTermCardsByCommit: () => new Map([["decided-1", new Map([[`${EX}Monachus`, { iri: `${EX}Monachus`, labels: [{ text: "Mönch", language: "de" }] }]])]]),
 }));
 
 let host: HTMLDivElement;
@@ -32,11 +32,11 @@ afterEach(() => {
 });
 
 const resolution = (kind: CandidateResolution["kind"], target: string): CandidateResolution => ({
-  kind, narrower: false, module: null, reason: "", target, resultHead: "h2", items: [], droppedTriples: [], droppedTripleCount: 0, fieldOutcomes: [], actor: "u-ada", at: "2026-12-01T10:00:00Z",
+  kind, narrower: false, module: null, reason: "", target, resolvedHead: "decided-1", resultHead: "h2", items: [], droppedTriples: [], droppedTripleCount: 0, fieldOutcomes: [], actor: "u-ada", at: "2026-12-01T10:00:00Z",
 });
 const decided = (term: string, target: string, kind: CandidateResolution["kind"]): CandidateView => ({
   candidate: {
-    candidateId: term, foundAtHead: "found-1", term, target,
+    candidateId: term, term, target,
     scores: { total: 0.9, lexical: null, semantic: null, structural: null },
     evidence: [], sources: [], state: "resolved", resolution: resolution(kind, target), history: [],
   },
@@ -45,8 +45,8 @@ const decided = (term: string, target: string, kind: CandidateResolution["kind"]
 const review = { changeSet: { projectId: "p", changeSetId: "cs" }, head: "h2" } as unknown as Review;
 
 // Spec: #242 (the orchestrator's brief, 1 Dec): a decided review shows, read-only, each duplicate decision with the term
-// it is about: one kept, one dropped. A dropped term is gone at the head, so it is named as it was where it was found.
-it("lists each decided duplicate with its term, the dropped one named where it was found", () => {
+// it is about: one kept, one dropped. A dropped term is gone at the head, so it is named as it was where it was decided.
+it("lists each decided duplicate with its term, the dropped one named where it was decided", () => {
   act(() => {
     root.render(createElement(CandidateDecisions, { review, views: [decided(`${EX}Abbas`, `${EX}Abt`, "keep_new"), decided(`${EX}Monachus`, `${EX}Frater`, "drop_new")] }));
   });

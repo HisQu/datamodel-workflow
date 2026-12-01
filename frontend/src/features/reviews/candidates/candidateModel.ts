@@ -47,6 +47,15 @@ export function candidateTermName(iri: string, summary: TermSummary | null, labe
   return labels[iri] ?? summary?.label ?? null;
 }
 
+/**
+ * A proposal a person decided: resolved, or closed by someone. The matcher closes one by itself, with no one named,
+ * when its term or target is gone at a head; that is no reviewer's decision.
+ */
+export function decidedByPerson(view: CandidateView): boolean {
+  const candidate = view.candidate;
+  return candidate.resolution !== null || (candidate.state !== "open" && candidate.history[candidate.history.length - 1]?.actor != null);
+}
+
 /** The proposals for one term: open ones first, best score first. */
 export function candidatesForTerm(listing: CandidateListing | null, term: string | null): readonly CandidateView[] {
   if (listing === null || term === null) {
