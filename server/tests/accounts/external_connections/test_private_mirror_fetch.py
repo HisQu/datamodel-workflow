@@ -40,6 +40,7 @@ from tests.accounts.external_connections.support import (
 from tests.source_control.git_harness import TEST_FETCH_LIMITS
 
 if TYPE_CHECKING:
+    import asyncio
     from collections.abc import Iterator, Mapping, Sequence
     from pathlib import Path
 
@@ -76,9 +77,12 @@ class _SpawnedGit:
             *,
             environment: Mapping[str, str],
             given: bytes | None = None,
+            stop: asyncio.Event | None = None,
         ) -> tuple[int, bytes]:
             self.calls.append(((git_executable, *arguments), dict(environment)))
-            return await real(git_executable, arguments, environment=environment, given=given)
+            return await real(
+                git_executable, arguments, environment=environment, given=given, stop=stop
+            )
 
         monkeypatch.setattr(upstream_git, "run_git", recorded)
 

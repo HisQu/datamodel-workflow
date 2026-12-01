@@ -22,7 +22,7 @@ import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
 import { shipsImport, useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker, type ImportFormProps } from "./importSetup";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
-import { uploadArchive } from "./uploadArchive";
+import { uploadArchive, withoutGitFolder } from "./uploadArchive";
 
 const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
 
@@ -50,7 +50,9 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
   const [mode, setMode] = useEntryState<ImportMode>("import.local.mode", "upsert");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { state, submit } = useSubmission();
-  const jsonLines = picked !== null && isJsonLinesFile(picked.files);
+  // What goes up: the picked files but those in Git's own folder, which decide the route too.
+  const uploaded = withoutGitFolder(picked?.files ?? [], picked?.name ?? null);
+  const jsonLines = picked !== null && isJsonLinesFile(uploaded.documents);
   // The route is asked again for each version of the corpus: a direct import may have filled it meanwhile.
   const existing = corpus.fields.corpora.find((candidate) => candidate.corpusId === corpus.existingCorpusId);
   const route = useImportRoute(jsonLines && existing !== undefined ? existing.corpusId : null, existing?.latestVersion.commit ?? null);
@@ -63,7 +65,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     setPicked(next);
     setOutcome(null);
     // Documents take the converter's segments; JSON Lines are cut by rules, and an untouched template follows that.
-    const nextJsonLines = next !== null && isJsonLinesFile(next.files);
+    const nextJsonLines = next !== null && isJsonLinesFile(withoutGitFolder(next.files, next.name).documents);
     if (next !== null && (!nextJsonLines || isTemplateText(corpus.draft.segmentationText))) {
       corpus.setDraft({ ...corpus.draft, segmentationText: segmentationTemplateText(nextJsonLines ? "flat" : "fromInput") });
     }
@@ -77,19 +79,20 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     setOutcome(null);
     submit(async () => {
       try {
-        if (jsonLines && proposes && target.kind === "existingCorpus" && picked.files[0] !== undefined) {
-          const file = picked.files[0];
+        const first = uploaded.documents[0];
+        if (jsonLines && proposes && target.kind === "existingCorpus" && first !== undefined) {
+          const file = first;
           // The server takes a title of up to 200 characters.
           const title = t("sources.import.proposalTitle", { name: file.path }).slice(0, 200);
           const changeSetId = await proposeJsonLines(target.corpus.corpusId, file.file, mode, title, target.newSegmentation);
           setOutcome({ kind: "proposal", changeSetId });
-        } else if (jsonLines && picked.files[0] !== undefined) {
-          const result = await runCorpusImport(target, picked.files[0].file, mode);
+        } else if (jsonLines && first !== undefined) {
+          const result = await runCorpusImport(target, first.file, mode);
           setOutcome({ kind: "jsonLines", result });
           corpus.imported(result.corpusId, "flat");
         } else if (workflow !== null) {
           const opened = await openTargetCorpus(target);
-          const archive = uploadArchive(picked.files.map((file) => ({ path: file.path, content: file.file })));
+          const archive = uploadArchive(uploaded.documents.map((file) => ({ path: file.path, content: file.file })));
           const upload = await uploadDocuments(opened.corpusId, archive, workflow);
           setOutcome({ kind: "upload", corpusName: opened.name, upload });
           corpus.imported(opened.corpusId, "fromInput");
@@ -101,7 +104,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
       }
     });
   };
-  const blocker: ImportBlocker | null = picked === null ? "chooseFiles" : (jsonLines ? routeBlocker(route) : workflowBlocker(update, pinned.state)) ?? (corpus.nameMissing ? "nameCorpus" : null);
+  const blocker: ImportBlocker | null = picked === null || uploaded.documents.length === 0 ? "chooseFiles" : (jsonLines ? routeBlocker(route) : workflowBlocker(update, pinned.state)) ?? (corpus.nameMissing ? "nameCorpus" : null);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -110,6 +113,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
           {(control) => <FileDropzone control={control} picked={picked} onPick={pick} hint={t("sources.import.filesHint")} />}
         </Field>
         {picked === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(proposes ? "sources.import.asProposal" : jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}</p>}
+        {uploaded.leftOut === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.gitFolderLeftOut", { count: uploaded.leftOut })}</p>}
         <CorpusTargetFields {...corpus.fields} jsonLines={jsonLines} />
         {jsonLines ? (
           <Field label={t("sources.import.mode")}>

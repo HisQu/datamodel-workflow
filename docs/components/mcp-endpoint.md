@@ -132,7 +132,8 @@ sequenceDiagram
    still-dispatched turn ([connector-protocol.md, Delivery](connector-protocol.md#delivery-acknowledgements-and-idempotency)).
    A call from any other session, or with no open turn, accepts nothing and is refused.
    `tools/list` and `initialize` need no active turn and accept nothing.
-3. The tool is in the turn's DMW tools (`tool_not_allowed`), the turn has made fewer than
+3. The tool is in the turn's DMW tools (`tool_not_allowed`): its step's own and every read
+   ([threads.md T-3a](threads.md#t-3a--what-a-run-reaches)). The turn has made fewer than
    `maximum_tool_calls_per_turn` calls (`tool_call_limit_exceeded`), the token is within
    `calls_per_minute_per_token` (`rate_limited`).
 4. A's permission for the tool's action, for the host. A turn that another participant's

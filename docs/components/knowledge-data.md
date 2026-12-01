@@ -354,6 +354,13 @@ the decision rights below, awaiting acceptance.
 - **Shapes gate.** When the terms pass, the shapes of the model version (and its pinned
   libraries) run on the instance graph. A violation refuses the submission, so the agent
   fixes it in the same paid turn. A result is therefore never recorded with a violation.
+- **Questions over a Run's result** (Johannes, 30 Nov: which questions are answered on real
+  extractions). A check step (`run_checks` on instance data) also asks the model version's
+  competency questions, its libraries' included, over the result. Each is asked without its
+  expected answer and its test data, which belong to the version's own examples, and reads
+  `answered`, `unanswered` or `not_runnable` (`kernel/checks.py` `question_answer`). None
+  of them gates: the report's status stays the acceptance gate's. A submission's and an
+  acceptance's check ask none. Built by the orchestrator's brief of 30 Nov, provisionally.
 - **Graph.** The assertion graph holds the ABox itself (`<individual> a <class> …`), so a
   viewer needs no DMW vocabulary. Each statement *k* is an `oa:Annotation` and the
   mapping's assertion class, with one target per evidence span (position and quote selectors

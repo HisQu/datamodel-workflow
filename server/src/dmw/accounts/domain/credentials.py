@@ -17,10 +17,12 @@ from typing import TYPE_CHECKING, Final, Self
 from dmw.accounts.domain.values import invalid_value
 
 if TYPE_CHECKING:
+    from dmw.accounts.domain.identifiers import SessionId
     from dmw.kernel.config import AccountsSettings
 
 TOKEN_RANDOM_BYTES: Final = 32
 _CSRF_DERIVATION_LABEL: Final = b"dmw-csrf-token-v1"
+_SESSION_TAG_LABEL: Final = "dmw-session-tag-v1:"
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,3 +131,13 @@ def csrf_token_for(session_token: SecretToken) -> str:
 
 def csrf_token_matches(session_token: SecretToken, presented: str) -> bool:
     return hmac.compare_digest(csrf_token_for(session_token), presented)
+
+
+def session_tag_for(session_id: SessionId) -> str:
+    """A cookie session's tag: a hash of its ID, which tells sessions apart and grants nothing.
+
+    The browser's cookie is shared by every tab, so another tab's sign-in replaces it. A tab
+    sends the tag of the session it knows with each request, and the server refuses a request
+    whose cookie holds another session. Not a secret: it may travel in a URL.
+    """
+    return hashlib.sha256(f"{_SESSION_TAG_LABEL}{session_id}".encode()).hexdigest()[:32]

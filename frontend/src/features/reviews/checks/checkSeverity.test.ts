@@ -20,6 +20,7 @@ const shapes = (status: CheckResult["status"], findings: readonly ResultFinding[
   findingCount,
   ruleSet: null,
   consolidation: null,
+  answer: null,
 });
 
 const visibleText = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");

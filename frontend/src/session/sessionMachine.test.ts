@@ -20,6 +20,7 @@ const SESSION: BrowserSession = {
     accountRole: "member",
   },
   csrfToken: "fictional-csrf-token",
+  sessionTag: "fictional-session-tag",
   expiresAt: "2026-10-26T10:00:00Z",
   decisions: allowing(["create_project"]),
 };
@@ -66,9 +67,18 @@ describe("session state machine", () => {
     ).toEqual({ status: "checking" });
   });
 
+  // Spec: Sol r1 S1 (session isolation, 30 Nov): the session check may answer after a sign-in that completed first; its
+  // answer, whatever it says, leaves the signed-in session as it is.
+  it.each([
+    { type: "noSessionFound" },
+    { type: "sessionFound", session: { ...SESSION, csrfToken: "fictional-other-token" } },
+    { type: "sessionCheckFailed", error: { kind: "serverUnreachable" } },
+  ] as const)("keeps a sign-in when the session check answers $type after it", (event) => {
+    expect(transitionSession(SIGNED_IN, event)).toBe(SIGNED_IN);
+  });
+
   it.each([
     ["sign-out while signed out", { status: "signedOut" }, { type: "signedOut" }],
-    ["a second check result", SIGNED_IN, { type: "noSessionFound" }],
     ["a retry while signed in", SIGNED_IN, { type: "retryRequested" }],
   ] as const)("rejects %s", (_case, state, event) => {
     expect(() => transitionSession(state, event)).toThrow(IllegalStateTransitionError);

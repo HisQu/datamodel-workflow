@@ -218,7 +218,7 @@ seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jso
 # The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.
 seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jsonl" flags)
 
-# Print the RG_data commit each corpus of the RG project records, and write nothing: the check before an RG load, which refuses documents of another commit unless given --move-corpus-source (F158). A deployed server: `just deploy-load https://<domain> seed-rg-source <email>`.
+# Print the RG_data commit each corpus of the RG project records, and write nothing: the check before an RG load, which refuses documents of another commit unless given --move-corpus-source (F158), which proposes the move for review and loads only the corpus (docs/deploy.md D-7). A deployed server: `just deploy-load https://<domain> seed-rg-source <email>`.
 seed-rg-source email project="RG":
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --show-corpus-source
 

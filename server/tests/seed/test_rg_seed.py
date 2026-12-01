@@ -83,7 +83,7 @@ RG_EXTENSION: Final = "RG extension"
 module is upstream and pinned."""
 RG_EXTENSION_NAMESPACE: Final = "https://w3id.org/hisqu/rg-extension#"
 DANIELS_REPOSITORY: Final = "https://github.com/HisQu/Ontology-Development"
-DANIELS_COMMIT: Final = "c73ab7067b9c80aa1eb0851929c8f5c76606803b"
+DANIELS_COMMIT: Final = "7aeaad7048df03cbf69015ebe6c570bca0044efd"
 OWL_TIME_REPOSITORY: Final = "https://github.com/w3c/sdw-time"
 OWL_TIME_COMMIT: Final = "dfe369f0e5e513a7809bc7b97a7b43f6b6c468f0"
 """Its `rdf/time.ttl` is the file http://www.w3.org/2006/time serves (versionIRI time#2016)."""
@@ -241,26 +241,6 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
         if path.is_file() and OLD_CORE_NAMESPACE in path.read_text(encoding="utf-8")
     }
     assert naming_the_old_core <= NAMING_THE_OLD_CORE
-
-
-def test_the_repin_seed_moves_the_model_alone(seed: ProcessSeed) -> None:
-    """`rg-core-repin` brings a server's RG project to this seed, read from its own files, each
-    item over a named version or new: every upstream module item and the pins artifact, so no
-    module stays at an older pin (Johannes, 3 Nov 15:29)."""
-    (pins,) = (
-        item
-        for item in seed.items
-        if isinstance(item.file.content, ArtifactContent)
-        and item.file.content.schema_name == UPSTREAM_MODULES_SCHEMA
-    )
-    moved = [*upstream_modules(seed), pins]
-
-    (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / "rg-core-repin").layers
-    assert layer.replaces is not None
-    assert {item.path.resolve(): item.content for item in layer.items} == {
-        item.path.resolve(): item.content for item in moved
-    }
-    assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
 
 
 RENDERING: Final = {

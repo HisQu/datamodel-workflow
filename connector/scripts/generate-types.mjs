@@ -3,7 +3,8 @@
 // message or configuration shape is written twice and runtime validation needs no file
 // paths (connector-protocol.md "Schema and generated types"; ADR-0011).
 //   node scripts/generate-types.mjs protocol   from ../schema/connector-protocol/
-//   node scripts/generate-types.mjs config     from schema/connector-config.schema.json
+//   node scripts/generate-types.mjs config     from schema/connector-config.schema.json, and the
+//                                              built-in profile name from the protocol schema
 //   node scripts/generate-types.mjs gta        from schema/gta/ (GTA's stdio contract, ADR-0020)
 import fs from "node:fs";
 import path from "node:path";
@@ -105,9 +106,28 @@ function generateProblemSpecifications() {
   fs.writeFileSync(path.join(projectDirectory, "src/protocol/generated/problemSpecifications.ts"), text, "utf8");
 }
 
+/** The built-in permission profile's name, which the protocol owns (threads.md T-3a): the
+ * default the server's schema gives `TurnStart.permission_profile`, written into the config
+ * layer, which may not import the protocol's. */
+function generateDefaultPermissionProfile() {
+  const source = "../schema/connector-protocol/server-to-connector.schema.json";
+  const schema = JSON.parse(fs.readFileSync(path.join(projectDirectory, source), "utf8"));
+  const name = schema.$defs?.TurnStart?.properties?.permission_profile?.default;
+  if (typeof name !== "string") throw new Error(`${source} names no default permission profile`);
+  const text = `${banner(source)}
+
+` +
+    `/** The permission profile every connector has built in, as the protocol names it. */
+` +
+    `export const defaultPermissionProfileName = ${JSON.stringify(name)};
+`;
+  fs.writeFileSync(path.join(projectDirectory, "src/config/generated/defaultPermissionProfile.ts"), text, "utf8");
+}
+
 const requested = process.argv.slice(2);
 for (const targetName of requested.length > 0 ? requested : Object.keys(targets)) {
   await generate(targetName);
   if (targetName === "protocol") generateProblemSpecifications();
+  if (targetName === "config") generateDefaultPermissionProfile();
   if (targetName === "gta") generateGtaRuntimeSchemas();
 }

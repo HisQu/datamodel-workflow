@@ -25,8 +25,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from docker_command import COMMAND_SECONDS, run_docker
 from docker_labels import owned
-from gate_runner.common import capture, tool
+from gate_runner.common import tool
 from gate_runner.runs import labelled, remove_labelled
 from sandbox_runner import SandboxError
 from sandbox_runner.job_body import ignore_stops
@@ -46,6 +47,12 @@ CERTIFICATE_FILE: Final = "caddy-root.crt"
 # after both meets neither.
 CANCEL_SIGNALS: Final = 2
 END_PASSES: Final = CANCEL_SIGNALS + 1
+# A stack's start, its images built and every container healthy, and its stop with its volumes
+# and built images: whole rehearsals took 2.4 to 5.9 min on one stack (30-31 Oct), so a start
+# gets about three times that and a stop a few minutes. Past either, Docker didn't answer
+# (docker_command), and the step ends with that cause instead of at its deadline.
+UP_SECONDS: Final = 1200
+DOWN_SECONDS: Final = 300
 _MEMORY: Final = re.compile(r"^\s*([0-9.]+)\s*([KMG]i?B)")
 _UNITS: Final = {"KiB": 1 / 1024, "KB": 1 / 1024, "MiB": 1, "MB": 1, "GiB": 1024, "GB": 1024}
 
@@ -123,7 +130,7 @@ class RehearsalStack:
         script = tree / "scripts" / "deploy_setup.py"
         argv = [sys.executable, str(script), "--directory", str(self.installation.directory)]
         log = f"{tree.name}-{command}"
-        if logged([*argv, command, *options], self.logs, log) != 0:
+        if logged([*argv, command, *options], self.logs, log, seconds=COMMAND_SECONDS) != 0:
             message = f"{tree.name}'s deploy_setup.py {command} failed; see logs/{log}.log"
             raise SandboxError(message)
 
@@ -137,7 +144,7 @@ class RehearsalStack:
         self.compose = [*compose, "--file", str(overrides(compose, tree, published))]
         started = time.monotonic()
         command = [*self.compose, "up", "--build", "--detach", "--wait"]
-        if (up := logged(command, self.logs, f"{tree.name}-up")) != 0:
+        if (up := logged(command, self.logs, f"{tree.name}-up", seconds=UP_SECONDS)) != 0:
             message = f"{tree.name}'s stack didn't start (exit {up}); see logs/{tree.name}-up.log"
             raise SandboxError(message)
         return {"up_seconds": round(time.monotonic() - started)}
@@ -149,7 +156,8 @@ class RehearsalStack:
         if not self.compose:
             return 0
         removed = ["--rmi", "local", *(["--volumes"] if volumes else [])]
-        return logged([*self.compose, "down", "--remove-orphans", *removed], self.logs, log)
+        down = [*self.compose, "down", "--remove-orphans", *removed]
+        return logged(down, self.logs, log, seconds=DOWN_SECONDS)
 
     def end(self) -> Ended:
         """The stack gone on every way out, its caller ignoring stops: compose's down with its
@@ -159,10 +167,12 @@ class RehearsalStack:
         as the host's cache, as the fleet keeps images. The removals' errors are in
         logs/end-down.log. The server's own log goes to logs/end-server.log first, while its
         container still exists: a failure only the server logs, such as the DMW library's install
-        at start, is otherwise gone with the stack."""
+        at start, is otherwise gone with the stack. Each call has its deadline (docker_command): a
+        Docker that doesn't answer ends the end at once with that cause, and the fleet's sweep
+        takes what carries the job's label once the job leaves the host."""
         if self.compose:
             server_log = [*self.compose, "logs", "--no-color", "--timestamps", "server"]
-            logged(server_log, self.logs, "end-server")
+            logged(server_log, self.logs, "end-server", seconds=COMMAND_SECONDS)
         down_exit = self.down("end-down", volumes=True)
         owned_labels = labels()
         for _ in range(END_PASSES):
@@ -188,7 +198,7 @@ class RehearsalStack:
         """Caddy's root certificate in the results, and trusted by this step's requests."""
         certificate = results / CERTIFICATE_FILE
         copy = [*self.compose, "cp", f"caddy:{CADDY_ROOT}", str(certificate)]
-        if logged(copy, self.logs, "certificate") != 0:
+        if logged(copy, self.logs, "certificate", seconds=COMMAND_SECONDS) != 0:
             message = "Caddy's root certificate couldn't be copied; see logs/certificate.log"
             raise SandboxError(message)
         context = ssl.create_default_context(cafile=str(certificate))
@@ -222,7 +232,7 @@ def overrides(compose: list[str], tree: Path, published: Mapping[str, list[str]]
     refusing a commit whose own limits differ, so the rehearsal never runs other limits than the
     deploy; and publishes only the `published` ports, given per service on the host's loopback:
     a rehearsal is no server."""
-    configured = capture([*compose, "config", "--format", "json"])
+    configured = run_docker([*compose, "config", "--format", "json"])
     if configured.returncode != 0:
         message = f"compose can't read {tree.name}'s files: {configured.stderr.strip()[:600]}"
         raise SandboxError(message)
@@ -275,20 +285,19 @@ def _differs(name: str, service: Mapping[str, object]) -> list[str]:
     return problems
 
 
-def logged(command: list[str], logs: Path, name: str) -> int:
-    """The command's exit code, its output in logs/NAME.log."""
+def logged(command: list[str], logs: Path, name: str, *, seconds: float) -> int:
+    """The command's exit code, its output in logs/NAME.log: a compose command, or a deploy
+    script that drives compose, within `seconds` (docker_command)."""
     with (logs / f"{name}.log").open("w", encoding="utf-8") as output:
-        return subprocess.run(  # noqa: S603 - compose and the deploy scripts, no shell
-            command, stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, check=False
-        ).returncode
+        return run_docker(command, seconds=seconds, output=output).returncode
 
 
 def sample(job: str, peaks: dict[str, float]) -> None:
     """Each of the job's containers' memory now, into its peak (MiB)."""
     listed = ["docker", "ps", "--filter", f"label=fleet.job={job}", "--format", "{{.Names}}"]
-    names = capture(listed).stdout.split()
+    names = run_docker(listed).stdout.split()
     usage = ["docker", "stats", "--no-stream", "--format", "{{.Name}} {{.MemUsage}}", *names]
-    for line in capture(usage).stdout.splitlines() if names else []:
+    for line in run_docker(usage).stdout.splitlines() if names else []:
         name, _, used = line.partition(" ")
         if match := _MEMORY.match(used):
             peaks[name] = max(peaks.get(name, 0.0), float(match[1]) * _UNITS[match[2]])

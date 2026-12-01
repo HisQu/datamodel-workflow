@@ -20,6 +20,7 @@ const question = (status: CheckResult["status"], title: string, summary: string)
   findingCount: 0,
   ruleSet: null,
   consolidation: null,
+  answer: null,
 });
 
 const violation = (message: string): ResultFinding => ({ message, severity: "violation" });
@@ -113,5 +114,27 @@ describe("the one list of check results", () => {
     expect(markup).toContain(i18n.t("reviews.checks.kinds.competency_question"));
     expect(markup).not.toContain("question: ");
     expect(markup).not.toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }));
+  });
+
+  // Spec: Johannes, 30 Nov 10:40 (gap 1): a Run's check of its extraction says which of the data model's questions
+  // this data answers, unanswered and could not run, with counts; none of them is a failure.
+  it.each(["en", "de"])("shows how far a Run's extraction answers each question (%s)", async (language) => {
+    await i18n.changeLanguage(language);
+    const asked = (title: string, answer: CheckResult["answer"]): CheckResult => ({
+      ...question(answer === "not_runnable" ? "cannot_run" : "not_checked", title, ""),
+      answer,
+    });
+
+    const markup = text([
+      asked("Which fictional abbeys are there?", "answered"),
+      asked("Who founded them?", "unanswered"),
+      asked("Where do they lie?", "not_runnable"),
+    ]);
+
+    expect(markup).toContain(i18n.t("reviews.checks.questionAnswers", { count: 3, answered: 1, unanswered: 1, notRunnable: 1 }));
+    for (const answer of ["answered", "unanswered", "not_runnable"]) {
+      expect(markup).toContain(i18n.t(`reviews.checks.answer.${answer}`));
+    }
+    expect(markup).not.toContain(i18n.t("reviews.checks.status.not_checked"));
   });
 });

@@ -5,11 +5,15 @@ data only."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
+from tests.api.browser_tab import expire_every_session
 from tests.api.routes.data.knowledge_world import annotated, curated, ok
+from tests.api.threads_setup import EMAIL, PASSWORD
 from tests.support import at
 
 if TYPE_CHECKING:
@@ -80,6 +84,83 @@ def test_signed_out_html_iri_hands_off_to_login_and_machine_auth_stays_401(
     machine = world.client.get(path, headers={"Accept": "application/json"})
     assert machine.status_code == 401
     assert machine.json()["code"] == "authentication_required"
+
+
+def test_an_html_iri_opens_for_the_tab_that_names_its_session(api_world: ApiWorld) -> None:
+    """Spec: Sol re-checks 4 and 5 P1 (session isolation, 30 Nov): an HTML IRI the browser
+    opens with the session cookie but without naming a tab's session (an outside link) goes
+    through the sign-in page, which asks before it continues with its tab's session; named, it
+    opens at once. A continuation naming a session the cookie no longer holds (another tab
+    signed in since) ends there: it is refused, not sent to the sign-in page again.
+
+    Sol review of the browser-session table (P2): the page it opens names that session in
+    turn, and the page's session check refuses it once another tab signed in meanwhile, so
+    the page never takes over the other account."""
+    world = api_world
+    world.client.cookies.clear()
+    path = f"/id/threads/{world.thread_id}"
+    browser = {"Accept": "text/html", "cookie": world.cookie}
+    untagged = world.client.get(path, headers=browser, follow_redirects=False)
+    assert untagged.status_code == 303
+    assert untagged.headers["location"].startswith("/login?resolver_login=%2Fid%2Fthreads%2F")
+    tagged = world.client.get(
+        path,
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers=browser,
+        follow_redirects=False,
+    )
+    assert tagged.status_code == 303, tagged.text
+    page = urlsplit(tagged.headers["location"])
+    assert not page.path.startswith("/login")
+    assert parse_qs(page.query)[SESSION_TAG_PARAMETER] == [world.session_tag]
+
+    newer = world.client.post(
+        "/api/accounts/sessions",
+        json={"email": EMAIL, "password": PASSWORD, "transport": "cookie"},
+    )
+    assert newer.status_code == 201, newer.text
+    world.client.cookies.clear()
+    stale = world.client.get(
+        path,
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers={"Accept": "text/html", "cookie": f"dmw_session={newer.cookies['dmw_session']}"},
+        follow_redirects=False,
+    )
+    assert (stale.status_code, stale.json()["details"]) == (401, {"reason": "another_session"})
+    page_check = world.client.get(
+        "/api/accounts/sessions/current",
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers={"cookie": f"dmw_session={newer.cookies['dmw_session']}"},
+    )
+    assert (page_check.status_code, page_check.json()["details"]) == (
+        401,
+        {"reason": "another_session"},
+    )
+
+
+@pytest.mark.parametrize("lost", ["missing", "expired"])
+def test_an_html_iri_continuation_whose_session_is_gone_ends(
+    api_world: ApiWorld, monkeypatch: pytest.MonkeyPatch, lost: str
+) -> None:
+    """Spec: Sol re-check 6 P1: an HTML IRI the sign-in page continues to names its tab's
+    session. When that session can't be read any more (its cookie is gone, or it expired),
+    it is refused, not sent to sign in again, where it could go on as another account."""
+    world = api_world
+    world.client.cookies.clear()
+    browser = {"Accept": "text/html"}
+    if lost == "missing":
+        browser["cookie"] = ""
+    else:
+        browser["cookie"] = world.cookie
+        expire_every_session(monkeypatch)
+    continued = world.client.get(
+        f"/id/threads/{world.thread_id}",
+        params={SESSION_TAG_PARAMETER: world.session_tag},
+        headers=browser,
+        follow_redirects=False,
+    )
+    assert continued.status_code == 401, continued.headers.get("location")
+    assert continued.json()["code"] == "authentication_required"
 
 
 def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld) -> None:

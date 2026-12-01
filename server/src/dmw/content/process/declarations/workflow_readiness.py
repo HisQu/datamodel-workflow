@@ -89,7 +89,7 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
                 ),
             )
         )
-        reason = input_reason(declaration, source, value, types)
+        reason = input_reason(declaration, source, value, types, bound_roles=bound_roles)
         if reason is not None:
             reasons.append(reason)
     return Readiness(inputs=tuple(prepared), reasons=tuple(reasons))

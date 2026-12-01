@@ -60,6 +60,7 @@ from dmw.threads.preparation.turn_policy import (
     reply_context_requirement,
     reply_requirements,
     turn_agent_setup,
+    with_read_reach,
     with_saving_requirement,
 )
 from dmw.threads.protocol.codec import turn_input_digest
@@ -220,6 +221,7 @@ class TurnBuilder:
         # session continues only on the route it was opened with, level included.
         route, next_route = await self._with_levels(view.host, choice, report, body.session)
         tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
+        tools = with_read_reach(tools, may_call_tools=_may_call_tools(route, report))
         personal_policy = (
             await self._memory_permissions.personal_policy(UserId.parse(view.host))
             if self._memory_permissions is not None

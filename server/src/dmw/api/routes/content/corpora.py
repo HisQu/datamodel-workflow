@@ -130,7 +130,7 @@ async def import_documents(
     "/corpora/{corpus_id}/imports/json-lines",
     summary="Import a JSON Lines file of documents (one {key, text, metadata} per line), "
     "optionally with a new segmentation, as one new corpus version, or with "
-    "`proposal_title` propose it for the corpus's curators",
+    "`proposal_title` propose it for the corpus's curators (once per `client_key`)",
     responses=CONTENT_WRITE_RESPONSES,
     openapi_extra={
         "requestBody": {
@@ -145,6 +145,12 @@ async def import_json_lines(
     request: Request,
     caller: Caller,
 ) -> CorpusImportResultBody | CorpusImportProposalBody:
+    if query.proposal_title is None and query.client_key is not None:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A client key names a proposal: give proposal_title with it.",
+            details={"field": "client_key", "rule": "only_with_proposal_title"},
+        )
     if query.proposal_title is None:
         corpus, head = await _permitted_import(corpus_id, caller, query.expected_version)
     elif query.expected_version is not None:
@@ -171,6 +177,7 @@ async def import_json_lines(
             actor=caller.principal.user_id,
             origin=ChangeSetOrigin(()),
             provenance=None,
+            client_key=query.client_key,
         )
         return CorpusImportProposalBody(
             proposed_change_set_id=None if proposal is None else str(proposal.record.change_set_id)

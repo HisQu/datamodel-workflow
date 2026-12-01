@@ -46,14 +46,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 
-def _same_repository(left: RepositoryLocator, right: RepositoryLocator) -> bool:
-    return (left.host_url, left.owner.lower(), left.name.lower()) == (
-        right.host_url,
-        right.owner.lower(),
-        right.name.lower(),
-    )
-
-
 async def anonymous_view(
     provider: ExternalProvider, repository: RepositoryLocator
 ) -> RepositoryFacts | DmwError | None:
@@ -67,8 +59,11 @@ async def anonymous_view(
 
 async def publicly_visible(provider: ExternalProvider, repository: RepositoryLocator) -> bool:
     """Whether the provider shows the repository as public to anyone, for a Cloud import's
-    check and a lent connection alike; not when it cannot tell."""
+    check; not when it cannot tell, except when it did not answer in time: that timeout
+    (reason `timeout`) is raised, since asking the person to connect would not help."""
     seen = await anonymous_view(provider, repository)
+    if isinstance(seen, DmwError) and seen.details.get("reason") == "timeout":
+        raise seen
     return isinstance(seen, RepositoryFacts) and not seen.private
 
 
@@ -110,7 +105,7 @@ class RepositoryLeases:
             raise access_refused(provider.kind, stored.connection.state.value)
         await self._require_owner_still_eligible(stored, project_id, provider)
         repository = provider.locate(remote)
-        if repository is None or not _same_repository(repository, binding.repository):
+        if repository is None or repository.key != binding.repository.key:
             raise access_refused(provider.kind, "repository")
 
         async def granted(current: StoredConnection, tokens: TokenSet) -> RepositoryLease:
@@ -230,7 +225,7 @@ class RepositoryLeases:
             (
                 binding.id
                 for binding in await self._records.active_bindings_in(project_id)
-                if _same_repository(binding.repository, repository)
+                if binding.repository.key == repository.key
             ),
             None,
         )

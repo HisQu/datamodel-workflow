@@ -138,7 +138,8 @@
       "classes": ["https://hisqu.de/rgo#RGStructuralElement"],
       "date": ["https://hisqu.de/fcx#dateRecord"],
       "document": ["https://hisqu.de/rgo#PetitionerVita"]
-    }
+    },
+    "word_links": ["https://hisqu.de/fco#attestsEntity"]
   },
   "derived_from": [],
   "description": "How RG's instance data reads in the regest viewer: evidence layer, statement cards, dates and amounts, each text's date and archive, entity groups and conclusions.",

@@ -130,7 +130,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Engine login: sign the DMW account in to a companion app */
+        /**
+         * Engine login: sign the DMW account in to a companion app
+         * @description Signs the companion app in as the account of the tab's session, as the browser-session
+         *     table says for a browser entry: the engine's own redirect names no tab and goes to the
+         *     sign-in page; a continuation naming a session that can't be read ends, the engine told
+         *     no.
+         */
         get: operations["log_in_companion_api_accounts_companion_login_get"];
         put?: never;
         post?: never;
@@ -945,7 +951,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A person's picture; kept for good when `version` names the current one */
+        /** A person's picture, asked for again each time (its ETag is its version) */
         get: operations["read_avatar_picture_api_accounts_users__user_id__avatar_picture_get"];
         put?: never;
         post?: never;
@@ -2434,7 +2440,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators */
+        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators (once per `client_key`) */
         post: operations["import_json_lines_api_corpora__corpus_id__imports_json_lines_post"];
         delete?: never;
         options?: never;
@@ -7755,7 +7761,8 @@ export interface components {
             rule_set?: components["schemas"]["RuleSet"] | null;
             /**
              * Solution Count
-             * @description For competency questions that ran: how many solutions (or triples) the query gave.
+             * @description For competency questions that ran: how many solutions (or triples) the query gave; an
+             *     `ASK` without an expected answer gives 1 for true, 0 for false.
              */
             solution_count: number | null;
             status: components["schemas"]["CheckStatus"];
@@ -9752,7 +9759,7 @@ export interface components {
          * @description Why Run is disabled.
          * @enum {string}
          */
-        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input" | "abstract_workflow";
+        DisabledCode: "missing_context" | "missing_input" | "unbound_role" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input" | "abstract_workflow";
         /** DisabledReasonBody */
         DisabledReasonBody: {
             /** Accepts */
@@ -18092,6 +18099,8 @@ export interface components {
             expires_at: string;
             /** Permitted Actions */
             permitted_actions: components["schemas"]["Action"][];
+            /** Session Tag */
+            session_tag: string | null;
             /**
              * Started At
              * Format: date-time
@@ -26316,9 +26325,7 @@ export interface operations {
     };
     read_avatar_picture_api_accounts_users__user_id__avatar_picture_get: {
         parameters: {
-            query?: {
-                version?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 user_id: string;
@@ -33774,6 +33781,8 @@ export interface operations {
                 segmentation?: string | null;
                 /** @description Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly. */
                 proposal_title?: string | null;
+                /** @description With `proposal_title`: a key naming this exact proposal. A call repeating it returns the change set it opened, in whatever state, never a second one. */
+                client_key?: string | null;
             };
             header?: never;
             path: {

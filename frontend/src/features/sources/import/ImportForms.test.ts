@@ -268,6 +268,36 @@ describe("Lokal", () => {
     expect(reason).not.toMatch(/restart|next start/);
   });
 
+  // Spec: content.md D-18 (live, 30 Nov): a folder copied from a Git checkout goes up without Git's
+  // own folder, which the page counts; what is left decides the route, so a lone JSON Lines file
+  // beside `.git` is imported as one.
+  it("leaves a checkout's .git folder out, says so, and routes what is left", async () => {
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await pick([file("Plays/a.txt", "a"), file("Plays/.git/HEAD", "ref"), file("Plays/.git/config", "c")], true);
+    expect(document.body.textContent).toContain("2 files in the .git folder are not uploaded");
+
+    await click("Upload and run the import");
+
+    const archive = vi.mocked(hostingApi.uploadDocuments).mock.calls[0]?.[1];
+    expect(await tarNames(archive as Blob)).toEqual(["a.txt"]);
+
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    const records = file("Data/records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
+    await pick([records, file("Data/.git/HEAD", "ref")], true);
+    await click("Import");
+
+    expect(corporaApi.importJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", corpus.latestVersion, null);
+  });
+
+  it("uploads nothing from a picked .git folder itself, and says why", async () => {
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await pick([file(".git/HEAD", "ref"), file(".git/config", "c")], true);
+
+    expect(document.body.textContent).toContain("2 files in the .git folder are not uploaded");
+    const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
+    expect(button?.disabled).toBe(true);
+  });
+
   it("imports one JSON Lines file directly into the chosen corpus", async () => {
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");

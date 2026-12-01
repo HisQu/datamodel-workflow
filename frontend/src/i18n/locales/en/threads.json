@@ -10,6 +10,8 @@
       "forkToContinue": "Fork it to continue on your own.",
       "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write."
     },
+    "collapse": "Hide the message box",
+    "expand": "Show the message box",
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
@@ -23,7 +25,6 @@
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
-    "show": "Message the agent",
     "suggestions": {
       "kinds": {
         "artifact": "artifact",
@@ -555,6 +556,7 @@
       "missing_context": "This Run still needs {{kinds}}",
       "missing_input": "“{{input}}” still needs a value",
       "not_a_value_input": "“{{input}}” takes no value",
+      "unbound_role": "The project sets no “{{input}}”: set it in Project settings, or choose one for this Run",
       "unknown_input": "“{{input}}” is no input of the process schema"
     },
     "roles": {
