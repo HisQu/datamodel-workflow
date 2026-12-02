@@ -8,6 +8,7 @@ import { toUiError } from "../../../errors/uiError";
 import { hasNoContentYet } from "../workflowsApi";
 import { decodeProcessItemContent, decodeWorkflowInputDeclaration, type ProcessItemContent, type WorkflowInputDeclaration } from "./processContentDecoders";
 import { decodeRecord, oneOf } from "./selectorDecoders";
+import { itemIdOf } from "../processDefinitions";
 
 /**
  * The reads and checks the authoring forms need from module B (authoring-ui.md AU-3,
@@ -72,7 +73,7 @@ export function readAuthoredItem(reference: string, signal?: AbortSignal): Promi
       const kind = readOneOf(item, "kind", ITEM_KINDS);
       return {
         reference: itemReference,
-        itemId: itemReference.split("@")[0] ?? itemReference,
+        itemId: itemIdOf(itemReference),
         kind,
         name: readString(item, "name"),
         content: decodeProcessItemContent(kind, item["definition"]),

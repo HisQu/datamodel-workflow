@@ -3,7 +3,8 @@ import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { getImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
-import { appPaths, entryNumberOfFragment } from "../../shared/routing/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
+import { parseThreadEntryRef } from "../../shared/references/threadReferences";
 import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
@@ -14,6 +15,7 @@ import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import { useMemberNames } from "../../projects/members/useMemberNames";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
+import { formatNumber } from "../../shared/formatting/numbers";
 
 /**
  * `/import-proposals/<change set>`: a corpus import a Workflow proposed (Q-30). The curator
@@ -57,11 +59,11 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
         <ReferenceDisplay kind="gitObject" value={value.head} copy={t("reviews.page.copyHead")} className="text-xs" />
       </p>
       {changeSet.originThreadEntries.map((reference) => {
-        const [threadId = "", fragment = ""] = reference.split("#");
-        return (
+        const entry = parseThreadEntryRef(reference);
+        return entry === null ? null : (
           <p key={reference} className="app-text-muted text-sm">
             {t("importProposals.page.madeIn")}{" "}
-            <WorkspaceLink route={appPaths.thread(threadId, entryNumberOfFragment(fragment))} className="app-link underline">{t("reviews.page.threadEntry", { number: fragment })}</WorkspaceLink>
+            <WorkspaceLink route={appPaths.thread(entry.threadId, entry.number)} className="app-link underline">{t("reviews.page.threadEntry", { number: entry.number })}</WorkspaceLink>
           </p>
         );
       })}
@@ -105,7 +107,7 @@ function SourceFileRow({ label, path, sha256, sizeBytes }: { label: string; path
     <>
       <dt className="app-text-muted">{label}</dt>
       <dd className="break-all text-xs">
-        <span className="font-mono">{path}</span> · {new Intl.NumberFormat(i18n.resolvedLanguage).format(sizeBytes)} B · <span className="font-mono">{sha256}</span>
+        <span className="font-mono">{path}</span> · {formatNumber(sizeBytes, i18n.resolvedLanguage)} B · <span className="font-mono">{sha256}</span>
       </dd>
     </>
   );

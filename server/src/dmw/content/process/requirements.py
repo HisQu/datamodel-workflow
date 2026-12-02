@@ -11,7 +11,7 @@ requirements against discovered facts and reviewed overrides.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import TYPE_CHECKING, Annotated, Final
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
 
@@ -59,16 +59,6 @@ class RequiredCapabilities(DefinitionModel):
     skills: bool
     image_input: bool
     minimum_context_tokens: Annotated[int, Field(ge=1)] | None
-
-
-NO_REQUIREMENTS: Final = RequiredCapabilities(
-    text=False,
-    reasoning=False,
-    tools=False,
-    skills=False,
-    image_input=False,
-    minimum_context_tokens=None,
-)
 
 
 def requirements_of_version_1(

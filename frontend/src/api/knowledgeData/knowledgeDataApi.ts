@@ -1,6 +1,7 @@
 import { browserApiUrl } from "../http/apiConfiguration";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readObject } from "../http/jsonDecoding";
+import { parseResultKey } from "../../shared/references/threadReferences";
 import {
   readDataset,
   readDatasetVersion,
@@ -15,7 +16,7 @@ import {
   type ExtractionSummary,
   type PackageFormat,
 } from "./knowledgeDataDecoders";
-import { readAcceptedResult, readDocumentResult, readTermUse, type AcceptedResult, type DocumentResult, type TermUse } from "./lensDecoders";
+import { readDocumentResult, readTermUse, type DocumentResult, type TermUse } from "./lensDecoders";
 
 /**
  * Knowledge data (`docs/components/knowledge-data.md`): extraction results and their
@@ -25,10 +26,10 @@ import { readAcceptedResult, readDocumentResult, readTermUse, type AcceptedResul
 
 export const project = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}`;
 const extraction = (source: string, suffix = ""): `/${string}` => {
-  const [threadId = "", entry = ""] = source.split("#");
-  const [number = "", revision] = entry.split("/r");
-  const path = `/knowledge-data/extractions/${encodeURIComponent(threadId)}/${encodeURIComponent(number)}${suffix}` as const;
-  return revision === undefined ? path : `${path}?revision=${encodeURIComponent(revision)}`;
+  const key = parseResultKey(source);
+  if (key === null) throw new Error(`Not a result key: ${source}`);
+  const path = `/knowledge-data/extractions/${encodeURIComponent(key.entry.threadId)}/${String(key.entry.number)}${suffix}` as const;
+  return key.revision === 0 ? path : `${path}?revision=${String(key.revision)}`;
 };
 const dataset = (datasetId: string): `/${string}` => `/datasets/${encodeURIComponent(datasetId)}`;
 export const version = (datasetId: string, number: number): `/${string}` => `${dataset(datasetId)}/versions/${String(number)}`;
@@ -68,16 +69,6 @@ export function listDocumentResults(projectId: string, documentId: string, signa
   });
 }
 
-/** What is accepted on one exact document version (`<item id>@<blob>`): each accepted result with the statements said on it (F94). */
-export function listAcceptedStatements(projectId: string, documentVersion: string, signal?: AbortSignal): Promise<AcceptedResult[]> {
-  return requestJson({
-    method: "GET",
-    path: `${project(projectId)}/knowledge-data/document-versions/${encodeURIComponent(documentVersion)}/accepted-statements`,
-    signal,
-    decodeResponse: items(readAcceptedResult),
-  });
-}
-
 /** The instance-data results that use a term, as a class or as a property (the term lens). */
 export function listTermUses(projectId: string, iri: string, signal?: AbortSignal): Promise<TermUse[]> {
   return requestJson({
@@ -88,7 +79,7 @@ export function listTermUses(projectId: string, iri: string, signal?: AbortSigna
   });
 }
 
-export function getExtraction(source: string, signal?: AbortSignal): Promise<Extraction> {
+export async function getExtraction(source: string, signal?: AbortSignal): Promise<Extraction> {
   return requestJson({ method: "GET", path: extraction(source), signal, decodeResponse: readExtraction });
 }
 
@@ -96,7 +87,7 @@ export function getExtraction(source: string, signal?: AbortSignal): Promise<Ext
  * The step that decides the result (ADR-0026 slice 3a): its acceptance step, started now for
  * a curator if none was asked for it. A result is accepted or rejected only there.
  */
-export function openReview(source: string): Promise<AcceptanceStep> {
+export async function openReview(source: string): Promise<AcceptanceStep> {
   return requestJson({ method: "POST", path: extraction(source, "/review"), decodeResponse: readAcceptanceStep });
 }
 

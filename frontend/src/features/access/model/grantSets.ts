@@ -42,11 +42,6 @@ export function switchesOnServerKeys(before: readonly Grant[], after: readonly G
   return holds(after, NEEDS_REASON) && !holds(before, NEEDS_REASON);
 }
 
-export function sameGrants(left: readonly Grant[], right: readonly Grant[]): boolean {
-  const keys = new Set(left.map(grantKey));
-  return left.length === right.length && right.every((grant) => keys.has(grantKey(grant)));
-}
-
 /** The permissions a set names, each once, in screen order. */
 export function permissionsOf(grants: readonly Grant[]): readonly Permission[] {
   return [...new Set(grants.map((grant) => grant.permission))].sort((left, right) => permissionRank(left) - permissionRank(right));
@@ -88,12 +83,6 @@ export function withInclusionChoice(
 /** The overrides with Curate switched on here for exactly `kinds`; the other choices stay. */
 export function withCuratedKindsHere(overrides: readonly GrantOverride[], kinds: readonly string[]): readonly GrantOverride[] {
   return [...overrides.filter((override) => override.permission !== "curate"), ...kinds.map((kind) => ({ permission: "curate" as const, itemKind: kind, override: "on" as const }))];
-}
-
-export function sameOverrides(left: readonly GrantOverride[], right: readonly GrantOverride[]): boolean {
-  const key = (override: GrantOverride) => `${grantKey(override)}=${override.override}`;
-  const keys = new Set(left.map(key));
-  return left.length === right.length && right.every((override) => keys.has(key(override)));
 }
 
 /**

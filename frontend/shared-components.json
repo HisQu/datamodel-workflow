@@ -257,6 +257,16 @@
     },
     {
       "check": "reference-format",
+      "file": "features/knowledgeData/abox/aboxViewModel.ts",
+      "reason": "The A-box view model keeps the evidence spans on the shown vita by cutting each segment reference at #. Audit package 9 (one regest projection, M4-1) replaces this browser graph building with the server's projection; until then the file belongs to that package, and documentOfSegmentRef is the reader it should use."
+    },
+    {
+      "check": "reference-format",
+      "file": "features/sources/document/regest/entities/regestEntities.ts",
+      "reason": "The regest entities keep the evidence spans on the shown document by cutting each segment reference at #. Audit package 9 (one regest projection, M4-1) replaces this graph building with the server's projection; until then the file belongs to that package, and documentOfSegmentRef is the reader it should use."
+    },
+    {
+      "check": "reference-format",
       "file": "api/content/processDefinitions.ts",
       "reason": "itemIdOf slices a reference before @ to extract an item ID, preserving unversioned input. It is structural parsing rather than display shortening; shared/references/contentReferences.ts parseDocumentAddress should replace this duplicate when its invalid-input handling is reconciled."
     },
@@ -368,7 +378,7 @@
     {
       "check": "request-lifecycle",
       "file": "serverStatus/useServerConnection.ts",
-      "reason": "Readiness checks run on a 30-second interval, focus and online events, cancelling the previous read. useServerConnection owns this server-status poll clock; CP-07 should share cancellation through shared/loading/ while keeping connection-specific failure classification."
+      "reason": "Each readiness check cancels the one before it with its own AbortController, under a deadline (withinDeadline). Its 30-second poll is useRefreshWhileVisible's; the cancellation moves to shared/loading/ once useLoad can keep the connection-specific failure classification."
     },
     {
       "check": "request-lifecycle",
@@ -429,31 +439,6 @@
       "check": "empty-state",
       "file": "features/workflowSaving/SaveAsWorkflowDialog.tsx",
       "reason": "The save-as-Workflow dialog renders workflowSaving.nothing after its candidate entries load empty. EmptyState in ui/feedback replaces that paragraph while the dialog keeps its fields and candidate selection."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "features/batches/BatchPage.tsx",
-      "reason": "A three-second interval refreshes the batch only in planned, running or paused states. shared/loading/ should own reusable polling lifecycle around the existing useLoad refresh; BatchPage keeps the active-state policy and batch controls."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "features/connectors/setup/useConnectorSetup.ts",
-      "reason": "useRefreshWhile owns the visibility-aware interval reused by setup and the PC list, with fast waiting and slower idle periods. Move this reusable polling helper to shared/loading/ in CP-07; connector setup keeps the guide phase and polling frequency decisions."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "features/importProposals/ReviewWorking.tsx",
-      "reason": "The one-second interval updates elapsed seconds in the impact-review working message and makes no request. ReviewWorking owns this display clock; shared/loading/useLoad remains the owner of HTTP request lifetimes, so this named UI-clock exception stays."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "features/threads/composer/TurnControls.tsx",
-      "reason": "Elapsed updates its local clock each second to display time since the turn was requested or began waiting for a slot. TurnControls owns that display clock; cancellation already uses shared/state/useSubmission, and shared/loading/useLoad owns data reads."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "features/threads/hosting/HostingLine.tsx",
-      "reason": "OwnHosting refreshes connector and automatic-host facts every fifteen seconds while the Thread is not live and the document is visible. shared/loading/ should own reusable polling around useLoad; HostingLine retains the live-state policy and host choice."
     },
     {
       "check": "request-lifecycle",
@@ -1099,9 +1084,10 @@
       "selectors": [
         "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
         "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
-        "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']"
+        "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']",
+        "CallExpression[callee.property.name='toLocaleString'][arguments.length=0]"
       ],
-      "use": "formatDateTime, formatDate or formatTimeAgo (src/shared/formatting/), in the user's language"
+      "use": "formatDateTime, formatDate, formatTimeAgo or formatNumber (src/shared/formatting/), in the user's language"
     },
     {
       "id": "reference-format",
@@ -1109,9 +1095,10 @@
       "selectors": [
         "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]",
         "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]",
-        "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.property.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]"
+        "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.property.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]",
+        "CallExpression[callee.property.name='split'][arguments.0.value=/^[#@]$/]"
       ],
-      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), ReferenceDisplay, or parseDocumentAddress (src/shared/references/contentReferences.ts) for structural reference slicing"
+      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), ReferenceDisplay, parseDocumentAddress, parseContentAddress or documentOfSegmentRef (src/shared/references/contentReferences.ts), parseThreadEntryRef or parseResultKey (src/shared/references/threadReferences.ts), or itemIdOf (src/api/content/processDefinitions.ts) for structural reference reading"
     },
     {
       "id": "chip",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
-import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries, resumeAfter } from "./threadLog";
+import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries } from "./threadLog";
 
 const THREAD = "0192f0c6-0000-7000-8000-00000000000a";
 
@@ -22,7 +22,7 @@ describe("thread log", () => {
     const second = appendEntries(first.log, [message(3)]);
 
     expect(numbers(second.log.entries)).toEqual([1, 2, 3]);
-    expect(resumeAfter(second.log)).toBe(3);
+    expect(lastNumberOf(second.log)).toBe(3);
     expect(second.violations).toEqual([]);
     expect(second.needsRefill).toBe(false);
   });

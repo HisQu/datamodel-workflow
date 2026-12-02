@@ -77,8 +77,6 @@ class ToolRuntime(StrEnum):
 
 _COMMENT_PREFIXES: Final = MappingProxyType({ToolRuntime.NODE: "//", ToolRuntime.PYTHON: "#"})
 _FILE_SUFFIXES: Final = MappingProxyType({ToolRuntime.NODE: ".mjs", ToolRuntime.PYTHON: ".py"})
-TOOL_FILE_SUFFIXES: Final = tuple(_FILE_SUFFIXES.values())
-"""Every suffix a tool file may have, one per runtime."""
 
 
 class ModelUse(StrEnum):

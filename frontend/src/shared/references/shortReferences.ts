@@ -44,3 +44,8 @@ export function iriLocalName(iri: string): string {
   const name = iri.slice(cut + 1);
   return name === "" ? iri : name;
 }
+
+/** The namespace of an IRI: everything up to its last `#` or `/`, that separator included; `""` with neither. */
+export function iriNamespace(iri: string): string {
+  return iri.slice(0, Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/")) + 1);
+}

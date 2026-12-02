@@ -256,24 +256,6 @@ export function chooseTestedProgram(connectorId: string, agentId: string): Promi
   });
 }
 
-/** A "Connect this PC" link's ticket (F122): the secret goes into the link only. */
-export interface PairingTicket {
-  readonly ticket: string;
-  readonly ticketId: string;
-}
-
-/** A new ticket for this browser's "Connect this PC" link; it ends the account's older ones. */
-export function issuePairingTicket(): Promise<PairingTicket> {
-  return requestJson({
-    method: "POST",
-    path: "/connectors/pairing-tickets",
-    decodeResponse: (body) => {
-      const issued = readObject(body, "pairing ticket");
-      return { ticket: readString(issued, "ticket"), ticketId: readString(issued, "ticket_id") };
-    },
-  });
-}
-
 export type PairingTicketState = ApiSchema<"PairingTicketState">;
 
 const PAIRING_TICKET_STATES = enumMembers<PairingTicketState>({ pending: true, used: true, superseded: true, expired: true });

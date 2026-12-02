@@ -46,6 +46,7 @@ from dmw.threads.protocol.turns import (
     AgentSetupKind,
     TurnKind,
 )
+from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.preparation_problems import prepared_or_problem
 from dmw.threads.services.turns.review_subjects import claim_review_subject
@@ -115,11 +116,7 @@ class Runner:
     async def load(self, thread_id: ThreadId) -> LoadedThread:
         thread = await self._parts.storage.threads.find(thread_id)
         if thread is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No Thread has this ID.",
-                details={"resource_kind": "thread", "thread_id": str(thread_id)},
-            )
+            raise thread_not_found(thread_id)
         path = tuple(await self._parts.log.read_path(thread))
         if not path:
             # The record exists, its first entry not yet: the start is still going on (`starting`).

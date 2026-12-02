@@ -10,6 +10,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import SourceView from "../../../ui/content/source/SourceView";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import { parseDocumentAddress } from "../../../shared/references/contentReferences";
 
 /**
  * A curator's raw Turtle edit of one ontology module or shapes graph on the head shown
@@ -27,7 +28,7 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   if (version.state.status !== "loaded") return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
   const stored = version.state.value;
   const value = text ?? stored.text;
-  const blob = reference.split("@")[1] ?? null;
+  const blob = parseDocumentAddress(reference)?.version ?? null;
   const save = () => {
     submission.submit(async () => {
       // An edit keeps what the item checks or extends: the model, or the process graph.

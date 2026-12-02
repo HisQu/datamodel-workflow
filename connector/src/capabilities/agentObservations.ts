@@ -25,12 +25,3 @@ export interface AgentObservations {
   /** The agent's program as discovery last found it, for a turn that names it (#203); `null` when none is known. */
   discoveredProgram(agentId: string): AgentProgramCheck | null;
 }
-
-export const silentAgentObservations: AgentObservations = {
-  observeSession: () => undefined,
-  beginLoginCheck: () => ({ observe: () => undefined }),
-  observeStatus: () => undefined,
-  observeAgentVersion: () => undefined,
-  observeContextWindow: () => undefined,
-  discoveredProgram: () => null,
-};

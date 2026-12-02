@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { DocumentQuestion } from "../../../../api/content/documentQuestionsApi";
-import { parseDocumentAddress } from "../../../../shared/references/contentReferences";
+import { parseContentAddress } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../../shell/workspace";
 
@@ -13,8 +13,9 @@ export default function ConnectedQuestions({ questions }: { questions: readonly 
   return (
     <ul aria-label={t("sources.document.added.questionsBeside")} className="space-y-1 text-sm">
       {questions.map((item) => {
-        const [version = "", part = null] = item.source.split("#");
-        const address = parseDocumentAddress(version);
+        const parsed = parseContentAddress(item.source);
+        const address = parsed?.document ?? null;
+        const part = parsed?.segmentPath ?? null;
         return (
           <li key={item.reference}>
             <WorkspaceLink route={appPaths.item(item.reference)} placement="content" className="app-link">{item.question}</WorkspaceLink>

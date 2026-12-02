@@ -6,6 +6,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import { processTerm } from "../../../api/content/processTerms";
 import { classText } from "../../workflows/inputCards/typeWords";
 import EntryLink from "./EntryLink";
+import { formatNumber } from "../../../shared/formatting/numbers";
 
 /**
  * The versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16): Workflow,
@@ -100,7 +101,7 @@ function useUsageFormat(usage: TurnUsage) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   return {
-    count: (value: number | null) => (value === null ? t("threads.usage.unknown") : new Intl.NumberFormat(language).format(value)),
+    count: (value: number | null) => (value === null ? t("threads.usage.unknown") : formatNumber(value, language)),
     cost: (fractionDigits: number) =>
       usage.total.cost === null
         ? t("threads.usage.unknown")

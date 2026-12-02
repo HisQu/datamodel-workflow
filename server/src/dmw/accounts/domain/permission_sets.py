@@ -155,7 +155,6 @@ class SystemGroup(StrEnum):
     READERS = "readers"
 
 
-INSTALLATION_SYSTEM_GROUPS: Final = frozenset({SystemGroup.ADMINISTRATORS, SystemGroup.EVERYONE})
 STARTER_GROUP_NAMES: Final[Mapping[SystemGroup, str]] = MappingProxyType(
     {
         SystemGroup.ADMINISTRATORS: "Administrators",

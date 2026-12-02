@@ -5,7 +5,9 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "../setup/ConnectSteps";
-import { GUIDE_STARTS_AT_PAIRING, SETTLING_POLL_BOUND_MILLISECONDS, WAITING_POLL_MILLISECONDS, useRefreshWhile, useWithin } from "../setup/useConnectorSetup";
+import { GUIDE_STARTS_AT_PAIRING, SETTLING_POLL_BOUND_MILLISECONDS, WAITING_POLL_MILLISECONDS } from "../setup/useConnectorSetup";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
+import { useWithin } from "../../../shared/loading/clocks";
 import { pcConnectorsOf, reportedPcsOf } from "../setup/setupProgress";
 import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -39,7 +41,7 @@ export default function ConnectorsPage() {
   const settling = useWithin(SETTLING_POLL_BOUND_MILLISECONDS);
   const loaded = state.status === "loaded" ? pcConnectorsOf(state.value) : null;
   const waiting = loaded !== null && (reportedPcsOf(loaded).length === 0 || (settling && loaded.some((pc) => !pc.status.online || pc.status.reportReceivedAt === null)));
-  useRefreshWhile(waiting || following.value.following, WAITING_POLL_MILLISECONDS, following.tick);
+  useRefreshWhileVisible(following.tick, waiting || following.value.following ? WAITING_POLL_MILLISECONDS : null);
 
   return (
     <div className="w-full max-w-3xl space-y-6">

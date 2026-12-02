@@ -225,7 +225,3 @@ export function oneOf<const T extends string>(value: unknown, allowed: readonly 
   }
   return match;
 }
-
-export function isSelectorSource(source: PlaceholderSource): source is ApiSchema<"SelectorSource"> {
-  return source.source === "selector";
-}

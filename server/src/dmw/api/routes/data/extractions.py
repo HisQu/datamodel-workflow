@@ -34,10 +34,10 @@ from dmw.api.routes.data.dependencies import (
     DataCaller,
 )
 from dmw.data import CurationState, ExtractionRecord, HumanGeneration, ResultKey
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import VersionRef
+from dmw.threads import thread_not_found
 
 extractions_router = APIRouter(tags=["knowledge data"])
 
@@ -173,11 +173,7 @@ async def open_review(
 async def record_thread_output(thread_id: str, entry: int, caller: Caller) -> ExtractionBody:
     thread = await caller.threads.reads.record(ThreadId.parse(thread_id))
     if not await caller.may(Action.READ_PROJECT, thread.project_id):
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "No Thread has this ID.",
-            details={"resource_kind": "thread", "thread_id": thread_id},
-        )
+        raise thread_not_found(thread_id)
     await caller.require(Action.PROPOSE_CHANGE, thread.project_id)
     facts = await caller.threads.knowledge.handoff.require_facts_at(thread.thread_id, entry)
     recorded = await caller.knowledge.extractions.record(facts)

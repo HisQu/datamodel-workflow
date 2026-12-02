@@ -2,7 +2,6 @@ import type { PlaceholderSource, Selector, ValueKind } from "../../../api/conten
 import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type {
   ArtifactSummary,
-  ItemTarget,
   NamedItem,
   ProcessCatalogue,
   StepPorts,
@@ -29,8 +28,6 @@ export const BUILD_GUIDELINE = "0192f0e2-aaaa-7000-8000-000000000003@c0ffee3";
 export const GUIDELINE_ITEM = "0192f0e2-bbbb-7000-8000-000000000009";
 export const CORPUS_ITEM = "0192f0e2-bbbb-7000-8000-000000000010";
 export const LABEL_LIST_ITEM = "0192f0e2-bbbb-7000-8000-000000000011";
-export const CORPUS_ROLE: ItemTarget = { by: "role", role: "corpus_description" };
-export const LABEL_LIST_ROLE: ItemTarget = { by: "role", role: "label_list" };
 export const EXPAND_TOOL = "tool-expand-abbreviations@1";
 export const RUN_CHECKS = "builtin:run_checks@1";
 

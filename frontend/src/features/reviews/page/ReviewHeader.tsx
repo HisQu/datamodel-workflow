@@ -1,7 +1,8 @@
 import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { appPaths, entryNumberOfFragment } from "../../../shared/routing/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProjects } from "../../../projects/projectContext";
@@ -44,10 +45,10 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
         <p className="app-text-muted text-sm">
           {t("reviews.page.savedFrom")}{" "}
           {changeSet.originThreadEntries.map((reference) => {
-            const [threadId = "", fragment = ""] = reference.split("#");
-            return (
-              <WorkspaceLink key={reference} route={appPaths.thread(threadId, entryNumberOfFragment(fragment))} className="app-link mr-2 underline">
-                {t("reviews.page.threadEntry", { number: fragment })}
+            const entry = parseThreadEntryRef(reference);
+            return entry === null ? null : (
+              <WorkspaceLink key={reference} route={appPaths.thread(entry.threadId, entry.number)} className="app-link mr-2 underline">
+                {t("reviews.page.threadEntry", { number: entry.number })}
               </WorkspaceLink>
             );
           })}

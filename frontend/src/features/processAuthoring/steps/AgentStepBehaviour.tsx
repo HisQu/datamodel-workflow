@@ -15,6 +15,7 @@ import FieldGroup from "../../../ui/forms/FieldGroup";
 import Field from "../../../ui/forms/Field";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 /** Item kinds a change-set output may hold: the API's own enum. */
 const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
@@ -86,7 +87,7 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         {skills.length === 0 ? <EmptyState size="small">{t("authoring.step.agent.noSkills")}</EmptyState> : null}
         <ul className="space-y-1">
           {skills.map((skill) => {
-            const use = step.skills.find((candidate) => candidate.skill.split("@")[0] === skill.itemId);
+            const use = step.skills.find((candidate) => itemIdOf(candidate.skill) === skill.itemId);
             return (
               <li key={skill.itemId} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1">{skill.name}</span>

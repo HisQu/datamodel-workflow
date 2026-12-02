@@ -4,6 +4,7 @@ import type { ConflictLevel, Review } from "../../../api/content/reviewDecoders"
 import { predicateKey } from "../candidates/candidateModel";
 import { labelIn } from "../conflicts/conflictTermNames";
 import { parseNTriple } from "../../../shared/rdf/nTriples";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 /**
  * The review outline (curation-ui.md CU-2): one row per unit, grouped, worst first. A
@@ -129,7 +130,7 @@ export function unitName(unit: ReviewUnit, { review, language, termNames, unname
   const id = unit.key.slice(unit.key.indexOf(":") + 1);
   if (unit.kind === "check") {
     // A check of an item is named by the item's version reference.
-    const itemId = id.split("@")[0] ?? id;
+    const itemId = itemIdOf(id);
     const checked = review.items.find((entry) => entry.itemId === itemId);
     const result = [...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])].find((entry) => entry.checkId === id);
     return checked?.name ?? result?.summary ?? id;

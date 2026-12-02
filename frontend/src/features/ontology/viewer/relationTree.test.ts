@@ -4,7 +4,6 @@ import {
   buildOntologyRelations,
   groupRelationsBySource,
   groupRelationsByTarget,
-  relationTargetsForSource,
 } from "./relationTree";
 import type { OntologyViewerModel } from "./types";
 
@@ -90,7 +89,7 @@ test("buildOntologyRelations projects explicit object and data property domains 
   expect(relations).toHaveLength(4);
 
   const relationsBySource = groupRelationsBySource(relations);
-  expect(relationTargetsForSource(relationsBySource.get("http://example.org/A") || [])).toEqual([
+  expect([...new Set((relationsBySource.get("http://example.org/A") || []).map((relation) => relation.targetIri))]).toEqual([
     "http://example.org/A",
     "http://example.org/C",
   ]);

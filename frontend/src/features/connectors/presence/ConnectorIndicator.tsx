@@ -9,7 +9,8 @@ import TopbarStatus, { type TopbarStatusTone } from "../../../ui/feedback/Topbar
 import { classNames } from "../../../ui/styles/classNames";
 import PcUpdate from "../management/PcUpdate";
 import { FollowPcProvider, useFollowing } from "../pcPage/followPc";
-import { WAITING_POLL_MILLISECONDS, useRefreshWhile } from "../setup/useConnectorSetup";
+import { WAITING_POLL_MILLISECONDS } from "../setup/useConnectorSetup";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { readThisPcMark } from "../thisPc/thisPc";
 import { useConnectorDownloads } from "../useConnectorDownloads";
 import { connectorPresenceOf, presenceStatusOf, type ConnectorPresence, type PresenceStatus } from "./connectorPresence";
@@ -32,8 +33,8 @@ export default function ConnectorIndicator({ className }: { className?: string }
   const { state, refresh } = useLoad(load);
   const { downloads, refresh: refreshRelease } = useConnectorDownloads();
   const following = useFollowing(refresh);
-  useRefreshWhile(true, following.value.following ? WAITING_POLL_MILLISECONDS : PRESENCE_POLL_MILLISECONDS, following.tick);
-  useRefreshWhile(true, RELEASE_POLL_MILLISECONDS, refreshRelease);
+  useRefreshWhileVisible(following.tick, following.value.following ? WAITING_POLL_MILLISECONDS : PRESENCE_POLL_MILLISECONDS);
+  useRefreshWhileVisible(refreshRelease, RELEASE_POLL_MILLISECONDS);
   // A failed re-read changes nothing a person sees: the last answers stay until the next one.
   const connectors = useLastLoaded(state);
   const offered = useLastLoaded(downloads);

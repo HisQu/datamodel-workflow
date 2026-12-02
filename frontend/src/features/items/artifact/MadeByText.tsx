@@ -2,6 +2,7 @@ import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import type { ItemMadeBy } from "../../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import ItemReferenceName from "../ItemReferenceName";
 
 /** "Merged in change set …; made by Workflow … in Thread …, entry 7", or "by hand". */
@@ -21,10 +22,10 @@ export default function MadeByText({ madeBy }: { madeBy: ItemMadeBy | null }) {
         </span>
       )}
       {madeBy.originEntries.map((origin) => {
-        const [threadId = "", entry = ""] = origin.split("#");
-        return (
-          <WorkspaceLink key={origin} route={appPaths.thread(threadId, Number(entry) || null)} className="app-link underline">
-            {t("authoring.artifactPage.threadEntry", { entry })}
+        const entry = parseThreadEntryRef(origin);
+        return entry === null ? null : (
+          <WorkspaceLink key={origin} route={appPaths.thread(entry.threadId, entry.number)} className="app-link underline">
+            {t("authoring.artifactPage.threadEntry", { entry: entry.number })}
           </WorkspaceLink>
         );
       })}

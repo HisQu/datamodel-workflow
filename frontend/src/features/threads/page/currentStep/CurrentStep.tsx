@@ -18,7 +18,7 @@ import { editIntent, useHerePath, useNewThread, useThreadPreparation, type ItemA
 import BlockedState from "../../../../ui/feedback/BlockedState";
 import { requirementOf } from "../../../../ui/feedback/requirement";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
-import { namesText, reasonText } from "../../stepPlans/planText";
+import { plannedInputLabel, namesText, reasonText } from "../../stepPlans/planText";
 import { usePromptParts } from "../../stepPlans/usePromptParts";
 import { useThreadContext } from "../threadPageContext";
 import { useRunRefusalText } from "../useRunRefusal";
@@ -156,7 +156,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // A person step's run takes values as an agent step's does: what no earlier step filled is asked here (A3-1).
   const valuesHere = mayRun ? runValues : null;
   const changeValues = draft.change;
-  const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
+  const labelOf = (name: string) => plannedInputLabel(plan, name);
 
   const kind = summary === null ? null : stepKindOfDefinition(summary.kind);
   // A person step's request says what it asks, in place of the step's general description: its log entry leaves it here
