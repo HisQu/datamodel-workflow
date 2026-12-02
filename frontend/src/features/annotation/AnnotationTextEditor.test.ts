@@ -63,6 +63,15 @@ afterEach(async () => {
 });
 
 describe("the span editor", () => {
+  it("names on each piece of evidence what its words support, whatever is highlighted", async () => {
+    // Spec: #260 (Sol review R3): a chosen statement's words are found by what they support; a pointer's preview still
+    // pending highlights other words, and those must not be the words brought into view.
+    const evidence = { marks: [{ key: "r#1", start: 0, end: 11 }, { key: "r#2", start: 15, end: 22 }], highlighted: new Set(["r#1"]), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() };
+    await render({ entities: [], evidence });
+    expect(host.querySelector("[data-evidence-keys~='r#2']")?.textContent).toBe("Sonstwo");
+    expect(host.querySelector("[data-evidence-keys~='r#1']")?.textContent).toBe("Ada Curator");
+  });
+
   it("keeps a numbered statement on every wrapped line and follows the same evidence by pointer and keyboard after resize", async () => {
     // Spec: P3: multiline anchored statements retain identity across resize; both inputs choose the same statement/text.
     const label = "#1 Petition";

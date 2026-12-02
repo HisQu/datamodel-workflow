@@ -2,9 +2,9 @@
 // build) on a fictional regest of that shape (fictional.mjs), in Playwright's own headless Chromium, never a browser of
 // the user's. For each statement count it times five things a reader does, each on a fresh page: the first render, a
 // pointer passing over cards, ticking "Entitätsannotation", scrolling to the end, and a burst of renders of the page
-// above with unchanged data, as a Run's live progress causes. For each it reports the time, Chromium's own counts
-// (layouts, style recalculations, script and layout time) and the reader's: bar layout passes, ranges measured,
-// cards, marks and elements mounted.
+// above with unchanged data, as a Run's live progress causes. Entity annotation is off but in the toggle's scenario. For
+// each it reports the time, Chromium's own counts (layouts, style recalculations, script and layout time) and the
+// reader's: bar layouts (each one or two measuring passes), ranges measured, cards, marks and elements mounted.
 //
 //   node scripts/reader-fixture/measure.mjs --example <export_example.py's JSON> --out <dir> [--counts 87,326] [--json <file>]
 //        [--profile]
@@ -24,18 +24,20 @@ const { values } = parseArgs({ options: { example: { type: "string" }, out: { ty
 if (values.example === undefined || values.out === undefined) throw new Error("--example <json> and --out <dir> are required.");
 const out = path.resolve(values.out);
 const counts = values.counts.split(",").map(Number);
+// The fictional regest goes where render.mjs reads its example: never over the export it is made from (Sol review R2).
+if (path.resolve(values.example) === path.join(out, "example.json")) throw new Error("--example must not be <out>/example.json: the fictional regest is written there.");
 mkdirSync(out, { recursive: true });
 writeFileSync(path.join(out, "example.json"), JSON.stringify(fictionalRegest(JSON.parse(readFileSync(values.example, "utf-8")), Math.max(...counts))));
 const rendered = spawnSync(process.execPath, [path.join(import.meta.dirname, "render.mjs"), "--out", out, ...(values.profile ? ["--unminified"] : [])], { stdio: "inherit" });
 if (rendered.status !== 0) throw new Error(`render.mjs failed (exit ${String(rendered.status)}).`);
 const page_ = readFileSync(path.join(out, "de-light.html"), "utf-8");
 
-// In the page, before its script: the reader's own counts. A bar layout pass makes one canvas for its chip widths.
+// In the page, before its script: the reader's own counts. A bar layout makes one canvas for its chip widths.
 const COUNTERS = () => {
-  const counts = { layoutPasses: 0, rangesMeasured: 0 };
+  const counts = { barLayouts: 0, rangesMeasured: 0 };
   window.readerCounts = counts;
   const create = document.createElement.bind(document);
-  document.createElement = (name, options) => { if (String(name).toLowerCase() === "canvas") counts.layoutPasses += 1; return create(name, options); };
+  document.createElement = (name, options) => { if (String(name).toLowerCase() === "canvas") counts.barLayouts += 1; return create(name, options); };
   const rects = Range.prototype.getClientRects;
   Range.prototype.getClientRects = function measured() { counts.rangesMeasured += 1; return rects.call(this); };
 };
@@ -147,7 +149,7 @@ for (const count of counts) {
 }
 await browser.close();
 
-const columns = ["count", "name", "ms", "ScriptDuration", "LayoutDuration", "RecalcStyleDuration", "LayoutCount", "RecalcStyleCount", "layoutPasses", "rangesMeasured", "cards", "marks", "elements"];
+const columns = ["count", "name", "ms", "ScriptDuration", "LayoutDuration", "RecalcStyleDuration", "LayoutCount", "RecalcStyleCount", "barLayouts", "rangesMeasured", "cards", "marks", "elements"];
 console.log(columns.join("\t"));
 for (const result of results) console.log(columns.map((column) => String(result[column] ?? "")).join("\t"));
 if (values.json !== undefined) writeFileSync(values.json, JSON.stringify(results));

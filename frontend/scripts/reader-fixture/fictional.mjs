@@ -39,8 +39,8 @@ export function fictionalRegest(example, count) {
     const parts = [0, 1 + ((2 * copy) % SUBENTRIES), 1 + ((2 * copy + 1) % SUBENTRIES)];
     const triples = template.triples.map((line) => line
       .replace(/<urn:dmw:entity:([^>]+)>/g, (_, name) => `<urn:dmw:entity:${individual(name)}${copy === 0 ? "" : `_${String(copy)}`}>`)
-      // A typed value (a date, a flag) keeps its value; a text is invented.
-      .replace(/"((?:[^"\\]|\\.)*)"(@[a-z-]+)?(?!\^\^)/g, (_, text, language) => `"${invented(text)}"${language ?? ""}`));
+      // A typed value (a date, a flag) keeps its value; a text, tagged, plain or typed as a string, is invented.
+      .replace(/"((?:[^"\\]|\\.)*)"(@[a-z-]+|\^\^<http:\/\/www\.w3\.org\/2001\/XMLSchema#string>)?(?!\^\^)/g, (_, text, suffix) => `"${invented(text)}"${suffix ?? ""}`));
     const evidence = template.evidence.map((span) => {
       const from = Number(/#(\d+)$/.exec(span.segment)[1]), to = parts[from] ?? 1;
       const scale = (offset) => Math.min(texts[to].length, Math.round(((offset - example.offsets[from]) * texts[to].length) / example.texts[from].length));

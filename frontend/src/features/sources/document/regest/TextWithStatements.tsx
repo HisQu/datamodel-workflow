@@ -270,7 +270,8 @@ function TextWithStatements({ document, project, results, annotations, askInProj
     requestAnimationFrame(() => {
       const root = container.current;
       root?.querySelector(`[data-statements~=${JSON.stringify(lines[0] ?? "")}]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      const words = root?.querySelector<HTMLElement>(".app-evidence-highlighted");
+      // The chosen lines' first words, by their keys: a preview still pending highlights other words (Sol review R3, #260).
+      const words = lines.length === 0 ? null : root?.querySelector<HTMLElement>(lines.map((key) => `[data-evidence-keys~=${JSON.stringify(key)}]`).join(", "));
       words?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       if (!focusWords) return;
       const bar = lines.map((key) => root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)).find((found) => found != null);
