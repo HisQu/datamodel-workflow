@@ -228,8 +228,8 @@ cancel_grace_seconds = 10
   folder; the user can also ask for a refresh. Every hour it opens such a session again
   for each ready agent no session showed LLMs of in that hour, and asks GTA again, which
   lists a route anew once its own recheck time passed. An hourly session that fails
-  changes nothing, a refusal for a login included: it opens the agent's own profile,
-  which need not be the login a DMW turn uses. LLMs a provider releases while
+  changes nothing but its login check: it opens the agent's default login, the one the
+  report shows, so a refusal for a login is that login's (TA-5b). LLMs a provider releases while
   the connector runs so reach the pickers without a refresh (discover-provider-facts;
   Johannes, 25 Nov). An agent offers only the LLMs its program knows: a bundled program
   learns new ones with the connector release that raises its adapter.
@@ -1340,46 +1340,46 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";
   it never claims the app is there.
 
-### TA-5b · Agent account state (30 Nov)
+### TA-5b · Agent account state (30 Nov; per login and with its operations, 2 Dec)
 
 Status: built provisionally, awaiting acceptance. The orchestrator, 30 Nov 16:30, on
 Johannes's words (16:26, 16:27): "don'T create a flickenteppich of fixes"; the account state
-is no longer guessed from side effects.
+is no longer guessed from side effects. 2 Dec (orchestrator, M5 of the 30 Nov plan, on
+Johannes's 16:52 "make the strucutral changes on the right level"): one state per login, and
+the state machine runs the operations too.
 
-One owner holds each agent's account state: `AgentAccounts`
-(`connector/src/capabilities/agentAccounts.ts`). The runtime's agent control moves it with
-each sign-in and sign-out; checks that ask the agent itself move it by what they observed.
-The capability report's login (`not_logged_in` or `ready`) and `account_change_failed` read
-from it, and the web app's card shows what the report says. T3 Code does the same: its
-providers report `auth.status` from the agent's own answers
+One owner holds the account state of each agent login: `AgentAccounts`
+(`connector/src/agentAccounts/agentAccounts.ts`). A login is the agent's `own` (the person's
+profile folder, a session with setup `extend`) or `dmw` (the connector's folder, `dmw_only`,
+agent-profiles.md AP-1); an agent on the person's profile has both, one on DMW's own profile
+only `dmw`. Sign-in and sign-out act on the agent's default login, the one its probe uses and
+the report shows. The owner runs every sign-in and sign-out (`start`): it holds the running
+operation in its state, answers `busy` while one runs, and ends it when the agent is turned
+off (`cancel`) or the connector stops (`close`). Checks that ask the agent itself move the
+login their session used. The capability report's login (`not_logged_in` or `ready`) and
+`account_change_failed` read the default login, and the web app's card shows what the report
+says. T3 Code does the same: its providers report `auth.status` from the agent's own answers
 (`pingdotgg/t3code` `packages/contracts/src/providerRuntime.ts`, `auth.status`; its server
 keeps `authenticated`, `unauthenticated` or `unknown`).
 
 ```mermaid
 stateDiagram-v2
-  [*] --> unknown
-  [*] --> operation_failed: restart with a kept failure
-  unknown --> signed_in: check shows signed in
-  unknown --> needs_sign_in: check shows signed out
-  signed_in --> needs_sign_in: check shows signed out
-  needs_sign_in --> signed_in: check shows signed in
-  operation_failed --> signed_in: check shows the login a sign-in meant to reach
-  operation_failed --> needs_sign_in: check shows the login a sign-out meant to reach
-  unknown --> signing_in: sign-in starts
-  signed_in --> signing_in: sign-in starts
-  needs_sign_in --> signing_in: sign-in starts
-  operation_failed --> signing_in: sign-in starts
-  unknown --> signing_out: sign-out starts
-  signed_in --> signing_out: sign-out starts
-  needs_sign_in --> signing_out: sign-out starts
-  operation_failed --> signing_out: sign-out starts
-  signing_in --> signed_in: the agent's login finished
-  signing_in --> operation_failed: failed, with its cause
-  signing_in --> unknown: ended on purpose
-  signing_out --> needs_sign_in: the agent signed itself out
-  signing_out --> operation_failed: failed, with its cause
-  signing_out --> unknown: ended on purpose
+  state "settled: unknown, signed_in, needs_sign_in, operation_failed" as settled
+  [*] --> settled: unknown, or operation_failed kept across a restart
+  settled --> settled: a check shows a login (a failure ends only on the login it meant)
+  settled --> signing_in: sign-in starts
+  settled --> signing_out: sign-out starts
+  signing_in --> settled: signed_in, operation_failed with its cause, or unknown when ended on purpose
+  signing_out --> settled: needs_sign_in, operation_failed with its cause, or unknown when ended on purpose
+  signing_out --> signing_in: change account, once signed out
+  settled --> closed: the connector stops
+  signing_in --> closed: the connector stops; the operation ends
+  signing_out --> closed: the connector stops; the operation ends
 ```
+
+**Change account** is one operation: its sign-in follows the sign-out in one move once the
+agent signed itself out, so nothing else starts between them; after a failed sign-out none
+starts. When an operation ends, other than on purpose, the agent is checked again.
 
 The reporter's probe session (CN-4) and the turn route hand over only raw evidence
 (`AccountEvidence`): which ACP call, whether it was answered, ended at a Stop, refused with
@@ -1402,7 +1402,7 @@ A reason read from an error's words stays the turn's diagnostic; it is never evi
 the account. A turn's session opener names the call a login request came from
 (`LoginRefusedError`), so a turn whose `initialize` is refused proves nothing either.
 
-- A check begins before its call is made, and per agent checks count in the order they
+- A check begins before its call is made, and per login checks count in the order they
   began: evidence from a check begun before the last one that counted is void, and a sign-in
   or sign-out that begins or ends voids every check begun before it. No check counts while one
   runs. A late answer from before a failure ends nothing.
@@ -1410,9 +1410,15 @@ the account. A turn's session opener names the call a login request came from
   (signed out after a sign-out, signed in after a sign-in), also when the person reached it
   some other way, such as a login in a terminal, or when the next operation starts. A check
   that shows the other login is what the failure already says.
-- Only `operation_failed` is kept across restarts, in `account-changes.json` in the
-  connector's folder for that server; every other state starts `unknown` and is observed
-  again.
+- Only `operation_failed` is kept across restarts, per login, in `account-changes.json`
+  (`dmw-account-changes/2`) in the connector's folder for that server; a failure 0.1.14 and
+  0.1.15 kept (`/1`, one per agent) is read as the default login's. Every other state starts
+  `unknown` and is observed again. Connectors for two servers on one PC keep their own; each
+  checks the agent itself.
+- A refusal of a `dmw_only` session moves only the `dmw` login: the card of an agent on the
+  person's profile keeps its own login's state, and that turn fails with its own
+  `not_logged_in` problem. Signing in DMW's own folder of such an agent is not offered
+  (known limit).
 - The report says `not_logged_in` for `needs_sign_in`, `signing_in` and a failed sign-in, and
   `ready` for the rest once `initialize` succeeded. The protocol has no "unknown", so an agent
   no check has asked yet reports `ready`, as before: until a check says more, `ready` says only

@@ -2,9 +2,10 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
-import type { LoginCheck } from "./agentAccounts.js";
+import type { LoginCheck } from "../agentAccounts/agentAccounts.js";
+import type { AgentSetupKind } from "../protocol/messages.js";
 
-export type { LoginCheck } from "./agentAccounts.js";
+export type { LoginCheck } from "../agentAccounts/agentAccounts.js";
 
 /**
  * Facts a running turn learns about an agent that belong in the next capability report
@@ -14,8 +15,8 @@ export type { LoginCheck } from "./agentAccounts.js";
  */
 export interface AgentObservations {
   observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void;
-  /** A check of the agent's login, begun before the request whose answer shows it (connector.md, agent account state). */
-  beginLoginCheck(agentId: string): LoginCheck;
+  /** A check of the login a session with `setup` uses, begun before the request whose answer shows it (connector.md TA-5b). */
+  beginLoginCheck(agentId: string, setup: AgentSetupKind | undefined): LoginCheck;
   observeStatus(agentId: string, status: "not_installed" | "failed", detail: string): void;
   /** The `agentInfo` version a turn's `initialize` gave: a new one means the agent was updated. */
   observeAgentVersion(agentId: string, version: string | null): void;

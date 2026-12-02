@@ -4,14 +4,14 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, CapabilityFact, CapabilityReport, ProfileReport } from "../protocol/messages.js";
+import type { AgentReport, AgentSetupKind, CapabilityFact, CapabilityReport, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
 import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/acp/agentIdentity.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
-import { AgentAccounts, type LoginCheck } from "./agentAccounts.js";
+import { AgentAccounts, type LoginCheck } from "../agentAccounts/agentAccounts.js";
 import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
@@ -61,7 +61,7 @@ export class CapabilityReporter implements AgentObservations {
   private readonly accounts: AgentAccounts;
 
   constructor(private readonly dependencies: CapabilityReporterDependencies) {
-    this.accounts = dependencies.accounts ?? new AgentAccounts(null);
+    this.accounts = dependencies.accounts ?? new AgentAccounts(dependencies.configuration.agents, null);
     this.accounts.onChange(() => { this.notifyChange(); });
     this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta, ...(dependencies.probeOptions.logger === undefined ? {} : { logger: dependencies.probeOptions.logger }) });
   }
@@ -75,8 +75,8 @@ export class CapabilityReporter implements AgentObservations {
     this.notifyChange();
   }
 
-  beginLoginCheck(agentId: string): LoginCheck {
-    return this.accounts.beginCheck(agentId);
+  beginLoginCheck(agentId: string, setup: AgentSetupKind | undefined): LoginCheck {
+    return this.accounts.beginCheck(agentId, setup);
   }
 
   agentIsReady(agentId: string): boolean {
@@ -176,9 +176,8 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    // An unattended probe checks no login: it opens the agent's own profile, which may not be the one a DMW turn signs in
-    // with, so its refusal would mark the whole agent signed out (Sol review of connector 0.1.15, S2).
-    const login = unattended ? null : this.accounts.beginCheck(id);
+    // The probe opens the agent's default login, the one the report shows; a turn's own login is checked by the turn.
+    const login = this.accounts.beginCheck(id);
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
@@ -203,7 +202,7 @@ export class CapabilityReporter implements AgentObservations {
     } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
     else if (refreshed.kind === "failed") this.observeStatus(id, "failed", refreshed.detail);
     // What it proves of the login is the account state's to decide.
-    login?.observe(refreshed.evidence);
+    login.observe(refreshed.evidence);
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */
