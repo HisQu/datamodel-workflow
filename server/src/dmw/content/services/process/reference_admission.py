@@ -22,6 +22,7 @@ from dmw.content.services.process.process_repository import (
     MAXIMUM_REVIEWED_HISTORY,
     is_reviewed,
 )
+from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
@@ -158,7 +159,7 @@ def _pinned_version_holds(
     history, or an item version in its tree or that history (P-5's `is_reviewed`)."""
     store = context.open_store(pinned.collection_id)
     if isinstance(reference, CollectionVersionRef):
-        history = store.first_parent_history(pinned.commit, MAXIMUM_REVIEWED_HISTORY)
-        return any(commit.commit == reference.commit for commit in history)
+        history = FirstParentHistory(store, pinned.commit, MAXIMUM_REVIEWED_HISTORY)
+        return history.contains(reference.commit)
     item = read_item_version(store, reference, context.item_files)
     return item is not None and is_reviewed(store, pinned.commit, item.kind, reference)

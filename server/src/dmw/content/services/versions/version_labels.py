@@ -22,6 +22,7 @@ from dmw.content.services.process.project_libraries import bindings_at
 from dmw.content.services.process.project_starts import recorded_start
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import CHANGE_SET_TRAILER
+from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.content.versioning.ports import FileChangeKind
 from dmw.content.versioning.repository_layout import change_set_branch_reference
 from dmw.content.versions.item_changes import BumpProposal, proposal_of, version_bump
@@ -310,19 +311,7 @@ def _new_steps(  # noqa: PLR0913 - the history's bounds, then how to read it
     project's `start`, which is read as a first commit, all its items added."""
     if head is None or head == known:
         return []
-    page = _FIRST_HISTORY_PAGE
-    while True:
-        summaries = store.first_parent_history(head, page)
-        commits = [summary.commit for summary in summaries]
-        if known in commits:
-            summaries = summaries[: commits.index(known)]
-            break
-        if start in commits:
-            summaries = summaries[: commits.index(start) + 1]
-            break
-        if len(summaries) < page:
-            break
-        page *= 4
+    summaries = FirstParentHistory(store, head, _FIRST_HISTORY_PAGE).since(known, start)
     steps: list[_RawStep] = []
     for summary in reversed(summaries):
         parent = summary.parents[0] if summary.parents and summary.commit != start else None

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.skills import parse_skill
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.versioning.blob_reads import required_blob
+from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.content.versioning.ports import FileChangeKind
 from dmw.content.versions.item_changes import change_class
 from dmw.kernel.config import ChangeKind
@@ -122,12 +123,9 @@ def authors_until(
 ) -> frozenset[UserId]:
     """Who opened the change set or committed to it, walking back from `head` to a commit of
     `stops`. A history too long to walk is refused, not guessed."""
-    authors = {record.opened_by}
-    for commit in store.first_parent_history(head, _MAXIMUM_AUTHOR_COMMITS):
-        if commit.commit in stops:
-            return frozenset(authors)
-        if commit.author is not None:
-            authors.add(commit.author)
+    authors = FirstParentHistory(store, head, _MAXIMUM_AUTHOR_COMMITS).authors_until(stops)
+    if authors is not None:
+        return authors | {record.opened_by}
     raise DmwError(
         ErrorCode.CONTENT_LIMIT_EXCEEDED,
         "The change set has too many commits to tell who wrote it.",
