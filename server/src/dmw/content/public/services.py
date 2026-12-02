@@ -50,6 +50,7 @@ from dmw.content.services.process.maintained_verdicts import (
     MaintainedFix,
     MaintainedState,
     MaintainedVerdict,
+    MaintainOffer,
     RebuildDue,
 )
 from dmw.content.services.process.model_closure import ClosureView
@@ -188,6 +189,7 @@ __all__ = [
     "KindAdmission",
     "LatestDocumentVersion",
     "MadeOutput",
+    "MaintainOffer",
     "MaintainedBlock",
     "MaintainedBlocks",
     "MaintainedFix",

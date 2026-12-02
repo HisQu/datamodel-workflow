@@ -1,5 +1,5 @@
-"""Request and response bodies of reviews: decisions, the conflict check, the review state
-and the review list (docs/components/reviews.md)."""
+"""Request and response bodies of reviews: decisions, the review state and the review list
+(docs/components/reviews.md); the conflict check's are in `conflict_check_bodies.py`."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.api.routes.content.change_sets.change_set_bodies import (
     ChangeSetBody,
     ChangeSetViewBody,
-    TermChangeBody,
 )
+from dmw.api.routes.content.reviews.conflict_check_bodies import ConflictCheckBody
 from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
 from dmw.api.routes.content.reviews.merge_block_bodies import MergeBlocksBody
 from dmw.api.routes.content.reviews.review_subject_bodies import ReviewSubjectBody
@@ -21,13 +21,10 @@ from dmw.content.public.reviews import (
     AcknowledgementRequest,
     ConflictCheckId,
     ConflictLevel,
-    FindingKind,
     ReleaseNote,
     ReviewAction,
     ReviewDecisionKind,
-    TermChangeKind,
     VersionBump,
-    findings_beside,
     merge_approvers,
 )
 from dmw.content.public.services import NO_MAINTAINED_BLOCKS
@@ -40,14 +37,13 @@ if TYPE_CHECKING:
     from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
-        ConflictCheckRun,
         DependentFinding,
         OpenFindings,
         ReviewDecision,
         ReviewListEntry,
         ReviewView,
     )
-    from dmw.content.public.services import MaintainedBlocks
+    from dmw.content.public.services import MaintainedBlocks, MaintainOffer
     from dmw.kernel.ids import ProjectId
 
 MAXIMUM_NOTE_CHARACTERS = 2000
@@ -256,105 +252,6 @@ class DecisionBody(_Body):
         )
 
 
-class FindingItemBody(_Body):
-    kind: ProjectItemKind
-    item_id: str
-    name: str
-    reference: str
-
-
-class ConflictFindingBody(_Body):
-    message: str | None = None
-    level: ConflictLevel
-    kind: FindingKind
-    item: FindingItemBody | None
-    term: str | None
-    term_change_kinds: list[TermChangeKind]
-    renamed_to: str | None
-    via: str | None = Field(description="For steps and Workflows: the pinned version used.")
-    check_id: str | None
-
-
-class DependentFindingBody(_Body):
-    """Work another module keeps that uses a changed term: an accepted result (#247)."""
-
-    level: ConflictLevel
-    module: str
-    kind: str
-    identifier: str = Field(description="The owning module's key: a result's `<thread>#<entry>`.")
-    document: str = Field(description="The document version it rests on, which names it.")
-    term: str
-    term_change_kinds: list[TermChangeKind]
-    renamed_to: str | None
-
-
-class ConflictCheckBody(_Body):
-    conflict_check_id: str
-    version: str
-    base_commit: str
-    ran_at: datetime
-    rules_version: str
-    base_checked: bool = Field(description="Whether regressions against the base were checked.")
-    counts: dict[ConflictLevel, int] = Field(
-        description="The findings by level as the run stored them, without `dependents`."
-    )
-    term_changes: list[TermChangeBody]
-    findings: list[ConflictFindingBody]
-    dependents: list[DependentFindingBody] = Field(
-        description="What other modules keep that uses a changed term, read with the review."
-    )
-
-    @classmethod
-    def of(cls, run: ConflictCheckRun, dependents: Sequence[DependentFinding]) -> Self:
-        outcome = run.outcome
-        return cls(
-            conflict_check_id=str(run.conflict_check_id),
-            version=str(run.version),
-            base_commit=str(run.base_commit),
-            ran_at=run.ran_at,
-            rules_version=run.rules.rules_version,
-            base_checked=run.base_checked,
-            counts={level: outcome.counts.get(level, 0) for level in ConflictLevel},
-            term_changes=[TermChangeBody.of(change) for change in outcome.term_changes],
-            findings=[
-                ConflictFindingBody(
-                    level=finding.level,
-                    kind=finding.kind,
-                    item=(
-                        None
-                        if finding.item is None
-                        else FindingItemBody(
-                            kind=finding.item.kind,
-                            item_id=str(finding.item.item_id),
-                            name=finding.item.name,
-                            reference=str(finding.item.reference),
-                        )
-                    ),
-                    term=finding.term,
-                    term_change_kinds=list(finding.term_change_kinds),
-                    renamed_to=finding.renamed_to,
-                    via=str(finding.via) if finding.via is not None else None,
-                    check_id=finding.check_id,
-                    message=finding.message,
-                )
-                for finding in findings_beside(outcome, dependents)
-            ],
-            dependents=[
-                DependentFindingBody(
-                    level=finding.level,
-                    module=finding.dependent.module,
-                    kind=finding.dependent.kind,
-                    identifier=finding.dependent.identifier,
-                    document=str(finding.dependent.document),
-                    term=finding.term,
-                    term_change_kinds=list(finding.term_change_kinds),
-                    renamed_to=finding.renamed_to,
-                )
-                for finding in dependents
-            ],
-        )
-
-
 class ItemCoverageBody(_Body):
     item: ItemLocationBody
     approved_by: list[str]
@@ -405,9 +302,11 @@ class ReviewViewBody(_Body):
         maintained: MaintainedBlocks = NO_MAINTAINED_BLOCKS,
         rebuild: MaintainedRebuildBody | None = None,
         dependents: Sequence[DependentFinding] = (),
+        maintain_offers: Sequence[MaintainOffer] = (),
     ) -> Self:
         """`maintained`: what blocks the merge for items the change keeps up to date (ADR-0044),
-        shown with the other merge blocks, and `rebuild`, module C's rebuild of them."""
+        shown with the other merge blocks, and `rebuild`, module C's rebuild of them;
+        `maintain_offers`, what it could keep up to date from now on."""
         head = str(view.change_set.diff.head)
         summary = view.summary
         return cls(
@@ -416,7 +315,7 @@ class ReviewViewBody(_Body):
             historical_review=historical_review,
             review=ChangeSetViewBody.of(view.change_set),
             conflict_check=(
-                ConflictCheckBody.of(view.conflict_check, dependents)
+                ConflictCheckBody.of(view.conflict_check, dependents, maintain_offers)
                 if view.conflict_check is not None
                 else None
             ),

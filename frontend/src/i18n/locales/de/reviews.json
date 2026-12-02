@@ -164,7 +164,11 @@
     }
   },
   "conflicts": {
+    "cannotKeepUpToDate": "Es kann nicht von selbst neu erstellt werden: {{problem}}",
+    "derivedSourceBuilt": "wird aus dem erstellt, was diese Änderung ändert.",
     "derivedSourceChanged": "wird aus dem erstellt, was diese Änderung ändert. Führen Sie nach dem Übernehmen erneut aus, was es erstellt.",
+    "keepUpToDate": "Aktuell halten",
+    "keepUpToDateExplained": "DMW erstellt es in dieser Änderung neu, und wieder, sobald sich ändert, woraus es erstellt wird.",
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
     "regressed": "Die Prüfung „{{check}}“ war erfolgreich und schlägt jetzt fehl.",

@@ -1197,6 +1197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-sets/{change_set_id}/maintained-rebuild/keep/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep it up to date: the change set's bindings declare the step its review offers for an artifact it leaves out of date; the item is rebuilt at the new head */
+        post: operations["keep_up_to_date_api_change_sets__change_set_id__maintained_rebuild_keep__item_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/change-sets/{change_set_id}/maintained-rebuild/update-from-main": {
         parameters: {
             query?: never;
@@ -8347,6 +8364,11 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["ConflictFindingBody"][];
             /**
+             * Maintain Offers
+             * @description For artifacts built from what the change changes that a tool step builds: the offer to keep them up to date in this change set, read with the review.
+             */
+            maintain_offers: components["schemas"]["MaintainOfferBody"][];
+            /**
              * Ran At
              * Format: date-time
              */
@@ -13348,6 +13370,27 @@ export interface components {
              * @description The Workflow version the step ran under.
              */
             workflow: string;
+        };
+        /**
+         * MaintainOfferBody
+         * @description An artifact this change leaves out of date that a tool step builds: the offer to keep
+         *     it up to date from now on, in this change set (ADR-0044).
+         */
+        MaintainOfferBody: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Problem
+             * @description Why that step can't; null if it can.
+             */
+            problem: string | null;
+            /** Role */
+            role: string;
+            /**
+             * Step
+             * @description The step version that would keep it up to date.
+             */
+            step: string;
         };
         /**
          * MaintainedBlockBody
@@ -27756,6 +27799,103 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintainedRebuildBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    keep_up_to_date_api_change_sets__change_set_id__maintained_rebuild_keep__item_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFromMainBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

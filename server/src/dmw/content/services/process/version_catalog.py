@@ -78,6 +78,15 @@ class OntologyModuleVersion:
         return read_rdf_item_header(self.content).graph or CheckedGraph.MODEL
 
 
+@dataclass(frozen=True, slots=True)
+class RoleBuilder:
+    """A tool step that proposes its output as the item bound to a role (ADR-0044)."""
+
+    step: CatalogItem
+    output: str
+    """The step output it proposes."""
+
+
 @final
 class SearchedModules:
     """Where a reference made at a content version resolves, at a run and in the definition
@@ -158,20 +167,22 @@ class SearchedModules:
             return None
         return BoundItem(item_id, self.stored_item(kinds, item_id))
 
-    def builders(self, role: str) -> Iterator[tuple[CatalogItem, ToolStepDefinition]]:
-        """The tool steps the content version sees that propose their output as the item
-        bound to `role`: what can build or rebuild it (ADR-0044)."""
+    def builders(self, role: str, kind: ProjectItemKind) -> Iterator[RoleBuilder]:
+        """The tool steps the content version sees that propose their output as the item of
+        `kind` bound to `role`: what can build or rebuild it (ADR-0044)."""
         for item in self.items(ProjectItemKind.STEP):
             content = parse_definition(item.content).content
             definition = content.definition if isinstance(content, StepContent) else None
+            propose = definition.propose if isinstance(definition, ToolStepDefinition) else None
+            target = None if propose is None else propose.target
             if (
-                isinstance(definition, ToolStepDefinition)
-                and definition.propose is not None
-                and isinstance(definition.propose.target, ProposalTarget)
-                and isinstance(definition.propose.target.item, RoleItemSelector)
-                and definition.propose.target.item.role == role
+                propose is not None
+                and isinstance(target, ProposalTarget)
+                and target.kind is kind
+                and isinstance(target.item, RoleItemSelector)
+                and target.item.role == role
             ):
-                yield item, definition
+                yield RoleBuilder(item, propose.output)
 
     def own_ontology_modules(self) -> Iterator[OntologyModuleVersion]:
         """The content version's own ontology modules; no library is opened."""
