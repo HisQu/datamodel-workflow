@@ -6,6 +6,7 @@ import { isAbortError } from "../../../api/http/httpClient";
 import { toUiError, type UiError } from "../../../errors/uiError";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 /** An offer the form can do without: one the server cannot give does not block the form, which says why. */
 export type OptionalOffer<Value> = { readonly status: "loaded"; readonly value: Value } | { readonly status: "failed"; readonly error: UiError };
@@ -59,6 +60,6 @@ export function itemsOfKind(options: AuthoringOptions, kind: ItemKind): readonly
 
 /** The listed item an item ID or `VersionRef` names, if it is at `main`. */
 export function listedItem(options: AuthoringOptions, itemOrReference: string): ListedProjectItem | undefined {
-  const itemId = itemOrReference.split("@")[0];
+  const itemId = itemIdOf(itemOrReference);
   return options.items.find((item) => item.itemId === itemId);
 }

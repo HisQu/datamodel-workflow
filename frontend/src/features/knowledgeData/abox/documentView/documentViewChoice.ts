@@ -4,6 +4,7 @@ import { artifactDefinitions, BINDINGS_SCHEMA, bindingRolesOf, readItemListing, 
 import { isJsonObject } from "../../../../api/http/jsonDecoding";
 import type { CommitBuilder } from "../../../changeSets";
 import { itemEditAt } from "../../../processAuthoring";
+import { itemIdOf } from "../../../../api/content/processDefinitions";
 
 /** The role a project binds its document view to (PG-5, document-view.md DV-2). */
 const ABOX_VIEW_ROLE = "abox_view";
@@ -59,7 +60,7 @@ export function documentViewCommit(projectId: string, newBindingsId: string, vie
     if (reference === null && view === null) return [];
     const stored = reference === null ? null : (await readAuthoredItem(reference)).content;
     const bindings = stored?.kind === "artifact" ? stored.definition : null;
-    const itemId = reference?.split("@")[0] ?? newBindingsId;
+    const itemId = reference === null ? newBindingsId : itemIdOf(reference);
     const target = reference === null ? { itemId, base: null } : { itemId, base: reference, derivation: null };
     return [await itemEditAt(projectId, head, target, withDocumentView(bindings, view, name))];
   };

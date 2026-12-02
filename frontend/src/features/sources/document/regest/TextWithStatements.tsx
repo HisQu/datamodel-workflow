@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import type { RegestAnchor } from "../../../../api/knowledgeData/regestApi";
 import { useReportShown } from "../../../../shared/loading/shownToConfirm";
-import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
+import { documentOfSegmentRef, formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { displayKeyOf } from "../../../../api/content/documentSegments";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
@@ -222,7 +222,7 @@ function TextWithStatements({ document, project, results, annotations, askInProj
     const concluded = new Set(conclusions.flatMap((conclusion) => itemKeys(conclusion.line)));
     const read = new Map(clauses.map((reading) => [reading.line.shown.key, reading]));
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => concluded.has(`${result.source}#${String(statement.number)}`) ? [] : statement.evidence
-      .filter((span) => span.segment.split("#")[0] === shown)
+      .filter((span) => documentOfSegmentRef(span.segment) === shown)
       .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
     // Each span of a numbered statement is drawn as the annotations' labelled bar, its card's label (Johannes, 4 Nov 06:51:
     // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in

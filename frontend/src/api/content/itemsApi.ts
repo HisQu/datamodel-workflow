@@ -4,6 +4,7 @@ import { isJsonObject, readArray, readBoolean, readNullableString, readObject, r
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readStrings } from "./authoring/selectorDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
+import { itemIdOf } from "./processDefinitions";
 
 /**
  * One project item at one exact version (`GET /content/items/{version ref}`): an ontology
@@ -131,7 +132,7 @@ function readItemVersion(body: unknown): ItemVersion {
   const markdown = markdownField === undefined || definition === null ? undefined : definition[markdownField];
   return {
     reference: itemReference,
-    itemId: itemReference.split("@")[0] ?? itemReference,
+    itemId: itemIdOf(itemReference),
     kind,
     name: readString(item, "name"),
     description: typeof item["description"] === "string" ? item["description"] : null,

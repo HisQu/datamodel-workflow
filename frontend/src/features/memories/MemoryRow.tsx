@@ -2,6 +2,7 @@ import { WorkspaceLink } from "../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import { changeMemory, deleteMemory, type Memory, type MemoryAction } from "../../api/threads/memoriesApi";
 import { appPaths } from "../../shared/routing/appPaths";
+import { parseThreadEntryRef } from "../../shared/references/threadReferences";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useSubmission } from "../../shared/state/useSubmission";
@@ -53,7 +54,7 @@ export default function MemoryRow({ projectId, memory, onChanged, underReview = 
         {memory.sources.map((source) => (
           <li key={`${source.entry}:${source.text}`} className="text-sm">
             <q>{passagePreview(source.text)}</q>{" "}
-            <WorkspaceLink route={appPaths.thread(source.entry.split("#")[0] ?? "")} className="app-link text-xs underline">
+            <WorkspaceLink route={appPaths.thread(parseThreadEntryRef(source.entry)?.threadId ?? source.entry)} className="app-link text-xs underline">
               {source.threadTitle}
             </WorkspaceLink>
           </li>

@@ -1,7 +1,7 @@
 import { readStringList } from "../content/contentDecoders";
 import { readArray, readInteger, readObject, readString, type JsonObject } from "../http/jsonDecoding";
 import type { AnnotationSet } from "../threads/liveMessages";
-import { readExtractionSummary, readInstanceStatement, type ExtractionSummary, type InstanceStatement } from "./knowledgeDataDecoders";
+import { readExtractionSummary, type ExtractionSummary, type InstanceStatement } from "./knowledgeDataDecoders";
 
 /**
  * The two lenses on the knowledge data (F84 §9), as the server sends them: what was recorded
@@ -47,15 +47,6 @@ export interface AcceptedResult {
   /** The model version the data was written against (`<collection>@<commit>`). */
   readonly model: string;
   readonly statements: readonly InstanceStatement[];
-}
-
-export function readAcceptedResult(value: unknown): AcceptedResult {
-  const body = readObject(value, "accepted result");
-  return {
-    source: readString(body, "source"),
-    model: readString(body, "model"),
-    statements: readArray(body["statements"], "statements", readInstanceStatement),
-  };
 }
 
 export function readTermUse(value: unknown): TermUse {

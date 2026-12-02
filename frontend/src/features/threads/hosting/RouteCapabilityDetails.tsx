@@ -9,6 +9,7 @@ import { prefillQuery } from "../../processAuthoring/capabilities/overrideDrafts
 import { assertableGaps } from "./capabilityFacts";
 import { hintText } from "./routeFitText";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { formatNumber } from "../../../shared/formatting/numbers";
 
 /**
  * What DMW knows about the chosen model, and where each fact came from (capabilities.md
@@ -17,7 +18,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
  * the project, and for API routes the probe the host can run on their PC.
  */
 export default function RouteCapabilityDetails({ option }: { option: RouteOption | undefined }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (option === undefined || !option.available) {
     return null;
   }
@@ -42,7 +43,7 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
                 <td className="pr-2 font-mono" title={capability.description ?? t("threads.hosting.facts.outsideVocabulary")}>{capability.key}</td>
                 <td className="pr-2">
                   {capability.decided !== null
-                    ? valueText(t, capability.decided.value)
+                    ? valueText(t, capability.decided.value, i18n.resolvedLanguage)
                     : capability.hint !== null
                       ? hintText(t, capability.hint.value)
                       : t("threads.hosting.facts.conflict")}
@@ -52,7 +53,7 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
                   {capability.decided === null && capability.hint !== null ? <ClaimSource claim={capability.hint} /> : null}
                   {capability.disagreeing.map((claim) => (
                     <p key={`${claim.source}-${claim.evidence}`} className="app-text-muted">
-                      {t("threads.hosting.facts.disagrees", { value: valueText(t, claim.value) })} <ClaimSource claim={claim} />
+                      {t("threads.hosting.facts.disagrees", { value: valueText(t, claim.value, i18n.resolvedLanguage) })} <ClaimSource claim={claim} />
                     </p>
                   ))}
                 </td>
@@ -102,9 +103,9 @@ function ClaimSource({ claim }: { claim: CapabilityClaim }) {
   );
 }
 
-function valueText(t: (key: string) => string, value: boolean | number | string): string {
+function valueText(t: (key: string) => string, value: boolean | number | string, language: string | undefined): string {
   if (typeof value === "boolean") {
     return t(value ? "threads.hosting.facts.yes" : "threads.hosting.facts.no");
   }
-  return typeof value === "number" ? value.toLocaleString() : value;
+  return typeof value === "number" ? formatNumber(value, language) : value;
 }

@@ -1,4 +1,5 @@
 import type { TermCards } from "../../ontology";
+import { iriNamespace } from "../../../shared/references/shortReferences";
 
 /**
  * How a link in a Run's text shows (Johannes, 4 Nov: "we should not assume things that aren't
@@ -13,15 +14,10 @@ export type RunLinkKind = "term" | "unvouched" | "web";
 /** The model's namespaces, from its terms' IRIs: read once per set of term cards. */
 const namespacesOf = new WeakMap<TermCards, ReadonlySet<string>>();
 
-/** An IRI's namespace: everything up to its last `#` or `/`. */
-function namespaceOf(iri: string): string {
-  return iri.slice(0, Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/")) + 1);
-}
-
 function modelNamespaces(cards: TermCards): ReadonlySet<string> {
   let namespaces = namespacesOf.get(cards);
   if (namespaces === undefined) {
-    namespaces = new Set([...cards.keys()].map(namespaceOf));
+    namespaces = new Set([...cards.keys()].map(iriNamespace));
     namespacesOf.set(cards, namespaces);
   }
   return namespaces;
@@ -37,6 +33,6 @@ export function runLinkKind(href: string, cards: TermCards | null, declared: Rea
   if (href.startsWith("#")) return "web";
   if (cards === null) return "unvouched";
   if (cards.has(href)) return "term";
-  const namespace = namespaceOf(href);
+  const namespace = iriNamespace(href);
   return namespace !== "" && (declared.has(namespace) || modelNamespaces(cards).has(namespace)) ? "unvouched" : "web";
 }

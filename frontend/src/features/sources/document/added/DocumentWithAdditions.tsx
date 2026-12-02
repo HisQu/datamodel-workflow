@@ -12,6 +12,7 @@ import { formatTimeAgo } from "../../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
+import { parseThreadEntryRef } from "../../../../shared/references/threadReferences";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
@@ -266,13 +267,15 @@ function TargetLink({ target }: { target: AddedTarget }) {
   switch (target.kind) {
     case "result":
       return <WorkspaceLink route={proposalPath(target.source)} placement="content" className="app-link text-xs" title={t("sources.document.added.openResultHint")}>{t("sources.document.added.openResult")}</WorkspaceLink>;
-    case "review":
+    case "review": {
+      const originEntry = target.origin === null ? null : parseThreadEntryRef(target.origin);
       return (
         <>
           <WorkspaceLink className="app-link text-xs" route={appPaths.review(target.changeSetId)}>{t("sources.document.added.openReview")}</WorkspaceLink>
-          {target.origin === null ? null : <WorkspaceLink className="app-link text-xs" route={threadEntryPath(target.origin)}>{t("sources.document.added.openThread")}</WorkspaceLink>}
+          {originEntry === null ? null : <WorkspaceLink className="app-link text-xs" route={appPaths.thread(originEntry.threadId, originEntry.number)}>{t("sources.document.added.openThread")}</WorkspaceLink>}
         </>
       );
+    }
     case "item":
       return <WorkspaceLink className="app-link text-xs" route={appPaths.item(target.reference)} title={t("sources.document.added.openItemHint")}>{t("sources.document.added.openItem")}</WorkspaceLink>;
   }
@@ -282,9 +285,4 @@ function TargetLink({ target }: { target: AddedTarget }) {
 function AnchorOutcomes({ anchors }: { anchors: readonly RegestAnchor[] }) {
   if (useContext(DetailLevelContext) !== "technical") return null;
   return <ul className="app-text-muted break-all text-xs">{anchors.map((anchor, index) => <li key={index}><code>{[anchor.status, anchor.source, anchor.start === null ? null : `${String(anchor.start)}–${String(anchor.end)}`, anchor.target].filter((part) => part !== null).join(" ")}</code></li>)}</ul>;
-}
-
-function threadEntryPath(entry: string): string {
-  const [threadId = "", number = ""] = entry.split("#");
-  return appPaths.thread(threadId, Number(number));
 }

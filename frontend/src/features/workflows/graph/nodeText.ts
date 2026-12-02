@@ -8,6 +8,7 @@ import { inputCardMeta, sourceCardFacts } from "../inputCards/inputCardFacts";
 import { itemTypeText, kindsText, spaced, stepKindText } from "../inputCards/typeWords";
 import i18next from "i18next";
 import { inputLabel } from "../../processAuthoring";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 
 /**
  * The words for one graph node, shared by the graph, the list view and the editor so all
@@ -318,6 +319,5 @@ function termsFact(node: TermsGraphNode, t: TFunction): string | null {
 
 /** `http://example.invalid/petitions#triggerPhrase` → "trigger phrase". */
 export function propertyName(iri: string): string {
-  const local = iri.split(/[#/]/).at(-1) ?? iri;
-  return local.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ").toLowerCase();
+  return iriLocalName(iri).replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ").toLowerCase();
 }

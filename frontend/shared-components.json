@@ -257,6 +257,16 @@
     },
     {
       "check": "reference-format",
+      "file": "features/knowledgeData/abox/aboxViewModel.ts",
+      "reason": "The A-box view model keeps the evidence spans on the shown vita by cutting each segment reference at #. Audit package 9 (one regest projection, M4-1) replaces this browser graph building with the server's projection; until then the file belongs to that package, and documentOfSegmentRef is the reader it should use."
+    },
+    {
+      "check": "reference-format",
+      "file": "features/sources/document/regest/entities/regestEntities.ts",
+      "reason": "The regest entities keep the evidence spans on the shown document by cutting each segment reference at #. Audit package 9 (one regest projection, M4-1) replaces this graph building with the server's projection; until then the file belongs to that package, and documentOfSegmentRef is the reader it should use."
+    },
+    {
+      "check": "reference-format",
       "file": "api/content/processDefinitions.ts",
       "reason": "itemIdOf slices a reference before @ to extract an item ID, preserving unversioned input. It is structural parsing rather than display shortening; shared/references/contentReferences.ts parseDocumentAddress should replace this duplicate when its invalid-input handling is reconciled."
     },
@@ -1074,9 +1084,10 @@
       "selectors": [
         "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
         "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
-        "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']"
+        "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']",
+        "CallExpression[callee.property.name='toLocaleString'][arguments.length=0]"
       ],
-      "use": "formatDateTime, formatDate or formatTimeAgo (src/shared/formatting/), in the user's language"
+      "use": "formatDateTime, formatDate, formatTimeAgo or formatNumber (src/shared/formatting/), in the user's language"
     },
     {
       "id": "reference-format",
@@ -1084,9 +1095,10 @@
       "selectors": [
         "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]",
         "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]",
-        "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.property.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]"
+        "CallExpression[callee.property.name='slice'][arguments.0.value=0][callee.object.property.name=/([cC]ommit|[vV]ersion|[rR]eference|[hH]ash|[iI]d)$/]",
+        "CallExpression[callee.property.name='split'][arguments.0.value=/^[#@]$/]"
       ],
-      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), ReferenceDisplay, or parseDocumentAddress (src/shared/references/contentReferences.ts) for structural reference slicing"
+      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), ReferenceDisplay, parseDocumentAddress, parseContentAddress or documentOfSegmentRef (src/shared/references/contentReferences.ts), parseThreadEntryRef or parseResultKey (src/shared/references/threadReferences.ts), or itemIdOf (src/api/content/processDefinitions.ts) for structural reference reading"
     },
     {
       "id": "chip",

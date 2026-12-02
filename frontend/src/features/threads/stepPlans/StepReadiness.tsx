@@ -3,7 +3,7 @@ import type { AskedInput, StepPlan } from "../../../api/content/stepPlans";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
-import { namesText, reasonText, type StepNameOf } from "./planText";
+import { plannedInputLabel, namesText, reasonText, type StepNameOf } from "./planText";
 
 /**
  * What a step it waits for is doing in this Run, as module C shows it (W-22), where that says
@@ -50,7 +50,7 @@ interface StepReadinessProps {
  */
 export default function StepReadiness({ plan, plans, stepName, values, onChange, keyOf = (input) => input.destination, asked = "editors", stateOf = () => null }: StepReadinessProps) {
   const { t } = useTranslation();
-  const labelOf = (name: string) => plan.inputs.find((input) => input.name === name)?.label ?? name;
+  const labelOf = (name: string) => plannedInputLabel(plan, name);
   const byStep = groupByStep(plan.asked);
   return (
     <div className="space-y-1.5">
