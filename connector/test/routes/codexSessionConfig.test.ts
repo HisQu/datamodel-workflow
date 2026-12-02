@@ -17,6 +17,7 @@ describe("Codex's own tools under a permission profile (RG campaign finding)", (
         browser_use: false,
         in_app_browser: false,
         multi_agent: false,
+        multi_agent_v2: false,
         goals: false,
         image_generation: false,
         memories: false,
@@ -24,6 +25,7 @@ describe("Codex's own tools under a permission profile (RG campaign finding)", (
         unified_exec: false,
         code_mode_host: false,
       },
+      agents: { enabled: false },
       memories: { generate_memories: false, use_memories: false },
       web_search: "disabled",
     });
@@ -35,5 +37,7 @@ describe("Codex's own tools under a permission profile (RG campaign finding)", (
     expect(config.web_search).toBeUndefined();
     expect(config.features["computer_use"]).toBe(false);
     expect(config.features["multi_agent"]).toBe(false);
+    expect(config.features["multi_agent_v2"]).toBe(false);
+    expect(config.agents).toEqual({ enabled: false });
   });
 });

@@ -91,8 +91,9 @@ describe("the agents' models before the first turn (CN-4)", () => {
     expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000011").agents[0]?.models.map((model) => model.model_id)).toEqual(["fake-model-a", "fake-model-b"]);
   });
 
-  // Spec: connector.md TA-5b, the agent account state owns every login check; a failed check (above) proves nothing.
-  it("show the agent signed out when such a check's session is refused for a login", async () => {
+  // Spec: Sol R1 S1 above, and the 0.1.15 review's S2: such a check opens the agent's own profile, which may not be the
+  // login a DMW turn uses, so its refusal for a login takes no agent out of use either.
+  it("leave the agent ready when such a check's session is refused for a login", async () => {
     const hour = 60 * 60_000;
     const { reporter } = reporterFor("", listed, {});
     await reporter.discoverAgents();
@@ -101,7 +102,7 @@ describe("the agents' models before the first turn (CN-4)", () => {
 
     await reporter.observeStaleModels(hour, Date.now() + hour);
 
-    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000012").agents[0]?.status).toBe("not_logged_in");
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000012").agents[0]?.status).toBe("ready");
   });
 
   it("count an agent that opens sessions signed out as not logged in, by its own login report (F86)", async () => {

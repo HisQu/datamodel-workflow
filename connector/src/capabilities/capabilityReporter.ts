@@ -176,7 +176,9 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    const login = this.accounts.beginCheck(id);
+    // An unattended probe checks no login: it opens the agent's own profile, which may not be the one a DMW turn signs in
+    // with, so its refusal would mark the whole agent signed out (Sol review of connector 0.1.15, S2).
+    const login = unattended ? null : this.accounts.beginCheck(id);
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
@@ -200,8 +202,8 @@ export class CapabilityReporter implements AgentObservations {
       this.observeFreshSession(id, refreshed.configOptions);
     } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
     else if (refreshed.kind === "failed") this.observeStatus(id, "failed", refreshed.detail);
-    // What it proves of the login is the account state's to decide, an unattended probe's too: it counts only a refusal or the agent's own word.
-    login.observe(refreshed.evidence);
+    // What it proves of the login is the account state's to decide.
+    login?.observe(refreshed.evidence);
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */

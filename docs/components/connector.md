@@ -228,8 +228,8 @@ cancel_grace_seconds = 10
   folder; the user can also ask for a refresh. Every hour it opens such a session again
   for each ready agent no session showed LLMs of in that hour, and asks GTA again, which
   lists a route anew once its own recheck time passed. An hourly session that fails
-  changes nothing; what it shows of the login goes to the agent account state, as every
-  check's does. LLMs a provider releases while
+  changes nothing, a refusal for a login included: it opens the agent's own profile,
+  which need not be the login a DMW turn uses. LLMs a provider releases while
   the connector runs so reach the pickers without a refresh (discover-provider-facts;
   Johannes, 25 Nov). An agent offers only the LLMs its program knows: a bundled program
   learns new ones with the connector release that raises its adapter.
