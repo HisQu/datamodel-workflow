@@ -51,11 +51,17 @@ const results = [{ source: "fixture", model: `fixture@${"a".repeat(40)}`, accept
 
 document.documentElement.setAttribute("data-theme", options.theme);
 await i18n.changeLanguage(options.language);
-createRoot(document.getElementById("root")).render(createElement(StrictMode, null,
-  createElement(MemoryRouter, null,
-    createElement(ProjectContext.Provider, { value: projects },
-      createElement(WorkspaceContext.Provider, { value: workspace },
-        createElement(TextWithStatements, { document: document_, project: PROJECT, results, annotations: null, askInProject: undefined, askWith: null }))))));
+const root = createRoot(document.getElementById("root"));
+const reader = { document: document_, project: PROJECT, results, annotations: null, askInProject: undefined, askWith: null };
+// Rendered again with the same data, as a Run's live update renders the page above it (measure.mjs).
+window.renderReader = () => {
+  root.render(createElement(StrictMode, null,
+    createElement(MemoryRouter, null,
+      createElement(ProjectContext.Provider, { value: projects },
+        createElement(WorkspaceContext.Provider, { value: workspace },
+          createElement(TextWithStatements, reader))))));
+};
+window.renderReader();
 
 // With entities on, the reader's own switch is clicked once it is there, as a person would.
 if (options.entities) {
