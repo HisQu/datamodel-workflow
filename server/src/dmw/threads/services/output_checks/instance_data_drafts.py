@@ -5,7 +5,6 @@ names the line the agent corrects. Its coverage counts what the checked triples 
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -23,7 +22,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 _RDF_TYPE: Final = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
-_TRIPLE: Final = re.compile(r"^(\S+)\s+(\S+)\s+(.+?)\s*\.\s*$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,11 +123,11 @@ def coverage(statement_triples: Sequence[Sequence[str]]) -> dict[str, JsonValue]
     triples = 0
     for statement in statement_triples:
         for line in statement:
-            match = _TRIPLE.match(line)
-            if match is None:
+            parts = _triple_parts(line)
+            if parts is None:
                 continue
             triples += 1
-            subject, predicate, value = match.groups()
+            subject, predicate, value = parts
             subjects.add(subject)
             if predicate == _RDF_TYPE:
                 typed.setdefault(value.strip("<>"), set()).add(subject)
@@ -139,3 +137,16 @@ def coverage(statement_triples: Sequence[Sequence[str]]) -> dict[str, JsonValue]
         "individuals": len(subjects),
         "individuals_per_class": {name: len(typed[name]) for name in sorted(typed)},
     }
+
+
+def _triple_parts(line: str) -> tuple[str, str, str] | None:
+    """A canonical N-Triples line's subject, predicate and object, read in one linear pass: a
+    backtracking pattern took quadratic time on a long literal with a run of spaces."""
+    parts = line.split(None, 2)
+    if len(parts) < 3:
+        return None
+    value = parts[2].rstrip()
+    if not value.endswith("."):
+        return None
+    value = value[:-1].rstrip()
+    return (parts[0], parts[1], value) if value else None

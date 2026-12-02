@@ -58,25 +58,33 @@ class PreparationPolicy:
     server_version: str
 
 
-def check_turn_size(
-    policy: PreparationPolicy, blocks: Sequence[InputBlock], draft: StepDraft | None
-) -> None:
-    """The input and a talk's starting draft travel in one `turn.start` frame, and that draft
-    must also fit what the turn's draft tools read (`draft_read_limit`)."""
-    start = len(draft.text.encode()) if draft is not None and draft.text is not None else 0
+def check_draft_size(policy: PreparationPolicy, draft: StepDraft | None) -> None:
+    """A talk's starting draft must fit what the turn's draft tools read (`draft_read_limit`),
+    on any route: checked before the route's own size, which a fallback may still meet."""
+    start = _draft_bytes(draft)
     if start > policy.maximum_draft_bytes:
         raise DmwError(
             ErrorCode.CONTEXT_LIMIT_EXCEEDED,
             "The result this talk is about is larger than a draft file DMW reads in one turn.",
             details={"draft_bytes": start, "setting": "threads.connector_hub.maximum_frame_bytes"},
         )
-    size = sum(len(block.text.encode()) for block in blocks) + start
+
+
+def check_turn_size(
+    policy: PreparationPolicy, blocks: Sequence[InputBlock], draft: StepDraft | None
+) -> None:
+    """The input and a talk's starting draft travel in one `turn.start` frame."""
+    size = sum(len(block.text.encode()) for block in blocks) + _draft_bytes(draft)
     if size > policy.maximum_turn_input_bytes:
         raise DmwError(
             ErrorCode.CONTEXT_LIMIT_EXCEEDED,
             "The turn's input is larger than the server sends in one turn.",
             details={"input_bytes": size, "setting": "threads.maximum_turn_input_bytes"},
         )
+
+
+def _draft_bytes(draft: StepDraft | None) -> int:
+    return len(draft.text.encode()) if draft is not None and draft.text is not None else 0
 
 
 READ_MEMORIES_TOOL: Final = "read_memories"

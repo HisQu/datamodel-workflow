@@ -31,7 +31,11 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.step_drafts import step_draft, talk_draft
-from dmw.threads.preparation.turn_policy import PreparationPolicy, check_turn_size
+from dmw.threads.preparation.turn_policy import (
+    PreparationPolicy,
+    check_draft_size,
+    check_turn_size,
+)
 from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE, StepDraft, StepDraftOutput
 from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnTools
 from dmw.threads.services.output_checks.instance_data_submission import EvidenceDraft
@@ -69,8 +73,8 @@ def _requested(turn: str, step_key: str = "extract") -> TurnRequestedPayload:
     return _built(TurnRequestedPayload, kind="turn_requested", turn_id=turn, step_key=step_key)
 
 
-def _finished(turn: str) -> TurnFinishedPayload:
-    return _built(TurnFinishedPayload, kind="turn_finished", turn_id=turn)
+def _finished(turn: str, connector: str | None = None) -> TurnFinishedPayload:
+    return _built(TurnFinishedPayload, kind="turn_finished", turn_id=turn, connector_id=connector)
 
 
 def _output(turn: str) -> StepOutputPayload:
@@ -195,24 +199,28 @@ def test_a_recorded_result_written_as_draft_lines_reads_back_as_it_was() -> None
     ), "a line ends at a line feed only, not at a line break inside a quote"
 
 
-def test_a_talk_starts_the_steps_draft_with_its_result_unless_it_continues_one() -> None:
-    submitted = (_requested("t1"), _output("t1"), _finished("t1"))
+def test_a_talk_starts_the_steps_draft_unless_this_pc_keeps_an_unfinished_one() -> None:
+    submitted = (_requested("t1"), _output("t1"), _finished("t1", "pc-a"))
+    timed_out = _path(*submitted, _requested("t2"), _finished("t2", "pc-a"))
+    cancelled_unsent = _path(*submitted, _requested("t2"), _finished("t2"))
+    started = StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True, text="{}\n")
 
-    fresh = talk_draft(_path(*submitted), "extract", INSTANCE_DATA, "{}\n")
-    again = talk_draft(
-        _path(*submitted, _requested("t2"), _finished("t2")), "extract", INSTANCE_DATA, "{}\n"
+    assert talk_draft(_path(*submitted), "extract", INSTANCE_DATA, "{}\n", "pc-a") == started
+    assert talk_draft(timed_out, "extract", INSTANCE_DATA, "{}\n", "pc-a") == StepDraft(
+        output=StepDraftOutput.INSTANCE_DATA, continues=True
+    ), "a talk tried again on the PC that holds its unfinished corrections keeps them"
+    assert talk_draft(timed_out, "extract", INSTANCE_DATA, "{}\n", "pc-b") == started, (
+        "another PC holds no such file: it gets the result to correct"
     )
-
-    assert fresh == StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True, text="{}\n")
-    assert again == StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True), (
-        "a talk tried again after its time limit keeps its unfinished corrections"
+    assert talk_draft(cancelled_unsent, "extract", INSTANCE_DATA, "{}\n", "pc-a") == started, (
+        "a talk that never reached a PC left no corrections"
     )
 
 
 def test_a_talk_on_any_other_output_writes_no_draft() -> None:
     annotations = _built(ExpectedOutput, kind=OutputKind.ANNOTATIONS)
-    assert talk_draft(_path(), "extract", annotations, None) is None
-    unknown = talk_draft(_path(), "extract", INSTANCE_DATA, None)
+    assert talk_draft(_path(), "extract", annotations, None, "pc-a") is None
+    unknown = talk_draft(_path(), "extract", INSTANCE_DATA, None, "pc-a")
     assert unknown is not None, "with no recorded result, the step's file is still the draft"
     assert unknown.text is None
 
@@ -228,17 +236,18 @@ def test_a_talks_start_fits_what_the_draft_tools_read_and_the_turns_frame() -> N
     )
     block = InputBlock(purpose=InputPurpose.STEP_PROMPT, text="x" * 25)
 
-    def refused(start: str) -> object:
-        draft = StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True, text=start)
-        with pytest.raises(DmwError) as raised:
-            check_turn_size(policy, [block], draft)
-        assert raised.value.code is ErrorCode.CONTEXT_LIMIT_EXCEEDED
-        return raised.value.details["setting"]
+    def draft(size: int) -> StepDraft:
+        return StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True, text="y" * size)
 
-    assert refused("y" * 21) == "threads.connector_hub.maximum_frame_bytes"
-    assert refused("y" * 16) == "threads.maximum_turn_input_bytes"
-    fits = StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True, text="y" * 15)
-    check_turn_size(policy, [block], fits)
+    with pytest.raises(DmwError) as unreadable:
+        check_draft_size(policy, draft(21))
+    assert unreadable.value.code is ErrorCode.CONTEXT_LIMIT_EXCEEDED
+    assert unreadable.value.details["setting"] == "threads.connector_hub.maximum_frame_bytes"
+    check_draft_size(policy, draft(20))
+    with pytest.raises(DmwError) as too_large:
+        check_turn_size(policy, [block], draft(16))
+    assert too_large.value.details["setting"] == "threads.maximum_turn_input_bytes"
+    check_turn_size(policy, [block], draft(15))
 
 
 def test_a_draft_start_travels_beside_the_fields_an_older_connector_reads() -> None:

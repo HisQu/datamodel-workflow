@@ -265,7 +265,7 @@ async def talk_body(
         session=session,
         agent_setup=request.agent_setup,
         instructions=_step_instructions(path, request),
-        draft=await _draft(content, path, talk, earlier),
+        draft=await _draft(content, path, talk, earlier, attached),
         talk=TalkUse(
             talk_step=str(talk.talk_step),
             review_entry=talk.review_entry,
@@ -379,9 +379,11 @@ async def _draft(
     path: Sequence[ThreadEntry],
     talk: TalkPlan,
     earlier: EarlierTurn,
+    attached: str | None,
 ) -> StepDraft | None:
     """The talk's draft, started with the result it is about: the reviewer's edited one, else
-    the one the review showed, else the earlier turn's own."""
+    the one the review showed, else the earlier turn's own; `attached`, the connector that
+    runs the talk."""
     request = earlier.request
     if request.expected_output.kind is not OutputKind.INSTANCE_DATA:
         return None
@@ -400,7 +402,7 @@ async def _draft(
         if result is None
         else instance_data_draft_text(result, await _occurrences(content, result))
     )
-    return talk_draft(path, request.step_key, request.expected_output, start)
+    return talk_draft(path, request.step_key, request.expected_output, start, attached)
 
 
 async def _occurrences(

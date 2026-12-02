@@ -57,6 +57,7 @@ from dmw.threads.preparation.turn_policy import (
     READ_SOURCE_TEXT_TOOL,
     READ_THREAD_ENTRIES_TOOL,
     SAVE_MEMORY_TOOL,
+    check_draft_size,
     check_turn_size,
     effective_dmw_tools,
     reply_context_requirement,
@@ -229,10 +230,14 @@ class TurnBuilder:
             if self._memory_permissions is not None
             else "off"
         )
-        dmw = with_draft_tools(
-            effective_dmw_tools(tools.dmw, personal_policy), has_draft=body.draft is not None
+        tools = tools.model_copy(
+            update={
+                "dmw": with_draft_tools(
+                    effective_dmw_tools(tools.dmw, personal_policy),
+                    has_draft=body.draft is not None,
+                )
+            }
         )
-        tools = tools.model_copy(update={"dmw": dmw})
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
             body = replace(body, requirements=reply_requirements(tools.dmw))
         else:
@@ -272,6 +277,7 @@ class TurnBuilder:
         note = await self._turn_note(view, path, body, given)
         blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
         fell_back = None if choice.route == candidates[0] else choice.route
+        check_draft_size(self._policy, body.draft)
         try:
             check_turn_size(self._policy, blocks, body.draft)
         except DmwError as error:
