@@ -48,7 +48,11 @@ from dmw.content.services.process.process_repository import (
     validation_problems,
 )
 from dmw.content.services.process.project_libraries import ProjectLibraryService, bindings_at
-from dmw.content.services.process.run_versions import flatten_in, run_reads, run_versions
+from dmw.content.services.process.run_versions import (
+    flatten_in,
+    run_closure,
+    workflow_roots,
+)
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.content.services.process.version_catalog import searched_modules, searched_modules_with
 from dmw.content.term_alignment.upstream_modules import shown_artifact
@@ -62,6 +66,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.catalogue import StepCatalogueListing
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_rules import DefinitionProblem
@@ -222,28 +227,20 @@ class ProcessItemService(ItemResolution):
         """Every item version a run of the Workflow at content version `version` reads
         through pins in reviewed definitions, resolved as a run resolves them (PG-5): what
         a recording of that run may name besides what the project may reference itself."""
+        return frozenset(await self.run_items(workflow, version, workflow=True))
+
+    async def run_items(
+        self, root: VersionRef, version: CollectionVersionRef, *, workflow: bool
+    ) -> dict[VersionRef, ProjectItemVersion | None]:
+        """What a run at content version `version` runs, each version with its item
+        (`run_versions.run_closure`): of the Workflow `root` (`workflow`), or of one step."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
 
-        def collect() -> frozenset[VersionRef]:
+        def collect() -> dict[VersionRef, ProjectItemVersion | None]:
             modules = searched_modules(self._context, version)
-            flat = flatten_in(modules, workflow, self._context.item_files)
-            types = version_types(self._context, version)
-            return run_versions(flat, modules, self._context.item_files, types)
-
-        return await in_worker_thread(collect)
-
-    async def run_reads(
-        self, workflow: VersionRef, version: CollectionVersionRef
-    ) -> frozenset[ItemId]:
-        """Every item a run of the Workflow at content version `version` reads: through its
-        pins, and through floating `item` selectors (`run_versions.run_reads`)."""
-        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
-
-        def collect() -> frozenset[ItemId]:
-            modules = searched_modules(self._context, version)
-            flat = flatten_in(modules, workflow, self._context.item_files)
-            types = version_types(self._context, version)
-            return run_reads(flat, modules, self._context.item_files, types)
+            codec = self._context.item_files
+            roots = workflow_roots(flatten_in(modules, root, codec)) if workflow else (root,)
+            return run_closure(roots, modules, codec, version_types(self._context, version))
 
         return await in_worker_thread(collect)
 

@@ -20,6 +20,7 @@ from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at
 from dmw.content.services.process.project_starts import recorded_start
+from dmw.content.services.process.run_versions import run_reads
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import CHANGE_SET_TRAILER
 from dmw.content.versioning.main_history import FirstParentHistory
@@ -251,7 +252,8 @@ class VersionLabelService:
     async def _reads(self, version: CollectionVersionRef, workflow: VersionRef) -> frozenset[str]:
         """What a run of the Workflow at `version` reads (the process service owns that), the
         items behind the project's roles, and the bindings themselves."""
-        reads = {str(item_id) for item_id in await self._process_items.run_reads(workflow, version)}
+        run = await self._process_items.run_items(workflow, version, workflow=True)
+        reads = {str(item_id) for item_id in run_reads(run)}
         context = self._context
         found = await in_worker_thread(lambda: bindings_at(context, version))
         if found is not None:

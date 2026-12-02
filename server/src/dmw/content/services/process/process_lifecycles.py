@@ -22,25 +22,21 @@ from typing import TYPE_CHECKING, final
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import lifecycle_field, parse_definition
 from dmw.content.process.lifecycle import ItemLifecycle, lifecycle_of
-from dmw.content.process.steps import AgentStepDefinition
-from dmw.content.process.talk_steps import TalkStepDefinition
-from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
-    from dmw.content.process.steps import StepDefinition
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.process.process_listing import WorkflowListing
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import CollectionId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
 class RunScope(StrEnum):
@@ -57,31 +53,6 @@ class PinnedState:
     kind: ProjectItemKind
     reference: VersionRef
     lifecycle: ItemLifecycle
-
-
-def run_pins(
-    step: VersionRef, definition: StepDefinition
-) -> tuple[tuple[ProjectItemKind, VersionRef], ...]:
-    """The step and the definitions it pins and runs: its prompt, skills, item tools, or
-    its tool."""
-    pins: list[tuple[ProjectItemKind, VersionRef]] = [(ProjectItemKind.STEP, step)]
-    match definition:
-        case AgentStepDefinition() as agent:
-            pins.append((ProjectItemKind.PROMPT, VersionRef.parse(agent.prompt)))
-            pins.extend(
-                (ProjectItemKind.SKILL, VersionRef.parse(use.skill)) for use in agent.skills
-            )
-            pins.extend(
-                (ProjectItemKind.TOOL, VersionRef.parse(tool)) for tool in agent.tools.item_tools
-            )
-        case ToolStepDefinition() as tool_step:
-            if isinstance(tool_step.tool_reference, VersionRef):
-                pins.append((ProjectItemKind.TOOL, tool_step.tool_reference))
-        case TalkStepDefinition() as talk_step:
-            pins.append((ProjectItemKind.PROMPT, VersionRef.parse(talk_step.prompt)))
-        case _:
-            pass
-    return tuple(pins)
 
 
 @final
@@ -158,12 +129,13 @@ class ProcessLifecycleService:
         return all(state.lifecycle.state.starts_new_work for state in states)
 
     async def require_step_runnable(
-        self, step: VersionRef, definition: StepDefinition, *, workflow: VersionRef | None
+        self, step: VersionRef, version: CollectionVersionRef, *, workflow: VersionRef | None
     ) -> tuple[PinnedState, ...]:
-        """The next turn of running work: the step, what it pins, and its Workflow."""
-        pins = run_pins(step, definition)
+        """The next turn of running work at content version `version`: its Workflow, the
+        step, and what the step runs there (`run_items`), as a Run start reads them."""
+        pins = _process_pins(await self._process_items.run_items(step, version, workflow=False))
         if workflow is not None:
-            pins = ((ProjectItemKind.WORKFLOW, workflow), *pins)
+            pins = [(ProjectItemKind.WORKFLOW, workflow), *pins]
         return await self.require_runnable(pins, scope=RunScope.RUNNING_WORK)
 
     async def require_workflow_startable(
@@ -176,13 +148,7 @@ class ProcessLifecycleService:
     async def _pins(
         self, workflow: VersionRef, version: CollectionVersionRef
     ) -> list[tuple[ProjectItemKind, VersionRef]]:
-        references = await self._process_items.run_versions(workflow, version)
-        pins: list[tuple[ProjectItemKind, VersionRef]] = []
-        for reference in sorted(references, key=str):
-            item = await self._project_content.open_item(reference)
-            if isinstance(item, ProcessItemVersion):
-                pins.append((item.kind, reference))
-        return pins
+        return _process_pins(await self._process_items.run_items(workflow, version, workflow=True))
 
     def _at_main(
         self, collection_id: CollectionId, kind: ProjectItemKind, reference: VersionRef
@@ -197,6 +163,17 @@ class ProcessLifecycleService:
                 content = parse_definition(required_blob(store, stored.blob)).content
                 return lifecycle_of(lifecycle_field(content))
         return lifecycle_of(None)
+
+
+def _process_pins(
+    closure: Mapping[VersionRef, ProjectItemVersion | None],
+) -> list[tuple[ProjectItemKind, VersionRef]]:
+    """The process items of a run closure with their kinds, in reference order."""
+    return [
+        (item.kind, reference)
+        for reference, item in sorted(closure.items(), key=lambda pair: str(pair[0]))
+        if isinstance(item, ProcessItemVersion)
+    ]
 
 
 def _refusal(code: ErrorCode, ended: Sequence[PinnedState], what: str) -> DmwError:
