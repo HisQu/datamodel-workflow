@@ -40,15 +40,15 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from dmw.content.public.process import (
+from dmw.content.public.definitions import (
     DefinitionLimits,
     ReferencePurpose,
-    core_types,
     parse_definition,
     repinned,
     serialise_definition,
     structured_references,
 )
+from dmw.content.public.process import core_types
 from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import GitObjectId, VersionRef
