@@ -176,9 +176,8 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    // An unattended probe checks no login: the report has one status per agent, which admits its DMW-only turns too, so
-    // a refusal of the default login it opens would take out a DMW login that works (Sol review of connector 0.1.15, S2;
-    // M5 review r1). A turn's own login is checked by the turn.
+    // An unattended probe checks no login: the report's one status per agent admits DMW-only turns too, so a refusal of
+    // the default login would take out a DMW login that works (0.1.15 review S2; M5 review r1, TA-5b known limit).
     const login = unattended ? null : this.accounts.beginCheck(id);
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
