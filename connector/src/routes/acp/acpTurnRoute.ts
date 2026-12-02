@@ -344,12 +344,14 @@ export class AcpTurnRoute implements TurnRoute {
   }
 
   /**
-   * Keeps the agent's reason (F-2). The check begun before the prompt gets only the raw outcome:
-   * a reason read from the error's words is the turn's diagnostic, never account evidence.
+   * Keeps the agent's reason (F-2), naming the agent so the Run can offer its fix on the PC's page, such as signing in
+   * with another account at a usage limit. The check begun before the prompt gets only the raw outcome: a reason read
+   * from the error's words is the turn's diagnostic, never account evidence.
    */
   private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown, login: LoginCheck): void {
     login.observe({ call: "session/prompt", outcome: isAuthenticationRequired(error) ? "auth_required" : "failed" });
     const failure = describeAgentFailure(error, !session.connection.isAlive);
+    const details = { ...failure.details, agent_id: session.agentId };
     this.dependencies.logger.log("warn", "acp_prompt_failed", {
       turn_id: execution.turn.turn_id,
       agent_id: session.agentId,
@@ -358,9 +360,9 @@ export class AcpTurnRoute implements TurnRoute {
       agent_message: failure.agentMessage,
     });
     if (failure.reason === "not_logged_in") {
-      this.fail(execution, "agent_unavailable", failure.detail, { ...failure.details, agent_id: session.agentId });
+      this.fail(execution, "agent_unavailable", failure.detail, details);
     } else {
-      this.fail(execution, "agent_failed", failure.detail, failure.details);
+      this.fail(execution, "agent_failed", failure.detail, details);
     }
   }
 

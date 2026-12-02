@@ -7,6 +7,7 @@ import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
 import { FileSetStagingRefused, type FileSetReader } from "../../src/tools/fileSets/fileSetReader.js";
 import { spawnProcessTree, waitForExit, type ProcessLaunch } from "../../src/childProcess/processTree.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
+import { pythonFailureMarkers } from "../../src/tools/python/pythonToolRuntime.js";
 import { runFileOf } from "../../src/tools/runFile.js";
 import { prepareRunFolder, runFoldersDirectory, writeRunFile } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
@@ -332,6 +333,31 @@ describe("the tool runner with the Node runtime", () => {
     expect(await test.run(specification("large_output"))).toEqual(folderTooLarge);
     expect(await test.run(specification("runaway_output"))).toEqual(folderTooLarge);
     expect(await test.run(specification("echo", { maximumResultBytes: 100 }))).toEqual({ kind: "output_too_large", limit: "result_file", maximumBytes: 100 });
+  });
+
+  // Spec: E13 (26 Nov, his import's step 2): a tool's refusal in its own words reaches the Run,
+  // bounded to one line, whatever the log's tail keeps; any other stderr stays in the PC's log.
+  it("hands the Run the launcher's marked refusal, and nothing else of stderr", async () => {
+    class PythonStderrRuntime extends NodeToolRuntime {
+      override readonly failureMarkers = pythonFailureMarkers;
+    }
+    const runtime = new PythonStderrRuntime();
+    // A tail smaller than the refusal: the refusal does not depend on what the log keeps.
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools-refusal"), runtimes: [runtime], stderrLogBytes: 8, logger: silentLogger });
+    const ending = async (stderr: string) => {
+      const result = await runner.run(specification("write_stderr_and_exit", {}, { stderr, exit_code: 1 }), new AbortController().signal);
+      const start = toolTurnStartMessage();
+      return toolTurnFinished({ turn: start.payload, result, runtime: runtime.identity, startMessageId: start.message_id, startedAt: new Date() }).problem;
+    };
+    const marker = pythonFailureMarkers.refusalLine ?? "";
+    const refusal = "The checkout is at 1111111111111111111111111111111111111111, not at the pinned 2222222222222222222222222222222222222222.";
+    expect(await ending(`progress: reading the manifest\n${marker}${refusal}\n`)).toMatchObject({ code: "tool_failed", detail: `The tool stopped: ${refusal}`, details: { reason: "exited_with_error", exit_code: 1 } });
+    const generic = "The tool did not finish with a valid result.";
+    expect(await ending("A fictional private note.\n")).toMatchObject({ detail: generic });
+    expect(await ending(`${marker}Refused\u001b[31m here.\n`)).toMatchObject({ detail: "The tool stopped: Refused [31m here." });
+    const long = await ending(`${marker}${"x".repeat(1000)}\n`);
+    expect(long?.detail).toBe(`The tool stopped: ${"x".repeat(399)}…`);
+    expect(await ending(`${marker}${"x".repeat(5000)}\n`)).toMatchObject({ detail: generic });
   });
 
   it("reports a non-zero exit, a missing result and an invalid result as failures", async () => {

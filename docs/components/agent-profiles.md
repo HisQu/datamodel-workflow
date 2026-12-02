@@ -190,7 +190,9 @@ agent_setup {
 - **Read secrets from the shell:** unchanged allow-list (M-6).
 - **Run unticked servers:** AP-5.
 - **Codex apps, computer and browser use, sub-agents:** stay off (RGC-1's always-off
-  list). They act outside DMW's tools and the permission profile.
+  list). They act outside DMW's tools and the permission profile. Sub-agents need three
+  switches since Codex 0.171.0: `multi_agent`, `multi_agent_v2` and `agents.enabled`, the
+  last because an LLM's catalogue entry can ask for sub-agents by itself.
 
 ### AP-5 · The user's MCP servers and plugins: a tick list
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { ConfigurationError, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { childEnvironment } from "../../src/childProcess/environment.js";
-import { lockCommands, PythonEnvironments, pythonVersionOf, setupFailureOf, ToolSetupFailure } from "../../src/tools/python/pythonEnvironments.js";
+import { lockCommands, PythonEnvironments, pythonVersionOf, setupFailureOf, ToolSetupFailure, unrecognisedSetupFailure } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
@@ -109,6 +109,22 @@ describe("tool environments install without credentials and from wheels only (se
     expect(notToml?.kind === "failed" ? notToml.detail.length : 0).toBeGreaterThan("The script block is not TOML.".length);
   });
 
+  // Spec: #207 first box under D-4: a setup failure uv's words don't name a cause of still tells the
+  // Run which step failed, in DMW's words, instead of only pointing to the PC's log.
+  it("names the setup step that failed when uv's message names no known cause", async () => {
+    // Node in uv's place fails at the first step with its own message, which quotes a path.
+    const nodeAsUv = { ensure: () => Promise.resolve(process.execPath) };
+    const environments = new PythonEnvironments({ purpose: "tools", uv: nodeAsUv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 20_000, uvCacheDirectory: null, directory: temporaryDirectory("setup-step"), logger: silentLogger });
+    const preparation = await PythonToolRuntime.offer({ runtimeVersion: "uv 0.9.17" }, environments)?.prepare(fakePythonToolSource, new AbortController().signal);
+    expect(preparation).toMatchObject({ kind: "failed", problem: "uv could not make the tool's Python environment on this PC." });
+    expect(preparation?.kind === "failed" ? preparation.problem : "").not.toMatch(/[A-Z]:\\|\/tmp\/|node/i);
+    expect(unrecognisedSetupFailure(["pip", "compile", "requirements.in"], null, "").message).toBe("uv could not resolve the packages the tool pins.");
+    expect(unrecognisedSetupFailure(["pip", "sync", "requirements.lock"], null, "").message).toBe("uv could not install the packages the tool pins.");
+    expect(unrecognisedSetupFailure(["pip", "sync", "requirements.lock"], 600, "").message).toBe(
+      "uv did not finish installing the tool's packages within 600 s, this PC's limit (`[tool_runtimes.python] install_timeout_seconds`).",
+    );
+  });
+
   it("tells the Run only DMW's sentence for an error it does not know, so a program's words stay on the PC", async () => {
     const failingUv = { ensure: () => Promise.reject(new Error("uv pip failed: cannot read C:\\Users\\Faye O'Vale\\pip.conf")) };
     const environments = new PythonEnvironments({ purpose: "tools", uv: failingUv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory: temporaryDirectory("setup-unknown"), logger: silentLogger });
@@ -173,6 +189,29 @@ describe("tool environments install without credentials and from wheels only (se
       const runtime = PythonToolRuntime.offer(uv, environments);
       if (runtime === null) throw new Error("uv was found but did not start.");
       const source = fakePythonToolSource.replace("dependencies = []", 'dependencies = ["dmw-fictional-source-only==1.0.0"]');
+      const preparation = await runtime.prepare(source, new AbortController().signal);
+      expect(preparation).toMatchObject({ kind: "failed", problem: expect.stringMatching(/^The tool pins dmw-fictional-source-only==1\.0\.0, which has no wheel/) as unknown });
+    },
+    300_000,
+  );
+
+  // Spec: Johannes, 30 Nov 13:14: a space in a person's user name "should not be an issue".
+  // A colleague's profile folder held one; uv split the first-party constraint file's path at
+  // it, and every tool with dependencies failed to set up.
+  it.skipIf(!uvIsInstalled())(
+    "sets up a tool's environment where the connector's data folder holds a space",
+    async () => {
+      const wheels = temporaryDirectory("spaced-links");
+      fs.writeFileSync(path.join(wheels, "dmw_fictional_source_only-1.0.0.tar.gz"), gzipSync(Buffer.alloc(1024)));
+      const spaced = path.join(temporaryDirectory("spaced-profile"), "Faye O Vale", "environments");
+      fs.mkdirSync(spaced, { recursive: true });
+      const uv = await systemUv();
+      const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [wheels], torchBackend: "cpu", installTimeoutMilliseconds: 300_000, uvCacheDirectory: null, directory: spaced, logger: silentLogger });
+      const runtime = PythonToolRuntime.offer(uv, environments);
+      if (runtime === null) throw new Error("uv was found but did not start.");
+      const source = fakePythonToolSource.replace("dependencies = []", 'dependencies = ["dmw-fictional-source-only==1.0.0"]');
+      // uv reads every file and reaches the resolver, which refuses the source-only pin as it does
+      // without a space; a split path fails before that with a file uv cannot find.
       const preparation = await runtime.prepare(source, new AbortController().signal);
       expect(preparation).toMatchObject({ kind: "failed", problem: expect.stringMatching(/^The tool pins dmw-fictional-source-only==1\.0\.0, which has no wheel/) as unknown });
     },

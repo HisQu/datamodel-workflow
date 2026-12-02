@@ -117,7 +117,8 @@ Q-6: "i just need the barebones functionality really"):
   script's `--uninstall` without a terminal ([connector-release.md](../connector-release.md#re-7--linux-and-macos-one-command)).
 - **Before the code (29 Oct):** `pair` reads the keychain before it asks the server for a
   code, so a PC without one (Q-48) stops before anyone approves it. `--if-not-paired` keeps a
-  pairing the PC holds with its key and exits 0: the install script runs `pair` every time,
+  pairing the PC holds with its key, makes that server the active one (F118) and exits 0, unless `run` recorded that the server ended it
+  (revoked or refused, #233): then it pairs again. The install script runs `pair` every time,
   and a second run upgrades without pairing again. `--no-run-hint` leaves out "Start it with":
   the script starts the connector's service itself, as the tray starts its connector.
 - **Opening the browser (2026-10-26):** `pair` opens the verification page in the default
@@ -224,7 +225,14 @@ cancel_grace_seconds = 10
   lists models, Codex's discovered catalogue can supply them; without either source,
   the connector reports none. At start, the connector opens one probe session for each
   ready agent without a session model list, with no prompt or MCP servers, in an empty
-  folder; the user can also ask for a refresh.
+  folder; the user can also ask for a refresh. Every hour it opens such a session again
+  for each ready agent no session showed LLMs of in that hour, and asks GTA again, which
+  lists a route anew once its own recheck time passed. An hourly session that fails
+  changes nothing, a refusal for a login included: it opens the agent's own profile,
+  which need not be the login a DMW turn uses. LLMs a provider releases while
+  the connector runs so reach the pickers without a refresh (discover-provider-facts;
+  Johannes, 25 Nov). An agent offers only the LLMs its program knows: a bundled program
+  learns new ones with the connector release that raises its adapter.
   `default_model_id` names the model a new session starts with, as the most recent
   session reported it, or is null when unknown.
   `reasoning_efforts` lists that session's `thought_level` values and names for its
@@ -279,7 +287,16 @@ cancel_grace_seconds = 10
 8. On the `session/prompt` response, map `stopReason`: `end_turn`, `max_tokens`,
    `max_turn_requests` and `refusal` give outcome `completed` with that stop reason;
    `cancelled` gives `cancelled`. A JSON-RPC error or a crashed adapter gives `failed`
-   with `agent_failed` and `provider_contact: possible`.
+   with `agent_failed` and `provider_contact: possible`. Its details name the agent
+   (`agent_id`) and the reason. A limit of the LLM account behind the agent is
+   `usage_limit`, with `limit` (`five_hour`, `weekly`, `rate` or `usage`) and `resets_at`
+   (an ISO instant, or `null`). The limit is read from the adapter's error data
+   (codex-acp's `codexErrorInfo`, claude-agent-acp's `errorKind`). Claude Code's own
+   5-hour and weekly limits come with no data, so they are read from its fixed words, as a
+   last resort. Neither adapter gives the reset as data. It is read from each one's fixed
+   words: Claude Code names its zone, and Codex writes in the PC's zone. A time that names
+   no single instant gives `null`. The Run words the limit and offers a sign-in with
+   another account on the PC's page.
 9. Journal the result, send `turn.finished`, keep it until `turn.finished.ack`.
 
 The result holds every agent message of the turn in order (the last is the answer), the
@@ -488,6 +505,15 @@ flowchart TB
   `failed`, `turn_interrupted`, `provider_contact: possible`. Their agent processes died
   with the connector; children are started so that they do. Sessions are gone; the
   server makes the next turn `fresh`.
+- **A stop is bounded** (E1, 26 Nov: the tray's Quit left `run` and a hung adapter running).
+  Once a stop is asked for (the tray's Quit or Pause, the end of its channel, Ctrl+C), `run`
+  has 7 s to end its turns, sessions and programs, below the tray's 10 s. It tells the tray
+  what it waits for ("Stopping…", with the running turns and programs it started). Past the
+  7 s, every program it started (`spawnProcessTree`: adapters, probes, tools, GTA, logins) is
+  killed with its tree, the log keeps `connector_stop_overdue` if it can, and the process
+  exits. A probe's adapter, which the end does not wait for, is killed once the run ended, and
+  from then on no program starts. Open: a tree whose `taskkill` fails is reported in the log
+  only; the update's `stop_when_idle` end has no deadline yet.
 - **Agent crash** during a turn: `failed`, `agent_failed`, `provider_contact: possible`;
   `session.closed` is sent for the lost session.
 - **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.
@@ -597,7 +623,7 @@ stateDiagram-v2
 
 `connector.toml` (CN-3). Command-line flags: `--server` (pair), `--config` (another
 file), `--trace-protocol`. Without `--server`, a command serves the only server in the file, or of several the one
-this PC paired with last, which pairing records (`active-server.json` in the data folder; pairings from
+this PC paired with last, or whose install command ran last (Johannes, 26 Nov 13:31, F118 updated), which pairing records (`active-server.json` in the data folder; pairings from
 before that record go by their pairing times), so the tray's `run` after pairing serves the server just
 paired (F118). Commands a running connector advertises name its server with `--server`. `forget` removes
 what pairing added: the key, the pairing record and the server's `[[servers]]` entry. Values the server announces (heartbeat interval, frame limit)
@@ -931,12 +957,16 @@ release carries, the carried wheel wins over a `find_links` file of that version
 has other bytes); two different `find_links` files of a version nothing carries still count as
 ambiguous, and the tool is refused. A tool whose environment can't be set up fails before it
 runs, with `tool_environment_failed`, whose message says the cause in DMW's words, never uv's
-or another program's (their text stays in the PC's log; an error the connector does not know
-gets "the connector's log says why"), and whose `details.reason` names the kind the Run has
-its own text for (#206, #207, #214): `tool_pin` (a pinned package has no wheel, or is on no
-index), `package_not_carried` (a first-party package this connector carries no wheel of, named
-with the version the tool pins) and `network` (uv could not reach a package source), the only
-one told to check the internet. Any other cause has no reason. The environment's Python version
+or another program's (their text stays in the PC's log). A uv step whose message names no
+known cause is named by its step (making the Python environment, resolving or installing the
+packages) or by this PC's `install_timeout_seconds` it ran past; a pinned uv that could not be
+downloaded says whether the network did not answer, its host answered an error status (named) or
+the bytes were not the pinned ones. Its
+`details.reason` names the kind the Run has its own text for (#206, #207, #214): `tool_pin` (a
+pinned package has no wheel, or is on no index), `package_not_carried` (a first-party package
+this connector carries no wheel of, named with the version the tool pins) and `network` (uv, or
+the download of the pinned uv, could not reach its source), the only one told to check the
+internet. Any other cause has no reason. The environment's Python version
 comes from `pyvenv.cfg` (`version` or `version_info`, two components or three). The connector's own GTA environment (`gta-environments/`)
 is different: the connector installs it, not a tool, from `git+ssh` with the SSH variables,
 and it may build; the GTA process itself runs without them.
