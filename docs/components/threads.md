@@ -279,7 +279,13 @@ sequenceDiagram
   that knows `text` writes it over the file before the turn. An older one (0.1.15 and
   before) ignores the field, since `StepDraft` leaves other fields open, and keeps the
   step's last draft. The agent corrects, checks and submits there, and a time-out hands in
-  its last clean draft, as for a step turn. The text counts toward the turn's input size.
+  its last clean draft, as for a step turn. A talk after a turn of the step that ended
+  without its output (a talk tried again after its time limit) is sent no `text`: the file
+  holds that turn's unfinished corrections. The text counts toward the turn's input size,
+  and it must fit what `draft.read` reads (under half the frame limit), or the talk is
+  refused before it starts (`context_limit_exceeded`). A draft line takes whatever a
+  recorded statement holds: no line caps its Turtle or its spans, since the file's size
+  bounds them, and a line ends at a line feed only (a quote may hold U+2028).
 - **Only a turn with a draft is offered the draft tools.** A turn without one (a reply, a
   talk on any other output) is offered neither `check_instance_data` nor
   `submit_instance_data`, in its tool list or its note, whatever its step or the Thread's

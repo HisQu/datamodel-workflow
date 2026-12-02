@@ -35,6 +35,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId
 from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
 from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
+from dmw.threads.domain.instance_data_draft_lines import instance_data_draft_text
 from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.quote_occurrences import occurrence_at
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -374,12 +375,15 @@ async def _changes(content: ContentModule, path: Sequence[ThreadEntry], talk: Ta
 
 
 async def _draft(
-    content: ContentModule, path: Sequence[ThreadEntry], talk: TalkPlan, earlier: EarlierTurn
+    content: ContentModule,
+    path: Sequence[ThreadEntry],
+    talk: TalkPlan,
+    earlier: EarlierTurn,
 ) -> StepDraft | None:
     """The talk's draft, started with the result it is about: the reviewer's edited one, else
     the one the review showed, else the earlier turn's own."""
-    expected = earlier.request.expected_output
-    if expected.kind is not OutputKind.INSTANCE_DATA:
+    request = earlier.request
+    if request.expected_output.kind is not OutputKind.INSTANCE_DATA:
         return None
     review = _payload(path, talk.review_entry)
     shown = review.reviewed_input() if isinstance(review, HumanStepRequestedPayload) else None
@@ -391,7 +395,12 @@ async def _draft(
         ),
         None,
     )
-    return talk_draft(expected, result, await _occurrences(content, result))
+    start = (
+        None
+        if result is None
+        else instance_data_draft_text(result, await _occurrences(content, result))
+    )
+    return talk_draft(path, request.step_key, request.expected_output, start)
 
 
 async def _occurrences(

@@ -60,7 +60,9 @@ def read_instance_data_draft(text: str, *, sha256: str, size_bytes: int) -> Inst
     lines: list[int] = []
     prefixes: list[str] = []
     problems: list[JsonValue] = []
-    for number, raw in enumerate(text.splitlines(), start=1):
+    # Records end at a line feed alone: `splitlines` would also break inside a JSON string
+    # at U+2028 or U+0085, which a quote may hold. A carriage return before it is JSON space.
+    for number, raw in enumerate(text.split("\n"), start=1):
         if not raw.strip():
             continue
         try:

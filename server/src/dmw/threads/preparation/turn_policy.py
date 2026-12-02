@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.content.public.process import AtLeastRequirement, EqualsRequirement
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.preparation.compaction import estimated_tokens
 from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from dmw.threads.protocol.turns import AgentSetupKind
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.ports import PersonalMemoryPolicyName
+    from dmw.threads.protocol.draft_messages import StepDraft
     from dmw.threads.protocol.turns import InputBlock, TurnTools
 
 REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
@@ -48,10 +50,33 @@ def reply_context_requirement(
 @dataclass(frozen=True, slots=True)
 class PreparationPolicy:
     maximum_turn_input_bytes: int
+    maximum_draft_bytes: int
+    """The draft a turn's tools can read (`draft_read_limit`): a talk's starting draft too."""
     characters_per_token: int
     default_timeout_seconds: int
     default_maximum_tool_rounds: int
     server_version: str
+
+
+def check_turn_size(
+    policy: PreparationPolicy, blocks: Sequence[InputBlock], draft: StepDraft | None
+) -> None:
+    """The input and a talk's starting draft travel in one `turn.start` frame, and that draft
+    must also fit what the turn's draft tools read (`draft_read_limit`)."""
+    start = len(draft.text.encode()) if draft is not None and draft.text is not None else 0
+    if start > policy.maximum_draft_bytes:
+        raise DmwError(
+            ErrorCode.CONTEXT_LIMIT_EXCEEDED,
+            "The result this talk is about is larger than a draft file DMW reads in one turn.",
+            details={"draft_bytes": start, "setting": "threads.connector_hub.maximum_frame_bytes"},
+        )
+    size = sum(len(block.text.encode()) for block in blocks) + start
+    if size > policy.maximum_turn_input_bytes:
+        raise DmwError(
+            ErrorCode.CONTEXT_LIMIT_EXCEEDED,
+            "The turn's input is larger than the server sends in one turn.",
+            details={"input_bytes": size, "setting": "threads.maximum_turn_input_bytes"},
+        )
 
 
 READ_MEMORIES_TOOL: Final = "read_memories"

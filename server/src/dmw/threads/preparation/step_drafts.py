@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.threads.domain.instance_data_draft_lines import instance_data_draft_text
 from dmw.threads.domain.turn_entries import (
     OutputKind,
     StepOutputPayload,
@@ -16,11 +15,10 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.protocol.draft_messages import StepDraft, StepDraftOutput
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.instance_data_draft_lines import EvidenceSpan
-    from dmw.threads.domain.turn_entries import ExpectedOutput, InstanceDataSet
+    from dmw.threads.domain.turn_entries import ExpectedOutput
 
 
 def step_draft(
@@ -37,21 +35,21 @@ def step_draft(
 
 
 def talk_draft(
+    path: Sequence[ThreadEntry],
+    step_key: str | None,
     expected: ExpectedOutput,
-    result: InstanceDataSet | None,
-    occurrences: Mapping[EvidenceSpan, int],
+    start: str | None,
 ) -> StepDraft | None:
     """The draft of a talk on a step whose output is instance data (F105): the step's own
-    file, started with `result`, the result the talk is about, so the agent corrects it there
-    and submits it again. It continues the file, so a connector that cannot write the start
-    keeps the step's last draft instead; `None` for any other talk."""
-    if expected.kind is not OutputKind.INSTANCE_DATA:
+    file, started with `start`, the result the talk is about as draft lines, so the agent
+    corrects it there and submits it again. It always continues the file, so a connector that
+    cannot write the start keeps the step's last draft instead. A talk after a turn of the
+    step that ended without its output (a talk tried again after its time limit) is sent no
+    start: the file holds that turn's unfinished corrections. `None` for any other talk."""
+    if step_key is None or expected.kind is not OutputKind.INSTANCE_DATA:
         return None
-    return StepDraft(
-        output=StepDraftOutput.INSTANCE_DATA,
-        continues=True,
-        text=None if result is None else instance_data_draft_text(result, occurrences),
-    )
+    text = None if _ended_without_output(path, step_key) else start
+    return StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True, text=text)
 
 
 def _ended_without_output(path: Sequence[ThreadEntry], step_key: str) -> bool:

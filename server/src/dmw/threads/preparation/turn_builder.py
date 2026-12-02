@@ -57,6 +57,7 @@ from dmw.threads.preparation.turn_policy import (
     READ_SOURCE_TEXT_TOOL,
     READ_THREAD_ENTRIES_TOOL,
     SAVE_MEMORY_TOOL,
+    check_turn_size,
     effective_dmw_tools,
     reply_context_requirement,
     reply_requirements,
@@ -92,7 +93,6 @@ if TYPE_CHECKING:
     from dmw.threads.preparation.talk_turns import TalkPlan
     from dmw.threads.preparation.turn_policy import MemoryIndex, PreparationPolicy
     from dmw.threads.protocol.capabilities import CapabilityReport
-    from dmw.threads.protocol.draft_messages import StepDraft
     from dmw.threads.protocol.turns import TurnRoute
 
 type SessionChooser = Callable[
@@ -273,7 +273,7 @@ class TurnBuilder:
         blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
         fell_back = None if choice.route == candidates[0] else choice.route
         try:
-            self._check_size(blocks, body.draft)
+            check_turn_size(self._policy, blocks, body.draft)
         except DmwError as error:
             if fell_back is None:
                 raise
@@ -475,20 +475,6 @@ class TurnBuilder:
         them now (F148), through the same fill. Writes nothing."""
         step = await self._agent_step(self._step_reference(outline, plan))
         return await self._prompts.parts(view, outline, path, plan, step)
-
-    def _check_size(self, blocks: Sequence[InputBlock], draft: StepDraft | None) -> None:
-        """The input and a talk's starting draft travel in one `turn.start` frame."""
-        size = sum(len(block.text.encode()) for block in blocks)
-        size += len(draft.text.encode()) if draft is not None and draft.text is not None else 0
-        if size > self._policy.maximum_turn_input_bytes:
-            raise DmwError(
-                ErrorCode.CONTEXT_LIMIT_EXCEEDED,
-                "The turn's input is larger than the server sends in one turn.",
-                details={
-                    "input_bytes": size,
-                    "setting": "threads.maximum_turn_input_bytes",
-                },
-            )
 
 
 def _may_call_tools(route: TurnRoute, report: CapabilityReport | None) -> bool:
