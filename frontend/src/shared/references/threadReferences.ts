@@ -9,6 +9,8 @@ export interface ThreadEntryRef {
 }
 
 const ENTRY_SEPARATOR = "#";
+/** An entry number as the server reads it (`_ENTRY_NUMBER_PATTERN`, `kernel/refs.py`). */
+const ENTRY_NUMBER = /^[1-9][0-9]{0,17}$/;
 
 export function formatThreadEntryRef(reference: ThreadEntryRef): string {
   return `${reference.threadId}${ENTRY_SEPARATOR}${String(reference.number)}`;
@@ -21,8 +23,29 @@ export function parseThreadEntryRef(text: string): ThreadEntryRef | null {
     return null;
   }
   const [threadId, numberText] = parts as [string, string];
-  if (threadId === "" || /\s/.test(threadId) || !/^[1-9][0-9]{0,8}$/.test(numberText)) {
+  if (threadId === "" || /\s/.test(threadId) || !ENTRY_NUMBER.test(numberText)) {
     return null;
   }
   return { threadId, number: Number(numberText) };
+}
+
+/**
+ * A recorded result, curated as knowledge data (`ResultKey` in the server's `kernel/refs.py`):
+ * the entry that made it, `<thread id>#<number>`, then `/r<n>` for revision n a curator carried
+ * it forward as; revision 0 for none.
+ */
+export interface ResultKey {
+  readonly entry: ThreadEntryRef;
+  readonly revision: number;
+}
+
+const REVISION_SEPARATOR = "/r";
+
+/** Read `<thread id>#<number>` or `<thread id>#<number>/r<n>`; `null` for anything else. */
+export function parseResultKey(text: string): ResultKey | null {
+  const [entryText = "", revisionText, ...rest] = text.trim().split(REVISION_SEPARATOR);
+  const entry = parseThreadEntryRef(entryText);
+  if (entry === null || rest.length > 0) return null;
+  if (revisionText === undefined) return { entry, revision: 0 };
+  return /^[1-9][0-9]*$/.test(revisionText) ? { entry, revision: Number(revisionText) } : null;
 }

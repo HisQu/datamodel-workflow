@@ -32,7 +32,6 @@ export type TurnExecutor = ApiSchema<"TurnExecutor">;
 export type StepProgressState = ApiSchema<"StepProgressState">;
 export type HostOfferState = ApiSchema<"HostOfferState">;
 
-export const THREAD_STATES = enumMembers<ThreadState>({ saved: true, live: true, closed: true });
 export const TURN_STATES = enumMembers<TurnState>({
   queued: true,
   dispatched: true,
@@ -42,7 +41,6 @@ export const TURN_STATES = enumMembers<TurnState>({
   failed: true,
   cancelled: true,
 });
-export const TURN_EXECUTORS = enumMembers<TurnExecutor>({ agent: true, tool: true });
 export const STEP_PROGRESS_STATES = enumMembers<StepProgressState>({
   not_due: true,
   due: true,

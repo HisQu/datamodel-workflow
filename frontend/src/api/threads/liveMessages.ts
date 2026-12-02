@@ -92,9 +92,6 @@ export type {
 } from "../generated/threadLive/serverToBrowser";
 export type { BrowserToServerMessage } from "../generated/threadLive/browserToServer";
 
-/** The kind of an entry's payload: `message`, `turn_requested`, … */
-export type EntryKind = ThreadEntry["payload"]["kind"];
-
 function violation(validate: ValidateFunction, context: string): JsonContractError {
   const first = validate.errors?.[0];
   const where = first === undefined || first.instancePath === "" ? "/" : first.instancePath;

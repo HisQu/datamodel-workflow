@@ -8,6 +8,7 @@ import { useHerePath } from "../../threads/prepare/useHerePath";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import type { ProcessSearchItem } from "./processSearchApi";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 /** Carry the exact selected version into an edit of an existing Workflow, by hand: its draft gets it, nothing is saved yet (ADR-0031 D2). */
 export default function UseInWorkflow({ projectId, item, onClose }: { projectId: string; item: ProcessSearchItem; onClose: () => void }) {
@@ -16,7 +17,7 @@ export default function UseInWorkflow({ projectId, item, onClose }: { projectId:
   const here = useHerePath();
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  const workflows = state.status === "loaded" ? state.value.workflows.filter((workflow) => workflow.reference.split("@")[0] !== item.itemId) : [];
+  const workflows = state.status === "loaded" ? state.value.workflows.filter((workflow) => itemIdOf(workflow.reference) !== item.itemId) : [];
   return (
     <ModalShell title={t("authoring.similar.use")} subtitle={item.name} onClose={onClose} size="lg">
       <LoadStatus state={state} loadingLabel={t("authoring.similar.loading")} onRetry={reload} />

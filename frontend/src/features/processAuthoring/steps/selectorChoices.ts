@@ -1,6 +1,7 @@
 import type { SelectorVersion, StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
 import type { ItemSelector, Selector, ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import { JsonContractError } from "../../../api/http/jsonDecoding";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 /**
  * Which selectors a source may use, and the first value of each kind (AU-4). The kinds and
@@ -56,7 +57,7 @@ export function selectedItemId(selector: ItemSelector): string {
   if ("item" in selector) {
     return selector.item;
   }
-  return "version" in selector ? (selector.version.split("@")[0] ?? selector.version) : "";
+  return "version" in selector ? itemIdOf(selector.version) : "";
 }
 
 /** Floating reads the item as of the Thread's content version; pinned reads one version. */

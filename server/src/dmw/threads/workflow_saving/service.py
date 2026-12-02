@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.project import CreateItem
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.workflow_saving.planning import (
     PickedKind,
     read_picks,
@@ -81,11 +81,7 @@ class WorkflowSaving:
         """Propose the Workflow the picks make, saved at entry `saved_at` of the Thread."""
         thread = await self._context.storage.threads.find(thread_id)
         if thread is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No Thread has this ID.",
-                details={"resource_kind": "thread", "thread_id": str(thread_id)},
-            )
+            raise thread_not_found(thread_id)
         path = await self._context.log.read_path(thread, after=0, limit=saved_at)
         picked = read_picks(path, picks, saved_at=saved_at)
         pinned = {

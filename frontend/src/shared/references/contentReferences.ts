@@ -95,3 +95,9 @@ function splitAtVersion(
   }
   return version === "" ? null : { identifier, version };
 }
+
+/** The document a segment reference (`<item id>@<blob id>#<segment path>`) lies in, as its text; `null` for anything else. */
+export function documentOfSegmentRef(text: string): string | null {
+  const address = parseContentAddress(text);
+  return address === null ? null : formatDocumentAddress(address.document);
+}

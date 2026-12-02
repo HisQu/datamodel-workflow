@@ -13,6 +13,7 @@ import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 /**
  * The artifact page's own parts (authoring-ui.md AU-5, mockup `new-artifact.html` part 2):
@@ -61,7 +62,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
         {artifact.derived_from.length === 0 ? <EmptyState>{t("authoring.artifactPage.byHand")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {artifact.derived_from.map((source) => {
-            const latest = latestByItem.get(source.split("@")[0] ?? source);
+            const latest = latestByItem.get(itemIdOf(source));
             const outdated = latest !== undefined && latest !== source && source.includes("@");
             return (
               <li key={source} className="flex flex-wrap items-center gap-2">
@@ -72,7 +73,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
             );
           })}
         </ul>
-        {artifact.derived_from.some((source) => latestByItem.get(source.split("@")[0] ?? source) !== source && source.includes("@")) ? <p className="app-help-text text-xs">{t("authoring.artifactPage.outdatedHint")}</p> : null}
+        {artifact.derived_from.some((source) => latestByItem.get(itemIdOf(source)) !== source && source.includes("@")) ? <p className="app-help-text text-xs">{t("authoring.artifactPage.outdatedHint")}</p> : null}
       </section>
       <ArtifactVersions versions={usage.versions} shown={reference} />
       <section className="app-card space-y-2 p-3">

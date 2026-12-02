@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
  * reports (F161): an agent's sign-in there, or its own page opened there. The page that lists the
  * PCs reads them again with its waiting poll while it follows, so the agent's new state shows as
  * soon as the connector reports it, with no reload. Five minutes leave time for a provider's
- * sign-in; each new request starts them again. The poll (useRefreshWhile) is the only clock: its
+ * sign-in; each new request starts them again. The poll (useRefreshWhileVisible) is the only clock: its
  * tick also ends the five minutes.
  */
 export const FOLLOW_MILLISECONDS = 5 * 60_000;

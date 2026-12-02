@@ -25,7 +25,6 @@ vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () 
 vi.mock("../../../ontology/terms/termNames", () => ({
   useTermCards: () => null,
   useTermCardsByCommit: (_project: string | null, commits: readonly string[]) => new Map(commits.map((commit) => [commit, null])),
-  useTermName: (iri: string) => iri.split("#").at(-1),
   termName: (iri: string) => iri.split("#").at(-1),
 }));
 // The project binds no view profile (AB-5): every row shows.
@@ -172,7 +171,7 @@ it("shows the text once, and each statement once, beside its part, without its q
 
 it("keeps each result's pinned wording while showing their shared source text once", async () => {
   // Spec: R4-R1-02/04: exact selected result keys and vocabulary contexts come from D.
-  vi.mocked(getRegest).mockResolvedValue(recorded(["requested", "granted"].map((label) => ({ source: label, statements: [claim(label)] }))));
+  vi.mocked(getRegest).mockResolvedValue(recorded(["requested", "granted"].map((label, index) => ({ source: `fictional-thread#${String(index + 1)}`, statements: [claim(label)] }))));
   await render();
   const lines = [...host.querySelectorAll("[data-statements]")];
   expect(lines.map((line) => line.textContent.includes("requested"))).toEqual([true, false]);

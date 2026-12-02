@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { readConnectorSetupGuide, type ConnectorSetupGuide } from "../../../api/connectorSetupApi";
 import { listConnectors, readConnectorServerAddress, type ListedConnector } from "../../../api/connectorsApi";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { setupProgressOf, type SetupProgress } from "./setupProgress";
 
 /** Every 3 seconds while the guide waits for the PC (pairing, first report), 15 otherwise (OB-2). */
@@ -45,35 +46,8 @@ export function useConnectorSetup(): LoadHandle<ConnectorSetupView> {
   const phase = handle.state.status === "loaded" ? handle.state.value.progress.phase : null;
   const active = handle.state.status === "loaded" && handle.state.value.guide.state === "active";
   const waiting = phase === "needs_pairing" || phase === "needs_first_report";
-  useRefreshWhile(active, waiting ? WAITING_POLL_MILLISECONDS : IDLE_POLL_MILLISECONDS, handle.refresh);
+  useRefreshWhileVisible(handle.refresh, !active ? null : waiting ? WAITING_POLL_MILLISECONDS : IDLE_POLL_MILLISECONDS);
   return handle;
-}
-
-/**
- * Asks again every `milliseconds` while `active` and the tab is visible: the setup guide while
- * it is active, and the Connectors page while it waits for the first PC, which pairs from the
- * connector app without another click here (F122).
- */
-export function useRefreshWhile(active: boolean, milliseconds: number, refresh: () => void): void {
-  useEffect(() => {
-    if (!active) return undefined;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) refresh();
-    }, milliseconds);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [active, milliseconds, refresh]);
-}
-
-/** `true` from the first render until `milliseconds` have passed, then `false` for good. */
-export function useWithin(milliseconds: number): boolean {
-  const [within, setWithin] = useState(true);
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setWithin(false); }, milliseconds);
-    return () => { window.clearTimeout(timer); };
-  }, [milliseconds]);
-  return within;
 }
 
 /**

@@ -13,8 +13,3 @@ export function groupPathName(group: Group, groups: readonly Group[]): string {
   }
   return names.join(" › ");
 }
-
-/** Some names, and how many more there are, for a short list in a table cell. */
-export function shortNameList(names: readonly string[], shown = 5): { readonly names: readonly string[]; readonly more: number } {
-  return { names: names.slice(0, shown), more: Math.max(0, names.length - shown) };
-}

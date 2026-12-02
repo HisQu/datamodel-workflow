@@ -3,7 +3,7 @@ import type { DisabledReason, StepPlan } from "../../../../api/content/stepPlans
 import type { MadeOutput, SwitchWorkflow } from "../../../../api/threads/workflowSwitchApi";
 import { kindsText } from "../../../workflows/inputCards/typeWords";
 import { valueText } from "../../status/valueText";
-import { namesText, reasonText } from "../../stepPlans/planText";
+import { namesText, plannedInputLabel, reasonText, workflowInputLabel } from "../../stepPlans/planText";
 
 /**
  * What a Workflow a Thread can switch to does with what the Thread has (F126), in words: the
@@ -39,10 +39,8 @@ export function madeText(made: MadeOutput, t: TFunction): string {
  */
 export function switchSummary(workflow: SwitchWorkflow, made: readonly MadeOutput[], t: TFunction): SwitchSummary {
   const [first, ...later] = workflow.steps;
-  const exposed = new Map(workflow.inputs.map((input) => [input.name, input]));
-  const asked = new Map(workflow.asked.map((input) => [input.destination, input]));
-  const labelOf = (input: string) => exposed.get(input)?.label ?? asked.get(input)?.label ?? input;
-  const missingIn = (plan: StepPlan) => plan.reasons.filter(isMissing).map((reason) => plan.inputs.find((input) => input.name === reason.input)?.label ?? reason.input ?? "");
+  const labelOf = (input: string) => workflowInputLabel(workflow, input);
+  const missingIn = (plan: StepPlan) => plan.reasons.filter(isMissing).map((reason) => plannedInputLabel(plan, reason.input ?? ""));
   const used = [...new Set(workflow.carried.map((carried) => carried.output))];
   return {
     uses: used.flatMap((index) => (made[index] === undefined ? [] : [madeText(made[index], t)])),
@@ -90,8 +88,7 @@ export function inputLabel(workflow: SwitchWorkflow, destination: string): strin
   return (
     workflow.inputs.find((input) => input.destination === destination)?.label ??
     workflow.asked.find((input) => input.destination === destination)?.label ??
-    workflow.steps.find((plan) => plan.stepKey === step)?.inputs.find((input) => input.name === name)?.label ??
-    name
+    plannedInputLabel(workflow.steps.find((plan) => plan.stepKey === step), name)
   );
 }
 

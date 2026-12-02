@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { ItemChange, ShapeViolation } from "../../../api/content/reviewDecoders";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { plainTriple, type PlainTerm } from "../diff/plainTriples";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 const ITEM_VERSION = /\/items\/([0-9a-f-]{36})\/versions\/([^/]+)$/;
 
@@ -33,7 +34,7 @@ export function unnamedItemVersions(items: readonly ItemChange[], violations: re
   return violations.flatMap((violation) => {
     const reference = itemVersionReference(violation.finding.focus);
     const iri = violation.finding.focus?.replace(/^<(.*)>$/, "$1");
-    return reference === null || iri === undefined || known.has(reference.split("@")[0] ?? "") ? [] : [{ iri, reference }];
+    return reference === null || iri === undefined || known.has(itemIdOf(reference)) ? [] : [{ iri, reference }];
   });
 }
 

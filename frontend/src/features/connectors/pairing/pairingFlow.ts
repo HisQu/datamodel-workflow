@@ -114,11 +114,6 @@ export function initialPairingState(codeFromAddress: string | null): PairingStat
   return parsed.kind === "valid" ? { status: "lookingUp", userCode: parsed.userCode } : { status: "enteringCode" };
 }
 
-/** The authorization the page shows, in every state that has one. */
-export function authorizationOfState(state: PairingState): DeviceAuthorization | null {
-  return "authorization" in state ? state.authorization : null;
-}
-
 /**
  * A decision the server refused because the code was decided or expired meanwhile: the
  * problem names the state it found (`illegal_state_transition`, details `state_machine`

@@ -26,7 +26,8 @@ export default function ExtractionPage() {
   const { threadId = "", entry = "" } = useParams();
   const [search] = useSearchParams();
   const revision = search.get("revision");
-  const source = `${threadId}#${entry}${revision === null ? "" : `/r${revision}`}`;
+  // Revision 0 is the result itself, as the route reads it; a key names only a later one.
+  const source = `${threadId}#${entry}${revision === null || revision === "0" ? "" : `/r${revision}`}`;
   const load = useCallback((signal: AbortSignal) => getExtraction(source, signal), [source]);
   const { state, reload } = useLoad(load);
   const { t } = useTranslation();

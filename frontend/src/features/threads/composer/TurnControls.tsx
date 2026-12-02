@@ -1,10 +1,10 @@
 import { actionDecision } from "../page/viewerActions";
 import { StopIcon } from "@heroicons/react/24/outline";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelTurn } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
+import { useNow } from "../../../shared/loading/clocks";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ProgressBar from "../../../ui/feedback/ProgressBar";
@@ -111,10 +111,6 @@ export default function TurnControls() {
 
 /** The time since the turn was asked for, counted on every second. */
 function Elapsed({ since }: { since: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => { setNow(Date.now()); }, 1000);
-    return () => { window.clearInterval(timer); };
-  }, []);
+  const now = useNow(1000);
   return <span className="app-text-muted tabular-nums">{formatElapsed(now - Date.parse(since))}</span>;
 }

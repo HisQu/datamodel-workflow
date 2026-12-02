@@ -23,6 +23,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
 from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.services.thread_reads.listings import listings_of
 from dmw.threads.services.thread_reads.read_values import (
     ConnectorStatus,
@@ -256,11 +257,7 @@ class ThreadReads:
     async def record(self, thread_id: ThreadId) -> ThreadRecord:
         thread = await self._context.storage.threads.find(thread_id)
         if thread is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No Thread has this ID.",
-                details={"resource_kind": "thread", "thread_id": str(thread_id)},
-            )
+            raise thread_not_found(thread_id)
         return thread
 
     async def entries(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:

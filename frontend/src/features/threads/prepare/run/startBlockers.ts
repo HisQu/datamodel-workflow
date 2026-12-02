@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { typesText } from "../../../workflows/inputCards/typeWords";
-import { namesText, reasonText } from "../../stepPlans/planText";
+import { namesText, reasonText, workflowInputLabel } from "../../stepPlans/planText";
 
 /** Why the prepared start can't begin yet, as the start form asks for it (F101). */
 export interface StartBlockers {
@@ -19,8 +19,7 @@ export interface StartBlockers {
  */
 export function startBlockers(prepared: PreparedWorkflow, t: TFunction): StartBlockers {
   const exposed = new Map(prepared.inputs.map((input) => [input.name, input]));
-  const asked = new Map(prepared.asked.map((input) => [input.destination, input]));
-  const labelOf = (name: string) => exposed.get(name)?.label ?? asked.get(name)?.label ?? name;
+  const labelOf = (name: string) => workflowInputLabel(prepared, name);
   let entries = false;
   const needed: string[] = [];
   const problems: string[] = [];

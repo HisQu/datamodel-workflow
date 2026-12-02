@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 
 MAXIMUM_LISTED_REFERENCES: Final = 5000
 MAXIMUM_COMBINED_SCOPES: Final = 20
-SOURCE_SCOPE_SELECTOR: Final = "source_scope@1"
 
 SegmentType = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
 MetadataText = Annotated[str, StringConstraints(min_length=1, max_length=500)]

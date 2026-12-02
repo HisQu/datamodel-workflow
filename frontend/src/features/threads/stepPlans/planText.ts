@@ -1,6 +1,16 @@
 import type { TFunction } from "i18next";
 import { typesText } from "../../workflows/inputCards/typeWords";
-import type { DisabledReason, PlannedInput } from "../../../api/content/stepPlans";
+import type { DisabledReason, PlannedInput, PreparedWorkflow, StepPlan } from "../../../api/content/stepPlans";
+
+/** An input of a step's plan by its label; its name when the plan has no such input (or none yet). */
+export function plannedInputLabel(plan: Pick<StepPlan, "inputs"> | null | undefined, name: string): string {
+  return plan?.inputs.find((input) => input.name === name)?.label ?? name;
+}
+
+/** An input of a Workflow's start by its label: an exposed input's by name, else an asked input's by destination, else the name. */
+export function workflowInputLabel(workflow: Pick<PreparedWorkflow, "inputs" | "asked">, name: string): string {
+  return workflow.inputs.find((input) => input.name === name)?.label ?? workflow.asked.find((input) => input.destination === name)?.label ?? name;
+}
 
 /** A step's name by its flat key, for a plan's wording. */
 export type StepNameOf = (stepKey: string) => string;

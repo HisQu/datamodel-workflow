@@ -242,6 +242,7 @@ from dmw.threads.services.thread_actions.workflow_switches import (
     SwitchOptions,
     SwitchRefusal,
 )
+from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHost
 from dmw.threads.services.thread_reads.facts import thread_facts
 from dmw.threads.services.thread_reads.read_values import ConnectorStatus, SearchHit
@@ -476,6 +477,7 @@ __all__ = [
     "nothing_newer",
     "read_instance_data_draft",
     "thread_facts",
+    "thread_not_found",
     "thread_viewer",
     "tool_value_digest",
     "write_connector_protocol_schemas",

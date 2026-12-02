@@ -87,10 +87,6 @@ export function isOntologyRootIri(iri: string): boolean {
   return iri in ROOT_NAMES;
 }
 
-export function isOntologyEntityType(value: string | null): value is OntologyEntityType {
-  return ONTOLOGY_ENTITY_TYPES.includes(value as OntologyEntityType);
-}
-
 export function isOntologyViewerPane(value: string | null): value is OntologyViewerPane {
   return ONTOLOGY_VIEWER_PANES.includes(value as OntologyViewerPane);
 }

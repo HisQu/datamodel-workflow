@@ -109,30 +109,9 @@ def holds_records(scope: JsonValue) -> bool:
     return isinstance(scope, dict) and scope.get("kind") == "derived_records"
 
 
-def holds_record_units(value: JsonValue) -> bool:
-    """Whether a tool input is frozen derived records with at least one `record` unit."""
-    return (
-        isinstance(value, dict)
-        and value.get("format") == "dmw-source-scope/1"
-        and holds_records(value.get("scope"))
-        and isinstance(count := value.get("unit_count"), int)
-        and count > 0
-    )
-
-
 def holds_reference_vocabularies(scope: JsonValue) -> bool:
     """Whether a frozen scope's `scope` is the bound reference vocabularies."""
     return isinstance(scope, dict) and scope.get("kind") == "reference_vocabularies"
-
-
-def holds_statements(value: JsonValue) -> bool:
-    """Whether a tool input is a frozen accepted dataset, whose units are `statement`s."""
-    return (
-        isinstance(value, dict)
-        and value.get("format") == "dmw-source-scope/1"
-        and isinstance(scope := value.get("scope"), dict)
-        and scope.get("kind") == "accepted_instance_data"
-    )
 
 
 UnitKind = Literal["document", "segment", "item", "term", "statement", "record", "corpus_document"]

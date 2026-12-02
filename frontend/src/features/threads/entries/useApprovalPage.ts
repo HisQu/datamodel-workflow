@@ -3,8 +3,8 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import type { AgentsAtOnce } from "../../../api/connectorStatus";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { testedVersionOffered, useFollowing, type FollowPc } from "../../connectors";
-import { useRefreshWhile } from "../../connectors/setup/useConnectorSetup";
 import { isAnotherPc, readThisPcMark, type ThisPcMark } from "../../connectors/thisPc/thisPc";
 
 const NO_CONNECTORS: readonly ListedConnector[] = [];
@@ -56,7 +56,7 @@ const WHILE_WAITING_MILLISECONDS = 5_000;
  */
 export function useApprovalTarget(connectorId: string | null, refreshWhile = false): ApprovalTarget | null {
   const { target, refresh } = useLoadedTarget(connectorId);
-  useRefreshWhile(refreshWhile && connectorId !== null, WHILE_WAITING_MILLISECONDS, refresh);
+  useRefreshWhileVisible(refresh, refreshWhile && connectorId !== null ? WHILE_WAITING_MILLISECONDS : null);
   return target;
 }
 
@@ -64,7 +64,7 @@ export function useApprovalTarget(connectorId: string | null, refreshWhile = fal
 export function useFollowedApprovalTarget(connectorId: string): { readonly target: ApprovalTarget | null; readonly follow: FollowPc } {
   const { target, refresh } = useLoadedTarget(connectorId);
   const { value, tick } = useFollowing(refresh);
-  useRefreshWhile(value.following, WHILE_WAITING_MILLISECONDS, tick);
+  useRefreshWhileVisible(tick, value.following ? WHILE_WAITING_MILLISECONDS : null);
   return { target, follow: value };
 }
 

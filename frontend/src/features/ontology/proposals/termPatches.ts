@@ -1,4 +1,5 @@
 import type { TermDetails, TermStatement } from "../../../api/content/ontologyApi";
+import { iriNamespace } from "../../../shared/references/shortReferences";
 
 /**
  * The simple term edits the browser proposes, and the triple patch each one is
@@ -151,8 +152,7 @@ export function turtleLiteral(text: string, language: string | null, datatype: s
  * its last `#` or `/`): the label in UpperCamelCase, numbered if the IRI is taken.
  */
 export function suggestedTermIri(relativeTo: string, label: string, taken: ReadonlySet<string>): string {
-  const separator = Math.max(relativeTo.lastIndexOf("#"), relativeTo.lastIndexOf("/"));
-  const namespace = separator >= 0 ? relativeTo.slice(0, separator + 1) : relativeTo;
+  const namespace = iriNamespace(relativeTo) || relativeTo;
   const words = label.normalize("NFKD").replace(/[̀-ͯ]/gu, "").match(/[A-Za-z0-9]+/gu) ?? [];
   const localName = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("") || "NewClass";
   const start = /^[0-9]/u.test(localName) ? `C${localName}` : localName;

@@ -1,5 +1,6 @@
-import type { TFunction } from "i18next";
 import type { TurnGap } from "./routeChoices";
+import i18n, { type TFunction } from "i18next";
+import { formatNumber } from "../../../shared/formatting/numbers";
 
 /** Each capability once: "lacks tools", "image input unknown", with an agent's estimate if any. */
 export function gapsText(t: TFunction, gaps: readonly TurnGap[]): string {
@@ -14,7 +15,7 @@ export function gapsText(t: TFunction, gaps: readonly TurnGap[]): string {
 
 /** An estimate an agent reported, which DMW does not decide with (D17). */
 export function hintText(t: TFunction, value: boolean | number | string): string {
-  return t("threads.hosting.fit.hint", { value: typeof value === "number" ? value.toLocaleString() : String(value) });
+  return t("threads.hosting.fit.hint", { value: typeof value === "number" ? formatNumber(value, i18n.resolvedLanguage) : String(value) });
 }
 
 /** A capability key as people read it; a key outside the shipped labels as it is. */

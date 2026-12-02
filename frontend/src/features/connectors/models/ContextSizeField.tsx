@@ -10,6 +10,7 @@ import { itemEditAt, type ItemTarget } from "../../processAuthoring/draft/itemEd
 import { useThreadContext } from "../../threads/page/threadPageContext";
 import { contextSizeItem, contextTokensOfText, unknownContextSizeOf, type ContextSizeSubject } from "./contextSizeOverride";
 import TextArea from "../../../ui/forms/TextArea";
+import { formatNumber } from "../../../shared/formatting/numbers";
 
 /**
  * Asks for a model's context size where the model is picked, while no source knows it (F39), and
@@ -24,7 +25,7 @@ export default function ContextSizeField({ option }: { option: RouteOption | und
 }
 
 function ContextSizeQuestion({ subject }: { subject: ContextSizeSubject }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { projectId } = useThreadContext().overview;
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
@@ -40,7 +41,7 @@ function ContextSizeQuestion({ subject }: { subject: ContextSizeSubject }) {
     <details className="app-card-muted space-y-2 p-3 text-sm">
       <summary className="app-label cursor-pointer">{t("connectors.models.contextSize.title", { model })}</summary>
       <p className="app-text">{t("connectors.models.contextSize.question")}</p>
-      {subject.hint === null ? null : <p className="app-help-text text-xs">{t("connectors.models.contextSize.hint", { count: subject.hint, tokens: subject.hint.toLocaleString() })}</p>}
+      {subject.hint === null ? null : <p className="app-help-text text-xs">{t("connectors.models.contextSize.hint", { count: subject.hint, tokens: formatNumber(subject.hint, i18n.resolvedLanguage) })}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         <Field label={t("connectors.models.contextSize.tokens")}>
           {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} inputMode="numeric" value={text} onChange={(event) => { setText(event.target.value); }} />}

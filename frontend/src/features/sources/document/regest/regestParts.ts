@@ -2,6 +2,7 @@ import type { DocumentSegment } from "../../../../api/content/sourcesApi";
 import { displayKeyOf } from "../../../../api/content/documentSegments";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
+import { documentOfSegmentRef } from "../../../../shared/references/contentReferences";
 import type { ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 
 /**
@@ -57,7 +58,7 @@ export function regestParts(document: string, segments: readonly DocumentSegment
         statement,
       };
       const spans = statement.evidence
-        .filter((span) => span.segment.split("#")[0] === document)
+        .filter((span) => documentOfSegmentRef(span.segment) === document)
         .map((span) => ({ span, part: parts.findIndex((part) => part.start <= span.start && span.start < part.end) }));
       const part = parts[mostCommon(spans.map((span) => span.part).filter((index) => index >= 0)) ?? -1];
       if (part === undefined) {

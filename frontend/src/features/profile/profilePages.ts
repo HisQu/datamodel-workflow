@@ -10,5 +10,3 @@ export const PROFILE_PAGES = [
   { id: "connectors", path: appPaths.profileConnectors(), end: false },
   { id: "memories", path: appPaths.profileMemories(), end: false },
 ] as const;
-
-export type ProfilePageId = (typeof PROFILE_PAGES)[number]["id"];

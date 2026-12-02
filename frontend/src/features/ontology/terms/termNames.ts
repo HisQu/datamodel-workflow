@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type OntologyTermListing, type TermCard } from "../../../api/content/ontologyApi";
 import { useProjects } from "../../../projects/projectContext";
 import { iriLocalName } from "../../../shared/references/shortReferences";
@@ -101,10 +100,4 @@ const NO_TERM_CARDS: ReadonlyMap<string, TermCards | null> = new Map();
 export function termName(iri: string, cards: TermCards | null, language: string): string {
   const labels = cards?.get(iri)?.labels ?? [];
   return orderedLabels(labels, language)[0]?.value ?? iriLocalName(iri);
-}
-
-/** A term's name at the model version `commit` (see `termName`). */
-export function useTermName(iri: string, commit: string | null): string {
-  const { i18n } = useTranslation();
-  return termName(iri, useTermCards(commit), i18n.resolvedLanguage ?? "en");
 }

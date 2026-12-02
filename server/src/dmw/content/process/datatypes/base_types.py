@@ -182,7 +182,3 @@ def stored_type(kind: ValueKind) -> StoredType:
 def parameter_base(parameter_type: str) -> BaseType:
     """The base of a tool parameter's type (P-2)."""
     return _PARAMETER_BASES[parameter_type]
-
-
-def binding_bases() -> frozenset[BaseType]:
-    return frozenset(base for base, held in REPRESENTATIONS.items() if held.binding)

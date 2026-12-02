@@ -5,6 +5,7 @@ import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { approveHostRequest, declineHostOffer, readAutomaticHost } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { personDecisionReason, refusalText } from "../../../ui/feedback/refusalWords";
@@ -69,16 +70,7 @@ function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; cur
     }
   }, [hosting, refresh]);
   // While it doesn't run, a PC connected meanwhile shows up, as in the setup guide's idle check.
-  const live = overview.state === "live";
-  useEffect(() => {
-    if (live) return undefined;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) refresh();
-    }, NOT_RUNNING_POLL_MILLISECONDS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [live, refresh]);
+  useRefreshWhileVisible(refresh, overview.state === "live" ? null : NOT_RUNNING_POLL_MILLISECONDS);
   const [changing, setChanging] = useState(false);
   const { state: running, submit } = useSubmission();
   if (loaded.status !== "loaded") return null;

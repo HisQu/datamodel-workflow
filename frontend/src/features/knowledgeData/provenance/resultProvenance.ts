@@ -1,4 +1,5 @@
 import type { CurationDecision, CurationDecisionKind, Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { parseResultKey } from "../../../shared/references/threadReferences";
 
 /**
  * The provenance of one extraction result, as rows the panel shows: the Thread entry that
@@ -137,7 +138,6 @@ function itemsRead(extraction: Extraction, read: readonly string[], shownElsewhe
 
 /** The entry a `<thread>#<n>` names; a carried revision (`<thread>#<n>/r<k>`) lives in its output entry. */
 function entryOf(reference: string): ProvenanceShown | null {
-  const [threadId, entry = ""] = reference.split("#");
-  const number = Number(entry.split("/r")[0]);
-  return threadId === undefined || threadId === "" || !Number.isInteger(number) || number < 1 ? null : { kind: "entry", threadId, entry: number };
+  const entry = parseResultKey(reference)?.entry;
+  return entry === undefined ? null : { kind: "entry", threadId: entry.threadId, entry: entry.number };
 }

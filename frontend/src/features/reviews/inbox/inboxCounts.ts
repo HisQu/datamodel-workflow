@@ -12,8 +12,3 @@ export function waitingCount(inbox: Inbox, setAside: ReadonlySet<string> = new S
   const reviews = [...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => counted(decidingRunOfReview(entry)));
   return reviews.length + inbox.knowledgeData.waitingForMe.filter((entry) => counted(decidingRunOfResult(entry))).length;
 }
-
-/** The person's own open proposals, waiting on others. */
-export function myOpenCount(inbox: Inbox): number {
-  return inbox.myOpenProposals.length + inbox.knowledgeData.myProposals.length;
-}

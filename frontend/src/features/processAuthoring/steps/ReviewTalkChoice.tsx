@@ -5,6 +5,7 @@ import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { OptionalOffer } from "../draft/authoringOptions";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 
 interface ReviewTalkChoiceProps {
   /** The talk step the review offers, pinned; `undefined` for none. */
@@ -24,7 +25,7 @@ export default function ReviewTalkChoice({ talk, offered, onChange }: ReviewTalk
   const steps = offered.status === "loaded" ? offered.value : [];
   const failure = offered.status === "failed" ? <ErrorNotice error={offered.error} compact={true} /> : null;
   if (steps.length > 1) {
-    const pinnedItem = talk?.split("@")[0];
+    const pinnedItem = talk === undefined ? undefined : itemIdOf(talk);
     return (
       <Field layout="inline" label={t("authoring.step.human.talk")} errors={failure}>
         {(control) => (
@@ -32,10 +33,10 @@ export default function ReviewTalkChoice({ talk, offered, onChange }: ReviewTalk
             <option value="">{t("authoring.step.human.noTalk")}</option>
             {/* A pinned talk step keeps its version until another is chosen. */}
             {steps.map((step) => {
-              const value = step.reference.split("@")[0] === pinnedItem && talk !== undefined ? talk : step.reference;
+              const value = itemIdOf(step.reference) === pinnedItem && talk !== undefined ? talk : step.reference;
               return <option key={step.reference} value={value}>{step.name}</option>;
             })}
-            {talk !== undefined && !steps.some((step) => step.reference.split("@")[0] === pinnedItem) ? <option value={talk}>{t("authoring.step.human.talk")}</option> : null}
+            {talk !== undefined && !steps.some((step) => itemIdOf(step.reference) === pinnedItem) ? <option value={talk}>{t("authoring.step.human.talk")}</option> : null}
           </select>
         )}
       </Field>

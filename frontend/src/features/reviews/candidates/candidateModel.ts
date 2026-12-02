@@ -102,11 +102,6 @@ export function withTarget(draft: ResolutionDraft, view: CandidateView): Resolut
   return { ...draft, candidateId: view.candidate.candidateId, fieldChoices: defaultFieldChoices(view.fields) };
 }
 
-/** Fields whose values differ: the only ones with a choice to make. */
-export function differingFields(fields: readonly FieldComparison[]): readonly FieldComparison[] {
-  return fields.filter((field) => field.differs);
-}
-
 export function resolutionRequest(draft: ResolutionDraft, head: string): ResolutionRequest {
   return {
     expectedHead: head,

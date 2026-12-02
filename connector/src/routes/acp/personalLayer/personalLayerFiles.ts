@@ -32,8 +32,6 @@ export interface PersonalLayerSource {
   readonly agent: AgentConfiguration;
 }
 
-export type PersonalLayerInspector = (source: PersonalLayerSource) => PersonalLayerFacts;
-
 export interface InstructionFileFact {
   readonly scope: "user";
   readonly sha256: string;
