@@ -25,6 +25,7 @@ from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import (
     InstanceDataSet,
+    OutputKind,
     StepOutputPayload,
     TalkContinuation,
     TalkUse,
@@ -32,9 +33,10 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.knowledge_recording.service import KnowledgeHandoff
+from dmw.threads.preparation.step_drafts import talk_draft
 from dmw.threads.preparation.talk_turns import reviewed_agent_turn, with_talk
 from dmw.threads.services.thread_reads.reads import TurnProvenance
-from tests.threads.log_builder import OUTLINE, LogBuilder
+from tests.threads.log_builder import CONNECTOR, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
     from dmw.data import ExtractionFacts, ResultReference
@@ -128,6 +130,21 @@ def test_a_talk_that_answers_with_a_question_keeps_the_result_and_the_review_ask
     ), "the renewed review shows the person's request and the agent's question"
     assert reviewed_agent_turn(run.log.entries, request) == run.talk_request, (
         "the next talk continues the session the question was asked in"
+    )
+    talk = run.log.entries[run.talk_request - 1].payload
+    assert isinstance(talk, TurnRequestedPayload)
+    expected = talk.expected_output.model_copy(update={"kind": OutputKind.INSTANCE_DATA})
+    started = talk_draft(run.log.entries, "annotate", expected, "the edited result", str(CONNECTOR))
+    assert started is not None
+    assert started.text == "the edited result", (
+        "a finished talk left no unfinished draft: the next one starts from the review"
+    )
+
+    other = run.log.human_step("second_review", reviews=run.first_output)
+    second = run.log.entries[other - 1].payload
+    assert isinstance(second, HumanStepRequestedPayload)
+    assert with_talk(run.log.entries, second).answered_talk is None, (
+        "another review of the same result shows no talk it did not send"
     )
 
 

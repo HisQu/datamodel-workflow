@@ -37,7 +37,7 @@ from dmw.threads.preparation.turn_policy import (
     check_turn_size,
 )
 from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE, StepDraft, StepDraftOutput
-from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnTools
+from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnOutcome, TurnTools
 from dmw.threads.services.output_checks.instance_data_submission import EvidenceDraft
 
 if TYPE_CHECKING:
@@ -73,8 +73,17 @@ def _requested(turn: str, step_key: str = "extract") -> TurnRequestedPayload:
     return _built(TurnRequestedPayload, kind="turn_requested", turn_id=turn, step_key=step_key)
 
 
-def _finished(turn: str, connector: str | None = None) -> TurnFinishedPayload:
-    return _built(TurnFinishedPayload, kind="turn_finished", turn_id=turn, connector_id=connector)
+def _finished(
+    turn: str, connector: str | None = None, outcome: TurnOutcome = TurnOutcome.FAILED
+) -> TurnFinishedPayload:
+    """A turn's end; by default one that ended unfinished, as a timeout does."""
+    return _built(
+        TurnFinishedPayload,
+        kind="turn_finished",
+        turn_id=turn,
+        connector_id=connector,
+        outcome=outcome,
+    )
 
 
 def _output(turn: str) -> StepOutputPayload:

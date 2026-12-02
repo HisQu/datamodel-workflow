@@ -179,9 +179,10 @@ def reviewed_agent_turn(
     turn that made it, or, where tool steps (consolidate, check) stand between, the agent
     turn whose output those tool turns read, by the inputs each recorded. A person's answer
     or a fork point's output ends the trace. `None` when no agent turn made what the review
-    shows, or more than one did: a talk is never sent to an agent chosen by guess. A talk on
-    that turn that ended with an answer only made no new result: it stands for the turn, so the
-    renewed review shows its answer and the next talk continues its session (M8 F1)."""
+    shows, or more than one did: a talk is never sent to an agent chosen by guess. A talk from
+    this review's step on that turn that ended with an answer only made no new result: it
+    stands for the turn, so the renewed review shows its answer and the next talk continues its
+    session (M8 F1). Another review of the same result shows no such talk."""
     reviewed = review.reviewed_input()
     if reviewed is None or reviewed.from_entry is None:
         return None
@@ -213,14 +214,18 @@ def reviewed_agent_turn(
     latest = next(iter(agent_turns))
     for entry in path:
         talk = entry.payload.talk if isinstance(entry.payload, TurnRequestedPayload) else None
-        ran = earlier_turn(path, entry.number).finished if talk is not None else None
-        if talk is not None and talk.earlier_request == latest and _answered_only(ran):
-            latest = entry.number
+        if talk is not None and talk.earlier_request == latest:
+            sent_from = _payload(path, talk.review_entry)
+            ran = earlier_turn(path, entry.number).finished
+            if (
+                isinstance(sent_from, HumanStepRequestedPayload)
+                and sent_from.step_key == review.step_key
+                and ran is not None
+                and ran.outcome is TurnOutcome.COMPLETED
+                and ran.output_entry is None
+            ):
+                latest = entry.number
     return latest
-
-
-def _answered_only(ran: TurnFinishedPayload | None) -> bool:
-    return ran is not None and ran.outcome is TurnOutcome.COMPLETED and ran.output_entry is None
 
 
 async def talk_body(
