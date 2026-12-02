@@ -24,6 +24,8 @@ const { values } = parseArgs({
     view: { type: "string", default: path.join(SERVER, "seed/rg/items/artifacts/abox-view.json") },
     python: { type: "string" },
     refresh: { type: "boolean", default: false },
+    // Names kept, so a profile of the page reads (measure.mjs --profile).
+    unminified: { type: "boolean", default: false },
   },
 });
 if (values.out === undefined) throw new Error("--out <dir> is required: where the pages go.");
@@ -45,7 +47,7 @@ await build({
   logLevel: "warn",
   resolve: { alias: { "reader-fixture-example": examplePath, "reader-fixture-view": path.resolve(values.view) } },
   build: {
-    outDir: buildDir, emptyOutDir: true, sourcemap: false, assetsInlineLimit: Number.MAX_SAFE_INTEGER, cssCodeSplit: false,
+    outDir: buildDir, emptyOutDir: true, sourcemap: false, ...(values.unminified ? { minify: false } : {}), assetsInlineLimit: Number.MAX_SAFE_INTEGER, cssCodeSplit: false,
     modulePreload: false, chunkSizeWarningLimit: Number.MAX_SAFE_INTEGER,
     rollupOptions: { input: path.join(import.meta.dirname, "index.html"), output: { codeSplitting: false } },
   },

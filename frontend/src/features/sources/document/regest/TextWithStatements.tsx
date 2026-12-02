@@ -1,5 +1,5 @@
 import { sentenceCase } from "../../../../api/content/processTermWords";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import type { RegestAnchor } from "../../../../api/knowledgeData/regestApi";
@@ -76,8 +76,10 @@ interface TextWithStatementsProps {
  * most of its words, once (`absorbNamedIndividuals`); one with no words in this text follows it.
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
+ * It renders again only when what it shows changes, not with the page around it: a Run's live progress renders the
+ * page many times a second (#260).
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, partPaths, representation = "statements", after, target = null, onTarget, span = null, onSpan, anchors, controls = null }: TextWithStatementsProps) {
+function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, partPaths, representation = "statements", after, target = null, onTarget, span = null, onSpan, anchors, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -252,7 +254,8 @@ export default function TextWithStatements({ document, project, results, annotat
   const focus = {
     highlighted: new Set(pointed ?? selected ?? []),
     selected: new Set(selected ?? []),
-    onPoint: (keys: readonly string[] | null) => { setPointed(keys === null ? null : linesOf(keys)); },
+    // Pointing only previews: on a dense regest its highlight waits for the pointer and scrolling, not they for it (#260).
+    onPoint: (keys: readonly string[] | null) => { startTransition(() => { setPointed(keys === null ? null : linesOf(keys)); }); },
     onSelect: (keys: readonly string[]) => {
       const lines = linesOf(keys);
       const again = selected !== null && lines.every((key) => selected.includes(key));
@@ -267,7 +270,8 @@ export default function TextWithStatements({ document, project, results, annotat
     requestAnimationFrame(() => {
       const root = container.current;
       root?.querySelector(`[data-statements~=${JSON.stringify(lines[0] ?? "")}]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      const words = root?.querySelector<HTMLElement>(".app-evidence-highlighted");
+      // The chosen lines' first words, by their keys: a preview still pending highlights other words (Sol review R3, #260).
+      const words = lines.length === 0 ? null : root?.querySelector<HTMLElement>(lines.map((key) => `[data-evidence-keys~=${JSON.stringify(key)}]`).join(", "));
       words?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       if (!focusWords) return;
       const bar = lines.map((key) => root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)).find((found) => found != null);
@@ -411,6 +415,8 @@ export default function TextWithStatements({ document, project, results, annotat
     </div>
   );
 }
+
+export default memo(TextWithStatements);
 
 const NO_NOTES: readonly string[] = [];
 
