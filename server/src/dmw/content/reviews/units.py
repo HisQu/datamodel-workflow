@@ -3,7 +3,8 @@
 The server computes unit keys and digests once, so the web app and the carry-over of marks
 agree. A term the model diff changes (`term_changes`, the one judgement of how a term changed)
 has a term unit, with that change and the term's kind, gathering every added and removed
-statement about it in any ontology module. Every other statement, about no term, a term it
+statement about it in any ontology module, or, for a term changed only by statements about
+others (an n-ary axiom), those that name it. Every other statement, about no term, a term it
 does not change (a widened domain) or the module's own header, stays with its module's item
 unit, which every touched module has. A unit's digest is of its content at the head: the
 same digest at a later head means the unit did not change, and its marks still count.
@@ -19,12 +20,13 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.candidates.statements import statements
 from dmw.content.conflicts.model import ConflictLevel, TermChangeKind
-from dmw.content.rdf.terms import n_triples_line
+from dmw.content.rdf.terms import Iri, n_triples_line
 from dmw.kernel.checks import OPEN_CHECK_STATUSES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from dmw.content.candidates.statements import Statement
     from dmw.content.conflicts.model import ConflictFinding, TermChange
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.project.item_kinds import ItemLocation
@@ -109,14 +111,21 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
     units = [ReviewUnit(CONVERSATION_UNIT_KEY, UnitKind.CONVERSATION, _digest(), (), None)]
     terms: defaultdict[str, _Gathered] = defaultdict(_Gathered)
     leftovers: defaultdict[ItemLocation, _Gathered] = defaultdict(_Gathered)
-    for module in inputs.modules:
-        for side, triples in (("added", module.added), ("removed", module.removed)):
-            for part in statements(triples):
-                changed = sorted(part.subjects & inputs.term_changes.keys())
-                gathered = terms[changed[0]] if changed else leftovers[module.item]
-                gathered.items.add(module.item)
-                lines = getattr(gathered, side)
-                lines.extend((str(module.item.item_id), n_triples_line(t)) for t in part.triples)
+    parts = [
+        (module.item, side, part)
+        for module in inputs.modules
+        for side, triples in (("added", module.added), ("removed", module.removed))
+        for part in statements(triples)
+    ]
+    for item, side, part in parts:
+        changed = sorted(part.subjects & inputs.term_changes.keys())
+        _gather(terms[changed[0]] if changed else leftovers[item], item, side, part)
+    # A term changed only by a statement about another (an n-ary axiom, the far end of a
+    # symmetric one) shows the statements that name it; they stay in their own unit too.
+    named_only = inputs.term_changes.keys() - terms.keys()
+    for item, side, part in parts if named_only else ():
+        for iri in _named(part) & named_only:
+            _gather(terms[iri], item, side, part)
     for iri, gathered in sorted(terms.items()):
         units.append(_term_unit(iri, gathered, inputs))
     touched = {module.item for module in inputs.modules}
@@ -152,6 +161,21 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
         if result.status in OPEN_CHECK_STATUSES
     )
     return tuple(units)
+
+
+def _gather(gathered: _Gathered, item: ItemLocation, side: str, part: Statement) -> None:
+    gathered.items.add(item)
+    lines = gathered.added if side == "added" else gathered.removed
+    lines.extend((str(item.item_id), n_triples_line(t)) for t in part.triples)
+
+
+def _named(part: Statement) -> set[str]:
+    return {
+        term.value
+        for triple in part.triples
+        for term in (triple.subject, triple.object)
+        if isinstance(term, Iri)
+    }
 
 
 def _term_unit(iri: str, gathered: _Gathered, inputs: UnitInputs) -> ReviewUnit:

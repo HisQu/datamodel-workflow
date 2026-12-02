@@ -184,7 +184,13 @@ class ReviewMarkService:
             return modules, others
 
         modules, others = await in_worker_thread(read)
-        changes = await in_worker_thread(lambda: term_changes(base_model, head_model))
+        # The conflict check stored the same diff for this base and head; a head it hasn't
+        # checked yet is diffed here, by the same owner.
+        changes = (
+            conflict_check.outcome.term_changes
+            if conflict_check is not None and conflict_check.base_commit == versions.base
+            else await in_worker_thread(lambda: term_changes(base_model, head_model))
+        )
         findings = conflict_check.outcome.findings if conflict_check is not None else ()
         check_results = check_run.results if check_run is not None else ()
         units = review_units(

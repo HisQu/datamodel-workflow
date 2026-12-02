@@ -99,6 +99,23 @@ async def test_the_outline_shows_the_terms_the_model_diff_changes_and_the_module
 
 
 @pytest.mark.asyncio
+async def test_a_term_changed_only_by_a_statement_about_another_has_its_row(
+    content_module: ContentModule,
+) -> None:
+    """Sol review of 2 Dec (S1): a symmetric statement changes both ends, so the far end has
+    its own row too, holding the statement that names it."""
+    houses = CORE + "ex:Abbey a owl:Class .\n"
+    view, _ = await _proposal(
+        content_module, before=houses, after=houses + "ex:Monastery owl:disjointWith ex:Abbey .\n"
+    )
+
+    units = (await content_module.review_marks.units_and_marks(view.record.change_set_id)).units
+
+    rows = {u.term: u.added_count for u in units if u.kind is UnitKind.TERM}
+    assert rows == {f"{EX}Abbey": 1, f"{EX}Monastery": 1}
+
+
+@pytest.mark.asyncio
 async def test_a_mark_carries_over_while_its_unit_stays_the_same(
     content_module: ContentModule,
 ) -> None:
