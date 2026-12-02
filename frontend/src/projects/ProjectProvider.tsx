@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
-import { useSession } from "../session/sessionContext";
-import { isAllowed } from "../api/access/decisions";
-import { sessionDecision } from "../session/sessionMachine";
+import { useSessionAllows } from "../session/useSessionAllows";
 import { SharedReads } from "../shared/loading/sharedReads";
 import { useLoad, type LoadState } from "../shared/loading/useLoad";
 import { readLastProject, rememberLastProject } from "./lastProject";
@@ -20,7 +18,7 @@ const OVERVIEWS = 16;
  */
 export default function ProjectProvider({ workedIn, onKept, children }: { workedIn: string | null; onKept?: (projectId: string) => void; children: ReactNode }) {
   const { state: listed, reload } = useLoad(listProjects);
-  const administrator = isAllowed(sessionDecision(useSession().session, "manage_installation"));
+  const administrator = useSessionAllows("manage_installation");
   const mayChoose = useCallback((project: ProjectSummary) => !project.installationOwned || administrator, [administrator]);
   const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(new Map());
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());

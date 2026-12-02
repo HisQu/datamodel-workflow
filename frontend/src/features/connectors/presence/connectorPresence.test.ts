@@ -35,7 +35,7 @@ const statusOf = (connectors: readonly ListedConnector[], mark: string | null = 
 describe("the connector's presence in the top bar", () => {
   it("offers a finished setup's outdated Linux PC its release's command, not the setup", () => {
     const outdated = pc("laptop", { runningVersion: "0.1.10" });
-    expect(setupProgressOf({ isAdministrator: false, serverAddressConfigured: true, connectors: [outdated] }).complete).toBe(true);
+    expect(setupProgressOf({ managesInstallation: false, serverAddressConfigured: true, connectors: [outdated] }).complete).toBe(true);
     const presence = connectorPresenceOf([outdated], null, RELEASE);
     expect(presence).toMatchObject({ kind: "this_pc", update: { version: "0.1.11", through: "installer", install: { kind: "command" } } });
     expect(statusOf([outdated])).toBe("outdated");

@@ -26,7 +26,7 @@ export default function AllProjectsPage() {
   const workspace = useWorkspace();
   const { projects, reloadProjects } = useProjects();
   const [creating, setCreating] = useState(false);
-  const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
+  const listsEveryProject = session.status === "signedIn" && session.session.listsEveryProject;
   const createDecision = sessionDecision(session, "create_project");
 
   return (
@@ -37,7 +37,7 @@ export default function AllProjectsPage() {
       </div>
       <LoadStatus state={projects} loadingLabel={t("common.loading")} onRetry={reloadProjects} />
       {projects.status === "loaded" && projects.value.length === 0 ? (
-        <EmptyState>{t(emptyTextKey(isAdministrator, isAllowed(createDecision)))}</EmptyState>
+        <EmptyState>{t(emptyTextKey(listsEveryProject, isAllowed(createDecision)))}</EmptyState>
       ) : null}
       {projects.status === "loaded" && projects.value.length > 0 ? (
         <ProjectList projects={projects.value} onChoose={(projectId) => { workspace.open(placeAddress(projectId, HOME_PATH)); }} />
@@ -47,9 +47,7 @@ export default function AllProjectsPage() {
   );
 }
 
-function emptyTextKey(isAdministrator: boolean, mayCreateProjects: boolean): string {
-  if (isAdministrator) {
-    return "projects.emptyForAdministrator";
-  }
+function emptyTextKey(listsEveryProject: boolean, mayCreateProjects: boolean): string {
+  if (listsEveryProject) return "projects.emptyForAdministrator";
   return mayCreateProjects ? "projects.emptyForProjectCreator" : "projects.emptyForMember";
 }

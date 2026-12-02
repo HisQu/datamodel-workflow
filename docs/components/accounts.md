@@ -503,8 +503,12 @@ existing permission check, not beside it:
   project item kind and `corpus`); the server hands them to A when it builds it, so A
   still imports only the kernel.
 - **Web app:** the session (`GET /accounts/sessions/current` and the login response)
-  lists the user's installation actions as `permitted_actions`. "New project" shows when
-  it contains `create_project`.
+  lists the user's installation actions as `permitted_actions` and serves each as a
+  decision in `decisions`. "New project" shows when it contains `create_project`; every
+  other "may this account" question the web asks reads these decisions
+  (`useSessionAllows`), never the account role. `lists_every_project` says whether the
+  project list holds every active project (`AccountRole.lists_every_project`, the rule
+  `list_visible` applies), so the web words an empty list from it.
 - **Tests:** `tests/accounts/test_project_creation.py` (several projects, switched off,
   limit, the creator's roles and curations, `creator_curates = false`), the `can` table,
   and `tests/api/routes/accounts/test_accounts_routes.py`.

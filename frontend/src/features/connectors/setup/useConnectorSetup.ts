@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { readConnectorSetupGuide, type ConnectorSetupGuide } from "../../../api/connectorSetupApi";
 import { listConnectors, readConnectorServerAddress, type ListedConnector } from "../../../api/connectorsApi";
-import { useSession } from "../../../session/sessionContext";
+import { useSessionAllows } from "../../../session/useSessionAllows";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { setupProgressOf, type SetupProgress } from "./setupProgress";
 
@@ -22,12 +22,12 @@ export interface ConnectorSetupView {
 }
 
 /** Read the guide's stored state and the facts its progress is derived from, in one load. */
-export function loadConnectorSetup(isAdministrator: boolean, signal?: AbortSignal): Promise<ConnectorSetupView> {
+export function loadConnectorSetup(managesInstallation: boolean, signal?: AbortSignal): Promise<ConnectorSetupView> {
   return Promise.all([readConnectorSetupGuide(signal), listConnectors(signal), readConnectorServerAddress(signal)]).then(
     ([guide, connectors, address]) => ({
       guide,
       connectors,
-      progress: setupProgressOf({ isAdministrator, serverAddressConfigured: address !== null, connectors }),
+      progress: setupProgressOf({ managesInstallation, serverAddressConfigured: address !== null, connectors }),
     }),
   );
 }
@@ -38,9 +38,8 @@ export function loadConnectorSetup(isAdministrator: boolean, signal?: AbortSigna
  * away or not met yet is read once, so the account menu's glow costs nothing then.
  */
 export function useConnectorSetup(): LoadHandle<ConnectorSetupView> {
-  const { session } = useSession();
-  const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
-  const load = useCallback((signal: AbortSignal) => loadConnectorSetup(isAdministrator, signal), [isAdministrator]);
+  const managesInstallation = useSessionAllows("manage_installation");
+  const load = useCallback((signal: AbortSignal) => loadConnectorSetup(managesInstallation, signal), [managesInstallation]);
   const handle = useLoad(load);
   const phase = handle.state.status === "loaded" ? handle.state.value.progress.phase : null;
   const active = handle.state.status === "loaded" && handle.state.value.guide.state === "active";

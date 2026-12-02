@@ -32,11 +32,11 @@ function connector(id: string, connectorStatus: ConnectorStatus, extra: Partial<
 // The server's availability travels with each agent (CP-11); setup reads only that answer.
 const READY_AGENT = { agentId: "fake", status: "ready", unavailableBecause: null, title: null, models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null, accountChangeFailed: null } as const;
 const SIGNED_OUT_AGENT = { ...READY_AGENT, status: "not_logged_in", unavailableBecause: "not_logged_in" } as const;
-const facts = (connectors: readonly ListedConnector[], extra: Partial<SetupFacts> = {}): SetupFacts => ({ isAdministrator: false, serverAddressConfigured: true, connectors, ...extra });
+const facts = (connectors: readonly ListedConnector[], extra: Partial<SetupFacts> = {}): SetupFacts => ({ managesInstallation: false, serverAddressConfigured: true, connectors, ...extra });
 
 describe("how far the connector setup got (OB-1, OB-2)", () => {
   it("is the first required step not done", () => {
-    expect(setupProgressOf(facts([], { serverAddressConfigured: false, isAdministrator: true })).phase).toBe("needs_server_address");
+    expect(setupProgressOf(facts([], { serverAddressConfigured: false, managesInstallation: true })).phase).toBe("needs_server_address");
     expect(setupProgressOf(facts([], { serverAddressConfigured: false })).phase).toBe("waiting_for_server_address");
     expect(setupProgressOf(facts([])).phase).toBe("needs_pairing");
     expect(setupProgressOf(facts([connector("pc", status({ online: true }))])).phase).toBe("needs_first_report");

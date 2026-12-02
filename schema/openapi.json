@@ -20336,6 +20336,7 @@
             "type": "array"
           },
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "lists_every_project": {"title": "Lists Every Project", "type": "boolean"},
           "permitted_actions": {
             "items": {"$ref": "#/components/schemas/Action"},
             "title": "Permitted Actions",
@@ -20360,7 +20361,8 @@
           "csrf_token",
           "session_tag",
           "permitted_actions",
-          "decisions"
+          "decisions",
+          "lists_every_project"
         ],
         "title": "SessionBody",
         "type": "object"

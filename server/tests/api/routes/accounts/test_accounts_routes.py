@@ -159,6 +159,30 @@ def test_a_member_session_offers_project_creation_and_creates_a_project(
     assert response.status_code == 201, response.text
 
 
+def test_the_session_says_whether_the_project_list_holds_every_project(
+    client: TestClient,
+) -> None:
+    """The web words an empty project list from this, not from the account role (M3-1)."""
+    member_token = _log_in_new_member(client)
+    administrator_token = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
+    for token, name in ((member_token, "Fictional notebook"), (administrator_token, "Ledger")):
+        created = client.post("/api/projects", headers=_bearer(token), json={"name": name})
+        assert created.status_code == 201, created.text
+
+    def complete(token: str) -> bool:
+        current = client.get("/api/accounts/sessions/current", headers=_bearer(token))
+        flag: bool = current.json()["lists_every_project"]
+        return flag
+
+    def listed(token: str) -> set[str]:
+        return {each["name"] for each in client.get("/api/projects", headers=_bearer(token)).json()}
+
+    assert complete(administrator_token)
+    assert {"Fictional notebook", "Ledger"} <= listed(administrator_token)
+    assert not complete(member_token)
+    assert "Ledger" not in listed(member_token)
+
+
 def test_member_creating_a_project_where_it_is_off_is_403_problem(tmp_path: Path) -> None:
     with _open_client(tmp_path, PROJECT_CREATION_OFF) as client:
         member_token = _log_in_new_member(client)

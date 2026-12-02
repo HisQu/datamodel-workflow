@@ -2,7 +2,7 @@ import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { disconnect, listExternalConnections, type ProviderStatus, type RemoteRevocation } from "../../../api/externalConnectionsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useSession } from "../../../session/sessionContext";
+import { useSessionAllows } from "../../../session/useSessionAllows";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -66,12 +66,11 @@ function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDis
   const tooltip = useAnchoredTooltip<string>();
   const hintId = useId();
   const disconnectHint = t("profile.connections.disconnectHint");
-  const { session } = useSession();
-  const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
+  const managesInstallation = useSessionAllows("manage_installation");
 
   // Not set up on the server: no action here, so the line says why and who can set it up, or,
   // to an administrator, where (P-B).
-  const line = status.off !== null ? t(`profile.connections.${isAdministrator ? "offAdministrator" : "off"}.${status.off}`)
+  const line = status.off !== null ? t(`profile.connections.${managesInstallation ? "offAdministrator" : "off"}.${status.off}`)
     : connection?.state === "active" ? t("profile.connections.connectedAs", { login: connection.accountLogin })
     : connection?.state === "needs_reconnect" ? t("profile.connections.needsReconnect", { provider })
     : t("profile.connections.notConnected");
