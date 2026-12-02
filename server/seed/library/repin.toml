@@ -1,0 +1,9 @@
+# `just seed-repin library` writes this artifact's content from the converter's own default
+# rules, so the rules a new project's copy starts from and the converter's defaults are one set.
+[[generated]]
+artifact = "items/artifacts/segmentation-rules.json"
+content_from = "../../../tools/text-corpus/dmw_text_corpus/default_rules.json"
+item_id = "01a17ad1-2147-702e-a8c0-f15bf4b9616f"
+name = "Segmentation rules"
+schema = "dmw-text-segmentation/1"
+description = "How imported text documents are cut into segments: Markdown headings of levels 1 to 3, then paragraphs."

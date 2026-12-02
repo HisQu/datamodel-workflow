@@ -854,8 +854,8 @@ step version's display instructions; the frozen request and editor retain the so
 - **Steps (RL-2, 29 Oct):** the same translation field applies to every step kind. Item
   reads, item listings and step listings pick the requested language; step search includes
   every translation. The Thread uses the item's display name while the editor keeps the
-  source definition. Every library step carries German; `seed/library/repin.py` updates its
-  dependent pins, and `repin.py --check` checks them.
+  source definition. Every library step carries German; `just seed-repin library` updates its
+  dependent pins, and `--check` checks them.
 - **Not yet:** translations on prompts and other items, and editing them in the app.
 
 ## Provided interface

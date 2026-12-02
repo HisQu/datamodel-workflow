@@ -9,10 +9,8 @@ participant checks the findings, and the map of the report is its own Workflow.
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 import tomllib
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_files import parse_definition
@@ -23,23 +21,8 @@ from dmw.content.process.tools import ToolContent, ToolRuntime
 from dmw.content.process.value_kinds import ValueKind
 from tests.seed.annual_reports_files import SEED_DIRECTORY, STARTER_DIRECTORY
 
-if TYPE_CHECKING:
-    from types import ModuleType
-
 CONVERTER_DIRECTORY: Final = SEED_DIRECTORY.parents[2] / "tools" / "annual-reports"
 TOOL_FILE: Final = STARTER_DIRECTORY / "tools" / "convert_annual_report.py"
-
-
-def _repin() -> ModuleType:
-    specification = importlib.util.spec_from_file_location(
-        "annual_reports_repin", SEED_DIRECTORY / "repin.py"
-    )
-    assert specification is not None
-    assert specification.loader is not None
-    module = importlib.util.module_from_spec(specification)
-    sys.modules[specification.name] = module
-    specification.loader.exec_module(module)
-    return module
 
 
 def _definition(relative: str) -> object:
@@ -47,10 +30,8 @@ def _definition(relative: str) -> object:
 
 
 def test_the_source_list_artifact_is_the_converters_reports_toml() -> None:
-    repin = _repin()
     artifact = _definition("artifacts/annual-report-sources.json")
 
-    assert repin.source_list_problems(write=False) == []
     assert isinstance(artifact, ArtifactContent)
     assert artifact.schema_name == "dmw-annual-reports/1"
     reports = tomllib.loads((CONVERTER_DIRECTORY / "reports.toml").read_text(encoding="utf-8"))

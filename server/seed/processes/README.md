@@ -91,15 +91,12 @@ items/                 the minimal acceptance slice, one folder per item kind,
   prompts/  steps/  workflows/  tools/  skills/  artifacts/
 upcoming/              wave 2 items (Python tools, corpus-wide steps), same layout
 corpus/                documents.jsonl (corpus import records), segmentation.json
-repin.py               keeps definitions canonical and their version pins current
 ```
 
 Steps and Workflows name exact versions of what they use (`<item id>@<version>`, the Git
-blob ID of the file). After editing any definition, run from `server/`:
-
-```
-uv run python seed/processes/repin.py
-```
+blob ID of the file). After editing any definition, run
+`just seed-repin processes` (dmw/seeding/seed_repin.py): it keeps the definitions canonical
+and their pins current. Definitions in `upcoming/` the server cannot parse yet keep their bytes.
 
 The tests in `server/tests/seed/` check that every item parses, that the pins are current,
 that the definitions pass DMW's checks, that the fictional model passes its own checks,

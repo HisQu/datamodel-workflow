@@ -14,8 +14,6 @@ and go into the Thread's corpus as a proposal; no item ID is another seed's.
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -61,15 +59,7 @@ def _library_definition(relative: str) -> object:
     return _definition(relative, LIBRARY_ITEMS)
 
 
-def test_definitions_are_canonical_pinned_and_the_rules_are_the_converters_defaults() -> None:
-    completed = subprocess.run(  # noqa: S603 - the interpreter running the tests, a checked-in script
-        [sys.executable, str(SEED_DIRECTORY / "repin.py"), "--check"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-    assert completed.returncode == 0, completed.stdout + completed.stderr
+def test_the_segmentation_rules_are_the_converters_defaults() -> None:
     artifact = _definition("artifacts/segmentation-rules.json")
     assert isinstance(artifact, ArtifactContent)
     assert artifact.schema_name == "dmw-text-segmentation/1"

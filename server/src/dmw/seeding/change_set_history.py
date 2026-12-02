@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final, Literal
 from pydantic import BaseModel, ConfigDict
 
 from dmw.kernel.json_forms import readable_json_bytes
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.saved_runs import ReplayedChangeSet, recorded_change_set
 
@@ -95,7 +96,7 @@ def export_history(  # noqa: PLR0913 - the source, then what to keep
     for item_origins in origins.values():
         for origin in item_origins:
             if origin.made_by is not None:
-                commit = origin.introduced_in.rsplit("@", 1)[-1]
+                commit = str(CollectionVersionRef.parse(origin.introduced_in).commit)
                 merged_in.setdefault(origin.made_by.change_set_id, commit)
     unknown = sorted(commit for commit in merged_in.values() if commit not in merge_order)
     if unknown:
@@ -189,7 +190,7 @@ def _merge_order(api: DmwApiClient, project_id: str, model_version: str) -> dict
         "GET", f"/projects/{project_id}/content/versions", query={"limit": str(_VERSIONS_PAGE)}
     )
     commits = [
-        str(version["reference"]).split("@", 1)[1]
+        str(CollectionVersionRef.parse(str(version["reference"])).commit)
         for version in (versions if isinstance(versions, list) else [])
         if isinstance(version, dict)
     ]

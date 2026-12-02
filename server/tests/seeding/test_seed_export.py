@@ -297,6 +297,11 @@ NEW: Final = "01a153ae-35c1-736a-b530-0000000000e3"
 LOADER: Final = "01a153ae-35c1-736a-b530-0000000000e4"
 
 
+def _commit(number: int) -> str:
+    """A fictional merge commit ID, numbered in merge order."""
+    return f"c{number}".ljust(40, "0")
+
+
 def test_a_history_leaves_out_replays_of_change_sets_an_earlier_history_holds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -321,13 +326,15 @@ def test_a_history_leaves_out_replays_of_change_sets_an_earlier_history_holds(
         "recorded_change_set",
         lambda _api, change_set_id, _heads: by_id[change_set_id],
     )
-    monkeypatch.setattr(change_set_history, "_merge_order", lambda *_: {"c1": 0, "c2": 1, "c3": 2})
+    monkeypatch.setattr(
+        change_set_history, "_merge_order", lambda *_: {_commit(1): 0, _commit(2): 1, _commit(3): 2}
+    )
     origins = {
         FIRST: [
             ItemVersionOrigin.model_validate(
                 {
                     "reference": f"{FIRST}@{'1' * 40}",
-                    "introduced_in": f"{COLLECTION}@c{number}",
+                    "introduced_in": f"{COLLECTION}@{_commit(number)}",
                     "made_by": {
                         "change_set_id": change_set_id,
                         "thread": None,
@@ -347,7 +354,7 @@ def test_a_history_leaves_out_replays_of_change_sets_an_earlier_history_holds(
         cast("DmwApiClient", None),
         project_id="project-1",
         project_name=PROJECT_NAME,
-        model_version="c3",
+        model_version=_commit(3),
         origins=origins,
         keeps=lambda _kind, _item_id: True,
         recorded_before={ORIGINAL},

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 KEPT: Final = "01a1a1dd-0000-7000-8000-000000000001"
 REPINNED: Final = "01a1a1dd-0000-7000-8000-000000000002"
 ADDED: Final = "01a1a1dd-0000-7000-8000-000000000003"
-EARLIER: Final = "0" * 40
+EARLIER: Final = "e" * 40
 """The version of REPINNED the seed shipped before, as the project holds it."""
 PROJECT: Final = "01a18638-0000-7000-8000-000000000000"
 
