@@ -21,7 +21,6 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.threads_people import RUN_ERASURE_NEEDS, AccountsRunPermissions, run_actions
 from dmw.kernel.action_decisions import AccessRemedy
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.threads import (
     HostLacking,
@@ -30,6 +29,7 @@ from dmw.threads import (
     ThreadsModule,
     ThreadViewer,
     ViewerPermissions,
+    thread_not_found,
     thread_viewer,
 )
 
@@ -80,11 +80,7 @@ class ThreadCaller:
         record = await self.threads.reads.record(thread_id)
         resource = ProjectResource(record.project_id)
         if not await self.accounts.access.can(self.principal, Action.READ_PROJECT, resource):
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No Thread has this ID.",
-                details={"resource_kind": "thread", "thread_id": str(thread_id)},
-            )
+            raise thread_not_found(thread_id)
         await self.accounts.access.require(self.principal, action, resource)
         return record
 

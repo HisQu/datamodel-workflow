@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 
     from dmw.content.derived_records.model import RecordIdentity
 
-RECORDS_FILE_FORMAT: Final = "dmw-derived-records/1"
 _MAXIMUM_DATA_CHARACTERS: Final = (MAXIMUM_RECORD_BYTES + 2) // 3 * 4
 _EMPTY: Final = "The records file is empty: its first line must name its records."
 _OTHER_RECORDS: Final = "The records file names other records than its output."

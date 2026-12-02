@@ -35,6 +35,7 @@ from dmw.threads import (
     SubscribeProject,
     Unsubscribe,
     UnsubscribeProject,
+    thread_not_found,
 )
 
 CLOSE_SESSION_ENDED: Final = 4401
@@ -257,11 +258,7 @@ async def _require_readable(
     if not await resources.accounts.access.can(
         principal, Action.READ_PROJECT, ProjectResource(record.project_id)
     ):
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "No Thread has this ID.",
-            details={"resource_kind": "thread"},
-        )
+        raise thread_not_found(thread_id)
 
 
 async def _send_error(
