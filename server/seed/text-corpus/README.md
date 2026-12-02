@@ -49,14 +49,9 @@ not in this starter yet: both rest on domain prompts and conventions.
 
 ## Upkeep
 
-After editing a definition, run from `server/`:
-
-```
-uv run python seed/text-corpus/repin.py
-```
-
-It runs the library's `repin.py` steps on this folder: it keeps the definitions canonical
-and pinned, and writes *Segmentation rules* from the converter's `default_rules.json`.
+After editing a definition, run `just seed-repin text-corpus` (dmw/seeding/seed_repin.py):
+it keeps the definitions canonical and pinned, and writes *Segmentation rules* from the
+converter's `default_rules.json`, as `repin.toml` names it.
 `server/tests/seed/test_text_corpus_seed.py` checks the items, the pins, the cross-item
 rules, the library pin and the bound role, the library tool's version pin and the empty
 corpus.

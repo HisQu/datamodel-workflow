@@ -260,7 +260,7 @@ step).
 
 The library seed tests (`tests/seed`) read the skill files, check they are canonical and
 that their pins resolve, and run the process shapes on the library's process graph.
-`repin.py --check` confirms every pin. Loading the seed on an empty database rebuilds
+`just seed-repin library --check` confirms every pin. Loading the seed on an empty database rebuilds
 every item, the core skills included, from `history/` (done for this build). The
 behaviour of a skill is not unit-tested: that is CSK-8's job once SK-7 exists.
 

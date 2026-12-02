@@ -1,0 +1,6 @@
+# `just seed-repin annual-reports` writes *Annual report sources* from the converter's
+# reports.toml, so the reviewed list the "Ingest a report" Workflow reads and the converter's
+# own list are one list.
+[[generated]]
+artifact = "items/artifacts/annual-report-sources.json"
+content_from = "../../../tools/annual-reports/reports.toml"

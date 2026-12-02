@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
-import sys
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -41,7 +39,6 @@ from tests.seed.annual_reports_files import (
     MVP_1_ITEMS_DIRECTORY,
     PREPARED_DIRECTORY,
     REPLACED_BY_PREPARED,
-    SEED_DIRECTORY,
     STARTER_DIRECTORY,
     TRIGGER_PHRASE,
     definitions_of,
@@ -116,16 +113,6 @@ def test_the_layers_share_only_the_placeholders_the_prepared_layer_fills() -> No
     assert {item.kind for item in loaded_items(STARTER_DIRECTORY, PREPARED_DIRECTORY)} == set(
         DIRECTORY_KINDS.values()
     )
-
-
-def test_definitions_are_canonical_and_pinned_to_current_versions() -> None:
-    script = SEED_DIRECTORY / "repin.py"
-
-    completed = subprocess.run(  # noqa: S603 - the interpreter running the tests, a checked-in script
-        [sys.executable, str(script), "--check"], capture_output=True, text=True, check=False
-    )
-
-    assert completed.returncode == 0, completed.stdout
 
 
 def test_reused_items_are_mvp_1_files_or_named_adaptations() -> None:

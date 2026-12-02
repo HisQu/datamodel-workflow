@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.public.project import FewShotExampleContent, read_item_file
 from dmw.kernel.digests import sha256_digest
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.failures import SeedingFailedError
 
@@ -122,7 +123,8 @@ def load_documents(
 ) -> LoadedDocuments:
     """The loaded version of each recorded document whose text is unchanged; the reasons of
     the others. Each key is looked up and opened once."""
-    corpus_id, commit = corpus_version.split("@")
+    corpus = CollectionVersionRef.parse(corpus_version)
+    corpus_id, commit = str(corpus.collection_id), str(corpus.commit)
     versions: dict[RecordedDocument, str] = {}
     reasons: dict[RecordedDocument, str] = {}
     loaded_by_key: dict[str, tuple[str, str] | None] = {}

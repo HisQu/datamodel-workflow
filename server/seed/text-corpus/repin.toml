@@ -1,0 +1,5 @@
+# `just seed-repin text-corpus` writes the seed's own *Segmentation rules* from the converter's
+# default rules, like the library's starter.
+[[generated]]
+artifact = "items/artifacts/segmentation-rules.json"
+content_from = "../../../tools/text-corpus/dmw_text_corpus/default_rules.json"

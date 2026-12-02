@@ -165,8 +165,8 @@ def seed_library(world: ApiWorld) -> str:
 def current_library() -> ProcessSeed:
     """The shipped library as a new project can hold it, without the history that made it:
     its items but those no new item may be (deprecated ones, which only a history makes).
-    The rest pin one another's current versions (`seed/library/repin.py --check`, run by
-    tests/seed/test_library_seed.py), but where a lineage (`derived_from`) pins an older
+    The rest pin one another's current versions (`just seed-repin library --check`, run by
+    tests/seed/test_seed_repin.py), but where a lineage (`derived_from`) pins an older
     version: those, and what they pin, are replayed first from the history as one change set,
     as a fresh install's history replay makes them. History replay
     is defended by `test_the_installation_replays_the_library_history_into_its_own_project`

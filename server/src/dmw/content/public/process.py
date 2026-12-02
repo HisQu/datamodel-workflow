@@ -81,7 +81,17 @@ from dmw.content.process.declarations.step_declarations import (
 from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
 from dmw.content.process.declarations.step_values import as_given, step_values
 from dmw.content.process.declarations.value_sources import ValueSource, handed_on
-from dmw.content.process.definition_files import ProcessContent
+from dmw.content.process.definition_files import (
+    DefinitionLimits,
+    ProcessContent,
+    parse_definition,
+    serialise_definition,
+)
+from dmw.content.process.definition_references import (
+    ReferencePurpose,
+    repinned,
+    structured_references,
+)
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
     FloatingItemSelector,
@@ -326,6 +336,7 @@ __all__ = [
     "CorpusImportValue",
     "CorpusProposalTarget",
     "DecideResultsResponse",
+    "DefinitionLimits",
     "DefinitionProblem",
     "DisabledCode",
     "DisabledReason",
@@ -389,6 +400,7 @@ __all__ = [
     "RankedExamples",
     "RankedItem",
     "RankedReference",
+    "ReferencePurpose",
     "ReferenceVocabulariesSelector",
     "ReleaseMetadataValue",
     "ReleasePart",
@@ -479,15 +491,19 @@ __all__ = [
     "offered_each",
     "packaged_term_words",
     "parameter_value_problem",
+    "parse_definition",
     "parse_tool_reference",
     "picked_reference",
     "proposed_item_kinds",
     "read_dmw_term",
     "released_ontology",
+    "repinned",
     "search_dmw_vocabularies",
+    "serialise_definition",
     "source_version_selectors",
     "step_declarations",
     "step_values",
+    "structured_references",
     "term_words",
     "translated",
     "translated_label",

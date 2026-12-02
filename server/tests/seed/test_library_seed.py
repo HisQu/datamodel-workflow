@@ -13,8 +13,6 @@ library.
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from dataclasses import fields
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -298,18 +296,6 @@ def test_library_items_read_project_data_only_by_role() -> None:
             )
 
     assert floating == []
-
-
-@pytest.mark.parametrize("library", [LIBRARY, RG_SEED], ids=lambda path: path.name)
-def test_the_library_files_are_canonical_and_pinned_to_each_other(library: Path) -> None:
-    completed = subprocess.run(  # noqa: S603 - the interpreter running the tests, a checked-in script
-        [sys.executable, str(library / "repin.py"), "--check"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-    assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
 def _graph(versions: tuple[ProcessItemVersion, ...], *, pins_library: bool) -> bytes:

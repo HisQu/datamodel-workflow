@@ -23,7 +23,7 @@ texts, each with its regulation and paragraph.
 | `fixtures/` | Invented Fabelwerk chapters (2024 and 2025) in the converter's output shape: text, pre-split segments, page maps. | Tests only. |
 
 **The source list.** `items/artifacts/annual-report-sources.json` is the converter's
-`tools/annual-reports/reports.toml` as JSON (`repin.py` writes it, so the two never drift).
+`tools/annual-reports/reports.toml` as JSON (`just seed-repin annual-reports` writes it, as `repin.toml` names it, so the two never drift).
 The converter tool finds the chosen PDF in it by SHA-256 and converts it with its settings,
 including the chapters left out because they are about named persons (IN-8; Bayer's note
 34 among them). A report not in the list is refused: add it there and have that reviewed.
@@ -103,15 +103,12 @@ corpus/      corpus.json (its name) and segmentation.json (segments from the inp
 prepared/    fallback: ontology-modules/ shapes/ competency-questions/ few-shot-examples/
              label-lists/ artifacts/ prompts/ steps/ workflows/
 fixtures/    documents/<report>.jsonl  segments/<report>.jsonl  segmentation.json
-repin.py     keeps definitions canonical and their version pins current
+repin.toml   the artifact `just seed-repin` writes from reports.toml
 ```
 
 Steps and Workflows name exact versions of what they use. After editing a definition, run
-from `server/`:
-
-```
-uv run python seed/annual-reports/repin.py
-```
+`just seed-repin annual-reports` (dmw/seeding/seed_repin.py). Each layer's pins name the
+versions current once it and the layers before it are loaded.
 
 The tests in `server/tests/seed/test_annual_reports_*.py` check that every item parses,
 that pins are current, that the definitions pass DMW's checks with and without the

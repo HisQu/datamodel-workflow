@@ -176,6 +176,10 @@ deploy-rehearse *options:
 open:
     {{script}} python -m webbrowser {{origin}}
 
+# Keep one seed's process definitions canonical and pinned to each other's current versions, and its generated artifacts its converters' files (dmw/seeding/seed_repin.py): `just seed-repin library`; `--check` reports only.
+seed-repin seed *flags:
+    uv run --directory server dmw-seed-repin --seed seed/{{seed}} {{flags}}
+
 # Load the MVP 1 example (the v1 workflow as processes) into a project; asks for the password.
 seed-mvp1 email project="demo" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} {{flags}}

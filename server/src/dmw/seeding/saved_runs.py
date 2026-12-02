@@ -17,7 +17,6 @@ Export reads only through the HTTP API, as any client would.
 
 from __future__ import annotations
 
-import re
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -25,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, JsonValue
 
 from dmw.content.public.reviews import ReviewHistory
 from dmw.kernel.digests import sha256_digest
+from dmw.kernel.refs import CollectionVersionRef, version_references_in
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.library_pins import LibraryPin, recorded_pins
 from dmw.seeding.replay_titles import replay_title
@@ -47,9 +47,6 @@ RECORDING_FORMAT: Final = "dmw-thread-recording/1"
 ENTRIES_PAGE: Final = 500
 USER_FIELDS: Final = frozenset({"user_id", "host", "requested_by", "by", "from_user", "to_user"})
 """Payload fields that name a user: the import names the importing user instead."""
-_VERSION_REFERENCE: Final = re.compile(
-    r"(?P<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@(?P<version>[0-9a-f]{40})"
-)
 NO_AGENT: Final = "no agent: tool steps only"
 PROPOSE_CHANGE_SET: Final = "propose_change_set"
 
@@ -173,9 +170,9 @@ def export_saved_run(
         raise SeedingFailedError(message)
     entries = list(_entries(api, thread_id))
     bindings = _object(facts["bindings"])
-    content_collection = str(bindings["content_version"]).split("@")[0]
+    content_collection = _collection_of(bindings["content_version"])
     corpus_version = bindings.get("corpus_version")
-    corpus_collection = str(corpus_version).split("@")[0] if corpus_version else None
+    corpus_collection = _collection_of(corpus_version) if corpus_version else None
     documents = _documents(api, entries, {content_collection, corpus_collection})
     run_change_sets = _change_set_ids(entries)
     heads = recorded_heads(entries)
@@ -269,16 +266,20 @@ def _user_ids(entries: Sequence[dict[str, JsonValue]]) -> set[str]:
     return found
 
 
+def _collection_of(version: JsonValue) -> str:
+    return str(CollectionVersionRef.parse(str(version)).collection_id)
+
+
 def _documents(
     api: DmwApiClient, entries: Sequence[dict[str, JsonValue]], collections: set[str | None]
 ) -> list[tuple[dict[str, JsonValue], str]]:
     """Each corpus document version the entries name, with its key and text digest."""
     candidates = sorted(
         {
-            match.group(0)
+            str(reference)
             for entry in entries
-            for match in _VERSION_REFERENCE.finditer(str(entry["payload"]))
-            if match.group("id") not in collections
+            for reference in version_references_in(str(entry["payload"]))
+            if str(reference.item_id) not in collections
         }
     )
     documents: list[tuple[dict[str, JsonValue], str]] = []
