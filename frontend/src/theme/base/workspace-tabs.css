@@ -137,11 +137,13 @@
 }
 
 /* On a phone the strip shows the tab you work in only, never a neighbour cut at the edge (visual review of 25 Nov:
-   "ofil" at 360 px); the top bar's tab switcher lists every tab. The hidden tabs' dividers go too, or they push "+ ×"
-   away from the tab shown (Sol review, 30 Nov). */
+   "ofil" at 360 px); the top bar's tab switcher "N ⌄" lists every tab, so the strip's own "» N" goes too (Johannes,
+   2 Dec 15:33: "Keep » N, one on phone"). The hidden tabs' dividers go as well, or they push "+ ×" away from the tab
+   shown (Sol review, 30 Nov). The width is the shell's phone layout (TabHost's PHONE_QUERY). */
 @media (max-width: 639px) {
   .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected),
-  .app-tabs .flexlayout__tabset_tab_divider {
+  .app-tabs .flexlayout__tabset_tab_divider,
+  .app-tabs .flexlayout__tab_button_overflow {
     display: none;
   }
 }
@@ -150,7 +152,7 @@
    shrink when the tab bar is full"): every tab has one width, 15 rem (a browser's, about 240 px) while the strip has
    room; a full strip shrinks all of them alike, each title shortened with "…" (TabLayoutView), down to a width that
    still shows the kind's icon, a few letters and the ×. Only past that does the strip scroll, the hidden ones in its
-   "N ⌄" list. */
+   "» N" list (Johannes, 2 Dec 15:31: "the >> is  kept when the minimum smallest tab size is reached"). */
 .app-tabs .flexlayout__tabset_tabbar_inner,
 .app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
 .app-tabs .flexlayout__tab_button_content {

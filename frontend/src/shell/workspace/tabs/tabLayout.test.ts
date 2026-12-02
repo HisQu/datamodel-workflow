@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { Layout, TabSetNode, type TabNode } from "flexlayout-react";
+import fs from "node:fs";
+import path from "node:path";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -135,6 +137,22 @@ describe("the tab layout (F90)", () => {
       expect(strip.querySelector(".flexlayout__tabset_tabbar_inner .app-tab-strip-buttons")).toBeNull();
     }
     detach();
+  });
+
+  // Spec: Johannes, 2 Dec 15:33, which hidden-tab controls stay: "Keep » N, one on phone". A wide strip keeps
+  // FlexLayout's "» N"; a phone (the shell's phone layout, below 640 px) has only the top bar's "N ⌄", so the strip's
+  // own "» N" never shows there.
+  it.each([[390, "none"], [639, "none"], [640, ""], [1440, ""]] as const)("at %i px the strip's \"» N\" has display %j", (width, display) => {
+    const style = document.createElement("style");
+    style.textContent = fs.readFileSync(path.resolve(import.meta.dirname, "../../../theme/base/workspace-tabs.css"), "utf8");
+    document.head.append(style);
+    // happy-dom's own handle on the window it simulates.
+    (window as unknown as { happyDOM: { setViewport: (size: { width: number; height: number }) => void } }).happyDOM.setViewport({ width, height: 800 });
+    host.innerHTML = '<div class="app-tabs"><button class="flexlayout__tab_button_overflow">» 3</button></div>';
+    const overflow = host.querySelector(".flexlayout__tab_button_overflow");
+    if (overflow === null) throw new Error("missing overflow button");
+    expect(getComputedStyle(overflow).display === "none" ? "none" : "").toBe(display);
+    style.remove();
   });
 
   // Spec: SH-1a: each group's + opens the new-tab page in that group; its choices are in the project of the strip's
