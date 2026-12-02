@@ -1,6 +1,5 @@
-import type { TFunction } from "i18next";
 import type { TurnGap } from "./routeChoices";
-import i18n from "../../../i18n";
+import i18n, { type TFunction } from "i18next";
 import { formatNumber } from "../../../shared/formatting/numbers";
 
 /** Each capability once: "lacks tools", "image input unknown", with an agent's estimate if any. */
