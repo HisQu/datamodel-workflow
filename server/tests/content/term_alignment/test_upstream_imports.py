@@ -9,11 +9,13 @@ import pytest
 
 from dmw.content.term_alignment.upstream_imports import (
     ModuleSource,
+    PinnedRepository,
     PlannedImport,
     RequestedVersion,
     follow_key,
-    followed_versions,
+    is_current,
     lost_local_edits,
+    pinned_repositories,
     planned_import,
     requested_version,
 )
@@ -174,23 +176,61 @@ def test_a_repository_is_followed_only_when_its_pins_follow_one_branch_or_tag() 
         )
     )
 
-    assert followed_versions(PINS) == (RequestedVersion(REPOSITORY, "core"),), (
-        "a repository whose pins follow nothing is not read"
-    )
-    assert followed_versions(split) == (RequestedVersion(STANDARD, "main"),), (
+    assert pinned_repositories(PINS) == (
+        PinnedRepository(REPOSITORY, "core"),
+        PinnedRepository(STANDARD, None),
+    ), "a repository whose pins follow nothing is listed, following nothing"
+    assert pinned_repositories(split) == (
+        PinnedRepository(REPOSITORY, None),
+        PinnedRepository(STANDARD, "main"),
+    ), (
         "pins of one repository that follow two branches name no one to follow; a pin "
         "written before pins named one follows the others', as a person's import does"
     )
     assert requested_version(STANDARD, split) == RequestedVersion(STANDARD, "main")
 
 
-def test_one_background_proposal_per_repository_and_commit() -> None:
+def test_one_proposal_per_repository_and_commit_and_a_new_branch_is_its_own() -> None:
     fork = RequestedVersion("https://github.com/Fictional/Fork", "core")
+    core = RequestedVersion(REPOSITORY, "core")
 
-    assert follow_key(RequestedVersion(REPOSITORY, "core"), NEW) != follow_key(fork, NEW)
-    assert follow_key(RequestedVersion(f"{REPOSITORY.lower()}.git", "main"), NEW) == (
-        follow_key(RequestedVersion(REPOSITORY, "core"), NEW)
+    assert follow_key(PINS, core, NEW) != follow_key(PINS, fork, NEW)
+    assert follow_key(PINS, RequestedVersion(f"{REPOSITORY.lower()}.git", "core"), NEW) == (
+        follow_key(PINS, core, NEW)
     ), "one repository, however the pins write it"
+    assert follow_key(PINS, RequestedVersion(REPOSITORY, NEW), NEW) == follow_key(
+        PINS, core, NEW
+    ), "a named commit changes no branch the pins follow"
+    assert follow_key(PINS, RequestedVersion(REPOSITORY, "dev"), NEW) != follow_key(
+        PINS, core, NEW
+    ), "choosing another branch is a change of its own, even at a commit proposed before"
+
+
+def test_each_pinned_repository_is_listed_once_with_the_branch_a_check_reads() -> None:
+    mixed = UpstreamModules(
+        modules=(
+            _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core"),
+            _pin(2, f"{REPOSITORY.lower()}.git", "src/geo.ttl", "geo\n", None),
+            _pin(3, STANDARD, "rdf/time.ttl", "time\n", None),
+        )
+    )
+
+    assert pinned_repositories(mixed) == (
+        PinnedRepository(REPOSITORY, "core"),
+        PinnedRepository(STANDARD, None),
+    ), "one repository however its pins write it; a pin without a branch follows the others'"
+
+
+def test_nothing_is_new_only_at_the_pinned_commit_on_the_branch_the_pins_follow() -> None:
+    core = RequestedVersion(REPOSITORY, "core")
+
+    assert is_current(PINS, core, OLD)
+    assert not is_current(PINS, core, NEW), "a new commit"
+    assert not is_current(PINS, RequestedVersion(REPOSITORY, "dev"), OLD), "a new branch"
+    assert not is_current(PINS, RequestedVersion(STANDARD, "main"), OLD), (
+        "pins that follow no branch yet take the one named"
+    )
+    assert is_current(PINS, RequestedVersion(STANDARD, OLD), OLD), "a named commit"
 
 
 BASE = "1" * 64

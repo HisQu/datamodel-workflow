@@ -40,6 +40,22 @@ _LOCKED_ATTEMPTS: Final = 10
 _LOCKED_RETRY_SECONDS: Final = 0.01
 
 
+async def keyed_proposal(
+    context: ContentContext,
+    collection_id: CollectionId,
+    actor: UserId,
+    client_key: str,
+    *,
+    key_shared: bool,
+) -> ChangeSetRecord | None:
+    """The change set proposed under `client_key` already: anyone's for a key module B shares
+    (`key_shared`), else `actor`'s own, which stands for a shared key too: B proposed under
+    its keys as the asker's own before it shared them (2 Dec)."""
+    records = context.records.change_sets
+    shared = await records.find_by_shared_key(collection_id, client_key) if key_shared else None
+    return shared or await records.find_by_client_key(collection_id, actor, client_key)
+
+
 async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
     context: ContentContext,
     *,
@@ -51,7 +67,11 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
     description: str,
     origin: ChangeSetOrigin | None,
     corpus_import: CorpusImportProvenance | None = None,
+    key_shared: bool = False,
 ) -> ChangeSetRecord:
+    """The change set reserved under `client_key`: this one, or the one that holds the key
+    already, the author's own or, for a key module B shares (`key_shared`), anyone's: the
+    store's unique index decides which reservation was first."""
     record = ChangeSetRecord(
         change_set_id=ChangeSetId.generate(),
         collection_id=collection_id,
@@ -59,6 +79,7 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
         description=description,
         origin=origin,
         client_key=client_key,
+        key_shared=key_shared,
         proposal_ready=False,
         target_branch_name=context.main_branch_name,
         base_commit=base,
@@ -75,8 +96,8 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
     except DmwError as error:
         if error.code is not ErrorCode.RESOURCE_ALREADY_EXISTS:
             raise
-        existing = await context.records.change_sets.find_by_client_key(
-            collection_id, actor, client_key
+        existing = await keyed_proposal(
+            context, collection_id, actor, client_key, key_shared=key_shared
         )
         if existing is None:
             raise

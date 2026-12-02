@@ -19,7 +19,7 @@ function card(name: string, kind: TermCard["kind"], parents: string[] = []): Ter
 }
 
 function listing(terms: TermCard[]): OntologyTermListing {
-  return { version: "c@1", modules: [], terms, namespaces: [] };
+  return { version: "c@1", modules: [], terms, namespaces: [], upstreamRepositories: [] };
 }
 
 const childrenOf = (entities: { iri: string; children: string[] }[], iri: string) =>

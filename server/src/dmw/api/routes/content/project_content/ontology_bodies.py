@@ -18,6 +18,7 @@ from dmw.content.public.project import (
     RestrictionAxiom,
     RestrictionConstraint,
 )
+from dmw.content.public.reviews import pinned_repositories
 from dmw.kernel.remote_addresses import public_remote
 
 if TYPE_CHECKING:
@@ -114,6 +115,11 @@ class NamespaceBody(_Body):
     namespace: str
 
 
+class UpstreamRepositoryBody(_Body):
+    repository: str
+    ref: str | None = Field(description="The branch or tag its pins follow; none for none.")
+
+
 class OntologyTermListingBody(_Body):
     version: str = Field(description="Model version reference: <collection id>@<commit>.")
     modules: list[OntologyModuleBody] = Field(description="The modules read, in listing order.")
@@ -121,6 +127,10 @@ class OntologyTermListingBody(_Body):
     namespaces: list[NamespaceBody] = Field(
         description="The namespaces the modules read declare (their @prefix declarations), "
         "a namespace with no term yet too; each prefix once, the first module's; by prefix."
+    )
+    upstream_repositories: list[UpstreamRepositoryBody] = Field(
+        description="Each repository the version's pins name, however they write it, with the "
+        "branch or tag the check for newer versions reads."
     )
 
     @classmethod
@@ -151,6 +161,14 @@ class OntologyTermListingBody(_Body):
             namespaces=[
                 NamespaceBody(prefix=prefix, namespace=namespace)
                 for prefix, namespace in sorted(listing.namespaces.items())
+            ],
+            upstream_repositories=[]
+            if pins is None
+            else [
+                UpstreamRepositoryBody(
+                    repository=public_remote(found.repository), ref=found.follows
+                )
+                for found in pinned_repositories(pins)
             ],
         )
 

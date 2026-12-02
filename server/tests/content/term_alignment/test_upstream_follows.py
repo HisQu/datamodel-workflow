@@ -6,6 +6,7 @@ repository."""
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -20,9 +21,11 @@ from dmw.content.public.project import (
     ProjectItemKind,
     ReplaceItem,
 )
+from dmw.content.term_alignment.upstream_imports import RequestedVersion, follow_key
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
+    UpstreamModules,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -31,16 +34,17 @@ from tests.content.conftest import settings_for
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
 from tests.source_control.git_harness import GitUpstream
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
-    from dmw.content.term_alignment.upstream_imports import RequestedVersion
     from dmw.kernel.config import DmwSettings
 
 pytestmark = pytest.mark.asyncio
 
 INSTALLATION: Final = UserId.generate()
+PERSON: Final = UserId.generate()
 PATH: Final = "src/core.ttl"
 HEAD: Final = (
     "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
@@ -147,6 +151,127 @@ async def test_a_new_commit_is_proposed_once_and_a_commit_the_pins_name_not_at_a
     assert proposed.record.open_for_commits, "proposed for review, never merged"
     await _merge(content_module, proposed)
     assert await _followed(content_module, project) is None, "the pins name it now"
+
+
+async def _asked(
+    content: ContentModule, project: ProjectId, upstream: GitUpstream, ref: str = ""
+) -> ChangeSetView | None:
+    """A person's check from the data model page: the repository as shown, and a branch."""
+    version = await content.project_content.latest_version(project)
+    line = f"{Path(upstream.remote).as_uri()} {ref}".strip()
+    return await content.upstream_imports.proposed_update(
+        project, version, line, actor=PERSON, person=PERSON
+    )
+
+
+async def test_a_person_and_the_background_check_open_one_change_set_for_a_commit(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+
+    assert await _asked(content_module, project, upstream) is None, "nothing new on main"
+
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    asked = await _asked(content_module, project, upstream)
+    background = await _followed(content_module, project)
+
+    assert asked is not None
+    assert background is not None
+    assert background.record.change_set_id == asked.record.change_set_id, "one per commit"
+    assert asked.record.opened_by == PERSON, "proposed by the person who asked"
+
+    upstream.commit("main", {PATH: (HEAD + FEAST + CHAPTER).encode()})
+    first = await _followed(content_module, project)
+    later = await _asked(content_module, project, upstream)
+
+    assert first is not None
+    assert later is not None
+    assert later.record.change_set_id == first.record.change_set_id, "the other way round"
+    assert later.record.opened_by == INSTALLATION, "it stays the first proposer's"
+
+
+async def test_a_person_and_the_background_check_asking_at_once_open_one_change_set(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+
+    asked, background = await asyncio.gather(
+        _asked(content_module, project, upstream), _followed(content_module, project)
+    )
+
+    assert asked is not None
+    assert background is not None
+    assert asked.record.change_set_id == background.record.change_set_id, (
+        "one change set per commit, whoever reserves its key first"
+    )
+
+
+async def test_no_caller_proposes_under_the_key_an_import_proposed_under(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    asked = await _asked(content_module, project, upstream)
+    assert asked is not None
+    assert asked.record.client_key is not None
+
+    with pytest.raises(DmwError) as refused:
+        await content_module.project_change_sets.propose_change_set(
+            project_id=project,
+            title="Fictional change under the import's key",
+            edits=[CreateItem(_module(HEAD + CHAPTER))],
+            actor=PERSON,
+            client_key=asked.record.client_key,
+            admit_pins=admit_any_pins,
+        )
+
+    assert refused.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+    kept = await content_module.project_change_sets.change_set_view(asked.record.change_set_id)
+    assert kept.diff.head == asked.diff.head, "the import's change set is untouched"
+
+
+async def test_a_check_resumes_what_it_proposed_before_its_key_was_shared(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, module = await _pinned_project(content_module, upstream)
+    new = upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    pins = UpstreamModules.model_validate({"modules": [_pin(module, upstream, str(new), None)]})
+    remote = Path(upstream.remote).as_uri()
+    earlier = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Fictional change the hourly check proposed before 2 Dec",
+        edits=[CreateItem(_module(HEAD + CHAPTER))],
+        actor=INSTALLATION,
+        client_key=follow_key(pins, RequestedVersion(remote, "main"), str(new)),
+        admit_pins=admit_any_pins,
+    )
+
+    resumed = await _followed(content_module, project)
+
+    assert resumed is not None
+    assert resumed.record.change_set_id == earlier.record.change_set_id, "not refused hourly"
+
+
+async def test_a_person_chooses_the_branch_the_pins_follow_from_then_on(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+    upstream.commit("core", {PATH: HEAD.encode()})
+
+    chosen = await _asked(content_module, project, upstream, "core")
+    assert chosen is not None, "the same file on another branch still moves what they follow"
+    await _merge(content_module, chosen)
+    version = await content_module.project_content.latest_version(project)
+    followed = await content_module.upstream_imports.followed(version)
+
+    assert [found.ref for found in followed] == ["core"], "the background check reads it"
+    assert await _asked(content_module, project, upstream) is None, "nothing new on core"
 
 
 async def test_an_edit_made_in_dmw_is_never_dropped_and_moves_on_once_upstream_has_it(

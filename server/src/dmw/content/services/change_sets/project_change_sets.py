@@ -18,12 +18,8 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetView, NothingToChange
 from dmw.content.project.question_folds import fold_edits, fold_message, folded_questions_at
-from dmw.content.services.change_sets.change_set_heads import (
-    touched_items,
-)
-from dmw.content.services.change_sets.change_set_reads import (
-    diff_base,
-)
+from dmw.content.services.change_sets.change_set_heads import touched_items
+from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import (
     ChangeScope,
     VersionChecks,
@@ -44,6 +40,7 @@ from dmw.content.services.change_sets.proposal_retries import (
     commit_initial,
     complete_proposal,
     ensure_proposal_branch,
+    keyed_proposal,
     record_keyed_commit,
     reserve_proposal,
     scrap_unchanged,
@@ -126,6 +123,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         description: str = "",
         origin: ChangeSetOrigin | None = None,
         client_key: str | None = None,
+        key_shared: bool = False,
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
         exact_items: bool = False,
@@ -137,7 +135,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         `NothingToChange`. If `main` moved in between, they are planned again on the
         change set's base. `admit_pins` and `admit_kinds` are asked on each base they are
         planned on (JD-2). `exact_items` keeps every item as declared, a new Workflow under
-        a held name included (`plan_project_edits`); its caller admits it."""
+        a held name included (`plan_project_edits`); its caller admits it.
+        `key_shared`: the key is module B's own, its first proposer's change set anyone's."""
         collection = await self._project_content.open_project_content(project_id, actor)
         planning = partial(
             self._planned, admit_pins=admit_pins, admit_kinds=admit_kinds, exact_items=exact_items
@@ -145,12 +144,12 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         if client_key is not None:
             if not 1 <= len(client_key) <= 200:
                 raise DmwError(ErrorCode.INVALID_VALUE, "A client key needs 1 to 200 characters.")
-            existing = await self._context.records.change_sets.find_by_client_key(
-                collection.collection_id, actor, client_key
+            existing = await keyed_proposal(
+                self._context, collection.collection_id, actor, client_key, key_shared=key_shared
             )
             if existing is not None:
                 await ensure_proposal_branch(self._context, existing)
-                return await self._resume_proposal(existing, edits, actor, planning)
+                return await self._resume_proposal(existing, edits, existing.opened_by, planning)
         main_head = await self._project_content.latest_version(project_id)
         plan = await planning(collection.collection_id, main_head.commit, edits)
         if not plan.changes:
@@ -162,11 +161,12 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 base=main_head.commit,
                 actor=actor,
                 client_key=client_key,
+                key_shared=key_shared,
                 title=title,
                 description=description,
                 origin=origin,
             )
-            return await self._resume_proposal(record, edits, actor, planning)
+            return await self._resume_proposal(record, edits, record.opened_by, planning)
         record = await self._change_sets.open_change_set(
             collection_id=collection.collection_id,
             title=title,
@@ -195,6 +195,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         description: str = "",
         origin: ChangeSetOrigin | None = None,
         client_key: str | None = None,
+        key_shared: bool = False,
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
         exact_items: bool = False,
@@ -208,6 +209,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             description=description,
             origin=origin,
             client_key=client_key,
+            key_shared=key_shared,
             admit_pins=admit_pins,
             admit_kinds=admit_kinds,
             exact_items=exact_items,

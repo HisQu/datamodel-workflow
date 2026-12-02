@@ -11,6 +11,7 @@ const listing: OntologyTermListing = {
     { prefix: "ex", namespace: "https://example.invalid/fictional-model#" },
     { prefix: "ext", namespace: "https://example.invalid/fictional-extension#" },
   ],
+  upstreamRepositories: [],
 };
 
 // Spec: b89, the orchestrator's decision of 4 Nov 19:10: the Run rule reads the namespaces the model's modules declare

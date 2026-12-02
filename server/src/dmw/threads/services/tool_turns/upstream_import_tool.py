@@ -1,10 +1,12 @@
 """Runs `builtin:import_upstream_modules@1` (open work E3): module B reads the pinned files at
-the version the person named and proposes the changed modules and the pins as one change set
-(`UpstreamImports`). A private repository the project does not bind is read through the
-GitHub connection of the person who asked for the run, else the host's, and the change set is
-stored while that connection's grant holds (built provisionally, awaiting acceptance). It is
-proposed under the key a tool turn opens a change set by (`opened_change_set_key`), so a run
-after a stop finds the same one, and the output names it for `ToolProposals.revise`."""
+the version the person named and proposes the changed modules and the pins as one change set,
+by the path the background check takes (`UpstreamImports.proposed_update`). A private
+repository the project does not bind is read through the GitHub connection of the person who
+asked for the run, else the host's, and the change set is stored while that connection's
+grant holds (built provisionally, awaiting acceptance). It is keyed by the repository and the
+commit, so a run after a stop, the background check and another person's Run all find the
+same one (built provisionally 2026-12-02); the output names it for `ToolProposals.revise`,
+which takes a change set a built-in tool names without edits."""
 
 from __future__ import annotations
 
@@ -20,7 +22,6 @@ from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (
     VERSION_INPUT,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
-from dmw.threads.services.tool_turns.change_set_keys import opened_change_set_key
 from dmw.threads.services.tool_turns.tool_proposals import run_origin
 
 if TYPE_CHECKING:
@@ -36,21 +37,26 @@ async def upstream_import_outputs(
 ) -> dict[str, ToolValue]:
     given = request.run.inputs.get(VERSION_INPUT)
     named = given.value if given is not None and isinstance(given.value, str) else ""
-    view = await content.upstream_imports.proposed(
+    person = UserId.parse(request.requested_by) if request.requested_by else turn.host
+    view = await content.upstream_imports.proposed_update(
         turn.project_id,
         CollectionVersionRef.parse(request.versions_used.content_version),
         named,
-        person=UserId.parse(request.requested_by) if request.requested_by else turn.host,
+        actor=person,
+        person=person,
         origin=run_origin(turn.thread_id, request),
-        client_key=opened_change_set_key(
-            turn.thread_id, request.step_key, IMPORTED_CHANGE_SET, turn.turn_id
-        ),
     )
+    if view is None:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "The pins already name this version and follow its branch or tag; nothing to import.",
+            details={"field": VERSION_INPUT},
+        )
     if not view.record.open_for_commits:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
-            "This step's change set was merged or scrapped, so it takes no more edits; start "
-            "a new Run to import again.",
+            "This version was proposed before and its change set was merged or scrapped, so "
+            "it is not proposed again.",
             details={"output": IMPORTED_CHANGE_SET},
         )
     named_change_set = StagedChangeSetValue(

@@ -41,7 +41,7 @@ afterEach(() => {
 const INHERITED: OntologyModule = { reference: `fictional-basis@${"b".repeat(40)}`, itemId: "fictional-basis", name: "DMW basis", graph: "model", core: true, library: { projectId: "fictional-library", version: "1" }, release: null, upstream: null };
 
 it.each([["no module at all", []], ["only inherited modules", [INHERITED]]] as const)("offers a new Run where a project has no data model yet: %s", async (_case, modules) => {
-  vi.mocked(listOntologyTerms).mockResolvedValue({ version: `fictional@${"a".repeat(40)}`, modules, terms: [], namespaces: [] });
+  vi.mocked(listOntologyTerms).mockResolvedValue({ version: `fictional@${"a".repeat(40)}`, modules, terms: [], namespaces: [], upstreamRepositories: [] });
   await act(async () => {
     root.render(createElement(OntologyVersionView, {
       projectId: PROJECT, commit: "a".repeat(40), isLatest: true, failingTerms: null, slice: null, onSelectionChange: () => undefined,

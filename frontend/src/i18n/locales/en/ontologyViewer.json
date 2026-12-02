@@ -202,6 +202,11 @@
   },
   "termTurtle": "Turtle of this term",
   "title": "Data model",
+  "upstream": {
+    "branch": "Branch",
+    "branchHint": "The branch or tag these modules follow. DMW reads it every hour and proposes a newer version for review; choosing another one is proposed the same way.",
+    "check": "Check for a new version"
+  },
   "usage": {
     "inTheData": "In the data",
     "none": "Nothing uses this term in this version.",

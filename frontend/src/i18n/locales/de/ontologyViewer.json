@@ -205,6 +205,11 @@
   },
   "termTurtle": "Turtle dieses Begriffs",
   "title": "Datenmodell",
+  "upstream": {
+    "branch": "Branch",
+    "branchHint": "Der Branch oder das Tag, dem diese Module folgen. DMW liest ihn stündlich und schlägt eine neuere Version zur Prüfung vor; die Wahl eines anderen wird ebenso vorgeschlagen.",
+    "check": "Nach neuer Version suchen"
+  },
   "usage": {
     "inTheData": "In den Daten",
     "none": "In dieser Version verwendet nichts diesen Begriff.",

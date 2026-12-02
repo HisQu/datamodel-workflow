@@ -79,12 +79,20 @@ class ItemLocations(Protocol):
 class ChangeSetRecords(Protocol):
     async def find_by_client_key(
         self, collection_id: CollectionId, actor: UserId, client_key: str
-    ) -> ChangeSetRecord | None: ...
+    ) -> ChangeSetRecord | None:
+        """`actor`'s own keyed proposal; never one under a key module B shares."""
+        ...
 
     async def find_by_client_key_any_author(
         self, collection_id: CollectionId, client_key: str
     ) -> ChangeSetRecord | None:
         """A keyed proposal whoever opened it, for keys one module shares across curators."""
+        ...
+
+    async def find_by_shared_key(
+        self, collection_id: CollectionId, client_key: str
+    ) -> ChangeSetRecord | None:
+        """The proposal under a key module B shares (`ChangeSetRecord.key_shared`)."""
         ...
 
     async def insert(self, record: ChangeSetRecord) -> None:

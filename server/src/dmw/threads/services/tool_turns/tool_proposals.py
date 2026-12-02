@@ -179,8 +179,9 @@ class ToolProposals:
         this step's own earlier revision in this Run left, or the one this step or turn
         opened (`opened_change_set_key`), as one new revision by module B's edit path, which
         checks it again (G-C1, R1). Keyed by Run, step, output and turn (`commit_key`), so a
-        recovery that finds its own commit makes none. No edits leave it. A revision naming
-        no change set opens one (`_open`)."""
+        recovery that finds its own commit makes none. No edits leave it; a built-in tool,
+        which the server runs, may so name any change set of the project B gave it. A
+        revision naming no change set opens one (`_open`)."""
         try:
             staged = StagedChangeSetValue.model_validate(value)
         except ValidationError as error:
@@ -195,7 +196,12 @@ class ToolProposals:
         change_sets = self._content.project_change_sets
         change_set_id = ChangeSetId.parse(staged.change_set_id)
         key = commit_key(run.thread_id, run.request.step_key, output, run.turn_id)
-        record, collection = await self._authorised(run, output, change_set_id, staged.head, key)
+        if staged.edits or not run.request.runs_on_server:
+            record, collection = await self._authorised(
+                run, output, change_set_id, staged.head, key
+            )
+        else:  # a built-in tool names one B gave it, as an upstream import's shared one
+            record, collection = await change_sets.project_change_set(change_set_id)
         if collection.project_id != run.project_id:
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,

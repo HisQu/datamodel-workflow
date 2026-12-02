@@ -45,6 +45,14 @@ class RequestedVersion:
 
 
 @dataclass(frozen=True, slots=True)
+class PinnedRepository:
+    repository: str
+    """As its first pin writes it."""
+    follows: str | None
+    """The one branch or tag its pins follow; `None` for none, or several."""
+
+
+@dataclass(frozen=True, slots=True)
 class ModuleSource:
     """A pinned module's new source file: its text, as UTF-8 with LF line ends."""
 
@@ -138,30 +146,46 @@ def planned_import(
     return PlannedImport(pins=updated, changed=tuple(changed))
 
 
-def followed_versions(pins: UpstreamModules) -> tuple[RequestedVersion, ...]:
-    """The repositories whose pins follow one branch or tag, each with it, in the pins'
-    order: what a check for newer upstream versions reads, as an import that names no
-    version would (`_followed_ref`). A repository whose pins follow none, or several, is
-    not followed."""
-    followed: list[RequestedVersion] = []
-    repositories = {remote_identity(pin.repository): pin.repository for pin in pins.modules}
-    for repository in repositories.values():
+def pinned_repositories(pins: UpstreamModules) -> tuple[PinnedRepository, ...]:
+    """Each repository the pins name, however they write it (`remote_identity`), in their
+    order, with the one branch or tag its pins follow: what a check for newer upstream
+    versions reads, as an import that names no version would (`_followed_ref`)."""
+    named = {remote_identity(pin.repository): pin.repository for pin in reversed(pins.modules)}
+    repositories = []
+    for repository in dict.fromkeys(named[remote_identity(pin.repository)] for pin in pins.modules):
         refs = _followed_refs(pins, repository)
-        if len(refs) == 1:
-            followed.append(RequestedVersion(repository=repository, ref=next(iter(refs))))
-    return tuple(followed)
+        follows = next(iter(refs)) if len(refs) == 1 else None
+        repositories.append(PinnedRepository(repository=repository, follows=follows))
+    return tuple(repositories)
 
 
-def follow_key(version: RequestedVersion, commit: str) -> str:
-    """The client key of a background proposal of `commit` of `version`'s repository: one
-    change set per repository and commit, however the pins write its address."""
-    repository = hashlib.sha256(remote_identity(version.repository).encode()).hexdigest()
+def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) -> str:
+    """The key module B proposes `commit` of `version`'s repository under, shared by whoever
+    asks (`ProjectChangeSetService.propose`'s `key_shared`, which no caller can set): one change
+    set per repository and commit, however the pins write its address. A
+    branch or tag the pins don't follow yet (`switches_ref`) is a change of its own, so the
+    key names it too, and a change set of that commit made before does not stand for it."""
+    identity = remote_identity(version.repository)
+    if switches_ref(pins, version):
+        identity = f"{identity}\n{version.ref}"
+    repository = hashlib.sha256(identity.encode()).hexdigest()
     return f"upstream-follow:{repository[:16]}:{commit}"
 
 
-def names_commit(pins: UpstreamModules, repository: str, commit: str) -> bool:
-    """Whether every pin of `repository` already names `commit`."""
-    return all(pin.commit == commit for pin in pins_of(pins, repository))
+def switches_ref(pins: UpstreamModules, version: RequestedVersion) -> bool:
+    """Whether `version` names a branch or tag that some pin of its repository does not
+    follow yet, so importing it changes what they follow."""
+    return COMMIT.fullmatch(version.ref) is None and any(
+        pin.ref != version.ref for pin in pins_of(pins, version.repository)
+    )
+
+
+def is_current(pins: UpstreamModules, version: RequestedVersion, commit: str) -> bool:
+    """Whether the pins of `version`'s repository name `commit` and follow its branch or tag
+    already: nothing to propose."""
+    return not switches_ref(pins, version) and all(
+        pin.commit == commit for pin in pins_of(pins, version.repository)
+    )
 
 
 def lost_local_edits(
