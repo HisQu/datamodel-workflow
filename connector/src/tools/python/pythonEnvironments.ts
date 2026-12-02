@@ -194,7 +194,11 @@ export interface LockFiles {
   readonly requirements: string;
   readonly lock: string;
   readonly interpreter: string;
-  /** `--constraint` files: a tool's first-party wheels. */
+  /**
+   * `--constraint` files (a tool's first-party wheels), named relative to the environment's
+   * folder, which uv runs in: uv 0.9 splits a constraint's path at spaces, and a person's
+   * profile folder may hold one ("C:\Users\First Last").
+   */
   readonly constraints: readonly string[];
 }
 
@@ -284,13 +288,13 @@ export class PythonEnvironments {
       fs.writeFileSync(requirementsFile, `${metadata.dependencies.join("\n")}\n`, "utf8");
       const constraints: string[] = [];
       if (this.options.purpose === "tools") {
-        const sourcesFile = path.join(folder, "local-wheels.txt");
-        fs.writeFileSync(sourcesFile, localWheelConstraints(this.options.findLinks, this.options.carriedWheels ?? [], metadata.dependencies), "utf8");
-        constraints.push(sourcesFile);
+        const sourcesName = "local-wheels.txt";
+        fs.writeFileSync(path.join(folder, sourcesName), localWheelConstraints(this.options.findLinks, this.options.carriedWheels ?? [], metadata.dependencies), "utf8");
+        constraints.push(sourcesName);
       }
       const commands = lockCommands(this.options, metadata, { requirements: requirementsFile, lock: lockFile, interpreter, constraints });
-      await this.uv(uv, commands.compile, signal, metadata.dependencies);
-      await this.uv(uv, commands.sync, signal, metadata.dependencies);
+      await this.uv(uv, commands.compile, signal, metadata.dependencies, folder);
+      await this.uv(uv, commands.sync, signal, metadata.dependencies, folder);
     }
     const environment: PythonEnvironment = {
       interpreter,
@@ -302,14 +306,14 @@ export class PythonEnvironments {
     return environment;
   }
 
-  private uv(uv: string, args: readonly string[], signal: AbortSignal, dependencies: readonly string[] = []): Promise<void> {
+  private uv(uv: string, args: readonly string[], signal: AbortSignal, dependencies: readonly string[] = [], workingDirectory?: string): Promise<void> {
     // Only the connector's own Git-pinned environments get the SSH agent; tools never do.
     const environment = childEnvironment(
       { kind: "uv", gitOverSsh: this.options.purpose === "connector" },
       { UV_NO_PROGRESS: "1", ...(this.options.uvCacheDirectory === null ? {} : { UV_CACHE_DIR: this.options.uvCacheDirectory }) },
     );
     return new Promise((resolve, reject) => {
-      execFile(uv, [...args], { env: environment, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
+      execFile(uv, [...args], { env: environment, cwd: workingDirectory, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
         if (error === null) {
           resolve();
           return;
