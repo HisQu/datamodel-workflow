@@ -21,9 +21,11 @@ from dmw.content.public.project import (
     ProjectItemKind,
     ReplaceItem,
 )
+from dmw.content.term_alignment.upstream_imports import RequestedVersion, follow_key
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
+    UpstreamModules,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -37,7 +39,6 @@ from tests.support import admit_any_pins
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
-    from dmw.content.term_alignment.upstream_imports import RequestedVersion
     from dmw.kernel.config import DmwSettings
 
 pytestmark = pytest.mark.asyncio
@@ -231,6 +232,29 @@ async def test_no_caller_proposes_under_the_key_an_import_proposed_under(
     assert refused.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
     kept = await content_module.project_change_sets.change_set_view(asked.record.change_set_id)
     assert kept.diff.head == asked.diff.head, "the import's change set is untouched"
+
+
+async def test_a_check_resumes_what_it_proposed_before_its_key_was_shared(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, module = await _pinned_project(content_module, upstream)
+    new = upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    pins = UpstreamModules.model_validate({"modules": [_pin(module, upstream, str(new), None)]})
+    remote = Path(upstream.remote).as_uri()
+    earlier = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Fictional change the hourly check proposed before 2 Dec",
+        edits=[CreateItem(_module(HEAD + CHAPTER))],
+        actor=INSTALLATION,
+        client_key=follow_key(pins, RequestedVersion(remote, "main"), str(new)),
+        admit_pins=admit_any_pins,
+    )
+
+    resumed = await _followed(content_module, project)
+
+    assert resumed is not None
+    assert resumed.record.change_set_id == earlier.record.change_set_id, "not refused hourly"
 
 
 async def test_a_person_chooses_the_branch_the_pins_follow_from_then_on(

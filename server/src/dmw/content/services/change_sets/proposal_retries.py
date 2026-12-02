@@ -48,12 +48,12 @@ async def keyed_proposal(
     *,
     key_shared: bool,
 ) -> ChangeSetRecord | None:
-    """The change set proposed under `client_key` already: `actor`'s own, or anyone's for a
-    key module B shares (`key_shared`)."""
+    """The change set proposed under `client_key` already: anyone's for a key module B shares
+    (`key_shared`), else `actor`'s own, which stands for a shared key too: B proposed under
+    its keys as the asker's own before it shared them (2 Dec)."""
     records = context.records.change_sets
-    if key_shared:
-        return await records.find_by_shared_key(collection_id, client_key)
-    return await records.find_by_client_key(collection_id, actor, client_key)
+    shared = await records.find_by_shared_key(collection_id, client_key) if key_shared else None
+    return shared or await records.find_by_client_key(collection_id, actor, client_key)
 
 
 async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
