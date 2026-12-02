@@ -85,16 +85,23 @@ def _payloads(world: ApiWorld, kind: str) -> list[dict[str, JsonValue]]:
     ]
 
 
-def _check_step_finished(world: ApiWorld) -> dict[str, JsonValue]:
+def written_entry(world: ApiWorld, kind: str) -> dict[str, JsonValue]:
+    """The newest entry of `kind`, once the server's background runner has written one."""
     deadline = time.monotonic() + CHECK_SECONDS
     while time.monotonic() < deadline:
-        finished = _payloads(world, "tool_turn_finished")
-        if finished:
-            return finished[-1]
+        written = [entry for entry in _entries(world) if at(entry, "payload", "kind") == kind]
+        if written:
+            return written[-1]
         time.sleep(0.2)
     problems = _payloads(world, "problem")
-    detail = f"the check step never finished; problems: {problems}"
+    detail = f"no {kind} entry was written; problems: {problems}"
     raise AssertionError(detail)
+
+
+def _check_step_finished(world: ApiWorld) -> dict[str, JsonValue]:
+    payload = written_entry(world, "tool_turn_finished")["payload"]
+    assert isinstance(payload, dict)
+    return payload
 
 
 def test_the_agent_checks_its_draft_by_line_submits_it_and_the_next_step_reads_it_whole(

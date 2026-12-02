@@ -8,7 +8,6 @@ the Thread's reply tools name. MongoDB; the fake connector answers `draft.read`
 
 from __future__ import annotations
 
-import time
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -17,10 +16,10 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from tests.api.draft_support import draft_text, draft_tool
 from tests.api.routes.data.test_instance_data_drafts import (
-    CHECK_SECONDS,
     INLINE_BYTES,
     _payloads,
     _statement,
+    written_entry,
 )
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, MODEL, PREFIX_LINES
 from tests.api.routes.threads.test_threads_routes import _started_turn
@@ -74,24 +73,6 @@ def _finish(connector: WebSocketTestSession, start: dict[str, JsonValue]) -> Non
     receive_until(connector, "turn.finished.ack")
 
 
-def _waiting_review(world: ApiWorld) -> int:
-    """The review the runner asks once the step's turn finished: its request entry."""
-    deadline = time.monotonic() + CHECK_SECONDS
-    while time.monotonic() < deadline:
-        listed = world.client.get(f"/api/threads/{world.thread_id}/entries", headers=world.headers)
-        assert listed.status_code == 200, listed.text
-        asked = [
-            int(str(entry["number"]))
-            for entry in each(listed.json(), "entries")
-            if isinstance(entry, dict) and at(entry, "payload", "kind") == "human_step_requested"
-        ]
-        if asked:
-            return asked[-1]
-        time.sleep(0.2)
-    never = "the review was never asked"
-    raise AssertionError(never)
-
-
 def test_a_talk_corrects_the_result_in_the_steps_draft_and_a_reply_gets_no_draft_tools(
     talk_world: ApiWorld,
 ) -> None:
@@ -109,7 +90,7 @@ def test_a_talk_corrects_the_result_in_the_steps_draft_and_a_reply_gets_no_draft
         )
         assert first["isError"] is False, first
         _finish(connector, start)
-        review = _waiting_review(world)
+        review = written_entry(world, "human_step_requested")["number"]
 
         talked = world.client.post(
             f"/api/threads/{world.thread_id}/talks",
