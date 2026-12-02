@@ -159,8 +159,11 @@
   min-width: 0;
 }
 
+/* A width, not a flex basis: the tab row below takes its tabs' size, and Chrome sizes it by each tab's width but
+   by its text, not its basis, so two tabs got one narrow width and the longer title was cut (Sol image check, 2 Dec). */
 .app-tabs .flexlayout__tab_button {
-  flex: 0 1 15rem;
+  flex: 0 1 auto;
+  width: 15rem;
   min-width: 5.5rem;
 }
 
