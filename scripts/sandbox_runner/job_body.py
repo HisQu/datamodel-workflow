@@ -46,6 +46,7 @@ DRIVER: Final = "scripts/sandbox/drive.ts"
 DRIVER_FILES: Final = (
     DRIVER,
     "scripts/sandbox/crop.ts",
+    "scripts/sandbox/rowLayout.ts",
     "scripts/networkChange.mjs",
     "scripts/disposableTarget.mjs",
 )

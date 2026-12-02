@@ -10,7 +10,6 @@
   "sidebar": "Sidebar",
   "tabs": {
     "activeGroup": "The group you work in",
-    "choose": "Choose a tab",
     "close": "Close",
     "closeNamed": "Close {{name}}",
     "closeOthers": "Close others",
