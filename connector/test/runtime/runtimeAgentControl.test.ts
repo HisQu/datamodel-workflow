@@ -21,7 +21,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     const rechecked: string[] = [];
     const reporter = {
       agentStatus: () => ({ status: "ready", detail: null, title: null }),
-      agentProgram: () => null,
+      discoveredProgram: () => null,
       agentCompatibility: () => ({ state: "compatible" }),
       agentAdapter: () => null,
       agentPermissionModes: (agentId: string) => (agentId === "codex" ? [{ value: "read-only", name: "Read-only", description: null }, { value: "agent-full-access", name: "Full access", description: null }] : []),
@@ -79,7 +79,7 @@ program = "own"
 `, "utf8");
     const configuration = loadConfiguration(file);
     const reporter = {
-      agentProgram: () => null,
+      discoveredProgram: () => null,
       agentPermissionModes: () => [{ value: "read-only", name: "Read-only", description: null }],
       onChange: () => undefined,
       recheckAgent: () => Promise.resolve(),
@@ -125,7 +125,7 @@ program = "own"
       };
       const reporter = {
         agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
-        agentProgram: notDownloaded,
+        discoveredProgram: notDownloaded,
         agentCompatibility: () => null,
         agentAdapter: () => null,
         agentPermissionModes: () => [],
@@ -191,7 +191,7 @@ program = "own"
     const rechecked: string[] = [];
     const reporter = {
       agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
-      agentProgram: () => null,
+      discoveredProgram: () => null,
       agentCompatibility: () => null,
       agentAdapter: () => null,
       agentPermissionModes: () => [],
@@ -252,7 +252,7 @@ program = "own"
       };
       const reporter = {
         agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
-        agentProgram: (agentId: string) => {
+        discoveredProgram: (agentId: string) => {
           const program = agentProgramOf(configuration.agents[agentId] ?? {});
           const check = checks[agentId];
           return program === null || check === undefined ? null : check(program);
@@ -346,7 +346,7 @@ program = "bundled"`), "utf8");
     const rechecked: string[] = [];
     const reporter = {
       agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
-      agentProgram: notDownloaded,
+      discoveredProgram: notDownloaded,
       agentCompatibility: () => null,
       agentAdapter: () => null,
       agentPermissionModes: () => [],

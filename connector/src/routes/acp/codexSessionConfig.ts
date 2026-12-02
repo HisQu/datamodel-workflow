@@ -9,7 +9,7 @@ import { codexAdapter } from "./adapterLaunch.js";
  * own apps, computer and browser use and sub-agents, which DMW neither sees nor governs.
  * codex-acp merges the JSON in `CODEX_CONFIG` into every session's configuration, so the
  * connector switches those tools off there. Keys are Codex configuration paths (checked
- * with `codex features list`, Codex 0.160.1 in codex-acp 2.2.2).
+ * with `codex features list`, Codex 0.160.1 in codex-acp 2.2.2; each still there in 0.171.0, 25 Nov).
  */
 export { codexAdapter };
 export const codexConfigVariable = "CODEX_CONFIG";
@@ -21,7 +21,7 @@ export const codexConfigVariable = "CODEX_CONFIG";
  * dmw-c1p9-livecheck-b77fa6d2-1, 7 Nov). DMW's own profile is one folder for every project on the PC,
  * so its memories would carry one project into another; the person's own would keep project text.
  */
-const alwaysOff = ["apps", "plugins", "computer_use", "browser_use", "in_app_browser", "multi_agent", "goals", "image_generation", "memories"] as const;
+const alwaysOff = ["apps", "plugins", "computer_use", "browser_use", "in_app_browser", "multi_agent", "multi_agent_v2", "goals", "image_generation", "memories"] as const;
 /** Codex tools that run commands or code on the PC: off unless the session may run programs (`commandsAllowed`). */
 const executing = ["shell_tool", "unified_exec", "code_mode_host"] as const;
 
@@ -36,6 +36,12 @@ export interface CodexSessionConfig {
    * the model at its memories folder (live check dmw-c1p9-codexmem-fix-e049a141-1, 7 Nov).
    */
   readonly memories: { readonly generate_memories: false; readonly use_memories: false };
+  /**
+   * No sub-agents (AP-4). `features.multi_agent` and `multi_agent_v2` stop the user's own opt-in, but Codex 0.171.0
+   * also picks sub-agents (v2) for an LLM whose catalogue entry asks for them, such as gpt-6.2-sol; `agents.enabled`
+   * stops that (Sol review of connector 0.1.15, S1; keys accepted by `codex --strict-config` 0.171.0, 2 Dec).
+   */
+  readonly agents: { readonly enabled: false };
   readonly web_search?: "disabled";
   readonly [serverSwitch: ServerSwitch]: false;
 }
@@ -50,6 +56,6 @@ export function codexSessionConfig(profile: PermissionProfileConfiguration, unti
   const off = runsPrograms ? alwaysOff : [...alwaysOff, ...executing];
   const features = Object.fromEntries(off.map((feature) => [feature, false]));
   const switches = Object.fromEntries(untickedServers.map((name): [ServerSwitch, false] => [`mcp_servers.${name}.enabled`, false]));
-  const config: CodexSessionConfig = { features, memories: { generate_memories: false, use_memories: false }, ...switches };
+  const config: CodexSessionConfig = { features, agents: { enabled: false }, memories: { generate_memories: false, use_memories: false }, ...switches };
   return profile.fetch === "deny" ? { ...config, web_search: "disabled" } : config;
 }

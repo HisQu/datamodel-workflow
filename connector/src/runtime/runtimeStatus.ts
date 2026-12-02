@@ -72,6 +72,19 @@ export function stoppedStatus(summary: StatusSummary, logFolder: string, server:
   return { format: "dmw-connector-status/1", summary, server, connector_id: null, turns_running: 0, approvals_waiting: 0, agents: [], log_folder: logFolder };
 }
 
+/**
+ * The status of a connector that is ending (E1): what it waits for, and for how long at most;
+ * past that it ends them itself (`boundedEnd`).
+ */
+export function stoppingStatus(facts: { readonly server: string; readonly turnsRunning: number; readonly programsRunning: number; readonly withinSeconds: number; readonly logFolder: string }): ConnectorStatus {
+  const waits = [
+    ...(facts.turnsRunning > 0 ? [facts.turnsRunning === 1 ? "1 running turn" : `${String(facts.turnsRunning)} running turns`] : []),
+    ...(facts.programsRunning > 0 ? [facts.programsRunning === 1 ? "1 program it started" : `${String(facts.programsRunning)} programs it started`] : []),
+  ];
+  const detail = waits.length === 0 ? null : `Waiting for ${waits.join(" and ")} to end, at most ${String(facts.withinSeconds)} s.`;
+  return { ...stoppedStatus({ level: "starting", label: "Stopping…", detail }, facts.logFolder, facts.server), turns_running: facts.turnsRunning };
+}
+
 /** A refused pairing needs the person, both at the stop and after the tray starts again. */
 export function pairingProblemSummary(reason: PairingEndReason | null): StatusSummary | null {
   if (reason === null) return null;

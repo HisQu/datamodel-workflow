@@ -31,7 +31,7 @@ describe("the tested program's download, as the answer says it", () => {
     // The report as discovery last saw the agent: its program may be another's since.
     const reported = agentProgramOf({ adapter: reportedAdapter });
     const reporter = {
-      agentProgram: (): AgentProgramCheck | null => reported === null ? null : { kind: "missing", program: reported, choice: "own", bundled: { version: "1.0.0", present: false, downloadable: true }, installed: null },
+      discoveredProgram: (): AgentProgramCheck | null => reported === null ? null : { kind: "missing", program: reported, choice: "own", bundled: { version: "1.0.0", present: false, downloadable: true }, installed: null },
       agentPermissionModes: () => [],
       onChange: () => undefined,
       recheckAgent: () => Promise.resolve(),

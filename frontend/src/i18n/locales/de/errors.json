@@ -37,6 +37,12 @@
     },
     "agent_failed": {
       "message": "Der Agent hat mit einem Fehler aufgehört. Die Details sagen, was er gemeldet hat.",
+      "reasons": {
+        "usage_limit": {
+          "message": "Das LLM-Konto, das der Agent nutzt, hat ein Nutzungslimit erreicht. Melden Sie sich auf dem PC mit einem anderen Konto an, wählen Sie einen anderen Agenten für diesen Durchlauf, oder versuchen Sie es später erneut.",
+          "title": "Das Konto des Agenten hat sein Limit erreicht"
+        }
+      },
       "title": "Der Agent ist gescheitert"
     },
     "agent_session_unavailable": {

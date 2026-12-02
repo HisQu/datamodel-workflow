@@ -26,6 +26,11 @@ export interface RunAccess {
 export interface FailureMarkers {
   readonly memoryExhausted: readonly string[];
   readonly accessDenied: readonly string[];
+  /**
+   * The start of the stderr line by which the runtime's launcher hands on a tool's refusal in
+   * its own words (E13), or `null` where it has none. Nothing else of stderr leaves the PC.
+   */
+  readonly refusalLine: string | null;
 }
 
 /** A runtime made ready for one tool version: its identity and how to start the process. */

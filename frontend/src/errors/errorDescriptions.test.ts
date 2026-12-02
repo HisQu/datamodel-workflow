@@ -131,6 +131,14 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");
   });
 
+  // Spec: IM-THREAD (30 Nov 11:29): a turn stopped by the LLM account's limit says so, not "the agent failed".
+  it("reads an agent stopped by its account's limit as that, and other agent failures by their code", () => {
+    const limited = { ...problem("agent_failed", 502), details: { reason: "usage_limit", limit: "weekly" } };
+    expect(describeUiError({ kind: "problem", problem: limited })).toMatchObject({ titleKey: "errors.problem.agent_failed.reasons.usage_limit.title", ownReason: true });
+    const failed = { ...problem("agent_failed", 502), details: { reason: "error" } };
+    expect(describeUiError({ kind: "problem", problem: failed }).titleKey).toBe("errors.problem.agent_failed.title");
+  });
+
   // Spec: CN-11 and F133: a turn stopped at its time limit names that limit and what to do; an older record, without
   // the limit, keeps the general words.
   it("names the time limit a turn ran past, where its record has it", () => {
