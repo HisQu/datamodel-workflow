@@ -47,6 +47,7 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import TurnBuilder
 from dmw.threads.preparation.turn_policy import PreparationPolicy
+from dmw.threads.protocol.draft_messages import draft_read_limit
 from dmw.threads.run_erasure.persistence.records import ErasureRecords
 from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.screening import SecretScreening
@@ -180,6 +181,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         selectors,
         PreparationPolicy(
             maximum_turn_input_bytes=settings.maximum_turn_input_bytes,
+            maximum_draft_bytes=draft_read_limit(hub_settings.maximum_frame_bytes),
             characters_per_token=settings.preparation.estimated_characters_per_token,
             default_timeout_seconds=settings.default_turn_timeout_seconds,
             default_maximum_tool_rounds=settings.default_maximum_tool_rounds,

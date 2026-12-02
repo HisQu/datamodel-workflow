@@ -5,13 +5,12 @@ names the line the agent corrects. Its coverage counts what the checked triples 
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Final
+from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import ValidationError
 
-from dmw.kernel.checks import ClaimKind
+from dmw.threads.domain.instance_data_draft_lines import DraftPrefixesLine, DraftStatementLine
 from dmw.threads.services.output_checks.instance_data_submission import (
     EvidenceDraft,
     StatementDraft,
@@ -23,29 +22,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 _RDF_TYPE: Final = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
-_TRIPLE: Final = re.compile(r"^(\S+)\s+(\S+)\s+(.+?)\s*\.\s*$")
-
-
-class _Line(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class _Evidence(_Line):
-    document: str | None = None
-    segment_path: Annotated[str, Field(min_length=1, max_length=500)]
-    quote: Annotated[str, Field(min_length=1, max_length=2000)]
-    occurrence: Annotated[int, Field(ge=1)] = 1
-
-
-class _Statement(_Line):
-    turtle: Annotated[str, Field(min_length=1, max_length=20_000)]
-    evidence: Annotated[list[_Evidence], Field(min_length=1, max_length=10)]
-    note: Annotated[str, Field(max_length=2000)] = ""
-    claim: ClaimKind = ClaimKind.EXPLICIT
-
-
-class _Prefixes(_Line):
-    prefixes: Annotated[str, Field(max_length=5000)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,7 +58,9 @@ def read_instance_data_draft(text: str, *, sha256: str, size_bytes: int) -> Inst
     lines: list[int] = []
     prefixes: list[str] = []
     problems: list[JsonValue] = []
-    for number, raw in enumerate(text.splitlines(), start=1):
+    # Records end at a line feed alone: `splitlines` would also break inside a JSON string
+    # at U+2028 or U+0085, which a quote may hold. A carriage return before it is JSON space.
+    for number, raw in enumerate(text.split("\n"), start=1):
         if not raw.strip():
             continue
         try:
@@ -92,14 +70,14 @@ def read_instance_data_draft(text: str, *, sha256: str, size_bytes: int) -> Inst
             continue
         if isinstance(value, dict) and "prefixes" in value:
             try:
-                prefixes.append(_Prefixes.model_validate(value).prefixes)
+                prefixes.append(DraftPrefixesLine.model_validate(value).prefixes)
             except ValidationError as error:
                 problems.append({"line": number, "reason": _first_error(error)})
             if len(prefixes) > 1:
                 problems.append({"line": number, "reason": "Give the prefixes on one line only."})
             continue
         try:
-            statement = _Statement.model_validate(value)
+            statement = DraftStatementLine.model_validate(value)
         except ValidationError as error:
             problems.append({"line": number, "reason": _first_error(error)})
             continue
@@ -145,11 +123,11 @@ def coverage(statement_triples: Sequence[Sequence[str]]) -> dict[str, JsonValue]
     triples = 0
     for statement in statement_triples:
         for line in statement:
-            match = _TRIPLE.match(line)
-            if match is None:
+            parts = _triple_parts(line)
+            if parts is None:
                 continue
             triples += 1
-            subject, predicate, value = match.groups()
+            subject, predicate, value = parts
             subjects.add(subject)
             if predicate == _RDF_TYPE:
                 typed.setdefault(value.strip("<>"), set()).add(subject)
@@ -159,3 +137,16 @@ def coverage(statement_triples: Sequence[Sequence[str]]) -> dict[str, JsonValue]
         "individuals": len(subjects),
         "individuals_per_class": {name: len(typed[name]) for name in sorted(typed)},
     }
+
+
+def _triple_parts(line: str) -> tuple[str, str, str] | None:
+    """A canonical N-Triples line's subject, predicate and object, read in one linear pass: a
+    backtracking pattern took quadratic time on a long literal with a run of spaces."""
+    parts = line.split(None, 2)
+    if len(parts) < 3:
+        return None
+    value = parts[2].rstrip()
+    if not value.endswith("."):
+        return None
+    value = value[:-1].rstrip()
+    return (parts[0], parts[1], value) if value else None

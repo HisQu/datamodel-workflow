@@ -1141,7 +1141,16 @@ export const serverToConnectorSchema: object = {
           "title": "Continues",
           "type": "boolean"
         },
-        "output": {"$ref": "#/$defs/StepDraftOutput"}
+        "output": {"$ref": "#/$defs/StepDraftOutput"},
+        "text": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A talk's starting draft (F105): the result it is about, as draft lines. A connector\nthat knows the field writes it over the file before the turn; one that does not keeps\nthe file, as `continues` says.",
+          "title": "Text"
+        }
       },
       "required": ["output", "continues"],
       "title": "StepDraft",

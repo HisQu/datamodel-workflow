@@ -18918,6 +18918,13 @@ export interface components {
              */
             continues: boolean;
             output: components["schemas"]["StepDraftOutput"];
+            /**
+             * Text
+             * @description A talk's starting draft (F105): the result it is about, as draft lines. A connector
+             *     that knows the field writes it over the file before the turn; one that does not keeps
+             *     the file, as `continues` says.
+             */
+            text?: string | null;
         };
         /**
          * StepDraftOutput

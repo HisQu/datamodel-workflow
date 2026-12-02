@@ -7,11 +7,18 @@ classes named in code. Pure; fictional text."""
 
 from __future__ import annotations
 
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.checks import ClaimKind
 from dmw.threads import read_instance_data_draft
+from dmw.threads.services.output_checks.instance_data_draft_checks import (
+    MAXIMUM_LISTED_PROBLEMS,
+    _listed,
+)
 from dmw.threads.services.output_checks.instance_data_drafts import coverage
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
 
 PERSON: Final = "http://example.invalid/register#Person"
 MENTION: Final = "http://example.invalid/register#Mention"
@@ -89,3 +96,26 @@ def test_coverage_counts_statements_triples_individuals_and_individuals_per_clas
         "individuals": 2,
         "individuals_per_class": {MENTION: 1, PERSON: 2},
     }
+
+
+def test_coverage_reads_a_literal_holding_spaces_and_dots_in_one_pass() -> None:
+    literal = '"Ortwin .' + " " * 50_000 + '. Fabelmann"'
+    named = f"<urn:dmw:entity:ortwin> {NAME} {literal} ."
+
+    counted = coverage([[named, f"<urn:dmw:entity:ortwin> {TYPE} <{PERSON}> ."]])
+
+    assert counted["triples"] == 2
+    assert counted["individuals"] == 1
+    assert counted["individuals_per_class"] == {PERSON: 1}
+
+
+def test_a_check_lists_its_first_problems_and_counts_the_rest() -> None:
+    problems: list[JsonValue] = [{"line": n, "reason": "Evidence: no quote"} for n in range(45)]
+
+    listed = _listed(problems)
+
+    assert listed[:MAXIMUM_LISTED_PROBLEMS] == problems[:MAXIMUM_LISTED_PROBLEMS]
+    assert listed[MAXIMUM_LISTED_PROBLEMS:] == [
+        {"line": None, "reason": "25 more problems are not listed: fix these, then check again."}
+    ]
+    assert _listed(problems[:3]) == problems[:3]

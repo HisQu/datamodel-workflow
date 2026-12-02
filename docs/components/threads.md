@@ -269,6 +269,31 @@ sequenceDiagram
   ("an earlier turn's draft is in the file: check it first, then continue"). A turn that
   starts fresh empties it; the box's retention removes it (T-3c). A Run handed to another
   host starts an empty draft there.
+- **A talk writes in the step's draft** (#272; the orchestrator, 2 Dec; built provisionally,
+  awaiting acceptance). Live on 2 Dec, a person's "Korrektur anfordern" started a talk
+  with the step's agent (F105), its note listed both tools, and both were refused: the
+  talk had no draft. A talk on a step whose output is instance data now names the step's
+  draft, with `continues` true, and `text`: the result the talk is about, as draft lines.
+  That result is the reviewer's edited one, else the one the review showed. Each span is
+  named as the agent names it: segment path, quote and the quote's occurrence. A connector
+  that knows `text` (0.1.16 on) writes it over the file before the turn, and its prompt
+  block says the file holds the result under review. An older one (0.1.15 and
+  before) ignores the field, since `StepDraft` leaves other fields open, and keeps the
+  step's last draft. The agent corrects, checks and submits there, and a time-out hands in
+  its last clean draft, as for a step turn. A talk is sent no `text` only where the step's
+  last turn ended without its output on the connector that runs the talk (a talk tried
+  again after its time limit): that PC's file holds the turn's unfinished corrections.
+  Elsewhere, or after a turn that never reached a PC, it gets the result to correct. The
+  text counts toward the turn's input size, and it must fit what `draft.read` reads (under
+  half the frame limit), on any route, or the talk is refused before it starts
+  (`context_limit_exceeded`). A draft line takes whatever a recorded statement holds: no
+  line caps its Turtle or its spans, since the file's size bounds them, and a line ends at
+  a line feed only (a quote may hold U+2028). A check lists the first 20 problems by line
+  and counts the rest, so its result always fits a tool result.
+- **Only a turn with a draft is offered the draft tools.** A turn without one (a reply, a
+  talk on any other output) is offered neither `check_instance_data` nor
+  `submit_instance_data`, in its tool list or its note, whatever its step or the Thread's
+  reply tools name. The turn builder decides both from the one tool list.
 - **Older connectors.** The feature is `run_boxes/1`. A connector that has not agreed it
   cannot run a step whose output is instance data: the turn gets a `problem`
   (`capability_mismatch`, naming the connector release), never a turn that can't submit.
