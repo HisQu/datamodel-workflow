@@ -140,6 +140,7 @@
   },
   "pcPage": {
     "answers": {
+      "changeAccountStarted": "{{agent}} wird auf {{pc}} abgemeldet. Danach öffnet sich dort die Anmeldung im Browser: Schließen Sie sie mit dem anderen Konto ab.",
       "noAnswer": "{{pc}} hat nicht geantwortet. Prüfen Sie, ob der DMW Connector dort läuft.",
       "noBrowser": "{{pc}} kann keinen Browser öffnen. Öffnen Sie dort den DMW Connector.",
       "noPage": "Auf {{pc}} ist die eigene Seite ausgeschaltet.",
@@ -147,6 +148,10 @@
       "opened": "Auf {{pc}} geöffnet.",
       "signInOpen": "Auf {{pc}} ist schon eine Anmeldung offen. Schließen Sie sie dort im Browser ab.",
       "signInStarted": "Die Anmeldung ist auf {{pc}} geöffnet. Schließen Sie sie dort im Browser ab.",
+      "signOutBusy": "Auf {{pc}} läuft schon eine An- oder Abmeldung von {{agent}}. Versuchen Sie es erneut, wenn sie beendet ist.",
+      "signOutNotAvailable": "{{agent}} ist auf {{pc}} gerade nicht da, oder sein DMW Connector startet oder beendet sich. Versuchen Sie es gleich noch einmal.",
+      "signOutStarted": "{{agent}} wird auf {{pc}} abgemeldet. Die Karte zeigt es, sobald es erledigt ist.",
+      "signOutUpdateNeeded": "Der DMW Connector auf {{pc}} ist zu alt, um Agenten abzumelden. Aktualisieren Sie ihn und versuchen Sie es dann erneut.",
       "testedDownloading": "{{pc}} lädt die getestete Version herunter.",
       "testedSwitched": "Neue Sitzungen auf {{pc}} verwenden die getestete Version.",
       "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal.",
@@ -170,8 +175,16 @@
     }
   },
   "providers": {
+    "accountChangeFailed": {
+      "sign_in_failed": "Die Anmeldung von {{agent}} auf {{pc}} hat nicht geklappt. Starten Sie sie erneut; klappt es wieder nicht, starten Sie dort den DMW Connector neu.",
+      "sign_in_timed_out": "Die Anmeldung von {{agent}} auf {{pc}} wurde im Browser nicht rechtzeitig abgeschlossen. Starten Sie sie erneut und schließen Sie sie dort ab.",
+      "sign_in_unsupported": "{{agent}} auf {{pc}} bietet keine Anmeldung, die DMW starten kann. Melden Sie es dort im Programm selbst an.",
+      "sign_out_failed": "Die Abmeldung von {{agent}} auf {{pc}} hat nicht geklappt; es ist noch angemeldet. Versuchen Sie es erneut; klappt es wieder nicht, starten Sie dort den DMW Connector neu.",
+      "sign_out_unsupported": "{{agent}} auf {{pc}} bietet keine Abmeldung, die DMW starten kann; es ist noch angemeldet. Melden Sie es dort im Programm selbst ab."
+    },
     "addKeyOn": "Schlüssel auf {{pc}} hinterlegen",
     "apiKey": "API-Schlüssel",
+    "changeAccountOn": "Auf {{pc}} Konto wechseln",
     "chooseModeOn": "Berechtigungsmodus auf {{pc}} wählen",
     "inTerminal": "In einem Terminal auf {{pcs}}:",
     "models_one": "{{count}} LLM",
@@ -187,6 +200,7 @@
     "setUpOn": "Auf {{pc}} einrichten",
     "signInAnotherOn": "Auf {{pc}} mit einem anderen Konto anmelden",
     "signInOn": "Auf {{pc}} anmelden",
+    "signOutOn": "Auf {{pc}} abmelden",
     "states": {
       "needs_key": "Schlüssel nötig",
       "needs_sign_in": "Anmeldung nötig",
@@ -286,6 +300,17 @@
       "notNow": "Jetzt nicht, ich lese nur und mache Reviews",
       "start": "Diesen PC einrichten"
     }
+  },
+  "signOut": {
+    "anyway": "Trotzdem abmelden",
+    "change": "Konto wechseln",
+    "changeExplanation": "Melden Sie sich zuerst im Browser auf {{pc}} mit dem anderen Konto an: Die neue Anmeldung nutzt das Konto, das dort angemeldet ist. Dann meldet DMW {{agent}} auf {{pc}} ab und öffnet dort die Anmeldung.",
+    "changeTitle": "Konto von {{agent}} auf {{pc}} wechseln",
+    "ownLoginExplanation": "Auf {{pc}} nutzt DMW dieselbe Anmeldung von {{agent}} wie Sie außerhalb von DMW. Wenn Sie hier abmelden, ist {{agent}} auf {{pc}} auch für alles andere abgemeldet.",
+    "ownLoginTitle": "{{agent}} nutzt auf {{pc}} Ihre eigene Anmeldung",
+    "signOut": "Abmelden",
+    "signOutExplanation": "Durchläufe auf {{pc}} können {{agent}} erst wieder nutzen, wenn es neu angemeldet ist.",
+    "signOutTitle": "{{agent}} auf {{pc}} abmelden?"
   },
   "thisPc": {
     "iAmHere": "Ich bin hier",

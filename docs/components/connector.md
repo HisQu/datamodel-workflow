@@ -227,7 +227,9 @@ cancel_grace_seconds = 10
   ready agent without a session model list, with no prompt or MCP servers, in an empty
   folder; the user can also ask for a refresh. Every hour it opens such a session again
   for each ready agent no session showed LLMs of in that hour, and asks GTA again, which
-  lists a route anew once its own recheck time passed. LLMs a provider releases while
+  lists a route anew once its own recheck time passed. An hourly session that fails
+  changes nothing; what it shows of the login goes to the agent account state, as every
+  check's does. LLMs a provider releases while
   the connector runs so reach the pickers without a refresh (discover-provider-facts;
   Johannes, 25 Nov). An agent offers only the LLMs its program knows: a bundled program
   learns new ones with the connector release that raises its adapter.
@@ -1310,10 +1312,113 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   `already_open` or `not_available`; for `not_available` and `update_needed` (a connector
   without the feature, such as 0.1.1) the web app opens the `agents` section as before. One
   click instead of two: the page in between is gone.
+- **Sign out on ‹PC›** and **Change account on ‹PC›** sit on a signed-in agent's card
+  (IM-CONNECTORS, 30 Nov: "i need to be able to logout of my account and login to another";
+  built provisionally, awaiting acceptance): `POST /connectors/{id}/agents/{agent_id}/sign-out`
+  with `action` and `own_login`, and the hub sends `agent_sign_out.start` (feature
+  `agent_sign_out/1`). The connector starts the agent's adapter in the folder its turns use,
+  as for the sign-in, and has the agent sign itself out (ACP `logout`; both carried adapters
+  announce it). The agent clears its login wherever its program keeps it, a file or the
+  macOS keychain; the connector never reads or removes a credential, and an agent without its
+  own sign-out is left as it is. Then it checks the agent again, and the card follows the
+  report. **Change account** starts the agent's own login once it signed out; its text says
+  to switch the account in that PC's browser first, as the login reuses the browser's session.
+  An agent on the person's own login (profile `user`) shares it with everything else on the
+  PC: the connector answers `own_login` and changes nothing, the web app says so, and only
+  **Sign out anyway** sends `own_login: true`. A connector without the feature (0.1.12 and
+  older) answers `update_needed` with no frame sent, and the web app asks to update it; its
+  own page has no sign-out either.
+- A sign-in or sign-out that fails is never silent (orchestrator, 30 Nov, after Sol round 1
+  S3; built provisionally): each agent in the capability report carries
+  `account_change_failed`, a cause and never the agent's own text (`sign_out_unsupported`,
+  `sign_out_failed`, `sign_in_unsupported`, `sign_in_timed_out`, `sign_in_failed`), while the
+  agent's account state is that failed operation (TA-5b). The card says it in its own words.
+- Which account an agent is signed in to is shown only on the PC's own page, never sent to the
+  server (orchestrator, 30 Nov, provisional; not built yet).
 - Before pairing there is no connection to ask through, so **Connect this PC** beside a
   download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
   seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";
   it never claims the app is there.
+
+### TA-5b · Agent account state (30 Nov)
+
+Status: built provisionally, awaiting acceptance. The orchestrator, 30 Nov 16:30, on
+Johannes's words (16:26, 16:27): "don'T create a flickenteppich of fixes"; the account state
+is no longer guessed from side effects.
+
+One owner holds each agent's account state: `AgentAccounts`
+(`connector/src/capabilities/agentAccounts.ts`). The runtime's agent control moves it with
+each sign-in and sign-out; checks that ask the agent itself move it by what they observed.
+The capability report's login (`not_logged_in` or `ready`) and `account_change_failed` read
+from it, and the web app's card shows what the report says. T3 Code does the same: its
+providers report `auth.status` from the agent's own answers
+(`pingdotgg/t3code` `packages/contracts/src/providerRuntime.ts`, `auth.status`; its server
+keeps `authenticated`, `unauthenticated` or `unknown`).
+
+```mermaid
+stateDiagram-v2
+  [*] --> unknown
+  [*] --> operation_failed: restart with a kept failure
+  unknown --> signed_in: check shows signed in
+  unknown --> needs_sign_in: check shows signed out
+  signed_in --> needs_sign_in: check shows signed out
+  needs_sign_in --> signed_in: check shows signed in
+  operation_failed --> signed_in: check shows the login a sign-in meant to reach
+  operation_failed --> needs_sign_in: check shows the login a sign-out meant to reach
+  unknown --> signing_in: sign-in starts
+  signed_in --> signing_in: sign-in starts
+  needs_sign_in --> signing_in: sign-in starts
+  operation_failed --> signing_in: sign-in starts
+  unknown --> signing_out: sign-out starts
+  signed_in --> signing_out: sign-out starts
+  needs_sign_in --> signing_out: sign-out starts
+  operation_failed --> signing_out: sign-out starts
+  signing_in --> signed_in: the agent's login finished
+  signing_in --> operation_failed: failed, with its cause
+  signing_in --> unknown: ended on purpose
+  signing_out --> needs_sign_in: the agent signed itself out
+  signing_out --> operation_failed: failed, with its cause
+  signing_out --> unknown: ended on purpose
+```
+
+The reporter's probe session (CN-4) and the turn route hand over only raw evidence
+(`AccountEvidence`): which ACP call, whether it was answered, ended at a Stop, refused with
+ACP `auth_required` or failed otherwise, and the agent's own `authStatus` where it announces
+one. One rule in `AgentAccounts` decides what that proves (Sol round 6):
+
+| The call and its outcome | Shows |
+| --- | --- |
+| `initialize`, answered or refused | nothing |
+| `session/new` answered, the agent reporting its login | signed in |
+| `session/new` answered, the agent reporting `none` | signed out |
+| `session/new` answered, the agent reporting nothing | nothing |
+| `session/new`, `session/load`, `session/resume` or `session/prompt` refused with `auth_required` | signed out |
+| `session/prompt` answered | signed in |
+| `session/prompt` ended at a Stop, or failed, whatever its words say (a "401") | nothing |
+| ACP `authenticate` finished (the sign-in's own end) | signed in |
+| ACP `logout` answered (the sign-out's own end) | signed out |
+
+A reason read from an error's words stays the turn's diagnostic; it is never evidence of
+the account. A turn's session opener names the call a login request came from
+(`LoginRefusedError`), so a turn whose `initialize` is refused proves nothing either.
+
+- A check begins before its call is made, and per agent checks count in the order they
+  began: evidence from a check begun before the last one that counted is void, and a sign-in
+  or sign-out that begins or ends voids every check begun before it. No check counts while one
+  runs. A late answer from before a failure ends nothing.
+- `operation_failed` ends only on a check that shows the login the operation meant to reach
+  (signed out after a sign-out, signed in after a sign-in), also when the person reached it
+  some other way, such as a login in a terminal, or when the next operation starts. A check
+  that shows the other login is what the failure already says.
+- Only `operation_failed` is kept across restarts, in `account-changes.json` in the
+  connector's folder for that server; every other state starts `unknown` and is observed
+  again.
+- The report says `not_logged_in` for `needs_sign_in`, `signing_in` and a failed sign-in, and
+  `ready` for the rest once `initialize` succeeded. The protocol has no "unknown", so an agent
+  no check has asked yet reports `ready`, as before: until a check says more, `ready` says only
+  that `initialize` succeeded (known limit).
+- Not modelled yet: a reached usage limit (`limit_reached_until`); the web app shows it from
+  the turn's problem today (follow-up).
 
 ### TA-6 · Answering in the Thread, relayed by the server (29 Oct)
 

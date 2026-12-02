@@ -11,6 +11,7 @@ import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/a
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
+import { AgentAccounts, type LoginCheck } from "./agentAccounts.js";
 import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
@@ -39,6 +40,8 @@ export interface CapabilityReporterDependencies {
   readonly gta: ApiCapabilitySource & Pick<GtaSidecar, "identity">;
   /** The local tool approval page's address (connector.md TA-4); never a token. */
   readonly approvalPageUrl?: string | null;
+  /** Each agent's account state (IM-CONNECTORS), which the runtime's agent control moves too; none kept for a one-off report. */
+  readonly accounts?: AgentAccounts;
   /** The server agreed `run_boxes/1` and knows `execute = "sandboxed"`; an older one is told `deny` (T-3c). */
   readonly serverKnowsSandboxed?: () => boolean;
 }
@@ -54,8 +57,12 @@ export class CapabilityReporter implements AgentObservations {
   private readonly changeListeners: (() => void)[] = [];
   /** Per agent, the newer version a turn showed that discovery ran again for, at most once. */
   private readonly rediscoveredFor = new Map<string, string | null>();
+  /** The one owner of each agent's login; the report's login part reads from it. */
+  private readonly accounts: AgentAccounts;
 
   constructor(private readonly dependencies: CapabilityReporterDependencies) {
+    this.accounts = dependencies.accounts ?? new AgentAccounts(null);
+    this.accounts.onChange(() => { this.notifyChange(); });
     this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta, ...(dependencies.probeOptions.logger === undefined ? {} : { logger: dependencies.probeOptions.logger }) });
   }
 
@@ -63,14 +70,17 @@ export class CapabilityReporter implements AgentObservations {
     this.changeListeners.push(listener);
   }
 
-  /** The PC owner changed a setting the report carries (agents at once, CN-14): the server hears of it. */
-  settingsChanged(): void {
+  /** Something the report carries changed outside the reporter: a setting (agents at once, CN-14), or an agent's failed sign-in or sign-out (IM-CONNECTORS). The server hears of it. */
+  reportedStateChanged(): void {
     this.notifyChange();
   }
 
+  beginLoginCheck(agentId: string): LoginCheck {
+    return this.accounts.beginCheck(agentId);
+  }
+
   agentIsReady(agentId: string): boolean {
-    const state = this.agents.get(agentId);
-    return state?.probe?.kind === "initialized" && state.observedStatus === null;
+    return this.agentStatus(agentId).status === "ready";
   }
 
   /** Agents and API routes, both before returning (the commands). */
@@ -166,6 +176,7 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
+    const login = this.accounts.beginCheck(id);
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
@@ -179,7 +190,7 @@ export class CapabilityReporter implements AgentObservations {
       catalogueRead,
       // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
       refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
-        (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
+        (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly", evidence: { call: "session/new", outcome: "failed" } }),
       ),
     ]);
     if (refreshed.kind === "observed") {
@@ -188,8 +199,9 @@ export class CapabilityReporter implements AgentObservations {
       if (state !== undefined && !unattended) state.observedStatus = null;
       this.observeFreshSession(id, refreshed.configOptions);
     } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
-    else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
-    else this.observeStatus(id, "failed", refreshed.detail);
+    else if (refreshed.kind === "failed") this.observeStatus(id, "failed", refreshed.detail);
+    // What it proves of the login is the account state's to decide, an unattended probe's too: it counts only a refusal or the agent's own word.
+    login.observe(refreshed.evidence);
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */
@@ -255,7 +267,7 @@ export class CapabilityReporter implements AgentObservations {
     return changed;
   }
 
-  observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string): void {
+  observeStatus(agentId: string, status: "not_installed" | "failed", detail: string): void {
     const state = this.agents.get(agentId);
     if (state === undefined) return;
     state.observedStatus = { status, detail };
@@ -408,7 +420,8 @@ export class CapabilityReporter implements AgentObservations {
     const probe = state?.probe ?? null;
     const title = probe?.kind === "initialized" ? (probe.agentInfo?.title ?? probe.agentInfo?.name ?? null) : null;
     if (state?.observedStatus) return { status: state.observedStatus.status, detail: state.observedStatus.detail, title };
-    if (probe?.kind === "initialized") return { status: "ready", detail: null, title };
+    // `initialize` shows no login: an agent never checked otherwise counts as ready (connector.md, agent account state).
+    if (probe?.kind === "initialized") return this.accounts.needsSignIn(agentId) ? { status: "not_logged_in", detail: "The agent asks for a login.", title } : { status: "ready", detail: null, title };
     // A missing program is said in its one line, with its install page (O-3).
     if (probe?.kind === "not_installed") return { status: probe.kind, detail: agentProgramLine(state?.program ?? null) ?? probe.detail, title };
     if (probe !== null) return { status: probe.kind, detail: probe.detail, title };
@@ -475,6 +488,7 @@ export class CapabilityReporter implements AgentObservations {
       runtime: "acp",
       model_catalogue: catalogueReport(state?.catalogue, budget),
       program: reportedProgram(state?.program ?? null),
+      account_change_failed: this.accounts.failure(agentId),
     };
   }
 

@@ -91,6 +91,19 @@ describe("the agents' models before the first turn (CN-4)", () => {
     expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000011").agents[0]?.models.map((model) => model.model_id)).toEqual(["fake-model-a", "fake-model-b"]);
   });
 
+  // Spec: connector.md TA-5b, the agent account state owns every login check; a failed check (above) proves nothing.
+  it("show the agent signed out when such a check's session is refused for a login", async () => {
+    const hour = 60 * 60_000;
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    await reporter.observeUnknownModels();
+    useFakeAgent("auth_required");
+
+    await reporter.observeStaleModels(hour, Date.now() + hour);
+
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000012").agents[0]?.status).toBe("not_logged_in");
+  });
+
   it("count an agent that opens sessions signed out as not logged in, by its own login report (F86)", async () => {
     const statusAfterStart = async (scenario: string) => {
       const { reporter } = reporterFor("", listed, {});

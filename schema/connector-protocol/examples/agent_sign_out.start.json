@@ -1,0 +1,8 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-0000000000b1",
+  "payload": {"action": "change_account", "agent_id": "codex", "own_login": false},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:08:00.000Z",
+  "type": "agent_sign_out.start"
+}

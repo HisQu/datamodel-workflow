@@ -12,7 +12,7 @@ export interface AgentState {
   /** What `programFingerprint` gave when the agent was last discovered; a change means discovering it again. */
   fingerprint: string | null;
   /** A status learned later than the probe, such as a login request (CN-4). */
-  observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
+  observedStatus: { readonly status: "not_installed" | "failed"; readonly detail: string } | null;
   models: readonly OfferedModel[];
   modelsObservedAt: string | null;
   defaultModelId: string | null;

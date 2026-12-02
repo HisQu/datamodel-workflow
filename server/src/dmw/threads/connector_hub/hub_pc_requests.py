@@ -11,6 +11,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.pc_requests import (
     ask_agent_sign_in,
+    ask_agent_sign_out,
     ask_draft_read,
     ask_page_open,
     ask_tested_program,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered, UpdateRequestOutcome
     from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+    from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutRequest, AgentSignOutStart
     from dmw.threads.protocol.draft_messages import DraftText, DraftUnavailable
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
     from dmw.threads.protocol.workspace_messages import WorkspaceChanged, WorkspaceSourceMoved
@@ -101,6 +103,13 @@ class PcRequests(ABC):
         wait for its answer. Only the person there completes it. Raises `connector_offline`
         when it is not connected."""
         return await ask_agent_sign_in(self._connected(connector_id), self._now(), agent_id)
+
+    async def start_agent_sign_out(
+        self, connector_id: ConnectorId, request: AgentSignOutRequest
+    ) -> AgentSignOutStart | PcRequestUnanswered:
+        """Ask a connected connector to sign one agent out on its PC, or to change its account,
+        and wait for its answer. Raises `connector_offline` when it is not connected."""
+        return await ask_agent_sign_out(self._connected(connector_id), self._now(), request)
 
     async def use_tested_program(
         self, connector_id: ConnectorId, agent_id: str

@@ -21,7 +21,7 @@ function fictionalPc(online: boolean): ListedConnector {
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
     status: {
       online, lastSeenAt: "2026-10-31T08:00:00.000Z", reportReceivedAt: "2026-10-31T07:59:00.000Z", runningVersion: "0.1.7",
-      agents: [{ agentId: "fake", title: "Fictional Agent", status: "not_logged_in", unavailableBecause: "not_logged_in", models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null }],
+      agents: [{ agentId: "fake", title: "Fictional Agent", status: "not_logged_in", unavailableBecause: "not_logged_in", models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null, accountChangeFailed: null }],
       apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: "http://127.0.0.1:52817/", agentsAtOnce: 5,
     },
   };

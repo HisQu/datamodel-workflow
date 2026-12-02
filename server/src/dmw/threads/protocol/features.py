@@ -7,6 +7,7 @@ from typing import Final
 
 from dmw.threads.protocol.agent_program_messages import AGENT_PROGRAMS_FEATURE
 from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
+from dmw.threads.protocol.agent_sign_out_messages import AGENT_SIGN_OUT_FEATURE
 from dmw.threads.protocol.connector_messages import AGENT_SESSION_EVICTION_FEATURE
 from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
@@ -27,6 +28,7 @@ SERVER_FEATURES: Final = frozenset(
         WORKSPACES_FEATURE,
         PAGES_FEATURE,
         AGENT_SIGN_IN_FEATURE,
+        AGENT_SIGN_OUT_FEATURE,
         AGENT_PROGRAMS_FEATURE,
         TOOL_APPROVALS_FEATURE,
         AGENT_SESSION_EVICTION_FEATURE,
