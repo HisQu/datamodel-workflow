@@ -88,8 +88,9 @@ class AgentFailedCause(ProblemCause):
     reason: AgentFailureReason | None = None
     agent_id: str | None = None
     """The agent on the PC, so the Run can offer its fix there."""
-    agent_error_code: int | None = None
-    """The agent's JSON-RPC error code."""
+    agent_error_code: float | None = None
+    """The agent's JSON-RPC error code, as the connector forwards it: any JSON number, since
+    released connectors pass on whatever number an agent sends (`1e+21` included)."""
     limit: UsageLimit | None = None
     """For `usage_limit`: which limit was reached."""
     resets_at: AwareDatetime | None = None

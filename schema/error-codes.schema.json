@@ -5,11 +5,11 @@
       "properties": {
         "agent_error_code": {
           "anyOf": [
-            {"type": "integer"},
+            {"type": "number"},
             {"type": "null"}
           ],
           "default": null,
-          "description": "The agent's JSON-RPC error code.",
+          "description": "The agent's JSON-RPC error code, as the connector forwards it: any JSON number, since\nreleased connectors pass on whatever number an agent sends (`1e+21` included).",
           "title": "Agent Error Code"
         },
         "agent_id": {

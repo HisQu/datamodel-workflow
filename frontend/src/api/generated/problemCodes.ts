@@ -3,9 +3,12 @@
 /** The codes whose cause is temporary or on the server's side: the same request may succeed, so "Try again" is offered. */
 export const RETRY_HELPS_CODES: ReadonlySet<string> = new Set(["connector_busy","content_store_failed","dependency_unavailable","internal_error","provider_rate_limited","skill_server_unavailable","thread_log_conflict","tool_output_upload_failed"]);
 
-/** The typed details of a code the registry gives a cause (`ProblemCauses`), by code. */
+/** The values of each cause vocabulary, for reading records stored before the server checked causes on receipt. */
+export const PROBLEM_CAUSE_VALUES = {"AgentFailureReason":["not_logged_in","usage_limit","model_unavailable","context_too_long","network","not_started","timed_out","exited","error"],"ProgramChoice":["bundled","own"],"SessionOpenStage":["program_start","initialize","session_new","session_config"],"UsageLimit":["five_hour","weekly","rate","usage"]} as const;
+
 /**
- * The agent's JSON-RPC error code.
+ * The agent's JSON-RPC error code, as the connector forwards it: any JSON number, since
+ * released connectors pass on whatever number an agent sends (`1e+21` included).
  */
 export type AgentErrorCode = number | null;
 /**

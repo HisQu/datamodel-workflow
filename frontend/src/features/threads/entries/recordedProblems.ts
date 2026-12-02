@@ -37,5 +37,5 @@ export function recordedProblemError(problem: RecordedProblem): UiError {
  */
 export function testedProgramAgent(problem: Pick<RecordedProblem, "code" | "details">): string | null {
   const failed = causeOf(problem, "agent_failed");
-  return failed?.program_choice === "own" ? (failed.agent_id ?? null) : null;
+  return failed?.program_choice === "own" && typeof failed.agent_id === "string" ? failed.agent_id : null;
 }

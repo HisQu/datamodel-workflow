@@ -368,7 +368,8 @@ export const problemCodeSpecifications = {
 } as const satisfies Readonly<Record<ProblemCode, { readonly status: number; readonly title: string; readonly retry_helps: boolean; readonly cause?: string }>>;
 
 /**
- * The agent's JSON-RPC error code.
+ * The agent's JSON-RPC error code, as the connector forwards it: any JSON number, since
+ * released connectors pass on whatever number an agent sends (`1e+21` included).
  */
 export type AgentErrorCode = number | null;
 /**

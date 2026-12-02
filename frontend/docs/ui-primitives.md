@@ -153,6 +153,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 |---|---|---|---|---|
 | `App` | `app/App.tsx` | The window shows either one of its own pages, under its router, or the workspace, whose tabs each have a router of their own: React Router allows no router inside another. | — | 1 |
 | `ErrorNotice` | `errors/ErrorNotice.tsx` | The one component that shows an error to the user (NFR-5). | — | 131 |
+| `AgentWords` | `errors/ErrorNotice.tsx` | An agent's own failure words (D-4: redacted and bounded by the server), behind Details beside DMW's classified cause: there for whoever needs them. | — | 1 |
 | `GroupScreen` | `features/access/group/GroupScreen.tsx` | A group on one screen (redesign R3-3 `group`, `included`, `admin-group`): what its members get, and who they are. | — | 2 |
 | `NewGroupDialog` | `features/access/group/NewGroupDialog.tsx` | Makes a group at the bottom of the scope's list. | — | 2 |
 | `InvitationLink` | `features/access/invitations/InvitationLink.tsx` | An issued invitation's acceptance link, shown once for the inviter to send on: DMW sends no mail yet (F-11). | — | 2 |

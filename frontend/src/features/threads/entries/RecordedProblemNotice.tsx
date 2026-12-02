@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { ProblemPayload } from "../../../api/threads/liveMessages";
-import ErrorNotice from "../../../errors/ErrorNotice";
+import ErrorNotice, { AgentWords } from "../../../errors/ErrorNotice";
+import { causeOf } from "../../../errors/problemCauses";
 import { FollowPcProvider, OpenOnPc } from "../../connectors";
 import { recordedProblemError, testedProgramAgent } from "./recordedProblems";
 import RouteNotReady from "./RouteNotReady";
@@ -16,9 +17,13 @@ import { useFollowedApprovalTarget } from "./useApprovalPage";
 export default function RecordedProblemNotice({ problem, connectorId = null }: { problem: ProblemPayload["problem"]; connectorId?: string | null }) {
   const notReady = routeNotReadyOf(problem, connectorId);
   if (notReady !== null) {
+    const words = causeOf(problem, "agent_failed")?.agent_message;
     return (
-      <div data-recorded-problem="" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <RouteNotReady problem={notReady} />
+      <div data-recorded-problem="" className="text-sm">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <RouteNotReady problem={notReady} />
+        </div>
+        {words == null ? null : <AgentWords words={words} className="mt-1 text-xs app-text-muted" />}
       </div>
     );
   }

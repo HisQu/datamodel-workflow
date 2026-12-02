@@ -33,6 +33,8 @@ def _problem(code: str, details: dict[str, JsonValue]) -> dict[str, JsonValue]:
     [
         # Connector 0.1.14: the reason and the agent, no usage-limit facts.
         {"reason": "exited", "agent_error_code": -32603, "agent_id": "claude"},
+        # Any number an agent sends as its error code is forwarded as it is (Sol r1 F1).
+        {"reason": "error", "agent_error_code": 1e21},
         # Connector 0.1.15: a usage limit, with a reset it could not place in time.
         {"reason": "usage_limit", "limit": "weekly", "resets_at": None, "agent_id": "codex"},
         # A session that did not open, with the program that ran.
@@ -67,9 +69,11 @@ def test_an_agent_failure_whose_details_break_its_cause_is_refused_naming_only_t
     with pytest.raises(ValidationError) as refused:
         Problem.model_validate(_problem("agent_failed", details))
 
-    assert "limit" in str(refused.value)
-    assert words not in str(refused.value)
-    assert "monthly" not in str(refused.value)
+    # What the codec sends back to the connector: each error's location and message.
+    said = " ".join(f"{error['loc']} {error['msg']}" for error in refused.value.errors())
+    assert "limit" in said
+    assert words not in said
+    assert "monthly" not in said
 
 
 def test_the_agents_own_words_are_bounded() -> None:
