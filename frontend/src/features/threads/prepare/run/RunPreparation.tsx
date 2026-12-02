@@ -27,6 +27,7 @@ import StartPlan from "./StartPlan";
 import { startBlockers } from "./startBlockers";
 import { useFreeStartCheck, useStartCheck, useStartHold, withHold } from "./startCheck";
 import StartHoldNotice from "./StartHoldNotice";
+import { offeredValues } from "./offeredValues";
 import { useFocusOnInputs } from "./useFocusOnInputs";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
@@ -164,7 +165,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   // The values a page offered fill the picked Workflow's inputs of those names, until the person changes them.
-  const offered = useMemo(() => offeredValues(workflow, intent.inputValues), [workflow, intent.inputValues]);
+  const offered = useMemo(() => (workflow === null ? null : offeredValues(workflow.inputs, intent.inputValues)) ?? NO_VALUES, [workflow, intent.inputValues]);
   const values = given.forItem === pickedItem ? given.values : offered;
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
   const routeNeed = useStartRouteNeed(projectId, workflow?.reference ?? null, contentVersion);
@@ -294,11 +295,4 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     </div>
     </StartRoutesContext.Provider>
   );
-}
-
-/** The text values a page offered, for the inputs the Workflow declares by those names. */
-function offeredValues(workflow: WorkflowSummary | null, offered: Readonly<Record<string, string>> | undefined): Readonly<Record<string, unknown>> {
-  if (workflow === null || offered === undefined) return NO_VALUES;
-  const named = workflow.inputs.filter((input) => input.name in offered).map((input) => [input.name, offered[input.name]] as const);
-  return named.length === 0 ? NO_VALUES : Object.fromEntries(named);
 }

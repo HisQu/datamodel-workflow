@@ -10,7 +10,8 @@
         {"fill": "main", "label": "/^Branch$/"},
         {"click": "Check for a new version", "role": "button", "wait": 5000},
         {"dump": true, "full": true, "shot": "en-desktop-2-run-preparation", "wait": 500},
-        {"click": "/^Import pinned ontology modules/", "wait": 3000},
+        {"fill": "Import pinned ontology", "label": "Search process schemas", "wait": 1500},
+        {"click": "/^Import pinned ontology modules/", "optional": true, "wait": 3000},
         {"dump": true, "full": true, "shot": "en-desktop-3-import-version-filled", "wait": 500}
       ],
       "as": "administrator",
@@ -26,7 +27,8 @@
         {"fill": "main", "label": "/^Branch$/"},
         {"click": "Nach neuer Version suchen", "role": "button", "wait": 5000},
         {"dump": true, "full": true, "shot": "de-380-2-run-preparation", "wait": 500},
-        {"click": "/^Gepinnte Ontologiemodule importieren/", "wait": 3000},
+        {"fill": "Gepinnte Ontologiemodule", "label": "Prozessschemata durchsuchen", "wait": 1500},
+        {"click": "/^Gepinnte Ontologiemodule importieren/", "optional": true, "wait": 3000},
         {"dump": true, "full": true, "shot": "de-380-3-import-version-filled", "wait": 500}
       ],
       "as": "administrator",
