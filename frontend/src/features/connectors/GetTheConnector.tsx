@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectorDownload, ConnectorDownloads } from "../../api/connectorReleasesApi";
 import { readConnectorServerAddress } from "../../api/connectorsApi";
-import { useIsAdministrator } from "../../session/sessionAnswers";
+import { useIsAdministrator } from "../../session/useIsAdministrator";
 import { useLoad, type LoadState } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import AppButton from "../../ui/buttons/AppButton";

@@ -8,7 +8,7 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { signInDestination, signInMayOpenGuide } from "../connectors/setup/afterSignIn";
 import { loadConnectorSetup } from "../connectors/setup/useConnectorSetup";
 import { useSession } from "../../session/sessionContext";
-import { useIsAdministrator } from "../../session/sessionAnswers";
+import { useIsAdministrator } from "../../session/useIsAdministrator";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";

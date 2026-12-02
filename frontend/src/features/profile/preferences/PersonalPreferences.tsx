@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useIsAdministrator } from "../../../session/sessionAnswers";
+import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
 import OptionCard from "../../../ui/forms/OptionCard";
 import { setToolCallDisplay, TOOL_CALL_DISPLAYS, useToolCallDisplay } from "../../threads/preferences/toolCallDisplay";

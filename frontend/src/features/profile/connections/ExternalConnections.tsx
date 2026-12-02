@@ -2,7 +2,7 @@ import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { disconnect, listExternalConnections, type ProviderStatus, type RemoteRevocation } from "../../../api/externalConnectionsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useIsAdministrator } from "../../../session/sessionAnswers";
+import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";

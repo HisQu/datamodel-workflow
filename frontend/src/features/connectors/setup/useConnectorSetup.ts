@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { readConnectorSetupGuide, type ConnectorSetupGuide } from "../../../api/connectorSetupApi";
 import { listConnectors, readConnectorServerAddress, type ListedConnector } from "../../../api/connectorsApi";
-import { useIsAdministrator } from "../../../session/sessionAnswers";
+import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { setupProgressOf, type SetupProgress } from "./setupProgress";
 

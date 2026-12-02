@@ -505,7 +505,7 @@ existing permission check, not beside it:
 - **Web app:** the session (`GET /accounts/sessions/current` and the login response)
   lists the user's installation actions as `permitted_actions` and serves each as a
   decision in `decisions`. "New project" shows when it contains `create_project`; every
-  "may this account" question the web asks reads these decisions (`useSessionAllows`).
+  "may this account" question the web asks reads these decisions (GS-8).
   The account role answers only what the server keys to the role itself: words addressed
   to whoever runs the server, and who gets sign-up mails (`useIsAdministrator`).
   `lists_every_project` says whether the project list holds every active project
