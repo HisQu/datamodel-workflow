@@ -171,6 +171,8 @@ agent({ name: "fake-acp-agent" })
     // An adapter whose program can't run: it exits before it answers.
     if (scenario === "exit_before_initialize") process.exit(4);
     remember("environmentNames", Object.keys(process.env).sort());
+    // `initialize_auth_required`: an adapter that refuses even to start without a login.
+    if (scenario === "initialize_auth_required") throw RequestError.authRequired();
     // `auth_status_none` and `auth_status_signed_in`: like Claude's adapter, the agent announces
     // the `authStatus` extension, opens sessions either way, and pushes its login after
     // `initialize`, from a check of its own that nothing waits for.
@@ -186,6 +188,8 @@ agent({ name: "fake-acp-agent" })
         promptCapabilities: { image: false, audio: false, embeddedContext: true },
         mcpCapabilities: { http: scenario !== "stdio_mcp", sse: false },
         ...(authStatus === null ? {} : { _meta: { authStatus: {} } }),
+        // Its own sign-out, as both carried adapters announce one; `no_logout` announces none.
+        ...(scenario === "no_logout" ? {} : { auth: { logout: {} } }),
         // `resumable` reopens a session with session/resume, `loadable` with session/load; others neither.
         ...(scenario === "loadable" ? { loadSession: true } : {}),
         ...(scenario === "resumable" ? { sessionCapabilities: { resume: {} } } : {}),
@@ -194,7 +198,14 @@ agent({ name: "fake-acp-agent" })
     };
   })
   // `login_agent`: the login in the browser never finishes.
-  .onRequest(methods.agent.authenticate, () => new Promise(() => {}))
+  .onRequest(methods.agent.authenticate, () => { remember("authenticate", true); return new Promise(() => {}); })
+  // Its sign-out records which login folder it was started with (FAKE_AGENT_HOME, its profile
+  // variable in the tests that set one), `logout_hangs` never ends, and `logout_crashes` ends its process midway.
+  .onRequest(methods.agent.logout, () => {
+    remember("logout", { home: process.env.FAKE_AGENT_HOME ?? null });
+    if (scenario === "logout_crashes") process.exit(3);
+    return scenario === "logout_hangs" ? new Promise(() => {}) : {};
+  })
   .onRequest(methods.agent.session.new, (context) => {
     if (scenario === "auth_required") throw RequestError.authRequired();
     if (scenario === "session_new_hangs") return hangWithGrandchild();
@@ -241,6 +252,9 @@ agent({ name: "fake-acp-agent" })
     if (scenario === "honour_cancel") return waitForCancel(session);
     if (scenario === "crash") process.exit(3);
     if (scenario === "prompt_auth_required") throw RequestError.authRequired();
+    // `prompt_401_text`: a failure whose words look like a login problem, without ACP's auth_required code.
+    if (scenario === "prompt_401_text") throw RequestError.internalError({ details: "401 Unauthorized" });
+    if (scenario === "prompt_auth_required_late") return new Promise((_resolve, reject) => { setTimeout(() => { reject(RequestError.authRequired()); }, 500); });
     // A provider refusal as an adapter passes it on, with a fictional key and a local path in it.
     if (scenario === "prompt_usage_limit") {
       throw RequestError.internalError({ details: "You've hit your usage limit (key sk-fictional0123456789abcd, C:\\Users\\someone\\config.toml)." });

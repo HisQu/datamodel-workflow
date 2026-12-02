@@ -5,6 +5,7 @@
     "report": {
       "agents": [
         {
+          "account_change_failed": null,
           "acp_protocol_version": 1,
           "adapter": {"package": "@agentclientprotocol/claude-agent-acp", "version": "0.9.0"},
           "agent_id": "claude-code",
@@ -41,6 +42,7 @@
           "status": "ready"
         },
         {
+          "account_change_failed": "sign_out_failed",
           "acp_protocol_version": 1,
           "adapter": {"package": "@agentclientprotocol/codex-acp", "version": "0.4.0"},
           "agent_id": "codex",

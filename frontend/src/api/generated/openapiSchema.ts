@@ -1561,6 +1561,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/agents/{agent_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to sign an agent out on its PC, or change its account
+         * @description The agent signs itself out of the login its DMW turns use on that PC; for `change_account`, its own login then opens in that PC's browser, as a sign-in does. The answer says whether it started. No credential or account reaches the server.
+         */
+        post: operations["start_connector_agent_sign_out_api_connectors__connector_id__agents__agent_id__sign_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectors/{connector_id}/agents/{agent_id}/tested-program": {
         parameters: {
             query?: never;
@@ -5850,6 +5870,13 @@ export interface components {
             waits_for: components["schemas"]["AccountWait"] | null;
         };
         /**
+         * AccountChangeFailure
+         * @description Why the agent's last sign-in or sign-out on that PC failed (IM-CONNECTORS), so the web
+         *     app can say it in its own words; never the agent's text. A cancelled one is not reported.
+         * @enum {string}
+         */
+        AccountChangeFailure: "sign_out_unsupported" | "sign_out_failed" | "sign_in_unsupported" | "sign_in_timed_out" | "sign_in_failed";
+        /**
          * AccountPermissionEvent
          * @description An installation permission transition in the same append-only history.
          */
@@ -6122,6 +6149,11 @@ export interface components {
          * @description One configured agent. Facts the connector could not observe are `null`.
          */
         AgentReport: {
+            /**
+             * @description Why its last sign-in or sign-out there failed; `null` once the next one starts, when
+             *     none failed, or from connectors that predate it.
+             */
+            account_change_failed?: components["schemas"]["AccountChangeFailure"] | null;
             /** Acp Protocol Version */
             acp_protocol_version: number | null;
             adapter: components["schemas"]["AdapterInfo"] | null;
@@ -6254,6 +6286,18 @@ export interface components {
          * @enum {string}
          */
         AgentSignInStart: "started" | "already_open" | "not_available";
+        /**
+         * AgentSignOutAction
+         * @description What the person asked for.
+         * @enum {string}
+         */
+        AgentSignOutAction: "sign_out" | "change_account";
+        /**
+         * AgentSignOutStart
+         * @description What came of an `agent_sign_out.start`, as the connector reports it.
+         * @enum {string}
+         */
+        AgentSignOutStart: "started" | "busy" | "own_login" | "not_available";
         /**
          * AgentStatus
          * @enum {string}
@@ -8473,6 +8517,28 @@ export interface components {
              * @description The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked, so its page is the way.
              */
             outcome: components["schemas"]["AgentSignInStart"] | components["schemas"]["PcRequestUnanswered"];
+        };
+        /**
+         * ConnectorAgentSignOutBody
+         * @description What came of asking a connector to sign an agent out on its PC.
+         */
+        ConnectorAgentSignOutBody: {
+            /**
+             * Outcome
+             * @description The connector's answer; the agent's new state comes with its next report. `no_answer` when it gave none in time, `update_needed` when its version can't sign agents out, so an update of its connector is the way.
+             */
+            outcome: components["schemas"]["AgentSignOutStart"] | components["schemas"]["PcRequestUnanswered"];
+        };
+        /** ConnectorAgentSignOutRequestBody */
+        ConnectorAgentSignOutRequestBody: {
+            /** @description `sign_out`, or `change_account`: sign out, then start the agent's own login. */
+            action: components["schemas"]["AgentSignOutAction"];
+            /**
+             * Own Login
+             * @description The person was told that the agent uses their own login on that PC, which signing out ends for everything else there too, and still asked. Without it, such an agent is left signed in and the answer is `own_login`.
+             * @default false
+             */
+            own_login: boolean;
         };
         /** ConnectorBody */
         ConnectorBody: {
@@ -29036,6 +29102,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorAgentSignInBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: not an agent ID. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_connector_agent_sign_out_api_connectors__connector_id__agents__agent_id__sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+                /** @description The agent, as the connector names it. */
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorAgentSignOutRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorAgentSignOutBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

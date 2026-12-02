@@ -202,6 +202,36 @@ export function startAgentSignIn(connectorId: string, agentId: string): Promise<
   });
 }
 
+/** Sign an agent out, or sign it out and start its own login for another account. */
+export type AgentSignOutAction = ApiSchema<"AgentSignOutAction">;
+/** What came of asking a connector to sign an agent out: its own answer, or why it gave none. */
+export type AgentSignOutOutcome = ApiSchema<"AgentSignOutStart"> | ApiSchema<"PcRequestUnanswered">;
+
+const SIGN_OUT_OUTCOMES = enumMembers<AgentSignOutOutcome>({
+  started: true,
+  busy: true,
+  own_login: true,
+  not_available: true,
+  no_answer: true,
+  update_needed: true,
+});
+
+/**
+ * Ask a connected connector of yours to sign one agent out on its PC, or to change its account
+ * (IM-CONNECTORS): the agent signs itself out there, and for `change_account` its own login
+ * then opens in that PC's browser. `ownLogin` says the person was told that the agent uses
+ * their own login on that PC and still asked. Fails with `connector_offline` when it is not
+ * connected.
+ */
+export function startAgentSignOut(connectorId: string, agentId: string, action: AgentSignOutAction, ownLogin: boolean): Promise<AgentSignOutOutcome> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/${encodeURIComponent(connectorId)}/agents/${encodeURIComponent(agentId)}/sign-out`,
+    body: jsonBody({ action, own_login: ownLogin }),
+    decodeResponse: (body) => readOneOf(readObject(body, "agent sign-out"), "outcome", SIGN_OUT_OUTCOMES),
+  });
+}
+
 /** What came of asking a connector that an agent run the tested program: its own answer, or why it gave none. */
 export type TestedProgramOutcome = ApiSchema<"AgentProgramChoice"> | ApiSchema<"PcRequestUnanswered">;
 

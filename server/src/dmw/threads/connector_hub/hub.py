@@ -37,12 +37,8 @@ from dmw.threads.protocol.codec import (
     decode_connector_frame,
 )
 from dmw.threads.protocol.connector_messages import (
-    AgentProgramChosenMessage,
-    AgentSignInStartedMessage,
     AuthResponseMessage,
-    DraftReadAnswerMessage,
-    PageOpenedMessage,
-    ToolApprovalAnsweredMessage,
+    PcRequestAnswerMessage,
 )
 from dmw.threads.protocol.features import SERVER_FEATURES
 from dmw.threads.protocol.server_messages import (
@@ -283,14 +279,7 @@ class ConnectorHub(PcRequests):
             connection.last_received_at = self._now()
             self._presence.seen(connection.connector_id, connection.last_received_at)
             message = decoded.message
-            if isinstance(
-                message,
-                PageOpenedMessage
-                | DraftReadAnswerMessage
-                | AgentSignInStartedMessage
-                | AgentProgramChosenMessage
-                | ToolApprovalAnsweredMessage,
-            ):
+            if isinstance(message, PcRequestAnswerMessage):
                 connection.answered(message)
                 continue
             try:

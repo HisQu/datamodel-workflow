@@ -1,5 +1,5 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
-import type { ReportedProgram, RouteUnavailability } from "../../../api/connectorStatus";
+import type { AccountChangeFailure, ReportedProgram, RouteUnavailability } from "../../../api/connectorStatus";
 import { testedVersionOffered } from "../management/catalogueNote";
 import { pcConnectorsOf } from "../setup/setupProgress";
 
@@ -22,6 +22,12 @@ export interface ProviderOnPc {
   readonly hasPage: boolean;
   /** The agent's program there and the tested one (ADR-0046 D-5); `null` for an API route, an agent without a known program, an older connector, or while the PC is offline. */
   readonly program: ReportedProgram | null;
+  /**
+   * Why the agent's last sign-in or sign-out there failed (IM-CONNECTORS), while that is the
+   * agent's account state on the PC, which the connector alone decides. `null` otherwise, for an
+   * API route, or while the PC is offline.
+   */
+  readonly accountChangeFailed: AccountChangeFailure | null;
 }
 
 export interface ProviderCard {
@@ -48,6 +54,8 @@ export interface ProviderCard {
   readonly repairOn: readonly ProviderOnPc[];
   /** The online PCs where its owner can switch the agent to the tested program (ADR-0046 D-5, #203). */
   readonly testedOn: readonly ProviderOnPc[];
+  /** The online PCs where the agent is signed in, so it can be signed out or change its account there (IM-CONNECTORS). */
+  readonly accountOn: readonly ProviderOnPc[];
 }
 
 /** An agent's card, from the server's answer (CP-11). */
@@ -63,7 +71,7 @@ interface Sighting {
 
 function sightingsOf(connector: ListedConnector): Sighting[] {
   const { status } = connector;
-  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean, program: ReportedProgram | null = null): ProviderOnPc => ({
+  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean, program: ReportedProgram | null = null, accountChangeFailed: AccountChangeFailure | null = null): ProviderOnPc => ({
     connectorId: connector.connectorId,
     pcLabel: connector.name,
     state: status.online || state === "not_installed" ? state : "offline",
@@ -71,12 +79,13 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
     hasPage: hasPage && status.online,
     // Only what the PC reports while connected: an offline PC can't be switched, and its last report may be stale.
     program: status.online ? program : null,
+    accountChangeFailed: status.online ? accountChangeFailed : null,
   });
   const pageOnPc = status.approvalPageUrl !== null;
   return [
     ...status.agents.map((agent) => ({
       card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId, provider: null },
-      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc, agent.program),
+      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc, agent.program, agent.accountChangeFailed),
       models: agent.models.length,
     })),
     ...status.apiRoutes.map((route) => {
@@ -110,6 +119,7 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
       pcs,
       repairOn: pcs.filter((onPc) => onPc.state !== "ready" && onPc.state !== "offline"),
       testedOn: pcs.filter((onPc) => testedVersionOffered(onPc.program) !== null),
+      accountOn: first.card.kind === "agent" ? pcs.filter((onPc) => onPc.state === "ready") : [],
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));

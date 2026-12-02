@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { AgentAccounts } from "../../src/capabilities/agentAccounts.js";
 import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
 import type { LogFields, Logger } from "../../src/logging/logger.js";
 import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
@@ -66,6 +67,8 @@ fetch = "deny"
   // One turn at a time: no session gives way here.
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`), configuration.limits, () => false);
   registries.add(registry);
+  // The agent's account state, as the running connector's reporter keeps it.
+  const accounts = new AgentAccounts(null);
   const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
     statuses: [],
     versions: [],
@@ -74,6 +77,7 @@ fetch = "deny"
     observeSession(_agentId, options) {
       this.sessionDefaultModels.push(currentModelIdOf(options));
     },
+    beginLoginCheck: (agentId) => accounts.beginCheck(agentId),
     observeStatus(_agentId, status) {
       this.statuses.push(status);
     },
@@ -149,5 +153,5 @@ fetch = "deny"
   };
   const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
   const box = runBoxFolder(dataDirectory, message.payload.thread_id);
-  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace, box, logger };
+  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, accounts, workspace, box, logger };
 }

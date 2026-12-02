@@ -32,7 +32,7 @@ describe("a login has an owner (F49): it ends with every process it started", ()
     const grandchild = required(test.readRecord().loginGrandchildPid, "login grandchild PID");
     expect(isProcessAlive(grandchild)).toBe(true);
     test.cancel.abort();
-    expect(await signingIn).toEqual({ kind: "failed", detail: "the login was cancelled" });
+    expect(await signingIn).toEqual({ kind: "failed", cause: "cancelled", detail: "the login was cancelled" });
     await eventually(() => !isProcessAlive(grandchild));
   });
 
@@ -40,15 +40,15 @@ describe("a login has an owner (F49): it ends with every process it started", ()
     const test = setUp("login_agent");
     const signingIn = signInAgent("fake", test.agent, test.options);
     setTimeout(() => { test.cancel.abort(); }, 1500);
-    expect(await signingIn).toEqual({ kind: "failed", detail: "the login was cancelled" });
+    expect(await signingIn).toEqual({ kind: "failed", cause: "cancelled", detail: "the login was cancelled" });
 
     const early = setUp("login_agent");
     early.cancel.abort();
-    expect(await signInAgent("fake", early.agent, early.options)).toEqual({ kind: "failed", detail: "the login was cancelled" });
+    expect(await signInAgent("fake", early.agent, early.options)).toEqual({ kind: "failed", cause: "cancelled", detail: "the login was cancelled" });
   });
 
   it("ends when the time for the browser is up", async () => {
     const test = setUp("login_agent");
-    expect(await signInAgent("fake", test.agent, { ...test.options, loginTimeoutMilliseconds: 1000 })).toEqual({ kind: "failed", detail: "the login was not finished in time" });
+    expect(await signInAgent("fake", test.agent, { ...test.options, loginTimeoutMilliseconds: 1000 })).toEqual({ kind: "failed", cause: "timed_out", detail: "the login was not finished in time" });
   });
 });

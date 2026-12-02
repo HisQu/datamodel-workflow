@@ -53,6 +53,14 @@ describe("one owner builds every child's environment (one-owner audit F-2)", () 
     expect(gitEnvironment(undefined, connector)["GIT_CONFIG_VALUE_0"]).toBeUndefined();
   });
 
+  // Spec: IM-CONNECTORS (30 Nov), Linux users sign agents in from the web page: an agent's own login opens the browser
+  // with xdg-open (codex-acp) or its program (Claude Code), which needs the desktop's display and the chosen browser.
+  it("lets an agent open the browser for its login on a Linux desktop", () => {
+    const desktop = { ...connector, DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0", XAUTHORITY: "/run/user/1000/fictional-xauth", BROWSER: "firefox" };
+    expect(childEnvironment({ kind: "agent", alsoPassed: [] }, {}, desktop, "linux")).toMatchObject({ DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0", XAUTHORITY: "/run/user/1000/fictional-xauth", BROWSER: "firefox" });
+    expect(childEnvironment({ kind: "tool" }, {}, desktop, "linux")["DISPLAY"]).toBeUndefined();
+  });
+
   it("keeps one spelling of a name on Windows, and lets DMW's value replace every spelling", () => {
     const twoSpellings = { Path: "C:/first", PATH: "C:/second", http_proxy: "http://lower.invalid", HTTP_PROXY: "http://upper.invalid" };
     const windows = childEnvironment({ kind: "gta_sidecar" }, {}, twoSpellings, "win32");

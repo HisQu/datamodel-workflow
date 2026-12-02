@@ -286,6 +286,17 @@ export class AcpAgentConnection {
     await this.connection.agent.request(methods.agent.authenticate, { methodId });
   }
 
+  /** Whether the agent announces its own sign-out (ACP `agentCapabilities.auth.logout`). */
+  get supportsLogout(): boolean {
+    const logout = this.initializeResponse.agentCapabilities?.auth?.logout;
+    return logout !== undefined && logout !== null;
+  }
+
+  /** ACP `logout`: the agent signs out its own login, the one in the environment it was started with. */
+  async logout(limit: AnswerLimit): Promise<void> {
+    await answerWithin(this.connection, this.connection.agent.request(methods.agent.logout, {}), "logout", limit);
+  }
+
   async setMode(sessionId: string, modeId: string, limit: AnswerLimit): Promise<void> {
     await answerWithin(this.connection, this.connection.agent.request(methods.agent.session.setMode, { sessionId, modeId }), "session/set_mode", limit);
   }

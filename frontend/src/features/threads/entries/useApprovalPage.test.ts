@@ -26,7 +26,7 @@ describe("the approval page a step's notice offers (connector.md TA-4)", () => {
   it("offers each agent's tested program by the version the PC reports now", () => {
     const reporting = (program: ListedConnector["status"]["agents"][number]["program"]): ListedConnector => {
       const listed = connector("host-pc", true, page);
-      const agent = { agentId: "codex", status: "ready" as const, unavailableBecause: null, title: null, models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program };
+      const agent = { agentId: "codex", status: "ready" as const, unavailableBecause: null, title: null, models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program, accountChangeFailed: null };
       return { ...listed, status: { ...listed.status, agents: [agent] } };
     };
     expect(approvalTargetOf([reporting({ choice: "own", version: "0.167.2", testedVersion: "0.170.0", testedPresent: false })], "host-pc", null)?.testedVersions).toEqual(new Map([["codex", "0.170.0"]]));

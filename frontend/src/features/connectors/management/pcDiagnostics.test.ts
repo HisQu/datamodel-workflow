@@ -11,6 +11,7 @@ const reported: ConnectorStatus = {
     defaultModelId: null, reasoningEfforts: [], catalogue: { state: "failed", reported: 0, invalid: 0, overBudget: 0, cause: "timed_out" },
     problem: "spawn C:\\Users\\Fictional Person\\codex.exe failed: token sk-fictional", omittedFacts: 0,
     program: { choice: "own", version: "0.167.2", testedVersion: "0.160.1", testedPresent: false },
+    accountChangeFailed: null,
   }],
   apiRoutes: [{
     routeId: "private.client.example", status: "ready", baseUrlHost: "llm.fictional-institute.example", keyPresent: true, models: [], api: "openai",

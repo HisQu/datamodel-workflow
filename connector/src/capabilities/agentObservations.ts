@@ -1,8 +1,10 @@
 import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
-import type { AgentReport } from "../protocol/messages.js";
 import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
+import type { LoginCheck } from "./agentAccounts.js";
+
+export type { LoginCheck } from "./agentAccounts.js";
 
 /**
  * Facts a running turn learns about an agent that belong in the next capability report
@@ -12,7 +14,9 @@ import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
  */
 export interface AgentObservations {
   observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void;
-  observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string): void;
+  /** A check of the agent's login, begun before the request whose answer shows it (connector.md, agent account state). */
+  beginLoginCheck(agentId: string): LoginCheck;
+  observeStatus(agentId: string, status: "not_installed" | "failed", detail: string): void;
   /** The `agentInfo` version a turn's `initialize` gave: a new one means the agent was updated. */
   observeAgentVersion(agentId: string, version: string | null): void;
   /** The window a completed turn stated (ACP `usage_update.size`), for the model it ran, identified by its ID. */
@@ -23,6 +27,7 @@ export interface AgentObservations {
 
 export const silentAgentObservations: AgentObservations = {
   observeSession: () => undefined,
+  beginLoginCheck: () => ({ observe: () => undefined }),
   observeStatus: () => undefined,
   observeAgentVersion: () => undefined,
   observeContextWindow: () => undefined,

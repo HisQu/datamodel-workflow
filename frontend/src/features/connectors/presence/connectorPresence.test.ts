@@ -5,7 +5,7 @@ import { setupProgressOf } from "../setup/setupProgress";
 import { connectorPresenceOf, presenceStatusOf } from "./connectorPresence";
 
 const AT = "2026-11-24T08:00:00.000Z";
-const READY_AGENT = { agentId: "fake", status: "ready", unavailableBecause: null, title: null, models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null } as const;
+const READY_AGENT = { agentId: "fake", status: "ready", unavailableBecause: null, title: null, models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null, accountChangeFailed: null } as const;
 
 function pc(id: string, options: { platformOs?: string; online?: boolean; runningVersion?: string } = {}): ListedConnector {
   return {

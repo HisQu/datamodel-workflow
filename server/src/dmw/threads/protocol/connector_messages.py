@@ -13,6 +13,7 @@ from pydantic import Field
 
 from dmw.threads.protocol.agent_program_messages import AgentProgramAnswer
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInAnswer
+from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutAnswer
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.draft_messages import DraftReadAnswer
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
@@ -225,6 +226,14 @@ class AgentSignInStartedMessage(ProtocolMessage):
     payload: AgentSignInAnswer
 
 
+class AgentSignOutStartedMessage(ProtocolMessage):
+    """Feature `agent_sign_out/1`: the answer to `agent_sign_out.start`, `in_reply_to` its
+    message ID."""
+
+    type: Literal["agent_sign_out.started"]
+    payload: AgentSignOutAnswer
+
+
 class AgentProgramChosenMessage(ProtocolMessage):
     """Feature `agent_programs/1`: the answer to `agent_program.use_tested`, `in_reply_to` its
     message ID."""
@@ -248,15 +257,17 @@ class HeartbeatMessage(ProtocolMessage):
     payload: Heartbeat
 
 
-type PcRequestAnswerMessage = (
+PcRequestAnswerMessage = (
     PageOpenedMessage
     | DraftReadAnswerMessage
     | AgentSignInStartedMessage
+    | AgentSignOutStartedMessage
     | AgentProgramChosenMessage
     | ToolApprovalAnsweredMessage
 )
 """A connector's answer to a person's request of their PC, which a web request waits on
-(`pc_requests`); `in_reply_to` names the request."""
+(`pc_requests`); `in_reply_to` names the request. A union at run time too, so the hub tells
+these answers apart from every other message by this one list."""
 
 
 ConnectorToServerMessage = Annotated[
@@ -273,6 +284,7 @@ ConnectorToServerMessage = Annotated[
     | PageOpenedMessage
     | DraftReadAnswerMessage
     | AgentSignInStartedMessage
+    | AgentSignOutStartedMessage
     | AgentProgramChosenMessage
     | ToolApprovalAnsweredMessage
     | HeartbeatMessage

@@ -19,6 +19,7 @@ from dmw.threads.protocol.server_messages import (
     AgentSessionCloseMessage,
     AgentSessionCloseReason,
     AgentSignInStartMessage,
+    AgentSignOutStartMessage,
     AuthChallenge,
     AuthChallengeMessage,
     CapabilitiesChangedAckMessage,
@@ -58,6 +59,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.errors import DmwError
+    from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutRequest
     from dmw.threads.protocol.draft_messages import DraftRead
     from dmw.threads.protocol.page_messages import PageSection
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
@@ -290,6 +292,17 @@ def agent_sign_in_start(now: datetime, agent_id: str) -> tuple[str, str]:
                 "type": "agent_sign_in.start",
                 "payload": AgentSignInRequest(agent_id=agent_id),
             }
+        )
+    )
+    return frame, str(envelope["message_id"])
+
+
+def agent_sign_out_start(now: datetime, request: AgentSignOutRequest) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `agent_sign_out.started` names."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
+        AgentSignOutStartMessage.model_validate(
+            {**envelope, "type": "agent_sign_out.start", "payload": request}
         )
     )
     return frame, str(envelope["message_id"])

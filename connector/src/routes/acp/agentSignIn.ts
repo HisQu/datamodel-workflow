@@ -38,7 +38,8 @@ function takesKey(method: AuthMethod): boolean {
 
 export type SignInOutcome =
   | { readonly kind: "finished"; readonly method: string }
-  | { readonly kind: "failed"; readonly detail: string }
+  /** `cause`: its time for the browser ran out, it was ended early (`signal`), or it failed. */
+  | { readonly kind: "failed"; readonly cause: Ended | "error"; readonly detail: string }
   | { readonly kind: "no_method"; readonly announced: readonly string[] };
 
 export interface SignInOptions {
@@ -62,7 +63,7 @@ export interface SignInOptions {
  */
 export async function signInAgent(agentId: string, agent: AgentConfiguration, options: SignInOptions): Promise<SignInOutcome> {
   const adapter = resolveAdapter(agent, options.dataDirectory);
-  if (adapter.kind === "not_installed") return { kind: "failed", detail: adapter.reason };
+  if (adapter.kind === "not_installed") return { kind: "failed", cause: "error", detail: adapter.reason };
   const setup = effectiveAgentSetup(agent, options.setup ?? "extend");
   const environment = adapterEnvironment(agentId, agent, options.dataDirectory, setup);
   const connection = await AcpAgentConnection.start(
@@ -73,24 +74,24 @@ export async function signInAgent(agentId: string, agent: AgentConfiguration, op
   );
   try {
     // Turned off while the agent started: no login begins.
-    if (options.signal?.aborted === true) return { kind: "failed", detail: endedDetail("cancelled") };
+    if (options.signal?.aborted === true) return endedOutcome("cancelled");
     const method = signInMethodOf(connection.initializeResponse);
     if (method === null) {
       return { kind: "no_method", announced: (connection.initializeResponse.authMethods ?? []).map((announced) => announced.name) };
     }
     if (method.kind === "agent") {
       const ended = await untilEnded(connection.authenticate(method.id).then(() => "signed_in" as const), options);
-      return ended === "signed_in" ? { kind: "finished", method: method.name } : { kind: "failed", detail: endedDetail(ended) };
+      return ended === "signed_in" ? { kind: "finished", method: method.name } : endedOutcome(ended);
     }
     await connection.terminate();
     const loginEnvironment = { ...environment };
     for (const [name, value] of Object.entries(method.env)) setEnvironmentValue(loginEnvironment, name, value);
     const launch = adapterLaunch([...adapter.launchCommand, ...method.args], os.homedir(), loginEnvironment);
     const outcome = await runLoginProgram(launch, options);
-    if (typeof outcome !== "number") return { kind: "failed", detail: endedDetail(outcome) };
-    return outcome === 0 ? { kind: "finished", method: method.name } : { kind: "failed", detail: `the login ended with exit code ${String(outcome)}` };
+    if (typeof outcome !== "number") return endedOutcome(outcome);
+    return outcome === 0 ? { kind: "finished", method: method.name } : { kind: "failed", cause: "error", detail: `the login ended with exit code ${String(outcome)}` };
   } catch (error) {
-    return { kind: "failed", detail: error instanceof Error ? error.message : "the login failed" };
+    return { kind: "failed", cause: "error", detail: error instanceof Error ? error.message : "the login failed" };
   } finally {
     await connection.terminate();
   }
@@ -98,8 +99,8 @@ export async function signInAgent(agentId: string, agent: AgentConfiguration, op
 
 type Ended = "timed_out" | "cancelled";
 
-function endedDetail(ended: Ended): string {
-  return ended === "timed_out" ? "the login was not finished in time" : "the login was cancelled";
+function endedOutcome(ended: Ended): SignInOutcome {
+  return { kind: "failed", cause: ended, detail: ended === "timed_out" ? "the login was not finished in time" : "the login was cancelled" };
 }
 
 /** `work`'s result, or why it was given up: its time ran out, or `signal` aborted. */

@@ -32,6 +32,8 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.api.routes.connectors.bodies import (
     CapabilitiesRefreshRequestBody,
     ConnectorAgentSignInBody,
+    ConnectorAgentSignOutBody,
+    ConnectorAgentSignOutRequestBody,
     ConnectorBody,
     ConnectorListItemBody,
     ConnectorPageOpenBody,
@@ -52,7 +54,7 @@ from dmw.api.routes.connectors.bodies import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
-from dmw.threads import LocalName
+from dmw.threads import AgentSignOutRequest, LocalName
 
 VERIFICATION_PATH: Final = "/connectors/pair"
 """The web app's page where a user approves a code, under the server's public origin."""
@@ -370,6 +372,35 @@ async def start_connector_agent_sign_in(
     connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
     hub = application_resources(request).threads.connector_hub
     return ConnectorAgentSignInBody(outcome=await hub.start_agent_sign_in(connector.id, agent_id))
+
+
+@connectors_router.post(
+    "/{connector_id}/agents/{agent_id}/sign-out",
+    summary="Ask your connected connector to sign an agent out on its PC, or change its account",
+    description=(
+        "The agent signs itself out of the login its DMW turns use on that PC; for "
+        "`change_account`, its own login then opens in that PC's browser, as a sign-in does. "
+        "The answer says whether it started. No credential or account reaches the server."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation("`connector_offline`: it is not connected now."),
+        422: problem_response_documentation("`invalid_value`: not an agent ID."),
+    },
+)
+async def start_connector_agent_sign_out(  # noqa: PLR0913, PLR0917 - path, body and dependencies
+    connector_id: str,
+    agent_id: Annotated[LocalName, Path(description="The agent, as the connector names it.")],
+    body: ConnectorAgentSignOutRequestBody,
+    request: Request,
+    accounts: Accounts,
+    principal: CurrentPrincipal,
+) -> ConnectorAgentSignOutBody:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    hub = application_resources(request).threads.connector_hub
+    sign_out = AgentSignOutRequest(agent_id=agent_id, action=body.action, own_login=body.own_login)
+    return ConnectorAgentSignOutBody(outcome=await hub.start_agent_sign_out(connector.id, sign_out))
 
 
 @connectors_router.post(

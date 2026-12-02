@@ -1,6 +1,6 @@
 import type { PromptResponse, RequestPermissionRequest, RequestPermissionResponse } from "@agentclientprotocol/sdk";
 
-import type { AgentObservations } from "../../capabilities/agentObservations.js";
+import type { AgentObservations, LoginCheck } from "../../capabilities/agentObservations.js";
 import type { JournaledAgentSession } from "../../journal/turnJournal.js";
 import type { TurnWindow } from "./contextWindows.js";
 import { defaultPermissionProfile } from "../../config/builtInProfiles.js";
@@ -17,6 +17,7 @@ import {
   currentModelIdOf,
   currentReasoningEffortOf,
   isAuthenticationRequired,
+  LoginRefusedError,
   modeConfigOption,
   modelConfigOption,
   openAcpSession,
@@ -81,6 +82,9 @@ export class AcpTurnRoute implements TurnRoute {
       result.raiseProviderContact("none");
       return { kind: "concluded" };
     }
+    const { agentObservations } = this.dependencies;
+    // Begun before the request; an open session alone shows no login, a refusal for one does.
+    const login = agentObservations.beginLoginCheck(route.agent_id);
     try {
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box);
       this.dependencies.registry.add(session);
@@ -89,11 +93,11 @@ export class AcpTurnRoute implements TurnRoute {
       // Stopped while the session opened: the opening's failure is the Stop's, and nothing reached a provider.
       if (isAborted(execution.stopSignal)) {
         concludeStopped(execution);
-      } else if (isAuthenticationRequired(error)) {
-        this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
+      } else if (error instanceof LoginRefusedError) {
+        login.observe({ call: error.call, outcome: "auth_required" });
         this.fail(execution, "agent_unavailable", "The agent is not logged in.", { reason: "not_logged_in", agent_id: route.agent_id });
       } else if (error instanceof AgentNotInstalledError) {
-        this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
+        agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
         this.fail(execution, "agent_unavailable", "The agent adapter is not installed.", { reason: "not_installed", agent_id: route.agent_id });
       } else if (error instanceof PersonalSetupRefusedError) {
         // What it would have run with, so the person sees the setup and, for their own one, can try DMW only.
@@ -277,8 +281,10 @@ export class AcpTurnRoute implements TurnRoute {
     }
     await events.beforeProviderContact();
     result.raiseProviderContact("possible");
+    const login = this.dependencies.agentObservations.beginLoginCheck(session.agentId);
     try {
       const response = await connection.prompt(acpSessionId, promptTexts(execution).map((text) => ({ type: "text", text })));
+      login.observe({ call: "session/prompt", outcome: response.stopReason === "cancelled" ? "cancelled" : "answered" });
       // The model the session ended the turn on is the one that ran, its usage too (R3-7).
       const ran = execution.result.agentRan;
       this.setAgentRan(execution, session, { name: ran.name, version: ran.version, modelId: mappingState.currentModelId });
@@ -287,7 +293,7 @@ export class AcpTurnRoute implements TurnRoute {
       this.concludeFromStopReason(execution, response);
     } catch (error) {
       if (isAborted(stopSignal) || stopping.killedAfterGrace) concludeStopped(execution);
-      else this.failFromAgentError(execution, session, error);
+      else this.failFromAgentError(execution, session, error, login);
       if (!connection.isAlive || stopping.killedAfterGrace) await this.dependencies.registry.discardLost(session.key);
     } finally {
       if (stopping.graceTimer !== null) clearTimeout(stopping.graceTimer);
@@ -337,8 +343,12 @@ export class AcpTurnRoute implements TurnRoute {
     execution.result.addUsageRecord(record);
   }
 
-  /** Keeps the agent's reason (F-2): a login request also marks the agent as not logged in. */
-  private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown): void {
+  /**
+   * Keeps the agent's reason (F-2). The check begun before the prompt gets only the raw outcome:
+   * a reason read from the error's words is the turn's diagnostic, never account evidence.
+   */
+  private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown, login: LoginCheck): void {
+    login.observe({ call: "session/prompt", outcome: isAuthenticationRequired(error) ? "auth_required" : "failed" });
     const failure = describeAgentFailure(error, !session.connection.isAlive);
     this.dependencies.logger.log("warn", "acp_prompt_failed", {
       turn_id: execution.turn.turn_id,
@@ -348,7 +358,6 @@ export class AcpTurnRoute implements TurnRoute {
       agent_message: failure.agentMessage,
     });
     if (failure.reason === "not_logged_in") {
-      this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.");
       this.fail(execution, "agent_unavailable", failure.detail, { ...failure.details, agent_id: session.agentId });
     } else {
       this.fail(execution, "agent_failed", failure.detail, failure.details);

@@ -18,6 +18,8 @@ from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
 from dmw.threads import (
     AgentProgramChoice,
     AgentSignInStart,
+    AgentSignOutAction,
+    AgentSignOutStart,
     CapabilityReport,
     ConnectorStatus,
     PageOpening,
@@ -328,6 +330,32 @@ class ConnectorAgentSignInBody(_Body):
         description=(
             "The connector's answer; `no_answer` when it gave none in time, "
             "`update_needed` when its version cannot be asked, so its page is the way."
+        )
+    )
+
+
+class ConnectorAgentSignOutRequestBody(_Body):
+    action: AgentSignOutAction = Field(
+        description="`sign_out`, or `change_account`: sign out, then start the agent's own login."
+    )
+    own_login: bool = Field(
+        default=False,
+        description=(
+            "The person was told that the agent uses their own login on that PC, which signing "
+            "out ends for everything else there too, and still asked. Without it, such an agent "
+            "is left signed in and the answer is `own_login`."
+        ),
+    )
+
+
+class ConnectorAgentSignOutBody(_Body):
+    """What came of asking a connector to sign an agent out on its PC."""
+
+    outcome: AgentSignOutStart | PcRequestUnanswered = Field(
+        description=(
+            "The connector's answer; the agent's new state comes with its next report. "
+            "`no_answer` when it gave none in time, `update_needed` when its version can't "
+            "sign agents out, so an update of its connector is the way."
         )
     )
 
