@@ -228,8 +228,9 @@ cancel_grace_seconds = 10
   folder; the user can also ask for a refresh. Every hour it opens such a session again
   for each ready agent no session showed LLMs of in that hour, and asks GTA again, which
   lists a route anew once its own recheck time passed. An hourly session that fails
-  changes nothing but its login check: it opens the agent's default login, the one the
-  report shows, so a refusal for a login is that login's (TA-5b). LLMs a provider releases while
+  changes nothing, a refusal for a login included: the report has one status per agent,
+  which also admits its DMW-only turns, so a refusal of the default login it opens would
+  take out a DMW login that works (TA-5b). LLMs a provider releases while
   the connector runs so reach the pickers without a refresh (discover-provider-facts;
   Johannes, 25 Nov). An agent offers only the LLMs its program knows: a bundled program
   learns new ones with the connector release that raises its adapter.
@@ -1412,13 +1413,19 @@ the account. A turn's session opener names the call a login request came from
   that shows the other login is what the failure already says.
 - Only `operation_failed` is kept across restarts, per login, in `account-changes.json`
   (`dmw-account-changes/2`) in the connector's folder for that server; a failure 0.1.14 and
-  0.1.15 kept (`/1`, one per agent) is read as the default login's. Every other state starts
-  `unknown` and is observed again. Connectors for two servers on one PC keep their own; each
+  0.1.15 kept (`/1`, one per agent) is not read, and its login is checked again. Every other
+  state starts `unknown` and is observed again. Connectors for two servers on one PC keep their own; each
   checks the agent itself.
 - A refusal of a `dmw_only` session moves only the `dmw` login: the card of an agent on the
   person's profile keeps its own login's state, and that turn fails with its own
   `not_logged_in` problem. Signing in DMW's own folder of such an agent is not offered
-  (known limit).
+  (known limit). A check names the setup its session opened with, so a profile changed
+  meanwhile does not move the other login; turning the agent off ends its operation on
+  either login.
+- Known limit (inherited, follow-up): the report carries one status per agent, the default
+  login's, and the server and the connector's admission take it for both setups. A default
+  login found signed out by an attended check also refuses DMW-only turns whose own login
+  works; the hourly probe checks no login for that reason.
 - The report says `not_logged_in` for `needs_sign_in`, `signing_in` and a failed sign-in, and
   `ready` for the rest once `initialize` succeeded. The protocol has no "unknown", so an agent
   no check has asked yet reports `ready`, as before: until a check says more, `ready` says only

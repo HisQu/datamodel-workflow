@@ -315,6 +315,20 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.accounts.state("fake")).toEqual({ kind: "needs_sign_in" });
   });
 
+  // Spec: connector.md TA-5b (orchestrator, 2 Dec, M5): a DMW-only turn uses DMW's own login, so its refusal, at the
+  // session's open or at its prompt, fails the turn and moves only that login; the person's own stays as it was.
+  it.each([["auth_required", "the session's open"], ["prompt_auth_required_late", "the prompt"]])(
+    "keeps the person's own login signed in when a DMW-only turn is refused for a login at %s (%s)",
+    async (scenario) => {
+      const test = setUp(scenario, { agent_setup: "dmw_only" }, 'profile_environment_variable = "FAKE_AGENT_HOME"');
+      test.accounts.beginCheck("fake").observe({ call: "session/prompt", outcome: "answered" });
+      await test.run();
+      expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+      expect(test.accounts.state("fake").kind).toBe("signed_in");
+      expect(test.accounts.state("fake", "dmw_only").kind).toBe("needs_sign_in");
+    },
+  );
+
   // Spec: package codex-session-open step 3, and D-4 of the connector-setup draft (15 Nov 09:41): a failed
   // session open tells the turn which stage failed, the ACP error's code and what to do, in DMW's words only;
   // the agent's own message goes to the PC's log.

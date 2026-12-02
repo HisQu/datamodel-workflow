@@ -102,10 +102,25 @@ describe("an agent login's account state (IM-CONNECTORS)", () => {
     expect(accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_unsupported" });
   });
 
-  it("says an operation failed when its step throws, so no login stays signing in", async () => {
+  // M5 review r1: a step that throws before it returns its promise, as a failed log write, ends the same way.
+  it.each<[string, () => Promise<AccountOperationEnd>]>([
+    ["rejects", () => Promise.reject(new Error("adapter did not start"))],
+    ["throws at once", () => { throw new Error("the log could not be written"); }],
+  ])("says an operation failed when its step %s, so no login stays signing in", async (_name, run) => {
     const accounts = new AgentAccounts(agents(), null);
-    expect(await ended(accounts, { operation: "sign_in", run: () => Promise.reject(new Error("adapter did not start")) })).toBe("sign_in_failed");
+    expect(await ended(accounts, { operation: "sign_in", run })).toBe("sign_in_failed");
     expect(accounts.failure("fake")).toBe("sign_in_failed");
+    expect(accounts.start("fake", endingAs("sign_in", "signed_in")).kind).toBe("started");
+  });
+
+  // M5 review r1: turned off, the agent's operation ends on whichever login it runs, also after its profile changed.
+  it("ends a running operation on either login when the agent is turned off", async () => {
+    const configured = agents();
+    const accounts = new AgentAccounts(configured, null);
+    const start = accounts.start("fake", waiting("sign_in"));
+    Object.assign(configured, { fake: { ...configured.fake, profile: "dedicated", profile_environment_variable: "FAKE_AGENT_HOME" } });
+    accounts.cancel("fake");
+    expect(start.kind === "started" ? await start.ended : null).toBe("cancelled");
   });
 
   it("closes when the connector stops: running operations end, and nothing starts or counts after", async () => {
@@ -163,12 +178,11 @@ describe("an agent login's account state (IM-CONNECTORS)", () => {
     expect(new AgentAccounts(agents(), file).state("fake").kind).toBe("unknown");
   });
 
-  it("reads a failure 0.1.15 kept as the agent's default login", () => {
+  // M5 review r1: 0.1.15's file kept one failure per agent; the logins it meant are checked again instead.
+  it("starts unknown from a failure file 0.1.15 kept, so its logins are checked again", () => {
     const file = path.join(temporaryDirectory("agent-accounts-first-format"), "account-changes.json");
-    fs.writeFileSync(file, JSON.stringify({ format: "dmw-account-changes/1", failures: { fake: "sign_in_timed_out", gone: "sign_in_failed" } }), "utf8");
-    const accounts = new AgentAccounts(agents(), file);
-    expect(accounts.failure("fake")).toBe("sign_in_timed_out");
-    expect(accounts.state("fake", "dmw_only").kind).toBe("unknown");
+    fs.writeFileSync(file, JSON.stringify({ format: "dmw-account-changes/1", failures: { fake: "sign_in_timed_out" } }), "utf8");
+    expect(new AgentAccounts(agents(), file).state("fake").kind).toBe("unknown");
   });
 
   // Sol round 6: one rule, here, decides what an ACP outcome proves; the probe and the turns only hand it over.

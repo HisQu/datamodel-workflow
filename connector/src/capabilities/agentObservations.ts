@@ -15,7 +15,7 @@ export type { LoginCheck } from "../agentAccounts/agentAccounts.js";
  */
 export interface AgentObservations {
   observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void;
-  /** A check of the login a session with `setup` uses, begun before the request whose answer shows it (connector.md TA-5b). */
+  /** A check of the login a session with this effective `setup` uses, begun before the request whose answer shows it (connector.md TA-5b). */
   beginLoginCheck(agentId: string, setup: AgentSetupKind | undefined): LoginCheck;
   observeStatus(agentId: string, status: "not_installed" | "failed", detail: string): void;
   /** The `agentInfo` version a turn's `initialize` gave: a new one means the agent was updated. */

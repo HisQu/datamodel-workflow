@@ -105,9 +105,8 @@ function reachedBy(operation: AccountOperation): AccountLogin {
 const operatingKind = { sign_in: "signing_in", sign_out: "signing_out" } as const;
 const failedEnd = { sign_in: "sign_in_failed", sign_out: "sign_out_failed" } as const;
 
+/** Per login; 0.1.14's and 0.1.15's `/1`, one per agent, is not read: its logins are checked again. */
 const fileFormat = "dmw-account-changes/2";
-/** 0.1.14 and 0.1.15 kept one failure per agent, always of the login its operations used. */
-const firstFileFormat = "dmw-account-changes/1";
 const knownFailures: Readonly<Record<AccountChangeFailure, true>> = { sign_out_unsupported: true, sign_out_failed: true, sign_in_unsupported: true, sign_in_timed_out: true, sign_in_failed: true };
 const isAccountChangeFailure = (value: unknown): value is AccountChangeFailure => typeof value === "string" && Object.hasOwn(knownFailures, value);
 const isAgentLogin = (value: string): value is AgentLogin => value === "own" || value === "dmw";
@@ -152,10 +151,10 @@ export class AgentAccounts {
       logger?.log("warn", "account_changes_unreadable");
     }
     const record = typeof saved === "object" && saved !== null ? (saved as { format?: unknown; failures?: unknown }) : null;
-    if (typeof record?.failures !== "object" || record.failures === null) return;
+    if (record?.format !== fileFormat || typeof record.failures !== "object" || record.failures === null) return;
     for (const [agentId, kept] of Object.entries(record.failures)) {
-      const byLogin: [string, unknown][] = record.format === fileFormat && typeof kept === "object" && kept !== null ? Object.entries(kept as Record<string, unknown>) : record.format === firstFileFormat ? [[this.loginOf(agentId) ?? "", kept]] : [];
-      for (const [login, cause] of byLogin) {
+      if (typeof kept !== "object" || kept === null) continue;
+      for (const [login, cause] of Object.entries(kept as Record<string, unknown>)) {
         if (isAgentLogin(login) && isAccountChangeFailure(cause)) this.account(agentId, login).state = { kind: "operation_failed", cause };
       }
     }
@@ -165,9 +164,9 @@ export class AgentAccounts {
     return this.closed;
   }
 
-  /** The state of the login a session with `requested` setup uses; by default the agent's own default login. */
-  state(agentId: string, requested?: AgentSetupKind): AgentAccountState {
-    const login = this.loginOf(agentId, requested);
+  /** The state of the login a session with this effective `setup` uses; by default the agent's default login. */
+  state(agentId: string, setup?: AgentSetupKind): AgentAccountState {
+    const login = this.loginOf(agentId, setup);
     if (login === null) return { kind: this.closed ? "closed" : "unknown" };
     return this.accounts.get(accountKey(agentId, login))?.state ?? { kind: this.closed ? "closed" : "unknown" };
   }
@@ -204,10 +203,11 @@ export class AgentAccounts {
     return { kind: "started", ended: operation.ended };
   }
 
-  /** Ends the agent's running sign-in or sign-out early, as when it is turned off. */
+  /** Ends the agent's running sign-in or sign-out early, as when it is turned off, on either login. */
   cancel(agentId: string): void {
-    const state = this.state(agentId);
-    if (isOperating(state)) state.operation.cancel.abort();
+    for (const account of this.accounts.values()) {
+      if (account.agentId === agentId && isOperating(account.state)) account.state.operation.cancel.abort();
+    }
   }
 
   /** The connector stops: every login closes, each running operation ends, and this waits until they have. */
@@ -220,13 +220,14 @@ export class AgentAccounts {
   }
 
   /**
-   * Begins a check of the login a session with `requested` setup uses, before its call is made.
+   * Begins a check of the login a session with this effective `setup` uses (by default the agent's
+   * default login), before its call is made.
    * Its evidence is void when a later check's counted already, when a sign-in or sign-out began or
    * ended meanwhile, and while one runs. A failed operation ends only on the login it meant to
    * reach; the other login is what its failure already says.
    */
-  beginCheck(agentId: string, requested?: AgentSetupKind): LoginCheck {
-    const login = this.loginOf(agentId, requested);
+  beginCheck(agentId: string, setup?: AgentSetupKind): LoginCheck {
+    const login = this.loginOf(agentId, setup);
     if (login === null || this.closed) return noCheck;
     const account = this.account(agentId, login);
     account.checksBegun += 1;
@@ -247,7 +248,8 @@ export class AgentAccounts {
   private async carryOut(account: Account, operation: RunningOperation, steps: readonly AccountOperationStep[]): Promise<AccountOperationEnd> {
     for (const [index, step] of steps.entries()) {
       if (index > 0) this.move(account, { kind: operatingKind[step.operation], operation });
-      const end = await step.run(operation.cancel.signal).catch((): AccountOperationEnd => {
+      // A step that throws at once, not only one that rejects, ends as failed: no login stays busy.
+      const end = await new Promise<AccountOperationEnd>((resolve) => { resolve(step.run(operation.cancel.signal)); }).catch((): AccountOperationEnd => {
         this.logger?.log("error", "account_operation_failed", { agent_id: account.agentId, operation: step.operation });
         return failedEnd[step.operation];
       });
@@ -261,9 +263,11 @@ export class AgentAccounts {
     return "cancelled";
   }
 
-  private loginOf(agentId: string, requested?: AgentSetupKind): AgentLogin | null {
+  /** A session's effective setup names its login as it opened; without one, the agent's default login, as configured now. */
+  private loginOf(agentId: string, setup?: AgentSetupKind): AgentLogin | null {
     const agent = this.agents[agentId];
-    return agent === undefined ? null : effectiveAgentSetup(agent, requested) === "extend" ? "own" : "dmw";
+    if (agent === undefined) return null;
+    return (setup ?? effectiveAgentSetup(agent)) === "extend" ? "own" : "dmw";
   }
 
   private account(agentId: string, login: AgentLogin): Account {

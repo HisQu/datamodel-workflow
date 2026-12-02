@@ -176,8 +176,10 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    // The probe opens the agent's default login, the one the report shows; a turn's own login is checked by the turn.
-    const login = this.accounts.beginCheck(id);
+    // An unattended probe checks no login: the report has one status per agent, which admits its DMW-only turns too, so
+    // a refusal of the default login it opens would take out a DMW login that works (Sol review of connector 0.1.15, S2;
+    // M5 review r1). A turn's own login is checked by the turn.
+    const login = unattended ? null : this.accounts.beginCheck(id);
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
@@ -202,7 +204,7 @@ export class CapabilityReporter implements AgentObservations {
     } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
     else if (refreshed.kind === "failed") this.observeStatus(id, "failed", refreshed.detail);
     // What it proves of the login is the account state's to decide.
-    login.observe(refreshed.evidence);
+    login?.observe(refreshed.evidence);
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */

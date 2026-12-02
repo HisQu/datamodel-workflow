@@ -29,6 +29,7 @@ import {
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
+import { effectiveAgentSetup } from "./adapterLaunch.js";
 import { AgentAnswerTimeoutError, type AnswerLimit } from "./acpAgentConnection.js";
 import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan, type SessionOpenStage } from "./agentFailure.js";
 import { checkedAgentIdentity, reportedProgram, type ReportedAgentIdentity } from "./agentIdentity.js";
@@ -84,7 +85,8 @@ export class AcpTurnRoute implements TurnRoute {
     }
     const { agentObservations } = this.dependencies;
     // Begun before the request; an open session alone shows no login, a refusal for one does.
-    const login = agentObservations.beginLoginCheck(route.agent_id, turn.agent_setup);
+    const agent = this.dependencies.configuration.agents[route.agent_id];
+    const login = agentObservations.beginLoginCheck(route.agent_id, agent === undefined ? undefined : effectiveAgentSetup(agent, turn.agent_setup));
     try {
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box);
       this.dependencies.registry.add(session);
