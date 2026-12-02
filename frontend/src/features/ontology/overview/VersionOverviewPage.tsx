@@ -20,6 +20,7 @@ import { upstreamLink } from "../../sources";
 import { labelOf, useContentVersionName, useVersionLabels } from "../../versions";
 import { classText, itemKindText } from "../../workflows";
 import { useDataModel } from "../page/dataModelContext";
+import UpstreamFollows from "./UpstreamFollows";
 import { changedItems, compareModules, itemsByKind, pinSource, releaseMoved, type Compared } from "./versionComparison";
 
 interface VersionRecords {
@@ -50,17 +51,19 @@ export default function VersionOverviewPage() {
   const index = versions.value.findIndex((version) => version.commit === ontologyVersion);
   // A version older than the listed page has no listed predecessor to compare with.
   const previous = index < 0 ? null : (versions.value[index + 1] ?? null);
-  return <Overview key={ontologyVersion} projectId={projectId} commit={ontologyVersion} previous={previous} previousName={previous === null ? null : versionName(previous)} />;
+  return <Overview key={ontologyVersion} projectId={projectId} commit={ontologyVersion} newest={index === 0} previous={previous} previousName={previous === null ? null : versionName(previous)} />;
 }
 
 interface OverviewProps {
   readonly projectId: string;
   readonly commit: string;
+  /** Whether it is the project's newest version, whose pins a check for a newer upstream version moves. */
+  readonly newest: boolean;
   readonly previous: ContentVersion | null;
   readonly previousName: string | null;
 }
 
-function Overview({ projectId, commit, previous, previousName }: OverviewProps) {
+function Overview({ projectId, commit, newest, previous, previousName }: OverviewProps) {
   const { t } = useTranslation();
   const { name, reference } = useContentVersionName(projectId, commit);
   const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: reference === null ? [] : [reference] });
@@ -98,13 +101,13 @@ function Overview({ projectId, commit, previous, previousName }: OverviewProps) 
       {records.state.status !== "loaded" ? (
         <LoadStatus state={records.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={records.reload} />
       ) : (
-        <Records projectId={projectId} current={records.state.value.current} before={records.state.value.before} previousName={previousName} />
+        <Records projectId={projectId} newest={newest} current={records.state.value.current} before={records.state.value.before} previousName={previousName} />
       )}
     </div>
   );
 }
 
-function Records({ projectId, current, before, previousName }: { projectId: string; current: VersionRecords; before: VersionRecords | null; previousName: string | null }) {
+function Records({ projectId, newest, current, before, previousName }: { projectId: string; newest: boolean; current: VersionRecords; before: VersionRecords | null; previousName: string | null }) {
   const { t } = useTranslation();
   const [allShown, setAllShown] = useState(false);
   const modules = compareModules(current.modules, before?.modules ?? null);
@@ -125,6 +128,7 @@ function Records({ projectId, current, before, previousName }: { projectId: stri
             {modules.map((compared) => <ModuleRow key={`${compared.change}-${compared.current.itemId}`} compared={compared} />)}
           </ul>
         )}
+        {newest ? <UpstreamFollows projectId={projectId} modules={current.modules} /> : null}
       </ListCard>
       {before === null ? null : (
         <ListCard title={t("ontologyViewer.overview.changed", { previous: previousName ?? "" })}>

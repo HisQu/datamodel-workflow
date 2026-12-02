@@ -25806,9 +25806,17 @@
             "title": "Licence"
           },
           "path": {"title": "Path", "type": "string"},
+          "ref": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The branch or tag the pin follows; none for none.",
+            "title": "Ref"
+          },
           "repository": {"title": "Repository", "type": "string"}
         },
-        "required": ["repository", "commit", "path", "licence"],
+        "required": ["repository", "commit", "path", "licence", "ref"],
         "title": "UpstreamPinBody",
         "type": "object"
       },

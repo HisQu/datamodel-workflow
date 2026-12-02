@@ -6,12 +6,14 @@ Git host reads them at the version the person names, without a source or a clone
 (`UpstreamReads`); `planned_import` says what changed. Each changed module keeps its item,
 name and graph and takes the new file as its Turtle, which the edit path stores canonically,
 and the pins name the new commit, branch and hashes. All of it is proposed as one change set
-for review, under the caller's key (`builtin:import_upstream_modules@1` passes its step's).
+for review.
 
-A check in the background (`proposed_update`) does the same for a branch or tag the pins
-follow, when it names a commit the pins don't, as whoever the caller names, keyed by the
-repository and that commit (`follow_key`); it never proposes a change that drops an edit
-made in DMW (`lost_local_edits`). Built provisionally 2026-11-30, awaiting Johannes
+The check in the background and a person's import (`builtin:import_upstream_modules@1`, which
+the data model page offers too) are one path (`proposed_update`): for the branch or tag the
+pins follow or the person names, when the pins don't name its commit or don't follow it yet,
+keyed by the repository and that commit for whoever asks (`follow_key`), so one commit opens
+one change set; it never proposes a change that drops an edit made in DMW
+(`lost_local_edits`). Built provisionally 2026-11-30 and 2026-12-02, awaiting Johannes
 (design: Daniel's ontology loop).
 """
 
@@ -33,8 +35,8 @@ from dmw.content.services.project.term_alignments import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import (
     follow_key,
     followed_versions,
+    is_current,
     lost_local_edits,
-    names_commit,
     pinned_paths,
     pins_of,
     planned_import,
@@ -95,73 +97,57 @@ class UpstreamImports:
         self._reads = reads
         self._change_sets = change_sets
 
-    async def proposed(  # noqa: PLR0913 - one import, by keyword
-        self,
-        project_id: ProjectId,
-        version: CollectionVersionRef,
-        requested: str,
-        *,
-        person: UserId,
-        origin: ChangeSetOrigin | None,
-        client_key: str,
-    ) -> ChangeSetView:
-        """The change set, proposed by `person` under `client_key`, that moves the project's
-        pins at `version` to the version `requested` names (`requested_version`): the changed
-        modules and the pins. A private repository is read through `person`'s own connection
-        unless the project binds it, and the change set is stored while that grant holds
-        (`UpstreamReads`). The same key returns the change set it wrote before.
-        `INVALID_VALUE` saying why when the project pins nothing, the request names too
-        little, or nothing changes."""
-        pinned, wanted = await in_worker_thread(lambda: self._pinned(version, requested))
-
-        async def keep(read: UpstreamFiles) -> ChangeSetView:
-            _, edits = await in_worker_thread(lambda: self._planned(pinned, wanted, read))
-            return await self._propose(
-                project_id, wanted, read.commit, edits, actor=person, origin=origin, key=client_key
-            )
-
-        return await self._read(project_id, person, wanted, pinned, keep)
-
     async def followed(self, version: CollectionVersionRef) -> tuple[RequestedVersion, ...]:
         """The repositories the project's pins at `version` follow, each with its branch or
         tag (`followed_versions`); none when it pins nothing."""
         bound = await in_worker_thread(lambda: bound_upstream_modules(self._context, version))
         return () if bound is None else followed_versions(bound[2])
 
-    async def proposed_update(
+    async def proposed_update(  # noqa: PLR0913 - one check, by keyword
         self,
         project_id: ProjectId,
         version: CollectionVersionRef,
-        followed: RequestedVersion,
+        followed: RequestedVersion | str,
         *,
         actor: UserId,
+        person: UserId | None = None,
+        origin: ChangeSetOrigin | None = None,
         stop: asyncio.Event | None = None,
     ) -> ChangeSetView | None:
         """The change set, proposed by `actor`, that moves the pins at `version` to the
-        commit `followed` names now; `None` when the pins name that commit already. It is
-        keyed by the repository and the commit (`follow_key`), so one commit of one
-        repository opens one change set, even after a person scrapped it. A private
-        repository is read only through the project's binding of it. `INVALID_VALUE` with
-        the rule `local_edits` when a module holds an edit made in DMW that the new file
-        lacks (`lost_local_edits`); a person's import decides that. Once `stop` is set, no
-        `git` starts (`GitNotStarted`)."""
-        pinned, _ = await in_worker_thread(lambda: self._pinned(version, followed))
+        commit `followed` names now (a person's line is read by `requested_version`), and to
+        the branch or tag it names; `None` when the pins name both already (`is_current`).
+        It is keyed by the repository and the commit (`follow_key`) for whoever asks, so one
+        commit of one repository opens one change set, whether the background check, a
+        person's Run or another person asked first, even after a person scrapped it; the
+        first one's `origin` stays. A private repository is read through the project's
+        binding of it, else through `person`'s own connection, and the change set is stored
+        while that grant holds (`UpstreamReads`); the background check names no person.
+        `INVALID_VALUE` saying why when the project pins nothing or the line names too
+        little, and with the rule `local_edits` when a module holds an edit made in DMW that
+        the new file lacks (`lost_local_edits`). Once `stop` is set, no `git` starts
+        (`GitNotStarted`)."""
+        pinned, wanted = await in_worker_thread(lambda: self._pinned(version, followed))
 
         async def keep(read: UpstreamFiles) -> ChangeSetView | None:
-            if names_commit(pinned.pins, followed.repository, read.commit):
+            if is_current(pinned.pins, wanted, read.commit):
                 return None
-            plan, edits = await in_worker_thread(lambda: self._planned(pinned, followed, read))
+            key = follow_key(pinned.pins, wanted, read.commit)
+            earlier = await self._change_sets.keyed_change_set(project_id, key)
+            if earlier is not None and earlier.opened_by != actor:
+                return await self._change_sets.change_set_view(earlier.change_set_id)
+            plan, edits = await in_worker_thread(lambda: self._planned(pinned, wanted, read))
             stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
             lost = lost_local_edits(pinned.pins, plan, stored)
             if lost:
                 modules: list[JsonValue] = [*lost]
                 pinned_commits: list[JsonValue] = [
-                    *sorted({pin.commit for pin in pins_of(pinned.pins, followed.repository)})
+                    *sorted({pin.commit for pin in pins_of(pinned.pins, wanted.repository)})
                 ]
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
                     f"Modules {', '.join(lost)} may hold changes made in DMW that "
-                    f"{shown_remote(followed.repository)} at {read.commit[:8]} lacks; "
+                    f"{shown_remote(wanted.repository)} at {read.commit[:8]} lacks; "
                     "importing it could drop them.",
                     details={
                         "rule": "local_edits",
@@ -172,15 +158,15 @@ class UpstreamImports:
                 )
             return await self._propose(
                 project_id,
-                followed,
+                wanted,
                 read.commit,
                 edits,
                 actor=actor,
-                origin=None,
-                key=follow_key(followed, read.commit),
+                origin=origin,
+                key=key,
             )
 
-        return await self._read(project_id, None, followed, pinned, keep, stop=stop)
+        return await self._read(project_id, person, wanted, pinned, keep, stop=stop)
 
     async def _read[KeptT](  # noqa: PLR0913 - one read's facts
         self,

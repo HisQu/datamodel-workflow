@@ -21475,6 +21475,11 @@ export interface components {
             licence: string | null;
             /** Path */
             path: string;
+            /**
+             * Ref
+             * @description The branch or tag the pin follows; none for none.
+             */
+            ref: string | null;
             /** Repository */
             repository: string;
         };

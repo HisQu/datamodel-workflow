@@ -13,6 +13,7 @@ from dmw.content.term_alignment.upstream_imports import (
     RequestedVersion,
     follow_key,
     followed_versions,
+    is_current,
     lost_local_edits,
     planned_import,
     requested_version,
@@ -184,13 +185,32 @@ def test_a_repository_is_followed_only_when_its_pins_follow_one_branch_or_tag() 
     assert requested_version(STANDARD, split) == RequestedVersion(STANDARD, "main")
 
 
-def test_one_background_proposal_per_repository_and_commit() -> None:
+def test_one_proposal_per_repository_and_commit_and_a_new_branch_is_its_own() -> None:
     fork = RequestedVersion("https://github.com/Fictional/Fork", "core")
+    core = RequestedVersion(REPOSITORY, "core")
 
-    assert follow_key(RequestedVersion(REPOSITORY, "core"), NEW) != follow_key(fork, NEW)
-    assert follow_key(RequestedVersion(f"{REPOSITORY.lower()}.git", "main"), NEW) == (
-        follow_key(RequestedVersion(REPOSITORY, "core"), NEW)
+    assert follow_key(PINS, core, NEW) != follow_key(PINS, fork, NEW)
+    assert follow_key(PINS, RequestedVersion(f"{REPOSITORY.lower()}.git", "core"), NEW) == (
+        follow_key(PINS, core, NEW)
     ), "one repository, however the pins write it"
+    assert follow_key(PINS, RequestedVersion(REPOSITORY, NEW), NEW) == follow_key(
+        PINS, core, NEW
+    ), "a named commit changes no branch the pins follow"
+    assert follow_key(PINS, RequestedVersion(REPOSITORY, "dev"), NEW) != follow_key(
+        PINS, core, NEW
+    ), "choosing another branch is a change of its own, even at a commit proposed before"
+
+
+def test_nothing_is_new_only_at_the_pinned_commit_on_the_branch_the_pins_follow() -> None:
+    core = RequestedVersion(REPOSITORY, "core")
+
+    assert is_current(PINS, core, OLD)
+    assert not is_current(PINS, core, NEW), "a new commit"
+    assert not is_current(PINS, RequestedVersion(REPOSITORY, "dev"), OLD), "a new branch"
+    assert not is_current(PINS, RequestedVersion(STANDARD, "main"), OLD), (
+        "pins that follow no branch yet take the one named"
+    )
+    assert is_current(PINS, RequestedVersion(STANDARD, OLD), OLD), "a named commit"
 
 
 BASE = "1" * 64

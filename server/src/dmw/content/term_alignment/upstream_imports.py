@@ -152,16 +152,32 @@ def followed_versions(pins: UpstreamModules) -> tuple[RequestedVersion, ...]:
     return tuple(followed)
 
 
-def follow_key(version: RequestedVersion, commit: str) -> str:
-    """The client key of a background proposal of `commit` of `version`'s repository: one
-    change set per repository and commit, however the pins write its address."""
-    repository = hashlib.sha256(remote_identity(version.repository).encode()).hexdigest()
+def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) -> str:
+    """The client key of a proposal of `commit` of `version`'s repository, whoever asks for
+    it: one change set per repository and commit, however the pins write its address. A
+    branch or tag the pins don't follow yet (`switches_ref`) is a change of its own, so the
+    key names it too, and a change set of that commit made before does not stand for it."""
+    identity = remote_identity(version.repository)
+    if switches_ref(pins, version):
+        identity = f"{identity}\n{version.ref}"
+    repository = hashlib.sha256(identity.encode()).hexdigest()
     return f"upstream-follow:{repository[:16]}:{commit}"
 
 
-def names_commit(pins: UpstreamModules, repository: str, commit: str) -> bool:
-    """Whether every pin of `repository` already names `commit`."""
-    return all(pin.commit == commit for pin in pins_of(pins, repository))
+def switches_ref(pins: UpstreamModules, version: RequestedVersion) -> bool:
+    """Whether `version` names a branch or tag that some pin of its repository does not
+    follow yet, so importing it changes what they follow."""
+    return COMMIT.fullmatch(version.ref) is None and any(
+        pin.ref != version.ref for pin in pins_of(pins, version.repository)
+    )
+
+
+def is_current(pins: UpstreamModules, version: RequestedVersion, commit: str) -> bool:
+    """Whether the pins of `version`'s repository name `commit` and follow its branch or tag
+    already: nothing to propose."""
+    return not switches_ref(pins, version) and all(
+        pin.commit == commit for pin in pins_of(pins, version.repository)
+    )
 
 
 def lost_local_edits(

@@ -386,8 +386,9 @@ def _pin(item_id: str, remote: str, commit: str, path: str, turtle: str) -> Json
 
 
 def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str]) -> None:
-    """A curator adds the upstream files as modules, their pins, and binds the pins to
-    `upstream_modules`, as a first import leaves them."""
+    """A curator adds the upstream files as modules, then their pins with each stored item's
+    hash, as an import writes them, and binds the pins to `upstream_modules`, as a first
+    import leaves them."""
     demo = project.demo
     (reference,) = (
         str(at(item, "reference"))
@@ -396,7 +397,7 @@ def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str
     )
     bindings = as_object(at(demo.get(f"/content/items/{reference}"), "definition"))
     roles = {**as_object(at(bindings, "content", "roles")), "upstream_modules": PINS}
-    edits: list[JsonValue] = [
+    added: list[JsonValue] = [
         {
             "operation": "create",
             "item_id": item_id,
@@ -404,7 +405,20 @@ def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str
         }
         for item_id, turtle in modules.items()
     ]
-    edits += [
+    merge_reviewed(demo.world, "Add the upstream modules", added)
+
+    def item_sha256(item_id: str) -> str:
+        stored = at(demo.get(f"/content/items/{demo.reference(item_id)}"), "rdf", "turtle")
+        return hashlib.sha256(str(stored).encode()).hexdigest()
+
+    hashed: JsonValue = {
+        **as_object(pins),
+        "modules": [
+            {**as_object(pin), "item_sha256": item_sha256(str(at(pin, "module")))}
+            for pin in each(pins, "modules")
+        ],
+    }
+    edits: list[JsonValue] = [
         {
             "operation": "create",
             "item_id": PINS,
@@ -415,7 +429,7 @@ def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str
                 "derived_from": [],
                 "media_type": "application/json",
                 "schema": "dmw-upstream-modules/1",
-                "content": pins,
+                "content": hashed,
             },
         },
         {

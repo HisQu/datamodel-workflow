@@ -76,6 +76,7 @@ class UpstreamPinBody(_Body):
     commit: str
     path: str
     licence: str | None
+    ref: str | None = Field(description="The branch or tag the pin follows; none for none.")
 
     @classmethod
     def of(cls, pin: UpstreamModule) -> Self:
@@ -84,6 +85,7 @@ class UpstreamPinBody(_Body):
             commit=pin.commit,
             path=pin.path,
             licence=pin.licence,
+            ref=pin.ref,
         )
 
 

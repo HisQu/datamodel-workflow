@@ -125,7 +125,6 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const { state: submission, submit } = useSubmission();
   // Values given for one Workflow's inputs: another Workflow starts empty.
   const [given, setGiven] = useEntryState<{ readonly forItem: string | null; readonly values: Readonly<Record<string, unknown>> }>("run.inputs", { forItem: null, values: NO_VALUES });
-  const values = given.forItem === pickedItem ? given.values : NO_VALUES;
   // The LLMs chosen for one Workflow (F106, TR-A2-04): another Workflow's steps start over.
   const [chosenRoutes, setChosenRoutes] = useEntryState<{ readonly forItem: string | null; readonly draft: StartRouteDraft | null } | null>("run.llms", null);
   // `undefined` until the start's PCs are read for this Workflow.
@@ -164,6 +163,9 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       })
     : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
+  // The values a page offered fill the picked Workflow's inputs of those names, until the person changes them.
+  const offered = useMemo(() => offeredValues(workflow, intent.inputValues), [workflow, intent.inputValues]);
+  const values = given.forItem === pickedItem ? given.values : offered;
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
   const routeNeed = useStartRouteNeed(projectId, workflow?.reference ?? null, contentVersion);
   // A Run whose person steps its starter can't answer says so before it starts, as the server decides (Johannes, 12 Nov 10:38, 17 Nov 09:07).
@@ -292,4 +294,11 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     </div>
     </StartRoutesContext.Provider>
   );
+}
+
+/** The text values a page offered, for the inputs the Workflow declares by those names. */
+function offeredValues(workflow: WorkflowSummary | null, offered: Readonly<Record<string, string>> | undefined): Readonly<Record<string, unknown>> {
+  if (workflow === null || offered === undefined) return NO_VALUES;
+  const named = workflow.inputs.filter((input) => input.name in offered).map((input) => [input.name, offered[input.name]] as const);
+  return named.length === 0 ? NO_VALUES : Object.fromEntries(named);
 }

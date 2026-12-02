@@ -310,14 +310,19 @@ the bound-pin reader refuses them, so they exempt no term and no import plans on
 a person's import naming a branch sets it) is read every `[content.hosting]
 upstream_follow_interval_seconds` (3600; 0 never) by `api/upstream_follows.py`. When the branch
 names a commit the pins don't, the installation proposes the import as one change set keyed by
-that commit (`UpstreamImports.proposed_update`), so a commit is proposed once, even after a
-person scrapped it. It never merges. A private repository is read only through the project's
+the repository and that commit (`UpstreamImports.proposed_update`), so a commit is proposed
+once, even after a person scrapped it. A person's import (`builtin:import_upstream_modules@1`)
+takes the same path and key, whoever asks first, so it never opens a second change set for a
+commit; a branch the pins don't follow yet is keyed by it too (built provisionally 2026-12-02).
+The newest version's overview on the data model page lists each pinned repository with the
+branch it follows, and "Check for a new version" prepares a Run with the repository and the
+branch filled in, where the person picks the import Workflow (ADR-0026 D6). It never merges. A private repository is read only through the project's
 binding of it. Before proposing, a three-way check per changed module compares the item as last
 imported (`item_sha256`), as stored, and as derived from the new file
 (`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
 with the rule `local_edits`; an edit the new file holds moves on. Pins without `item_sha256`
-can't tell an edit apart, so only a new file that gives the stored item exactly is taken. A
-person's import is not checked this way yet. Addresses are read, shown, admitted and compared
+can't tell an edit apart, so only a new file that gives the stored item exactly is taken.
+Addresses are read, shown, admitted and compared
 by one owner (`kernel/remote_addresses.py`), shared with module A's GitHub locator and
 connection leases and with corpus seeds: host names without case, an IPv6 host with its
 brackets, paths as written and a query as part of them, but on GitHub, where owner and name

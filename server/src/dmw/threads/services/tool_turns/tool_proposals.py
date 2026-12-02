@@ -179,8 +179,10 @@ class ToolProposals:
         this step's own earlier revision in this Run left, or the one this step or turn
         opened (`opened_change_set_key`), as one new revision by module B's edit path, which
         checks it again (G-C1, R1). Keyed by Run, step, output and turn (`commit_key`), so a
-        recovery that finds its own commit makes none. No edits leave it. A revision naming
-        no change set opens one (`_open`)."""
+        recovery that finds its own commit makes none. No edits leave it. A built-in tool,
+        which the server runs, may name without edits any change set of the project module B
+        gave it, under a key of B's own such as an upstream import's. A revision naming no
+        change set opens one (`_open`)."""
         try:
             staged = StagedChangeSetValue.model_validate(value)
         except ValidationError as error:
@@ -195,7 +197,10 @@ class ToolProposals:
         change_sets = self._content.project_change_sets
         change_set_id = ChangeSetId.parse(staged.change_set_id)
         key = commit_key(run.thread_id, run.request.step_key, output, run.turn_id)
-        record, collection = await self._authorised(run, output, change_set_id, staged.head, key)
+        vouched = run.request.runs_on_server and not staged.edits
+        record, collection = await self._authorised(
+            run, output, change_set_id, staged.head, key, vouched=vouched
+        )
         if collection.project_id != run.project_id:
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,
@@ -224,13 +229,21 @@ class ToolProposals:
         )
         return unchanged.model_copy(update={"head": str(view.diff.head)})
 
-    async def _authorised(
-        self, run: ProposedRun, output: str, change_set_id: ChangeSetId, head: str, key: str
+    async def _authorised(  # noqa: PLR0913 - one revision's facts
+        self,
+        run: ProposedRun,
+        output: str,
+        change_set_id: ChangeSetId,
+        head: str,
+        key: str,
+        *,
+        vouched: bool,
     ) -> tuple[ChangeSetRecord, CollectionRecord]:
         """The change set's record, if the run may revise it at this head: given from this
-        Thread's log at this head, opened under this step's or turn's own key, or given at
-        an earlier head and left at this one by this step's own earlier revision, or by this
-        turn's commit (`key`) that a recovery finds."""
+        Thread's log at this head, opened under this step's or turn's own key, named by a
+        built-in tool without edits (`vouched`), or given at an earlier head and left at
+        this one by this step's own earlier revision, or by this turn's commit (`key`) that
+        a recovery finds."""
         refused = DmwError(
             ErrorCode.OUTPUT_INVALID,
             "A change set output revises a change set its step was given, at the head it was "
@@ -248,7 +261,7 @@ class ToolProposals:
                 raise
             raise refused from error
         opened = opened_change_set_key(run.thread_id, step_key, output, run.turn_id)
-        if given or record.client_key == opened:
+        if given or vouched or record.client_key == opened:
             return record, collection
         if step_key is None:
             raise refused

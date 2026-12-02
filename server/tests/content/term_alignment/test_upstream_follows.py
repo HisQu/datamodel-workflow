@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.asyncio
 
 INSTALLATION: Final = UserId.generate()
+PERSON: Final = UserId.generate()
 PATH: Final = "src/core.ttl"
 HEAD: Final = (
     "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
@@ -147,6 +148,52 @@ async def test_a_new_commit_is_proposed_once_and_a_commit_the_pins_name_not_at_a
     assert proposed.record.open_for_commits, "proposed for review, never merged"
     await _merge(content_module, proposed)
     assert await _followed(content_module, project) is None, "the pins name it now"
+
+
+async def _asked(
+    content: ContentModule, project: ProjectId, upstream: GitUpstream, ref: str = ""
+) -> ChangeSetView | None:
+    """A person's check from the data model page: the repository as shown, and a branch."""
+    version = await content.project_content.latest_version(project)
+    line = f"{Path(upstream.remote).as_uri()} {ref}".strip()
+    return await content.upstream_imports.proposed_update(
+        project, version, line, actor=PERSON, person=PERSON
+    )
+
+
+async def test_a_person_and_the_background_check_open_one_change_set_for_a_commit(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+
+    assert await _asked(content_module, project, upstream) is None, "nothing new on main"
+
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    asked = await _asked(content_module, project, upstream)
+    background = await _followed(content_module, project)
+
+    assert asked is not None
+    assert background is not None
+    assert background.record.change_set_id == asked.record.change_set_id, "one per commit"
+    assert asked.record.opened_by == PERSON, "proposed by the person who asked"
+
+
+async def test_a_person_chooses_the_branch_the_pins_follow_from_then_on(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+    upstream.commit("core", {PATH: HEAD.encode()})
+
+    chosen = await _asked(content_module, project, upstream, "core")
+    assert chosen is not None, "the same file on another branch still moves what they follow"
+    await _merge(content_module, chosen)
+    version = await content_module.project_content.latest_version(project)
+    followed = await content_module.upstream_imports.followed(version)
+
+    assert [found.ref for found in followed] == ["core"], "the background check reads it"
+    assert await _asked(content_module, project, upstream) is None, "nothing new on core"
 
 
 async def test_an_edit_made_in_dmw_is_never_dropped_and_moves_on_once_upstream_has_it(

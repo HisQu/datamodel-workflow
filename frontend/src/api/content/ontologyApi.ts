@@ -89,6 +89,8 @@ export interface UpstreamPin {
   readonly commit: string;
   readonly path: string;
   readonly licence: string | null;
+  /** The branch or tag it follows, which the background check reads; `null` for none. */
+  readonly ref: string | null;
 }
 
 /** A namespace the model's modules declare (their `@prefix`), a namespace with no term yet too. */
@@ -207,7 +209,7 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
 
 function readUpstreamPin(value: unknown): UpstreamPin {
   const pin = readObject(value, "upstream pin");
-  return { repository: readString(pin, "repository"), commit: readString(pin, "commit"), path: readString(pin, "path"), licence: readNullableString(pin, "licence") };
+  return { repository: readString(pin, "repository"), commit: readString(pin, "commit"), path: readString(pin, "path"), licence: readNullableString(pin, "licence"), ref: readNullableString(pin, "ref") };
 }
 
 /** Terms whose label or IRI contains `query`, best matches first. */
