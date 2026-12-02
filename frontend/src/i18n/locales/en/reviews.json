@@ -465,6 +465,17 @@
     "openOld": "Open the previous version",
     "removed_one": "{{count}} statement removed",
     "removed_other": "{{count}} statements removed",
+    "removedTerms": "Removed: {{names}}",
+    "statements_one": "{{count}} statement",
+    "statements_other": "All {{count}} statements",
+    "terms": {
+      "added_one": "{{count}} new term",
+      "added_other": "{{count}} new terms",
+      "changed_one": "{{count}} changed",
+      "changed_other": "{{count}} changed",
+      "removed_one": "{{count}} removed",
+      "removed_other": "{{count}} removed"
+    },
     "textFields": {
       "body": "Instructions",
       "content": "Content",

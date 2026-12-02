@@ -21076,6 +21076,11 @@ export interface components {
             removed_count: number;
             /** Removed Triples */
             removed_triples: string[];
+            /**
+             * Term Changes
+             * @description For an ontology module, the terms its own change changes; else empty.
+             */
+            term_changes: components["schemas"]["TermChangeBody"][];
             /** Touched Terms */
             touched_terms: string[];
         };

@@ -25092,6 +25092,12 @@
             "title": "Removed Triples",
             "type": "array"
           },
+          "term_changes": {
+            "description": "For an ontology module, the terms its own change changes; else empty.",
+            "items": {"$ref": "#/components/schemas/TermChangeBody"},
+            "title": "Term Changes",
+            "type": "array"
+          },
           "touched_terms": {
             "items": {"type": "string"},
             "title": "Touched Terms",
@@ -25103,7 +25109,8 @@
           "removed_triples",
           "added_count",
           "removed_count",
-          "touched_terms"
+          "touched_terms",
+          "term_changes"
         ],
         "title": "TripleDiffBody",
         "type": "object"

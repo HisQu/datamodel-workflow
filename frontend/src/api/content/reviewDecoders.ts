@@ -16,9 +16,11 @@ import {
   ITEM_KINDS,
   readConflictCheck,
   readCounts,
+  readTermChange,
   type ConflictCheck,
   type ConflictLevel,
   type ItemKind,
+  type TermChange,
 } from "./conflictCheckDecoders";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
 import { readItemBumps, readNullableVersionBump, type VersionBump } from "./versionDecoders";
@@ -86,6 +88,8 @@ export interface TripleChanges {
   readonly addedCount: number;
   readonly removedCount: number;
   readonly touchedTerms: readonly string[];
+  /** For an ontology module, the terms its own change adds, changes or removes; else empty. */
+  readonly termChanges: readonly TermChange[];
 }
 
 export interface ItemChange {
@@ -257,6 +261,7 @@ function readItemChange(value: unknown): ItemChange {
             addedCount: readInteger(triples, "added_count"),
             removedCount: readInteger(triples, "removed_count"),
             touchedTerms: readStringList(triples, "touched_terms"),
+            termChanges: readArray(triples["term_changes"], "term changes", readTermChange),
           },
     changedFields: item["changed_fields"] === null ? null : readStringList(item, "changed_fields"),
     librarySource: readNullableString(item, "library_source"),

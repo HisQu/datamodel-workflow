@@ -478,6 +478,17 @@
     "openOld": "Vorherige Version öffnen",
     "removed_one": "{{count}} Aussage entfernt",
     "removed_other": "{{count}} Aussagen entfernt",
+    "removedTerms": "Entfernt: {{names}}",
+    "statements_one": "{{count}} Aussage",
+    "statements_other": "Alle {{count}} Aussagen",
+    "terms": {
+      "added_one": "{{count}} neuer Begriff",
+      "added_other": "{{count}} neue Begriffe",
+      "changed_one": "{{count}} geändert",
+      "changed_other": "{{count}} geändert",
+      "removed_one": "{{count}} entfernt",
+      "removed_other": "{{count}} entfernt"
+    },
     "textFields": {
       "body": "Anleitung",
       "content": "Inhalt",
