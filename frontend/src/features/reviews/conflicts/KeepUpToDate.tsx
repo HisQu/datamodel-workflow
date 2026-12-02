@@ -25,7 +25,6 @@ export default function KeepUpToDate({ review, offer, onChanged }: { review: Rev
         size="xs"
         variant="secondary"
         disabled={keep.state.status === "submitting"}
-        title={t("reviews.conflicts.keepUpToDateExplained")}
         onClick={() => {
           keep.submit(async () => {
             await keepUpToDate(review.changeSet.changeSetId, offer.itemId, review.head);
@@ -35,6 +34,7 @@ export default function KeepUpToDate({ review, offer, onChanged }: { review: Rev
       >
         {t("reviews.conflicts.keepUpToDate")}
       </AppButton>
+      <p className="app-text-muted text-xs">{t("reviews.conflicts.keepUpToDateExplained")}</p>
       {keep.state.status === "failed" ? <ErrorNotice error={keep.state.error} compact={true} /> : null}
     </div>
   );
