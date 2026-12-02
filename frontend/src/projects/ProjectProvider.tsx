@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
-import { useSessionAllows } from "../session/useSessionAllows";
+import { useSessionAllows } from "../session/sessionAnswers";
 import { SharedReads } from "../shared/loading/sharedReads";
 import { useLoad, type LoadState } from "../shared/loading/useLoad";
 import { readLastProject, rememberLastProject } from "./lastProject";

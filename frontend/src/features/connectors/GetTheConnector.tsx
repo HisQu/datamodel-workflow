@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectorDownload, ConnectorDownloads } from "../../api/connectorReleasesApi";
 import { readConnectorServerAddress } from "../../api/connectorsApi";
-import { useSessionAllows } from "../../session/useSessionAllows";
+import { useIsAdministrator } from "../../session/sessionAnswers";
 import { useLoad, type LoadState } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import AppButton from "../../ui/buttons/AppButton";
@@ -30,14 +30,14 @@ const APP_LINK_WAIT_MILLISECONDS = 2_000;
  */
 export default function GetTheConnector({ downloads, reload }: { downloads: LoadState<ConnectorDownloads>; reload: () => void }) {
   const { t } = useTranslation();
-  const managesInstallation = useSessionAllows("manage_installation");
+  const isAdministrator = useIsAdministrator();
   if (downloads.status !== "loaded") return <LoadStatus state={downloads} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const { version, installScript } = downloads.value;
   const offered = downloads.value.downloads;
   if (version === null || offered.length === 0) {
     return (
       <p className="app-text text-sm">
-        {t("connectors.download.none")} {t(managesInstallation ? "connectors.download.noneAdministrator" : "connectors.download.noneMember")}
+        {t("connectors.download.none")} {t(isAdministrator ? "connectors.download.noneAdministrator" : "connectors.download.noneMember")}
       </p>
     );
   }

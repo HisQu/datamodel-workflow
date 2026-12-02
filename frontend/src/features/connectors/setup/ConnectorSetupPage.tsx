@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { applyConnectorSetupGuideEvent, type ConnectorSetupGuideEvent } from "../../../api/connectorSetupApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { reportUiError, toUiError } from "../../../errors/uiError";
-import { useSessionAllows } from "../../../session/useSessionAllows";
+import { useIsAdministrator } from "../../../session/sessionAnswers";
 import { HOME_PATH } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -35,7 +35,7 @@ export default function ConnectorSetupPage() {
 function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const managesInstallation = useSessionAllows("manage_installation");
+  const isAdministrator = useIsAdministrator();
   const submission = useSubmission();
   const startedAt = guideStartOf(useLocation().state);
   const startedAtOnce = startedAt !== null;
@@ -91,7 +91,7 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
         <section className="app-card space-y-4 p-4" aria-live="polite">
           <h2 className="app-title text-base font-semibold">{t(`connectors.setup.steps.${shown}`)}</h2>
           {shown === "welcome" ? <WelcomeStep busy={busy} onStart={start} onNotNow={putAway} /> : null}
-          {shown === "server_address" ? <ServerAddressStep managesInstallation={managesInstallation} /> : null}
+          {shown === "server_address" ? <ServerAddressStep isAdministrator={isAdministrator} /> : null}
           {shown === "pair" ? <PairStep waiting={view.progress.phase === "needs_pairing"} /> : null}
           {shown === "start" ? <StartStep connectors={view.connectors} /> : null}
           {shown === "agents" ? <AgentsStep connectors={view.connectors} onChecked={onChanged} /> : null}

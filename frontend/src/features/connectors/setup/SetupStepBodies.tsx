@@ -30,9 +30,9 @@ export function WelcomeStep({ busy, onStart, onNotNow }: { busy: boolean; onStar
   );
 }
 
-export function ServerAddressStep({ managesInstallation }: { managesInstallation: boolean }) {
+export function ServerAddressStep({ isAdministrator }: { isAdministrator: boolean }) {
   const { t } = useTranslation();
-  return managesInstallation ? (
+  return isAdministrator ? (
     <p className="app-text text-sm">{t("connectors.setup.serverAddress.administrator")}</p>
   ) : (
     <StatusMessage tone="info">{t("connectors.setup.serverAddress.member")}</StatusMessage>

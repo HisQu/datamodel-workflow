@@ -9,7 +9,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { allowing } from "../../../api/access/decisionFixtures";
 import type { ExternalConnection, ProviderStatus } from "../../../api/externalConnectionsApi";
 import i18n from "../../../i18n";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -25,9 +24,9 @@ vi.mock("../../../api/externalConnectionsApi", () => ({
   listExternalConnections: api.list,
   disconnect: api.disconnect,
 }));
-const viewer = vi.hoisted(() => ({ managesInstallation: false }));
+const viewer = vi.hoisted(() => ({ accountRole: "member" }));
 vi.mock("../../../session/sessionContext", () => ({
-  useSession: () => ({ session: { status: "signedIn", session: { decisions: allowing(viewer.managesInstallation ? ["manage_installation"] : []) } } }),
+  useSession: () => ({ session: { status: "signedIn", session: { account: { accountRole: viewer.accountRole } } } }),
 }));
 vi.mock("../preferences/userPreferences", () => ({
   useUserPreferences: () => ({ preferences: { openHelpInNewTab: false } }),
@@ -45,7 +44,7 @@ const settle = () => act(async () => { await new Promise((resolve) => setTimeout
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  viewer.managesInstallation = false;
+  viewer.accountRole = "member";
   api.disconnect.mockClear();
   api.list.mockClear();
   api.statuses.splice(0, api.statuses.length,
@@ -99,10 +98,10 @@ describe("the Account page's connections (F119)", () => {
     expect(labels("GitHub")).toEqual([]);
   });
 
-  it("tells whoever may change the installation where the server sets the service up, instead of asking themselves", async () => {
+  it("tells an administrator where the server sets the service up, instead of asking themselves", async () => {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     container.remove();
-    viewer.managesInstallation = true;
+    viewer.accountRole = "administrator";
     await render();
     expect(row("GitHub")?.textContent).toContain(i18n.t("profile.connections.offAdministrator.not_configured"));
     expect(row("GitHub")?.textContent).not.toContain(i18n.t("profile.connections.off.not_configured"));

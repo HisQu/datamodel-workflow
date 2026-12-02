@@ -27,7 +27,7 @@ vi.mock("../../../api/connectorsApi", () => ({
 }));
 // The server's offered release (F159) is not what this test is about: it never answers.
 vi.mock("../../../api/connectorReleasesApi", () => ({ readConnectorDownloads: vi.fn(() => new Promise(() => undefined)) }));
-vi.mock("../../../session/sessionContext",() => ({ useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-owner" }, decisions: new Map() } } }) }));
+vi.mock("../../../session/sessionContext",() => ({ useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-owner" } } } }) }));
 
 const AT = "2026-11-03T12:48:00.000Z";
 

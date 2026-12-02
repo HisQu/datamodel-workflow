@@ -28,8 +28,7 @@ export type SetupPhase =
 export type SetupStepStatus = "done" | "current" | "to_do" | "waiting_for_administrator" | "not_applicable";
 
 export interface SetupFacts {
-  /** The person may change the installation, so the missing server address is theirs to set. */
-  readonly managesInstallation: boolean;
+  readonly isAdministrator: boolean;
   readonly serverAddressConfigured: boolean;
   readonly connectors: readonly ListedConnector[];
 }
@@ -63,7 +62,7 @@ export function setupProgressOf(facts: SetupFacts): SetupProgress {
   const pcs = pcConnectorsOf(facts.connectors);
   const reported = reportedPcsOf(facts.connectors);
   const phase: SetupPhase = !facts.serverAddressConfigured
-    ? facts.managesInstallation
+    ? facts.isAdministrator
       ? "needs_server_address"
       : "waiting_for_server_address"
     : pcs.length === 0
