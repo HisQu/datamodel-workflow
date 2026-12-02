@@ -132,11 +132,16 @@ class ProcessLifecycleService:
         self, step: VersionRef, version: CollectionVersionRef, *, workflow: VersionRef | None
     ) -> tuple[PinnedState, ...]:
         """The next turn of running work at content version `version`: its Workflow, the
-        step, and what the step runs there (`run_items`), as a Run start reads them."""
-        pins = _process_pins(await self._process_items.run_items(step, version, workflow=False))
+        step, and what the step runs there (`run_items`), as a Run start reads them. The step
+        and its Workflow come first, so their withdrawal stops the turn even where what they
+        pin cannot be read."""
+        own = [(ProjectItemKind.STEP, step)]
         if workflow is not None:
-            pins = [(ProjectItemKind.WORKFLOW, workflow), *pins]
-        return await self.require_runnable(pins, scope=RunScope.RUNNING_WORK)
+            own.insert(0, (ProjectItemKind.WORKFLOW, workflow))
+        checked = await self.require_runnable(own, scope=RunScope.RUNNING_WORK)
+        run = await self._process_items.run_items(step, version, workflow=False)
+        pins = [pin for pin in _process_pins(run) if pin not in own]
+        return (*checked, *await self.require_runnable(pins, scope=RunScope.RUNNING_WORK))
 
     async def require_workflow_startable(
         self, workflow: VersionRef, version: CollectionVersionRef, *, scope: RunScope

@@ -141,7 +141,7 @@ class MaintainedRebuilds:
         the review offers for the item in the change set's bindings, as `actor`, whom the
         caller found may commit to it; then its rebuild at the new head, as "update from main"
         starts one. The new head, and its rebuild."""
-        view = await self._context.content.maintained_items.keep_up_to_date(
+        view = await self._context.content.maintain_offers.keep_up_to_date(
             change_set_id, item_id, expected_head=expected_head, actor=actor
         )
         due = await self._context.content.maintained_items.rebuild_due(change_set_id)

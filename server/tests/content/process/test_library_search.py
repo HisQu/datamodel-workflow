@@ -12,7 +12,7 @@ import pytest
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem, ShapesContent
-from dmw.content.services.process import project_libraries
+from dmw.content.services.process import version_catalog
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
@@ -223,7 +223,7 @@ async def test_one_search_opens_a_bounded_number_of_libraries(
         await mongo_content.process_items.resolve_item(
             latest, PinnedItemSelector(version=absent), ProjectItemKind.STEP
         )
-    monkeypatch.setattr(project_libraries, "MAXIMUM_LIBRARY_OPENS", 1)
+    monkeypatch.setattr(version_catalog, "MAXIMUM_LIBRARY_OPENS", 1)
 
     within = await mongo_content.process_items.resolve_item(
         latest, PinnedItemSelector(version=first_step), ProjectItemKind.STEP

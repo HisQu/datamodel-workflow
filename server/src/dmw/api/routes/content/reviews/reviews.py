@@ -36,8 +36,6 @@ from dmw.api.routes.content.reviews.review_bodies import (
 )
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import (
-    ConflictCheckRun,
-    FindingKind,
     ReviewDecisionKind,
     ReviewListView,
     ReviewView,
@@ -45,7 +43,7 @@ from dmw.content.public.reviews import (
 )
 from dmw.content.public.services import NO_MAINTAINED_BLOCKS
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
+from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import MergeAcknowledgementAnswer, ReleaseAnswer, ReviewAnswer
 
@@ -321,20 +319,13 @@ async def _review_body(
             else ()
         ),
         maintain_offers=(
-            await caller.content.maintained_items.offers(change_set, _derived_artifacts(check))
+            await caller.content.maintain_offers.offers(
+                change_set, check.derived_artifacts, head=head
+            )
             if check is not None and view.merge_blocks is not None
             else ()
         ),
     )
-
-
-def _derived_artifacts(check: ConflictCheckRun) -> list[ItemId]:
-    """The artifacts the conflict check found built from what the change set changes."""
-    return [
-        finding.item.item_id
-        for finding in check.outcome.findings
-        if finding.kind is FindingKind.DERIVED_SOURCE_CHANGED and finding.item is not None
-    ]
 
 
 async def _imported_review(

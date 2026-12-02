@@ -42,6 +42,7 @@ from dmw.content.services.corpus.impact import (
     ImpactReportService,
     TermDependentSource,
 )
+from dmw.content.services.process.maintain_offers import MaintainOfferService
 from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.maintained_verdicts import (
     NO_MAINTAINED_BLOCKS,
@@ -190,6 +191,7 @@ __all__ = [
     "LatestDocumentVersion",
     "MadeOutput",
     "MaintainOffer",
+    "MaintainOfferService",
     "MaintainedBlock",
     "MaintainedBlocks",
     "MaintainedFix",

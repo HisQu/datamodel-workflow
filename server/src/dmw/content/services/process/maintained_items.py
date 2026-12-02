@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.artifacts import MAXIMUM_DERIVED_FROM, ArtifactContent, BuiltRecord
-from dmw.content.process.bindings import MaintainedItem
 from dmw.content.process.maintained_items import (
     BuildCycle,
     build_dependencies,
@@ -45,14 +44,12 @@ from dmw.content.services.process.maintained_verdicts import (
     MaintainedItemsAt,
     MaintainedState,
     MaintainedVerdict,
-    MaintainOffer,
     RebuildDue,
     blocks_of,
     concerns,
     conflict_blocks,
 )
 from dmw.content.services.process.term_card_reads import term_card_reads
-from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.versioning.branch_operations import prospective_merge
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -60,12 +57,13 @@ from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
     from pydantic import JsonValue
 
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView
+    from dmw.content.process.bindings import MaintainedItem
     from dmw.content.process.steps import StepContent
     from dmw.content.process.tool_steps import ToolReference
     from dmw.content.process.tools import ToolContent
@@ -105,7 +103,7 @@ class MaintainedItemService:
         bindings = found.bindings
         verdicts = tuple(
             [
-                await self._verdict(version, role, declaration, bindings.roles[role])
+                await self.verdict(version, role, declaration, bindings.roles[role])
                 for role, declaration in sorted(bindings.maintained.items())
             ]
         )
@@ -228,93 +226,6 @@ class MaintainedItemService:
         main = await in_worker_thread(lambda: store.read_reference(self._context.main_branch))
         return await self.blocks(record, head, main)
 
-    async def offers(
-        self, change_set_id: ChangeSetId, items: Iterable[ItemId]
-    ) -> tuple[MaintainOffer, ...]:
-        """For each of `items` (the artifacts the conflict check found built from what the
-        change set changes) that a tool step builds: the offer to keep it up to date, at the
-        change set's head. An artifact an agent or a person makes gets none."""
-        record, collection = await self._change_sets.project_change_set(change_set_id)
-        head = await self._change_sets.displayed_head(record, collection)
-        return await self._offers(CollectionVersionRef(record.collection_id, head), set(items))
-
-    async def keep_up_to_date(
-        self,
-        change_set_id: ChangeSetId,
-        item_id: ItemId,
-        *,
-        expected_head: GitObjectId,
-        actor: UserId,
-    ) -> ChangeSetView:
-        """Take the offer for `item_id` at `expected_head`: the project's bindings declare its
-        step as what keeps the item up to date, in this change set. The rebuild then runs in
-        it, and its merge waits for that (ADR-0044). `INVALID_VALUE` where nothing is offered
-        or the offered step can't keep it up to date; `CONTENT_VERSION_CONFLICT` if the head
-        moved."""
-        record, _ = await self._change_sets.project_change_set(change_set_id)
-        version = CollectionVersionRef(record.collection_id, expected_head)
-        offer = next(iter(await self._offers(version, {item_id})), None)
-        found = await self._libraries.bindings(version)
-        if offer is None or offer.problem is not None or found is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "No tool step can keep this item up to date here.",
-                details={
-                    "item_id": str(item_id),
-                    "problem": offer.problem if offer is not None else None,
-                },
-            )
-        maintained = {**found.bindings.maintained, offer.role: offer.declaration}
-        bindings = found.bindings.model_copy(update={"maintained": maintained})
-        current = await self._process_items.open_artifact(found.reference)
-        content = current.model_copy(
-            update={"content": bindings.model_dump(mode="json", exclude_defaults=True)}
-        )
-        return await self._change_sets.commit_item_edits(
-            change_set_id,
-            expected_head=expected_head,
-            edits=[ReplaceItem(found.reference.item_id, content, based_on=found.reference.version)],
-            actor=actor,
-            admit_pins=NO_LIBRARY_PINS,
-            message=f"Keep '{offer.role}' up to date with its step",
-        )
-
-    async def _offers(
-        self, version: CollectionVersionRef, items: set[ItemId]
-    ) -> tuple[MaintainOffer, ...]:
-        found = await self._libraries.bindings(version)
-        if found is None:
-            return ()
-        bindings = found.bindings
-        wanted = {
-            role: ItemId.parse(bound)
-            for role, bound in sorted(bindings.roles.items())
-            if role not in bindings.maintained and ItemId.parse(bound) in items
-        }
-        if not wanted:
-            return ()
-
-        def builders() -> dict[str, list[MaintainedItem]]:
-            modules = searched_modules(self._context, version)
-            return {
-                role: [
-                    MaintainedItem(step=str(builder.step.reference), output=builder.output)
-                    for builder in modules.builders(role, ProjectItemKind.ARTIFACT)
-                ]
-                for role in wanted
-            }
-
-        offers: list[MaintainOffer] = []
-        for role, declarations in (await in_worker_thread(builders)).items():
-            candidates: list[MaintainOffer] = []
-            for declaration in declarations:
-                verdict = await self._verdict(version, role, declaration, str(wanted[role]))
-                candidates.append(MaintainOffer(wanted[role], role, declaration, verdict.problem))
-            # One that can keep it up to date first; else the first, with why it can't.
-            candidates.sort(key=lambda offer: offer.problem is not None)
-            offers.extend(candidates[:1])
-        return tuple(offers)
-
     async def reads_of(
         self, version: CollectionVersionRef, definition: ToolStepDefinition
     ) -> tuple[tuple[str, VersionRef], ...]:
@@ -390,7 +301,7 @@ class MaintainedItemService:
             rebuilt=frozenset(built),
         )
 
-    async def _verdict(
+    async def verdict(
         self,
         version: CollectionVersionRef,
         role: str,
