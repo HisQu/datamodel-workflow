@@ -6,8 +6,9 @@ and which accepted results they affect (#247), staged for `just sandbox walk`.
 A merged fictional model with an example and a competency question that use its grant,
 petitioner, value state and estimated value, and an accepted result on the world's one
 document that says a grant and its petitioner; then two proposed updates of the model:
-- "additive": a new subclass of a used class, a new property pointing to used classes, and the
-  estimated value's domain widened to a union; no term the items use changes;
+- "additive": a new subclass of a used class, a new property pointing to used classes, the
+  estimated value's domain widened to a union, and the new class added to a disjointness list
+  of used classes; no term the items use changes;
 - "real": the petitioner's range narrowed to a new subclass of person and the grant relabelled;
   both items and the result use both terms.
 The stage's administrator, Ada Fictional, proposes both. Fictional people, texts and terms only.
@@ -52,6 +53,7 @@ ex:petitioner a owl:ObjectProperty ; rdfs:label "petitioner"@en , "Petent"@de ;
     rdfs:domain ex:Grant ; rdfs:range ex:Person .
 ex:estimatedValue a owl:DatatypeProperty ; rdfs:label "estimated value"@en , "Schätzwert"@de .
 ex:estimatedValue rdfs:domain ex:ValueState .
+[] a owl:AllDisjointClasses ; owl:members ( ex:Grant ex:Person ) .
 """
 ADDITIVE: Final = (
     """
@@ -61,8 +63,10 @@ ex:JointValueState a owl:Class ; rdfs:label "joint value state"@en ,
 ex:jointlyValued a owl:ObjectProperty ; rdfs:label "jointly valued"@en ,
     "gemeinsam bewertet"@de ; rdfs:domain ex:JointValueState ; rdfs:range ex:Grant .
 ex:estimatedValue rdfs:domain [ a owl:Class ; owl:unionOf ( ex:ValueState ex:JointValueState ) ] .
+[] a owl:AllDisjointClasses ; owl:members ( ex:Grant ex:Person ex:Mandate ) .
 """,
-    "ex:estimatedValue rdfs:domain ex:ValueState .\n",
+    "ex:estimatedValue rdfs:domain ex:ValueState .\n"
+    "[] a owl:AllDisjointClasses ; owl:members ( ex:Grant ex:Person ) .\n",
 )
 REAL: Final = (
     """
