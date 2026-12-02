@@ -241,9 +241,9 @@ def test_docker_counts_as_available_only_when_its_daemon_responds(
     def version(arguments: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         assert arguments[1:3] == ["version", "--format"]
         if outcome == "timeout":
-            raise subprocess.TimeoutExpired(arguments, 30)
+            raise mongo.DockerUnanswered(30, arguments)
         return subprocess.CompletedProcess(arguments, int(str(outcome)), "28.5.1\n", "")
 
-    monkeypatch.setattr(mongo.subprocess, "run", version)
+    monkeypatch.setattr(mongo, "run_docker", version)
 
     assert mongo._docker_available() is available  # noqa: SLF001

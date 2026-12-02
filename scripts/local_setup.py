@@ -33,6 +33,7 @@ from compose_mongo_secrets import (
     mongo_environment,
     mongot_environment,
 )
+from docker_command import run_docker
 from local_mongo import DEFAULT_MONGO_PORT, port_answers, start_database, stop_database
 from local_settings import SettingsContainerRecord, read_environment_file, write_atomically
 from mongo_search import loopback_url
@@ -255,9 +256,7 @@ def split_email_table(text: str) -> tuple[str, str]:
 
 def email_environment_lines(text: str) -> list[str]:
     """The `DMW_ACCOUNTS__EMAIL__*` lines of a compose environment file."""
-    return [
-        line + "\n" for line in text.splitlines() if line.startswith(EMAIL_ENVIRONMENT_PREFIX)
-    ]
+    return [line + "\n" for line in text.splitlines() if line.startswith(EMAIL_ENVIRONMENT_PREFIX)]
 
 
 def _mail_status(mail_table: str) -> str:
@@ -442,7 +441,8 @@ def print_setup_token() -> int:
 def reset_local_data() -> int:
     settings = _read_just_settings()
     if settings.get("LOCAL_RUN_MODE") == "docker":
-        subprocess.run(["docker", "compose", "down", "--volumes"], cwd=REPOSITORY_ROOT, check=True)  # noqa: S607
+        down = ["docker", "compose", "down", "--volumes"]
+        run_docker(down, cwd=REPOSITORY_ROOT, stdout=None, stderr=None).check_returncode()
         _say("Removed the compose containers and their volumes.")
     else:
         server_port = int(settings.get("LOCAL_SERVER_PORT", "8000"))

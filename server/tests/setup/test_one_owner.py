@@ -360,6 +360,42 @@ def test_a_docker_resource_is_labelled_only_through_docker_labels(
     assert set(check.find(tmp_path)) == {("docker-labels", relative)}
 
 
+# Spec: the consolidation audit's M7-1 (orchestrator e0d1188f, 2 Dec 2026): a script runs a Docker
+# command only through docker_command.run_docker, whose deadline kills it and what it started.
+# Each witness is a line before the move: check_local's query, local_mongo's ping by name,
+# refresh_image_digests' `which` result, deploy_setup's compose call and its spliced exec.
+@pytest.mark.parametrize(
+    "text",
+    [
+        'def docker(*a):\n    return subprocess.run(["docker", *a], timeout=10).stdout\n',
+        'def ping(name):\n    ping = ["docker", "exec", name]\n    subprocess.run(ping)\n',
+        'def digest(tag):\n    docker = shutil.which("docker")\n'
+        '    subprocess.run([docker, "buildx", "imagetools", "inspect", tag])\n',
+        "def compose(i, a):\n    return subprocess.run([*i.compose(), *a]).returncode\n",
+        "def drop(i):\n    exec_mongo = [*i.compose(), 'exec']\n"
+        "    subprocess.run([*exec_mongo, 'sh'])\n",
+    ],
+)
+def test_a_script_runs_docker_only_through_docker_command(
+    check: ModuleType, tmp_path: Path, text: str
+) -> None:
+    _write(tmp_path, "scripts/bypass.py", text)
+    _write(
+        tmp_path,
+        "scripts/docker_command.py",
+        "def run_docker(argv):\n    return subprocess.Popen(list(argv))\n",
+    )
+    _write(
+        tmp_path,
+        "scripts/others.py",
+        'def just(argv):\n    subprocess.run([tool("just"), *argv])\n'
+        'def tree(git, commit):\n    subprocess.Popen([git, "archive", commit])\n'
+        'def query():\n    run_docker(["docker", "ps"])\n',
+    )
+
+    assert set(check.find(tmp_path)) == {("docker-command", "scripts/bypass.py")}
+
+
 def test_the_baseline_only_shrinks(check: ModuleType) -> None:
     found = {("child-environment", "connector/src/a.ts"): [3, 9]}
 

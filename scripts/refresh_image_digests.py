@@ -13,10 +13,10 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
-import subprocess
 import sys
 
 import pinned_versions
+from docker_command import run_docker
 
 DIGEST = re.compile(r"^Digest:\s+(sha256:[0-9a-f]{64})\s*$", re.MULTILINE)
 
@@ -26,13 +26,8 @@ def resolve_digest(tag: str) -> str:
     if docker is None:
         message = "Docker Buildx is required to refresh image digests."
         raise RuntimeError(message)
-    result = subprocess.run(  # noqa: S603 - fixed argv, tracked image tags, no shell
-        [docker, "buildx", "imagetools", "inspect", tag],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=90,
-    )
+    result = run_docker([docker, "buildx", "imagetools", "inspect", tag], seconds=90)
+    result.check_returncode()
     match = DIGEST.search(result.stdout)
     if match is None:
         message = f"No manifest digest returned for {tag}."

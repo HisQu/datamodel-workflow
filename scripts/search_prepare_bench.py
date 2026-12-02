@@ -33,7 +33,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import re
-import subprocess
 import sys
 import threading
 import time
@@ -42,6 +41,7 @@ from typing import Final
 
 from dmw_rg.documents import compose_document
 from dmw_rg.source import VolumeReader, find_volumes
+from docker_command import run_docker
 from pymongo import MongoClient
 from pymongo.collection import Collection
 from pymongo.operations import SearchIndexModel
@@ -165,13 +165,7 @@ class MemorySampler:
 
 def _docker(*arguments: str, both_streams: bool = False) -> str:
     """A Docker command's output (with `both_streams`, its errors too); empty if it failed."""
-    answer = subprocess.run(  # noqa: S603 - Docker with fixed arguments
-        ["docker", *arguments],  # noqa: S607
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
+    answer = run_docker(["docker", *arguments], seconds=30)
     if answer.returncode:
         return ""
     return answer.stdout + answer.stderr if both_streams else answer.stdout

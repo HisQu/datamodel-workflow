@@ -289,7 +289,8 @@ def logged(command: list[str], logs: Path, name: str, *, seconds: float) -> int:
     """The command's exit code, its output in logs/NAME.log: a compose command, or a deploy
     script that drives compose, within `seconds` (docker_command)."""
     with (logs / f"{name}.log").open("w", encoding="utf-8") as output:
-        return run_docker(command, seconds=seconds, output=output).returncode
+        ran = run_docker(command, seconds=seconds, stdout=output, stderr=subprocess.STDOUT)
+        return ran.returncode
 
 
 def sample(job: str, peaks: dict[str, float]) -> None:

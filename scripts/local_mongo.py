@@ -10,7 +10,6 @@ import json
 import platform
 import shutil
 import socket
-import subprocess
 import sys
 import time
 from dataclasses import dataclass
@@ -18,6 +17,7 @@ from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 import mongo_search
 import pinned_versions
+from docker_command import START_SECONDS, DockerUnanswered, run_docker
 from mongo_search import SearchStack, SearchStackError
 
 if TYPE_CHECKING:
@@ -363,20 +363,16 @@ def _docker_available() -> bool:
     if docker is None:
         return False
     try:
-        completed = subprocess.run(  # noqa: S603 - fixed command
-            [docker, "version", "--format", "{{.Server.Version}}"],
-            capture_output=True, text=True, check=False, timeout=DOCKER_RESPONSE_TIMEOUT_SECONDS,
-        )  # fmt: skip
-    except (OSError, subprocess.TimeoutExpired):
+        version = [docker, "version", "--format", "{{.Server.Version}}"]
+        completed = run_docker(version, seconds=DOCKER_RESPONSE_TIMEOUT_SECONDS)
+    except (OSError, DockerUnanswered):
         return False
     return completed.returncode == 0
 
 
 def _container_state(container: MongoContainer) -> str | None:
-    completed = subprocess.run(  # noqa: S603 - fixed command
-        ["docker", "container", "inspect", "--format", "{{.State.Status}}", container.name],  # noqa: S607
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
+    status = "{{.State.Status}}"
+    completed = run_docker(["docker", "container", "inspect", "--format", status, container.name])
     return completed.stdout.strip() if completed.returncode == 0 else None
 
 
@@ -387,10 +383,7 @@ def _container_current(container: MongoContainer) -> bool:
         '"ulimits":{{json .HostConfig.Ulimits}},"logging":{{json .HostConfig.LogConfig}},'
         '"networks":{{json .NetworkSettings.Networks}}}'
     )
-    completed = subprocess.run(  # noqa: S603 - fixed command
-        ["docker", "container", "inspect", "--format", template, container.name],  # noqa: S607
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
+    completed = run_docker(["docker", "container", "inspect", "--format", template, container.name])
     try:
         found = json.loads(completed.stdout)
     except ValueError:
@@ -418,10 +411,7 @@ def _inspect_container(name: str) -> ContainerBinding:
     """Whether the container exists, the host port it publishes MongoDB's 27017 on, and the
     named volume at /data/db, running or stopped."""
     template = '{"ports":{{json .HostConfig.PortBindings}},"mounts":{{json .Mounts}}}'
-    completed = subprocess.run(  # noqa: S603 - fixed command
-        ["docker", "container", "inspect", "--format", template, name],  # noqa: S607
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
+    completed = run_docker(["docker", "container", "inspect", "--format", template, name])
     if completed.returncode != 0:
         if "No such container" in completed.stderr:
             return ContainerAbsent()
@@ -458,7 +448,7 @@ def _wait_for_container_mongo(container: MongoContainer, port: int) -> int:
         "db.runCommand({ ping: 1 }).ok",
     ]
     while time.monotonic() < deadline:
-        completed = subprocess.run(ping, capture_output=True, text=True, check=False)  # noqa: S603
+        completed = run_docker(ping, seconds=DOCKER_RESPONSE_TIMEOUT_SECONDS)
         # The ping runs inside the container; the server needs the published port.
         if completed.returncode == 0 and completed.stdout.strip() == "1" and port_answers(port):
             _say(f"MongoDB runs in the container {container.name} on 127.0.0.1:{port}.")
@@ -480,7 +470,10 @@ def _native_service_hint(action: Literal["start", "stop"]) -> str:
 
 
 def _docker(*arguments: str) -> None:
-    subprocess.run(["docker", *arguments], check=True)  # noqa: S603, S607
+    """A step of `just db-start` or `db-stop`: its output on the terminal, a failure ends the
+    command. Within START_SECONDS, as a `run` may pull the pinned image first."""
+    ran = run_docker(["docker", *arguments], seconds=START_SECONDS, stdout=None, stderr=None)
+    ran.check_returncode()
 
 
 def port_answers(port: int) -> bool:
