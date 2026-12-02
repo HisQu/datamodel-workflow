@@ -476,9 +476,9 @@
     "notApproved": "noch nicht freigegeben",
     "openNew": "Vorgeschlagene Version öffnen",
     "openOld": "Vorherige Version öffnen",
+    "removedTerms": "Entfernt: {{names}}",
     "removed_one": "{{count}} Aussage entfernt",
     "removed_other": "{{count}} Aussagen entfernt",
-    "removedTerms": "Entfernt: {{names}}",
     "statements_one": "{{count}} Aussage",
     "statements_other": "Alle {{count}} Aussagen",
     "terms": {
