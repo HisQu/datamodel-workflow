@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Inbox } from "../../../api/content/reviewCollaborationApi";
 import { notifyChangeSetsChanged } from "../../changeSets/changeSetEvents";
-import { refreshReviewInbox, revalidateReviewInbox, useReviewInbox } from "./useReviewInbox";
+import { revalidateReviewInbox, useReviewInbox } from "./useReviewInbox";
 
 /** The one reader of a project's review inbox, for the sidebar and the badge alike (TR-B3-04, F108). Fictional data only. */
 
@@ -52,7 +52,7 @@ it("reads once for every place that shows it, and a refresh reaches them all (F1
   });
   expect(getInbox).toHaveBeenCalledOnce();
   expect(host.textContent).toBe("00");
-  await act(async () => { refreshReviewInbox("project"); await Promise.resolve(); });
+  await act(async () => { notifyChangeSetsChanged(); await Promise.resolve(); });
   expect(host.textContent).toBe("11");
 });
 

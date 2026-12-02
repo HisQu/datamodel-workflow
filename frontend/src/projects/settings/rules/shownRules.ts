@@ -24,10 +24,6 @@ const SHOWN_RULES = [...RULES_TAB_RULES, "new_member_group"] as const satisfies 
 
 export type ShownRule = (typeof SHOWN_RULES)[number];
 
-export function isShownRule(rule: ProjectRuleName): rule is ShownRule {
-  return (SHOWN_RULES as readonly ProjectRuleName[]).includes(rule);
-}
-
 /** The shown rules among `rules`, in the selection's order, so both views list a record's rules
  * alike (walk 6 of 17 Nov); empty where all are hidden, and then neither view shows the change. */
 export function shownOf(rules: readonly ProjectRuleName[]): ShownRule[] {

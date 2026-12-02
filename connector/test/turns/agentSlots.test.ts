@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { silentAgentObservations, type AgentObservations } from "../../src/capabilities/agentObservations.js";
+import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
 import { TurnJournal } from "../../src/journal/turnJournal.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/protocol/messages.js";
@@ -16,7 +16,14 @@ import { TurnRunner } from "../../src/turns/turnRunner.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 import { eventually, required, temporaryDirectory, testConfiguration, testRunBoxes, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
 
-const noObservations: AgentObservations = silentAgentObservations;
+const noObservations: AgentObservations = {
+  observeSession: () => undefined,
+  beginLoginCheck: () => ({ observe: () => undefined }),
+  observeStatus: () => undefined,
+  observeAgentVersion: () => undefined,
+  observeContextWindow: () => undefined,
+  discoveredProgram: () => null,
+};
 
 /**
  * One connector with the scripted fake agent and two agents at once unless `agentsAtOnce` says

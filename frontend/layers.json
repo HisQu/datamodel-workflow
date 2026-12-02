@@ -415,7 +415,7 @@
       {
         "file": "features/knowledgeData/abox/TermLink.tsx",
         "imports": "features/ontology",
-        "reason": "import { useTermName } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
+        "reason": "import { termName, type TermCards } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
       },
       {
         "file": "features/knowledgeData/abox/aboxViewModel.ts",
@@ -955,7 +955,7 @@
       {
         "file": "features/sources/document/added/DocumentWithAdditions.test.ts",
         "imports": "features/ontology",
-        "reason": "vi.mock(\"../../../ontology/terms/termNames\") mocks useTermCards, useTermName, termName; export useTermCards, useTermName, termName from features/ontology/index.ts and mock that public entry."
+        "reason": "vi.mock(\"../../../ontology/terms/termNames\") mocks useTermCards, termName; export useTermCards, termName from features/ontology/index.ts and mock that public entry."
       },
       {
         "file": "features/sources/document/added/DocumentWithAdditions.test.ts",

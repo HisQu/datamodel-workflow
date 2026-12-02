@@ -53,14 +53,6 @@ export function withOntologyView(query: URLSearchParams, selection: OntologySele
   return next;
 }
 
-/** The query string with the whole selection, for the ontology beside a document. */
-export function withOntologySelection(query: URLSearchParams, selection: OntologySelection): URLSearchParams {
-  const next = withOntologyView(query, selection);
-  setOrDelete(next, ONTOLOGY_QUERY_KEYS.version, selection.version, null);
-  setOrDelete(next, ONTOLOGY_QUERY_KEYS.termIri, selection.termIri, null);
-  return next;
-}
-
 export function readOntologySelectionFromQuery(query: URLSearchParams): OntologySelection {
   return {
     ...readOntologyView(query),

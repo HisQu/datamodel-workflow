@@ -25,7 +25,6 @@ vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () 
 vi.mock("../../../ontology/terms/termNames", () => ({
   useTermCards: () => null,
   useTermCardsByCommit: (_project: string | null, commits: readonly string[]) => new Map(commits.map((commit) => [commit, null])),
-  useTermName: (iri: string) => iri.split("#").at(-1),
   termName: (iri: string) => iri.split("#").at(-1),
 }));
 // The project binds no view profile (AB-5): every row shows.

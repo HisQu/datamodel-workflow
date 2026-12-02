@@ -54,11 +54,6 @@ function read(projectId: string): void {
   );
 }
 
-/** Read the project's inbox again now, for every place that shows it. */
-export function refreshReviewInbox(projectId: string): void {
-  read(projectId);
-}
-
 /** Read it again as a view shows it, unless a read is already on its way (the first one, say). */
 export function revalidateReviewInbox(projectId: string): void {
   if (inboxes.get(projectId)?.reading === null) read(projectId);

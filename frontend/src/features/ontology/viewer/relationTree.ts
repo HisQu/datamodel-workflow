@@ -125,18 +125,3 @@ export function groupRelationsByTarget(
   });
   return relationsByTarget;
 }
-
-export function relationTargetsForSource(relations: OntologyRelation[]): string[] {
-  const seen = new Set<string>();
-  const targets: string[] = [];
-
-  relations.forEach((relation) => {
-    if (seen.has(relation.targetIri)) {
-      return;
-    }
-    seen.add(relation.targetIri);
-    targets.push(relation.targetIri);
-  });
-
-  return targets;
-}

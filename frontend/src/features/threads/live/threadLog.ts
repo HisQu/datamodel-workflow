@@ -49,11 +49,6 @@ export function lastNumberOf(log: ThreadLog): number {
   return log.base + log.entries.length;
 }
 
-/** Whether the log holds the path from its first entry. */
-export function holdsWholePath(log: ThreadLog): boolean {
-  return log.base === 0;
-}
-
 export function entryAt(log: ThreadLog, number: number): ThreadEntry | undefined {
   return number > log.base ? log.entries[number - log.base - 1] : undefined;
 }
@@ -123,11 +118,6 @@ export function prependEntries(log: ThreadLog, page: readonly ThreadEntry[]): Lo
     violations,
     needsRefill: false,
   };
-}
-
-/** The number to resume a subscription after: everything up to it is held. */
-export function resumeAfter(log: ThreadLog): number {
-  return lastNumberOf(log);
 }
 
 function withViolations(log: ThreadLog, violations: readonly LogViolation[]): ThreadLog {
