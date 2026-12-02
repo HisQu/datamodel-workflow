@@ -144,15 +144,21 @@ def declared_iris(module: ModuleGraph) -> frozenset[str]:
     )
 
 
+def ontology_headers(triples: Iterable[RdfTriple]) -> frozenset[Subject]:
+    """The subjects typed `owl:Ontology`: a module's own header, whose version is its release,
+    not a term."""
+    return frozenset(
+        triple.subject
+        for triple in triples
+        if triple.predicate == RDF_TYPE and triple.object == OWL_ONTOLOGY
+    )
+
+
 def module_release(module: ModuleGraph) -> str | None:
     """The release the module names for itself: the `owl:versionInfo` of the one ontology it
     declares, such as `0.8.1`; `None` where it declares no ontology, several, or no single
     version. Its owner writes it, so it holds for the pinned file (Daniel's D-4)."""
-    ontologies = {
-        triple.subject
-        for triple in module.graph.triples
-        if triple.predicate == RDF_TYPE and triple.object == OWL_ONTOLOGY
-    }
+    ontologies = ontology_headers(module.graph.triples)
     if len(ontologies) != 1:
         return None
     versions = {

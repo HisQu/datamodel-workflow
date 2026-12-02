@@ -260,7 +260,10 @@ def _triple_reasons(
     if annotations_only and not term_kinds & _STRUCTURAL_TERM_CHANGES:
         return frozenset({ChangeReason.EDITORIAL})
     reasons = {_TERM_REASONS[term_kind] for term_kind in term_kinds}
-    return frozenset(reasons or {ChangeReason.STATEMENTS_CHANGED})
+    if not annotations_only and reasons <= {ChangeReason.EDITORIAL}:
+        # A statement no term covers (the ontology header's version) is no annotation.
+        reasons.add(ChangeReason.STATEMENTS_CHANGED)
+    return frozenset(reasons)
 
 
 def _constraints(graph: CanonicalGraph, syntax: RdfSyntax) -> CanonicalGraph:

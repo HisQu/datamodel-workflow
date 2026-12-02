@@ -11,9 +11,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
+from dmw.content.ontology.model_graph import ontology_headers
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.library_edits import library_edits
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.rdf.terms import Iri
 from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.marks import (
     MarkHistoryEntry,
@@ -178,6 +180,11 @@ class ReviewMarkService:
                         item=item,
                         added=new_triples - old_triples,
                         removed=old_triples - new_triples,
+                        headers=frozenset(
+                            header.value
+                            for header in ontology_headers(old_triples | new_triples)
+                            if isinstance(header, Iri)
+                        ),
                     )
                 )
             return modules, others

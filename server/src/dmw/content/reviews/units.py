@@ -2,7 +2,8 @@
 
 The server computes unit keys and digests once, so the web app and the carry-over of marks
 agree. A term unit gathers every added and removed statement about one term, in any
-ontology module; statements about no named term stay with their module's item unit. A
+ontology module; statements about no named term, or about the module's own ontology header,
+stay with their module's item unit, which every touched module has. A
 unit's digest is of its content at the head: the same digest at a later head means the
 unit did not change, and its marks still count.
 """
@@ -68,6 +69,8 @@ class ModuleDiff:
     item: ItemLocation
     added: frozenset[RdfTriple]
     removed: frozenset[RdfTriple]
+    headers: frozenset[str]
+    """The module's ontology headers on either side: about the module, not a term."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,7 +108,7 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
     for module in inputs.modules:
         for side, triples in (("added", module.added), ("removed", module.removed)):
             for part in statements(triples):
-                subjects = sorted(part.subjects)
+                subjects = sorted(part.subjects - module.headers)
                 gathered = terms[subjects[0]] if subjects else leftovers[module.item]
                 gathered.items.add(module.item)
                 lines = getattr(gathered, side)
@@ -114,9 +117,10 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
         units.append(_term_unit(iri, gathered, inputs))
     touched = {module.item for module in inputs.modules}
     for item in sorted(touched, key=_item_order):
-        leftover = leftovers.get(item)
-        if leftover is not None:
-            units.append(_lines_unit(f"item:{item.item_id}", UnitKind.ITEM, item, leftover, inputs))
+        # Every module has its unit, the home of its summary by term, even when all its
+        # statements are about terms; it holds the statements about no term.
+        leftover = leftovers.get(item, _Gathered())
+        units.append(_lines_unit(f"item:{item.item_id}", UnitKind.ITEM, item, leftover, inputs))
     for change in sorted(inputs.other_items, key=lambda change: _item_order(change.item)):
         units.append(  # noqa: PERF401 - one unit per item, in order
             ReviewUnit(

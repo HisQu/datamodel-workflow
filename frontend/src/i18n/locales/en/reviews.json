@@ -463,7 +463,6 @@
     "notApproved": "not approved yet",
     "openNew": "Open the proposed version",
     "openOld": "Open the previous version",
-    "removedTerms": "Removed: {{names}}",
     "removed_one": "{{count}} statement removed",
     "removed_other": "{{count}} statements removed",
     "statements_one": "{{count}} statement",

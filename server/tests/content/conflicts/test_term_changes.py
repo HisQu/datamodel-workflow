@@ -177,6 +177,34 @@ def test_an_n_ary_axiom_that_only_gains_members_changes_only_the_new_members() -
     )
 
     assert _changes(before, grown) == {"provost": (TermChangeKind.ADDED,)}
+    beside = (
+        before + "[] a owl:AllDifferent ; owl:distinctMembers ( ex:bishop ex:dean ex:provost ) .\n"
+    )
+    assert _changes(before, beside + "ex:provost a owl:NamedIndividual .\n") == {
+        "provost": (TermChangeKind.ADDED,)
+    }, "a wider list beside the unchanged one relates nothing new among the old members"
+    annotated = before.replace(
+        "[] a owl:AllDisjointClasses ;", "[] a owl:AllDisjointClasses ; rdfs:seeAlso ex:Event ;"
+    )
+    assert _changes(before, annotated) == {}, "an axiom's annotation names no member"
+
+
+def test_two_n_ary_axioms_merged_change_every_member_they_relate_anew() -> None:
+    """Two lists of known terms made one says each of them is distinct from the other list's."""
+    two = BASE + (
+        "ex:bishop a owl:NamedIndividual . ex:dean a owl:NamedIndividual .\n"
+        "ex:abbot a owl:NamedIndividual . ex:prior a owl:NamedIndividual .\n"
+    )
+    before = two + (
+        "[] a owl:AllDifferent ; owl:distinctMembers ( ex:bishop ex:dean ) .\n"
+        "[] a owl:AllDifferent ; owl:distinctMembers ( ex:abbot ex:prior ) .\n"
+    )
+    merged = (
+        two
+        + "[] a owl:AllDifferent ; owl:distinctMembers ( ex:bishop ex:dean ex:abbot ex:prior ) .\n"
+    )
+
+    assert set(_changes(before, merged)) == {"bishop", "dean", "abbot", "prior"}
 
 
 @pytest.mark.parametrize(
@@ -186,8 +214,13 @@ def test_an_n_ary_axiom_that_only_gains_members_changes_only_the_new_members() -
         BASE + OFFICES.replace("ex:Grant ex:Person ex:Event", "ex:Grant ex:Person ex:Mandate"),
         BASE + OFFICES.replace("[] a owl:AllDisjointClasses", "[] a owl:AllDifferent"),
         BASE + OFFICES.split("[] a owl:AllDisjointClasses")[0],
+        BASE
+        + OFFICES.replace(
+            "owl:members ( ex:Grant ex:Person ex:Event )",
+            "rdfs:seeAlso ex:Event ; owl:members ( ex:Grant ex:Person )",
+        ),
     ],
-    ids=["shrunk", "a_member_replaced", "another_axiom_type", "removed"],
+    ids=["shrunk", "a_member_replaced", "another_axiom_type", "removed", "shrunk_still_naming"],
 )
 def test_an_n_ary_axiom_that_loses_a_member_changes_all_its_old_members(after: str) -> None:
     changes = _changes(BASE + OFFICES, after)
