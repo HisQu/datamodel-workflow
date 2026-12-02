@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { connectorToServerSchema } from "../../src/protocol/generated/connectorToServerSchema.js";
+import { createJsonSchemaValidator } from "../../src/jsonSchema/jsonSchemaValidator.js";
 import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
@@ -102,6 +103,15 @@ describe("inbound frames", () => {
     const message = turnStartMessage();
     const frame = parseInboundFrame(JSON.stringify({ ...message, payload: { ...message.payload, future_field: 1 } }));
     expect(frame.kind).toBe("valid");
+  });
+
+  // Spec: threads.md T-3b, a talk writes in the step's draft (#272). Connectors up to 0.1.15 know no `StepDraft.text`;
+  // their schema leaves a draft's other fields open, so a newer server's talk still reaches them and they keep the file.
+  it("accepts a draft's starting text from a newer server with a schema that predates it", () => {
+    const older = structuredClone(serverToConnectorSchema) as unknown as { $defs: { StepDraft: { properties: Record<string, unknown> } } };
+    delete older.$defs.StepDraft.properties["text"];
+    const message = turnStartMessage({ step_key: "extract", draft: { output: "instance_data", continues: true, text: "{}\n" } });
+    expect(createJsonSchemaValidator(older, { applyDefaults: false }).check(message).valid).toBe(true);
   });
 });
 

@@ -276,7 +276,8 @@ sequenceDiagram
   draft, with `continues` true, and `text`: the result the talk is about, as draft lines.
   That result is the reviewer's edited one, else the one the review showed. Each span is
   named as the agent names it: segment path, quote and the quote's occurrence. A connector
-  that knows `text` writes it over the file before the turn. An older one (0.1.15 and
+  that knows `text` (0.1.16 on) writes it over the file before the turn, and its prompt
+  block says the file holds the result under review. An older one (0.1.15 and
   before) ignores the field, since `StepDraft` leaves other fields open, and keeps the
   step's last draft. The agent corrects, checks and submits there, and a time-out hands in
   its last clean draft, as for a step turn. A talk is sent no `text` only where the step's

@@ -14,8 +14,11 @@ import { WorkspaceBoundary } from "./workspaceBoundary.js";
 export interface OpenedDraft {
   /** The file's absolute path, in the box's `output/<step>/`; named to the agent. */
   readonly file: string;
-  /** It holds an earlier turn's draft of this step, which the agent checks first and continues. */
-  readonly continued: boolean;
+  /**
+   * What the file holds as the turn starts: nothing; an earlier turn's draft of this step, which the agent checks
+   * first and continues; or the result a talk is about (F105), which the agent corrects as asked.
+   */
+  readonly holds: "nothing" | "earlier_draft" | "talk_result";
 }
 
 /** A Run's box as one turn opened it (threads.md T-3c). */
@@ -260,19 +263,23 @@ async function writeInputs(box: string, relative: string, turn: TurnStart): Prom
   for (const [purpose, texts] of byPurpose) await fs.promises.writeFile(path.join(folder, `${purpose.replaceAll("_", "-")}.md`), texts.join("\n\n"), "utf8");
 }
 
-/** The step's draft: kept when the server says the turn continues it and it holds something, else emptied. */
+/**
+ * The step's draft: a talk's result written over it when the server sends one; else kept when the server says the
+ * turn continues it and it holds something; else emptied.
+ */
 async function openDraft(folder: string, turn: TurnStart): Promise<OpenedDraft | null> {
   if (turn.draft === undefined || turn.draft === null || turn.step_key === null) return null;
   const draftFolder = await boxFolder(folder, path.join(outputFolder, safeName("step", turn.step_key)));
   const file = path.join(draftFolder, draftFileNames[turn.draft.output]);
   // `lstat`: a link in the draft's place is never followed, only replaced by a new file.
   const found = await fs.promises.lstat(file).catch(() => null);
-  const earlierBytes = turn.draft.continues && found?.isFile() === true ? found.size : 0;
+  const start = turn.draft.text ?? null;
+  const earlierBytes = start === null && turn.draft.continues && found?.isFile() === true ? found.size : 0;
   if (earlierBytes === 0) {
     if (found !== null) await fs.promises.rm(file, { force: true, recursive: found.isDirectory() });
-    await fs.promises.writeFile(file, "", { encoding: "utf8", flag: "wx" });
+    await fs.promises.writeFile(file, start ?? "", { encoding: "utf8", flag: "wx" });
   }
-  return { file, continued: earlierBytes > 0 };
+  return { file, holds: start !== null ? "talk_result" : earlierBytes > 0 ? "earlier_draft" : "nothing" };
 }
 
 /** The newest change time of a folder and anything in it, in milliseconds; `null` if it can't be read. */
@@ -306,7 +313,8 @@ export function boxPromptText(box: OpenedBox): string {
       `Write this step's output into ${box.draft.file}, one JSON object per line: a few lines at a time, and correct single lines.`,
       "`check_instance_data` checks it exactly as the submission will and names each problem by line; `submit_instance_data` submits it.",
     );
-    if (box.draft.continued) lines.push("The file holds the draft of an earlier turn of this step that ended without submitting: check it first, then continue it.");
+    if (box.draft.holds === "earlier_draft") lines.push("The file holds the draft of an earlier turn of this step that ended without submitting: check it first, then continue it.");
+    if (box.draft.holds === "talk_result") lines.push("The file holds the result under review: correct it as asked, check it, then submit it.");
   }
   return lines.join("\n");
 }
