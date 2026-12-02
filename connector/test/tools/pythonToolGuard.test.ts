@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { pythonFailureMarkers } from "../../src/tools/python/pythonToolRuntime.js";
+import { StderrWatch } from "../../src/tools/stderrWatch.js";
 import { toolEnvironment } from "../../src/tools/toolEnvironment.js";
 import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
@@ -173,5 +175,42 @@ describe.skipIf(!uvIsInstalled())("the Python launcher's guard (security review 
       clearTimeout(timeout);
       if (child.exitCode === null) child.kill();
     }
+  });
+});
+
+/** Runs `source` as a tool through the real launcher and reads its stderr as the connector does. */
+async function refusalOfTool(interpreter: string, source: string): Promise<{ status: number | null; refusal: string | null }> {
+  const runFolder = temporaryDirectory("refusal-run");
+  const output = path.join(runFolder, "out");
+  fs.mkdirSync(output);
+  fs.copyFileSync(launcher, path.join(runFolder, "dmw_tool_launcher.py"));
+  fs.writeFileSync(path.join(runFolder, "tool.py"), source, "utf8");
+  const child = spawn(interpreter, ["-I", "-B", "-X", "utf8", path.join(runFolder, "dmw_tool_launcher.py"), path.join(runFolder, "tool.py")], {
+    cwd: runFolder,
+    env: toolEnvironment(runFolder, { DMW_MEMORY_LIMIT_MEGABYTES: "512", DMW_READ_PATHS: JSON.stringify([]), DMW_WRITE_PATHS: JSON.stringify([output]) }),
+    windowsHide: true,
+  });
+  const watch = new StderrWatch(pythonFailureMarkers, 16);
+  child.stderr.on("data", (chunk: Buffer) => { watch.add(chunk); });
+  const status = await new Promise<number | null>((resolve) => child.on("close", resolve));
+  return { status, refusal: watch.findings.refusal };
+}
+
+// Spec: E13: a Python tool's `SystemExit(message)` is its refusal, and reaches the Run as one
+// line whatever stderr held before; a tool that writes text and exits 1 hands on nothing.
+describe.skipIf(!uvIsInstalled())("the Python launcher's refusals (E13)", () => {
+  let interpreter = "";
+  beforeAll(() => {
+    interpreter = python();
+  });
+
+  it("marks a SystemExit message as the tool's refusal, on one line", async () => {
+    const source = "import sys\nprint('x' * 5000, file=sys.stderr)\nraise SystemExit('The checkout is at a fictional commit,\\nnot at the pinned one.')\n";
+    expect(await refusalOfTool(interpreter, source)).toEqual({ status: 1, refusal: "The checkout is at a fictional commit, not at the pinned one." });
+  });
+
+  it("hands on nothing of a tool that writes a file's text and exits 1, or that crashes", async () => {
+    expect(await refusalOfTool(interpreter, "import sys\nprint('A fictional private note.', file=sys.stderr)\nsys.exit(1)\n")).toEqual({ status: 1, refusal: null });
+    expect((await refusalOfTool(interpreter, "raise KeyError('A fictional private note.')\n")).refusal).toBeNull();
   });
 });

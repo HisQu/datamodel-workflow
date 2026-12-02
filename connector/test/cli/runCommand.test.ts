@@ -9,7 +9,8 @@ import { serverDataDirectory } from "../../src/config/paths.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { writeActiveServer, writePairingRecord } from "../../src/identity/pairingRecord.js";
 import { silentLogger } from "../../src/logging/logger.js";
-import { builtInAgentsOffToml, temporaryDirectory } from "../support/fixtures.js";
+import { spawnProcessTree } from "../../src/childProcess/processTree.js";
+import { builtInAgentsOffToml, eventually, temporaryDirectory } from "../support/fixtures.js";
 
 const { context, run, publish } = vi.hoisted(() => ({ context: vi.fn(), run: vi.fn(), publish: vi.fn() }));
 vi.mock("../../src/cli/commandContext.js", async (original) => ({ ...await original<object>(), createCommandContext: context }));
@@ -96,3 +97,33 @@ it.each(["authentication_refused", "revoked"])("keeps a replacement startable af
   run.mockResolvedValue("shutdown");
   expect(await runCommand({ tray: true })).toBe(0);
 });
+
+// Spec: E1 (26 Nov: Quit left `run --tray` and a hung adapter running): a stop whose end hangs
+// on an adapter still ends, within the tray's 10 s: the adapter's tree is killed and run exits.
+it("ends a stop that hangs on an adapter: the adapter is killed and the process exits", async () => {
+  const dataDirectory = temporaryDirectory("run-hung-end");
+  const origin = parseServerOrigin("https://dmw.example.invalid");
+  const configuration = parseConfiguration(`[[servers]]\norigin = "${origin}"\n${builtInAgentsOffToml}`, "fictional.toml");
+  context.mockReturnValue({ configuration, paths: { dataDirectory, configurationFile: "fictional.toml" }, logger: silentLogger });
+  writePairingRecord(serverDataDirectory(dataDirectory, origin), { server_origin: origin, connector_id: "fictional-pc", public_key: "fictional", paired_at: "2026-10-29T10:00:00Z" });
+  const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+  let adapter: ReturnType<typeof spawnProcessTree> | null = null;
+  let endTheRun = (): void => undefined;
+  // A runtime whose end waits on an adapter that never answers.
+  run.mockImplementation(() => new Promise((resolve) => {
+    adapter = spawnProcessTree({ command: process.execPath, args: ["-e", "process.stdin.on('end', () => undefined); setInterval(() => undefined, 1000)"], cwd: process.cwd(), environment: process.env });
+    endTheRun = () => { resolve("shutdown"); };
+  }));
+  const running = runCommand({ tray: true });
+  await eventually(() => adapter !== null);
+  const started = Date.now();
+  process.emit("SIGTERM");
+  await eventually(() => exit.mock.calls.length > 0, 10_000);
+  expect(Date.now() - started).toBeLessThan(10_000);
+  expect(exit).toHaveBeenCalledWith(0);
+  const ended = adapter as unknown as ReturnType<typeof spawnProcessTree>;
+  expect(ended.exitCode !== null || ended.signalCode !== null).toBe(true);
+  endTheRun();
+  expect(await running).toBe(0);
+  exit.mockRestore();
+}, 20_000);

@@ -6,6 +6,7 @@ import { readPairingEndReason, readPairingRecord, type PairingEndReason, type Pa
 import type { HubStopReason } from "../../hubClient/connectionStates.js";
 import { NoDeviceKeyError, runConnector } from "../../runtime/connectorRuntime.js";
 import { ConnectorAlreadyRunningError } from "../../runtime/processLock.js";
+import { boundedEnd } from "../../runtime/boundedEnd.js";
 import { pairingProblemSummary, stoppedStatus, type StatusSummary } from "../../runtime/runtimeStatus.js";
 import { createCommandContext, selectServer, UsageError, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printError, printLine } from "../terminal.js";
@@ -47,7 +48,19 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
   const onSignal = (): void => { stop.abort(); };
   process.once("SIGINT", onSignal);
   process.once("SIGTERM", onSignal);
+  // Whoever asks for the stop (the tray's Quit or Pause, its end, Ctrl+C), the end is bounded.
+  const end = boundedEnd(context.logger);
+  if (stop.signal.aborted) end.start();
+  else stop.signal.addEventListener("abort", () => { end.start(); }, { once: true });
   say(`Connecting to ${server.origin} as ${pairing.connector_id}. Press Ctrl+C to stop.`);
+  try {
+    return await serve(flags, tray, stop, prepared, say);
+  } finally {
+    await end.finished();
+  }
+}
+
+async function serve(flags: CommonFlags, tray: TrayChannel | null, stop: AbortController, { context, server, pairing }: PreparedRun, say: (line: string) => void): Promise<number> {
   const reason = await runConnector(
     {
       configuration: context.configuration,

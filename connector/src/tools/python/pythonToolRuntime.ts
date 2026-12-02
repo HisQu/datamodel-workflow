@@ -21,9 +21,11 @@ const pythonLauncherFiles: readonly RunFolderSupportFile[] = [
 const threadPoolVariables = ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS", "RAYON_NUM_THREADS"] as const;
 
 /** Python's message when an allocation fails at the limit, and the launcher's refusal. */
-const pythonFailureMarkers: FailureMarkers = {
+export const pythonFailureMarkers: FailureMarkers = {
   memoryExhausted: ["MemoryError"],
   accessDenied: ["DMW_ACCESS_DENIED"],
+  // The launcher marks a `SystemExit(message)`, the SDK's and a tool's own way to refuse.
+  refusalLine: "DMW_TOOL_REFUSAL: ",
 };
 
 /**

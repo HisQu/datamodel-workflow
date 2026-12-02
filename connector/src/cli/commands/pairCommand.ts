@@ -7,7 +7,7 @@ import type { ToolApprovalPageConfiguration } from "../../config/generated/conne
 import { ConfigurationError } from "../../config/loadConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
-import { readPairingRecord, writeActiveServer } from "../../identity/pairingRecord.js";
+import { readPairingEndReason, readPairingRecord, writeActiveServer } from "../../identity/pairingRecord.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
 import { pairDevice } from "../../pairing/pairDevice.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
@@ -23,7 +23,7 @@ const usage = "Usage: dmw-connector pair <server-url> [--label <name>] [--no-bro
  * this PC" link's ticket comes on the first line of input (F122): `--look-up` prints the
  * account it pairs with as JSON, for the tray to show before the person connects; without
  * it, the ticket approves the pairing. With `--if-not-paired`, a PC that holds a pairing and
- * its key for that server already stays as it is: the install script runs again to upgrade
+ * its key for that server already stays as it is, unless the server ended it (#233): the install script runs again to upgrade
  * (docs/connector-release.md RE-7). With `--no-run-hint`, it doesn't say how to start the
  * connector: its caller starts it, as the install script's service does.
  */
@@ -52,17 +52,24 @@ export async function pairCommand(
   // The keychain is read before a code is shown: a PC without one can't keep the key (Q-48),
   // so it stops here, not after the person approved it.
   const heldKey = context.deviceKeys.read(origin) !== null;
-  const pairing = readPairingRecord(serverDataDirectory(context.paths.dataDirectory, origin));
-  if (flags.ifNotPaired === true && heldKey && pairing?.server_origin === origin) {
+  const serverDirectory = serverDataDirectory(context.paths.dataDirectory, origin);
+  const pairing = readPairingRecord(serverDirectory);
+  // A pairing the server ended (as `run` recorded it) is no pairing: this PC pairs again (#233).
+  const ended = readPairingEndReason(serverDirectory, pairing?.connector_id ?? null);
+  if (flags.ifNotPaired === true && heldKey && pairing?.server_origin === origin && ended === null) {
     printLine(`Already paired with ${origin} as ${pairing.connector_id}.`);
+    // As a new pairing does (F118): the service's `run`, started next without --server, serves
+    // this server, so a refusal it meets is this pairing's, and pairing again recovers it (#233).
+    writeActiveServer(context.paths.dataDirectory, origin);
     return 0;
   }
+  if (flags.ifNotPaired === true && ended !== null) printLine(`The server ended this PC's pairing (${ended === "revoked" ? "revoked in the web app" : "it no longer knows this PC"}); pairing again.`);
   const programs = setupChoicesOf(context.configuration, flags.programs ?? []);
   const outcome = await pairDevice({
     origin,
     client,
     deviceKeys: context.deviceKeys,
-    serverDirectory: serverDataDirectory(context.paths.dataDirectory, origin),
+    serverDirectory,
     connectorVersion,
     // A PC is named after its computer (F78); the person may rename it with --label.
     label: flags.label ?? os.hostname().slice(0, 80),

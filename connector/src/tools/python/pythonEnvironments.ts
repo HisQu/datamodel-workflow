@@ -166,6 +166,25 @@ export function setupFailureOf(uvMessage: string, dependencies: readonly string[
   return null;
 }
 
+/** Each uv step of a tool's setup, as the Run names it when uv's words name no known cause. */
+const setupSteps = {
+  venv: { failed: "uv could not make the tool's Python environment on this PC.", doing: "making the tool's Python environment" },
+  compile: { failed: "uv could not resolve the packages the tool pins.", doing: "resolving the tool's packages" },
+  sync: { failed: "uv could not install the packages the tool pins.", doing: "installing the tool's packages" },
+} as const;
+
+/**
+ * A failed uv step for a tool whose message `setupFailureOf` knows no cause in: the Run is told
+ * which step failed, or that it ran past this PC's limit, never uv's words (D-4, #207).
+ */
+export function unrecognisedSetupFailure(uvArguments: readonly string[], timedOutAfterSeconds: number | null, uvMessage: string): ToolSetupFailure {
+  const step = setupSteps[uvArguments[0] === "venv" ? "venv" : uvArguments[1] === "compile" ? "compile" : "sync"];
+  const message = timedOutAfterSeconds === null
+    ? step.failed
+    : `uv did not finish ${step.doing} within ${String(timedOutAfterSeconds)} s, this PC's limit (\`[tool_runtimes.python] install_timeout_seconds\`).`;
+  return new ToolSetupFailure(message, null, uvMessage);
+}
+
 function normalizedName(name: string): string {
   return name.toLowerCase().replaceAll(/[-_.]+/g, "-");
 }
@@ -175,7 +194,11 @@ export interface LockFiles {
   readonly requirements: string;
   readonly lock: string;
   readonly interpreter: string;
-  /** `--constraint` files: a tool's first-party wheels. */
+  /**
+   * `--constraint` files (a tool's first-party wheels), named relative to the environment's
+   * folder, which uv runs in: uv 0.9 splits a constraint's path at spaces, and a person's
+   * profile folder may hold one ("C:\Users\First Last").
+   */
   readonly constraints: readonly string[];
 }
 
@@ -265,13 +288,13 @@ export class PythonEnvironments {
       fs.writeFileSync(requirementsFile, `${metadata.dependencies.join("\n")}\n`, "utf8");
       const constraints: string[] = [];
       if (this.options.purpose === "tools") {
-        const sourcesFile = path.join(folder, "local-wheels.txt");
-        fs.writeFileSync(sourcesFile, localWheelConstraints(this.options.findLinks, this.options.carriedWheels ?? [], metadata.dependencies), "utf8");
-        constraints.push(sourcesFile);
+        const sourcesName = "local-wheels.txt";
+        fs.writeFileSync(path.join(folder, sourcesName), localWheelConstraints(this.options.findLinks, this.options.carriedWheels ?? [], metadata.dependencies), "utf8");
+        constraints.push(sourcesName);
       }
       const commands = lockCommands(this.options, metadata, { requirements: requirementsFile, lock: lockFile, interpreter, constraints });
-      await this.uv(uv, commands.compile, signal, metadata.dependencies);
-      await this.uv(uv, commands.sync, signal, metadata.dependencies);
+      await this.uv(uv, commands.compile, signal, metadata.dependencies, folder);
+      await this.uv(uv, commands.sync, signal, metadata.dependencies, folder);
     }
     const environment: PythonEnvironment = {
       interpreter,
@@ -283,20 +306,26 @@ export class PythonEnvironments {
     return environment;
   }
 
-  private uv(uv: string, args: readonly string[], signal: AbortSignal, dependencies: readonly string[] = []): Promise<void> {
+  private uv(uv: string, args: readonly string[], signal: AbortSignal, dependencies: readonly string[] = [], workingDirectory?: string): Promise<void> {
     // Only the connector's own Git-pinned environments get the SSH agent; tools never do.
     const environment = childEnvironment(
       { kind: "uv", gitOverSsh: this.options.purpose === "connector" },
       { UV_NO_PROGRESS: "1", ...(this.options.uvCacheDirectory === null ? {} : { UV_CACHE_DIR: this.options.uvCacheDirectory }) },
     );
     return new Promise((resolve, reject) => {
-      execFile(uv, [...args], { env: environment, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
+      execFile(uv, [...args], { env: environment, cwd: workingDirectory, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
         if (error === null) {
           resolve();
           return;
         }
-        const known = this.options.purpose === "tools" ? setupFailureOf(stderr, dependencies) : null;
-        reject(known ?? new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${stderr.trim().slice(-2000) || error.message}`));
+        const uvMessage = stderr.trim().slice(-2000) || error.message;
+        if (this.options.purpose !== "tools") {
+          reject(new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${uvMessage}`));
+          return;
+        }
+        // execFile's own timeout kills uv; a stop the caller asked for is not the PC's limit.
+        const timedOut = error.killed === true && !signal.aborted ? this.options.installTimeoutMilliseconds / 1000 : null;
+        reject((timedOut === null ? setupFailureOf(stderr, dependencies) : null) ?? unrecognisedSetupFailure(args, timedOut, uvMessage));
       });
     });
   }
