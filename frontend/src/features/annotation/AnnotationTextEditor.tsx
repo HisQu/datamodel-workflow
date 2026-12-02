@@ -43,7 +43,8 @@ export interface EditableAnnotationEntity extends AnnotationEntityLike {
 interface AnnotationTextEditorProps {
   title?: string;
   text: string;
-  entities: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>;
+  /** Kept the same array while the spans stay: a new one lays every bar out again. */
+  entities: ReadonlyArray<SpannedAnnotationEntity<EditableAnnotationEntity>>;
   /** Read-only: the evidence drawn on the text and followed from it. */
   evidence?: EvidenceLayer;
   /** Off: the text sits on the page itself, as a document's reading view shows it, not in a box. */
@@ -247,7 +248,8 @@ export default function AnnotationTextEditor({
     layout();
     const observer = new ResizeObserver(() => { if (container.clientWidth !== width) layout(); });
     observer.observe(container);
-    void document.fonts.ready.then(layout);
+    // Fonts still loading move the words once they come; fonts already there move nothing.
+    if (document.fonts.status !== "loaded") void document.fonts.ready.then(layout);
     document.fonts.addEventListener("loadingdone", layout);
     return () => { active = false; observer.disconnect(); document.fonts.removeEventListener("loadingdone", layout); };
   }, [entities, labelNames, renderSegments]);
@@ -333,6 +335,8 @@ export default function AnnotationTextEditor({
     onSelectAnnotation?.(null);
   };
 
+  const continuations = new Map<SpannedAnnotationEntity<EditableAnnotationEntity>, number>();
+
   const handleAddAnnotation = () => {
     if (!pendingSelection || !pendingSelection.type) {
       return;
@@ -376,9 +380,11 @@ export default function AnnotationTextEditor({
         ) : (
           <span className="app-text-muted text-sm">{emptyText}</span>
         )}
-        {pieces.map((piece, index) => {
+        {pieces.map((piece) => {
           const { annotation, lane, label } = piece;
-          const continuation = pieces.slice(0, index).filter((other) => other.annotation === annotation).length;
+          // How many of its pieces came before, on earlier lines: its key.
+          const continuation = continuations.get(annotation) ?? 0;
+          continuations.set(annotation, continuation + 1);
           const option = labelOptionIn(labelOptions, annotation.type);
           const mark = annotation.unlisted ? evidence?.marks.find((mark) => mark.start === annotation.start && mark.end === annotation.end && mark.label === annotation.type) : undefined;
           const keys = mark === undefined ? [] : [mark.key];

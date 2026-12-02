@@ -60,6 +60,7 @@ const NO_ASIDES: ReadonlyMap<string, ReactNode> = new Map();
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_PROBLEMS: ReadonlyMap<number, readonly string[]> = new Map();
 const NO_MARKS: readonly EvidenceMark[] = [];
+const NO_SPANS: readonly SpannedAnnotationEntity<EditableAnnotationEntity>[] = [];
 
 /**
  * Labelled evidence as the annotations' bars (Johannes, 4 Nov 06:51: "the annotation view is a must with the spans,
@@ -100,6 +101,14 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   const placement = useMemo(() => placeAnnotations(document, showEntityAnnotations ? annotations?.annotations ?? [] : []), [document, annotations, showEntityAnnotations]);
   const evidenceMarks = evidence?.marks;
   const evidenceByPart = useMemo(() => placeEvidence(document, evidenceMarks ?? []), [document, evidenceMarks]);
+  // Each part's spans and labelled bars, kept while the text, the marks and the set stay: pointing at a statement
+  // re-renders the parts, and new arrays would lay out every bar again (#260).
+  const entitiesByPart = useMemo(() => new Map(placement.segments.map((part) => {
+    const key = displayKeyOf(part);
+    // Listed after the text, the spans are not listed again under it.
+    const spans = annotationsListed ? part.annotations.map((span) => ({ ...span, unlisted: true })) : part.annotations;
+    return [key, [...spans, ...labelledBars(part.text, evidenceByPart.get(key) ?? NO_MARKS)]] as const;
+  })), [placement, evidenceByPart, annotationsListed]);
   const pages = useMemo(() => pageMapOf(document.metadata), [document.metadata]);
   // A labelled statement's bars take the colour of its tone (its kind's class), the same in every language: the tones on
   // the text, ordered by their IRIs, each take a place of their own after the annotation set's labels, as a label list's
@@ -150,8 +159,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
               <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={segmentPath ?? ""} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
-                  // Listed after the text, the spans are not listed again under it.
-                  entities={[...(annotationsListed ? part.annotations.map((span) => ({ ...span, unlisted: true })) : part.annotations), ...labelledBars(part.text, evidenceByPart.get(key) ?? NO_MARKS)]}
+                  entities={entitiesByPart.get(key) ?? NO_SPANS}
                   selectedId={chosen}
                   linked={annotationsListed}
                   onSelectAnnotation={choose}
