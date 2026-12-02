@@ -22,7 +22,7 @@ export const codexConfigVariable = "CODEX_CONFIG";
  * so its memories would carry one project into another; the person's own would keep project text.
  */
 const alwaysOff = ["apps", "plugins", "computer_use", "browser_use", "in_app_browser", "multi_agent", "goals", "image_generation", "memories"] as const;
-/** Codex tools that run commands or code on the PC: off unless the profile allows `execute`. */
+/** Codex tools that run commands or code on the PC: off unless the session may run programs (`commandsAllowed`). */
 const executing = ["shell_tool", "unified_exec", "code_mode_host"] as const;
 
 /** A user's MCP server switched off for the session (agent-profiles.md AP-5). */
@@ -46,8 +46,8 @@ export interface CodexSessionConfig {
  * `mcp_servers` table of `CODEX_CONFIG` with the session's servers (DMW's), and Codex
  * reads a dotted key as the path into the user's own table.
  */
-export function codexSessionConfig(profile: PermissionProfileConfiguration, untickedServers: readonly string[] = []): CodexSessionConfig {
-  const off = profile.execute === "deny" ? [...alwaysOff, ...executing] : alwaysOff;
+export function codexSessionConfig(profile: PermissionProfileConfiguration, untickedServers: readonly string[] = [], runsPrograms = profile.execute === "allow"): CodexSessionConfig {
+  const off = runsPrograms ? alwaysOff : [...alwaysOff, ...executing];
   const features = Object.fromEntries(off.map((feature) => [feature, false]));
   const switches = Object.fromEntries(untickedServers.map((name): [ServerSwitch, false] => [`mcp_servers.${name}.enabled`, false]));
   const config: CodexSessionConfig = { features, memories: { generate_memories: false, use_memories: false }, ...switches };

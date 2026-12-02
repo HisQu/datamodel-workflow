@@ -13,7 +13,7 @@ import { useLiveConnectionState, useThreadLiveClient } from "../live/threadLiveC
 import { lastNumberOf } from "../live/threadLog";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import type { TurnProgressView } from "../live/turnProgress";
-import { scrollPaneOf } from "../page/runMargins";
+import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
 import { atFollowedEnd, FOLLOWING, pastLogEnd, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type LogFollowPlace, type PaneSpot } from "./logFollow";

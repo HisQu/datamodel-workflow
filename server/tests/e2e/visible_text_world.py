@@ -35,8 +35,9 @@ from dmw.api.application import create_app
 from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
-from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
+from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import (
     SERVER_ORIGIN,
     _ok,
@@ -247,17 +248,18 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
         accept_turn(connector, start)
-        submitted = _tool(
+        submitted = draft_tool(
             world,
+            connector,
             str(at(start, "mcp", "token")),
             "submit_instance_data",
-            {
-                "prefixes": PREFIX_LINES,
-                "statements": [
+            draft_text(
+                [
                     {"turtle": turtle, "evidence": [{"segment_path": path, "quote": words}]}
                     for turtle, path, words in STATEMENTS
                 ],
-            },
+                PREFIX_LINES,
+            ),
         )
         assert submitted["isError"] is False, submitted
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))

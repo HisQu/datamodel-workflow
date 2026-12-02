@@ -1,6 +1,6 @@
 import { requestBlob, requestJson, withQuery } from "../http/httpClient";
 import type { ApiSchema } from "../apiSchema";
-import { isJsonObject, readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { isJsonObject, readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readStrings } from "./authoring/selectorDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
@@ -26,6 +26,15 @@ export interface ItemVersion {
   readonly environment?: ToolEnvironment | null;
   /** A tool's inputs, settings and outputs, each with its label and description in the person's language; absent or `null` for any other item. */
   readonly toolTexts?: ToolTexts | null;
+  /** Where it lives (F63), as the server says it: the project holding it; absent from a server without it. */
+  readonly home?: ItemHolder | null;
+}
+
+/** The project whose content holds an item, named where it still exists, and whether it is DMW's own, the DMW basis. */
+export interface ItemHolder {
+  readonly projectId: string;
+  readonly projectName: string | null;
+  readonly basis: boolean;
 }
 
 export type ToolEnvironment = ApiSchema<"ToolEnvironmentBody">;
@@ -132,7 +141,14 @@ function readItemVersion(body: unknown): ItemVersion {
     markdown: typeof markdown === "string" ? markdown : null,
     environment: decodeToolEnvironment(item["environment"]),
     toolTexts: decodeToolTexts(item["tool_texts"]),
+    home: decodeHolder(item["home"]),
   };
+}
+
+function decodeHolder(value: unknown): ItemHolder | null {
+  if (value === null || value === undefined) return null;
+  const home = readObject(value, "item home");
+  return { projectId: readString(home, "project_id"), projectName: readNullableString(home, "project_name"), basis: readBoolean(home, "basis") };
 }
 
 function decodeToolEnvironment(value: unknown): ToolEnvironment | null {

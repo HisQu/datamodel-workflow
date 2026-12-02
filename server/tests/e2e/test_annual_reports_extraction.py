@@ -15,21 +15,22 @@ import pytest
 
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.library_extraction import connected_connector, finish_tool
 from tests.api.routes.data.test_instance_data_routes import _problems, _statement
-from tests.api.routes.threads.test_threads_routes import _rpc, _tool
+from tests.api.routes.threads.test_threads_routes import _rpc
 from tests.api.threads_setup import _ok, accept_turn
 from tests.e2e.acceptance_demo import (
     Demo,
     answer,
     attach,
-    call,
     completed,
     finish_agent,
     input_text,
     last_result,
     requested,
     start_run,
+    submit_draft,
 )
 from tests.e2e.test_seeded_workflows import _answer_without_change
 from tests.seed.annual_reports_files import INTANGIBLES, SEED_DIRECTORY, fixture_document
@@ -166,16 +167,17 @@ def _extract(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonV
     new_term: list[JsonValue] = [
         _statement("ia:EmissionRights a owl:Class .", "paragraph.3", "Entwicklungskosten")
     ]
-    refused = _tool(
+    refused = draft_tool(
         demo.world,
+        connector,
         demo.token(start),
         "submit_instance_data",
-        {"prefixes": PREFIXES, "statements": new_term},
+        draft_text(new_term, PREFIXES),
     )
     assert "never data model terms" in _problems(refused)
     statements: list[JsonValue] = [
         _statement(turtle, path, quote) for path, quote, turtle in STATED
     ]
-    call(demo, start, "submit_instance_data", {"prefixes": PREFIXES, "statements": statements})
+    submit_draft(demo, connector, start, draft_text(statements, PREFIXES))
     finish_agent(connector, start, "Stated the company, its report, one asset and one figure.")
     return tools

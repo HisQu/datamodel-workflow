@@ -12,6 +12,7 @@ import SidebarShelf from "../../../ui/layout/SidebarShelf";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import { namesText } from "../../threads/stepPlans/planText";
 import { classText } from "../inputCards/typeWords";
+import { ItemHomeMark, itemHomeOf } from "../../items";
 import { useRecentWorkflows } from "./useRecentWorkflows";
 import WorkflowStar from "./WorkflowStar";
 import { matchesSearch, searchWords, workflowGroups, type WorkflowGroup } from "./workflowGroups";
@@ -99,7 +100,7 @@ function groupTitle(group: WorkflowGroup, t: TFunction): string {
 
 interface WorkflowMarksProps {
   workflow: WorkflowSummary;
-  /** Where no group heading says where it comes from: mark the DMW basis or the project. */
+  /** Where no group heading says where it comes from: mark its home (the project, the DMW basis or a library). */
   marked: boolean;
 }
 
@@ -112,7 +113,7 @@ function WorkflowMarks({ workflow, marked }: WorkflowMarksProps) {
   return (
     <>
       {partOf.length === 0 ? null : <Chip size="compact" className="max-w-full">{t("workflows.list.partOf", { workflows: namesText(partOf, t) })}</Chip>}
-      {marked ? <Chip size="compact">{t(workflow.fromBasis ? "workflows.list.groups.basis" : "workflows.list.groups.project")}</Chip> : null}
+      {marked ? <ItemHomeMark home={itemHomeOf(workflow)} /> : null}
       {workflow.startsNewWork ? null : <Chip size="compact">{t(`reviews.lifecycle.state.${workflow.lifecycle.state}`)}</Chip>}
       <WorkflowStar reference={workflow.reference} name={workflow.name} />
     </>

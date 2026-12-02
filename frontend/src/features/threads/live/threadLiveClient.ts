@@ -40,7 +40,8 @@ export interface LiveThreadSnapshot {
 }
 
 export interface ThreadLiveClientOptions {
-  readonly socketUrl: string;
+  /** Read at each connection: the URL names the tab's session, which can change while the client lives. */
+  readonly socketUrl: () => string;
   readonly readEntries: (threadId: string, after: number, limit: number) => Promise<EntriesPage>;
   /** The server closed the socket because the session ended (4401). */
   readonly onSessionEnded: () => void;
@@ -409,7 +410,7 @@ export class ThreadLiveClient {
   }
 
   private openSocket(): void {
-    const socket = (this.options.createSocket ?? ((url) => new WebSocket(url)))(this.options.socketUrl);
+    const socket = (this.options.createSocket ?? ((url) => new WebSocket(url)))(this.options.socketUrl());
     this.socket = socket;
     socket.addEventListener("open", () => {
       if (this.socket !== socket) return;

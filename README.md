@@ -793,3 +793,14 @@ What a hosted DMW relies on (security review of 2026-10-20). The hosting checkli
 - [docs/demo/mvp2/](docs/demo/mvp2/README.md): the MVP 2 walkthrough (annual reports) and its runbook.
 
 Feature work happens on `v2/<feature>` branches merged into `v2` by pull request.
+
+## Licence
+
+Decided by Johannes on 30 Nov 2026.
+
+- The code is under the MIT License ([LICENSE](LICENSE)).
+- The DMW process ontology (`server/src/dmw/content/process/graph/dmw-process.ttl`), DMW's own seed data in
+  `server/seed/` and the documentation in `docs/` are under Creative Commons Attribution 4.0 International
+  ([LICENSE-CC-BY-4.0.txt](LICENSE-CC-BY-4.0.txt)).
+- Not covered: `server/seed/rg/` holds material of the Repertorium Germanicum project, under that project's own
+  terms. Pinned components (`components/`) carry their own licences.

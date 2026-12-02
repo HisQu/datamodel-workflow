@@ -106,6 +106,19 @@ describe("describeUiError", () => {
     expect([texts.message, texts.reasons.package_not_carried.message].join(" ")).not.toMatch(/internet/);
   });
 
+  // Spec (live, 30 Nov): a service that did not answer in time, such as GitHub in a Cloud import's
+  // check, reads as having taken too long, with the server's sentence naming it; others keep theirs.
+  it("reads a dependency that did not answer in time as taking too long", () => {
+    const slow = { ...problem("dependency_unavailable", 503), details: { provider: "GitHub", reason: "timeout" } };
+    expect(describeUiError({ kind: "problem", problem: slow })).toMatchObject({
+      titleKey: "errors.problem.dependency_unavailable.reasons.timeout.title",
+      messageKey: "errors.problem.dependency_unavailable.reasons.timeout.message",
+      technicalDetail: "English detail",
+      retryable: true,
+    });
+    expect(describeUiError({ kind: "problem", problem: problem("dependency_unavailable", 503) }).messageKey).toBe("errors.problem.dependency_unavailable.message");
+  });
+
   // Spec: SOT-01b: a turn ended because its host may no longer read the project says so; any other refusal keeps "your role".
   it("reads a turn ended by its host's lost access as that, and other refusals by their code", () => {
     const ended = { ...problem("permission_denied", 403), details: { reason: "project_access_ended" } };
@@ -124,6 +137,13 @@ describe("describeUiError", () => {
     const limited = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 600 } };
     expect(describeUiError({ kind: "problem", problem: limited })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithLimit", messageValues: { seconds: 600 } });
     expect(describeUiError({ kind: "problem", problem: problem("turn_timed_out", 504) }).messageKey).toBe("errors.problem.turn_timed_out.message");
+  });
+
+  // Spec: threads.md T-3b: a draft-writing step whose turn timed out without a clean checked draft says nothing was
+  // handed in and what to do.
+  it("says a timed-out turn handed in no draft, where its record says so", () => {
+    const nothing = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 900, draft_handed_in: false } };
+    expect(describeUiError({ kind: "problem", problem: nothing })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithoutDraft", messageValues: { seconds: 900 } });
   });
 
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {

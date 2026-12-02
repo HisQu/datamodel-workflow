@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateListing, CandidateView, FieldComparison } from "../../../api/content/curationApi";
-import { candidatesForTerm, initialDraft, percent, resolutionRequest, withTarget } from "./candidateModel";
+import { candidatesForTerm, decidedByPerson, distinctNames, initialDraft, percent, resolutionRequest, withTarget } from "./candidateModel";
 
 const EX = "http://example.invalid/fictional#";
 const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
@@ -72,5 +72,26 @@ describe("candidateModel", () => {
     expect(keep).toMatchObject({ kind: "keep_new", fieldChoices: [], narrower: true, module: "m" });
     expect(percent(0.876)).toBe("88%");
     expect(percent(null)).toBeNull();
+  });
+
+  // Spec: #242, Sol review r1 (1 Dec): the reopened history lists only what a person decided. The matcher dismisses or
+  // supersedes a proposal by itself, with no one named, when its target or term is gone at a head.
+  it("counts a resolution or a person's dismissal as decided, never the matcher's own", () => {
+    const closed = (state: "dismissed" | "superseded", actor: string | null): CandidateView => ({
+      ...PRIORY,
+      candidate: { ...PRIORY.candidate, state, history: [{ state, actor, at: "2026-12-01T10:00:00Z", reason: "" }] },
+    });
+    expect(decidedByPerson(closed("dismissed", "u-ada"))).toBe(true);
+    expect(decidedByPerson(closed("dismissed", null))).toBe(false);
+    expect(decidedByPerson(closed("superseded", null))).toBe(false);
+    expect(decidedByPerson(PRIORY)).toBe(false);
+    expect(decidedByPerson({ ...OLD, candidate: { ...OLD.candidate, resolution: { actor: "u-ada" } as unknown as NonNullable<CandidateView["candidate"]["resolution"]> } })).toBe(true);
+  });
+
+  // Spec: the orchestrator's image check, 1 Dec (#242 walk): "Monastery: Kept apart from Monastery" says not which is
+  // which. Where term and target share a name, each is also named as the ontology viewer names it, unless that adds nothing.
+  it("tells a term and its target apart where they share a name, and only there", () => {
+    expect(distinctNames({ iri: `${EX}FoundedMonastery`, name: "Monastery" }, { iri: `${EX}Monastery`, name: "Monastery" })).toEqual({ term: "Monastery (FoundedMonastery)", target: "Monastery" });
+    expect(distinctNames({ iri: `${EX}Abbas`, name: "Abt" }, { iri: `${EX}Abbot`, name: "Abbot" })).toEqual({ term: "Abt", target: "Abbot" });
   });
 });

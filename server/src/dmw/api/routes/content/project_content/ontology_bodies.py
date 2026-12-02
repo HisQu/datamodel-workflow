@@ -18,6 +18,7 @@ from dmw.content.public.project import (
     RestrictionAxiom,
     RestrictionConstraint,
 )
+from dmw.kernel.remote_addresses import public_remote
 
 if TYPE_CHECKING:
     from dmw.content.public.project import OntologyTerm, TermRestriction, TermStatement
@@ -78,7 +79,12 @@ class UpstreamPinBody(_Body):
 
     @classmethod
     def of(cls, pin: UpstreamModule) -> Self:
-        return cls(repository=pin.repository, commit=pin.commit, path=pin.path, licence=pin.licence)
+        return cls(
+            repository=public_remote(pin.repository),
+            commit=pin.commit,
+            path=pin.path,
+            licence=pin.licence,
+        )
 
 
 class OntologyModuleBody(_Body):

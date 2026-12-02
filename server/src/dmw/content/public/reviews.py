@@ -99,7 +99,11 @@ from dmw.content.term_alignment.alignments import (
     TermMapping,
     TriggerEvidence,
 )
-from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
+from dmw.content.term_alignment.upstream_modules import (
+    UpstreamModule,
+    UpstreamModules,
+    shown_artifact,
+)
 from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind
 from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, ReferenceSearchPage
 from dmw.content.versions.semantic_versions import VersionBump
@@ -205,4 +209,5 @@ __all__ = [
     "merge_approvers",
     "no_author",
     "review_actions",
+    "shown_artifact",
 ]

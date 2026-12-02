@@ -125,7 +125,9 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 class GraphStoreStandIn:
-    """The stand-in on a background thread, as a context manager."""
+    """The stand-in on a background thread, as a context manager. Port 0 binds one the system
+    picks, which `endpoint` reads back: a port probed free beforehand can be taken by another
+    xdist worker before the stand-in binds it."""
 
     def __init__(self, port: int, *, token: str | None) -> None:
         self._server = _Server(port, token)

@@ -177,8 +177,11 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
         {(control) => (
           <select {...control} className={FORM_SELECT_CLASS} value={profile ?? ""} onChange={(event) => { setProfile(event.target.value); }}>
             {profile === null ? <option value="" /> : null}
-            {(profiles.length === 0 && profile !== null ? [profile] : profiles.map((candidate) => candidate.name)).map((name) => (
-              <option key={name} value={name}>{name}</option>
+            {profiles.length === 0 && profile !== null ? <option value={profile}>{profile}</option> : null}
+            {profiles.map((candidate) => (
+              <option key={candidate.name} value={candidate.name}>
+                {t(candidate.hasWorkspace ? "threads.hosting.profileBoxAndFolder" : "threads.hosting.profileBoxOnly", { name: candidate.name })}
+              </option>
             ))}
           </select>
         )}

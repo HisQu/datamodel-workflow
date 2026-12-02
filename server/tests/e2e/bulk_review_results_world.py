@@ -17,8 +17,8 @@ from collections import Counter
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms import compact_json_text
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.routes.data.test_instance_data_routes import MODEL, PREFIX_LINES
-from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import (
     _ok,
     accept_turn,
@@ -90,11 +90,12 @@ def _extracts(world: ApiWorld, connector: WebSocketTestSession, *, uncertain: bo
     }
     if uncertain:
         statement["claim"] = "unresolved"
-    submitted = _tool(
+    submitted = draft_tool(
         world,
+        connector,
         str(at(start, "mcp", "token")),
         "submit_instance_data",
-        {"prefixes": PREFIX_LINES, "statements": [statement]},
+        draft_text([statement], PREFIX_LINES),
     )
     assert submitted["isError"] is False, submitted
     connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))

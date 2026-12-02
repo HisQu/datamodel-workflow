@@ -792,7 +792,12 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   ran is asked for again, and the answer's `import_state` (the connection's state) says
   `up_to_date` only once the corpus holds the import (issue #224).
   Paths follow the source-path rule (`/`-separated, no `.` or `..`, no `\`, `:` or control
-  characters), so names with spaces or umlauts are kept as they are.
+  characters), so names with spaces or umlauts are kept as they are. Nothing lies in Git's own
+  folder (`.git`, in any form libgit2 refuses in a tree under its NTFS and HFS+ rules, as a
+  native macOS install applies them): a folder copied from a Git checkout holds
+  one, so the web app leaves it out and says how many files that were, and the server refuses
+  it (rule `git_folder`) before anything is written (live, 30 Nov). Both read the names in
+  `schema/git-folder-names/golden.json` alike.
 - **Which Workflow updates.** The Workflow listing says whether a Workflow reads the bound
   source version (`reads_source_version`, sub-workflows included). Cloud takes the first one
   unless the person chooses another under "Erweitert"; a local upload source is created with

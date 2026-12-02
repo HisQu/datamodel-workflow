@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,31 +7,56 @@ import { temporaryDirectory } from "../support/fixtures.js";
 
 import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
 import type { ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
-import { prepareWorkingFolder, releaseWorkingFolder, removeLeftoverSessionFolders, sessionFoldersDirectory } from "../../src/workspaces/workingFolders.js";
+import { runBoxFolder } from "../../src/workspaces/runBoxes.js";
+import { prepareWorkingFolder, releaseWorkingFolder, removeLeftoverSessionFolders, sessionFoldersDirectory, WorkingFolderInUseError } from "../../src/workspaces/workingFolders.js";
 
-describe("releasing a session's working folder (CN-8)", () => {
+// Spec: threads.md T-3c. Every session of a Run works in the Run's box, which outlives the session; one
+// live session per Thread and agent.
+describe("a session's working folder is the Run's box", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
+  const noWorkspaces = { workspaces: {} } as unknown as ConnectorConfiguration;
 
-  it("deletes a temporary folder", async () => {
-    const folder = temporaryDirectory("session");
-    await releaseWorkingFolder({ path: folder, temporary: true, memoryRedirect: `${folder}.memory` });
-    expect(fs.existsSync(folder)).toBe(false);
+  it("is the Run's box, kept when the session closes, and shared by the Run's agents", async () => {
+    const data = temporaryDirectory("box-session");
+    const thread = "0192f0d0-3333-7000-8000-000000000001";
+    const claude = prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, thread, "claude-code");
+    const codex = prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, thread, "codex");
+    expect(claude.path).toBe(runBoxFolder(data, thread));
+    expect(codex.path).toBe(claude.path);
+    expect(claude.namedFolder).toBeNull();
+    fs.writeFileSync(path.join(claude.path, "fictional-note.md"), "kept");
+    await releaseWorkingFolder(claude);
+    await releaseWorkingFolder(codex);
+    expect(fs.readFileSync(path.join(claude.path, "fictional-note.md"), "utf8")).toBe("kept");
   });
 
-  it("does not fail when the folder is still held, as an exited agent's folder can be on Windows", async () => {
+  it("refuses a second live session of one Thread and agent until the first is released", async () => {
+    const data = temporaryDirectory("box-reservation");
+    const thread = "0192f0d0-3333-7000-8000-000000000002";
+    const first = prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, thread, "claude-code");
+    expect(() => prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, thread, "claude-code")).toThrow(WorkingFolderInUseError);
+    await releaseWorkingFolder(first);
+    await releaseWorkingFolder(prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, thread, "claude-code"));
+  });
+
+  it("names a profile's workspace beside the box, never as the working folder", async () => {
+    const data = temporaryDirectory("box-named");
+    const workspace = temporaryDirectory("fictional-workspace");
+    const named = { workspaces: { fictional: { path: workspace } } } as unknown as ConnectorConfiguration;
+    const folder = prepareWorkingFolder({ ...defaultPermissionProfile, workspace: "fictional" }, named, data, "0192f0d0-3333-7000-8000-000000000005", "codex");
+    expect(folder.namedFolder).toBe(path.resolve(workspace));
+    expect(folder.path).not.toBe(path.resolve(workspace));
+    await releaseWorkingFolder(folder);
+  });
+
+  it("does not fail when the memory folder is still held, as an exited agent's can be on Windows", async () => {
+    const data = temporaryDirectory("box-held");
+    const folder = prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, "0192f0d0-3333-7000-8000-000000000006", "claude-code");
     const held = Object.assign(new Error("EPERM, Permission denied"), { code: "EPERM" });
     vi.spyOn(fs.promises, "rm").mockRejectedValue(held);
-    const folder = path.join(os.tmpdir(), "dmw-session-held");
-    await expect(releaseWorkingFolder({ path: folder, temporary: true, memoryRedirect: `${folder}.memory` })).resolves.toBeUndefined();
-  });
-
-  it("leaves a workspace folder alone", async () => {
-    const workspace = temporaryDirectory("workspace");
-    fs.writeFileSync(path.join(workspace, "fictional-notes.txt"), "kept");
-    await releaseWorkingFolder({ path: workspace, temporary: false, memoryRedirect: path.join(temporaryDirectory("session-folders"), "named.memory") });
-    expect(fs.readdirSync(workspace)).toEqual(["fictional-notes.txt"]);
+    await expect(releaseWorkingFolder(folder)).resolves.toBeUndefined();
   });
 });
 
@@ -44,9 +68,9 @@ describe("the session's own folder for Claude Code's auto memory", () => {
   const isInside = (child: string, parent: string) => !path.relative(parent, child).startsWith("..") && !path.isAbsolute(path.relative(parent, child));
   const noWorkspaces = { workspaces: {} } as unknown as ConnectorConfiguration;
 
-  it("is made beside a temporary session folder, not inside it, and goes with it", async () => {
+  it("is made beside the session folders, not in the box, and goes with the session", async () => {
     const data = temporaryDirectory("memory-redirect");
-    const folder = await prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, "0192f0d0-3333-7000-8000-000000000003", "claude-code");
+    const folder = prepareWorkingFolder(defaultPermissionProfile, noWorkspaces, data, "0192f0d0-3333-7000-8000-000000000003", "claude-code");
     expect(path.dirname(folder.memoryRedirect)).toBe(path.resolve(sessionFoldersDirectory(data)));
     expect(isInside(folder.memoryRedirect, folder.path)).toBe(false);
     expect(fs.statSync(folder.memoryRedirect).isDirectory()).toBe(true);
@@ -58,7 +82,7 @@ describe("the session's own folder for Claude Code's auto memory", () => {
     const data = temporaryDirectory("memory-redirect-workspace");
     const workspace = temporaryDirectory("fictional-workspace");
     const named = { workspaces: { fictional: { path: workspace } } } as unknown as ConnectorConfiguration;
-    const folder = await prepareWorkingFolder({ ...defaultPermissionProfile, workspace: "fictional" }, named, data, "0192f0d0-3333-7000-8000-000000000004", "claude-code");
+    const folder = prepareWorkingFolder({ ...defaultPermissionProfile, workspace: "fictional" }, named, data, "0192f0d0-3333-7000-8000-000000000004", "claude-code");
     expect(isInside(folder.memoryRedirect, path.resolve(sessionFoldersDirectory(data)))).toBe(true);
     expect(isInside(folder.memoryRedirect, workspace)).toBe(false);
     await releaseWorkingFolder(folder);

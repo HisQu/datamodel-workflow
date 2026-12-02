@@ -1,12 +1,13 @@
-"""`run_checks`, `submit_annotations` and `submit_instance_data` (mcp-endpoint.md, Tools): a
-step submits what it found, a structured output of steps (W-6). Proposing item edits is
+"""`run_checks`, `submit_annotations`, `check_instance_data` and `submit_instance_data`
+(mcp-endpoint.md, Tools): a step submits what it found, a structured output of steps (W-6);
+instance data from the step's draft file (threads.md T-3b). Proposing item edits is
 `change_set_proposals.py`'s."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import (
@@ -16,23 +17,20 @@ from dmw.api.mcp.tool_framework import (
     TypedTool,
 )
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
-from dmw.kernel.checks import CheckStatus, ClaimKind
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import (
     AnnotationDraft,
     AnnotationSet,
-    EvidenceDraft,
-    StatementDraft,
     ToolCallLine,
     check_call_line,
 )
 
 if TYPE_CHECKING:
-    from pydantic import JsonValue
-
     from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.threads import InstanceDataDraft
 
 
 class RunChecksInput(McpToolSchema):
@@ -208,34 +206,75 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
         )
 
 
-class EvidenceInput(McpToolSchema):
-    document: str | None = None
-    """Source document version; omitted: the selection's only document, else the subject."""
-    segment_path: Annotated[str, Field(min_length=1, max_length=500)]
-    quote: Annotated[str, Field(min_length=1, max_length=2000)]
-    occurrence: Annotated[int, Field(ge=1)] = 1
-    """Which occurrence of the quote inside the segment, counting from 1."""
-
-
-class StatementInput(McpToolSchema):
-    turtle: Annotated[str, Field(min_length=1, max_length=20_000)]
-    """Turtle for this statement only. `entity:` is bound: name each individual you create
-    `entity:<local name>`, never a blank node. Every subject is such an individual; every
-    predicate and class is a term of the project's model."""
-    evidence: Annotated[list[EvidenceInput], Field(min_length=1, max_length=10)]
-    """The spans of the entry that say it: at least one, found by quote."""
-    note: Annotated[str, Field(max_length=2000)] = ""
-    claim: ClaimKind = ClaimKind.EXPLICIT
-    """`explicit`: the passage states it. `unresolved`: the passage may say it, but is
-    ambiguous. `interpretive`: it goes beyond the passage; it is shown, never accepted."""
-
-
-class SubmitInstanceDataInput(McpToolSchema):
-    statements: Annotated[list[StatementInput], Field(min_length=1)]
-    prefixes: Annotated[str, Field(max_length=5000)] = ""
-    """`@prefix` lines the statements share."""
+class InstanceDataDraftInput(McpToolSchema):
     document: str | None = None
     """A document version; the Thread's subject when omitted."""
+
+
+_DRAFT_FORMAT: Final = (
+    "The draft is the file this turn names, one JSON object per line: a statement is "
+    '{"turtle": "...", "evidence": [{"segment_path": "...", "quote": "...", "occurrence": 1}], '
+    '"note": "", "claim": "explicit"}; one optional {"prefixes": "@prefix x: <...> ."} line '
+    "gives the prefixes the statements share. Turtle names each individual `entity:<name>` "
+    "and uses only terms of the project's model; each quote is the entry's exact text. "
+    "`claim` is `explicit` (the passage states it), `unresolved` (it may, but is ambiguous) "
+    "or `interpretive` (shown, never accepted)."
+)
+
+
+class CheckedLine(McpToolSchema):
+    line: int | None
+    """The draft's line, counting from 1; `null` for the draft as a whole."""
+    reason: str
+
+
+class CheckInstanceDataOutput(McpToolSchema):
+    problems: list[CheckedLine]
+    """Empty: `submit_instance_data` records the draft as it is now."""
+    coverage: dict[str, JsonValue]
+    """Statements, triples, individuals and individuals per class."""
+    draft_sha256: str
+
+
+class CheckInstanceData(TypedTool[InstanceDataDraftInput]):
+    name: ClassVar[str] = "check_instance_data"
+    description: ClassVar[str] = (
+        "Check the step's instance-data draft exactly as `submit_instance_data` will: every "
+        "line read, every quote found in the entry, the model's terms and shapes. Records "
+        "nothing. Returns the problems by line and what the draft covers. " + _DRAFT_FORMAT
+    )
+    action: ClassVar[Action | None] = None
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Checked the draft → {problems:problem|problems}",
+        de="Entwurf geprüft → {problems:Problem|Probleme}",
+    )
+
+    @property
+    @override
+    def input_model(self) -> type[InstanceDataDraftInput]:
+        return InstanceDataDraftInput
+
+    @property
+    @override
+    def output_model(self) -> type[McpToolSchema]:
+        return CheckInstanceDataOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: InstanceDataDraftInput) -> ToolResult:
+        document = await _document(context, arguments.document)
+        support = context.threads.tool_support.instance_data
+        draft = await support.read(context.active)
+        checked = await support.check(context.active, draft, document=document)
+        return ToolResult(
+            output=CheckInstanceDataOutput(
+                problems=[CheckedLine.model_validate(item) for item in checked.problems],
+                coverage=checked.coverage,
+                draft_sha256=draft.sha256,
+            ),
+            recorded_arguments={"document": arguments.document, **_draft_identity(draft)},
+            result_summary={"problems": len(checked.problems), "coverage": checked.coverage},
+            references_read=(),
+        )
 
 
 class SubmitInstanceDataOutput(McpToolSchema):
@@ -248,13 +287,12 @@ class SubmitInstanceDataOutput(McpToolSchema):
     output_entry: int
 
 
-class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
+class SubmitInstanceData(TypedTool[InstanceDataDraftInput]):
     name: ClassVar[str] = "submit_instance_data"
     description: ClassVar[str] = (
-        "Submit the step's instance data (an ABox), all at once: statements, each as Turtle "
-        "with the quoted passages of the entry that say it. Individuals are `entity:<name>`; "
-        "only terms of the project's model are used, and its shapes must pass. Invalid items "
-        "are listed by index; nothing is recorded until all are valid."
+        "Submit the step's instance-data draft (an ABox) once `check_instance_data` finds no "
+        "problem. The same check runs again; nothing is recorded until every line passes, "
+        "and each problem is listed by line. " + _DRAFT_FORMAT
     )
     action: ClassVar[Action | None] = None
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -267,8 +305,8 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
 
     @property
     @override
-    def input_model(self) -> type[SubmitInstanceDataInput]:
-        return SubmitInstanceDataInput
+    def input_model(self) -> type[InstanceDataDraftInput]:
+        return InstanceDataDraftInput
 
     @property
     @override
@@ -276,43 +314,17 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
         return SubmitInstanceDataOutput
 
     @override
-    async def run(self, context: ToolContext, arguments: SubmitInstanceDataInput) -> ToolResult:
-        document = VersionRef.parse(arguments.document) if arguments.document else None
-        if document is not None:
-            await context.content.collection_versions.require_in_project(
-                context.loaded.thread.project_id, document
-            )
-        output, entry = await context.threads.tool_support.submit_instance_data(
-            context.active,
-            [
-                StatementDraft(
-                    turtle=item.turtle,
-                    evidence=tuple(
-                        EvidenceDraft(
-                            document=span.document,
-                            segment_path=span.segment_path,
-                            quote=span.quote,
-                            occurrence=span.occurrence,
-                        )
-                        for span in item.evidence
-                    ),
-                    note=item.note,
-                    claim=item.claim,
-                )
-                for item in arguments.statements
-            ],
-            prefixes=arguments.prefixes,
-            document=document,
-        )
+    async def run(self, context: ToolContext, arguments: InstanceDataDraftInput) -> ToolResult:
+        document = await _document(context, arguments.document)
+        support = context.threads.tool_support.instance_data
+        draft = await support.read(context.active)
+        output, entry = await support.submit(context.active, draft, document=document)
         triples = sum(len(statement.triples) for statement in output.statements)
         return ToolResult(
             output=SubmitInstanceDataOutput(
                 accepted=len(output.statements), triples=triples, output_entry=entry
             ),
-            recorded_arguments={
-                "count": len(arguments.statements),
-                "document": arguments.document,
-            },
+            recorded_arguments={"document": arguments.document, **_draft_identity(draft)},
             result_summary={
                 "accepted": len(output.statements),
                 "triples": triples,
@@ -320,3 +332,23 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
             },
             references_read=(*(output.documents or (output.document,)), output.model),
         )
+
+
+async def _document(context: ToolContext, document: str | None) -> VersionRef | None:
+    """The document the agent named, which must be this project's (security review M-3)."""
+    if document is None:
+        return None
+    reference = VersionRef.parse(document)
+    await context.content.collection_versions.require_in_project(
+        context.loaded.thread.project_id, reference
+    )
+    return reference
+
+
+def _draft_identity(draft: InstanceDataDraft) -> dict[str, JsonValue]:
+    """What the call records of the draft: its digest and size, never its text."""
+    return {
+        "draft_sha256": draft.sha256,
+        "draft_size_bytes": draft.size_bytes,
+        "statements": len(draft.statements),
+    }

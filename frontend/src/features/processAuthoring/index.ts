@@ -10,5 +10,5 @@ export { default as AuthoringPage } from "./AuthoringPage";
 /** A new tool, written by hand as its file (P-2). */
 export { default as NewToolPage } from "./tools/NewToolPage";
 export type { ItemTarget } from "./draft/itemEdits";
-export { targetCopyDestination, useCopyDestination, useProjectName } from "./draft/useCopyDestination";
+export { targetCopyDestination, useCopyDestination } from "./draft/useCopyDestination";
 export { changeSetName, saveWording } from "./draft/saveWording";

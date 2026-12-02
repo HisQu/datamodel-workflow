@@ -26,6 +26,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import StepOutputPayload, TurnRequestedPayload
+from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from dmw.threads.protocol.tool_turns import AD_HOC_TOOL_RUN_KEY
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE as TOOL_RUNS_IN_TURN
 from dmw.threads.protocol.turns import TurnTools
@@ -69,8 +70,11 @@ async def test_the_agent_runs_a_tool_its_step_gives_it_and_gets_the_outputs(worl
     async with connected(world, features=[TOOL_RUNS, TOOL_RUNS_IN_TURN]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         agent_start = await nth_turn_start(socket, 1)
-        assert at(agent_start, "tools", "dmw") == ["run_tool", "save_memory"], (
-            "item tools add run_tool; D-4 adds saving by the host's KEEP preference"
+        offered = at(agent_start, "tools", "dmw")
+        assert isinstance(offered, list)
+        assert set(offered) == {"run_tool", "save_memory", *READ_REACH}, (
+            "item tools add run_tool; the Run's reads (T-3a); D-4 adds saving by the host's KEEP "
+            "preference"
         )
         note = str(each(agent_start, "input")[-1])
         assert f"expand_abbreviations ({tool})" in note, "the turn note names the tool to run"

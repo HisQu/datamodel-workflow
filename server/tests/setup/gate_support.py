@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, Protocol
 
 if TYPE_CHECKING:
@@ -47,6 +48,29 @@ def gate_unit(lane: str = "server", stages: Iterable[str] | None = None, **optio
         options["purpose"] = plan.Purpose(purpose)
     unit: Unit = plan.GateUnit(FICTIONAL_COMMIT, lane, frozenset(chosen), **options)
     return unit
+
+
+def found(
+    at_tip: set[str] | None = None,
+    focused: tuple[str, ...] = (),
+    *,
+    packaged: bool = False,
+    tray: bool = False,
+    server_tests: frozenset[str] = frozenset(),
+) -> SimpleNamespace:
+    """What levels.classify found that the planner reads."""
+    return SimpleNamespace(
+        stages_at_tip=at_tip or set(),
+        focused_tests=focused,
+        packaged_in_full_gate=packaged,
+        tray_in_full_gate=tray,
+        server_tests=server_tests,
+    )
+
+
+def lanes(units: tuple[Unit, ...]) -> list[tuple[str, set[str], tuple[str, ...]]]:
+    """Each unit's label, stages and named tests, in order."""
+    return [(unit.label, {str(stage) for stage in unit.stages}, unit.tests) for unit in units]
 
 
 def phase_log() -> object:

@@ -1,3 +1,5 @@
+import { withSessionTag } from "./sessionCredentials";
+
 /**
  * Where the DMW server's HTTP API is. Set `VITE_DMW_API_BASE_URL` at build time (see
  * `.env.example`). The default `/api` is the path the Vite dev server forwards to the server.
@@ -13,9 +15,14 @@ export function apiUrl(path: `/${string}`): string {
   return `${API_BASE_URL}${path}`;
 }
 
-/** The `ws:` or `wss:` URL of a WebSocket path of the API, such as `/threads/live`. */
+/** The URL of an API path the browser requests by itself (an image, a download, a page in a frame), for the tab's session. */
+export function browserApiUrl(path: `/${string}`): string {
+  return withSessionTag(apiUrl(path));
+}
+
+/** The `ws:` or `wss:` URL of a WebSocket path of the API, such as `/threads/live`, for the tab's session. */
 export function apiWebSocketUrl(path: `/${string}`, pageUrl: string): string {
-  const url = new URL(apiUrl(path), pageUrl);
+  const url = new URL(browserApiUrl(path), pageUrl);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.toString();
 }

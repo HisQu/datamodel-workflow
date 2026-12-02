@@ -20,6 +20,7 @@ from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.process_seed import git_blob_id
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 from dmw.seeding.saved_runs import ReplayedChangeSet
+from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from tests.api.routes.data.test_instance_data_routes import (
     MODEL,
@@ -49,7 +50,7 @@ WORKFLOW = "01a15e6f-3a8e-702a-97f7-3ac811a95a50"
 
 @contextmanager
 def connected_connector(
-    world: ApiWorld, features: Sequence[str] = (TOOL_RUNS_V2_FEATURE,)
+    world: ApiWorld, features: Sequence[str] = (TOOL_RUNS_V2_FEATURE, RUN_BOXES_FEATURE)
 ) -> Iterator[WebSocketTestSession]:
     """The fake connector supports both tool turns and agent turns, and speaks `features`; a
     current connector speaks every feature the server does (`SERVER_FEATURES`)."""

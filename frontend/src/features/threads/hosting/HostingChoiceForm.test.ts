@@ -47,7 +47,7 @@ const pcB = {
     online: true,
     agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [] }],
     apiRoutes: [],
-    permissionProfiles: [{ name: "reviewed-b", itemToolsWorkspace: "read" }],
+    permissionProfiles: [{ name: "reviewed-b", hasWorkspace: true, itemToolsWorkspace: "read" }],
   },
 } as unknown as ListedConnector;
 
@@ -75,6 +75,23 @@ it("submits no profile before the server suggests one, then the suggested one", 
   await act(async () => { answer(listing); await Promise.resolve(); });
   await act(async () => { goLive()?.click(); await Promise.resolve(); });
   expect(submitted.map((choice) => choice.permissionProfile)).toEqual(["reviewed-b"]);
+});
+
+// Spec: threads.md T-3c (built provisionally, awaiting acceptance): the one permission choice of a Run, at Start, names
+// what each profile opens: a profile without a workspace is the Run's box only, one with a workspace adds a folder.
+it("names each profile by what it opens: the box only, or the box and a folder", async () => {
+  const boxed = { ...pcB, status: { ...pcB.status, permissionProfiles: [{ name: "dmw_tools_only", hasWorkspace: false, itemToolsWorkspace: "none" }, ...pcB.status.permissionProfiles] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([boxed]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "dmw_tools_only", connectorId: null };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Go live", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+
+  const options = [...container.querySelectorAll("option")].map((option) => [option.value, option.textContent]);
+  expect(options).toEqual(expect.arrayContaining([["dmw_tools_only", "Box only · dmw_tools_only"], ["reviewed-b", "Box and a folder of yours · reviewed-b"]]));
 });
 
 // Spec: W-07 with F106 question 3: Change picks where. The Thread's LLM goes along only where the PC's newest report offers it; else the form says so and goes live without it, nothing falls back, and the "Runs with" row asks.
@@ -295,7 +312,7 @@ it("leaves the LLM settings and reply tools of a Run that needs no LLM as they a
 it("hands over an untouched profile and fallback list as what the choice was made from", async () => {
   const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
   // The PC offers the Run's profile and another, which the server suggests.
-  const bothProfiles = { ...pcB, status: { ...pcB.status, permissionProfiles: [...pcB.status.permissionProfiles, { name: "custom-a", itemToolsWorkspace: "read" }] } } as unknown as ListedConnector;
+  const bothProfiles = { ...pcB, status: { ...pcB.status, permissionProfiles: [...pcB.status.permissionProfiles, { name: "custom-a", hasWorkspace: true, itemToolsWorkspace: "read" }] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([bothProfiles]);
   vi.mocked(listRouteOptions).mockResolvedValue(running("model-b"));
   const made: { choice: HostingChoice; from: unknown }[] = [];
@@ -364,7 +381,7 @@ async function savedOnOwnPc(current: Parameters<typeof HostingChoiceForm>[0]["cu
 // Spec: Q-81 with Sol on 44488c0f0, item 5: on the Run's own PC, a profile it still lists but that can't open the workspace a
 // step reads a file from is no baseline; the server's suggested repair is the change a save makes, untouched.
 it("saves the server's workspace repair over the Run's profile that can't open the workspace", async () => {
-  const locked = { ...pcB, status: { ...pcB.status, permissionProfiles: [{ name: "locked", itemToolsWorkspace: "none" }, ...pcB.status.permissionProfiles] } } as unknown as ListedConnector;
+  const locked = { ...pcB, status: { ...pcB.status, permissionProfiles: [{ name: "locked", hasWorkspace: false, itemToolsWorkspace: "none" }, ...pcB.status.permissionProfiles] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([locked]);
   vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, workspaceFileSteps: ["choose-file"], suggestedPermissionProfile: "reviewed-b" });
 

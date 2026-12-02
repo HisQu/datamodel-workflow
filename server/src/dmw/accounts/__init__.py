@@ -48,6 +48,7 @@ from dmw.accounts.domain.credentials import (
     SecretToken,
     csrf_token_for,
     csrf_token_matches,
+    session_tag_for,
 )
 from dmw.accounts.domain.group_management import KeptMember
 from dmw.accounts.domain.groups import Group, GroupName
@@ -394,4 +395,5 @@ __all__ = [
     "csrf_token_for",
     "csrf_token_matches",
     "provider_display_name",
+    "session_tag_for",
 ]

@@ -1,0 +1,99 @@
+{
+  "seed": "staged:tests.e2e.review_path_world",
+  "segments": [
+    {
+      "actions": [
+        {"full": true, "goto": "@review", "shot": "01-two-duplicates-open", "wait": 8000},
+        {"click": "Monastery", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {"click": "1 · Neuen behalten", "exact": true, "role": "radio", "wait": 300},
+        {"fill": "Fiktive Gründung, ein eigenes Kloster.", "label": "Grund (optional)"},
+        {
+          "click": "Anwenden",
+          "exact": true,
+          "role": "button",
+          "shot": "02-first-kept",
+          "wait": 3000
+        },
+        {"click": "Gesichtet", "exact": true, "role": "button", "wait": 2500},
+        {"click": "3 · Neuen verwerfen", "exact": true, "role": "radio", "wait": 300},
+        {"fill": "Fiktive Kirche, schon als Gebäude vorhanden.", "label": "Grund (optional)"},
+        {
+          "click": "Anwenden",
+          "dump": true,
+          "exact": true,
+          "role": "button",
+          "shot": "03-second-dropped",
+          "wait": 3000
+        },
+        {"click": "Änderungssatz übernehmen", "exact": true, "role": "button", "wait": 1500},
+        {
+          "fill": "Ein Begriff behalten, einer verworfen.",
+          "label": "Warum diesen Änderungssatz übernehmen?"
+        },
+        {
+          "click": "Änderungssatz übernehmen",
+          "exact": true,
+          "nth": 1,
+          "role": "button",
+          "wait": 8000
+        },
+        {"full": true, "goto": "@run", "shot": "04-run-log-merge-line", "wait": 8000},
+        {
+          "click": "Review und Entscheidungen ansehen",
+          "exact": true,
+          "nth": 0,
+          "role": "link",
+          "wait": 3000
+        },
+        {"dump": true, "shot": "05-de-reopened-with-both-choices", "wait": 500}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@run", "wait": 8000},
+        {
+          "click": "Review und Entscheidungen ansehen",
+          "exact": true,
+          "nth": 0,
+          "role": "link",
+          "wait": 3000
+        },
+        {"shot": "06-de-380-reopened", "wait": 500}
+      ],
+      "as": "administrator",
+      "width": 380
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@run", "wait": 8000},
+        {
+          "click": "See the review and its decisions",
+          "exact": true,
+          "nth": 0,
+          "role": "link",
+          "wait": 3000
+        },
+        {"dump": true, "shot": "07-en-reopened-with-both-choices", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@run", "wait": 8000},
+        {
+          "click": "See the review and its decisions",
+          "exact": true,
+          "nth": 0,
+          "role": "link",
+          "wait": 3000
+        },
+        {"shot": "08-en-380-reopened", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 380
+    }
+  ]
+}

@@ -71,6 +71,7 @@ from dmw.api.threads_ports import (
     GitHubReleasePublisher,
     KnowledgeDataReleases,
 )
+from dmw.api.upstream_follows import run_upstream_follows_in_background
 from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import build_content_module
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
@@ -337,6 +338,14 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                     interval_seconds=settings.content.hosting.mirror_check_interval_seconds,
                 )
             )
+            upstreams = asyncio.create_task(
+                run_upstream_follows_in_background(
+                    accounts,
+                    content,
+                    stop,
+                    interval_seconds=settings.content.hosting.upstream_follow_interval_seconds,
+                )
+            )
             resources = ApplicationResources(
                 database_connection=connection,
                 accounts=accounts,
@@ -363,6 +372,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 await deliveries
                 await workspaces
                 await mirrors
+                await upstreams
                 await server_keys.close()
                 await threads.shut_down()
                 # Last of the content work: what requests a version (a start, an import, a

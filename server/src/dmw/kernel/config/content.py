@@ -92,6 +92,9 @@ class HostingSettings(SettingsSection):
     """Whether a mirror's upstream may be a local path or file:// address. Tests only."""
     mirror_check_interval_seconds: PositiveInt
     """How often the server looks for mirrors whose interval has passed."""
+    upstream_follow_interval_seconds: Annotated[int, Field(ge=0)]
+    """How often the server reads the branch or tag each project's pinned upstream modules
+    follow and proposes a newer commit for review; 0: never."""
     mirror_fetch_deadline_seconds: PositiveInt
     """Longest one fetch of an upstream may run; then its `git` is killed and nothing it
     brought is kept."""

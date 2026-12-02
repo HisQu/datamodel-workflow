@@ -9,7 +9,8 @@ import type { Logger } from "../../logging/logger.js";
 import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
 import { createProblem, type ProblemDetails } from "../../protocol/problems.js";
 import { WorkingFolderInUseError } from "../../workspaces/workingFolders.js";
-import { concludeStopped, type TurnExecution, type TurnRoute } from "../turnRoute.js";
+import { concludeStopped, promptTexts, type TurnExecution, type TurnRoute } from "../turnRoute.js";
+import { boxAccessOf } from "../../workspaces/boxAccess.js";
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
   AgentNotInstalledError,
@@ -81,7 +82,7 @@ export class AcpTurnRoute implements TurnRoute {
       return { kind: "concluded" };
     }
     try {
-      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal);
+      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };
     } catch (error) {
@@ -221,8 +222,10 @@ export class AcpTurnRoute implements TurnRoute {
 
     const permissionContext: PermissionContext = {
       profile: this.dependencies.configuration.permission_profiles[turn.permission_profile] ?? defaultPermissionProfile,
-      workspace: session.workspace,
+      box: boxAccessOf(execution.box),
+      workspace: session.namedFolder,
       allowedMcpServers: new Set(["dmw", ...session.skillServers]),
+      commandsSandboxed: session.commandsSandboxed,
     };
     const onPermissionRequest = (request: RequestPermissionRequest): Promise<RequestPermissionResponse> => {
       const known = result.observeToolCall(toolCallObservation(request.toolCall, session.workspace));
@@ -275,7 +278,7 @@ export class AcpTurnRoute implements TurnRoute {
     await events.beforeProviderContact();
     result.raiseProviderContact("possible");
     try {
-      const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
+      const response = await connection.prompt(acpSessionId, promptTexts(execution).map((text) => ({ type: "text", text })));
       // The model the session ended the turn on is the one that ran, its usage too (R3-7).
       const ran = execution.result.agentRan;
       this.setAgentRan(execution, session, { name: ran.name, version: ran.version, modelId: mappingState.currentModelId });

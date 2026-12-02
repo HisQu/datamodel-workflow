@@ -1,6 +1,7 @@
 """HTTP routes of what a Thread's start can follow, asked before it starts: the Workflows a start
-on these bindings can follow, the ones started most recently (F28, F123), whether the caller may
-start one, and what holds every start in the project (threads.md, Provided interface). They write
+on these bindings can follow, the ones started most recently (F28, F123), the annotation sets it may
+give an annotations input (#230), whether the caller may start one, and what holds every start
+in the project (threads.md, Provided interface). They write
 nothing. No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
@@ -9,6 +10,8 @@ from fastapi import APIRouter
 from dmw.accounts import AccessAction, Action
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, Caller
 from dmw.api.routes.threads.workflow_choice_bodies import (
+    AnnotationSetChoiceBody,
+    AnnotationSetChoiceListBody,
     RecentWorkflowsBody,
     RecentWorkflowsQuestionBody,
     StartDecisionQuestionBody,
@@ -37,6 +40,25 @@ async def start_workflows(
     await caller.require(Action.READ_PROJECT, project)
     workflows = await caller.threads.starts.start_workflows(project, body.bindings)
     return StartWorkflowsBody(workflows=[str(reference) for reference in workflows])
+
+
+@workflow_choice_router.post(
+    "/projects/{project_id}/threads/annotation-sets",
+    summary="The annotation sets a Run on these bindings may give an annotations input: those "
+    "on its documents, each with its fit as module B decides it, fitting first (#230); writes "
+    "nothing",
+    responses=THREAD_RESPONSES,
+)
+async def annotation_set_choices(
+    project_id: str, body: StartWorkflowsQuestionBody, caller: Caller
+) -> AnnotationSetChoiceListBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    await caller.threads.starts.check_bindings(project, body.bindings)
+    choices = await caller.threads.reads.annotation_set_choices(body.bindings)
+    return AnnotationSetChoiceListBody(
+        items=[AnnotationSetChoiceBody.of(choice) for choice in choices]
+    )
 
 
 @workflow_choice_router.post(

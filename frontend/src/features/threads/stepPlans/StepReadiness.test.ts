@@ -22,7 +22,7 @@ const asked: AskedInput = {
   wiredFrom: null,
   made: null,
   takesValue: true,
-  takesItem: false,
+  takesItem: false, takesAnnotationSet: false,
   lineages: [],
   itemKinds: [],
   asksPerson: true,

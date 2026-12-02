@@ -55,6 +55,8 @@ export interface CandidateResolution {
   readonly module: string | null;
   readonly reason: string;
   readonly target: string;
+  /** The model version it was decided at, where its term has the name the reviewer saw, even once it dropped the term. */
+  readonly resolvedHead: string;
   readonly resultHead: string | null;
   readonly items: readonly {
     readonly itemId: string;
@@ -188,6 +190,7 @@ function readResolution(value: unknown): CandidateResolution {
     module: readNullableString(body, "module"),
     reason: readString(body, "reason"),
     target: readString(body, "target"),
+    resolvedHead: readString(body, "resolved_head"),
     resultHead: readNullableString(body, "result_head"),
     items: readArray(body["items"], "rewritten items", (item) => {
       const entry = readObject(item, "rewritten item");

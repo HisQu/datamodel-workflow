@@ -37,13 +37,14 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.process import StepPlan
+    from dmw.content.public.project import AnnotationSetChoice
     from dmw.content.public.services import StartHold
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.threads.domain.capability_basis import RouteUnavailability
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.recordings import ImportedExample
-    from dmw.threads.domain.settings import StepRoute
+    from dmw.threads.domain.settings import StepRoute, ThreadBindings
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing, KeptHtmlPage
@@ -173,6 +174,15 @@ class ThreadReads:
         if stored is None:
             return None
         return turn_route_unavailability(routes, stored.capability_report())
+
+    async def annotation_set_choices(
+        self, bindings: ThreadBindings
+    ) -> tuple[AnnotationSetChoice, ...]:
+        """The annotation sets a Run on `bindings` may give an annotations input, each with its
+        fit as module B decides it (#230). The caller checked the bindings."""
+        return await self._context.content.examples.annotation_set_choices(
+            CollectionVersionRef.parse(bindings.content_version), bindings.bound_documents
+        )
 
     async def step_plans(
         self,

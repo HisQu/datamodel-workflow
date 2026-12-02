@@ -47,3 +47,53 @@ def unchecked_questions_acknowledgement(review: JsonValue) -> dict[str, JsonValu
         "conflict_check_id": nested_value(review, "conflict_check", "conflict_check_id"),
         "note": UNCHECKED_QUESTIONS_NOTE,
     }
+
+
+ConflictKey = tuple[str, str, str]
+"""A finding as a curator acknowledges it: (finding kind, term, what uses the term: an item ID,
+or for work another module keeps, its identifier)."""
+OPEN_LEVELS: Final = ("conflict",)
+"""What a merge must acknowledge (reviews.md R-3)."""
+REVIEWED_LEVELS: Final = ("conflict", "check")
+"""What a review lists for a curator to look at: an acknowledgement covers them all."""
+
+
+def open_conflicts(
+    review: JsonValue, levels: tuple[str, ...] = OPEN_LEVELS
+) -> frozenset[ConflictKey] | None:
+    """Every finding of `levels` a review read as JSON lists: its conflict check's findings and
+    dependents. `None` when the check counts more findings of a level than it lists, so they
+    cannot all be named."""
+    findings = stored_findings(review, levels)
+    if findings is None:
+        return None
+    check = nested_value(review, "conflict_check")
+    return findings | {
+        (f"dependent {d.get('kind')}", str(d.get("term")), str(d.get("identifier")))
+        for d in _dicts(nested_value(check, "dependents"))
+        if d.get("level") in levels
+    }
+
+
+def stored_findings(
+    review: JsonValue, levels: tuple[str, ...] = OPEN_LEVELS
+) -> frozenset[ConflictKey] | None:
+    """The findings of `levels` the review's stored conflict check lists, without the
+    dependents each read computes anew. `None` when it counts more than it lists."""
+    check = nested_value(review, "conflict_check")
+    if not isinstance(check, dict):
+        return frozenset()
+    findings = [f for f in _dicts(check.get("findings")) if f.get("level") in levels]
+    for level in levels:
+        counted = nested_value(check, "counts", level)
+        listed = sum(1 for f in findings if f.get("level") == level)
+        if isinstance(counted, int) and counted > listed:
+            return None
+    return frozenset(
+        (str(f.get("kind")), str(f.get("term")), str(nested_value(f, "item", "item_id")))
+        for f in findings
+    )
+
+
+def _dicts(value: JsonValue) -> list[dict[str, JsonValue]]:
+    return [entry for entry in value if isinstance(entry, dict)] if isinstance(value, list) else []

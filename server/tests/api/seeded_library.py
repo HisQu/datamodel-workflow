@@ -1,7 +1,9 @@
 """The seeded library, built once per session and copied into each test that starts from it
 (`tests/stored_state.py`): the API tests' extraction and capture worlds, and the end-to-end runs
 of every library Workflow (tests/e2e/library_project.py). tests/conftest.py loads this as a
-plugin and puts its consumers on one worker under xdist, so it is built once."""
+plugin. Under xdist each worker that runs a consumer builds it once, on its own leased database:
+on one worker, the end-to-end runs held a shard 17 test-minutes in a row (merge gate 65327ec84,
+1 Dec 2026)."""
 
 from __future__ import annotations
 

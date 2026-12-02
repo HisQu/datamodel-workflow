@@ -10,9 +10,10 @@ already there.
 Imports only project content (to read item files) and the kernel; no module imports it.
 """
 
-from dmw.seeding.api_client import DmwApiClient, HttpRequest, HttpResponse, HttpTransport
+from dmw.seeding.api_client import DmwApiClient
 from dmw.seeding.corpus_loading import CorpusSeedReport
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.http_wire import HttpRequest, HttpResponse, HttpTransport
 from dmw.seeding.process_seed import (
     CorpusSeed,
     ExistingItemPolicy,

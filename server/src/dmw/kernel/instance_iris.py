@@ -19,11 +19,17 @@ from urllib.parse import quote
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.rdf import Iri
-from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
+from dmw.kernel.refs import (
+    SEGMENT_SEPARATOR,
+    VERSION_SEPARATOR,
+    CollectionVersionRef,
+    SegmentRef,
+    ThreadEntryRef,
+    VersionRef,
+)
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId, UserId
-    from dmw.kernel.refs import ThreadEntryRef
 
 LOCAL_ENTITY_NAMESPACE: Final = "urn:dmw:entity:"
 """Where an extraction step names the individuals it creates (knowledge-data.md K-9): the
@@ -82,9 +88,13 @@ class InstanceIris:
         return self.item_version(reference.document).child("segments", str(reference.segment_path))
 
     def version_reference(self, text: str) -> Iri:
-        """The IRI of any reference in its canonical text form: a segment, a collection
-        version or an item version."""
-        if "#" in text:
+        """The IRI of any reference in its canonical text form: a segment, a Thread entry
+        (the Thread's version up to it), a collection version or an item version; what a
+        tool's `references_read` names (mcp-endpoint.md)."""
+        before, separator, _ = text.partition(SEGMENT_SEPARATOR)
+        if separator and VERSION_SEPARATOR not in before:
+            return self.thread_entry(ThreadEntryRef.parse(text))
+        if separator:
             return self.segment(SegmentRef.parse(text))
         try:
             return self.item_version(VersionRef.parse(text))

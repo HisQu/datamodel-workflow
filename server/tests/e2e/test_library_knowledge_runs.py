@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
+from tests.api.draft_support import draft_text
 from tests.api.library_extraction import extractions
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
 from tests.api.threads_setup import accept_turn
@@ -22,12 +23,12 @@ from tests.e2e.acceptance_demo import (
     answer,
     as_object,
     attach,
-    call,
     completed,
     finish_agent,
     person_request,
     run_step,
     step_outputs,
+    submit_draft,
     waiting_step,
 )
 from tests.e2e.library_project import (
@@ -205,7 +206,7 @@ def _submit(
 ) -> None:
     """The extracting agent submits `statements` as instance data and finishes."""
     accept_turn(connector, start)
-    call(demo, start, "submit_instance_data", {"prefixes": PREFIX_LINES, "statements": statements})
+    submit_draft(demo, connector, start, draft_text(statements, PREFIX_LINES))
     finish_agent(connector, start, "Submitted the statements.")
 
 

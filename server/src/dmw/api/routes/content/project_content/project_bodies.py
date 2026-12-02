@@ -33,6 +33,7 @@ from dmw.content.public.project import (
     ProcessItemVersion,
     ProjectItemKind,
 )
+from dmw.content.public.reviews import shown_artifact
 from dmw.kernel.checks import InferenceMode
 
 if TYPE_CHECKING:
@@ -204,6 +205,20 @@ class ToolTextsBody(_Body):
         )
 
 
+class ItemHomeBody(_Body):
+    """Where an item lives (F63): the project whose content holds it."""
+
+    project_id: str = Field(description="The project whose content holds the item.")
+    project_name: str | None = Field(
+        description="Its name, as anyone who may read the item may see it; none where the "
+        "project no longer exists."
+    )
+    basis: bool = Field(
+        description="The project is DMW's own, which holds the DMW basis every project "
+        "inherits (F63)."
+    )
+
+
 class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
@@ -246,6 +261,11 @@ class ItemVersionBody(_Body):
     )
     tool_texts: ToolTextsBody | None = Field(
         default=None, description="Tools only: the texts of what it takes and gives."
+    )
+    home: ItemHomeBody | None = Field(
+        default=None,
+        description="Where it lives: the project holding it, by name, and whether that is the "
+        "DMW basis (F63), so a page says whose item it is.",
     )
 
     @classmethod
@@ -300,7 +320,9 @@ class ItemVersionBody(_Body):
                 choice_labels=choice_labels,
                 rdf=None,
                 competency_question=None,
-                definition=content,
+                definition=shown_artifact(content)
+                if isinstance(content, ArtifactContent)
+                else content,
                 environment=ToolEnvironmentBody.of(content)
                 if isinstance(content, ToolContent)
                 else None,

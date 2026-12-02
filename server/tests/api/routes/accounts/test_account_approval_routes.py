@@ -8,6 +8,7 @@ import pytest
 
 from tests.accounts.support import PASSWORD
 from tests.api.account_signup import verify_and_approve
+from tests.api.browser_tab import act_as_tab_of
 from tests.api.routes.accounts.test_accounts_routes import (
     ADMINISTRATOR_EMAIL,
     MEMBER_EMAIL,
@@ -146,4 +147,5 @@ def test_admin_notification_preference_is_private_and_requires_csrf(tmp_path: Pa
             },
         )
         assert login.status_code == 201
+        act_as_tab_of(client, login)
         assert client.put(path, json={"enabled": False}).json()["code"] == "csrf_token_invalid"

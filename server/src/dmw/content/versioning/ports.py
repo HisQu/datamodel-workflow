@@ -75,14 +75,37 @@ def is_source_path(text: str) -> bool:
     )
 
 
+_HFS_IGNORED: Final = re.compile("[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]")
+"""The code points HFS+ leaves out of a name, which libgit2 skips when it compares one."""
+
+
+def names_git_folder(segment: str) -> bool:
+    """Whether `segment` names Git's own folder, which the version store refuses as a tree
+    entry (libgit2 v1.9.2 `validate_dotgit_ntfs` and `validate_dotgit_hfs`; a native macOS
+    install applies both): `.git` in any case, with trailing dots or spaces, as its short
+    name `git~1`, or with code points HFS+ ignores anywhere in it. A folder copied from a
+    Git checkout holds one; its files are Git's, not documents."""
+    return segment.rstrip(". ").casefold() in {".git", "git~1"} or (
+        _HFS_IGNORED.sub("", segment).casefold() == ".git"
+    )
+
+
 @dataclass(frozen=True, slots=True, order=True)
 class SourceFilePath:
-    """A file's path in a hosted source. Wider than `RepositoryPath`, whose plain names
-    DMW's own items use: an uploaded folder keeps names with spaces or umlauts."""
+    """A file's path in a hosted source, as one is written. Wider than `RepositoryPath`, whose
+    plain names DMW's own items use: an uploaded folder keeps names with spaces or umlauts.
+    Narrower than `is_source_path` by Git's own folder, which the store cannot write."""
 
     text: str
 
     def __post_init__(self) -> None:
+        if any(names_git_folder(segment) for segment in self.text.split("/")):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "Git keeps its own data in '.git', so no source holds a file there. Upload "
+                "the folder without it, or import the repository from its address.",
+                details={"field": "path", "rule": "git_folder", "path": self.text[:200]},
+            )
         if not is_source_path(self.text):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,

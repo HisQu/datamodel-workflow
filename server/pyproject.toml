@@ -496,7 +496,7 @@ layers = [
     "instance_iris | reference_texts",
     "dmw_terms | error_schema | problem_details | rdf_vocabularies | refs",
     "ids | json_forms | rdf | state_machine",
-    "anchor_impact | capability_vocabulary | checks | digests | errors",
+    "anchor_impact | capability_vocabulary | checks | digests | errors | remote_addresses",
 ]
 
 [[tool.importlinter.contracts]]

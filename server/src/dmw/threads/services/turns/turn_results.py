@@ -43,12 +43,14 @@ from dmw.threads.domain.turn_control import (
 )
 from dmw.threads.domain.turn_entries import (
     RecordedProblem,
+    TimeLimitStop,
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
 from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.turns import (
     ProviderContact,
+    StopReason,
     TurnOutcome,
     TurnUsage,
     UsageTotals,
@@ -104,15 +106,36 @@ class RecordedResult:
         return cls(number, payload.outcome, by_server=payload.reported_by == "server")
 
 
+@dataclass(frozen=True, slots=True)
+class TurnEnding:
+    """A connector's turn as its `turn_finished` entry records its end."""
+
+    outcome: TurnOutcome
+    stop_reason: StopReason | TimeLimitStop | None
+    problem: RecordedProblem | None
+
+
 class ToolTurnEntries(Protocol):
     """Writes a tool turn's kept run as its entries (`tool_turn_results.py`)."""
 
     async def write_entries(self, turn: TurnRecord, run: ToolRunOutcome) -> RecordedResult: ...
 
 
+class CheckedDrafts(Protocol):
+    """The instance-data submission's own path for the draft a turn last checked clean
+    (`InstanceDataSubmissions`, threads.md T-3b)."""
+
+    async def hand_in_checked_draft(
+        self, turn: TurnRecord, request: TurnRequestedPayload
+    ) -> bool: ...
+
+    def forget_checked_draft(self, turn_id: TurnId) -> None: ...
+
+
 @final
 class TurnResults:
     __slots__ = (
+        "_checked_drafts",
         "_deliveries",
         "_events",
         "_log",
@@ -138,11 +161,15 @@ class TurnResults:
         self._events = events
         self._now = now
         self._tool_entries: ToolTurnEntries | None = None
+        self._checked_drafts: CheckedDrafts | None = None
         self._waiting: dict[TurnId, asyncio.Event] = {}
         self._deliveries = KeyedLocks()
 
     def connect_tool_entries(self, tool_entries: ToolTurnEntries) -> None:
         self._tool_entries = tool_entries
+
+    def connect_checked_drafts(self, checked_drafts: CheckedDrafts) -> None:
+        self._checked_drafts = checked_drafts
 
     async def accept(self, result: TurnFinished, connector_id: ConnectorId) -> int:
         """Record a connector's result; the number of its `turn_finished` entry."""
@@ -156,14 +183,14 @@ class TurnResults:
             screened = self._screening.redact(message)
             messages.append(screened.text)
             redacted.update(screened.pattern_names)
-        problem = result.problem
         request = await self._request(turn)
+        ending = await self._ending(turn, request, result)
         payload = TurnFinishedPayload(
             kind="turn_finished",
             turn_id=str(turn.turn_id),
             request_entry=turn.request_entry,
-            outcome=result.outcome,
-            stop_reason=result.stop_reason,
+            outcome=ending.outcome,
+            stop_reason=ending.stop_reason,
             agent_messages=tuple(messages),
             local_tool_calls=tuple(result.local_tool_calls),
             output_entry=await self._last_output_entry(turn),
@@ -172,7 +199,7 @@ class TurnResults:
             session_use=result.session_use,
             agent_compacted_context=result.agent_compacted_context,
             provider_contact=result.provider_contact,
-            problem=recorded_problem(problem, request.next_route) if problem is not None else None,
+            problem=ending.problem,
             connector_id=str(connector_id),
             permission_profile=request.permission_profile,
             started_at=result.started_at,
@@ -189,6 +216,37 @@ class TurnResults:
                 details={"turn_id": str(turn.turn_id)},
             )
         return number
+
+    async def _ending(
+        self, turn: TurnRecord, request: TurnRequestedPayload, result: TurnFinished
+    ) -> TurnEnding:
+        """How the connector's turn ended, as the log records it. When its time limit ended a
+        turn whose step writes a draft, the draft its last check passed is handed in through
+        the submission's own path (T-3b): the turn completed, stopped by its time limit.
+        Without one it failed as the connector said, naming that nothing was handed in."""
+        problem = (
+            recorded_problem(result.problem, request.next_route)
+            if result.problem is not None
+            else None
+        )
+        if (
+            problem is None
+            or problem.code != ErrorCode.TURN_TIMED_OUT.identifier
+            or request.draft is None
+            or self._checked_drafts is None
+            or turn.completion is not None  # another end was kept first: it counts, not this
+        ):
+            return TurnEnding(result.outcome, result.stop_reason, problem)
+        if await self._checked_drafts.hand_in_checked_draft(turn, request):
+            return TurnEnding(TurnOutcome.COMPLETED, "time_limit", None)
+        not_handed_in = problem.model_copy(
+            update={
+                "detail": f"{problem.detail} No draft had passed its last check, so nothing "
+                "was handed in.",
+                "details": {**problem.details, "draft_handed_in": False},
+            }
+        )
+        return TurnEnding(result.outcome, result.stop_reason, not_handed_in)
 
     async def fail(
         self,
@@ -294,6 +352,8 @@ class TurnResults:
         the change is announced (W-22)."""
         finish = Finish(recorded.number, recorded.outcome, by_server=recorded.by_server)
         await self._storage.turns.apply(turn.turn_id, finish, now=self._now())
+        if self._checked_drafts is not None:
+            self._checked_drafts.forget_checked_draft(turn.turn_id)
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
         waiting = self._waiting.get(turn.turn_id)
         if waiting is not None:

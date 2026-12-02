@@ -19,7 +19,7 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     wiredFrom: null,
     made: null,
     takesValue: true,
-    takesItem: false,
+    takesItem: false, takesAnnotationSet: false,
     lineages: [],
     itemKinds: [],
     asksPerson: true,

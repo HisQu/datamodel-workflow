@@ -19,6 +19,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from email.message import Message
+    from http.client import HTTPResponse
 
 _MAXIMUM_RESPONSE_BYTES: Final = 1024 * 1024
 
@@ -59,6 +60,15 @@ def provider_unavailable(provider: str) -> DmwError:
     )
 
 
+def provider_timed_out(provider: str, seconds: int) -> DmwError:
+    """`provider` gave no answer within `seconds`: reason `timeout`, which a caller keeps."""
+    return DmwError(
+        ErrorCode.DEPENDENCY_UNAVAILABLE,
+        f"{provider} did not answer within {seconds} seconds; try again in a minute.",
+        details={"provider": provider, "reason": "timeout", "limit_seconds": seconds},
+    )
+
+
 @final
 class ProviderHttp:
     __slots__ = ("_opener", "_provider", "_timeout_seconds")
@@ -86,10 +96,22 @@ class ProviderHttp:
             url, data=body, method=method, headers=dict(headers)
         )
         try:
-            with self._opener.open(request, timeout=self._timeout_seconds) as response:
-                return ProviderResponse(response.status, response.read(_MAXIMUM_RESPONSE_BYTES))
-        except urllib.error.HTTPError as error:
-            with error:
-                return ProviderResponse(error.code, error.read(_MAXIMUM_RESPONSE_BYTES))
-        except (urllib.error.URLError, TimeoutError, OSError):
+            # A refusal's body is read under the same handler as an answer's: either may stall.
+            status, answer = self._answer(request)
+            with answer:
+                return ProviderResponse(status, answer.read(_MAXIMUM_RESPONSE_BYTES))
+        except (urllib.error.URLError, OSError) as error:
+            cause = error.reason if isinstance(error, urllib.error.URLError) else error
+            if isinstance(cause, TimeoutError):
+                raise provider_timed_out(self._provider, self._timeout_seconds) from None
             raise provider_unavailable(self._provider) from None
+
+    def _answer(
+        self, request: urllib.request.Request
+    ) -> tuple[int, HTTPResponse | urllib.error.HTTPError]:
+        """The provider's status and answer, its body still unread; a refusal is an answer too."""
+        try:
+            response: HTTPResponse = self._opener.open(request, timeout=self._timeout_seconds)
+        except urllib.error.HTTPError as error:
+            return error.code, error
+        return response.status, response

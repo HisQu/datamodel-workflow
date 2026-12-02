@@ -76,3 +76,28 @@ def test_each_module_names_its_own_release_and_the_upstream_file_it_is_pinned_to
         },
     )
     assert (own["release"], own["upstream"]) == (None, None)
+
+
+def test_a_pin_stored_with_a_credential_still_lists_and_shows_only_host_and_path() -> None:
+    # Spec (the orchestrator, 30 Nov): admission refuses such a pin; one already stored must
+    # not break the listing, and its readers see the safe projection.
+    marker = "fictional-marker"
+    listing = OntologyTermListing(
+        content_version=VERSION, modules=(_module(PINNED, None),), terms=(), namespaces={}
+    )
+    pins = UpstreamModules(
+        modules=(
+            UpstreamModule(
+                module=PINNED,
+                repository=f"https://fictional-user:{marker}@example.invalid/harbour.git?t={marker}",
+                commit="1" * 40,
+                path="src/harbour.ttl",
+                sha256="2" * 64,
+            ),
+        )
+    )
+
+    (pinned,) = OntologyTermListingBody.of(listing, pins).model_dump()["modules"]
+
+    assert pinned["upstream"]["repository"] == "https://example.invalid/harbour.git"
+    assert marker not in str(pinned)

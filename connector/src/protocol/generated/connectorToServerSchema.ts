@@ -849,12 +849,94 @@ export const connectorToServerSchema: object = {
     "DmwSkillRecord": {
       "properties": {
         "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
-        "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"},
+        "sha256": {
+          "anyOf": [
+            {"pattern": "^sha256:[0-9a-f]{64}$", "type": "string"},
+            {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"}
+          ],
+          "description": "A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).",
+          "title": "Sha256"
+        },
         "version": {"maxLength": 200, "minLength": 1, "title": "Version", "type": "string"}
       },
       "required": ["name", "version", "sha256"],
       "title": "DmwSkillRecord",
       "type": "object"
+    },
+    "DraftReadAnswer": {
+      "description": "`draft.read.answer`, `in_reply_to` the request.",
+      "properties": {
+        "outcome": {
+          "oneOf": [
+            {"$ref": "#/$defs/DraftText"},
+            {"$ref": "#/$defs/DraftUnavailable"}
+          ],
+          "title": "Outcome"
+        }
+      },
+      "required": ["outcome"],
+      "title": "DraftReadAnswer",
+      "type": "object"
+    },
+    "DraftReadAnswerMessage": {
+      "description": "Feature `run_boxes/1`: the answer to `draft.read`, `in_reply_to` its message ID.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/DraftReadAnswer"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "draft.read.answer", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "DraftReadAnswerMessage",
+      "type": "object"
+    },
+    "DraftText": {
+      "properties": {
+        "kind": {"const": "read", "title": "Kind", "type": "string"},
+        "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"},
+        "size_bytes": {"minimum": 0, "title": "Size Bytes", "type": "integer"},
+        "text": {"description": "The file's bytes as UTF-8.", "title": "Text", "type": "string"}
+      },
+      "required": ["kind", "text", "sha256", "size_bytes"],
+      "title": "DraftText",
+      "type": "object"
+    },
+    "DraftUnavailable": {
+      "properties": {
+        "kind": {"const": "unavailable", "title": "Kind", "type": "string"},
+        "reason": {"$ref": "#/$defs/DraftUnavailableReason"}
+      },
+      "required": ["kind", "reason"],
+      "title": "DraftUnavailable",
+      "type": "object"
+    },
+    "DraftUnavailableReason": {
+      "enum": ["no_turn", "no_file", "too_large", "not_text"],
+      "title": "DraftUnavailableReason",
+      "type": "string"
     },
     "ErrorMessage": {
       "description": "A non-fatal problem with the message `in_reply_to`; the connection stays open.\nSent in both directions.",
@@ -890,6 +972,12 @@ export const connectorToServerSchema: object = {
       "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ErrorMessage",
       "type": "object"
+    },
+    "ExecuteSetting": {
+      "description": "Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own\nOS sandbox confines them to the Run's box.",
+      "enum": ["allow", "deny", "sandboxed"],
+      "title": "ExecuteSetting",
+      "type": "string"
     },
     "FactProvenance": {
       "description": "Whether a fact's value is what its source states, or only an estimate it passed on.",
@@ -1568,7 +1656,7 @@ export const connectorToServerSchema: object = {
     "ProfileReport": {
       "description": "A permission profile by name and access levels (connector.md CN-8).",
       "properties": {
-        "execute": {"$ref": "#/$defs/AccessSetting"},
+        "execute": {"$ref": "#/$defs/ExecuteSetting"},
         "fetch": {"$ref": "#/$defs/AccessSetting"},
         "has_workspace": {"title": "Has Workspace", "type": "boolean"},
         "item_tools_workspace": {
@@ -2753,6 +2841,7 @@ export const connectorToServerSchema: object = {
     {"$ref": "#/$defs/TurnCancelAckMessage"},
     {"$ref": "#/$defs/AgentSessionClosedMessage"},
     {"$ref": "#/$defs/PageOpenedMessage"},
+    {"$ref": "#/$defs/DraftReadAnswerMessage"},
     {"$ref": "#/$defs/AgentSignInStartedMessage"},
     {"$ref": "#/$defs/AgentProgramChosenMessage"},
     {"$ref": "#/$defs/ToolApprovalAnsweredMessage"},

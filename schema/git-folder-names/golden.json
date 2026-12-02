@@ -1,0 +1,39 @@
+{
+  "about": "Names of Git's own folder, which the version store refuses as a tree entry: libgit2 v1.9.2 under its NTFS rules and, as a native macOS install applies them, its HFS+ rules (src/libgit2/path.c, validate_dotgit_ntfs and validate_dotgit_hfs). The server's rule (server/src/dmw/content/versioning/ports.py names_git_folder, tested by server/tests/source_control/test_git_folder_names_golden.py) and the web app's upload filter (frontend/src/features/sources/import/uploadArchive.ts, tested by uploadArchive.test.ts) read every name as this file says: `refused` names the folder, `accepted` look-alikes are documents' folders. A character outside printable ASCII is written `<U+XXXX>`, its code point, so none is invisible here; both tests read it so.",
+  "accepted": [
+    ".gitignore",
+    ".github",
+    ".gitmodules",
+    "a.git",
+    ".git.x",
+    ".gitx",
+    "..git",
+    "git",
+    "git~2",
+    ".g<U+200B>it",
+    ".g<U+00A0>it",
+    ".g<U+200C>it.",
+    ".git<U+200C> "
+  ],
+  "refused": [
+    ".git",
+    ".GIT",
+    ".Git",
+    ".git.",
+    ".git ",
+    ".git . .",
+    "git~1",
+    "GIT~1",
+    "git~1. ",
+    ".g<U+200C>it",
+    ".gi<U+200D>t",
+    "<U+200E>.git",
+    ".git<U+200F>",
+    "<U+202A>.git",
+    ".g<U+202E>it",
+    ".git<U+206A>",
+    "<U+206F>.git",
+    "<U+FEFF>.GIT",
+    ".g<U+200C>it<U+200D>"
+  ]
+}

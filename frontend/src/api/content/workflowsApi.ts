@@ -208,6 +208,8 @@ export interface ListedStep {
   readonly stepKind: "agent" | "human" | "tool";
   /** The pinned library project the step comes from; `null` for the project's own. */
   readonly library: string | null;
+  /** It comes from the DMW basis every project inherits (F63), as a listed Workflow's `fromBasis` says. */
+  readonly fromBasis: boolean;
   readonly inputs: readonly ListedStepInput[];
   readonly outputs: readonly ListedStepOutput[];
   /** Module B's searchable words in every language the step has (P-21). */
@@ -307,6 +309,7 @@ export function decodeStepListing(body: unknown): StepListing {
         stepKind: readOneOf(step, "step_kind", STEP_KINDS),
         searchText: readString(step, "search_text"),
         library: readNullableString(step, "library"),
+        fromBasis: step["from_basis"] === true,
         inputs: readArray(step["inputs"], "step inputs", (value) => {
           const input = readObject(value, "step input");
           return {

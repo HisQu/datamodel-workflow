@@ -4,7 +4,8 @@ source evidence as one provenance-bearing merge (ADR-0027 provisional).
 
 An existing corpus takes documents only from the source commit it records: the import upserts
 by key, so documents of another commit would replace its texts under whatever was made on them
-(F158 part 2b, the orchestrator, 3 Nov). A move is asked for explicitly (`move_source`)."""
+(F158 part 2b, the orchestrator, 3 Nov). A move is asked for explicitly and reviewed
+(corpus_moves.py)."""
 
 from __future__ import annotations
 
@@ -39,11 +40,9 @@ class CorpusSeedReport:
     source_provenance: str | None = None
 
 
-def import_corpus(
-    api: DmwApiClient, project_id: str, corpus: CorpusSeed, *, move_source: bool = False
-) -> CorpusSeedReport:
+def import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> CorpusSeedReport:
     existing = [entry for entry in api.corpora(project_id) if entry.name == corpus.name]
-    if existing and corpus.documents_json_lines and not move_source:
+    if existing and corpus.documents_json_lines:
         _require_recorded_source(api, project_id, existing[0].corpus_id, corpus.source)
     summary = (
         existing[0] if existing else api.create_corpus(project_id, corpus.name, corpus.segmentation)

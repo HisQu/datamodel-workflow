@@ -8,9 +8,10 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
+from docker_command import run_docker
 from mongo_search import SearchStack
 
-from .common import OWNER_LABEL, RUN_LABEL, STARTED_LABEL, GateError, capture
+from .common import OWNER_LABEL, RUN_LABEL, STARTED_LABEL, GateError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -67,7 +68,9 @@ class LeftoverRun:
 
 
 def docker_lines(docker: str, *argv: str) -> list[str]:
-    result = capture([docker, *argv])
+    """The command's output lines; a failure is a GateError, a Docker that didn't answer
+    DockerUnanswered, which no caller here waits out."""
+    result = run_docker([docker, *argv])
     if result.returncode != 0:
         message = f"`docker {' '.join(argv)}` failed: {result.stderr.strip()}"
         raise GateError(message)

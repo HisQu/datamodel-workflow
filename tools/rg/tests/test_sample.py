@@ -56,6 +56,24 @@ def test_a_sample_spreads_evenly_and_is_the_same_bytes_every_time(
     assert first.read_bytes() == second.read_bytes()
 
 
+def test_without_named_volumes_the_sample_takes_every_volume_rg_10_included(
+    converted_directory: Path, tmp_path: Path
+) -> None:
+    """Spec (orchestrator's rg-regest-split brief, 26 Nov): RG 10 shows Max's head/regest
+    split, so the seed's default sample holds RG 10 beside RG 1 to RG 9."""
+    keys = _all_keys(converted_directory)
+    arguments = argparse.Namespace(
+        per_volume=1, include_keys_from=None, include_example_sources=None, all=False
+    )
+    conversion = open_conversion(converted_directory)
+    output = tmp_path / "sample.jsonl"
+
+    write_sample(conversion, sample_request(conversion, arguments), output)
+
+    assert "RG 10" in keys
+    assert _keys(output) == [documents[0] for documents in keys.values()]
+
+
 def test_keys_of_saved_runs_are_added_from_any_volume(
     converted_directory: Path, tmp_path: Path
 ) -> None:

@@ -12,7 +12,14 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.kernel.checks import CheckStatus, ClaimKind
+from dmw.kernel.checks import (
+    CannotRunReason,
+    CheckKind,
+    CheckReport,
+    CheckResult,
+    CheckStatus,
+    ClaimKind,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
@@ -51,14 +58,25 @@ def _extracted() -> InstanceDataSet:
     )
 
 
-def _content(calls: list[dict[str, object]]) -> ContentModule:
+def _content(calls: list[dict[str, object]], report: CheckReport | None = None) -> ContentModule:
     async def check(
-        version: CollectionVersionRef, *, prefixes: str, statements: list[str], claims: list[object]
+        version: CollectionVersionRef,
+        *,
+        prefixes: str,
+        statements: list[str],
+        claims: list[object],
+        version_questions: bool,
     ) -> SimpleNamespace:
         calls.append(
-            {"version": version, "prefixes": prefixes, "statements": statements, "claims": claims}
+            {
+                "version": version,
+                "prefixes": prefixes,
+                "statements": statements,
+                "claims": claims,
+                "version_questions": version_questions,
+            }
         )
-        return SimpleNamespace(status=CheckStatus.PASSED, report=None, problems=())
+        return SimpleNamespace(status=CheckStatus.PASSED, report=report, problems=())
 
     return cast("ContentModule", SimpleNamespace(instance_data=SimpleNamespace(check=check)))
 
@@ -79,6 +97,7 @@ async def test_run_checks_reads_the_instance_data_a_binding_wires_into_it() -> N
             "prefixes": "",
             "statements": [TRIPLE, TRIPLE],
             "claims": [ClaimKind.EXPLICIT, ClaimKind.INTERPRETIVE],
+            "version_questions": True,
         }
     ]
     assert isinstance(report, dict)
@@ -101,3 +120,56 @@ async def test_run_checks_refuses_a_value_that_is_no_instance_data(value: JsonVa
 
     assert refused.value.code is ErrorCode.OUTPUT_INVALID
     assert refused.value.details == {"input": CHECKED_INSTANCE_DATA_INPUT}
+
+
+def _result(
+    check_id: str, kind: CheckKind, status: CheckStatus, solution_count: int | None
+) -> CheckResult:
+    return CheckResult(
+        check_id=check_id,
+        kind=kind,
+        status=status,
+        summary="",
+        cannot_run_reason=CannotRunReason.INVALID_QUERY
+        if status is CheckStatus.CANNOT_RUN
+        else None,
+        findings=(),
+        finding_count=0,
+        solution_count=solution_count,
+    )
+
+
+@pytest.mark.asyncio
+async def test_each_question_in_the_report_says_whether_the_data_answers_it() -> None:
+    """The Run shows each of the version's questions as answered, unanswered or not runnable
+    (Johannes, 30 Nov); the shapes' result carries no answer."""
+    question = CheckKind.COMPETENCY_QUESTION
+    report = CheckReport(
+        engine="fictional",
+        asserted_triple_count=1,
+        inferred_triple_count=None,
+        results=(
+            _result("shapes", CheckKind.SHAPES, CheckStatus.PASSED, None),
+            _result("persons", question, CheckStatus.NOT_CHECKED, 2),
+            _result("houses", question, CheckStatus.NOT_CHECKED, 0),
+            _result("founders", question, CheckStatus.NOT_CHECKED, None),
+            _result("broken", question, CheckStatus.CANNOT_RUN, None),
+        ),
+    )
+
+    value = await instance_data_report_value(
+        _content([], report), structured_value(_extracted())[1]
+    )
+
+    assert isinstance(value, dict)
+    results = value["results"]
+    assert isinstance(results, list)
+    assert {
+        result["check_id"]: result.get("answer") for result in results if isinstance(result, dict)
+    } == {
+        "shapes": None,
+        "persons": "answered",
+        "houses": "unanswered",
+        "founders": "not_runnable",
+        "broken": "not_runnable",
+    }

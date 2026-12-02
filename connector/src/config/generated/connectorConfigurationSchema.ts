@@ -25,6 +25,10 @@ export const connectorConfigurationSchema: object = {
           "minItems": 1,
           "type": "array"
         },
+        "command_sandbox": {
+          "description": "Whether this agent's harness confines the commands it runs with an OS sandbox the connector turns on (threads.md T-3c). Unset: harness for Claude Code and Codex on Linux and macOS, none elsewhere.",
+          "enum": ["harness", "none"]
+        },
         "enabled": {
           "default": true,
           "description": "Off: the connector neither probes nor reports this agent, and runs no turn with it. Built-in agents are on unless turned off (F49).",
@@ -83,6 +87,11 @@ export const connectorConfigurationSchema: object = {
           "description": "Claude Code and Codex: which program the adapter runs, as the PC owner chose it at the connector's setup or on the PC's page. bundled: the version the connector's adapter was released with; a packaged connector downloads it once. own: the person's installed program, on PATH or where env names it. Unset runs the bundled one, which a packaged connector then downloads only on Download. Other agents ignore it.",
           "enum": ["bundled", "own"]
         },
+        "skills_directory": {
+          "description": "Where in the Run's box this agent's harness loads skills from (processes.md P-10), relative to the box. Unset: .claude/skills for Claude Code, .agents/skills for Codex, skills otherwise.",
+          "minLength": 1,
+          "type": "string"
+        },
         "use_personal_memory": {
           "default": false,
           "description": "With profile user and Claude Code: read the user's own auto memory in DMW turns. Claude Code cannot read without also saving notes, so this is off by default (AP-4). Codex never writes memories in DMW turns.",
@@ -135,6 +144,10 @@ export const connectorConfigurationSchema: object = {
       },
       "required": ["api", "key", "models", "capability_overrides"],
       "type": "object"
+    },
+    "ExecuteAccess": {
+      "description": "Running programs. sandboxed: only where the agent's own OS sandbox confines them to the Run's box and denies their network (the agent's command_sandbox); elsewhere as deny (threads.md T-3c).",
+      "enum": ["allow", "deny", "sandboxed"]
     },
     "GtaConfiguration": {
       "additionalProperties": false,
@@ -254,6 +267,12 @@ export const connectorConfigurationSchema: object = {
           "minimum": 65536,
           "type": "integer"
         },
+        "maximum_skill_folder_megabytes": {
+          "default": 64,
+          "description": "The largest answer the connector reads when it fetches a turn's skills into the Run's box (threads.md T-3c): the server's own limit on the skills' files, written as JSON text.",
+          "minimum": 1,
+          "type": "integer"
+        },
         "maximum_staged_input_files": {
           "default": 200000,
           "description": "How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.",
@@ -301,6 +320,12 @@ export const connectorConfigurationSchema: object = {
           "description": "An unacknowledged turn.finished is sent again after this long within a connection.",
           "minimum": 5,
           "type": "integer"
+        },
+        "run_box_retention_days": {
+          "default": 7,
+          "description": "A Run's box (threads.md T-3c) untouched this long is removed when the connector starts.",
+          "minimum": 1,
+          "type": "integer"
         }
       },
       "required": [
@@ -319,7 +344,9 @@ export const connectorConfigurationSchema: object = {
         "maximum_tool_stderr_log_bytes",
         "maximum_workspace_input_megabytes",
         "maximum_staged_input_megabytes",
-        "maximum_staged_input_files"
+        "maximum_staged_input_files",
+        "maximum_skill_folder_megabytes",
+        "run_box_retention_days"
       ],
       "type": "object"
     },
@@ -353,7 +380,7 @@ export const connectorConfigurationSchema: object = {
     "PermissionProfileConfiguration": {
       "additionalProperties": false,
       "properties": {
-        "execute": {"$ref": "#/$defs/Access"},
+        "execute": {"$ref": "#/$defs/ExecuteAccess"},
         "fetch": {"$ref": "#/$defs/Access"},
         "item_tools": {
           "$ref": "#/$defs/Access",
@@ -371,7 +398,10 @@ export const connectorConfigurationSchema: object = {
           "items": {"$ref": "#/$defs/Name"},
           "type": "array"
         },
-        "workspace": {"description": "Empty: a fresh empty folder per session.", "type": "string"},
+        "workspace": {
+          "description": "Empty: the Run's box only (threads.md T-3c). A workspace's name: that folder too, as read, write and execute allow; the agent still works in the box.",
+          "type": "string"
+        },
         "write": {"$ref": "#/$defs/Access"}
       },
       "required": [

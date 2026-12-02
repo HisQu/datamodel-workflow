@@ -11,6 +11,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.ids import TypedIdentifier
+from dmw.kernel.remote_addresses import github_repository_key
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
@@ -154,6 +155,12 @@ class RepositoryLocator:
     @property
     def full_name(self) -> str:
         return f"{self.owner}/{self.name}"
+
+    @property
+    def key(self) -> tuple[str, str]:
+        """One repository however its address writes owner and name: the host, and
+        `github_repository_key`, the rule a pinned module's identity uses too."""
+        return self.host_url, github_repository_key(self.owner, self.name)
 
 
 @dataclass(frozen=True, slots=True)

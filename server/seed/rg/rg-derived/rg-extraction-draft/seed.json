@@ -1,0 +1,12 @@
+{
+  "format": "dmw-seed/2",
+  "items": ["../rg-demo-examples/items"],
+  "replaces": {
+    "01a1a183-07d5-712c-83c5-d3fc2fb8093b": "d60a327067592551c25f1efafe7798d3b7c3c4e1",
+    "01a1a183-07d5-712c-83c5-d3fd193ef4f5": "fe12e5eae34418a2cfd11496264b3fdb91d70d41",
+    "01a22cff-95df-7752-a465-42b6ad2cbc33": "5f6f32b7d56768b458477b56dd75c5642d13715c",
+    "01a22fb1-c128-7108-8e5f-a00b920dbbf4": "4ddcd1248dd7746353ccbdecd994c71d205e86bd",
+    "01a22fb1-c128-7108-8e5f-a00c68d2a943": "5ab908f6dca19c1ec3fe9e95293cbae07637c89a",
+    "01a2307b-f560-7721-93aa-d7595dba5cd8": null
+  }
+}

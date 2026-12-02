@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { apiUrl } from "../http/apiConfiguration";
+import { browserApiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
 
@@ -89,7 +89,7 @@ function readIssue(value: unknown): Issue {
 
 /** A picture on the issue; whoever may read the issue's project sees it. */
 export function issueImageUrl(issueId: string, imageId: string): string {
-  return apiUrl(`/issues/${encodeURIComponent(issueId)}/images/${encodeURIComponent(imageId)}`);
+  return browserApiUrl(`/issues/${encodeURIComponent(issueId)}/images/${encodeURIComponent(imageId)}`);
 }
 
 function readDiscussion(value: unknown): Discussion {

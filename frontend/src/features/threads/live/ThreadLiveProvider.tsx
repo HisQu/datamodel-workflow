@@ -11,7 +11,7 @@ export default function ThreadLiveProvider({ children }: { children: ReactNode }
   const [client] = useState(
     () =>
       new ThreadLiveClient({
-        socketUrl: apiWebSocketUrl("/threads/live", window.location.href),
+        socketUrl: () => apiWebSocketUrl("/threads/live", window.location.href),
         readEntries: (threadId, after, limit) => readEntries(threadId, after, limit),
         onSessionEnded: reportEndedSession,
         // The server came back after a drop, as after a deploy: look for a newer build of the app at once (F164).

@@ -143,6 +143,9 @@ export interface AboxViewProfile {
   readonly amounts: AmountReadingShape | null;
   /** The classes of a mention, whose record gives its words to the entity it stands for; absent: a record that says nothing else does. */
   readonly mentions?: readonly string[];
+  /** Of `entityLinks`, those that say whose words a record carries (an attestation's entity), not those that only tie
+   * evidence to a claim; absent: a record of evidence alone gives no words. */
+  readonly wordLinks?: ReadonlySet<string>;
   /** Words marking a name's closing parenthesis as bookkeeping, left out of the name shown. */
   readonly nameNotes?: readonly string[];
   /** The name of the entities' mark layer, its switch's label, by language; absent: DMW's own word. */
@@ -232,6 +235,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | 
     })) : [],
     // Fields added after the first release are read only where an item gives them (document-view.md DV-3).
     ...(Array.isArray(content["mentions"]) ? { mentions: [...iris(content["mentions"])] } : {}),
+    ...(Array.isArray(content["word_links"]) ? { wordLinks: iris(content["word_links"]) } : {}),
     ...(Array.isArray(content["entity_layer"]) ? { entityLayer: titlesOf(content["entity_layer"]) } : {}),
     ...(Array.isArray(content["name_notes"]) ? { nameNotes: content["name_notes"].filter((note): note is string => typeof note === "string" && note !== "") } : {}),
     ...(Array.isArray(content["families"]) ? { families: content["families"].filter(isJsonObject).flatMap((family) => {

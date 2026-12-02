@@ -40,6 +40,11 @@ class StepListingEntryBody(Body):
     library: str | None = Field(
         description="The library project the step comes from; `null` for the project's own."
     )
+    from_basis: bool = Field(
+        default=False,
+        description="It comes from the DMW library the server installs, the DMW basis every "
+        "project inherits (F63), as a listed Workflow's `from_basis` says.",
+    )
     inputs: list[DeclaredInputBody]
     outputs: list[DeclaredOutputBody]
     search_text: str = Field(
@@ -52,7 +57,10 @@ class StepListingBody(Body):
     steps: list[StepListingEntryBody]
 
     @classmethod
-    def of(cls, listing: StepListing, language: str | None = None) -> Self:
+    def of(
+        cls, listing: StepListing, language: str | None = None, basis: ProjectId | None = None
+    ) -> Self:
+        """`basis`: the installed DMW library's project, `None` while it loads."""
         return cls(
             version=str(listing.version),
             steps=[
@@ -64,6 +72,7 @@ class StepListingBody(Body):
                     )[1],
                     step_kind=entry.definition.kind,
                     library=None if entry.library is None else str(entry.library),
+                    from_basis=basis is not None and entry.library == basis,
                     inputs=[
                         DeclaredInputBody.of(item).model_copy(
                             update={

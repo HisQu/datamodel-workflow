@@ -341,6 +341,21 @@ def _wait_for[T](found: Callable[[], T | None], *, within: float = _INSTALLED_WI
     return result
 
 
+def _load_outcome(
+    client: TestClient, headers: dict[str, str], *, within: float = _INSTALLED_WITHIN_SECONDS
+) -> dict[str, JsonValue]:
+    """This start's library load once it has ended, by its own state (ADR-0037): `installed`
+    or `failed` with its reason, never `loading`."""
+
+    def ended() -> dict[str, JsonValue] | None:
+        outcome = client.get("/api/dmw-library", headers=headers)
+        assert outcome.status_code == 200, outcome.text
+        body: dict[str, JsonValue] = outcome.json()
+        return None if body["state"] == "loading" else body
+
+    return _wait_for(ended, within=within)
+
+
 def _dmw_project(client: TestClient, headers: dict[str, str]) -> dict[str, JsonValue] | None:
     """The installation's project, once it holds the library."""
     for project in client.get("/api/projects", headers=headers).json():

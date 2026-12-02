@@ -156,6 +156,11 @@ class PlannedInputBody(DeclaredInputBody):
         description="It takes a value and one item version: a version reference picked from "
         "the library fills it, and the server reads the item it names (F38)."
     )
+    takes_annotation_set: bool = Field(
+        default=False,
+        description="It takes a value and annotations: a picked annotation set's version "
+        "reference fills it, and the server reads its annotations if the set fits (#230).",
+    )
     lineages: list[TypeLineageBody] = Field(
         default_factory=list,
         description="Each accepted type's lineage, in the order of `accepts`.",
@@ -190,6 +195,7 @@ class PlannedInputBody(DeclaredInputBody):
             wired_from=None if wire is None else WireBody(step_key=wire[0], part=wire[1]),
             takes_value=planned.takes_value,
             takes_item=planned.takes_item,
+            takes_annotation_set=planned.takes_annotation_set,
             lineages=[TypeLineageBody.of(lineage) for lineage in planned.lineages],
             item_kinds=list(planned.item_kinds),
             asks_person=planned.asks_person,

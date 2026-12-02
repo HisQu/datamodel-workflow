@@ -218,7 +218,7 @@ seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jso
 # The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.
 seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jsonl" flags)
 
-# Print the RG_data commit each corpus of the RG project records, and write nothing: the check before an RG load, which refuses documents of another commit unless given --move-corpus-source (F158). A deployed server: `just deploy-load https://<domain> seed-rg-source <email>`.
+# Print the RG_data commit each corpus of the RG project records, and write nothing: the check before an RG load, which refuses documents of another commit unless given --move-corpus-source (F158), which proposes the move for review and loads only the corpus (docs/deploy.md D-7). A deployed server: `just deploy-load https://<domain> seed-rg-source <email>`.
 seed-rg-source email project="RG":
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --show-corpus-source
 
@@ -235,17 +235,17 @@ seed-rg-demo email project="RG" *flags:
 seed-rg-core-repin email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-core-repin {{flags}}
 
-# Move one RG project's demo step and demo Workflow to the current ones (seed/rg/rg-derived/rg-demo-update: the demo extraction reads RG's modelling conventions), over exactly the versions F163 loaded, and nothing else: `just seed-rg-demo-update <email> <RG project ID>`; asks for the password.
-seed-rg-demo-update email project_id *flags:
-    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
-
 # Replace RG's view profile in one RG project, over exactly the version the deployed server holds, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
 seed-rg-view-profile email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}
 
-# Load the two RG demo Workflows (seed/rg/rg-derived/rg-demo-workflows): add "Model a new regest entry (demo)" and move the demo Extraction from the version live RG holds to the one that ends in acceptance, and nothing else: `just seed-rg-demo-workflows <email> <RG project ID>`; asks for the password.
-seed-rg-demo-workflows email project_id *flags:
-    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-workflows {{flags}}
+# Add RG's skill "rg-extraction-profile" with the full extraction profile as its reference, and the Workflow "Extract a regest's instance data with the extraction profile" with its extract step, and move "rg-worked-vitae" (point 5 keeps every mention) and the demo Extraction and its step that pin it, over exactly the versions live RG holds, and nothing else (seed/rg/rg-derived/rg-extraction-skill): `just seed-rg-extraction-skill <email> <RG project ID>`; asks for the password.
+seed-rg-extraction-skill email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extraction-skill {{flags}}
+
+# Move RG's two extraction Workflows to the checked draft file (threads.md T-3b): the skill "rg-extraction-profile" (invented example, check before submit), the profile's extract step with its own agent instructions (added), and the demo Extraction and its step, which pin the library's new extract prompt, over exactly the versions live RG holds, and nothing else (seed/rg/rg-derived/rg-extraction-draft). Run after the deploy that brings the library's prompt: `just seed-rg-extraction-draft <email> <RG project ID>`; asks for the password.
+seed-rg-extraction-draft email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extraction-draft {{flags}}
 
 # Move one RG project's modelling conventions to the RG seed's (seed/rg/rg-derived/rg-conventions-update: F165, a register form that matches a taxonomy concept means reuse, and the mappings AL-3 accepts), and nothing else: `just seed-rg-conventions-update <email> <RG project ID>`. It stops before writing anything if the project holds the conventions at another version than the one it replaces; asks for the password.
 seed-rg-conventions-update email project_id *flags:

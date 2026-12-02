@@ -1,11 +1,13 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { getCandidates } from "../../../api/content/curationApi";
+import type { Review } from "../../../api/content/reviewDecoders";
 import { getReview } from "../../../api/content/reviewsApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import ResolvedDuplicates from "../candidates/ResolvedDuplicates";
 import ItemUnit from "../focus/ItemUnit";
 import ChecksPanel from "./ChecksPanel";
 import DecisionHistory from "./DecisionHistory";
@@ -14,7 +16,7 @@ import DecisionHistory from "./DecisionHistory";
  * A change set where a step of its Run reviews it (ADR-0031 D4; IM-THREAD: "A review is a step of its Run and opens
  * there, never as a separate page"): what its author wrote it for, such as each drafted question's evidence; each
  * changed item as the review page shows it; then the checks of its head with their findings; once decided, first the
- * decisions, then how each possible duplicate was resolved. It only shows; the step's own answer confirms it or talks with the agent.
+ * decisions. It only shows; the step's own answer confirms it or talks with the agent.
  */
 export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string }) {
   const { t } = useTranslation();
@@ -29,8 +31,7 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
     <div className="mt-1 space-y-3">
       {/* A decided review reads here, in its Run, with the decisions taken on it (#242; IM-THREAD, F143): read-only, as
           the review's own history shows them; the merge line of the Run's log leads here. */}
-      {decided ? <DecisionHistory review={review} /> : null}
-      {decided ? <ResolvedDuplicates review={review} /> : null}
+      {decided ? <DecidedHistory review={review} /> : null}
       {review.changeSet.description === "" ? null : <MarkdownRenderer content={review.changeSet.description} className="app-markdown text-sm" />}
       <ul className="space-y-2">
         {review.items.map((item) => (
@@ -41,5 +42,18 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
       </ul>
       <ChecksPanel review={review} />
     </div>
+  );
+}
+
+/** The decided review's history with its possible duplicates, read as the review reads them; the decisions show while they load. */
+function DecidedHistory({ review }: { review: Review }) {
+  const changeSetId = review.changeSet.changeSetId;
+  const load = useCallback((signal: AbortSignal) => getCandidates(changeSetId, signal), [changeSetId]);
+  const candidates = useLoad(load);
+  return (
+    <>
+      <DecisionHistory review={review} candidates={candidates.state.status === "loaded" ? candidates.state.value : null} />
+      {candidates.state.status === "failed" ? <ErrorNotice error={candidates.state.error} onRetry={candidates.reload} compact={true} /> : null}
+    </>
   );
 }

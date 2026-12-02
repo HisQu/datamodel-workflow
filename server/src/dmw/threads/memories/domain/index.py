@@ -6,6 +6,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
+from dmw.threads.preparation.step_catalogue.catalogue import MEMORY_READS
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -13,9 +15,10 @@ if TYPE_CHECKING:
 
 _NEVER: Final = datetime.min.replace(tzinfo=UTC)
 
-MEMORY_REPLY_TOOLS: Final = ("search_memories", "read_memories")
-"""Reading tools a new Thread's reply settings get. Saving follows the host's current
-personal preference (D-4), independently of these frozen reading tools."""
+MEMORY_REPLY_TOOLS: Final = MEMORY_READS
+"""Reading tools a new Thread's reply settings get, as the step catalogue names them. Saving
+follows the host's current personal preference (D-4), independently of these frozen reading
+tools."""
 
 READ_ONLY_HEADING: Final = (
     "DMW memories you may read (read one with read_memories before you rely on it):"

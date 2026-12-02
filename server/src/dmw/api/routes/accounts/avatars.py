@@ -14,7 +14,6 @@ from fastapi import APIRouter, Request, Response
 
 from dmw.accounts import AvatarPicture
 from dmw.api.pictures import (
-    KEPT_FOR_GOOD,
     PICTURE_REQUEST_BODY,
     PICTURE_RESPONSE,
     PICTURE_UPLOAD_RESPONSES,
@@ -85,7 +84,7 @@ async def read_avatar(
 
 @avatars_router.get(
     "/{user_id}/avatar/picture",
-    summary="A person's picture; kept for good when `version` names the current one",
+    summary="A person's picture, asked for again each time (its ETag is its version)",
     response_class=Response,
     responses={
         **AUTHENTICATED_ROUTE_RESPONSES,
@@ -97,7 +96,6 @@ async def read_avatar_picture(
     user_id: str,
     principal: CurrentPrincipal,  # noqa: ARG001 - anyone signed in may read it
     accounts: Accounts,
-    version: str | None = None,
 ) -> Response:
     picture = await accounts.avatars.picture_of(UserId.parse(user_id))
     if picture is None:
@@ -106,10 +104,9 @@ async def read_avatar_picture(
             "This person has no picture.",
             details={"resource": "avatar"},
         )
-    # An older version's URL must not keep the newer picture for good.
-    cache_control = KEPT_FOR_GOOD if version == picture.version else "private, no-cache"
+    # Asked again every time: a kept copy would show it without the session check.
     return Response(
         content=picture.content,
         media_type=picture.media_type.value,
-        headers={"Cache-Control": cache_control, "ETag": f'"{picture.version}"'},
+        headers={"Cache-Control": "private, no-cache", "ETag": f'"{picture.version}"'},
     )

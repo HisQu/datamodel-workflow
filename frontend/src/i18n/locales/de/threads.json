@@ -10,6 +10,8 @@
       "forkToContinue": "Forken Sie ihn, um selbst weiterzumachen.",
       "savedNotHost": "Dieser Durchlauf ist nicht verbunden: Der PC, auf dem er läuft, ist offline, also kann nur die Person schreiben, der er gehört."
     },
+    "collapse": "Nachrichtenfeld ausblenden",
+    "expand": "Nachrichtenfeld einblenden",
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
@@ -23,7 +25,6 @@
     "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
-    "show": "Nachricht an den Agenten",
     "suggestions": {
       "kinds": {
         "artifact": "Artefakt",
@@ -71,6 +72,21 @@
     "goTo": "Zum aktuellen Schritt",
     "handedOn": "Seine Eingabe kam ungeprüft, darum startet der Schritt erst, wenn Sie ihn ausführen.",
     "inputs": {
+      "annotationSets": {
+        "choose": "Noch kein Annotationssatz gewählt.",
+        "instruction": "Annotationssatz wählen",
+        "labelList": "Labelliste {{version}}",
+        "labelListUnlabelled": "Labelliste ohne Versionsbezeichnung",
+        "loading": "Annotationssätze werden geladen…",
+        "none": "Kein angenommener Annotationssatz passt zu diesen Einträgen.",
+        "refused": {
+          "before_cut_off": "Älter als der Stichtag des Projekts für Beispiele.",
+          "not_accepted": "Noch nicht angenommen.",
+          "other_documents": "Annotiert einen anderen Eintrag oder eine andere Version.",
+          "other_label_list": "Mit einer anderen Version der Labelliste erstellt.",
+          "superseded": "Ein neuerer Satz annotiert dieselben Einträge."
+        }
+      },
       "changed": "Für diesen Durchlauf geändert",
       "choose": "Auswählen …",
       "chooseFor": "Element für {{name}} auswählen",
@@ -155,10 +171,15 @@
     "noRoute": "keinen Agenten",
     "outcome": {
       "merge": "{{by}} hat den Änderungssatz übernommen.",
+      "merge_you": "Sie haben den Änderungssatz übernommen.",
       "reopen": "{{by}} hat den Änderungssatz wieder geöffnet.",
+      "reopen_you": "Sie haben den Änderungssatz wieder geöffnet.",
       "resubmit": "{{by}} hat den Änderungssatz erneut eingereicht.",
+      "resubmit_you": "Sie haben den Änderungssatz erneut eingereicht.",
       "scrap": "{{by}} hat den Änderungssatz verworfen.",
-      "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
+      "scrap_you": "Sie haben den Änderungssatz verworfen.",
+      "send_back": "{{by}} hat den Änderungssatz zurückgegeben.",
+      "send_back_you": "Sie haben den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
     "settingsChanged": "{{user}} hat die Einstellungen geändert: läuft mit {{route}}.",
@@ -368,6 +389,8 @@
     "online": "online",
     "pairLink": "DMW Connector koppeln",
     "profile": "Berechtigungsprofil",
+    "profileBoxAndFolder": "Box und ein Ordner von dir · {{name}}",
+    "profileBoxOnly": "Nur die Box · {{name}}",
     "unavailable": {
       "blocked": "Schlüssel abgelehnt oder kein Guthaben",
       "failed": "funktioniert nicht",
@@ -434,7 +457,16 @@
         "tomorrow": "Morgen"
       },
       "settle": "Archivieren",
+      "settleAllWaitingConfirm": "Alle archivieren",
+      "settleAllWaitingText": "Sie verlassen Ihre Liste und warten weiter auf eine Antwort. Unter „Archiviert“ holen Sie einen zurück, um ihn zu beantworten.",
+      "settleAllWaitingTitle_one": "{{count}} Durchlauf archivieren, der auf eine Eingabe wartet?",
+      "settleAllWaitingTitle_other": "{{count}} Durchläufe archivieren, die auf eine Eingabe warten?",
+      "settleAllWaiting_one": "Den {{count}} wartenden archivieren",
+      "settleAllWaiting_other": "Alle {{count}} wartenden archivieren",
+      "settleFailed": "Nicht archiviert: {{title}}",
+      "settleNoLongerWaiting": "Nicht archiviert, er wartet nicht mehr auf Eingabe: {{title}}",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",
+      "settleWaitingTitle": "Aus Ihrer Liste; er wartet weiter auf eine Antwort.",
       "settled": "Archiviert ({{count}})",
       "shared": "Geteilt ({{count}})",
       "snooze": "Zurückstellen",
@@ -555,6 +587,7 @@
       "missing_context": "Dieser Durchlauf braucht noch {{kinds}}",
       "missing_input": "„{{input}}“ braucht noch einen Wert",
       "not_a_value_input": "„{{input}}“ nimmt keinen Wert",
+      "unbound_role": "Das Projekt legt „{{input}}“ nicht fest: in den Projekteinstellungen festlegen oder für diesen Durchlauf wählen",
       "unknown_input": "„{{input}}“ ist keine Eingabe des Prozessschemas"
     },
     "roles": {
@@ -1113,7 +1146,8 @@
     "stopReasons": {
       "max_tokens": "Der Agent hielt an der Ausgabegrenze seines LLM an, bevor seine Antwort fertig war. Führen Sie es mit weniger auf einmal erneut aus oder mit einem LLM, das längere Antworten schreibt.",
       "max_turn_requests": "Der Agent hielt an seiner Grenze für LLM-Anfragen in einem Zug an, bevor er fertig war. Führen Sie es erneut aus oder geben Sie ihm weniger auf einmal.",
-      "refusal": "Das LLM hat die Antwort verweigert. Ändern Sie die Anfrage oder führen Sie es mit einem anderen LLM aus."
+      "refusal": "Das LLM hat die Antwort verweigert. Ändern Sie die Anfrage oder führen Sie es mit einem anderen LLM aus.",
+      "time_limit": "Der Zug erreichte sein Zeitlimit. Der Entwurf, der zuletzt seine Prüfung bestand, wurde eingereicht; er deckt vielleicht nicht alles ab, was der Schritt verlangte."
     },
     "talkContinuations": {
       "rebuilt": "Die Sitzung des Agenten ließ sich nicht fortsetzen; er bekam stattdessen den früheren Austausch.",

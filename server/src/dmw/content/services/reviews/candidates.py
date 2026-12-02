@@ -193,24 +193,13 @@ class CandidateService:
         settings = self._context.candidates
         defaults = self._field_defaults()
         modules = {module.reference.item_id: module.name for module in head_model.modules}
-        earlier: dict[GitObjectId, ModelGraph] = {}
         views = []
         for candidate in await self._context.records.term_candidates.list_for(change_set_id):
             is_open = candidate.state is CandidateState.OPEN
-            named_in = head_model
-            if candidate.term not in head_model.terms:
-                # A term a merge or drop removed is named as it was where it was resolved
-                # (#242), or where it was found.
-                resolution = candidate.resolution
-                at = candidate.found_at_head if resolution is None else resolution.resolved_head
-                if at not in earlier:
-                    version = CollectionVersionRef(versions.collection_id, at)
-                    earlier[at] = await self._ontology.model_graph(version)
-                named_in = earlier[at]
             views.append(
                 CandidateView(
                     candidate=candidate,
-                    term=_summary(named_in, candidate.term, modules),
+                    term=_summary(head_model, candidate.term, modules),
                     target=_summary(head_model, candidate.target, modules),
                     fields=(
                         compare_fields(head_model, candidate.term, candidate.target, defaults)

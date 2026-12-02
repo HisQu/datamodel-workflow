@@ -41,6 +41,7 @@ from dmw.threads.preparation.rendering import (
     filtered_terms,
     item_text,
     label_list_levels,
+    rendered_context,
     subject_text,
     term_card_levels,
 )
@@ -164,25 +165,7 @@ class SelectorReader:
                 )
             case SubjectTextSelector():
                 if selector.scope == "selection" and subject is not None:
-                    entries = await self.selection(bindings)
-                    numbered = selector.model_copy(
-                        update={"render": SubjectRendering.NUMBERED_SEGMENTS}
-                    )
-                    # The heading names the entry; its document's reference stands on its own line,
-                    # as an anchor names it, apart from the text (each segment is numbered in it),
-                    # and outside what the budget measures.
-                    lines = [f"Document: {entry.document_reference}\n" for entry in entries]
-                    blocks = [
-                        f"## Entry {index} · {entry.document.key}\n{line}\n"
-                        + subject_text(entry.document, entry.segment, entry.path, numbered)
-                        for index, (entry, line) in enumerate(zip(entries, lines, strict=True), 1)
-                    ]
-                    return RenderedSelector(
-                        ("\n\n".join(blocks),),
-                        tuple(entry.reference for entry in entries),
-                        None,
-                        exempt_characters=sum(len(line) for line in lines),
-                    )
+                    return selection_text(await self.selection(bindings), selector)
                 if subject is None:
                     raise DmwError(
                         ErrorCode.RESOURCE_NOT_FOUND,
@@ -190,7 +173,9 @@ class SelectorReader:
                         details={"resource_kind": "subject"},
                     )
                 text = subject_text(subject.document, subject.segment, subject.path, selector)
-                return RenderedSelector((text,), (subject.reference,), None)
+                context = _context_reference(subject, selector)
+                read = (subject.reference, *(() if context is None else (context,)))
+                return RenderedSelector((text,), read, None)
             case LabelListSelector():
                 reference = await self._resolve(
                     content_version, selector.label_list, ProjectItemKind.LABEL_LIST
@@ -264,3 +249,40 @@ class SelectorReader:
                 continue
             questions.append((str(item.reference), opened.content))
         return questions
+
+
+def _context_reference(subject: Subject, selector: SubjectTextSelector) -> str | None:
+    """The context `subject_text` renders before this subject, as the reference it reads."""
+    context = rendered_context(subject.document, subject.path, selector)
+    if context is None:
+        return None
+    return str(SegmentRef(document=subject.document_reference, segment_path=context))
+
+
+def selection_text(entries: tuple[Subject, ...], selector: SubjectTextSelector) -> RenderedSelector:
+    """Each entry under its heading, its segments numbered. Its document's reference stands on
+    its own line, as an anchor names it, apart from the text and outside what the budget
+    measures. A unit's context comes once, and not where the selection holds it as an entry."""
+    numbered = selector.model_copy(update={"render": SubjectRendering.NUMBERED_SEGMENTS})
+    lines = [f"Document: {entry.document_reference}\n" for entry in entries]
+    selected = {
+        str(SegmentRef.parse(entry.reference)) if entry.path else entry.reference
+        for entry in entries
+    }
+    shown: list[str] = []
+    blocks: list[str] = []
+    for index, (entry, line) in enumerate(zip(entries, lines, strict=True), 1):
+        context = _context_reference(entry, numbered)
+        with_context = context is not None and context not in {*selected, *shown}
+        if context is not None and with_context:
+            shown.append(context)
+        text = subject_text(
+            entry.document, entry.segment, entry.path, numbered, with_context=with_context
+        )
+        blocks.append(f"## Entry {index} · {entry.document.key}\n{line}\n{text}")
+    return RenderedSelector(
+        ("\n\n".join(blocks),),
+        (*(entry.reference for entry in entries), *shown),
+        None,
+        exempt_characters=sum(len(line) for line in lines),
+    )

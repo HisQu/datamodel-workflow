@@ -70,6 +70,7 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
     },
   },
   serverUnreachable: { kind: "serverUnreachable" },
+  serverTimedOut: { kind: "serverTimedOut" },
   unexpectedResponse: { kind: "unexpectedResponse", status: 502, reason: "notProblemDetails" },
   appOutdated: { kind: "appOutdated" },
   invalidAddress: { kind: "invalidAddress", address: "/nowhere" },
@@ -86,6 +87,7 @@ const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
   connected: true,
   databaseUnavailable: true,
   unreachable: true,
+  timedOut: true,
   faulty: true,
 };
 

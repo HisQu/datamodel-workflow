@@ -1,4 +1,4 @@
-import { apiUrl } from "./http/apiConfiguration";
+import { browserApiUrl } from "./http/apiConfiguration";
 import { requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
 import { readNullableString, readObject } from "./http/jsonDecoding";
 
@@ -41,7 +41,7 @@ export function removeOwnAvatar(): Promise<void> {
   return requestWithoutContent({ method: "DELETE", path: OWN_PATH });
 }
 
-/** The picture's URL; the browser keeps it until the version changes. */
+/** The picture's URL for the tab's session; a new version is a new address, and the browser asks the server each time. */
 export function avatarPictureUrl(userId: string, version: string): string {
-  return apiUrl(withQuery(`${avatarPath(userId)}/picture`, { version }));
+  return browserApiUrl(withQuery(`${avatarPath(userId)}/picture`, { version }));
 }

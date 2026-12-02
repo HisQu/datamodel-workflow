@@ -22,6 +22,7 @@ from dmw.content.services.context import in_worker_thread
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.kernel.remote_addresses import remote_identity
 
 if TYPE_CHECKING:
     from dmw.content.git_host.host import GitRepositoryHost
@@ -31,10 +32,6 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import CollectionVersionRef
-
-
-def repository_identity(remote: str) -> str:
-    return remote.rstrip("/").removesuffix(".git")
 
 
 class SeedSourceService:
@@ -223,9 +220,9 @@ class SeedSourceService:
         state = await in_worker_thread(
             lambda: read_host_state(self._hosting.directory_of(source_id))
         )
-        if state.mirror_in is None or repository_identity(
-            state.mirror_in.remote
-        ) != repository_identity(seed.repository):
+        if state.mirror_in is None or remote_identity(state.mirror_in.remote) != remote_identity(
+            seed.repository
+        ):
             return None
         commit = GitObjectId.parse(provenance.new)
         exists = await in_worker_thread(

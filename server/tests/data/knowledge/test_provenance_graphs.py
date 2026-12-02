@@ -132,6 +132,54 @@ def test_a_turn_is_part_of_its_step_run_which_corresponds_to_its_workflow_step()
     assert _objects(provenance, route, RDF_TYPE) == {DMWP.term("AgentRoute")}
 
 
+def test_a_thread_entry_the_turn_read_is_used_like_a_version_it_read() -> None:
+    """mcp-endpoint.md: a tool's `references_read` names Thread entries too (an agent that
+    reads its Thread around entry 1); its turn's provenance names each entry it read, and
+    recording the result does not fail on one (rehearsal of 1 Dec: a version reference
+    problem, and the accept step found no result)."""
+    read = f"{fictional.THREAD}#1"
+    data = fictional.agent_facts().model_dump(mode="json")
+    generation = data["generation"]
+    assert isinstance(generation, dict)
+    generation["references_read"] = sorted([*generation["references_read"], read])
+    facts = ExtractionFacts.model_validate(data)
+
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    (activity,) = _objects(provenance, IRIS.extraction(facts.source), PROV["wasGeneratedBy"])
+    assert isinstance(activity, Iri)
+
+    assert IRIS.thread_entry(ThreadEntryRef.parse(read)) in _objects(
+        provenance, activity, PROV["used"]
+    )
+
+
+@pytest.mark.parametrize(
+    "citation",
+    [
+        pytest.param("dmw-process 1.2.0-dev+9ea66d59b43f", id="vocabulary release"),
+        pytest.param("memory:0192f0e2-0000-7000-8000-000000000001", id="memory"),
+    ],
+)
+def test_a_citation_without_a_version_form_never_stops_recording(citation: str) -> None:
+    """The orchestrator's provisional decision (1 Dec 2026): a read citation that names no
+    version (`read_dmw_term`, `read_memories`) stays in the Thread log and out of the
+    provenance graph, and the result is still recorded with every version it read."""
+    data = fictional.agent_facts().model_dump(mode="json")
+    generation = data["generation"]
+    assert isinstance(generation, dict)
+    generation["references_read"] = sorted([*generation["references_read"], citation])
+    facts = ExtractionFacts.model_validate(data)
+
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    (activity,) = _objects(provenance, IRIS.extraction(facts.source), PROV["wasGeneratedBy"])
+    assert isinstance(activity, Iri)
+
+    assert IRIS.item_version(VersionRef.parse(fictional.LABEL_LIST)) in _objects(
+        provenance, activity, PROV["used"]
+    )
+    assert citation not in canonical_n_quads(provenance).decode()
+
+
 def test_a_step_run_corresponds_to_the_placement_module_c_recorded() -> None:
     """Sol round 3, S1: D writes the placement C recorded from B's flattened plan; it reads
     nothing into the flattened key. A step inside a sub-workflow is placed by that one."""

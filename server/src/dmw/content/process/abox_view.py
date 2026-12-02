@@ -261,6 +261,12 @@ class AboxView(DefinitionModel):
     )
     """The classes of a mention: a record of one of them gives its words to the entity it stands
     for by `entity_links`, as that entity's mark; without, a record that says nothing else does."""
+    word_links: tuple[AbsoluteIri, ...] | None = Field(
+        default=None, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
+    )
+    """Of `entity_links`, those that say whose words a record carries (an attestation's entity),
+    as against those that only tie evidence to a claim (an evidence set's): a record of evidence
+    alone gives its words through these only; without, such a record gives none."""
     entity_layer: tuple[GroupTitle, ...] | None = Field(
         default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
     )
@@ -344,6 +350,7 @@ class AboxView(DefinitionModel):
             )
         listed("entity_links", "property", self.entity_links)
         listed("mentions", "class", self.mentions or ())
+        listed("word_links", "property", self.word_links or ())
         if self.conclusions is not None:
             single("conclusions", "property", premises=self.conclusions.premises)
         if self.texts is not None:
@@ -375,5 +382,8 @@ class AboxView(DefinitionModel):
             raise ValueError(message)
         if len(set(self.entity_links)) != len(self.entity_links):
             message = "the entity links name a property twice"
+            raise ValueError(message)
+        if not set(self.word_links or ()) <= set(self.entity_links):
+            message = "a word link is not one of the entity links"
             raise ValueError(message)
         return self

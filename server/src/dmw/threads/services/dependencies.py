@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from contextlib import AbstractAsyncContextManager
     from datetime import datetime
+    from enum import StrEnum
 
     from dmw.content import ContentModule
     from dmw.kernel.config import ThreadsSettings
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import RemovedProjects, RunPermissions
+    from dmw.threads.protocol.draft_messages import DraftText, DraftUnavailable
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
     from dmw.threads.screening import SecretScreening
     from dmw.threads.services.thread_log.log import ThreadLog
@@ -42,6 +44,13 @@ class HubControl(Protocol):
 
     async def send_cancel(self, connector_id: ConnectorId, turn_id: TurnId) -> None:
         """Send `turn.cancel` to the connector a turn was sent to."""
+        ...
+
+    async def read_draft(
+        self, connector_id: ConnectorId, turn_id: str
+    ) -> DraftText | DraftUnavailable | StrEnum:
+        """The draft file of a turn running on that connector (threads.md T-3b), else why the
+        PC gave no answer."""
         ...
 
     def lane(self, turn_id: TurnId) -> AbstractAsyncContextManager[None]:

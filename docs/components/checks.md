@@ -294,7 +294,38 @@ module's pin to another source file (an import or a repin; a new `item_sha256` a
 nothing), the terms that module declares are not `dmwt:NewTerm`:
 they are the upstream owner's, and aligning them is a later Workflow run. A change set that
 edits a pinned module without moving its pin gets every rule, so a local edit cannot slip a
-term past them. An unreadable pins artifact exempts nothing.
+term past them. An unreadable pins artifact exempts nothing. A change set may not write pins
+that name one module twice or a repository that is not a plain address (no user, password,
+query or fragment): credentials come from external connections, never from a pin. Both are
+refused as `DEFINITION_INVALID` (rules `one_pin_per_module`, `plain_repository`), naming
+the module, never the address. Pins already stored are read as they are, and every read
+that shows them shows such an address without its credentials (`shown_artifact`, the pin
+owner's projection): the item's REST body, an agent's item input, a skill's bundled file,
+the ontology listing, the MCP module listing and every message. Only the exact-bytes reads
+(the item file and seed export) serve the stored file as it is. Stored pins that name a module twice are ambiguous:
+the bound-pin reader refuses them, so they exempt no term and no import plans on them.
+
+**Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design
+"Daniel's ontology loop", gap 4). A repository whose pins all follow one branch or tag (`ref`;
+a person's import naming a branch sets it) is read every `[content.hosting]
+upstream_follow_interval_seconds` (3600; 0 never) by `api/upstream_follows.py`. When the branch
+names a commit the pins don't, the installation proposes the import as one change set keyed by
+that commit (`UpstreamImports.proposed_update`), so a commit is proposed once, even after a
+person scrapped it. It never merges. A private repository is read only through the project's
+binding of it. Before proposing, a three-way check per changed module compares the item as last
+imported (`item_sha256`), as stored, and as derived from the new file
+(`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
+with the rule `local_edits`; an edit the new file holds moves on. Pins without `item_sha256`
+can't tell an edit apart, so only a new file that gives the stored item exactly is taken. A
+person's import is not checked this way yet. Addresses are read, shown, admitted and compared
+by one owner (`kernel/remote_addresses.py`), shared with module A's GitHub locator and
+connection leases and with corpus seeds: host names without case, an IPv6 host with its
+brackets, paths as written and a query as part of them, but on GitHub, where owner and name
+compare by one key (`github_repository_key`, without case) and `.git` is optional; text, titles and logs show host and path only,
+and the Git read refuses an address the URL parser can't read. One project's failure stops
+only it. A stopping server starts no further `git` (`GitNotStarted`, checked in the step that
+starts it) and cancels a running check: `git` is killed with what it started, within a
+30-second grace.
 
 **Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
 the project's data model request, as its process checks already do (PG-5), so a generic shape is

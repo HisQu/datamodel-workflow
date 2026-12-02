@@ -3,6 +3,7 @@ import "@xyflow/react/dist/base.css";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
+import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 import { prefersReducedMotion } from "../../../ui/reducedMotion";
 import { classNames } from "../../../ui/styles/classNames";
 import { cardGeometry, frameAnchors, THEN_Y, type CardGeometry, type GraphDensity } from "../model/cardGeometry";
@@ -343,7 +344,7 @@ function usePageHeight(element: HTMLElement | null): number {
       return undefined;
     }
     // Measured where the page is scrolled to its top, so scrolling does not resize it.
-    const scroller = scrollParent(element);
+    const scroller = scrollPaneOf(element);
     const measure = () => {
       const top = element.getBoundingClientRect().top + (scroller?.scrollTop ?? window.scrollY);
       setHeight(pageCanvasHeight(top, window.innerHeight));
@@ -355,16 +356,6 @@ function usePageHeight(element: HTMLElement | null): number {
     };
   }, [element]);
   return height;
-}
-
-function scrollParent(element: HTMLElement): HTMLElement | null {
-  for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
-    const { overflowY } = window.getComputedStyle(parent);
-    if (overflowY === "auto" || overflowY === "scroll") {
-      return parent;
-    }
-  }
-  return null;
 }
 
 /** The boxes of the nodes outside any frame: together they are the whole graph. */

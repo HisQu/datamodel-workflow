@@ -25,6 +25,7 @@ vi.mock("../data/useProcess", () => ({
 }));
 vi.mock("../../threads", () => ({ WorkflowRunsLink: () => null }));
 vi.mock("../../items", () => ({
+  ItemOrigin: ({ projectId, reference }: { projectId: string; reference: string }) => createElement("p", { "data-origin-of": reference, "data-shown-in": projectId }),
   CurrentItemLifecycle: ({ reference }: { reference: string }) =>
     stored.lifecycle === null ? null : createElement("p", { "data-lifecycle": stored.lifecycle.state, "data-replacement": stored.lifecycle.replacedBy, "data-of": reference }),
 }));
@@ -117,4 +118,13 @@ it("stars the Workflow on its page and points a retired one to its replacement",
   expect(container.querySelector("[data-lifecycle]")?.getAttribute("data-lifecycle")).toBe("retired");
   expect(container.querySelector("[data-replacement]")?.getAttribute("data-replacement")).toBe("01a15806-0000-7000-8000-000000000009");
   expect(container.querySelector("[data-of]")?.getAttribute("data-of")).toBe(REFERENCE);
+});
+
+// Spec: Johannes, 1 Dec 08:41, F63: the Workflow's own page says where the version shown lives, as the project it is shown in sees it.
+it("says on the Workflow's page where the version shown lives", async () => {
+  const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], { initialEntries: [`/workflows/${REFERENCE}`] });
+  await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
+  const origin = container.querySelector("header [data-origin-of]");
+  expect(origin?.getAttribute("data-origin-of")).toBe(REFERENCE);
+  expect(origin?.getAttribute("data-shown-in")).toBe("fictional-project");
 });

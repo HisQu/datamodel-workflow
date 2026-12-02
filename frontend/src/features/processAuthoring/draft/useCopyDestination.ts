@@ -1,13 +1,7 @@
-import { useCallback, useContext } from "react";
-import { ProjectContext } from "../../../projects/projectContext";
+import { useCallback } from "react";
+import { useProjectName } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { isOwnItem, type ItemTarget } from "./itemEdits";
-
-/** The name of `projectId` as the person's projects list it; `undefined` until that is read, and where no list is (a form shown alone). */
-export function useProjectName(projectId: string): string | undefined {
-  const projects = useContext(ProjectContext)?.projects;
-  return projects?.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.name : undefined;
-}
 
 /**
  * The project a change to `reference` becomes a copy in, by name, where the project doesn't hold

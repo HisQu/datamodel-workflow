@@ -273,10 +273,11 @@ function CheckSummary({ run }: { run: CheckReport }) {
   const { t } = useTranslation();
   const results = [...run.results, ...(run.processResults ?? [])];
   const worthListing = results.filter((result) => result.status !== "pass" || result.findingCount > 0);
+  // A question that says whether a Run's data answers it is counted in no status: its list line counts it (K-9).
   return (
     <div className="space-y-1">
       <p className="text-sm">
-        {[checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", "), ...findingParts(severityCounts(results), t)].join(" · ")}
+        {[checkCounts(results.filter((result) => result.answer === null)).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", "), ...findingParts(severityCounts(results), t)].join(" · ")}
       </p>
       {worthListing.length === 0 ? null : <CheckResultList results={worthListing} />}
     </div>

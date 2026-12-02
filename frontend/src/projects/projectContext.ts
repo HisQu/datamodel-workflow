@@ -61,6 +61,12 @@ export function useProjects(): ProjectContextValue {
   return value;
 }
 
+/** The name of `projectId` as the person's projects list it; `undefined` until that is read, and where no list is (a form shown alone). */
+export function useProjectName(projectId: string): string | undefined {
+  const projects = useContext(ProjectContext)?.projects;
+  return projects?.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.name : undefined;
+}
+
 /** The user's decision on `action` in the page's project (SOT-02); until it has loaded, nothing is offered. */
 export function chosenProjectDecision(context: ProjectContextValue, action: PermittedAction): Decision<AccessRefusal> {
   const chosen = context.selectedProject;

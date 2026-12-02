@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
@@ -11,37 +10,45 @@ import AddToChangeSet from "../draft/AddToChangeSet";
 import { listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
-import { itemEditAt } from "../draft/itemEdits";
+import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import { CONTROL_ROW_CLASS, FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import MarkdownField from "../../../ui/forms/MarkdownField";
 import Section from "../../../ui/forms/Section";
-import { bundledFileRow, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillDraft } from "./skillDraft";
+import { bundledFileRow, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillContent, type SkillDraft } from "./skillDraft";
 import Field from "../../../ui/forms/Field";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import TextArea from "../../../ui/forms/TextArea";
 import { changeSetName } from "../draft/saveWording";
 
+/** The skill version an edit starts from (AU-5 "Edit"), with the form's draft of it (`skillDraftOf`). */
+export interface SkillBase {
+  readonly reference: string;
+  readonly itemId: string;
+  readonly content: SkillContent;
+  readonly draft: SkillDraft;
+}
+
 /**
- * The form for a new skill (processes.md P-4, Johannes 2026-10-19: "not only create
- * workflows but also skills"): name, description, the SKILL.md body, and files bundled
- * from reviewed tools and artifacts. It is saved into a change set like a step or an
- * artifact; curators of skills review its text before agents can use it.
+ * The form for a new skill, or the next version of one (processes.md P-4, Johannes
+ * 2026-10-19: "not only create workflows but also skills"): name, description, the SKILL.md
+ * body, and files bundled from reviewed tools and artifacts. It is saved into a change set
+ * like a step or an artifact; curators of skills review its text before agents can use it.
  */
-export default function SkillForm({ projectId, options }: { projectId: string; options: AuthoringOptions }) {
+export default function SkillForm({ projectId, options, base = null }: { projectId: string; options: AuthoringOptions; base?: SkillBase | null }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState<SkillDraft>(NEW_SKILL);
-  const [itemId] = useState(newItemId);
+  const [draft, setDraft] = useState<SkillDraft>(() => base?.draft ?? NEW_SKILL);
+  const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
 
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const content = useMemo(() => skillContent(draft), [draft]);
   const { connectSaver, markSaved } = useUnsavedDraft(draft);
-  const check = useDefinitionCheck(projectId, content, null);
+  const check = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);
   const problems = skillDraftProblems(draft);
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId, base: null }, content)]], [projectId, itemId, content]);
+  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, content)]], [projectId, target, content]);
   const setFiles = (files: readonly BundledFileRow[]) => { setDraft({ ...draft, files }); };
 
   return (
@@ -76,7 +83,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
       </div>
       <div className="space-y-4">
         <SimilarItemsPanel projectId={projectId} kind="skill" name={draft.name} description={draft.description} />
-        <DefinitionPanel content={content} base={null} check={check} />
+        <DefinitionPanel content={content} base={base?.content ?? null} check={check} />
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
@@ -84,7 +91,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
           commits={commits}
           blockedBy={problems[0] !== undefined ? t(`authoring.skill.problems.${problems[0]}`) : check.status !== "checked" || check.problems.length > 0 ? t("authoring.skill.blocked") : null}
           onSaved={markSaved}
-          notice={<p className="app-help-text text-xs">{t("authoring.skill.newNotice")}</p>}
+          notice={base === null ? <p className="app-help-text text-xs">{t("authoring.skill.newNotice")}</p> : undefined}
         />
       </div>
     </div>

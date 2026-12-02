@@ -171,11 +171,12 @@ def text_at(value: object, *path: str | int) -> str:
     return found
 
 
-def staged_in_process(stage: Callable[[TestClient], Seed]) -> int:
+def staged_in_process(stage: Callable[[TestClient], Seed], *, local_upstreams: bool = False) -> int:
     """`--sandbox-stage` for a `staged:` world: its stage on a test client of the sandbox's
     database, before the sandbox's server starts. The stage's administrator signs up with the
     test token and its fake connector signs in for the test origin; only staging uses them,
-    never the sandbox's own server."""
+    never the sandbox's own server. `local_upstreams` lets the stage read a fictional upstream
+    repository it made on disk, as tests do."""
     if sys.argv[1:] != [STAGE_FLAG]:
         return _usage()
     configuration = Path(os.environ[LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE])
@@ -185,7 +186,12 @@ def staged_in_process(stage: Callable[[TestClient], Seed]) -> int:
     )
     hub = settings.threads.connector_hub.model_copy(update={"public_origin": SERVER_ORIGIN})
     threads = settings.threads.model_copy(update={"connector_hub": hub})
-    staging = settings.model_copy(update={"accounts": accounts, "threads": threads})
+    local = local_upstreams or settings.content.hosting.allow_local_mirrors
+    hosting = settings.content.hosting.model_copy(update={"allow_local_mirrors": local})
+    content = settings.content.model_copy(update={"hosting": hosting})
+    staging = settings.model_copy(
+        update={"accounts": accounts, "threads": threads, "content": content}
+    )
     with TestClient(create_app(staging)) as client:
         seed = stage(client)
     _write(seed)

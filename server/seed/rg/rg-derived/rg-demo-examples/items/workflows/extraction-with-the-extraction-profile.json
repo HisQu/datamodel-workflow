@@ -1,0 +1,90 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "context.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "What the person wants this work to serve: an instruction, never evidence about the text.",
+      "destination": "extract.intent",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    }
+  ],
+  "derived_from": ["01a1a183-07d5-712c-83c5-d3fd193ef4f5@a4efee99651b2961dd8568f1cdeb68de3f541a4c"],
+  "description": "Extract a regest's individuals and evidenced statements as the extraction profile says, check them, and accept them into RG's knowledge data.",
+  "exports": {
+    "instance_data": {"from_step": "extract", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a22fb1-c128-7108-8e5f-a00b920dbbf4",
+  "name": "Extract a regest's instance data with the extraction profile",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"choice": "accept", "kind": "choice_made", "step": "accept"}
+  ],
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "context",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@a0683d3b4eb5c861160f6d645f54fb9104d5959f"
+    },
+    {
+      "input_bindings": {
+        "slice": {"from_step": "context", "part": "slice"}
+      },
+      "key": "extract",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a22fb1-c128-7108-8e5f-a00c68d2a943@740e240ef59079e935d668089fc48cdc4a7bfc78"
+    },
+    {
+      "input_bindings": {
+        "instance_data": {"from_step": "extract", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dae-aa47-7165-93c9-60814dffdc31@f99a485f612e5004e23e0b268cd8c216b807c43e"
+    },
+    {
+      "input_bindings": {
+        "result": {"from_step": "extract", "part": "result"}
+      },
+      "key": "accept",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@6129e65aba35a64bbc6ebf8221b11430c52c7210"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Gewinnt die Individuen und belegten Aussagen eines Regests nach dem Extraktionsprofil, prüft sie und übernimmt sie in die Wissensdaten von RG.",
+      "input_labels": {"intent": "Forschungsanliegen", "subject": "Dokument oder Auswahl"},
+      "name": "Instanzdaten eines Regests mit dem Extraktionsprofil gewinnen"
+    },
+    "en": {
+      "description": "Extract a regest's individuals and evidenced statements as the extraction profile says, check them, and accept them into RG's knowledge data.",
+      "input_labels": {"intent": "Research intent", "subject": "Document or selection"},
+      "name": "Extract a regest's instance data with the extraction profile"
+    }
+  }
+}

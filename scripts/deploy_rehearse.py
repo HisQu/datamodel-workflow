@@ -126,7 +126,11 @@ def submit(arguments: argparse.Namespace) -> int:
         "spec": fleet.DECLARED_CONTAINERS_SPEC,
         "containers": containers,
         "group": fleet.GROUP,
-        **sandbox_job.ranked(arguments.decides, reason),
+        # Its stack is the production one: compose.yaml's fixed network, whose `web` address the
+        # server trusts, and Caddy on fixed loopback ports. A second on the same host fails
+        # ("Pool overlaps": dmw-rehearse-d3cd5ce0-00cb beside dmw-rehearse-rg-move-2-c911, 30 Nov),
+        # so the fleet admits one rehearsal per host, held ones too.
+        **sandbox_job.ranked(arguments.decides, reason, one_per_host=True),
         "priority": PRIORITY,
         "est_min": EXPECTED_MINUTES_FROM if old or arguments.clean_clone else EXPECTED_MINUTES,
         "steps": [["sh", "-c", fleet.LINUX_STEP, "rehearse", *hold]],

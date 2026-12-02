@@ -12,6 +12,8 @@ export type ServerConnection =
   | { readonly status: "databaseUnavailable" }
   /** No answer from the server. */
   | { readonly status: "unreachable" }
+  /** The check got no answer in time (a proxy's 504 or the check's own deadline, `serverTimedOut`); whether the server runs is unknown. */
+  | { readonly status: "timedOut" }
   /** The server answered in a way the app cannot interpret. */
   | { readonly status: "faulty"; readonly error: UiError };
 
@@ -22,6 +24,9 @@ const DATABASE_UNAVAILABLE_CODE = "dependency_unavailable";
 export function connectionAfterFailedReadinessCheck(error: UiError): ServerConnection {
   if (error.kind === "serverUnreachable") {
     return { status: "unreachable" };
+  }
+  if (error.kind === "serverTimedOut") {
+    return { status: "timedOut" };
   }
   if (error.kind === "problem" && error.problem.code === DATABASE_UNAVAILABLE_CODE) {
     return { status: "databaseUnavailable" };

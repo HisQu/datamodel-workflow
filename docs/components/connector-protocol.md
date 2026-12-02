@@ -62,6 +62,12 @@ too.
   input block of purpose `step_instructions` only to a connector that agreed to
   `step_instructions/1`; a turn carrying one fails before any contact elsewhere, with
   `agent_unavailable` (WD-1+3 D-2).
+- `run_boxes/1` ([threads.md T-3b, T-3c](threads.md#t-3c--a-runs-box-on-its-host), 1 Dec): the
+  connector gives each Run a box. The server sends `turn.start` with `draft` and
+  `draft.read` only to it; a turn whose step writes a draft fails elsewhere with
+  `capability_mismatch`. On such a connector the agent's MCP skill reads are not offered:
+  the connector fetches the turn's skills into the box (`GET <mcp path>/skills`). A profile
+  report's `execute` may be `sandboxed`.
 - A feature is retired when a side stops listing it; its messages are then never sent to that
   side, and the other side refuses the turn with the feature's update remedy (decision O-2,
   3 Nov; first used for `tool_runs/1`, below).

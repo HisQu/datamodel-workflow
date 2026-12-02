@@ -22,6 +22,7 @@ from dmw.accounts import (
     ProjectRole,
     SessionTransport,
     csrf_token_for,
+    session_tag_for,
 )
 from dmw.api.dmw_library import DmwLibraryState
 
@@ -107,6 +108,10 @@ class SessionBody(ResponseBody):
     expires_at: datetime
     csrf_token: str | None
     """For cookie sessions: send it as `X-CSRF-Token` on every unsafe request."""
+    session_tag: str | None
+    """For cookie sessions: send it as `X-DMW-Session` (or, where a request can't carry a
+    header, the `dmw_session` query parameter) with every request, so a request is refused
+    when another tab's sign-in replaced the session cookie."""
     permitted_actions: list[Action]
     """The installation actions the user may take, such as `create_project`, for showing
     or hiding controls."""
@@ -130,6 +135,11 @@ class SessionBody(ResponseBody):
             expires_at=session.expires_at,
             csrf_token=(
                 csrf_token_for(token) if session.transport is SessionTransport.COOKIE else None
+            ),
+            session_tag=(
+                session_tag_for(session.id)
+                if session.transport is SessionTransport.COOKIE
+                else None
             ),
             permitted_actions=sorted(decision.action for decision in decisions if decision.allowed),
             decisions=decisions,

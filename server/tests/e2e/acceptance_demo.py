@@ -19,6 +19,7 @@ from dmw.seeding.review_reads import (
     review_path,
     unchecked_questions_acknowledgement,
 )
+from tests.api.draft_support import draft_tool
 from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import _ok, message, receive_until
 from tests.seed.seed_files import SEED_DIRECTORY
@@ -247,6 +248,15 @@ def call(
 ) -> dict[str, JsonValue]:
     """One MCP tool call of the turn's agent, with its session's token; its result."""
     result = _tool(demo.world, demo.token(start), tool, arguments)
+    assert result["isError"] is False, result
+    return as_object(result["structuredContent"])
+
+
+def submit_draft(
+    demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue], text: str
+) -> dict[str, JsonValue]:
+    """The turn's agent submits its draft file `text` (threads.md T-3b); the result."""
+    result = draft_tool(demo.world, connector, demo.token(start), "submit_instance_data", text)
     assert result["isError"] is False, result
     return as_object(result["structuredContent"])
 

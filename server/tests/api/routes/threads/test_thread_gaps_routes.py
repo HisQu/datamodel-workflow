@@ -187,7 +187,8 @@ def test_list_thread_connector_address_and_last_seen(api_world: ApiWorld) -> Non
 def test_a_readable_project_can_be_followed_on_the_browser_socket(api_world: ApiWorld) -> None:
     world = api_world
     headers = {"origin": "http://testserver", "cookie": world.cookie}
-    with world.client.websocket_connect("/api/threads/live", headers=headers) as live:
+    live_path = f"/api/threads/live?dmw_session={world.session_tag}"
+    with world.client.websocket_connect(live_path, headers=headers) as live:
         live.send_json({"type": "subscribe_project", "project_id": world.project_id, "limit": 20})
         listed = receive_until(live, "thread_list")
         assert [at(item, "thread_id") for item in each(listed, "threads")] == [world.thread_id]
@@ -300,6 +301,9 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     _ok(world, "POST", place, recipient_headers, json={"event": "wake"})
     (woken,) = each(_ok(world, "GET", placements, recipient_headers))
     assert (at(woken, "state"), at(woken, "snoozed_until")) == ("active", None)
+    # Johannes, 30 Nov 13:40: other people's Runs are hidden, not settled.
+    not_theirs = world.client.post(place, headers=recipient_headers, json={"event": "settle"})
+    assert (not_theirs.status_code, not_theirs.json()["code"]) == (403, "permission_denied")
     only_the_log = world.client.post(place, headers=world.headers, json={"event": "thread_woke"})
     assert only_the_log.status_code == 422
 

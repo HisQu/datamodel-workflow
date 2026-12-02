@@ -26,10 +26,11 @@ from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.seeding import DmwApiClient
 from tests.accounts.support import FAST_HASHING_CONFIGURATION
 from tests.accounts.test_companion_identity import FakeEngine
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.library_extraction import connected_connector, extractions, library_thread, prepare
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok, _statement
-from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
+from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import SERVER_ORIGIN, accept_turn, message, receive_until
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -39,7 +40,7 @@ from tests.data.knowledge.companion_admissions.support import capture, replace_v
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at, clear_dmw_environment, unused_local_port
+from tests.support import at, clear_dmw_environment
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -118,7 +119,7 @@ def capture_database(directory: Path, state: StoredState | None = None) -> Itera
     of `state` if given, with a new, empty Graph Store stand-in as its export target."""
     with (
         pytest.MonkeyPatch.context() as patch,
-        GraphStoreStandIn(unused_local_port(), token=None) as stand_in,
+        GraphStoreStandIn(0, token=None) as stand_in,
     ):
         # Session fixtures start before the autouse `isolated_environment`.
         clear_dmw_environment(patch)
@@ -328,13 +329,13 @@ def release(api: ApiWorld, library_project_id: str) -> Released:
         assert isinstance(next_start, dict)
         start = next_start
         accept_turn(connector, start)
-        submitted = _tool(
+        submitted = draft_tool(
             api,
+            connector,
             str(at(start, "mcp", "token")),
             "submit_instance_data",
-            {
-                "prefixes": "",
-                "statements": [
+            draft_text(
+                [
                     _statement(
                         f"<urn:dmw:entity:ortwin> a <{FICTIONAL_NAMESPACE}Person> .",
                         "head",
@@ -345,8 +346,8 @@ def release(api: ApiWorld, library_project_id: str) -> Released:
                         "head",
                         "Ortwin Fabelmann",
                     ),
-                ],
-            },
+                ]
+            ),
         )
         assert submitted["isError"] is False, submitted
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))

@@ -21,7 +21,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
   projection: { revision: 1, through_entry: 1, display_status: "done" },
-  canSettleOrSnooze: true,
+  canSettle: true, canSnooze: true,
   subject: null,
   ...facts,
 });
@@ -35,7 +35,7 @@ const sections = threadSections(
     thread("pin-2"),
     thread("pin-3"),
     thread("idle"),
-    thread("busy", { projection: { revision: 2, through_entry: 1, display_status: "working" }, canSettleOrSnooze: false }),
+    thread("busy", { projection: { revision: 2, through_entry: 1, display_status: "working" }, canSettle: false, canSnooze: false }),
     thread("settled"),
     thread("snoozed-pin"),
   ],
@@ -51,6 +51,17 @@ const sections = threadSections(
   NOW,
   "ada",
 );
+
+// Spec: Johannes, 30 Nov 13:40: other people's Runs are hidden, not settled; dropping one on Settled does nothing.
+it("doesn't settle someone else's Run by a drop", () => {
+  const theirs = threadSections(
+    [thread("theirs-pinned", { host: "bo" })],
+    new Map([["theirs-pinned", placement("theirs-pinned", { pinnedAt: PINNED_AT })]]),
+    NOW,
+    "ada",
+  );
+  expect(planThreadDrop(theirs, "theirs-pinned", { section: "settled", beforeThreadId: null })).toEqual(NO_DROP);
+});
 
 // Spec: F44, T3 Code's drop planner: onto Pinned pin it at that place, onto Settled settle it, onto Active bring it back; Working stays put.
 it("plans a drop as T3 Code does", () => {

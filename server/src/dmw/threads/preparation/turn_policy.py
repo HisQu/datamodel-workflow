@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.content.public.process import AtLeastRequirement, EqualsRequirement
 from dmw.threads.preparation.compaction import estimated_tokens
+from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from dmw.threads.protocol.turns import AgentSetupKind
 
 if TYPE_CHECKING:
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.ports import PersonalMemoryPolicyName
-    from dmw.threads.protocol.turns import InputBlock
+    from dmw.threads.protocol.turns import InputBlock, TurnTools
 
 REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
 TOOLS_REQUIREMENT: Final = EqualsRequirement(capability="tools", equals=True)
@@ -57,6 +58,16 @@ READ_MEMORIES_TOOL: Final = "read_memories"
 SAVE_MEMORY_TOOL: Final = "save_memory"
 READ_THREAD_ENTRIES_TOOL: Final = "read_thread_entries"
 READ_SOURCE_TEXT_TOOL: Final = "read_source_text"
+
+
+def with_read_reach(tools: TurnTools, *, may_call_tools: bool) -> TurnTools:
+    """A turn's tools with the Run's reads added (threads.md T-3a): every turn, step, reply
+    or talk, reads what its host may read, whatever its step names. A route reported to lack
+    tool calls gets none added (D17); its own tools are its turn's."""
+    if not may_call_tools:
+        return tools
+    reached = list(dict.fromkeys((*tools.dmw, *READ_REACH)))
+    return tools.model_copy(update={"dmw": reached})
 
 
 def effective_dmw_tools(

@@ -47,11 +47,6 @@
     },
     {
       "check": "empty-state",
-      "file": "features/knowledgeData/results/ResultPicker.tsx",
-      "reason": "A loaded but empty decidable-result list returns an extra-small paragraph. EmptyState size=small in ui/feedback replaces it and keeps the current input-picker message."
-    },
-    {
-      "check": "empty-state",
       "file": "features/ontology/term/TermRestrictionList.tsx",
       "reason": "The term's empty restriction list has a private paragraph before the axiom groups. EmptyState in ui/feedback replaces this restrictions.none branch; grouping nonempty restrictions stays here."
     },

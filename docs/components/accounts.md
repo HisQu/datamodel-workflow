@@ -183,13 +183,78 @@ are.
 - **Cookie** (browser): token in an `HttpOnly` cookie with configured `Secure` and
   `SameSite`. Unsafe methods also need header `X-CSRF-Token`, an HMAC of the session token
   that the server recomputes, so nothing extra is stored. The login response and
-  `GET /accounts/sessions/current` return it.
+  `GET /accounts/sessions/current` return it, and the session's tag (`session_tag`, a hash
+  of the session ID that grants nothing). Which session a cookie request acts in follows
+  the browser-session binding below. Signing out ends the session and leaves the cookie: it
+  no longer authenticates, and the next sign-in replaces it, so a late sign-out answer can't
+  clear another tab's newer session. Pictures and dataset packages are `private, no-cache`:
+  a kept copy never skips the binding.
 - **Bearer** (API clients): `Authorization: Bearer <token>`, no CSRF header.
 
 A session works only on the transport it was started for. Tokens are 32 random bytes,
 URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwj_` (join links),
 `dmwd_` (device codes), `dmwm_` (scoped tokens), `dmwv_` (email verification) or `dmwr_`
 (password reset) so secret scanners spot them.
+
+## Browser-session binding
+
+Every browser tab shares the one session cookie, so another tab's sign-in replaces it. A tab
+therefore names the session it knows in every request: header `X-DMW-Session`, or query
+parameter `dmw_session` where the browser requests by itself (a picture, a download, the live
+socket's upgrade, a continuation the sign-in page sends the browser to). One owner decides
+which session a request acts in, `dmw.api.browser_sessions`; every route asks it and only
+renders its outcome. This table is the contract.
+
+A request comes in at one of three doors: the **API** (the web app's own requests: REST,
+downloads, pictures, the live socket), the **session check** (`GET
+/accounts/sessions/current`, by which a tab learns its session) or a **browser entry** (a page
+the browser opens by itself, or the sign-in page continues to: the companion sign-in bridge,
+an HTML IRI). Its credential is its bearer token if it sends one, else the cookie. From the
+tab's view the cookie is in one of four states:
+
+```mermaid
+stateDiagram-v2
+    [*] --> missing
+    missing --> current: the tab signs in
+    current --> other: another tab signs in
+    current --> ended: signed out (revoked) or its lifetime passed (expired)
+    other --> ended: that session ends too
+    other --> current: the tab signs in again
+    ended --> current: the tab signs in again
+```
+
+| Entry | Door | Names | current | other | missing | ended |
+|---|---|---|---|---|---|---|
+| A tab's request | API | tag | proceed | refuse | refuse | refuse |
+| A tab of a build from before tags | API | nothing | reload | — | refuse | refuse |
+| The session check of a tab that opens | session check | nothing | proceed | — | refuse | refuse |
+| The session check of a page a browser entry handed on to | session check | tag | proceed | refuse | refuse | refuse |
+| Companion sign-in or outside link (the engine's redirect, a link to an IRI) | browser entry | nothing | ask | — | sign in | sign in |
+| Continuation from the sign-in page | browser entry | tag | proceed | refuse | refuse | refuse |
+| API client | any | bearer token | proceed | — | refuse | refuse |
+
+"Other" is possible only for a request that names a session. A tag sent empty still names
+one, which no session is: it is "other" or "missing", never "nothing". For a bearer token,
+"missing" is a header without one, and the cookie is not read. A browser entry that proceeds
+(an HTML IRI) sends the browser to the app's page with `dmw_session` naming the entry's
+session; that page's session check names it, so a session another tab signed in meanwhile is
+refused, never taken over, and the page then drops it from its address. Each medium renders the outcomes:
+
+| Outcome | REST, download, picture | Live socket | Companion bridge | HTML IRI |
+|---|---|---|---|---|
+| proceed | answered | accepted | engine told yes | page |
+| refuse | 401 `authentication_required` | accepted, closed with 4401 (a browser reads a close code only from an opened socket) | engine told no | 401 |
+| reload | 400 `malformed_request` | handshake fails; the browser retries | — | — |
+| ask | — | — | sign-in page | sign-in page |
+| sign in | — | — | sign-in page | sign-in page |
+
+A refusal says why in `details.reason`: `another_session` (other), `session_ended` (missing
+or ended), `session_tag_required` (reload). The web app turns each outcome into one step: a
+refusal asks to sign in again; a reload loads the page again, at most once a minute, then
+asks to sign in; a tab of a build from before tags reads `malformed_request` as a newer build
+and offers the reload (F89). The sign-in page answers "ask" with "Continue as …?" for the
+account it found signed in, and "sign in" with its form; after a sign-in there it goes on at
+once, naming the new session.
 
 HTTP for connectors (`dmw.api.routes.connectors`, connector-protocol.md, Pairing):
 `POST /connectors/device-authorizations` and `…/poll` need no session (the device code is
@@ -481,8 +546,9 @@ default; a new setting is one more typed field. Only the user reads and changes 
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
 change (a setting left out stays; unknown settings and values are refused with 422; a
 cookie session needs its CSRF token). Each setting is written as its own field, so two
-changes of different settings never undo each other. The web app changes the settings from
-Profile; the density there is the default for a Workflow view not yet set, and the graph's
+changes of different settings never undo each other. The web app's settings store forgets them at every session change and sends one read or
+change at a time, in order, so each answer is the newest state. The web app changes the
+settings from Profile; the density there is the default for a Workflow view not yet set, and the graph's
 toolbar sets the density of its own view only (F76).
 
 Since ADR-0031 D5 (2026-10-27, built provisionally, awaiting acceptance) the settings are

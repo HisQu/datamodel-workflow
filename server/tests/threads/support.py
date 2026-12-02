@@ -126,6 +126,8 @@ class FakeTokens:
     """Module A's scoped tokens: issued tokens are fictional strings; revocations noted."""
 
     issued: dict[str, AgentSessionKey] = field(default_factory=dict)
+    skills_as_files: dict[AgentSessionKey, bool] = field(default_factory=dict)
+    """Per session: its token says its skills are files in the Run's box (T-3c)."""
     revoked_sessions: set[AgentSessionKey] = field(default_factory=set)
     revoked_connectors: set[ConnectorId] = field(default_factory=set)
 
@@ -137,10 +139,12 @@ class FakeTokens:
         thread_id: ThreadId,
         session_key: AgentSessionKey,
         connector_id: ConnectorId,
+        skills_as_files: bool,
     ) -> IssuedSessionToken:
         del host, project_id, thread_id, connector_id
         token = f"dmwm_fictional{len(self.issued)}"
         self.issued[token] = session_key
+        self.skills_as_files[session_key] = skills_as_files
         return IssuedSessionToken(token=token, expires_at=datetime(2026, 10, 20, 0, 0, tzinfo=UTC))
 
     async def revoke_session(self, session_key: AgentSessionKey) -> None:

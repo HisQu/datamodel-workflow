@@ -68,7 +68,7 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
         } catch (caught) {
           const error = toUiError(caught);
           // No answer is not a failure: a proxy stops waiting before a large repository is fetched, the server goes on.
-          firstFetch = error.kind === "serverUnreachable" ? { kind: "pending" } : { kind: "failed", error };
+          firstFetch = error.kind === "serverTimedOut" || error.kind === "serverUnreachable" ? { kind: "pending" } : { kind: "failed", error };
         }
         setOutcome({ kind: "cloud", corpusName: opened.name, source, firstFetch });
         setRemote("");

@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 from dmw.kernel.json_forms import compact_json_text
+from tests.api.draft_support import draft_text
 from tests.api.library_extraction import seed_library
 from tests.api.routes.data.test_instance_data_routes import MODEL, PREFIX_LINES, _statement
 from tests.api.threads_setup import accept_turn, build_api_world
@@ -35,6 +36,7 @@ from tests.e2e.acceptance_demo import (
     finish_agent,
     renewed_step,
     step_outputs,
+    submit_draft,
     waiting_step,
 )
 from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector, pinned_project
@@ -86,12 +88,7 @@ def _submit(
 ) -> None:
     accept_turn(connector, start)
     statements: list[JsonValue] = [_statement(turtle, "head", "Ortwin Fabelmann")]
-    call(
-        project.demo,
-        start,
-        "submit_instance_data",
-        {"prefixes": PREFIX_LINES, "statements": statements},
-    )
+    submit_draft(project.demo, connector, start, draft_text(statements, PREFIX_LINES))
     finish_agent(connector, start, answer)
 
 

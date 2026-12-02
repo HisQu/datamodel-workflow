@@ -13,6 +13,7 @@ from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.mcp.tools.model import OntologyModuleVersion
 from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.remote_addresses import public_remote
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
@@ -246,7 +247,9 @@ class ListOntologyModules(TypedTool[ListOntologyModulesInput]):
                     release=module.release,
                     upstream=None
                     if pin is None
-                    else UpstreamPin(repository=pin.repository, commit=pin.commit, path=pin.path),
+                    else UpstreamPin(
+                        repository=public_remote(pin.repository), commit=pin.commit, path=pin.path
+                    ),
                 )
             )
         return ToolResult(

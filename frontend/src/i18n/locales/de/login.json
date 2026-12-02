@@ -1,9 +1,13 @@
 {
   "acceptInvitation": "Einladung annehmen",
+  "continue": "Fortfahren",
+  "continueAs": "Als {{name}} fortfahren?",
+  "continueAsAccount": "Hier angemeldet als {{email}}.",
   "email": "E-Mail",
   "forgotPassword": "Passwort vergessen?",
   "haveInvitation": "Haben Sie eine Einladung?",
   "noAccount": "Noch kein Konto?",
+  "otherAccount": "Anderes Konto verwenden",
   "password": "Passwort",
   "pleaseWait": "Bitte warten…",
   "register": "Konto anlegen",

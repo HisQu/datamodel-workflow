@@ -50,6 +50,14 @@ BESIDE_THEIR_PARENT: Final = {
         "the same demo ends in the one acceptance that Extraction: extract instance data has, "
         'for one regest without a plan (Johannes, 3 Nov 21:41: "including a review step")'
     ),
+    (
+        "Extract a regest's instance data with the extraction profile",
+        "Extract a regest's instance data (demo)",
+    ): (
+        "the demo with the extraction profile added as a skill, beside the demo it is made "
+        'from (Johannes, 30 Nov 14:36: "just the same workflow as the 4 step instance '
+        'extraction workflow but with an added skill"; 1 Dec 04:36)'
+    ),
     ("Model a new regest entry (demo)", "Modelling mode: annotate and model"): (
         "RG's TBox demo beside Modelling mode: the intent on the start form, without the "
         'steps RG cannot run yet (Johannes, 3 Nov 21:41: "tbox creation on a new regesta")'

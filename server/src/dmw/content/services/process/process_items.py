@@ -55,6 +55,7 @@ from dmw.content.services.process.project_libraries import (
 )
 from dmw.content.services.process.run_versions import flatten_in, run_reads, run_versions
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
+from dmw.content.term_alignment.upstream_modules import shown_artifact
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -390,7 +391,7 @@ class ProcessItemService(ItemResolution):
                     version, bundled.artifact, ProjectItemKind.ARTIFACT
                 )
                 artifacts[bundled.path] = _artifact_text(
-                    await self.open_artifact(artifact_reference)
+                    shown_artifact(await self.open_artifact(artifact_reference))
                 )
         return render_skill(reference, skill, artifacts, tuple(tools))
 

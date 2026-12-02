@@ -1,9 +1,13 @@
 {
   "acceptInvitation": "Accept it",
+  "continue": "Continue",
+  "continueAs": "Continue as {{name}}?",
+  "continueAsAccount": "Signed in here as {{email}}.",
   "email": "Email",
   "forgotPassword": "Forgot your password?",
   "haveInvitation": "Have an invitation?",
   "noAccount": "No account yet?",
+  "otherAccount": "Use another account",
   "password": "Password",
   "pleaseWait": "Please wait…",
   "register": "Create one",

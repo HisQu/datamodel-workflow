@@ -36,7 +36,7 @@ function sockets() {
 
 function client(createSocket: (url: string) => WebSocket, onReopened: () => void, onUnreadableMessage?: () => void): ThreadLiveClient {
   return new ThreadLiveClient({
-    socketUrl: "ws://dmw.example.invalid/live",
+    socketUrl: () => "ws://dmw.example.invalid/live",
     readEntries: () => Promise.resolve({ entries: [], lastEntryNumber: 0 }),
     onSessionEnded: () => undefined,
     onReopened,

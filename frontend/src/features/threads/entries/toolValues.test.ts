@@ -80,6 +80,19 @@ describe("valuePreview", () => {
     expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional note.", severity: null }]);
   });
 
+  // Spec: a Run's check of its extraction gives each question its answer (K-9, 30 Nov); a report stored before has
+  // none, and still reads.
+  it("reads a question's answer, and a report stored before answers as having none", () => {
+    const question = { check_id: "cq@v1", kind: "competency_question", status: "not_checked", summary: "This data gives 2 answers.", findings: [], finding_count: 0 };
+    const answers = (report: object) => {
+      const preview = valuePreview("check_report", report);
+      return preview.kind === "checks" ? preview.run.results.map((result) => result.answer) : null;
+    };
+
+    expect(answers({ status: "pass", results: [{ ...question, answer: "answered" }] })).toEqual(["answered"]);
+    expect(answers({ status: "pass", results: [question] })).toEqual([null]);
+  });
+
   it("shows text as it is and leaves other kinds to their JSON", () => {
     expect(valuePreview("text", "Fictional")).toEqual({ kind: "text", text: "Fictional" });
     expect(valuePreview("check_report", { status: "pass" })).toEqual({ kind: "none" });

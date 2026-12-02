@@ -17,7 +17,7 @@ const run = (threadId: string, workflow: { reference: string; active: boolean } 
   lastEntryAt,
   attachedConnector: null,
   projection: { revision: 1, through_entry: 1, display_status: "done", ...(workflow === null ? {} : { workflow: { ...workflow, completed: false } }) },
-  canSettleOrSnooze: true,
+  canSettle: true, canSnooze: true,
   subject: null,
 });
 

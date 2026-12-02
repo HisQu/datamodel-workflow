@@ -11,7 +11,7 @@ import type { PickerItems, ProposedIn } from "./pickerItems";
  * sub-workflows. Each entry says what it takes and gives, with types, so a step that fits
  * can be found by its name, by a type in words, or by the type it takes and the one it gives. Pure.
  */
-export type PickerSource = { readonly kind: "own" } | { readonly kind: "library"; readonly projectId: string } | { readonly kind: "workflows" };
+export type PickerSource = { readonly kind: "own" } | { readonly kind: "library"; readonly projectId: string; readonly fromBasis: boolean } | { readonly kind: "workflows" };
 
 export interface PickerPort {
   readonly name: string;
@@ -43,6 +43,7 @@ export interface PickerGroup {
 export function pickerGroups(items: PickerItems, selfItemId: string): readonly PickerGroup[] {
   const own: PickerEntry[] = [];
   const libraries = new Map<string, PickerEntry[]>();
+  const basis = new Set<string>();
   for (const step of items.steps) {
     const entry: PickerEntry = {
       item: { kind: "step", reference: step.reference, name: step.name },
@@ -58,6 +59,7 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
       own.push(entry);
     } else {
       libraries.set(step.library, [...(libraries.get(step.library) ?? []), entry]);
+      if (step.fromBasis) basis.add(step.library);
     }
   }
   const workflows = items.workflows
@@ -65,7 +67,7 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
     .map((workflow): PickerEntry => ({ item: { kind: "workflow", reference: workflow.reference, name: workflow.name }, stepKind: null, description: workflow.description, takes: [], gives: [], stepCount: workflow.stepCount, proposedIn: workflow.proposedIn, searchText: workflow.searchText }));
   const groups: PickerGroup[] = [
     { source: { kind: "own" }, entries: sorted(own) },
-    ...[...libraries.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([projectId, entries]): PickerGroup => ({ source: { kind: "library", projectId }, entries: sorted(entries) })),
+    ...[...libraries.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([projectId, entries]): PickerGroup => ({ source: { kind: "library", projectId, fromBasis: basis.has(projectId) }, entries: sorted(entries) })),
     { source: { kind: "workflows" }, entries: sorted(workflows) },
   ];
   return groups.filter((group) => group.entries.length > 0);

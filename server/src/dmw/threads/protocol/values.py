@@ -69,6 +69,17 @@ LocalName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-
 """A name the user chose in the connector's configuration: an agent, an API route, a
 permission profile or a skill server. Names only, never paths."""
 
+DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
+"""The permission profile every connector has built in, and the one a Run runs with until its
+host picks another (connector.md CN-8; Q-46, decided: DMW's tools only, in an empty folder,
+until the PC owner allows more). Its one name: the schema carries it as the default of
+`PermissionProfileName`, and the connector names its built-in profile from there."""
+
+PermissionProfileName = Annotated[
+    LocalName, Field(json_schema_extra={"default": DEFAULT_PERMISSION_PROFILE})
+]
+"""The permission profile a turn runs with, by name (CN-8)."""
+
 FeatureName = Annotated[
     str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}(/[1-9][0-9]{0,5})?$")
 ]

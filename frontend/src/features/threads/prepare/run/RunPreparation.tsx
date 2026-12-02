@@ -270,7 +270,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         ) : null}
         {boundEntries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={boundEntries[0]} />}
         {workflow === null ? null : (
-          <StartPlan projectId={projectId} state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
+          <StartPlan projectId={projectId} bindings={bindings} state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
         )}
       </div>
       <RunVersions projectId={projectId} versions={versions} chosen={version?.reference ?? null} workflow={workflow?.reference ?? null} onChoose={onVersionChange} />

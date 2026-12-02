@@ -80,12 +80,15 @@ class PromptFiller:
     ) -> FilledPrompt:
         """The step's prompt as its turn sends it; raises the first problem."""
         inputs = step_declarations(step, None).inputs
+        given = plan.input_values
         values = await fitted_values(self._content, step, inputs, plan, view=view, outline=outline)
         plan = replace(plan, input_values=values)
         subject = await self._selectors.subject(view.bindings)
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
         filled = {
-            name: await self._fill_part(name, source, context, subject, step)
+            name: await self._fill_part(
+                name, source, context, subject, step, read_from=_read_from(source, given, values)
+            )
             for name, source in step.placeholders.items()
         }
         text, levels, compaction = await self._rendered(step, filled)
@@ -187,15 +190,18 @@ class PromptFiller:
         )
         return render_template(template, texts, levels), levels, compaction
 
-    async def _fill_part(
+    async def _fill_part(  # noqa: PLR0913 - one placeholder, then what it read from by keyword
         self,
         name: str,
         source: SelectorSource | InputSource,
         context: InputContext,
         subject: Subject | None,
         step: AgentStepDefinition,
+        *,
+        read_from: tuple[str, ...] = (),
     ) -> FilledPart:
-        """One placeholder's text at each reduction level, and how it was filled."""
+        """One placeholder's text at each reduction level, and how it was filled; `read_from`:
+        the version an input's value was read in place of (`_read_from`)."""
         if isinstance(source, SelectorSource):
             ranking = ranking_for(context, step, source)
             rendered = await self._selectors.render(
@@ -229,12 +235,31 @@ class PromptFiller:
                 source="input",
                 selector_kind=None,
                 selector_version=None,
-                references_read=(),
+                references_read=read_from,
                 input_entry=entry,
                 reduction_level=0,
             ),
             label_list=None,
         )
+
+
+def _read_from(
+    source: SelectorSource | InputSource,
+    given: Mapping[str, JsonValue],
+    values: Mapping[str, JsonValue],
+) -> tuple[str, ...]:
+    """The version a person picked for the input a placeholder reads, where the server read
+    what it names in its place (an item, F38; an annotation set, #230): what the text came
+    from, and what a retry gives again (`retry_basis`). None for any other value."""
+    if not isinstance(source, InputSource):
+        return ()
+    picked = given.get(source.input)
+    if not isinstance(picked, str) or values.get(source.input) == picked:
+        return ()
+    try:
+        return (str(VersionRef.parse(picked)),)
+    except DmwError:
+        return ()
 
 
 def _inputs_read(step: AgentStepDefinition) -> Mapping[str, str]:

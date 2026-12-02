@@ -1968,16 +1968,6 @@
         "reason": "import { helpArticleOfMatches } from \"../features/help/helpArticles\"; import HelpMenu from \"../features/help/HelpMenu\"; export these bindings from features/help/index.ts."
       },
       {
-        "file": "shell/TopBar.tsx",
-        "imports": "features/reviews",
-        "reason": "import ReviewInboxBadge from \"../features/reviews/inbox/ReviewInboxBadge\"; export these bindings from features/reviews/index.ts."
-      },
-      {
-        "file": "shell/TopBar.tsx",
-        "imports": "features/threads",
-        "reason": "import HostOfferBadge from \"../features/threads/hosting/HostOfferBadge\"; export these bindings from features/threads/index.ts."
-      },
-      {
         "file": "shell/workspace/ChromeRouter.tsx",
         "imports": "features/processAuthoring",
         "reason": "import { DraftGuardContext, type DraftGuardContextValue } from \"../../features/processAuthoring/draft/draftGuardContext\"; export these bindings from features/processAuthoring/index.ts."

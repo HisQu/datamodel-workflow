@@ -40,6 +40,7 @@ from dmw.threads.preparation.preamble import (
 )
 from dmw.threads.preparation.prompt_filling import PromptFiller
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
+from dmw.threads.preparation.step_drafts import step_draft
 from dmw.threads.preparation.talk_turns import (
     CORRECTION_LINE,
     EARLIER_EXCHANGE,
@@ -60,6 +61,7 @@ from dmw.threads.preparation.turn_policy import (
     reply_context_requirement,
     reply_requirements,
     turn_agent_setup,
+    with_read_reach,
     with_saving_requirement,
 )
 from dmw.threads.protocol.codec import turn_input_digest
@@ -220,6 +222,7 @@ class TurnBuilder:
         # session continues only on the route it was opened with, level included.
         route, next_route = await self._with_levels(view.host, choice, report, body.session)
         tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
+        tools = with_read_reach(tools, may_call_tools=_may_call_tools(route, report))
         personal_policy = (
             await self._memory_permissions.personal_policy(UserId.parse(view.host))
             if self._memory_permissions is not None
@@ -321,6 +324,9 @@ class TurnBuilder:
             input_values=dict(body.input_values),
             item_tools=tuple(str(tool.reference) for tool in given),
             talk=body.talk,
+            draft=step_draft(path, plan.step_key, body.expected)
+            if plan.turn_kind is TurnKind.STEP and body.talk is None
+            else None,
         )
         requirements = (
             body.requirements

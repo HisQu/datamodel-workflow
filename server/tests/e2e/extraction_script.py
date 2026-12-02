@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from tests.api.draft_support import draft_text, draft_tool
 from tests.api.routes.data.test_instance_data_routes import _problems, _statement
-from tests.api.routes.threads.test_threads_routes import _rpc, _tool
+from tests.api.routes.threads.test_threads_routes import _rpc
 from tests.api.threads_setup import accept_turn
-from tests.e2e.acceptance_demo import call, finish_agent
+from tests.e2e.acceptance_demo import finish_agent, submit_draft
 from tests.seed.seed_files import PETITIONS
 from tests.support import at, each
 
@@ -56,11 +57,12 @@ def extract_instance_data(
     listed = _rpc(demo.world, demo.token(start), "tools/list")
     tools = {str(at(tool, "name")) for tool in each(listed, "result", "tools")}
     new_term: list[JsonValue] = [_statement("pet:Cleric a owl:Class .", "head", "cler.")]
-    refused = _tool(
+    refused = draft_tool(
         demo.world,
+        connector,
         demo.token(start),
         "submit_instance_data",
-        {"prefixes": PREFIXES, "statements": new_term},
+        draft_text(new_term, PREFIXES),
     )
     assert "never data model terms" in _problems(refused)
     statements: list[JsonValue] = [
@@ -70,6 +72,6 @@ def extract_instance_data(
         }
         for index, (path, quote, turtle) in enumerate(extracted)
     ]
-    call(demo, start, "submit_instance_data", {"prefixes": PREFIXES, "statements": statements})
+    submit_draft(demo, connector, start, draft_text(statements, PREFIXES))
     finish_agent(connector, start, "Stated Ortwin, his benefice and its diocese.")
     return tools

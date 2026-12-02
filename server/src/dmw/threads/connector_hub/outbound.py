@@ -33,6 +33,7 @@ from dmw.threads.protocol.server_messages import (
     ConnectionWelcomeMessage,
     ConnectorHelloAckMessage,
     ConnectorRevokedMessage,
+    DraftReadMessage,
     HeartbeatAck,
     HeartbeatAckMessage,
     PageOpenMessage,
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.errors import DmwError
+    from dmw.threads.protocol.draft_messages import DraftRead
     from dmw.threads.protocol.page_messages import PageSection
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
     from dmw.threads.protocol.tool_runs import ToolRunStart
@@ -265,6 +267,15 @@ def page_open(now: datetime, section: PageSection) -> tuple[str, str]:
         PageOpenMessage.model_validate(
             {**envelope, "type": "page.open", "payload": PageOpen(section=section)}
         )
+    )
+    return frame, str(envelope["message_id"])
+
+
+def draft_read(now: datetime, payload: DraftRead) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `draft.read.answer` names."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
+        DraftReadMessage.model_validate({**envelope, "type": "draft.read", "payload": payload})
     )
     return frame, str(envelope["message_id"])
 

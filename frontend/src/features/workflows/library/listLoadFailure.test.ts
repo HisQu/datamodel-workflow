@@ -16,7 +16,7 @@ vi.mock("../../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare
 vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: () => Promise.reject(new UiErrorException(failure)) }));
 // Until the server lists steps, the picker's read fails; it says so and offers nothing else.
 vi.mock("../edit/pickerItems", () => ({ usePickerItems: () => ({ state: { status: "failed", error: failure }, reload: () => undefined }) }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loading" } }) }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loading" } }), useProjectName: () => undefined }));
 vi.mock("../../../errors/uiError", async (importOriginal) => ({ ...(await importOriginal<object>()), reportUiError: () => undefined }));
 
 let container: HTMLDivElement;

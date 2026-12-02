@@ -36,6 +36,7 @@ from dmw.content.services.process.project_libraries import (
     searched_modules,
     searched_modules_with,
 )
+from dmw.content.term_alignment.upstream_modules import require_admissible_pin_edits
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
@@ -133,6 +134,7 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     edit_context, item_edits = await in_worker_thread(expand)
     await admit_kinds(frozenset(edited_kind(edit) for edit in item_edits))
     item_edits = checked_maintained_edits(edit_context.stored_bindings, item_edits, rebuilt)
+    require_admissible_pin_edits(item_edits)
     if bindings_changes(item_edits):
         stored = await libraries.bindings(CollectionVersionRef(collection_id, at_commit))
         written = pins_written(None if stored is None else stored.bindings, item_edits)

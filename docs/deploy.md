@@ -227,9 +227,22 @@ A load also removes the Runs imported from recordings the seed retired (`retired
 records: its import upserts by key, so another commit's documents would replace the texts under
 everything made on them (F158). Before such a load, print what the server records, which writes
 nothing: `just deploy-load https://dmw.example.org seed-rg-source admin@example.org`. If it
-differs from `server/seed/rg/corpus/source.json`, the load refuses, naming both; a move someone
+differs from `server/seed/rg/corpus/source.json`, the load refuses, naming both. A move someone
 decided passes `--move-corpus-source` to the loader (`… seed-rg-full admin@example.org RG
---move-corpus-source`). A loaded project's items: a seed with a history replaces each item whose
+--move-corpus-source`). Such a load touches the corpus and nothing else, and it needs the
+project and its corpus to be there already. It proposes every document as one corpus change
+set, keyed by the corpus, the target commit and the documents' digest, and stops. It prints the documents added, modified, removed
+and unchanged, and its impact report: the anchors of results and examples on changed documents,
+each unchanged, moved, changed or removed (Q-115). It writes nothing to the corpus's versions.
+A curator reviews the change set in the app, then merges it or scraps it; scrapping undoes the
+step. After the merge, the curator carries the unchanged and moved anchors forward in one
+decision. The same command, run again, then records the new source; it imports nothing. It
+records a source only when that keyed change set is merged: a corpus that already holds the
+documents without such a merge is refused. A full source is proposed as the whole corpus, so
+its removals are in the same review. Proposing all of RG took 52 s on a fleet host (30 Nov).
+The deployed proxy waits 120 s for an answer. If the loader gets no answer, or two loads
+overlap, running it again returns the same change set, never a second one. A loaded
+project's items: a seed with a history replaces each item whose
 content differs from the seed's (`REPLACE_CHANGED`), so the load also brings changed items, such
 as a repinned ontology module, as its own reviewed change set.
 
@@ -309,6 +322,11 @@ just deploy-down                     # stop; the data volumes stay
 
 The server writes structured log lines; a configuration it refuses names the setting and
 stops with exit code 2. Containers restart by themselves after a crash or a reboot.
+The server, web and Caddy log to the host's journal (Docker's `journald` driver, tagged with the
+container's name), so their logs outlive a deploy that recreates them and keep the journal's
+own limits; the host needs systemd-journald. `just deploy-logs` reads the current containers;
+an earlier one's lines, such as a problem report's reference from before a deploy, are in
+`journalctl CONTAINER_NAME=<name>-server-1 --since "<time>"` (`<name>` is DEPLOY_NAME).
 
 ## D-11 · Dry run on a PC (28 Oct 2026)
 
@@ -347,7 +365,9 @@ it then ranks with merge gates (the fleet's deploy-check class), as a sandbox wa
 It submits one fleet job (`scripts/deploy_rehearse.py`) with one step, on a Linux host that may
 build images. The step writes an installation for `localhost` with Caddy's own CA on
 `https://localhost:18443` (loopback only) and starts the production stack, every container
-labelled with the job and capped as the job declares to the fleet.
+labelled with the job and capped as the job declares to the fleet. That stack keeps production's
+fixed network and ports, so the fleet runs one rehearsal per host (kind `dmw.sandbox-deploy`),
+a held one included; another waits for the host or takes a free one.
 
 **Stored data.** With `--from <deployed commit>`, the step first proves the deploy on a
 disposable copy of the deployed shape: that commit's own `deploy_setup.py` writes the

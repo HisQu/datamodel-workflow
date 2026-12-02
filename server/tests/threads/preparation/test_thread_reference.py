@@ -31,11 +31,12 @@ if TYPE_CHECKING:
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("segment", ["", "#subentry.1"])
-async def test_the_turn_note_names_the_subject_exactly_when_sources_can_be_read(
+async def test_the_turn_note_names_the_subject_whatever_the_step_names(
     world: World,
     segment: str,
 ) -> None:
-    """Spec: PK-9 / BW-C-03: source reads never require a guessed document reference."""
+    """Spec: PK-9 / BW-C-03: source reads never require a guessed document reference; and
+    threads.md T-3a: every turn may read the sources, whether its step names the read or not."""
     for source_tool in (True, False):
         proposal = Proposal(world)
         prompt, labels = await proposal.add(ANNOTATION_PROMPT), await proposal.add(LABELS)
@@ -69,7 +70,7 @@ async def test_the_turn_note_names_the_subject_exactly_when_sources_can_be_read(
                 e.payload for e in loaded.path if isinstance(e.payload, TurnRequestedPayload)
             )
             note = next(block.text for block in request.input if block.purpose == "turn_note")
-            assert (subject in note) is source_tool
+            assert subject in note
 
 
 def test_the_line_names_the_thread_and_how_to_read_an_entry() -> None:

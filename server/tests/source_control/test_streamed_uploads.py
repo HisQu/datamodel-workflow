@@ -129,6 +129,10 @@ def _tar_with_huge_pax_digits() -> bytes:
         (_tar({"a": b"1", "a-1": b"2", "a.txt": b"3", "a/b.txt": b"4"}), "path_conflict"),
         (_tar({"../a.txt": b"A"}), "source_path"),
         (_tar({"a\\b.txt": b"A"}), "source_path"),
+        # A folder copied from a Git checkout (live, 30 Nov): Git refuses a tree entry `.git`.
+        (_tar({"Briefe/brief.md": b"A", "Briefe/.git/HEAD": b"ref"}), "git_folder"),
+        (_tar({"Briefe/.GIT. /config": b"A"}), "git_folder"),
+        (_tar({"Briefe/GIT~1/config": b"A"}), "git_folder"),
         (_tar({"big.txt": b"x" * 10}, sparse_size=2 * 1024 * 1024), "member_kind"),
         (_tar({"a.txt": b"A" * 2000})[:1200], "archive"),
         (_tar_without_end_blocks({"a.txt": b"A"}), "archive"),
@@ -149,6 +153,9 @@ def _tar_with_huge_pax_digits() -> bytes:
         "ascii_neighbor_conflict",
         "parent",
         "backslash",
+        "git_folder",
+        "git_folder_variant",
+        "git_folder_short_name",
         "sparse",
         "truncated",
         "missing_eof_zeros",
@@ -233,6 +240,38 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     stream = store.open_blob_stream(stored.blob, chunk_size=4)
     assert stream is not None
     assert b"".join(stream) == b"# zwei, neu\n"
+
+
+async def test_a_git_checkouts_own_files_are_documents_like_any_other(tmp_path: Path) -> None:
+    # Spec: content.md D-18: only Git's own folder is refused; the files a checkout keeps
+    # beside it are a source's files, and Git stores them.
+    harness = GitHostHarness(tmp_path)
+    imports = SourceImports(harness.host, harness.connections(), upload_limits=TEST_UPLOAD_LIMITS)
+    corpus = await harness.adopt(PROJECT, CollectionKind.CORPUS)
+    archive_path = tmp_path / "upload.tar"
+    archive_path.write_bytes(
+        _tar({".gitignore": b"*.tmp\n", ".github/notes.md": b"n\n", "a.git/b.md": b"b\n"})
+    )
+
+    async def allow(_source: object) -> None:
+        return None
+
+    upload = await imports.upload_archive(
+        corpus_id=corpus,
+        archive_path=archive_path,
+        manifest=parse_upload_archive(archive_path, TEST_UPLOAD_LIMITS),
+        workflow=WORKFLOW,
+        actor=ACTOR,
+        authorize=allow,
+    )
+
+    assert upload.commit is not None
+    store = harness.provider.open(upload.imported.source.collection_id)
+    assert sorted(entry.path for entry in store.iter_tree_entries(upload.commit)) == [
+        ".github/notes.md",
+        ".gitignore",
+        "a.git/b.md",
+    ]
 
 
 @pytest.mark.parametrize(

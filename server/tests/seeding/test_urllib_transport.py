@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import pytest
 
-from dmw.seeding.api_client import HttpRequest
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.http_wire import HttpRequest
 from dmw.seeding.urllib_transport import UrllibTransport
 
 ON_THIS_PC: Final = "http://127.0.0.1:8000"

@@ -70,7 +70,7 @@ class Placements:
 
     written: asyncio.Event = field(default_factory=asyncio.Event)
 
-    async def snoozing(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
+    async def set_aside(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
         del thread_id, before
         return [ADA]
 
@@ -80,6 +80,12 @@ class Placements:
         del thread_id, at, only
         await self.written.wait()
         return [ADA]
+
+    async def return_settled(
+        self, thread_id: ThreadId, at: datetime, *, only: Collection[UserId]
+    ) -> list[UserId]:
+        del thread_id, at, only
+        return []
 
 
 def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
@@ -102,7 +108,8 @@ def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
             through_entry=last_entry_number,
             display_status=ThreadDisplayStatus.DONE,
         ),
-        can_settle_or_snooze=True,
+        can_settle=True,
+        can_snooze=True,
     )
 
 

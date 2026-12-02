@@ -31,7 +31,7 @@ from dmw.threads.ports import AutoSettlePolicy
 from dmw.threads.services.thread_actions.placements import AUTO_SETTLE_PAGE, ThreadPlacements
 from dmw.threads.services.thread_log.log import ThreadLog
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
-from tests.threads.services.thread_actions.placement_support import NOW, placement_runner
+from tests.threads.services.thread_actions.placement_support import IDLE, NOW, placement_runner
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -43,7 +43,6 @@ if TYPE_CHECKING:
     from dmw.threads.ports import AutoSettlePolicies
     from dmw.threads.services.dependencies import ServiceContext
 
-IDLE: Final = ThreadActivity(working=False, asks_for_input=False)
 CUTOFF: Final = NOW - timedelta(days=3)
 OLD: Final = CUTOFF - timedelta(hours=1)
 PROJECT: Final = ProjectId.generate()

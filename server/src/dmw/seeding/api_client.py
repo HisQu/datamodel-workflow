@@ -8,13 +8,21 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.http_wire import (
+    API_PATH_PREFIX,
+    JSON_LINES_MEDIA_TYPE,
+    JSON_MEDIA_TYPE,
+    HttpRequest,
+    HttpResponse,
+    HttpTransport,
+)
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, review_path
 
 if TYPE_CHECKING:
@@ -24,9 +32,6 @@ if TYPE_CHECKING:
 
     from dmw.content.public.corpus import SegmentationConfiguration
 
-API_PATH_PREFIX: Final = "/api"
-JSON_MEDIA_TYPE: Final = "application/json"
-JSON_LINES_MEDIA_TYPE: Final = "application/x-ndjson"
 _HTTP_NOT_FOUND: Final = 404
 _HTTP_SUCCESS: Final = range(200, 300)
 _CREATED: Final = 201
@@ -36,32 +41,9 @@ three minutes on a PC, longer on a busy one."""
 _DMW_LIBRARY_POLL_SECONDS: Final = 5.0
 
 
-@dataclass(frozen=True, slots=True)
-class HttpRequest:
-    method: str
-    path: str
-    """Under `/api`, for example `/api/projects`."""
-    query: Mapping[str, str] = field(default_factory=dict)
-    body: bytes | None = None
-    content_type: str | None = None
-    bearer_token: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class HttpResponse:
-    status: int
-    body: bytes
-
-
 DMW_LIBRARY_NAME: Final = "DMW library"
 """How seeds name the installation's DMW library (ADR-0037): the project the server loads it
 into, marked as the installation's, whatever its name now ("DMW"). Recorded pins keep it."""
-
-
-class HttpTransport(Protocol):
-    def send(self, request: HttpRequest) -> HttpResponse:
-        """The server's response; raises `SeedingFailedError` if it cannot be reached."""
-        ...
 
 
 class _Read(BaseModel):
@@ -108,6 +90,10 @@ class CorpusSummary(_Read):
 class CorpusImportOutcome(_Read):
     version: str
     created_version: bool
+
+
+class _ProposedImport(_Read):
+    proposed_change_set_id: str | None
 
 
 class KeyedCommit(_Read):
@@ -272,6 +258,16 @@ class DmwApiClient:
 
     def import_json_lines(self, corpus_id: str, lines: bytes, **query: str) -> CorpusImportOutcome:
         """Add or update the documents; others stay. `query` adds the route's other options."""
+        return self._json_lines(corpus_id, lines, CorpusImportOutcome, query)
+
+    def propose_json_lines(self, corpus_id: str, lines: bytes, **query: str) -> str | None:
+        """Propose the documents as one corpus change set (`proposal_title`) for the corpus's
+        curators; its ID, or None if they would change nothing."""
+        return self._json_lines(corpus_id, lines, _ProposedImport, query).proposed_change_set_id
+
+    def _json_lines[ReadT: _Read](
+        self, corpus_id: str, lines: bytes, model: type[ReadT], query: Mapping[str, str]
+    ) -> ReadT:
         request = HttpRequest(
             method="POST",
             path=f"{API_PATH_PREFIX}/corpora/{corpus_id}/imports/json-lines",
@@ -281,7 +277,7 @@ class DmwApiClient:
             bearer_token=self._bearer_token,
         )
         response = self.transport.send(request)
-        return _read(CorpusImportOutcome, _successful(request.method, request.path, response))
+        return _read(model, _successful(request.method, request.path, response))
 
     def item_reference(self, project_id: str, item_id: str) -> str | None:
         """The item's reference in the latest model version, or None if it has none."""

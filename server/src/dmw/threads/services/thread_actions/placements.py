@@ -1,13 +1,16 @@
 """Settling, snoozing and pinning Threads in one person's list (F44), as T3 Code does.
 
 A placement is the person's own: the routes check that they may read the Thread's project,
-and nothing here touches the Thread or its log. Only a Thread that neither works nor waits for
-a person's input can be settled or snoozed; that is decided under the Thread's lock, the one
-work is requested under, from the folded log. The log wakes a snooze early (Johannes, 27 Oct):
-work that starts after the snooze began wakes everyone's snooze of the Thread; a person step
-asked for wakes only the snoozes of the people who may answer it. Each write is announced
-afterwards (`ThreadPlacementChanged`), so the people's open lists read it again over the live
-socket, whatever else arrived meanwhile.
+and nothing here touches the Thread or its log. Only its host settles a Run by hand
+(`require_own_run`). A working Thread can't be settled or snoozed,
+nor one waiting for a person's input snoozed (settling it decides nothing); that is decided
+under the Thread's lock, the one work is requested under, from the folded log. The log wakes
+a snooze early (Johannes, 27 Oct): work that starts after the snooze began wakes everyone's
+snooze of the Thread; a person step asked for wakes only the snoozes of the people who may
+answer it. A settled Thread stays settled, through work and answers, until its person brings
+it back or it asks them for a new person step after they settled it. Each write is announced
+afterwards (`ThreadPlacementChanged`), so the people's open lists read it again
+over the live socket, whatever else arrived meanwhile.
 """
 
 from __future__ import annotations
@@ -24,13 +27,14 @@ from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE, REVIEW_MEMO
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
-    NEEDS_AN_IDLE_THREAD,
+    ASKS_ABOUT_ACTIVITY,
     PlacementEvent,
     activity_of,
     listed_placements,
     pin_order_entries,
     placed,
-    require_idle_for,
+    require_own_run,
+    require_placeable,
     settles_by_inactivity,
 )
 from dmw.threads.events import ThreadPlacementChanged
@@ -83,7 +87,8 @@ class SnoozeWake(StrEnum):
     """Work started: a turn was requested, by a message, an automatic step or the host's
     connector coming back to a due step."""
     ASKED = "asked"
-    """A person step was asked for: the people who may answer it."""
+    """A person step was asked for: the people who may answer it, whose settles it also ends
+    (`thread_asked`)."""
 
 
 def snooze_wake_of(entry: ThreadEntry) -> SnoozeWake | None:
@@ -153,9 +158,11 @@ class ThreadPlacements:
             # Read again under the lock: the Thread may have gone meanwhile (an imported Run's
             # retirement removes it under this lock), and `load` then refuses.
             loaded = await runner.load(thread.thread_id)
-            if event in NEEDS_AN_IDLE_THREAD:
+            if event in ASKS_ABOUT_ACTIVITY:
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
-                require_idle_for(event, activity_of(loaded.view, turn_awaits_approval=waits))
+                require_placeable(event, activity_of(loaded.view, turn_awaits_approval=waits))
+            if event is PlacementEvent.SETTLE:
+                require_own_run(host=loaded.view.host, person=str(user_id))
 
             def moved(current: ThreadPlacement) -> ThreadPlacement:
                 return placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
@@ -320,7 +327,8 @@ class ThreadPlacements:
         )
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
-        """Work starting, or a person step asked for, wakes snoozes begun before the entry."""
+        """Work starting, or a person step asked for, wakes snoozes begun before the entry; a
+        person step also brings the Thread back to the asked people who settled it before."""
         if event.imported_example:
             return
         stored = await self._context.storage.entries.find(event.thread_id, event.number)
@@ -335,14 +343,16 @@ class ThreadPlacements:
             case SnoozeWake.EVERYONE:
                 only = None
             case SnoozeWake.ASKED:
-                snoozing = await repository.snoozing(event.thread_id, stored.at)
-                if not snoozing:
+                set_aside = await repository.set_aside(event.thread_id, stored.at)
+                if not set_aside:
                     return
                 loaded = await self._context.runner.load(event.thread_id)
-                only = await self._asked(event.project_id, loaded.view, entry, snoozing)
+                only = await self._asked(event.project_id, loaded.view, entry, set_aside)
                 if not only:
                     return
         woken = await repository.wake_snoozed(event.thread_id, stored.at, only=only)
+        if only is not None:
+            woken += await repository.return_settled(event.thread_id, stored.at, only=only)
         if woken:
             await self._events.publish(
                 ThreadPlacementChanged(project_id=event.project_id, user_ids=tuple(woken))

@@ -10,6 +10,8 @@
       "forkToContinue": "Fork it to continue on your own.",
       "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write."
     },
+    "collapse": "Hide the message box",
+    "expand": "Show the message box",
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
@@ -23,7 +25,6 @@
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
-    "show": "Message the agent",
     "suggestions": {
       "kinds": {
         "artifact": "artifact",
@@ -71,6 +72,21 @@
     "goTo": "To the current step",
     "handedOn": "Its input was handed on unreviewed, so it starts only when you run it.",
     "inputs": {
+      "annotationSets": {
+        "choose": "No annotation set chosen yet.",
+        "instruction": "Choose an annotation set",
+        "labelList": "Label list {{version}}",
+        "labelListUnlabelled": "Label list without a version label",
+        "loading": "Loading annotation sets…",
+        "none": "No accepted annotation set fits these entries.",
+        "refused": {
+          "before_cut_off": "Older than the project's cut-off for examples.",
+          "not_accepted": "Not accepted yet.",
+          "other_documents": "Annotates another entry or version.",
+          "other_label_list": "Made with another version of the label list.",
+          "superseded": "A newer set annotates the same entries."
+        }
+      },
       "changed": "Changed for this run",
       "choose": "Choose…",
       "chooseFor": "Choose an item for {{name}}",
@@ -155,10 +171,15 @@
     "noRoute": "no agent",
     "outcome": {
       "merge": "{{by}} merged the change set.",
+      "merge_you": "You merged the change set.",
       "reopen": "{{by}} reopened the change set.",
+      "reopen_you": "You reopened the change set.",
       "resubmit": "{{by}} resubmitted the change set.",
+      "resubmit_you": "You resubmitted the change set.",
       "scrap": "{{by}} scrapped the change set.",
-      "send_back": "{{by}} sent the change set back."
+      "scrap_you": "You scrapped the change set.",
+      "send_back": "{{by}} sent the change set back.",
+      "send_back_you": "You sent the change set back."
     },
     "problem": "Problem",
     "settingsChanged": "{{user}} changed the settings: runs with {{route}}.",
@@ -368,6 +389,8 @@
     "online": "online",
     "pairLink": "Pair a DMW Connector",
     "profile": "Permission profile",
+    "profileBoxAndFolder": "Box and a folder of yours · {{name}}",
+    "profileBoxOnly": "Box only · {{name}}",
     "unavailable": {
       "blocked": "key refused or no credit",
       "failed": "not working",
@@ -434,7 +457,16 @@
         "tomorrow": "Tomorrow"
       },
       "settle": "Settle",
+      "settleAllWaitingConfirm": "Settle all",
+      "settleAllWaitingText": "They leave your list and still wait for an answer. Under Settled you can bring one back to answer it.",
+      "settleAllWaitingTitle_one": "Settle {{count}} Run waiting for input?",
+      "settleAllWaitingTitle_other": "Settle {{count}} Runs waiting for input?",
+      "settleAllWaiting_one": "Settle the {{count}} waiting for input",
+      "settleAllWaiting_other": "Settle all {{count}} waiting for input",
+      "settleFailed": "Not settled: {{title}}",
+      "settleNoLongerWaiting": "Not settled, it no longer waits for input: {{title}}",
       "settleTitle": "Settle: out of the list until you un-settle it",
+      "settleWaitingTitle": "Out of your list; it still waits for an answer.",
       "settled": "Settled ({{count}})",
       "shared": "Shared ({{count}})",
       "snooze": "Snooze",
@@ -555,6 +587,7 @@
       "missing_context": "This Run still needs {{kinds}}",
       "missing_input": "“{{input}}” still needs a value",
       "not_a_value_input": "“{{input}}” takes no value",
+      "unbound_role": "The project sets no “{{input}}”: set it in Project settings, or choose one for this Run",
       "unknown_input": "“{{input}}” is no input of the process schema"
     },
     "roles": {
@@ -1106,7 +1139,8 @@
     "stopReasons": {
       "max_tokens": "The agent stopped at its LLM's output limit before it finished its answer. Run it again with less to do at once, or with an LLM that writes longer answers.",
       "max_turn_requests": "The agent stopped at its limit of LLM requests for one turn before it finished. Run it again, or give it less to do at once.",
-      "refusal": "The LLM refused to answer. Change the request, or run it with another LLM."
+      "refusal": "The LLM refused to answer. Change the request, or run it with another LLM.",
+      "time_limit": "The turn reached its time limit. The draft that last passed its check was handed in; it may not cover everything the step asked for."
     },
     "talkContinuations": {
       "rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.",

@@ -15,11 +15,11 @@ import urllib.request
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.seeding.api_client import HttpResponse
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.http_wire import HttpResponse
 
 if TYPE_CHECKING:
-    from dmw.seeding.api_client import HttpRequest
+    from dmw.seeding.http_wire import HttpRequest
 
 _ALLOWED_SCHEMES: Final = frozenset({"http", "https"})
 REQUEST_TIMEOUT_SECONDS: Final = 120.0

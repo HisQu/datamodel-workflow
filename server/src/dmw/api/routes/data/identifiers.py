@@ -17,6 +17,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
 from dmw.accounts import Action
+from dmw.api.browser_sessions import handed_on
 from dmw.api.content_negotiation import preferred
 from dmw.api.paths import api_path
 from dmw.api.routes.data.bodies import IriDescriptionBody
@@ -70,7 +71,9 @@ def identifiers_router() -> APIRouter:
         if prefers_html(request.headers.get("accept", "")):
             destination = await browser_destination(resolved, request)
             if destination is not None:
-                return RedirectResponse(destination, status_code=303, headers={"Vary": "Accept"})
+                return RedirectResponse(
+                    handed_on(destination, request), status_code=303, headers={"Vary": "Accept"}
+                )
         rdf_format = _requested_format(request.headers.get("accept", ""))
         if rdf_format is not None and not prefers_html(request.headers.get("accept", "")):
             rdf = await _rdf(resolved, rdf_format, caller)

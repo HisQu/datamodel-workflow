@@ -216,7 +216,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                   <EntryQuestion input={inputs.entry} />
                 </ul>
               )}
-              <PlannedInputsList prompt={promptFirst ? plan.prompt : null} contextParts={false} inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
+              <PlannedInputsList prompt={promptFirst ? plan.prompt : null} contextParts={false} inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} pickAnnotationSetsFor={overview} onChange={changeValues} onEditItem={editsItems} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
               {/* Only a passed-over review's hand-on fills it: it waits to be run, like a step on request (#100 cut 1b). */}
@@ -225,7 +225,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                 <details>
                   <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount - (promptFirst ? 1 : 0) + filledParts })}</summary>
                   <div className="mt-2">
-                    <PlannedInputsList prompt={promptFirst ? null : plan.prompt} contextParts={true} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
+                    <PlannedInputsList prompt={promptFirst ? null : plan.prompt} contextParts={true} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} pickAnnotationSetsFor={overview} onChange={changeValues} onEditItem={editsItems} />
                   </div>
                 </details>
               )}

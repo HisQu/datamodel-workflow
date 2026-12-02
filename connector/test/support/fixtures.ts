@@ -15,6 +15,7 @@ import type { UvCommand } from "../../src/tools/python/pythonEnvironments.js";
 import type { UvProgram } from "../../src/tools/python/uvProgram.js";
 import type { InputBlock, ServerMessageOfType, TurnStart } from "../../src/protocol/messages.js";
 import type { AgentSlots } from "../../src/routes/sessionDirectory.js";
+import { RunBoxes, type FetchedSkill, type OpenedBox } from "../../src/workspaces/runBoxes.js";
 
 /** A `turn.start` of an agent turn. */
 export type AgentTurnStartMessage = Omit<ServerMessageOfType<"turn.start">, "payload"> & { payload: TurnStart };
@@ -178,4 +179,14 @@ export async function eventually(check: () => boolean, timeoutMilliseconds = 500
 export function required<T>(value: T | null | undefined, what = "value"): T {
   if (value === null || value === undefined) throw new Error(`Expected a ${what}.`);
   return value;
+}
+
+/** A Run's box as a turn opened it, with nothing in it (threads.md T-3c). */
+export function testBox(folder: string = temporaryDirectory("run-box")): OpenedBox {
+  return { folder, readOnly: [path.join(folder, "inputs")], skillsFolder: null, skills: [], draft: null };
+}
+
+/** Run boxes under `dataDirectory` whose skill fetch answers `skills` (none by default). */
+export function testRunBoxes(dataDirectory: string, configuration: ConnectorConfiguration = testConfiguration(), skills: readonly FetchedSkill[] = []): RunBoxes {
+  return new RunBoxes(dataDirectory, configuration, () => Promise.resolve(skills));
 }

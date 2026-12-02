@@ -255,12 +255,6 @@ reason = "docker create of the pinned ResearchSpace image only to copy its ROOT.
 # Corpus paging has no remaining sites after d02f2a221; the rule remains enabled.
 
 [[sites]]
-rule = "check-admission"
-path = "server/src/dmw/threads/services/mcp_calls/mcp_tool_calls.py"
-count = 1
-reason = "S-03: MCP save_output maps instance-data check failures inline; move that admission into threads/services/output_checks."
-
-[[sites]]
 rule = "config-default-copy"
 path = "tools/text-corpus/dmw_text_corpus/conversion.py"
 count = 1

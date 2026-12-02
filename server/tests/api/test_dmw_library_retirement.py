@@ -24,7 +24,7 @@ from dmw.content.public.project import read_item_file
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding.process_seed import git_blob_id
 from tests.api.library_extraction import LIBRARY
-from tests.api.shipped_library import SHIPPED_INSTALLED_WITHIN_SECONDS
+from tests.api.shipped_library import shipped_load_outcome
 from tests.api.test_dmw_library import _dmw_project, _installing, _log_in_headers, _wait_for
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _project_with_reader
@@ -32,9 +32,6 @@ from tests.seed.seed_files import item_file_codec
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from fastapi.testclient import TestClient
-    from pydantic import JsonValue
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -67,30 +64,23 @@ def _next_release(directory: Path) -> tuple[Path, str, bytes]:
     return seed, root_id, changed
 
 
-def _settled(client: TestClient, headers: dict[str, str]) -> JsonValue | None:
-    """The installation's load once it ended, installed or failed."""
-    read = client.get("/api/dmw-library", headers=headers).json()
-    return read if read["state"] != "loading" else None
-
-
 def test_the_library_installs_a_release_that_retires_a_root_whose_part_it_changes(
     tmp_path: Path,
 ) -> None:
     settings = mongo_test_settings(tmp_path)
-    within = SHIPPED_INSTALLED_WITHIN_SECONDS
     try:
         with _installing(settings, tmp_path, LIBRARY) as client:
             _project_with_reader(client)
             administrator = _log_in_headers(client)
-            first = _wait_for(partial(_settled, client, administrator), within=within)
-            assert first["state"] == "installed", first  # type: ignore[index]
+            first = shipped_load_outcome(client, administrator)
+            assert first["state"] == "installed", first
             library = _wait_for(partial(_dmw_project, client, administrator))
         next_release, root_id, part_file = _next_release(tmp_path)
         part_id = str(read_item_file(part_file).item_id)
 
         with _installing(settings, tmp_path, next_release) as client:
             administrator = _log_in_headers(client)
-            second = _wait_for(partial(_settled, client, administrator), within=within)
+            second = shipped_load_outcome(client, administrator)
 
             assert second == {"project_id": library["id"], "state": "installed", "reason": None}
             items = f"/api/projects/{library['id']}/content/items/by-id"

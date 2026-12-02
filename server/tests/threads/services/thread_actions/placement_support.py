@@ -1,5 +1,5 @@
-"""What the placement tests share: their clock, their project, and module C's runner as
-the placement service uses it."""
+"""What the placement tests share: their clock, their project, an idle Thread's activity, and
+module C's runner as the placement service uses it."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.threads.domain.placements import ThreadActivity
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
 NOW: Final = datetime(2026, 10, 27, 12, 0, tzinfo=UTC)
 LATER: Final = NOW + timedelta(hours=3)
 PROJECT: Final = ProjectId.generate()
+IDLE: Final = ThreadActivity(working=False, asks_for_input=False)
 
 
 def placement_runner(

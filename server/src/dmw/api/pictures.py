@@ -23,8 +23,6 @@ from dmw.kernel.images import (
 if TYPE_CHECKING:
     from starlette.requests import Request
 
-KEPT_FOR_GOOD: Final = "private, max-age=31536000, immutable"
-"""For a picture whose address names exactly its content."""
 PICTURE_REQUEST_BODY: Final[dict[str, object]] = {
     "required": True,
     "content": {

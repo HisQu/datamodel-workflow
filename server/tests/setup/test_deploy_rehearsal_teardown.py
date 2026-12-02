@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import signal
 import subprocess
 import sys
@@ -118,6 +119,48 @@ def test_a_cancel_during_the_teardown_cuts_it_neither(tmp_path: Path) -> None:
     assert summary["outcome"] == "passed"
 
 
+# A step whose teardown, stops ignored, meets a Docker that never answers: a stand-in command
+# that starts a process of its own, as `docker` starts `docker compose`, and never ends.
+UNANSWERED_STEP: Final = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[2])
+from docker_command import run_docker
+from sandbox_runner.job_body import ignore_stops, run_step
+results = Path(sys.argv[1])
+hung = (
+    "import subprocess, sys, time;"
+    "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']);"
+    "open(sys.argv[1], 'w').write(str(child.pid)); time.sleep(60)"
+)
+def body():
+    try:
+        return "passed"
+    finally:
+        ignore_stops()
+        run_docker([sys.executable, "-c", hung, str(results / "plugin.pid")], seconds=2)
+sys.exit(run_step(results / "summary.json", {"outcome": "interrupted"}, 5, body))
+"""
+
+
+# Spec: the orchestrator, 1 Dec 2026 (M7): a Docker that doesn't answer during a rehearsal's
+# teardown, which no stop interrupts, ends the step with that cause and the fleet's exit code
+# for it (125), and takes what the command started with it, instead of holding the step past
+# its deadline (dmw-rehearse-rg-move-3-5899, 30 Nov).
+@pytest.mark.skipif(sys.platform == "win32", reason="the steps run on the fleet's Linux hosts")
+def test_a_docker_that_doesnt_answer_ends_the_teardown_with_its_cause(tmp_path: Path) -> None:
+    step = [sys.executable, "-c", UNANSWERED_STEP, str(tmp_path), str(SCRIPTS)]
+
+    ended = subprocess.run(step, capture_output=True, text=True, timeout=30, check=False)  # noqa: S603
+
+    assert ended.returncode == 125, ended.stderr
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert str(summary["outcome"]).startswith("failed: Docker didn't answer within 2 s: ")
+    plugin = int((tmp_path / "plugin.pid").read_text(encoding="utf-8"))
+    with pytest.raises(ProcessLookupError):
+        os.kill(plugin, 0)
+
+
 def _blocks(text: str, section: str) -> dict[str, list[str]]:
     """The entries of one top-level section of a compose file this module writes, each with its
     lines, stripped and unquoted."""
@@ -160,8 +203,8 @@ def test_the_stack_labels_all_it_runs_and_stores_and_its_images_by_owner_only(
         "networks": {"dmw": {"name": "rehearsal_dmw", "ipam": {}}},
     }
     answer = subprocess.CompletedProcess([], 0, compact_json_text(configured), "")
-    monkeypatch.setattr(stack_module, "capture", lambda _argv: answer)
-    monkeypatch.setattr(stack_module, "logged", lambda *_args: 0)
+    monkeypatch.setattr(stack_module, "run_docker", lambda _argv: answer)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args, **_options: 0)
     tree = tmp_path / "new"
     tree.mkdir()
     (tmp_path / "install").mkdir()
@@ -238,7 +281,7 @@ def test_the_end_removes_what_still_carries_the_jobs_labels(
 ) -> None:
     docker = FakeDocker({"volume": ["rehearsal_mongo-data"], "network": ["5f1e"], "image": ["9a"]})
     monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
-    monkeypatch.setattr(stack_module, "logged", lambda *_args: 130)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args, **_options: 130)
 
     ended = stack.end()  # type: ignore[attr-defined]
 
@@ -255,7 +298,7 @@ def test_the_end_names_what_it_could_not_remove(
 ) -> None:
     docker = FakeDocker({"network": ["5f1e"]}, stuck=frozenset({"network"}))
     monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
-    monkeypatch.setattr(stack_module, "logged", lambda *_args: 0)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args, **_options: 0)
 
     ended = stack.end()  # type: ignore[attr-defined]
 
@@ -271,7 +314,7 @@ def test_removals_the_fleets_signals_cut_are_finished_by_a_later_pass(
 ) -> None:
     docker = FakeDocker({"volume": ["rehearsal_mongo-data"]}, cut={"volume": cuts})
     monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
-    monkeypatch.setattr(stack_module, "logged", lambda *_args: 0)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args, **_options: 0)
 
     ended = stack.end()  # type: ignore[attr-defined]
 

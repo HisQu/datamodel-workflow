@@ -15,7 +15,8 @@ from dmw.content.public.project import read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
+from dmw.seeding.history_versions import RecordedVersions, Standing, held_versions
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, open_conflicts, review_path
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
 
 _REPLAYED_STATES: Final = ("open", "sent_back", "merged", "scrapped")
+_SHOWN: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +38,9 @@ class ChangeSetReplay:
     """1 if this call proposed the replay."""
     edited: bool = False
     """An open replay whose head is not the replay's last write; it was left as it is."""
+    past: bool = False
+    """A history's change set the project is past: its items are at its own or later
+    recorded versions (history_versions.py), so it was not replayed."""
 
 
 def replay_change_set(
@@ -44,32 +49,27 @@ def replay_change_set(
     change_set: ReplayedChangeSet,
     pins: ProjectPins | None = None,
     *,
-    historical: bool = False,
+    recorded: RecordedVersions | None = None,
 ) -> ChangeSetReplay:
     """The change set that replays `change_set` in the project. Each revision is a keyed
     write, so the replay's own record says how far it got: an unfinished replay resumes
     from its next revision; one someone else committed to since is never touched.
-    `historical`: it records a past state of the project's items (a change set history),
-    not a run on its current items (a saved run)."""
-    keys = _revision_keys(change_set)
-    for state in _REPLAYED_STATES:
-        for existing in api.change_sets(project_id, state=state):
-            if existing.title == change_set.replay_title:
-                own_id = existing.change_set_id
-                if state in {"open", "sent_back"}:
-                    progress = _replay_progress(api, existing, keys)
-                    if progress is None:
-                        return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
-                    if not _replayed_completely(
-                        existing, change_set, progress.written
-                    ) and not _resume_replay(
-                        api, project_id, existing, change_set, progress, historical=historical
-                    ):
-                        return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
-                _restore_reviews(api, own_id, change_set)
-                return ChangeSetReplay(change_set_id=own_id, made=0)
+    With `recorded`, the versions its change set history records, it records a past state of
+    the project's items (a history), not a run on its current items (a saved run): one the
+    project has no replay of is replayed only on the versions it was recorded on, never over
+    later ones (history_versions.py)."""
+    historical = recorded is not None
+    existing = _existing_replay(api, project_id, change_set, historical=historical)
+    if existing is not None:
+        return existing
+    if recorded is not None:
+        current = recorded.current(api, project_id, change_set)
+        held = held_versions(api, project_id)
+        if recorded.standing(change_set, current, held) is Standing.PAST:
+            return ChangeSetReplay(change_set_id=None, made=0, past=True)
     if pins is not None and change_set.library_pins is not None:
         pins.restore(api, project_id, change_set.library_pins)
+    keys = _revision_keys(change_set)
     revisions = _revisions(change_set)
     # A revision with no item (an export kept none of its items) writes nothing, as later
     # ones do: the replay opens with the first that writes, which no empty change set does.
@@ -96,6 +96,32 @@ def replay_change_set(
         return ChangeSetReplay(change_set_id=change_set_id, made=1, edited=True)
     _restore_reviews(api, change_set_id, change_set)
     return ChangeSetReplay(change_set_id=change_set_id, made=1)
+
+
+def _existing_replay(
+    api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet, *, historical: bool
+) -> ChangeSetReplay | None:
+    """The replay an earlier load made, found by its title and resumed if unfinished;
+    `None` if there is none."""
+    keys = _revision_keys(change_set)
+    for state in _REPLAYED_STATES:
+        for existing in api.change_sets(project_id, state=state):
+            if existing.title != change_set.replay_title:
+                continue
+            own_id = existing.change_set_id
+            if state in {"open", "sent_back"}:
+                progress = _replay_progress(api, existing, keys)
+                if progress is None:
+                    return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
+                if not _replayed_completely(
+                    existing, change_set, progress.written
+                ) and not _resume_replay(
+                    api, project_id, existing, change_set, progress, historical=historical
+                ):
+                    return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
+            _restore_reviews(api, own_id, change_set)
+            return ChangeSetReplay(change_set_id=own_id, made=0)
+    return None
 
 
 def _first_change(
@@ -360,10 +386,13 @@ def _merge(
     historical: bool,
 ) -> None:
     """Merge the replay at the head of `state` as the recorded change set was merged.
-    Findings a curator acknowledged then (conflicts with examples that use changed terms,
-    say) are acknowledged again with the recorded reason. In a history replay, so are
-    failing process checks: the process graph is written by today's server, not by the
-    release the change set was checked on, so the recorded version's own shapes and
+    Conflicts a curator acknowledged then (examples that use changed terms, say) are
+    acknowledged again with the recorded reason, and where the record names them
+    (`acknowledged_conflicts`), only those: any other, such as an item that uses the term
+    since, stops seeding for a curator, as the loader's own change sets do. A history replay
+    also acknowledges failing process checks: the process graph is written by today's
+    server, not by the release the change set was checked on, so the recorded version's
+    own shapes and
     questions read it in terms it no longer has (V21: old versions stay as history; the
     loader's `items/` brings the current ones). A saved run replays on the current items,
     so its failing process checks are current ones and stop seeding. A failing model check,
@@ -385,6 +414,14 @@ def _merge(
             f"stays open as change set {change_set_id}."
         )
         raise SeedingFailedError(message)
+    unrecorded = _unrecorded_conflicts(review, change_set)
+    if unrecorded:
+        message = (
+            f"The replay of {change_set.recorded_change_set_id} has conflicts its record does "
+            f"not name: {', '.join(unrecorded[:_SHOWN])}; it stays open as change set "
+            f"{change_set_id} for a curator's look in Reviews."
+        )
+        raise SeedingFailedError(message)
     reason = (
         change_set.merge_reason or f"Replayed from saved run {change_set.recorded_change_set_id}."
     )
@@ -404,6 +441,19 @@ def _merge(
             "replays_recorded_history": historical,
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
+
+
+def _unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> list[str]:
+    """The replay's conflicts that the recorded merge did not acknowledge, as text; all of
+    them if the review lists fewer than it counts. A record from before conflicts were
+    recorded (`None`) names none to compare: it is acknowledged with its reason, as before."""
+    if change_set.acknowledged_conflicts is None:
+        return []
+    current = open_conflicts(review)
+    if current is None:
+        return ["more conflicts than its review lists"]
+    recorded = {conflict.key for conflict in change_set.acknowledged_conflicts or ()}
+    return [f"{kind} {term} by {used_by}" for kind, term, used_by in sorted(current - recorded)]
 
 
 def _process_check_ids(review: JsonValue) -> set[str]:

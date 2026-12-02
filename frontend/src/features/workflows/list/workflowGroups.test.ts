@@ -18,7 +18,9 @@ it("groups by what the listing says a Workflow is, a starred one only under favo
   const groups = workflowGroups(listed, new Set(["guideline"]), [], NO_THEMES).map((group) => [group.name, group.workflows.map((item) => item.name), group.folded, group.marksOrigin]);
   expect(groups).toEqual([
     ["favourites", ["guideline"], false, true],
-    ["project", ["render", "own"], false, false],
+    ["project", ["own"], false, false],
+    // A pinned library's is not the project's own (F63): its own group, each row naming its library.
+    ["library", ["render"], false, true],
     // Those the project runs come first.
     ["basis", ["modelling", "unnamed-basis"], false, false],
     // Favourites and parts mark where each comes from, as their heading doesn't.

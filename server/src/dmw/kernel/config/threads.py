@@ -43,6 +43,9 @@ class McpEndpointSettings(SettingsSection):
     maximum_tool_calls_per_turn: PositiveInt
     calls_per_minute_per_token: PositiveInt
     maximum_tool_result_characters: int = Field(ge=1000)
+    maximum_skill_folder_bytes: PositiveInt
+    """The most bytes of a turn's skills as one connector fetches them into its Run's box
+    (threads.md T-3c)."""
     maximum_search_results: int = Field(ge=1, le=500)
     maximum_slice_iris: PositiveInt
     maximum_slice_depth: int = Field(ge=0, le=3)

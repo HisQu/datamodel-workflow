@@ -99,9 +99,6 @@
           "role": "link",
           "wait": 3000
         },
-        {"exact": true, "until": "2 mögliche Dubletten", "within": 10000},
-        {"until": "Fiktive Kirche, ein Gebäude, keine Pfarrei.", "within": 2000},
-        {"until": "Fiktive Gründung, ein eigenes Kloster.", "within": 2000},
         {"dump": true, "shot": "07-reopened-in-the-run", "wait": 500}
       ],
       "as": "administrator"

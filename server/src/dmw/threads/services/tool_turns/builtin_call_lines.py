@@ -145,9 +145,13 @@ def _check_call_line(report: dict[str, JsonValue]) -> ToolCallLine | None:
     process = report.get("process_results")
     if isinstance(process, list):
         results = [*results, *process]
-    statuses = [result.get("status") for result in results if isinstance(result, dict)]
+    # A question that says whether the data answers it is counted in no status (K-9).
+    checked = [
+        result for result in results if not isinstance(result, dict) or "answer" not in result
+    ]
+    statuses = [result.get("status") for result in checked if isinstance(result, dict)]
     counts = {status: statuses.count(status) for status in CheckStatus}
-    counts[CheckStatus.NOT_CHECKED] += len(results) - sum(counts.values())
+    counts[CheckStatus.NOT_CHECKED] += len(checked) - sum(counts.values())
     status = report.get("status")
     return check_call_line(
         CheckStatus(status) if isinstance(status, str) and status in CheckStatus else None, counts

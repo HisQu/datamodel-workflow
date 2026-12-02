@@ -10,7 +10,7 @@ import ItemEditForm from "../../../processAuthoring/ItemEditForm";
 import CopyDestination from "../../../processAuthoring/draft/CopyDestination";
 import { useAuthoringOptions } from "../../../processAuthoring/draft/authoringOptions";
 import { DerivationRootContext } from "../../../processAuthoring/draft/itemEdits";
-import { hasEditForm } from "../../../processAuthoring/itemEditForms";
+import { editFormFits } from "../../../processAuthoring/itemEditForms";
 import { useUserPreferences } from "../../../profile/preferences/userPreferences";
 import WorkflowEditMode from "../../../workflows/edit/WorkflowEditMode";
 import { useThreadProcess } from "../../data/useThreadProcess";
@@ -46,7 +46,7 @@ function ItemEditorOf({ reference, projectId, carry }: { reference: string; proj
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const item = state.value;
   const kind = item.content?.kind;
-  if (kind !== "workflow" && !hasEditForm(kind)) {
+  if (kind !== "workflow" && !editFormFits(item.content)) {
     return (
       <p className="text-sm">
         {t("authoring.edit.withAgent")}{" "}

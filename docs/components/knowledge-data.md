@@ -136,8 +136,10 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
   `prov:wasDerivedFrom` the document and label list versions, `prov:generatedAtTime` the
   output entry's time, `dcterms:source` the output entry, and `prov:has_provenance` this graph;
 - an **agent turn** is a `prov:Activity` (`dcterms:type dmwt:AgentTurn`) that `prov:used`
-  every version and reference it read, the Workflow, step and prompt versions and the
-  input entries; `prov:wasAssociatedWith` the software agent (route kind, route name and
+  every version and reference it read (Thread entries included), the Workflow, step and
+  prompt versions and the input entries; a read citation without a version form (a DMW
+  vocabulary release, a person's memory) stays in the Thread log only and never stops the
+  recording (built provisionally, awaiting acceptance, 1 Dec 2026); `prov:wasAssociatedWith` the software agent (route kind, route name and
   the model actually used; the requested model is a separate `dmwt:requestedModel`) and
   the host, with qualified associations naming the step version as `prov:hadPlan`; the
   software agent `prov:actedOnBehalfOf` the host; times as `prov:startedAtTime` and
@@ -354,6 +356,13 @@ the decision rights below, awaiting acceptance.
 - **Shapes gate.** When the terms pass, the shapes of the model version (and its pinned
   libraries) run on the instance graph. A violation refuses the submission, so the agent
   fixes it in the same paid turn. A result is therefore never recorded with a violation.
+- **Questions over a Run's result** (Johannes, 30 Nov: which questions are answered on real
+  extractions). A check step (`run_checks` on instance data) also asks the model version's
+  competency questions, its libraries' included, over the result. Each is asked without its
+  expected answer and its test data, which belong to the version's own examples, and reads
+  `answered`, `unanswered` or `not_runnable` (`kernel/checks.py` `question_answer`). None
+  of them gates: the report's status stays the acceptance gate's. A submission's and an
+  acceptance's check ask none. Built by the orchestrator's brief of 30 Nov, provisionally.
 - **Graph.** The assertion graph holds the ABox itself (`<individual> a <class> …`), so a
   viewer needs no DMW vocabulary. Each statement *k* is an `oa:Annotation` and the
   mapping's assertion class, with one target per evidence span (position and quote selectors

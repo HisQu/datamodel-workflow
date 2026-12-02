@@ -20,6 +20,7 @@ from dmw.content.public.process import (
     picked_reference,
     step_values,
 )
+from dmw.content.public.project import picked_annotation_set
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -207,7 +208,7 @@ def turn_note(
         lines.append(given_line)
     if skills:
         lines.append(
-            "Skills in this turn (read one with the DMW tool read_skill before you use it): "
+            "Skills in this turn (read a skill's SKILL.md before you use it): "
             + "; ".join(f"{skill.name}: {skill.description}" for skill in skills)
         )
     lines.extend(
@@ -333,7 +334,8 @@ async def _items_read(
     """The values, each version reference picked for an input of an item type (module B's
     `picked_reference`, by `types`) read as the item itself, `{ref, kind, content}` (F38:
     the web app's picker sends the reference, and the server, not the client, reads what it
-    names). A
+    names). An annotation set picked for an annotations input is read as its annotations,
+    if module B says it fits the Thread's documents (#230). A
     value that fits as given, such as text for an input that also takes text, stays. The
     item must be in the Thread's content version or a library it pins
     (`RESOURCE_NOT_FOUND` otherwise); any other value stays as given, for `step_values`
@@ -355,6 +357,11 @@ async def _items_read(
         reference = picked_reference(declaration, value, types)
         if reference is not None:
             read[name] = await _item_read(content, version, reference)
+        picked_set = picked_annotation_set(declaration, value, types)
+        if picked_set is not None:
+            read[name] = await content.examples.annotation_set_value(
+                version, picked_set, view.bindings.bound_documents
+            )
     return read
 
 

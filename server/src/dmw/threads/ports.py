@@ -401,7 +401,7 @@ class ConnectorIdentity(Protocol):
 class SessionTokens(Protocol):
     """Module A's scoped tokens for the MCP endpoint (mcp-endpoint.md, Tokens)."""
 
-    async def issue(
+    async def issue(  # noqa: PLR0913 - keyword-only facts of one session
         self,
         *,
         host: UserId,
@@ -409,7 +409,11 @@ class SessionTokens(Protocol):
         thread_id: ThreadId,
         session_key: AgentSessionKey,
         connector_id: ConnectorId,
-    ) -> IssuedSessionToken: ...
+        skills_as_files: bool,
+    ) -> IssuedSessionToken:
+        """`skills_as_files`: the connector agreed `run_boxes/1`, so the session's skills are
+        files in the Run's box, fetched with this token, and never MCP skill reads (T-3c)."""
+        ...
 
     async def revoke_session(self, session_key: AgentSessionKey) -> None: ...
 

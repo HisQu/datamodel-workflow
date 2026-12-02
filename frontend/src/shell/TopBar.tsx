@@ -6,8 +6,7 @@ import HelpMenu from "../features/help/HelpMenu";
 import ProjectMenu from "../projects/menu/ProjectMenu";
 import AccountMenu from "./AccountMenu";
 import { APP_SECTIONS } from "./appSections";
-import ReviewInboxBadge from "../features/reviews/inbox/ReviewInboxBadge";
-import HostOfferBadge from "../features/threads/hosting/HostOfferBadge";
+import { HostOfferBadge, RunsWaitingBadge } from "../features/threads";
 import TopbarControl from "../ui/buttons/TopbarControl";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import TabSwitcher from "./workspace/tabs/TabSwitcher";
@@ -35,7 +34,7 @@ export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
       <div className="flex shrink-0 items-center gap-1">
         <TopbarControl className="relative" onClick={() => { owner.controller.openSection(ROUTE_PATTERNS.threads, false); }}>
           {InboxIcon === undefined ? null : <InboxIcon className="h-4 w-4" aria-hidden="true" />}
-          <span className="max-sm:sr-only">{t("sections.threads")}</span><HostOfferBadge /><ReviewInboxBadge />
+          <span className="max-sm:sr-only">{t("sections.threads")}</span><HostOfferBadge /><RunsWaitingBadge />
         </TopbarControl>
         {owner.wide ? null : <TabSwitcher controller={owner.controller} />}
       </div>

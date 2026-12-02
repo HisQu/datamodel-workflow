@@ -18,10 +18,7 @@ from dmw.threads.batches.domain.source import PlanBatchSource
 from dmw.threads.batches.domain.states import BatchItemState
 from dmw.threads.batches.persistence.batches import BatchRepository
 from dmw.threads.domain.lifecycles import TurnState
-from dmw.threads.services.output_checks.instance_data_submission import (
-    EvidenceDraft,
-    StatementDraft,
-)
+from tests.api.draft_support import parsed_draft
 from tests.support import at
 from tests.threads.batch_support import finish, settle, started_turns
 from tests.threads.fictional_threads import instance_data_step
@@ -164,19 +161,21 @@ async def submit(world: World, socket: FakeConnectorSocket, start: dict[str, obj
         thread, AgentSessionKey.parse(str(at(start, "agent_session", "key")))
     )
     documents = list(dict.fromkeys(ref.split("#")[0] for ref in loaded.view.bindings.selection))
-    drafts = [
-        StatementDraft(
-            'entity:person <http://www.w3.org/2000/01/rdf-schema#label> "Fictional person" .',
-            (EvidenceDraft("head", "Invented", 1, document),),
-            "",
-        )
-        for document in documents
-    ]
-    await world.threads.tool_support.submit_instance_data(
-        active, drafts, prefixes="", document=None
+    draft = parsed_draft(
+        [
+            {
+                "turtle": f'entity:person <{RDFS_LABEL}> "Fictional person" .',
+                "evidence": [{"segment_path": "head", "quote": "Invented", "document": document}],
+            }
+            for document in documents
+        ]
     )
+    await world.threads.tool_support.instance_data.submit(active, draft, document=None)
     await finish(socket, turn)
     await settle(world, socket)
+
+
+RDFS_LABEL = "http://www.w3.org/2000/01/rdf-schema#label"
 
 
 def _lose_one_assembly_write(monkeypatch: pytest.MonkeyPatch) -> list[bool]:

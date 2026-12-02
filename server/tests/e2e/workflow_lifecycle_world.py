@@ -8,9 +8,10 @@ library Workflow that serves a work area and needs no input to start, so each si
 category of the Workflow lists: "Briefe lesen", "Briefe lesen, neu" and "Briefe lesen, alt",
 the last retired with "Briefe lesen" as its replacement, committed deprecated then retired as
 the lifecycle requires. One Run follows "Briefe lesen", then 101 follow "Briefe lesen, neu":
-more than a page of the Runs list holds, so the first Run is past the newest 100. Pages: the
-project's Workflows, its Runs, the Workflow page of "Briefe lesen", of "Briefe lesen, neu" and
-of the retired one. Fictional people and texts only.
+more than a page of the Runs list holds, so the first Run is past the newest 100. "Briefe
+lesen" is derived from the library Workflow. Pages: the project's Workflows, its Runs, the
+Workflow page of "Briefe lesen", of "Briefe lesen, neu", of the retired one and of the DMW
+library Workflow they copy. Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -110,8 +111,17 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     )
     assert isinstance(definition, dict), definition
     # One name in every language: the copies' library translations would name them otherwise.
+    # "Briefe lesen" records the library version it was derived from (P-16), as its page says.
     copies: list[JsonValue] = [
-        {"operation": "create", "content": {**definition, "name": name, "translations": None}}
+        {
+            "operation": "create",
+            "content": {
+                **definition,
+                "name": name,
+                "translations": None,
+                **({"derived_from": [text_at(library, "reference")]} if name == OWN else {}),
+            },
+        }
         for name in (OWN, NEWER, OLD)
     ]
     _merged(administrator, project, "The project's own reading Workflows", [copies])
@@ -173,6 +183,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         "own": f"{address}/workflows/{quote(own, safe='@')}",
         "newer": f"{address}/workflows/{quote(newer, safe='@')}",
         "retired": f"{address}/workflows/{quote(retired, safe='@')}",
+        "basis": f"{address}/workflows/{quote(text_at(library, 'reference'), safe='@')}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages
     return Seed({"administrator": ada}, pages)

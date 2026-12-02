@@ -77,13 +77,14 @@ class UpstreamReads:
         ref: str,
         paths: Sequence[str],
         keep: Callable[[UpstreamFiles], Awaitable[KeptT]],
+        stop: asyncio.Event | None = None,
     ) -> KeptT:
         """What `keep` makes of `paths` of `remote` at `ref`, for `person`'s import into
         `project_id`. A private repository's files are read, and `keep` runs, only while
         module A keeps the grant, so a revocation waits until what `keep` writes is stored.
         `INVALID_VALUE` for a remote or ref a mirror may not follow, `DEPENDENCY_UNAVAILABLE`
         with a `reason` when the fetch fails, `PERMISSION_DENIED` when module A refuses or
-        withdraws the access."""
+        withdraws the access. Once `stop` is set, no `git` starts (`GitNotStarted`)."""
         check_mirror_settings(
             MirrorIn(remote=remote, branches=(ref,), interval_seconds=None),
             allow_local=self._allow_local,
@@ -99,7 +100,7 @@ class UpstreamReads:
         quarantine = lone_quarantine_path(self._folder)
         try:
             await _in_worker(lambda: make_lone_quarantine(quarantine))
-            await _fetched(quarantine, remote, ref, lease, self._limits)
+            await _fetched(quarantine, remote, ref, lease, self._limits, stop=stop)
 
             async def kept() -> KeptT:
                 commit, files = await _in_worker(
@@ -141,12 +142,18 @@ class UpstreamReads:
         )
 
 
-async def _fetched(
-    quarantine: Path, remote: str, ref: str, lease: UpstreamLease | None, limits: FetchLimits
+async def _fetched(  # noqa: PLR0913 - one read's facts
+    quarantine: Path,
+    remote: str,
+    ref: str,
+    lease: UpstreamLease | None,
+    limits: FetchLimits,
+    *,
+    stop: asyncio.Event | None,
 ) -> None:
     """`fetch_one_into`; a repository not found without a credential says what may help."""
     try:
-        await fetch_one_into(quarantine, remote, ref, lease, limits)
+        await fetch_one_into(quarantine, remote, ref, lease, limits, stop=stop)
     except DmwError as error:
         reason = (error.details or {}).get("reason")
         if lease is not None or reason != FetchFailure.NOT_FOUND.value:

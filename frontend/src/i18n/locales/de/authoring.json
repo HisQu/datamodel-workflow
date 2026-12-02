@@ -235,10 +235,12 @@
     "withAgent": "Elemente dieser Art schreibt der Agent: Text und Code kommen als Text ins Review."
   },
   "item": {
+    "derivedFrom": "Abgeleitet von",
     "edit": "Bearbeiten (neue Version)",
     "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zum Review vor.",
     "editing": "Das Bearbeiten dieses Elements",
-    "kindOf": "Eine Art von"
+    "kindOf": "Eine Art von",
+    "version": "Version {{version}}"
   },
   "labelList": {
     "about": "Über diese Labelliste",
@@ -398,6 +400,14 @@
       "instructionsName": "{{name}}: Agentenanweisungen",
       "itemTools": "Freigegebene Werkzeuge",
       "labelListIn": "Labelliste in",
+      "limitNames": {
+        "maximum_tool_rounds": "Werkzeugrunden pro Turn",
+        "maximum_tool_runs": "Geprüfte Werkzeugläufe pro Turn",
+        "timeout_seconds": "Zeitlimit des Turns (Sekunden)"
+      },
+      "limits": "Grenzen",
+      "limitsHint": "Leer: die Vorgaben der Installation.",
+      "limitsPartial": "Fülle alle drei aus, oder keines für die Vorgaben der Installation.",
       "loadingPrompt": "Prompt wird gelesen…",
       "newPrompt": "Neuer Prompt",
       "newPromptHint": "Ein neuer Prompt wird mit dem Schritt im selben Änderungssatz gespeichert.",
@@ -415,7 +425,7 @@
       "promptHint": "Markdown; {name} ist ein Platzhalter, eine doppelte öffnende Klammer schreibt eine einfache.",
       "promptName": "Name des neuen Prompts",
       "promptText": "Text des Prompts",
-      "running": "Sitzung, Verdichtung und Anforderungen",
+      "running": "Sitzung, Verdichtung, Anforderungen und Grenzen",
       "session": "Sitzung",
       "sessions": {"isolated": "Eigene Sitzung", "thread": "Sitzung des Durchlaufs"},
       "skillUse": "Nutzung des Skills {{name}}",

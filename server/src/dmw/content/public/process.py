@@ -57,8 +57,6 @@ from dmw.content.process.declarations.input_sources import (
     StepPlan,
     WiringFacts,
     WorkflowPlanner,
-    as_destinations,
-    at_step,
 )
 from dmw.content.process.declarations.input_types import held_item_kinds
 from dmw.content.process.declarations.item_references import listed_references, picked_reference
@@ -67,6 +65,8 @@ from dmw.content.process.declarations.model import (
     InputDeclaration,
     OutputDeclaration,
     WorkflowInputDeclaration,
+    as_destinations,
+    at_step,
 )
 from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (

@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from gate_runner.common import capture
+from docker_command import run_docker
 from sandbox_runner import SandboxError, accounts, seeds
 
 if TYPE_CHECKING:
@@ -30,7 +30,6 @@ if TYPE_CHECKING:
 RUNS_FILE: Final = "runs.json"
 WAIT_SECONDS: Final = 120
 POLL_SECONDS: Final = 2
-COMMAND_SECONDS: Final = 120
 # The Runs start on no agent: they hold notes and a person step only.
 RUN_SETTINGS: Final[dict[str, object]] = {
     "route": {"kind": "agent", "agent_id": "fake", "model_id": None},
@@ -339,7 +338,7 @@ def recovered(compose: list[str], kind: StoredKind) -> Recovered:
     until = time.monotonic() + WAIT_SECONDS
     logs_command = [*compose, "logs", "--no-color", "--no-log-prefix", "server"]
     while True:
-        logs = capture(logs_command, timeout=COMMAND_SECONDS)
+        logs = run_docker(logs_command)
         for line in logs.stdout.splitlines():
             if match := pattern.fullmatch(_message(line)):
                 return Recovered(written=int(match[1]), shape=int(match[2]))
@@ -364,9 +363,8 @@ def _message(line: str) -> str:
 def stored_shapes(compose: list[str], kind: StoredKind) -> dict[int, int]:
     """The stack's stored records of `kind`, by shape."""
     count = [kind.collection, kind.field, str(kind.unversioned)]
-    counted = capture(
-        [*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES, *count],
-        timeout=COMMAND_SECONDS,
+    counted = run_docker(
+        [*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES, *count]
     )
     if counted.returncode != 0:
         message = f"the server couldn't count its {kind.label}: {counted.stderr.strip()[-600:]}"

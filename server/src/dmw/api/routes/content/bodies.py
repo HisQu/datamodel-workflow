@@ -66,6 +66,13 @@ class JsonLinesImportQuery(_Body):
         "planned on the latest version, for the corpus's curators to merge or scrap: "
         "`propose_change` is enough. Omit it to import directly.",
     )
+    client_key: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="With `proposal_title`: a key naming this exact proposal. A call repeating "
+        "it returns the change set it opened, in whatever state, never a second one.",
+    )
 
 
 class CorpusImportRoute(StrEnum):

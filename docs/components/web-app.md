@@ -644,12 +644,18 @@ Documents, Threads, Workflows and Data model.
   CU-10's sections with "Waiting for you" first. The sidebar repeats "Waiting for you", and the
   inbox badge sits on Threads. The Reviews page, its sidebar and `/reviews` go.
   While any review waits in a Run an agent answers in, the review has the room (Daniel, 28 Nov,
-  #255): the message box starts collapsed to its button. It comes back for that review when the
+  #255): the message box starts collapsed to its chevron. It comes back for that review when the
   reader scrolls to the Run's end by their own hand (the page's own scrolling never opens it),
-  presses the button, or asks about something ("Ask a question", with the cursor in it), and
+  presses the chevron, or asks about something ("Ask a question", with the cursor in it), and
   while the chat holds something asked about. "Request a correction" opens it too; the cursor
   stays in the review's own talk, where the correction is written. A review that asks anew
-  starts collapsed again. One owner decides: `threads/page/currentStep/reviewComposer.ts`.
+  starts collapsed again. The person can also collapse it by the chevron at its top left, for
+  more room for the Run (Johannes, 30 Nov 10:20). The choice is this browser's (local storage,
+  `threads/preferences/composerChoice.ts`; without storage the box starts open) and holds in
+  every Run until they open it by the chevron; a collapse closes the box in every Run of the
+  window. Scrolling to the end leaves it collapsed; asking about something opens it while the
+  chat holds it, a correction while the Run stays at that step. A Run no agent answers in has no chevron. One owner decides both causes:
+  `threads/page/currentStep/reviewComposer.ts`.
 - **Edits (D2).** Edit's "by hand" starts a Thread of the Workflow the library marks
   `purpose: edit_item`, and asks its first step with the item's `VersionRef`. The step's view
   is the item's form (`ItemEditForm`, shared with the item's edit page). `AddToChangeSet`

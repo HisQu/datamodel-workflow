@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.kernel.ids import ThreadId, TurnId
-from dmw.threads.domain.placements import can_settle_or_snooze
+from dmw.threads.domain.placements import can_settle, is_idle
 from dmw.threads.domain.status_projection import thread_projection
 from dmw.threads.domain.thread_status import WaitKind
 from dmw.threads.live.messages import ThreadListing
@@ -49,6 +49,7 @@ def thread_listing(
         and wait.kind is WaitKind.APPROVAL
         for candidate in waiting
     )
+    activity = record.activity(turn_awaits_approval=awaits_approval)
     return ThreadListing(
         thread_id=str(record.thread_id),
         project_id=str(record.project_id),
@@ -71,8 +72,7 @@ def thread_listing(
             open_turn_on_server=turn is not None and turn.runs_on_server,
             waits=[wait for candidate in waiting if (wait := candidate.wait) is not None],
         ),
-        can_settle_or_snooze=can_settle_or_snooze(
-            record.activity(turn_awaits_approval=awaits_approval)
-        ),
+        can_settle=can_settle(activity),
+        can_snooze=is_idle(activity),
         edited_item=record.edited_item,
     )

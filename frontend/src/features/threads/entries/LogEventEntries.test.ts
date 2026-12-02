@@ -2,10 +2,10 @@
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ThreadStartedPayload, WorkflowEventPayload } from "../../../api/threads/liveMessages";
+import type { OutcomeNoticePayload, ThreadStartedPayload, WorkflowEventPayload } from "../../../api/threads/liveMessages";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
-import { ThreadStartedBody, WorkflowEventBody } from "./LogEventEntries";
+import { OutcomeNoticeBody, ThreadStartedBody, WorkflowEventBody } from "./LogEventEntries";
 
 // Spec: decisions-frontend.md P-F and F126. The log names a Workflow, never its version
 // reference, also the one a switch left.
@@ -21,6 +21,10 @@ const context = {
   workflowNameOf: (reference: string) => NAMES.get(reference) ?? null,
   stepName: (stepKey: string) => stepKey,
   stepNameIn: (workflow: string, stepKey: string) => (workflow === LEFT && stepKey === "check" ? "Check the notes" : null),
+  currentUserId: "u-ada",
+  nameOf: (userId: string) => (userId === "u-ada" ? "Sie" : "Konrad Fictional"),
+  changeSetReviewAt: () => null,
+  changeSetOutputAt: () => null,
 } as unknown as ThreadContextValue;
 
 let container: HTMLDivElement;
@@ -59,4 +63,12 @@ it("says the switch from one Workflow to the other after the step it left, by th
   expect(text).toContain("Draft and check notes");
   expect(text).toContain("Summarise notes for readers");
   expect(text).not.toContain(LEFT);
+});
+
+// Spec: F155, as the log's host and settings lines; the orchestrator's image check, 1 Dec (#242 walk): the viewer's own
+// merge reads "Sie haben … übernommen" / "You merged …", never "Sie hat …" from the viewer's member name.
+it("says the viewer's own change set decision in the you words, another person's by name", async () => {
+  const payload = (by: string) => ({ change_set_id: "cs", outcome: "merge", by }) as unknown as OutcomeNoticePayload;
+  expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-ada") }))).toBe('threads.events.outcome.merge {"by":"Sie","context":"you"}');
+  expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-konrad") }))).toBe('threads.events.outcome.merge {"by":"Konrad Fictional"}');
 });

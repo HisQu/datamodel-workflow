@@ -1,4 +1,5 @@
 import type { CandidateListing, CandidateView, FieldAction, FieldComparison, ResolutionKind, ResolutionRequest, TermSummary } from "../../../api/content/curationApi";
+import { compactIri } from "../../ontology";
 
 /**
  * What a curator chooses for one possible duplicate (curation-ui.md CU-6, after v1's
@@ -40,11 +41,33 @@ export function predicateKey(iri: string): string | null {
 }
 
 /**
- * A proposal's term or target as the rest of the review names it (P-E): its names in the reader's language first,
- * then the summary's label (English or untagged, from the server); `null` when it has none, never its IRI (P-F).
+ * A proposal's term or target as the rest of the review names it (P-E): its name in the reader's language first, then
+ * the summary's label (English or untagged, from the server); `null` without either, never its IRI (P-F).
  */
 export function candidateTermName(iri: string, summary: TermSummary | null, labels: Readonly<Record<string, string>>): string | null {
   return labels[iri] ?? summary?.label ?? null;
+}
+
+/**
+ * A proposal's term and target by name, told apart where they share one: each then also by the name the ontology viewer
+ * gives it (`compactIri`), where that differs from its label. Pure.
+ */
+export function distinctNames(term: { readonly iri: string; readonly name: string }, target: { readonly iri: string; readonly name: string }): { readonly term: string; readonly target: string } {
+  if (term.name !== target.name) return { term: term.name, target: target.name };
+  const told = (named: { readonly iri: string; readonly name: string }) => {
+    const compact = compactIri(named.iri);
+    return compact === named.name ? named.name : `${named.name} (${compact})`;
+  };
+  return { term: told(term), target: told(target) };
+}
+
+/**
+ * A proposal a person decided: resolved, or closed by someone. The matcher closes one by itself, with no one named,
+ * when its term or target is gone at a head; that is no reviewer's decision.
+ */
+export function decidedByPerson(view: CandidateView): boolean {
+  const candidate = view.candidate;
+  return candidate.resolution !== null || (candidate.state !== "open" && candidate.history[candidate.history.length - 1]?.actor != null);
 }
 
 /** The proposals for one term: open ones first, best score first. */

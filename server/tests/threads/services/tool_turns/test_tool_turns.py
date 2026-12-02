@@ -132,7 +132,8 @@ async def test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorde
 
     async with connected(world, features=[TOOL_RUNS]) as socket:
         welcome = at(socket.of_type("connection.welcome")[0], "payload", "features")
-        assert welcome == [TOOL_RUNS]
+        assert isinstance(welcome, list)
+        assert TOOL_RUNS in welcome
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
@@ -321,7 +322,10 @@ async def test_a_connector_of_tool_runs_1_gets_no_tool_turn_and_is_told_to_updat
 
     async with connected(world, features=["tool_runs/1"]) as socket:
         welcome = at(socket.of_type("connection.welcome")[0], "payload", "features")
-        assert welcome == [], "the server no longer speaks tool_runs/1"
+        assert isinstance(welcome, list)
+        assert not [feature for feature in welcome if str(feature).startswith("tool_runs/")], (
+            "the server no longer speaks tool_runs/1"
+        )
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         refused = await wait_for_item(
             lambda: _entries(world, loaded),

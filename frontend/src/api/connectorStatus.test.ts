@@ -105,8 +105,8 @@ describe("a connector's permission profiles (CN-8, Q-81)", () => {
       },
     });
     expect(status.permissionProfiles).toEqual([
-      { name: "my-corpus", itemToolsWorkspace: "read" },
-      { name: "dmw_tools_only", itemToolsWorkspace: "none" },
+      { name: "my-corpus", hasWorkspace: true, itemToolsWorkspace: "read" },
+      { name: "dmw_tools_only", hasWorkspace: false, itemToolsWorkspace: "none" },
     ]);
   });
 });

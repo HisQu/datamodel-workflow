@@ -232,6 +232,14 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   segment of the document; nothing is inferred (`DocumentQuestions`, `GET …/documents/{document}/questions`). Each
   opens its item, and its example's source opens that version at its part. The read fails on its own, in the row.
 - **Detail level.** The page starts in Essentials, as this spec says; a line chosen from its words keeps its fold.
+- **Entity marks on exact words** (#256, 30 Nov; Johannes, 30 Nov 03:32: "no exact entities for entitätenannotaion
+  ticked"). An entity's mark stands on the words of a record that gives them: one that holds a mention (`mentions`),
+  an entity's own record (it describes only entities of the view's groups), or, where the view names `word_links`, a
+  record of evidence alone. The words go to the one entity the record reaches by a link that gives words; a record
+  that reaches several gives none. `word_links` lists those of `entity_links` that say whose words a record carries
+  (RG: `fco:attestsEntity`), as against those that only tie evidence to a claim (`fco:evidencesEntity`); without it,
+  a record of evidence alone gives no words. A claim keeps its words. With the marks on and no entity's words in the
+  data, the page says so (`regestEntities.ts`, `abox_view.py`).
 
 ## As built: package 4, shared surfaces and cutover (2026-11-25)
 

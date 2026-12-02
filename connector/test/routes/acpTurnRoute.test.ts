@@ -16,11 +16,15 @@ describe("the ACP route against a scripted fake agent", () => {
     const record = test.readRecord();
 
     expect(record.initialize?.clientCapabilities).toMatchObject({ fs: { readTextFile: false, writeTextFile: false }, terminal: false });
-    expect(record.newSession?.cwd).toBe(test.workspace);
+    // The Run's box is the working folder; the profile's own folder is opened beside it (T-3c).
+    expect(record.newSession?.cwd).toBe(test.box);
+    expect(record.newSession?.additionalDirectories).toEqual([test.workspace]);
     expect(record.newSession?.mcpServers).toEqual([
       { type: "http", name: "dmw", url: "https://dmw.example.invalid/mcp", headers: [{ name: "Authorization", value: "Bearer dmwm_fictional-token-for-tests-only" }] },
     ]);
-    expect(record.prompt?.map((block) => block.type)).toEqual(["text", "text"]);
+    // The turn's input blocks, then the block naming the Run's box (T-3c).
+    expect(record.prompt?.map((block) => block.type)).toEqual(["text", "text", "text"]);
+    expect(JSON.stringify(record.prompt?.at(-1))).toContain("## Your folder");
 
     expect(finished).toMatchObject({ outcome: "completed", stop_reason: "end_turn", provider_contact: "confirmed", session_use: "isolated" });
     expect(finished.agent_messages).toEqual(["Reading the notes.", "Done."]);

@@ -49,7 +49,8 @@ from dmw.content.ontology_releases.release_files import (
     ReleaseFile,
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader
-from dmw.content.process.artifacts import annotation_set_basis
+from dmw.content.process.artifacts import AnnotationSetFit, annotation_set_basis
+from dmw.content.process.declarations.item_references import picked_annotation_set
 from dmw.content.process.lifecycle import ItemLifecycle
 from dmw.content.process.staged_change_sets import StagedChangeSetValue, output_value_problems
 from dmw.content.project.edit_bodies import (
@@ -100,6 +101,7 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import SKOS_NAMESPACE, BlankNode, RdfTriple, n_triples_line
 from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
+from dmw.content.services.project.example_eligibility import AnnotationSetChoice
 from dmw.content.services.project.ontology_releases import PreparedRelease
 
 __all__ = [
@@ -110,6 +112,8 @@ __all__ = [
     "PUBLICATION_TARGET_SCHEMA",
     "SKOS_NAMESPACE",
     "AnnotationEvidence",
+    "AnnotationSetChoice",
+    "AnnotationSetFit",
     "AtLeastOneSolutionExpectedResult",
     "BlankNode",
     "BooleanExpectedResult",
@@ -194,5 +198,6 @@ __all__ = [
     "fitted_name",
     "n_triples_line",
     "output_value_problems",
+    "picked_annotation_set",
     "read_item_file",
 ]
