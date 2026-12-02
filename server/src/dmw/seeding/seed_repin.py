@@ -21,9 +21,10 @@ current once it and the layers before it are loaded. `upcoming/` may hold defini
 server cannot parse yet; those keep their bytes.
 
 A seed's `repin.toml` names artifacts whose content is a converter's own file, so the two never
-drift: each `[[generated]]` gives the `artifact` and the file its `content_from` is read from
-(JSON or TOML), both relative to the seed folder. The command writes that content into the
-artifact before the pins.
+drift: each `[[generated]]` gives the `artifact` file, the file its `content_from` is read from
+(JSON or TOML), both relative to the seed folder, and the artifact's `item_id`, `name`,
+`schema` and `description`. The command writes the whole artifact before the pins, so a missing
+or broken one is made again.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from dmw.content.public.definitions import (
     DefinitionLimits,
@@ -63,6 +64,8 @@ from dmw.seeding.process_seed import (
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
 
 UPCOMING_DIRECTORY: Final = "upcoming"
 LAYERS: Final = (ITEMS_DIRECTORY, PREPARED_DIRECTORY, UPCOMING_DIRECTORY)
@@ -91,6 +94,11 @@ class _GeneratedArtifact(BaseModel):
 
     artifact: Path
     content_from: Path
+    item_id: str
+    name: str
+    schema_name: str = Field(alias="schema")
+    description: str
+    """One sentence of at most 200 characters (process shape PS-1)."""
 
 
 class _RepinFile(BaseModel):
@@ -123,12 +131,14 @@ def main(arguments: Sequence[str] | None = None) -> int:
 def seed_problems(seed: Path) -> list[str]:
     """The seed's files that are not canonical, not pinned to current versions, or not their
     generated content, relative to the seed folder; nothing is written."""
+    _require_seed_folder(seed)
     return _generated_round(seed, write=False) + _definitions_round(seed, write=False)
 
 
 def repin_seed(seed: Path) -> list[str]:
     """Rewrite the seed until it has no problem; the files rewritten, in the order written.
     `SeedingFailedError` for an invalid file or pins that do not settle."""
+    _require_seed_folder(seed)
     rewritten = _generated_round(seed, write=True)
     for _ in range(MAXIMUM_ROUNDS):
         changed = _definitions_round(seed, write=True)
@@ -167,7 +177,7 @@ def _definitions_round(seed: Path, *, write: bool) -> list[str]:
     for layer in LAYERS:
         layer_files = _definition_files(seed / layer)
         versions |= {
-            _declared_item_id(seed, path): git_blob_id(path.read_bytes()) for path in layer_files
+            _item_id_of(seed, path): git_blob_id(path.read_bytes()) for path in layer_files
         }
         for path in layer_files:
             content = path.read_bytes()
@@ -196,22 +206,32 @@ def _generated_round(seed: Path, *, write: bool) -> list[str]:
     for generated in _repin_file(seed).generated:
         path = seed / generated.artifact
         expected = _generated_artifact(seed, generated)
-        if path.read_bytes() != expected:
+        if not path.is_file() or path.read_bytes() != expected:
             problems.append(_shown(seed, path))
             if write:
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(expected)
     return problems
 
 
 def _generated_artifact(seed: Path, generated: _GeneratedArtifact) -> bytes:
-    """The artifact as written, with the content of its source file, in canonical form."""
+    """The artifact with the content of its source file, in canonical form."""
     path = seed / generated.artifact
     source = seed / generated.content_from
     try:
         text = source.read_text(encoding="utf-8")
         content = tomllib.loads(text) if source.suffix == ".toml" else json.loads(text)
-        artifact = json.loads(path.read_bytes())
-        stored = parse_definition(compact_json_text({**artifact, "content": content}).encode())
+        draft: dict[str, JsonValue] = {
+            "content": content,
+            "derived_from": [],
+            "description": generated.description,
+            "format": "dmw-artifact/1",
+            "item_id": generated.item_id,
+            "media_type": "application/json",
+            "name": generated.name,
+            "schema": generated.schema_name,
+        }
+        stored = parse_definition(compact_json_text(draft).encode())
     except (OSError, ValueError) as error:
         message = f"{_shown(seed, path)} cannot be generated from {generated.content_from}: {error}"
         raise SeedingFailedError(message) from error
@@ -240,7 +260,19 @@ def _definition_files(layer: Path) -> list[Path]:
     )
 
 
-def _declared_item_id(seed: Path, path: Path) -> str:
+def _require_seed_folder(seed: Path) -> None:
+    if not seed.is_dir():
+        message = f"{seed} is no seed folder."
+        raise SeedingFailedError(message)
+
+
+def _item_id_of(seed: Path, path: Path) -> str:
+    """The item ID the server reads in the file; for a file it cannot parse yet, the first
+    `item_id` in its header."""
+    try:
+        return str(parse_definition(path.read_bytes()).item_id)
+    except DmwError:
+        pass
     match = _DECLARED_ITEM_ID.search(path.read_text(encoding="utf-8"))
     if match is None:
         message = f"{_shown(seed, path)}: no item_id in the file"

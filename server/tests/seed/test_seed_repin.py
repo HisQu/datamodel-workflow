@@ -104,6 +104,41 @@ def test_each_layer_pins_what_is_current_once_it_and_the_layers_before_it_are_lo
     assert seed_problems(tmp_path) == []
 
 
+def test_a_pin_follows_the_item_id_the_server_reads_not_one_quoted_inside(tmp_path: Path) -> None:
+    """Spec: a pin names the item ID the definition declares (K2); a text inside it that quotes
+    another item's ID does not make the file that item."""
+    quoted = f"item_id: {ItemId.generate()}"
+    note = serialise_definition(STEP_ID, note_step("Note", "text", quoted), LIMITS)
+    step = _write(tmp_path / "items/steps/note.json", note)
+    workflow = serialise_definition(ItemId.generate(), _workflow(STALE), LIMITS)
+    _write(tmp_path / "items/workflows/note.json", workflow)
+
+    repin_seed(tmp_path)
+
+    assert _pinned_step(tmp_path / "items/workflows/note.json") == (
+        f"{STEP_ID}@{git_blob_id(step)}"
+    )
+
+
+def test_a_missing_generated_artifact_is_made_again_from_its_source(tmp_path: Path) -> None:
+    """Spec: a generated artifact and its converter's file are one set (seed/library/README.md),
+    so the command writes the artifact whole, also where it is missing."""
+    _write(tmp_path / "rules.json", b'{"headings": [1, 2]}')
+    _write(
+        tmp_path / "repin.toml",
+        b'[[generated]]\nartifact = "items/artifacts/rules.json"\ncontent_from = "rules.json"\n'
+        + f'item_id = "{ItemId.generate()}"\n'.encode()
+        + b'name = "Rules"\nschema = "fictional-rules/1"\ndescription = "Invented rules."\n',
+    )
+
+    assert seed_problems(tmp_path) == ["items/artifacts/rules.json"]
+    repin_seed(tmp_path)
+
+    written = json.loads((tmp_path / "items/artifacts/rules.json").read_bytes())
+    assert written["content"] == {"headings": [1, 2]}
+    assert seed_problems(tmp_path) == []
+
+
 def test_an_upcoming_definition_the_server_cannot_parse_keeps_its_bytes(tmp_path: Path) -> None:
     """Spec: `upcoming/` holds a later wave the server may not parse yet
     (seed/processes/README.md)."""
