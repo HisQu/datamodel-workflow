@@ -33,6 +33,10 @@ class StepDraft(ProtocolModel):
     """True: an earlier turn of this step ended without its output, so the connector keeps
     the file and tells the agent to check it first and go on. False: the connector empties
     it before the turn."""
+    text: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    """A talk's starting draft (F105): the result it is about, as draft lines. A connector
+    that knows the field writes it over the file before the turn; one that does not keeps
+    the file, as `continues` says."""
 
 
 class DraftRead(ProtocolModel):

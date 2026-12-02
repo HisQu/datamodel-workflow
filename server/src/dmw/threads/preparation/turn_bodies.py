@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     )
     from dmw.threads.preparation.instruction_blocks import StepInstructions
     from dmw.threads.preparation.turn_policy import PreparationPolicy
+    from dmw.threads.protocol.draft_messages import StepDraft
     from dmw.threads.protocol.turns import (
         AgentSessionRequest,
         AgentSetupKind,
@@ -68,6 +69,10 @@ class TurnBody:
     """The step's own agent instructions, a block in its turn (D-2); a talk's are the reviewed
     turn's, sent again only where its session opens fresh. `None` for a reply and a step
     without its own."""
+    draft: StepDraft | None = None
+    """The draft file the turn writes its output into (threads.md T-3b): a step's or a
+    talk's whose output is instance data; `None` for every other turn, which is then offered
+    no tool that reads a draft."""
 
 
 def reply_turn_body(view: PathView, policy: PreparationPolicy, *, correctable: bool) -> TurnBody:

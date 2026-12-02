@@ -315,6 +315,12 @@ export type Continues = boolean;
  */
 export type StepDraftOutput = "instance_data";
 /**
+ * A talk's starting draft (F105): the result it is about, as draft lines. A connector
+ * that knows the field writes it over the file before the turn; one that does not keeps
+ * the file, as `continues` says.
+ */
+export type Text = string | null;
+/**
  * Why a block is in the frozen input (threads.md T-4).
  */
 export type InputPurpose =
@@ -324,7 +330,7 @@ export type InputPurpose =
   | "step_instructions"
   | "step_prompt"
   | "turn_note";
-export type Text = string;
+export type Text1 = string;
 export type Input = InputBlock[];
 /**
  * `sha256-jcs:` of `input` (its RFC 8785 form); the connector checks it before use.
@@ -416,7 +422,7 @@ export type BlobId = string;
 export type FileName = string;
 export type Name1 = string;
 export type Ref = string;
-export type Text1 = string;
+export type Text2 = string;
 /**
  * @maxItems 200
  */
@@ -461,7 +467,7 @@ export type ToolModelUse = "none" | "embedding";
 export type Field = string;
 export type MaximumBytes = number;
 export type MediaType = string;
-export type Text2 = string;
+export type Text3 = string;
 export type RunDigest = string;
 /**
  * @minItems 1
@@ -477,7 +483,7 @@ export type Files =
   | [SdkFile, SdkFile, SdkFile, SdkFile, SdkFile, SdkFile, SdkFile]
   | [SdkFile, SdkFile, SdkFile, SdkFile, SdkFile, SdkFile, SdkFile, SdkFile];
 export type Name2 = string;
-export type Text3 = string;
+export type Text4 = string;
 export type Version1 = string;
 export type StepKey1 = string;
 export type ThreadId1 = string;
@@ -931,10 +937,11 @@ export interface AgentSessionRequest {
 export interface StepDraft {
   continues: Continues;
   output: StepDraftOutput;
+  text?: Text;
 }
 export interface InputBlock {
   purpose: InputPurpose;
-  text: Text;
+  text: Text1;
 }
 export interface TurnLimits {
   maximum_tool_rounds: MaximumToolRounds;
@@ -1038,7 +1045,7 @@ export interface ToolFile {
   file_name: FileName;
   name: Name1;
   ref: Ref;
-  text: Text1;
+  text: Text2;
 }
 /**
  * Run an item tool in a runtime of the connector, not through an agent.
@@ -1122,7 +1129,7 @@ export interface ToolOutputUploadDeclaration {
  * bytes and never parses them.
  */
 export interface ToolRunRequestFile {
-  text: Text2;
+  text: Text3;
 }
 /**
  * The tool SDK the run imports, as the server's lock records it.
@@ -1133,7 +1140,7 @@ export interface ToolRunSdk {
 }
 export interface SdkFile {
   name: Name2;
-  text: Text3;
+  text: Text4;
 }
 /**
  * Inputs the connector copies from the PC owner's workspace, by input name.

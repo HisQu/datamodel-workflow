@@ -67,6 +67,8 @@ if TYPE_CHECKING:
 
 CHECK_INSTANCE_DATA_TOOL: Final = "check_instance_data"
 SUBMIT_INSTANCE_DATA_TOOL: Final = "submit_instance_data"
+DRAFT_TOOLS: Final = frozenset({CHECK_INSTANCE_DATA_TOOL, SUBMIT_INSTANCE_DATA_TOOL})
+"""The tools that read the turn's draft file (threads.md T-3b)."""
 
 DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
     {
@@ -204,6 +206,13 @@ def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
     if step.skills:
         tools.update(dict.fromkeys(SKILL_TOOLS))
     return list(tools)
+
+
+def with_draft_tools(names: Sequence[str], *, has_draft: bool) -> list[str]:
+    """The DMW tools a turn is offered, in its tool list and its note alike: a turn without
+    a draft file is offered no tool that reads one, whatever its step or the Thread's reply
+    tools name (#272)."""
+    return list(names) if has_draft else [name for name in names if name not in DRAFT_TOOLS]
 
 
 SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = MappingProxyType(

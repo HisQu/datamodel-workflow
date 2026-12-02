@@ -39,7 +39,7 @@ from dmw.threads.preparation.preamble import (
     thread_reference_line,
 )
 from dmw.threads.preparation.prompt_filling import PromptFiller
-from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
+from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools, with_draft_tools
 from dmw.threads.preparation.step_drafts import step_draft
 from dmw.threads.preparation.talk_turns import (
     CORRECTION_LINE,
@@ -92,6 +92,7 @@ if TYPE_CHECKING:
     from dmw.threads.preparation.talk_turns import TalkPlan
     from dmw.threads.preparation.turn_policy import MemoryIndex, PreparationPolicy
     from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.protocol.draft_messages import StepDraft
     from dmw.threads.protocol.turns import TurnRoute
 
 type SessionChooser = Callable[
@@ -228,7 +229,10 @@ class TurnBuilder:
             if self._memory_permissions is not None
             else "off"
         )
-        tools = tools.model_copy(update={"dmw": effective_dmw_tools(tools.dmw, personal_policy)})
+        dmw = with_draft_tools(
+            effective_dmw_tools(tools.dmw, personal_policy), has_draft=body.draft is not None
+        )
+        tools = tools.model_copy(update={"dmw": dmw})
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
             body = replace(body, requirements=reply_requirements(tools.dmw))
         else:
@@ -269,7 +273,7 @@ class TurnBuilder:
         blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
         fell_back = None if choice.route == candidates[0] else choice.route
         try:
-            self._check_size(blocks)
+            self._check_size(blocks, body.draft)
         except DmwError as error:
             if fell_back is None:
                 raise
@@ -324,9 +328,7 @@ class TurnBuilder:
             input_values=dict(body.input_values),
             item_tools=tuple(str(tool.reference) for tool in given),
             talk=body.talk,
-            draft=step_draft(path, plan.step_key, body.expected)
-            if plan.turn_kind is TurnKind.STEP and body.talk is None
-            else None,
+            draft=body.draft,
         )
         requirements = (
             body.requirements
@@ -379,6 +381,7 @@ class TurnBuilder:
         step = await self._agent_step(step_reference)
         filled = await self._prompts.fill(view, outline, path, plan, step)
         limits = step.limits
+        expected = expected_output(step, filled.label_lists, view)
         return TurnBody(
             prompt_block=InputBlock(purpose=InputPurpose.STEP_PROMPT, text=filled.text),
             step=step_reference,
@@ -393,7 +396,7 @@ class TurnBuilder:
             ),
             skills=await self._skills(step),
             item_tools=await step_item_tools(self._content, step),
-            expected=expected_output(step, filled.label_lists, view),
+            expected=expected,
             limits=TurnLimits(
                 timeout_seconds=(
                     limits.timeout_seconds
@@ -410,6 +413,7 @@ class TurnBuilder:
             isolated=step.session.mode is SessionMode.ISOLATED,
             input_values=filled.values,
             instructions=await step_instructions(self._content, step),
+            draft=step_draft(path, plan.step_key, expected),
         )
 
     async def _skills(self, step: AgentStepDefinition) -> tuple[TurnSkill, ...]:
@@ -472,8 +476,10 @@ class TurnBuilder:
         step = await self._agent_step(self._step_reference(outline, plan))
         return await self._prompts.parts(view, outline, path, plan, step)
 
-    def _check_size(self, blocks: Sequence[InputBlock]) -> None:
+    def _check_size(self, blocks: Sequence[InputBlock], draft: StepDraft | None) -> None:
+        """The input and a talk's starting draft travel in one `turn.start` frame."""
         size = sum(len(block.text.encode()) for block in blocks)
+        size += len(draft.text.encode()) if draft is not None and draft.text is not None else 0
         if size > self._policy.maximum_turn_input_bytes:
             raise DmwError(
                 ErrorCode.CONTEXT_LIMIT_EXCEEDED,

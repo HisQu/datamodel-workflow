@@ -41,6 +41,8 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,
+    InstanceDataSet,
+    OutputKind,
     StepOutputPayload,
     TalkContinuation,
     TalkUse,
@@ -50,6 +52,7 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.preparation.instruction_blocks import reviewed_instructions
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.review_changes import change_set_changes, review_changes, span_of
+from dmw.threads.preparation.step_drafts import talk_draft
 from dmw.threads.preparation.turn_bodies import TurnBody
 from dmw.threads.protocol.turns import (
     AgentRoute,
@@ -69,6 +72,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.preparation.instruction_blocks import StepInstructions
     from dmw.threads.preparation.review_changes import Span
+    from dmw.threads.protocol.draft_messages import StepDraft
     from dmw.threads.protocol.turns import TurnRoute
 
 EARLIER_EXCHANGE: Final = "earlier_exchange@1"
@@ -260,6 +264,7 @@ async def talk_body(
         session=session,
         agent_setup=request.agent_setup,
         instructions=_step_instructions(path, request),
+        draft=await _draft(content, path, talk, earlier),
         talk=TalkUse(
             talk_step=str(talk.talk_step),
             review_entry=talk.review_entry,
@@ -368,29 +373,60 @@ async def _changes(content: ContentModule, path: Sequence[ThreadEntry], talk: Ta
     return review_changes(shown, saved, await _occurrences(content, shown, saved))
 
 
+async def _draft(
+    content: ContentModule, path: Sequence[ThreadEntry], talk: TalkPlan, earlier: EarlierTurn
+) -> StepDraft | None:
+    """The talk's draft, started with the result it is about: the reviewer's edited one, else
+    the one the review showed, else the earlier turn's own."""
+    expected = earlier.request.expected_output
+    if expected.kind is not OutputKind.INSTANCE_DATA:
+        return None
+    review = _payload(path, talk.review_entry)
+    shown = review.reviewed_input() if isinstance(review, HumanStepRequestedPayload) else None
+    result = next(
+        (
+            output
+            for output in (talk.reviewed, shown.value if shown else None, earlier.output)
+            if isinstance(output, InstanceDataSet)
+        ),
+        None,
+    )
+    return talk_draft(expected, result, await _occurrences(content, result))
+
+
 async def _occurrences(
     content: ContentModule, *outputs: StructuredOutput | None
 ) -> dict[Span, int]:
-    """Each annotation's quote occurrence in its segment, as the agent names a mark when it
-    submits it, read from the exact document versions the marks anchor to."""
+    """Each mark's or span's quote occurrence in its segment, as the agent names it when it
+    submits it, read from the exact document versions they anchor to."""
     documents: dict[VersionRef, CorpusDocument] = {}
     found: dict[Span, int] = {}
-    for output in outputs:
-        for annotation in output.annotations if isinstance(output, AnnotationSet) else ():
-            segment_ref = SegmentRef.parse(annotation.segment)
-            if segment_ref.document not in documents:
-                opened = await content.corpora.open_document(segment_ref.document)
-                documents[segment_ref.document] = opened.document
-            document = documents[segment_ref.document]
-            segment = document.root_segment.descendant(segment_ref.segment_path)
-            if segment is None:
-                continue
-            occurrence = occurrence_at(
-                document.text_of(segment), annotation.quote, annotation.start - segment.start
-            )
-            if occurrence is not None:
-                found[span_of(annotation)] = occurrence
+    for span, quote in (pair for output in outputs for pair in _quoted_spans(output)):
+        segment_ref = SegmentRef.parse(span[0])
+        if segment_ref.document not in documents:
+            opened = await content.corpora.open_document(segment_ref.document)
+            documents[segment_ref.document] = opened.document
+        document = documents[segment_ref.document]
+        segment = document.root_segment.descendant(segment_ref.segment_path)
+        if segment is None:
+            continue
+        occurrence = occurrence_at(document.text_of(segment), quote, span[1] - segment.start)
+        if occurrence is not None:
+            found[span] = occurrence
     return found
+
+
+def _quoted_spans(output: StructuredOutput | None) -> list[tuple[Span, str]]:
+    """An output's annotation marks or instance-data evidence, each with its quote."""
+    if isinstance(output, AnnotationSet):
+        return [(span_of(annotation), annotation.quote) for annotation in output.annotations]
+    if isinstance(output, InstanceDataSet):
+        return [
+            ((span.segment, span.start, span.end), span.quote)
+            for statement in output.statements
+            for span in statement.evidence
+        ]
+    return []
 
 
 def _continuation(
