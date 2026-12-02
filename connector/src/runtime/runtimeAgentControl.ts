@@ -297,6 +297,10 @@ export class RuntimeAgentControl implements AgentControl {
         return signInAgent(agentId, agent, { ...this.input.signIn, presentation: "background", loginTimeoutMilliseconds, signal }).then((outcome) => {
           logger.log(outcome.kind === "finished" ? "info" : "warn", "agent_sign_in_ended", { agent_id: agentId, outcome: outcome.kind });
           return signInEndOf(outcome);
+        }, (): AccountOperationEnd => {
+          // Its adapter did not start.
+          logger.log("error", "agent_sign_in_failed", { agent_id: agentId });
+          return "sign_in_failed";
         });
       },
     };
@@ -310,6 +314,9 @@ export class RuntimeAgentControl implements AgentControl {
         signOutAgent(agentId, agent, { dataDirectory, connectorVersion, initializeTimeoutMilliseconds, signOutTimeoutMilliseconds, signal }).then((outcome) => {
           this.input.logger.log(outcome.kind === "signed_out" ? "info" : "warn", "agent_sign_out_ended", { agent_id: agentId, outcome: outcome.kind });
           return signOutEndOf(outcome);
+        }, (): AccountOperationEnd => {
+          this.input.logger.log("error", "agent_sign_out_failed", { agent_id: agentId });
+          return "sign_out_failed";
         }),
     };
   }

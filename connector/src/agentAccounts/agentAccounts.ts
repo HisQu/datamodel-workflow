@@ -248,11 +248,9 @@ export class AgentAccounts {
   private async carryOut(account: Account, operation: RunningOperation, steps: readonly AccountOperationStep[]): Promise<AccountOperationEnd> {
     for (const [index, step] of steps.entries()) {
       if (index > 0) this.move(account, { kind: operatingKind[step.operation], operation });
-      // A step that throws at once, not only one that rejects, ends as failed: no login stays busy.
-      const end = await new Promise<AccountOperationEnd>((resolve) => { resolve(step.run(operation.cancel.signal)); }).catch((): AccountOperationEnd => {
-        this.logger?.log("error", "account_operation_failed", { agent_id: account.agentId, operation: step.operation });
-        return failedEnd[step.operation];
-      });
+      // A step that throws at once or rejects, its own log included, ends as failed; settling logs nothing, so no login
+      // stays busy (M5 review r1 and fix check). The step logs why itself.
+      const end = await new Promise<AccountOperationEnd>((resolve) => { resolve(step.run(operation.cancel.signal)); }).catch((): AccountOperationEnd => failedEnd[step.operation]);
       // Closed meanwhile: the connector stops, and the state says so already.
       if (account.state.kind === "closed") return "cancelled";
       const settled: AccountOperationEnd = operation.cancel.signal.aborted ? "cancelled" : end;

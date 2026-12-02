@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { AgentAccounts, type AccountEvidence, type AccountOperation, type AccountOperationEnd, type AccountOperationStep } from "../../src/agentAccounts/agentAccounts.js";
+import type { Logger } from "../../src/logging/logger.js";
 import { required, temporaryDirectory, testConfiguration } from "../support/fixtures.js";
 
 /** A prompt the agent answered, and a session it refused for a login: the agent's own answers. */
@@ -111,6 +112,15 @@ describe("an agent login's account state (IM-CONNECTORS)", () => {
     expect(await ended(accounts, { operation: "sign_in", run })).toBe("sign_in_failed");
     expect(accounts.failure("fake")).toBe("sign_in_failed");
     expect(accounts.start("fake", endingAs("sign_in", "signed_in")).kind).toBe("started");
+  });
+
+  // M5 fix check: a log that keeps failing, shared by the step and its connector, never keeps a login busy.
+  it("settles a failed step even when every log write throws", async () => {
+    const failingLog: Logger = { log: () => { throw new Error("the log could not be written"); }, child: () => failingLog };
+    const accounts = new AgentAccounts(agents(), null, failingLog);
+    const run = (): Promise<AccountOperationEnd> => { failingLog.log("info", "agent_sign_in_started"); return Promise.resolve("signed_in"); };
+    expect(await ended(accounts, { operation: "sign_in", run })).toBe("sign_in_failed");
+    expect(accounts.start("fake", endingAs("sign_out", "needs_sign_in")).kind).toBe("started");
   });
 
   // M5 review r1: turned off, the agent's operation ends on whichever login it runs, also after its profile changed.
