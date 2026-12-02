@@ -107,12 +107,24 @@ async def test_every_outward_request_names_dmw_and_a_body_past_its_bound_is_not_
     assert b"\r\nUser-Agent: DMW\r\n" in received
 
 
-async def test_a_body_that_breaks_off_before_its_declared_length_is_not_whole() -> None:
-    # Spec (review round 1): a graph cut short by a closed connection must not read back as
-    # the shorter graph; urllib hands such a body back without an error.
-    outcome, _ = await _answer_once(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nfour")
+@pytest.mark.parametrize(
+    ("status_line", "length"),
+    [(b"200 OK", b"10"), (b"200 OK", b"10 "), (b"404 Not Found", b"10")],
+    ids=["answer", "length_with_space", "refusal"],
+)
+async def test_a_body_that_breaks_off_before_its_declared_length_is_not_whole(
+    status_line: bytes, length: bytes
+) -> None:
+    # Spec (review rounds 1 and 2): a graph cut short by a closed connection must not read
+    # back as the shorter graph; urllib hands such a body back without an error, whatever
+    # spacing the declared length has, for a refusal as for an answer.
+    outcome, _ = await _answer_once(
+        b"HTTP/1.1 " + status_line + b"\r\nContent-Length: " + length + b"\r\n\r\nfour"
+    )
 
-    assert outcome == ProviderResponse(200, b"", NoAnswer("IncompleteRead", timed_out=False))
+    assert isinstance(outcome, ProviderResponse)
+    assert outcome.body == b""
+    assert outcome.body_failure == NoAnswer("IncompleteRead", timed_out=False)
 
 
 async def test_a_header_that_cannot_be_sent_is_no_answer_and_never_quoted() -> None:

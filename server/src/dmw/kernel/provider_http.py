@@ -174,13 +174,15 @@ class ProviderHttp:
         try:
             with answer:
                 body = answer.read(self._response_limit_bytes + 1) if read_body else b""
-                declared = answer.headers.get("Content-Length", "")
+                # http.client's count of declared bytes still unread (a refusal delegates it
+                # to its response); None without a valid Content-Length.
+                unread: int | None = getattr(answer, "length", None)
         except _SEND_FAILURES as error:
             # A refusal's body is read under the same bound as an answer's: either may stall.
             return ProviderResponse(status, b"", _no_answer(error))
         if len(body) > self._response_limit_bytes:
             return ProviderResponse(status, b"", NoAnswer("ResponseTooLarge", timed_out=False))
-        if read_body and declared.isdigit() and len(body) < int(declared):
+        if read_body and unread:
             # urllib hands back a body cut short by a closed connection without an error.
             return ProviderResponse(status, b"", NoAnswer("IncompleteRead", timed_out=False))
         return ProviderResponse(status, body)
