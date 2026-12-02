@@ -1085,6 +1085,7 @@ export const serverToConnectorSchema: object = {
         "detail": {"title": "Detail", "type": "string"},
         "details": {
           "additionalProperties": {"$ref": "#/$defs/JsonValue"},
+          "description": "Facts about this occurrence. A code the registry gives a cause type (`agent_failed`)\nmust carry details of that type; they stay as sent, so the log keeps them unchanged.",
           "title": "Details",
           "type": "object"
         },

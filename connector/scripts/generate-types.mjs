@@ -96,14 +96,24 @@ function generateGtaRuntimeSchemas() {
   fs.writeFileSync(path.join(projectDirectory, "src/gta/generated/runtimeSchemas.ts"), text, "utf8");
 }
 
-function generateProblemSpecifications() {
+/** The registry's table (status, title, whether trying again helps) and the typed causes some codes' details carry. */
+async function generateProblemSpecifications() {
   const source = "../schema/error-codes.schema.json";
   const schema = JSON.parse(fs.readFileSync(path.join(projectDirectory, source), "utf8"));
   const specifications = Object.fromEntries(Object.entries(schema.properties).map(([code, definition]) => [code, definition.const]));
+  const causes = await problemCauseTypes(schema);
   const text = `${banner(source)}\n\n` +
     `import type { ProblemCode } from "../messages.js";\n\n` +
-    `export const problemCodeSpecifications = ${readableJsonText(specifications)} as const satisfies Readonly<Record<ProblemCode, { readonly status: number; readonly title: string }>>;\n`;
+    `export const problemCodeSpecifications = ${readableJsonText(specifications)} as const satisfies Readonly<Record<ProblemCode, { readonly status: number; readonly title: string; readonly retry_helps: boolean; readonly cause?: string }>>;\n\n` +
+    causes;
   fs.writeFileSync(path.join(projectDirectory, "src/protocol/generated/problemSpecifications.ts"), text, "utf8");
+}
+
+/** The cause types under the registry's `$defs`, and `ProblemCauses`: each typed code's details type, by code. */
+async function problemCauseTypes(schema) {
+  const typed = Object.entries(schema.properties).filter(([, definition]) => definition.const.cause !== undefined);
+  const byCode = { title: "ProblemCauses", type: "object", additionalProperties: false, required: typed.map(([code]) => code), properties: Object.fromEntries(typed.map(([code, definition]) => [code, { $ref: `#/$defs/${definition.const.cause}` }])), $defs: schema.$defs };
+  return compile(byCode, "ProblemCauses", { bannerComment: "", additionalProperties: false, strictIndexSignatures: true, format: true, style: { singleQuote: false, printWidth: 100 } });
 }
 
 /** The built-in permission profile's name, which the protocol owns (threads.md T-3a): the
@@ -127,7 +137,7 @@ function generateDefaultPermissionProfile() {
 const requested = process.argv.slice(2);
 for (const targetName of requested.length > 0 ? requested : Object.keys(targets)) {
   await generate(targetName);
-  if (targetName === "protocol") generateProblemSpecifications();
+  if (targetName === "protocol") await generateProblemSpecifications();
   if (targetName === "config") generateDefaultPermissionProfile();
   if (targetName === "gta") generateGtaRuntimeSchemas();
 }

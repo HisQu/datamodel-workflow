@@ -1,12 +1,10 @@
 import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "./acpAgentConnection.js";
 import { isAuthenticationRequired } from "./acpSessionOpener.js";
+import type { AgentFailedCause, AgentFailureReason, ProblemDetails, SessionOpenStage } from "../../protocol/problems.js";
 import { usageLimitOf } from "./usageLimit.js";
 
-/** Why an agent's prompt failed, in words a Thread can show (F-2, NFR-5). */
-export type AgentFailureReason = "not_logged_in" | "usage_limit" | "model_unavailable" | "context_too_long" | "network" | "not_started" | "timed_out" | "exited" | "error";
-
-/** A failure's facts: plain values only, so the turn's problem and the log line carry the same ones. */
-export type AgentFailureDetails = Readonly<Record<string, string | number | boolean | null>>;
+/** A failure's facts, of the type the server's registry gives `agent_failed` (F-2, NFR-5): plain values only, so the turn's problem and the log line carry the same ones. */
+export type AgentFailureDetails = AgentFailedCause & ProblemDetails;
 
 export interface AgentFailure {
   readonly reason: AgentFailureReason;
@@ -67,13 +65,6 @@ export function describeAgentFailure(error: unknown, adapterExited: boolean, now
   const agentMessage = code === null || message === "" ? null : message;
   return { reason, detail: reasonDetails[reason], details, agentErrorCode: code, agentMessage };
 }
-
-/**
- * Where opening a turn's session stopped: the adapter's process did not start, it did not answer
- * `initialize` (it ran past the time limit or exited), it did not open a session (`session/new`),
- * or it did not set the session's LLM, reasoning effort or mode before the prompt (CN-5 step 4).
- */
-export type SessionOpenStage = "program_start" | "initialize" | "session_new" | "session_config";
 
 /** What the agent's program was doing at each stage after it started, and what it refused there. */
 const stageWords: Readonly<Record<Exclude<SessionOpenStage, "program_start">, { readonly when: string; readonly refused: string }>> = {

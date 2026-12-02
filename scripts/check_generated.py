@@ -8,7 +8,8 @@ and the web app generate their types and validators from those fresh schemas.
   server       `dmw-export-schemas`, `dmw-export-openapi`   -> schema/
   connector    `generate-types.mjs protocol | config`  -> connector/src/{protocol,config}/generated/
   web app      `openapi-typescript`, `generate-live-*`,
-               `generate-process-vocabulary`           -> frontend/src/api/generated/
+               `generate-process-vocabulary`,
+               `generate-problem-codes`                -> frontend/src/api/generated/
 
 GTA's contract is not checked here: its export needs SSH to the pinned GTA repository.
 
@@ -101,6 +102,12 @@ SETS: Final = (
         "npm --prefix frontend run vocabulary:types",
     ),
     GeneratedSet(
+        "web app error registry: retry and causes",
+        "frontend/src/api/generated",
+        "problemCodes.ts",
+        "npm --prefix frontend run problems:types",
+    ),
+    GeneratedSet(
         "web app live types and validators",
         "frontend/src/api/generated/threadLive",
         "*",
@@ -114,6 +121,7 @@ FRONTEND_SCRIPTS: Final = (
     "frontend/scripts/generate-live-types.mjs",
     "frontend/scripts/generate-live-validators.mjs",
     "frontend/scripts/generate-process-vocabulary.mjs",
+    "frontend/scripts/generate-problem-codes.mjs",
 )
 # The readable JSON layout the generators write embedded schemas in (Q-133).
 GENERATOR_MODULES: Final = (
@@ -224,6 +232,7 @@ def generate(repository: Path, scratch: Path) -> None:
         "generate-live-types.mjs",
         "generate-live-validators.mjs",
         "generate-process-vocabulary.mjs",
+        "generate-problem-codes.mjs",
     ):
         run(script, [node, f"scripts/{script}"], frontend)
 

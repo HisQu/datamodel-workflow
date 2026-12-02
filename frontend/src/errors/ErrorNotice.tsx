@@ -56,6 +56,8 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
   const retry = reload ?? (description.retryable ? onRetry : undefined);
   const retryLabel = t(reload === undefined ? "errors.retry" : "errors.reload");
+  // The agent's own words (D-4), behind Details beside DMW's classified cause: there for whoever needs them.
+  const agentWords = description.agentMessage === undefined ? null : t("errors.agentSaid", { words: description.agentMessage });
 
   if (compact) {
     return (
@@ -63,6 +65,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         <p className="app-status-text-error font-semibold">{title}</p>
         <p className="app-text-muted">{message}</p>
         {description.technicalDetail ? <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="app-text-muted" /> : null}
+        {agentWords === null ? null : <TechnicalDetail detail={agentWords} folded className="app-text-muted" />}
         {retry ? (
           <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
             {retryLabel}
@@ -79,6 +82,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         {description.technicalDetail ? (
           <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="mt-2 text-xs" />
         ) : null}
+        {agentWords === null ? null : <TechnicalDetail detail={agentWords} folded className="mt-2 text-xs" />}
         {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
