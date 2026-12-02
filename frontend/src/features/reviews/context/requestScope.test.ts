@@ -13,6 +13,7 @@ const ABBEY: ReviewUnit = {
   ],
   change: "added",
   term: "https://example.org/fictional#Abbey",
+  termKind: "class",
   addedTriples: [],
   removedTriples: [],
   addedCount: 1,

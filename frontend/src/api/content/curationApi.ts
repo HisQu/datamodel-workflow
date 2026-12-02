@@ -11,6 +11,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
+import { TERM_KINDS, type TermKind } from "./ontologyApi";
 
 /**
  * Curation of a change set (`docs/components/curation-ui.md` CU-2, CU-5, CU-6): possible
@@ -129,8 +130,11 @@ export interface ReviewUnit {
   readonly kind: UnitKind;
   readonly digest: string;
   readonly items: readonly { readonly kind: string; readonly itemId: string }[];
+  /** A term unit's change as the server's model diff judges it (`term_changes`); an item's by its file. */
   readonly change: UnitChange | null;
   readonly term: string | null;
+  /** A term unit's kind in the data model; `null` for any other unit. */
+  readonly termKind: TermKind | null;
   readonly addedTriples: readonly string[];
   readonly removedTriples: readonly string[];
   readonly addedCount: number;
@@ -319,6 +323,7 @@ export function readUnitsAndMarks(value: unknown): UnitsAndMarks {
         }),
         change: unit["change"] === null ? null : readOneOf(unit, "change", UNIT_CHANGES),
         term: readNullableString(unit, "term"),
+        termKind: unit["term_kind"] === null ? null : readOneOf(unit, "term_kind", TERM_KINDS),
         addedTriples: readStringList(unit, "added_triples"),
         removedTriples: readStringList(unit, "removed_triples"),
         addedCount: readInteger(unit, "added_count"),

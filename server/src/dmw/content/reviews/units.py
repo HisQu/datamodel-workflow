@@ -1,11 +1,12 @@
 """Review units: the smallest things a curator decides on (curation-ui.md CU-2, CU-5). Pure.
 
 The server computes unit keys and digests once, so the web app and the carry-over of marks
-agree. A term unit gathers every added and removed statement about one term, in any
-ontology module; statements about no named term, or about the module's own ontology header,
-stay with their module's item unit, which every touched module has. A
-unit's digest is of its content at the head: the same digest at a later head means the
-unit did not change, and its marks still count.
+agree. A term the model diff changes (`term_changes`, the one judgement of how a term changed)
+has a term unit, with that change and the term's kind, gathering every added and removed
+statement about it in any ontology module. Every other statement, about no term, a term it
+does not change (a widened domain) or the module's own header, stays with its module's item
+unit, which every touched module has. A unit's digest is of its content at the head: the
+same digest at a later head means the unit did not change, and its marks still count.
 """
 
 from __future__ import annotations
@@ -17,14 +18,15 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.candidates.statements import statements
-from dmw.content.conflicts.model import ConflictLevel
+from dmw.content.conflicts.model import ConflictLevel, TermChangeKind
 from dmw.content.rdf.terms import n_triples_line
 from dmw.kernel.checks import OPEN_CHECK_STATUSES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.content.conflicts.model import ConflictFinding
+    from dmw.content.conflicts.model import ConflictFinding, TermChange
+    from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.rdf.terms import RdfTriple
     from dmw.kernel.checks import CheckResult
@@ -56,6 +58,8 @@ class ReviewUnit:
     """The touched items the unit belongs to: their curators decide it."""
     change: UnitChange | None
     term: str | None = None
+    term_kind: OntologyTermKind | None = None
+    """A term unit's kind in the data model, at the head or, for a removed term, the base."""
     added_triples: tuple[str, ...] = ()
     removed_triples: tuple[str, ...] = ()
     added_count: int = 0
@@ -69,8 +73,6 @@ class ModuleDiff:
     item: ItemLocation
     added: frozenset[RdfTriple]
     removed: frozenset[RdfTriple]
-    headers: frozenset[str]
-    """The module's ontology headers on either side: about the module, not a term."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,8 +89,10 @@ class OtherItemChange:
 class UnitInputs:
     modules: Sequence[ModuleDiff]
     other_items: Sequence[OtherItemChange]
-    base_terms: frozenset[str]
-    head_terms: frozenset[str]
+    term_changes: Mapping[str, TermChange]
+    """The model diff's changed terms, by IRI (`term_changes`)."""
+    term_kinds: Mapping[str, OntologyTermKind]
+    """Their kinds, at the head or, for a removed term, the base."""
     findings: Sequence[ConflictFinding]
     check_results: Sequence[CheckResult]
     maximum_listed_triples: int
@@ -108,8 +112,8 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
     for module in inputs.modules:
         for side, triples in (("added", module.added), ("removed", module.removed)):
             for part in statements(triples):
-                subjects = sorted(part.subjects - module.headers)
-                gathered = terms[subjects[0]] if subjects else leftovers[module.item]
+                changed = sorted(part.subjects & inputs.term_changes.keys())
+                gathered = terms[changed[0]] if changed else leftovers[module.item]
                 gathered.items.add(module.item)
                 lines = getattr(gathered, side)
                 lines.extend((str(module.item.item_id), n_triples_line(t)) for t in part.triples)
@@ -118,7 +122,7 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
     touched = {module.item for module in inputs.modules}
     for item in sorted(touched, key=_item_order):
         # Every module has its unit, the home of its summary by term, even when all its
-        # statements are about terms; it holds the statements about no term.
+        # statements are about changed terms.
         leftover = leftovers.get(item, _Gathered())
         units.append(_lines_unit(f"item:{item.item_id}", UnitKind.ITEM, item, leftover, inputs))
     for change in sorted(inputs.other_items, key=lambda change: _item_order(change.item)):
@@ -151,6 +155,7 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
 
 
 def _term_unit(iri: str, gathered: _Gathered, inputs: UnitInputs) -> ReviewUnit:
+    kinds = inputs.term_changes[iri].kinds
     return _lines_unit(
         f"term:{iri}",
         UnitKind.TERM,
@@ -158,7 +163,14 @@ def _term_unit(iri: str, gathered: _Gathered, inputs: UnitInputs) -> ReviewUnit:
         gathered,
         inputs,
         term=iri,
-        change=_change(old=iri in inputs.base_terms, new=iri in inputs.head_terms),
+        change=(
+            UnitChange.ADDED
+            if TermChangeKind.ADDED in kinds
+            else UnitChange.REMOVED
+            if TermChangeKind.REMOVED in kinds
+            else UnitChange.CHANGED
+        ),
+        term_kind=inputs.term_kinds.get(iri),
     )
 
 
@@ -170,6 +182,7 @@ def _lines_unit(  # noqa: PLR0913 - one unit, by keyword
     inputs: UnitInputs,
     *,
     term: str | None = None,
+    term_kind: OntologyTermKind | None = None,
     change: UnitChange = UnitChange.CHANGED,
 ) -> ReviewUnit:
     added = sorted(gathered.added)
@@ -185,6 +198,7 @@ def _lines_unit(  # noqa: PLR0913 - one unit, by keyword
         items=items,
         change=change,
         term=term,
+        term_kind=term_kind,
         added_triples=tuple(line for _, line in added[:limit]),
         removed_triples=tuple(line for _, line in removed[:limit]),
         added_count=len(added),

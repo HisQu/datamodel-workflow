@@ -13,7 +13,7 @@ interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState
 
 const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
   const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1", fails: false, blocked: false };
-  const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
+  const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
   return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined), focusMounts: { count: 0 } };
 });
 

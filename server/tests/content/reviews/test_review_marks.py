@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import (
     CreateItem,
     ItemLocation,
@@ -18,6 +19,7 @@ from dmw.content.public.reviews import (
     MarkVerdict,
     ReleaseNote,
     ReviewDecisionKind,
+    UnitChange,
     UnitKind,
     VersionBump,
 )
@@ -67,24 +69,33 @@ async def _proposal(
 
 
 @pytest.mark.asyncio
-async def test_every_module_has_its_unit_and_its_header_is_no_term(
+async def test_the_outline_shows_the_terms_the_model_diff_changes_and_the_module_the_rest(
     content_module: ContentModule,
 ) -> None:
-    """#250, 2 Dec: a module's unit is where its summary by term shows, so it is there even
-    when every statement is about a term; its ontology header's new version belongs to it,
-    not to a term the outline calls removed."""
+    """#250, 2 Dec: the outline's terms are the ones `term_changes` judges changed, each with
+    that change and its kind; a widened domain and the header's new version change no term,
+    so they stay with the module, whose unit is there even when every term has its own."""
     header = '<https://example.org/fictional-ontology> a owl:Ontology ; owl:versionInfo "{}" .\n'
+    holds = "ex:holds a owl:ObjectProperty ; rdfs:domain {} .\n"
+    union = "[ a owl:Class ; owl:unionOf ( ex:Monastery ex:Abbey ) ]"
     view, core = await _proposal(
         content_module,
-        before=CORE + header.format("1"),
-        after=CORE.replace('"Monastery"@en', '"Cloister"@en') + header.format("2"),
+        before=CORE + header.format("1") + holds.format("ex:Monastery"),
+        after=CORE.replace('"Monastery"@en', '"Cloister"@en')
+        + "ex:Abbey a owl:Class .\n"
+        + header.format("2")
+        + holds.format(union),
     )
 
     units = (await content_module.review_marks.units_and_marks(view.record.change_set_id)).units
 
-    assert [unit.key for unit in units if unit.kind is UnitKind.TERM] == [f"term:{EX}Monastery"]
+    terms = [(u.term, u.change, u.term_kind) for u in units if u.kind is UnitKind.TERM]
+    assert terms == [
+        (f"{EX}Abbey", UnitChange.ADDED, OntologyTermKind.CLASS),
+        (f"{EX}Monastery", UnitChange.CHANGED, OntologyTermKind.CLASS),
+    ]
     [module] = [unit for unit in units if unit.kind is UnitKind.ITEM]
-    assert (module.key, module.added_count, module.removed_count) == (f"item:{core}", 1, 1)
+    assert (module.key, module.added_count, module.removed_count) == (f"item:{core}", 8, 2)
 
 
 @pytest.mark.asyncio
