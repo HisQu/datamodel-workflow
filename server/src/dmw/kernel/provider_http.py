@@ -114,6 +114,20 @@ def _no_answer(error: Exception) -> NoAnswer:
     return NoAnswer(type(error).__name__, timed_out=isinstance(cause, TimeoutError))
 
 
+def _framed_whole(answer: HTTPResponse | urllib.error.HTTPError) -> bool:
+    """Whether a read body ended where http.client's framing says it ends. http.client
+    decides the framing (chunked, by its own parse of Content-Length, or until the close) and
+    hands back a body cut short by a closed connection without an error; a refusal delegates
+    these facts to its response. A Content-Length it could not use leaves the end unknown
+    (RFC 9110 §8.6), so only a body that declared none may end at the close."""
+    if getattr(answer, "chunked", False):
+        return True  # its decoder raises IncompleteRead for a body that breaks off
+    unread: int | None = getattr(answer, "length", None)
+    if unread is not None:
+        return unread == 0
+    return "Content-Length" not in answer.headers
+
+
 @final
 class ProviderHttp:
     __slots__ = ("_opener", "_provider", "_response_limit_bytes", "_timeout_seconds")
@@ -173,24 +187,15 @@ class ProviderHttp:
             return _no_answer(error)
         try:
             with answer:
-                body = answer.read(self._response_limit_bytes + 1) if read_body else b""
-                # http.client's count of declared bytes still unread (a refusal delegates it
-                # to its response); None without a valid Content-Length.
-                unread: int | None = getattr(answer, "length", None)
-                # A length http.client could not read leaves the body's end unknown (RFC 9110
-                # §8.6: an unrecoverable framing error), unless its parser read chunks instead.
-                unframed = (
-                    unread is None
-                    and "Content-Length" in answer.headers
-                    and not getattr(answer, "chunked", False)
-                )
+                if not read_body:
+                    return ProviderResponse(status, b"")
+                body = answer.read(self._response_limit_bytes + 1)
         except _SEND_FAILURES as error:
             # A refusal's body is read under the same bound as an answer's: either may stall.
             return ProviderResponse(status, b"", _no_answer(error))
         if len(body) > self._response_limit_bytes:
             return ProviderResponse(status, b"", NoAnswer("ResponseTooLarge", timed_out=False))
-        if read_body and (unread or unframed):
-            # urllib hands back a body cut short by a closed connection without an error.
+        if not _framed_whole(answer):
             return ProviderResponse(status, b"", NoAnswer("IncompleteRead", timed_out=False))
         return ProviderResponse(status, body)
 

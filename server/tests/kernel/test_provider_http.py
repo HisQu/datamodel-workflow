@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import socket
 import threading
+from typing import Final
 
 import pytest
 
@@ -107,53 +108,68 @@ async def test_every_outward_request_names_dmw_and_a_body_past_its_bound_is_not_
     assert b"\r\nUser-Agent: DMW\r\n" in received
 
 
+NOT_WHOLE: Final = NoAnswer("IncompleteRead", timed_out=False)
+
+
 @pytest.mark.parametrize(
-    ("status_line", "length"),
+    ("answer", "outcome"),
     [
-        (b"200 OK", b"10"),
-        (b"200 OK", b"10 "),
-        (b"404 Not Found", b"10"),
-        (b"200 OK", b"10, 10"),
-        (b"200 OK", b"ten"),
-        # Not chunked for http.client, which then reads to the close (fix check 2).
-        (b"200 OK", b"ten\r\nTransfer-Encoding: x-chunked"),
-        (b"200 OK", b"ten\r\nTransfer-Encoding: chunked "),
+        # Whole: by length with nothing left, chunked to its last chunk, or until the close
+        # with no length declared.
+        (b"200 OK\r\nContent-Length: 4\r\n\r\nfour", ProviderResponse(200, b"four")),
+        (
+            b"200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nfour\r\n0\r\n\r\n",
+            ProviderResponse(200, b"four"),
+        ),
+        (b"200 OK\r\nConnection: close\r\n\r\nfour", ProviderResponse(200, b"four")),
+        # Not whole: by length with bytes left, for an answer and a refusal, whatever spacing
+        # http.client accepts in the length (review round 1, fix check 1).
+        (b"200 OK\r\nContent-Length: 10\r\n\r\nfour", ProviderResponse(200, b"", NOT_WHOLE)),
+        (b"200 OK\r\nContent-Length: 10 \r\n\r\nfour", ProviderResponse(200, b"", NOT_WHOLE)),
+        (
+            b"404 Not Found\r\nContent-Length: 10\r\n\r\nfour",
+            ProviderResponse(404, b"", NOT_WHOLE),
+        ),
+        # Not whole: a chunked body that breaks off.
+        (
+            b"200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\nfour",
+            ProviderResponse(200, b"", NOT_WHOLE),
+        ),
+        # Not whole: until the close although a length was declared that http.client could
+        # not use, chunked look-alikes included (fix check 2 and its restart).
+        (b"200 OK\r\nContent-Length: 10, 10\r\n\r\nfour", ProviderResponse(200, b"", NOT_WHOLE)),
+        (b"200 OK\r\nContent-Length: ten\r\n\r\nfour", ProviderResponse(200, b"", NOT_WHOLE)),
+        (
+            b"200 OK\r\nContent-Length: ten\r\nTransfer-Encoding: x-chunked\r\n\r\nfour",
+            ProviderResponse(200, b"", NOT_WHOLE),
+        ),
+        (
+            b"200 OK\r\nContent-Length: ten\r\nTransfer-Encoding: chunked \r\n\r\nfour",
+            ProviderResponse(200, b"", NOT_WHOLE),
+        ),
     ],
     ids=[
-        "answer",
-        "length_with_space",
-        "refusal",
+        "whole_by_length",
+        "whole_chunked",
+        "whole_until_close",
+        "short_by_length",
+        "short_length_with_space",
+        "short_refusal",
+        "chunked_breaks_off",
         "list_length",
         "word_length",
         "chunked_look_alike",
         "chunked_with_space",
     ],
 )
-async def test_a_body_that_breaks_off_before_its_declared_length_is_not_whole(
-    status_line: bytes, length: bytes
+async def test_only_a_body_that_ended_where_its_framing_says_is_whole(
+    answer: bytes, outcome: ProviderResponse
 ) -> None:
-    # Spec (review rounds 1 and 2): a graph cut short by a closed connection must not read
-    # back as the shorter graph; urllib hands such a body back without an error, whatever
-    # spacing the declared length has, for a refusal as for an answer. A length that can't be
-    # read leaves the body's end unknown (RFC 9110 §8.6), so no body is whole then either.
-    outcome, _ = await _answer_once(
-        b"HTTP/1.1 " + status_line + b"\r\nContent-Length: " + length + b"\r\n\r\nfour"
-    )
+    # Spec: the whole-answer contract (X-H1, its review rounds): a graph cut short by a
+    # closed connection never reads back as the shorter graph, and the status always stands.
+    got, _ = await _answer_once(b"HTTP/1.1 " + answer)
 
-    assert isinstance(outcome, ProviderResponse)
-    assert outcome.body == b""
-    assert outcome.body_failure == NoAnswer("IncompleteRead", timed_out=False)
-
-
-@pytest.mark.parametrize(
-    "framing",
-    [b"Transfer-Encoding: chunked\r\n\r\n4\r\nfour\r\n0\r\n\r\n", b"Connection: close\r\n\r\nfour"],
-    ids=["chunked", "until_close"],
-)
-async def test_a_whole_body_without_a_declared_length_is_whole(framing: bytes) -> None:
-    outcome, _ = await _answer_once(b"HTTP/1.1 200 OK\r\n" + framing)
-
-    assert outcome == ProviderResponse(200, b"four")
+    assert got == outcome
 
 
 async def test_a_header_that_cannot_be_sent_is_no_answer_and_never_quoted() -> None:

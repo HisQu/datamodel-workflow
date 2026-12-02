@@ -146,7 +146,8 @@ def _write(root: Path, relative: str, text: str) -> None:
         (  # The Hydra adapter's own urlopen, which the kernel's outward client replaced (X-H1).
             "outward-http",
             "server/src/dmw/accounts/adapters/hydra_engine.py",
-            "with urllib.request.urlopen(request, timeout=10) as response:\n",
+            "with urllib.request.urlopen(request, timeout=10) as response:\n"
+            "    payload = response.read()\n",
             "url = f'{admin}?{urllib.parse.urlencode(query)}'\n",
             1,
         ),
@@ -162,6 +163,13 @@ def _write(root: Path, relative: str, text: str) -> None:
             "server/src/dmw/data/knowledge/exporters/fictional.py",
             "from http import client\n",
             "from http import HTTPStatus\n",
+            1,
+        ),
+        (  # ... and the same over several lines (the orchestrator's follow-up 2).
+            "outward-http",
+            "server/src/dmw/data/knowledge/exporters/fictional.py",
+            "from http import (\n    HTTPStatus,\n    client,\n)\n",
+            "from http import (\n    HTTPStatus,\n)\n",
             1,
         ),
         (  # The Workflow wiring's kind-overlap check, which ADR-0043 E6 replaced (fe91d9225).
