@@ -168,7 +168,7 @@
     "derivedSourceBuilt": "muss mit dieser Änderung neu erstellt werden, denn sie ändert, woraus es erstellt wird.",
     "derivedSourceChanged": "wird aus dem erstellt, was diese Änderung ändert. Führen Sie nach dem Übernehmen erneut aus, was es erstellt.",
     "keepUpToDate": "Aktuell halten",
-    "keepUpToDateExplained": "DMW erstellt es in dieser Änderung neu, und das Übernehmen wartet darauf; später erstellt es es neu, sobald sich ändert, woraus es erstellt wird.",
+    "keepUpToDateExplained": "DMW erstellt es in dieser Änderung neu; übernehmen lässt sie sich erst danach. Später erstellt DMW es neu, sobald sich ändert, woraus es erstellt wird.",
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
     "regressed": "Die Prüfung „{{check}}“ war erfolgreich und schlägt jetzt fehl.",
