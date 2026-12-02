@@ -20,6 +20,7 @@ from dmw.content.public.project import (
     ReplaceItem,
     ShapesContent,
 )
+from dmw.content.public.reviews import TermChangeKind
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -188,6 +189,44 @@ async def test_real_change_is_committed_checked_and_shown_precisely(
     after_core = _item(after, "Fictional core").content
     assert isinstance(after_core, ListedTripleDiff)
     assert after_core.added_count == 16
+
+
+async def test_an_ontology_modules_diff_says_which_terms_changed_by_label(
+    content_module: ContentModule,
+) -> None:
+    """A review says first which terms a module's change adds, changes or removes, by label
+    (#250, 2 Dec): a changed restriction is one changed term, not its triples."""
+    first = await _proposed(content_module)
+    await content_module.change_sets.merge_change_set(
+        first.record.change_set_id, reviewed_head=first.diff.head, actor=CURATOR, reason="Fits."
+    )
+    changed = (
+        CORE_TURTLE.replace(
+            "owl:someValuesFrom ex:Monastery", "owl:allValuesFrom ex:Monastery"
+        ).replace('ex:Person a owl:Class ; rdfs:label "Person"@en .\n', "")
+        + 'ex:Hermit a owl:Class ; rdfs:label "Hermit"@en ; rdfs:subClassOf ex:Monk .\n'
+    )
+
+    after = await content_module.project_change_sets.propose_change_set(
+        project_id=first.project_id,
+        title="Change the fictional core",
+        edits=[
+            ReplaceItem(_item(first, "Fictional core").item_id, _module("Fictional core", changed))
+        ],
+        actor=PROPOSER,
+        admit_pins=admit_any_pins,
+    )
+
+    after_core = _item(after, "Fictional core").content
+    assert isinstance(after_core, ListedTripleDiff)
+    by_label = {
+        change.labels[0].text if change.labels else change.iri: change.kinds
+        for change in after_core.term_changes
+    }
+    assert by_label["Hermit"] == (TermChangeKind.ADDED,)
+    assert by_label["Person"] == (TermChangeKind.REMOVED,)
+    assert TermChangeKind.SIGNATURE_CHANGED in by_label["Monk"]
+    assert "Monastery" not in by_label, "it is only pointed to by the changed restriction"
 
 
 async def test_merged_change_set_still_shows_what_it_changed(

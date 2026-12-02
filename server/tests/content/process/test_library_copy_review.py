@@ -174,8 +174,8 @@ def test_a_library_copy_keeps_the_digest_its_marks_were_given_on() -> None:
         inputs = UnitInputs(
             modules=(),
             other_items=(OtherItemChange(copy, None, blob, library_copy=library_copy),),
-            base_terms=frozenset(),
-            head_terms=frozenset(),
+            term_changes={},
+            term_kinds={},
             findings=(),
             check_results=(),
             maximum_listed_triples=10,

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.content.conflicts.term_changes import module_term_changes
 from dmw.content.domain.project_items import FieldDiff, ItemDiff, ListedTripleDiff
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.steps import StepContent
@@ -74,7 +75,9 @@ def diff_items(  # noqa: PLR0913 - one diff, by keyword
             old = source.content
         content_diff: ListedTripleDiff | FieldDiff
         if location.kind.is_rdf_graph:
-            name, content_diff = _rdf_item_diff(old, new, codec, maximum_listed_triples)
+            name, content_diff = _rdf_item_diff(
+                old, new, codec, maximum_listed_triples, kind=location.kind
+            )
         else:
             name, content_diff = _field_diff(old, new, kind=location.kind)
         if source is not None and isinstance(content_diff, FieldDiff):
@@ -113,17 +116,21 @@ def _item_diff(
 
 
 def _rdf_item_diff(
-    old: bytes | None, new: bytes | None, codec: RdfItemCodec, maximum_listed_triples: int
+    old: bytes | None,
+    new: bytes | None,
+    codec: RdfItemCodec,
+    maximum_listed_triples: int,
+    *,
+    kind: ProjectItemKind,
 ) -> tuple[str, ListedTripleDiff]:
     old_item = codec.parse(old) if old is not None else None
     new_item = codec.parse(new) if new is not None else None
     named = new_item if new_item is not None else old_item
     if named is None:
         raise DmwError(ErrorCode.INTERNAL_ERROR, "A file change has neither side.")
-    triple_diff = diff_graphs(
-        old_item.graph if old_item is not None else _EMPTY_GRAPH,
-        new_item.graph if new_item is not None else _EMPTY_GRAPH,
-    )
+    old_graph = old_item.graph if old_item is not None else _EMPTY_GRAPH
+    new_graph = new_item.graph if new_item is not None else _EMPTY_GRAPH
+    triple_diff = diff_graphs(old_graph, new_graph)
     return named.header.name, ListedTripleDiff(
         added_triples=tuple(
             n_triples_line(triple) for triple in triple_diff.added_triples[:maximum_listed_triples]
@@ -135,6 +142,11 @@ def _rdf_item_diff(
         added_count=len(triple_diff.added_triples),
         removed_count=len(triple_diff.removed_triples),
         touched_terms=tuple(term.value for term in triple_diff.touched_terms),
+        term_changes=(
+            module_term_changes(named.header.item_id, old_graph, new_graph)
+            if kind is ProjectItemKind.ONTOLOGY_MODULE and not triple_diff.is_empty
+            else ()
+        ),
     )
 
 

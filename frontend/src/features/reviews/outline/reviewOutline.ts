@@ -1,5 +1,5 @@
 import type { CandidateView, MarkVerdict, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
-import type { TermLabel } from "../../../api/content/ontologyApi";
+import type { TermKind, TermLabel } from "../../../api/content/ontologyApi";
 import type { ConflictLevel, Review } from "../../../api/content/reviewDecoders";
 import { predicateKey } from "../candidates/candidateModel";
 import { labelIn } from "../conflicts/conflictTermNames";
@@ -55,22 +55,19 @@ export interface OutlineInputs {
 /** What names a unit. */
 export type UnitNameSources = Pick<OutlineInputs, "review" | "language" | "termNames" | "unnamedTerm">;
 
-const RDF_TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
-const OWL = "http://www.w3.org/2002/07/owl#";
-const PROPERTY_TYPES = ["ObjectProperty", "DatatypeProperty", "AnnotationProperty"].map((name) => `<${OWL}${name}>`);
-const CLASS_TYPES = [`<${OWL}Class>`, "<http://www.w3.org/2000/01/rdf-schema#Class>"];
 const SEVERITY: Readonly<Record<ConflictLevel, number>> = { conflict: 3, check: 2, info: 1 };
 
-/** Classes, properties or individuals, from the unit's own `rdf:type` statements. */
+/** A term's group by its kind in the data model, as the server sends it; a term it doesn't declare goes under terms. */
+const TERM_GROUPS: Readonly<Record<TermKind, OutlineGroupKey>> = {
+  class: "classes",
+  object_property: "properties",
+  datatype_property: "properties",
+  annotation_property: "properties",
+  individual: "individuals",
+};
+
 function termGroup(unit: ReviewUnit): OutlineGroupKey {
-  const types = [...unit.addedTriples, ...unit.removedTriples].filter((line) => line.includes(` ${RDF_TYPE} `));
-  if (types.some((line) => CLASS_TYPES.some((type) => line.includes(type)))) {
-    return "classes";
-  }
-  if (types.some((line) => PROPERTY_TYPES.some((type) => line.includes(type)))) {
-    return "properties";
-  }
-  return types.length > 0 ? "individuals" : "terms";
+  return unit.termKind === null ? "terms" : TERM_GROUPS[unit.termKind];
 }
 
 function groupOf(unit: ReviewUnit): OutlineGroupKey {

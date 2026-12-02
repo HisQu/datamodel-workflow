@@ -18912,7 +18912,8 @@
             "anyOf": [
               {"$ref": "#/components/schemas/UnitChange"},
               {"type": "null"}
-            ]
+            ],
+            "description": "A term unit's change as the model diff judges it; an item's by its file."
           },
           "digest": {"title": "Digest", "type": "string"},
           "items": {
@@ -18934,6 +18935,13 @@
               {"type": "null"}
             ],
             "title": "Term"
+          },
+          "term_kind": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OntologyTermKind"},
+              {"type": "null"}
+            ],
+            "description": "A term unit's kind in the data model; null for any other unit."
           }
         },
         "required": [
@@ -18943,6 +18951,7 @@
           "items",
           "change",
           "term",
+          "term_kind",
           "added_triples",
           "removed_triples",
           "added_count",
@@ -25098,6 +25107,12 @@
             "title": "Removed Triples",
             "type": "array"
           },
+          "term_changes": {
+            "description": "For an ontology module, the terms its own change changes; else empty.",
+            "items": {"$ref": "#/components/schemas/TermChangeBody"},
+            "title": "Term Changes",
+            "type": "array"
+          },
           "touched_terms": {
             "items": {"type": "string"},
             "title": "Touched Terms",
@@ -25109,7 +25124,8 @@
           "removed_triples",
           "added_count",
           "removed_count",
-          "touched_terms"
+          "touched_terms",
+          "term_changes"
         ],
         "title": "TripleDiffBody",
         "type": "object"

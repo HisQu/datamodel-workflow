@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateView, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
-import type { TermLabel } from "../../../api/content/ontologyApi";
+import type { TermKind, TermLabel } from "../../../api/content/ontologyApi";
 import type { DependentFinding, Review } from "../../../api/content/reviewDecoders";
 import { reviewTermNames } from "../conflicts/conflictTermNames";
 import { EX, fictionalReview } from "../state/reviewFixtures";
@@ -10,7 +10,7 @@ const TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const LABEL = "<http://www.w3.org/2000/01/rdf-schema#label>";
 const UNNAMED = "Without a label";
 
-function termUnit(name: string, type: string): ReviewUnit {
+function termUnit(name: string, termKind: TermKind): ReviewUnit {
   return {
     key: `term:${EX}${name}`,
     kind: "term",
@@ -18,20 +18,21 @@ function termUnit(name: string, type: string): ReviewUnit {
     items: [{ kind: "ontology_module", itemId: "core" }],
     change: "added",
     term: `${EX}${name}`,
-    addedTriples: [`<${EX}${name}> ${TYPE} <http://www.w3.org/2002/07/owl#${type}> .`, `<${EX}${name}> ${LABEL} "${name} label"@en .`],
+    termKind,
+    addedTriples: [`<${EX}${name}> ${LABEL} "${name} label"@en .`],
     removedTriples: [],
-    addedCount: 2,
+    addedCount: 1,
     bulkRefusal: null,
     removedCount: 0,
   };
 }
 
 const UNITS: readonly ReviewUnit[] = [
-  { key: "conversation", kind: "conversation", digest: "c", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
-  termUnit("Abbey", "Class"),
-  termUnit("Monk", "Class"),
-  termUnit("livesIn", "ObjectProperty"),
-  { key: "affected:example", kind: "affected", digest: "a", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
+  { key: "conversation", kind: "conversation", digest: "c", items: [], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
+  termUnit("Abbey", "class"),
+  termUnit("Monk", "class"),
+  termUnit("livesIn", "object_property"),
+  { key: "affected:example", kind: "affected", digest: "a", items: [], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
 ];
 
 const ABBEY_CANDIDATE = {
@@ -131,7 +132,7 @@ function named(review: Review, language: string, termNames = reviewTermNames(rev
 // R3-1: a term is named in the reader's language, from the conflict check or the added triples.
 describe("unitName", () => {
   const monk: ReviewUnit = {
-    ...termUnit("Monk", "Class"),
+    ...termUnit("Monk", "class"),
     addedTriples: [`<${EX}Monk> ${LABEL} "Mönch"@de .`, `<${EX}Monk> ${LABEL} "Monk"@en .`],
   };
   const checked = (labels: readonly TermLabel[]) => {
@@ -155,7 +156,7 @@ describe("unitName", () => {
 
 // Sol S2: an added label is read by the one N-Triples parser, escapes included.
 it("reads an added label with escaped quotes as its text", () => {
-  const abbey: ReviewUnit = { ...termUnit("Abbey", "Class"), addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`] };
+  const abbey: ReviewUnit = { ...termUnit("Abbey", "class"), addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`] };
   const review = fictionalReview();
   expect(unitName(abbey, named({ ...review, conflictCheck: null }, "de"))).toBe('Abtei "Nord"');
 });
@@ -166,7 +167,7 @@ describe("a term without a label in the conflict check", () => {
   const DEFINITION = "<http://www.w3.org/2004/02/skos/core#definition>";
   const PREFERRED = "<http://www.w3.org/2004/02/skos/core#prefLabel>";
   const removed = (triples: readonly string[]): ReviewUnit => ({
-    ...termUnit("trigger_bearer", "NamedIndividual"),
+    ...termUnit("trigger_bearer", "individual"),
     change: "removed",
     addedTriples: [],
     removedTriples: [`<${EX}trigger_bearer> ${TYPE} <http://www.w3.org/2002/07/owl#NamedIndividual> .`, ...triples],
@@ -196,4 +197,18 @@ describe("a term without a label in the conflict check", () => {
   it("with neither, says it has no label", () => {
     expect(unitName(removed([]), named(unchecked, "en"))).toBe(UNNAMED);
   });
+});
+
+// Spec: #250 and the image check of 2 Dec (I1): "estimated value", a datatype property whose new domain is a union
+// class, sat under Classes, read from its own changed lines. The group is the term's kind in the data model, as the
+// server sends it, whatever the lines say.
+it("groups a term by its kind in the data model, not by the types in its changed lines", () => {
+  const widened: ReviewUnit = {
+    ...termUnit("estimatedValue", "datatype_property"),
+    addedTriples: [`_:union <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Class> .`],
+  };
+  const groups = reviewOutline({ ...inputs(), units: [widened] });
+
+  expect(groups.find((group) => group.key === "properties")?.rows.map((row) => row.key)).toEqual([`term:${EX}estimatedValue`]);
+  expect(groups.some((group) => group.key === "classes")).toBe(false);
 });

@@ -17427,6 +17427,7 @@ export interface components {
             added_triples: string[];
             /** @description Why it isn't marked OK in bulk at this head; null: it may be (CU-9). */
             bulk_refusal: components["schemas"]["BulkRefusal"] | null;
+            /** @description A term unit's change as the model diff judges it; an item's by its file. */
             change: components["schemas"]["UnitChange"] | null;
             /** Digest */
             digest: string;
@@ -17441,6 +17442,8 @@ export interface components {
             removed_triples: string[];
             /** Term */
             term: string | null;
+            /** @description A term unit's kind in the data model; null for any other unit. */
+            term_kind: components["schemas"]["OntologyTermKind"] | null;
         };
         /** ReviewViewBody */
         ReviewViewBody: {
@@ -21081,6 +21084,11 @@ export interface components {
             removed_count: number;
             /** Removed Triples */
             removed_triples: string[];
+            /**
+             * Term Changes
+             * @description For an ontology module, the terms its own change changes; else empty.
+             */
+            term_changes: components["schemas"]["TermChangeBody"][];
             /** Touched Terms */
             touched_terms: string[];
         };

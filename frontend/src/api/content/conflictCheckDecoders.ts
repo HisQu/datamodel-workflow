@@ -73,6 +73,22 @@ export interface DependentFinding {
   readonly renamedTo: string | null;
 }
 
+/** How one term changed, with its labels in every language (the server's `term_changes`). */
+export interface TermChange {
+  readonly iri: string;
+  readonly kinds: readonly TermChangeKind[];
+  readonly labels: readonly TermLabel[];
+}
+
+export function readTermChange(value: unknown): TermChange {
+  const change = readObject(value, "term change");
+  return {
+    iri: readString(change, "iri"),
+    kinds: readArray(change["kinds"], "term change kinds", (kind) => readOneOf({ kind }, "kind", TERM_CHANGE_KINDS)),
+    labels: readArray(change["labels"], "labels", readTermLabel),
+  };
+}
+
 export interface ConflictCheck {
   readonly conflictCheckId: string;
   readonly rulesVersion: string;
@@ -96,8 +112,8 @@ export function readCounts(object: JsonObject, member: string): Record<ConflictL
 export function readConflictCheck(value: unknown): ConflictCheck {
   const run = readObject(value, "conflict check");
   const termLabels: Record<string, readonly TermLabel[]> = {};
-  for (const change of readArray(run["term_changes"], "term changes", (item) => readObject(item, "term change"))) {
-    termLabels[readString(change, "iri")] = readArray(change["labels"], "labels", readTermLabel);
+  for (const change of readArray(run["term_changes"], "term changes", readTermChange)) {
+    termLabels[change.iri] = change.labels;
   }
   return {
     conflictCheckId: readString(run, "conflict_check_id"),

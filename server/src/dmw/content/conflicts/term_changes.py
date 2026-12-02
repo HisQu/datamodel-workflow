@@ -8,8 +8,12 @@ not its parent. A term that a changed triple only names, as another term's paren
 range, type or annotation value, or as its predicate, is not changed by it (#250). Symmetric
 statements (`owl:equivalentClass`, `owl:disjointWith`, `owl:inverseOf`, ...) change both
 ends. Triples that share blank nodes are one axiom (a restriction, a list): it changes the
-signature of the named terms it hangs from, or of every term in it when it hangs from none
-(`owl:AllDisjointClasses`).
+signature of the named terms it hangs from, or of every term in it when it hangs from none.
+N-ary axioms (`owl:AllDisjointClasses`, `owl:AllDifferent`) are compared by members, all
+axioms of a type together: a list that only gained members changes only the new ones; a term
+that lost a co-member, or gained one it was not yet related to though both were members
+before, changes (#250). The ontology's own header (`owl:Ontology`) is no term: its
+version is the module's release.
 
 A property's domain and range are compared by what they admit. Each `rdfs:domain` (or
 `rdfs:range`) statement admits a named class or the named classes of a union; several
@@ -25,6 +29,7 @@ per aspect its changed triples touch.
 
 from __future__ import annotations
 
+import hashlib
 from collections import defaultdict
 from typing import TYPE_CHECKING, Final
 
@@ -36,6 +41,9 @@ from dmw.content.ontology.model_graph import (
     RDFS_LABEL,
     RDFS_RANGE,
     RDFS_SUBCLASS_OF,
+    ModuleGraph,
+    model_graph,
+    ontology_headers,
 )
 from dmw.content.ontology.schema_graph import list_items
 from dmw.content.rdf.terms import (
@@ -47,12 +55,15 @@ from dmw.content.rdf.terms import (
     Iri,
     Literal,
 )
+from dmw.kernel.refs import GitObjectId, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from dmw.content.ontology.model_graph import ModelGraph, TermLabel
+    from dmw.content.rdf.canonical_graphs import CanonicalGraph
     from dmw.content.rdf.terms import RdfTriple, Subject, Term
+    from dmw.kernel.ids import ItemId
 
 _SIGNATURE_PREDICATES: Final = frozenset(
     {
@@ -113,10 +124,12 @@ type _Bounds = Mapping[tuple[str, Iri], frozenset[_Bound]]
 
 def term_changes(base: ModelGraph, head: ModelGraph) -> tuple[TermChange, ...]:
     """Every changed term, by IRI."""
-    changed = (base.triples - head.triples) | (head.triples - base.triples)
-    aspects = _aspects_by_term(changed)
+    aspects = _aspects_by_term(base.triples, head.triples)
     for iri in _narrowed_bounds(base, head):
         aspects.setdefault(iri, set()).add(TermChangeKind.SIGNATURE_CHANGED)
+    for header in ontology_headers(base.triples) | ontology_headers(head.triples):
+        if isinstance(header, Iri):
+            aspects.pop(header.value, None)
     head_only = [iri for iri in head.terms if iri not in base.terms]
     named_at_base = _named_iris(base.triples)
     changes: list[TermChange] = []
@@ -153,22 +166,130 @@ def term_changes(base: ModelGraph, head: ModelGraph) -> tuple[TermChange, ...]:
     return tuple(changes)
 
 
-def _aspects_by_term(changed: Iterable[RdfTriple]) -> dict[str, set[TermChangeKind]]:
+def module_term_changes(
+    item_id: ItemId, old: CanonicalGraph, new: CanonicalGraph
+) -> tuple[TermChange, ...]:
+    """How one module's own change changes terms, judged by that module alone: a term it only
+    newly points to is not among them. A module added or removed has an empty graph there."""
+    return term_changes(_module_alone(item_id, old), _module_alone(item_id, new))
+
+
+def _module_alone(item_id: ItemId, graph: CanonicalGraph) -> ModelGraph:
+    return model_graph(
+        [
+            ModuleGraph(
+                reference=VersionRef(item_id=item_id, version=_NO_BLOB),
+                name="",
+                prefixes={},
+                graph=graph,
+            )
+        ]
+    )
+
+
+_NO_BLOB: Final = GitObjectId(hashlib.sha1(b"blob 0\0", usedforsecurity=False).hexdigest())
+"""The empty blob's ID: the term cards' module reference, which nothing here reads."""
+
+
+def _aspects_by_term(
+    base: frozenset[RdfTriple], head: frozenset[RdfTriple]
+) -> dict[str, set[TermChangeKind]]:
+    removed, added = base - head, head - base
     aspects: defaultdict[str, set[TermChangeKind]] = defaultdict(set)
-    ground: list[RdfTriple] = []
-    axioms: list[RdfTriple] = []
-    for triple in changed:
-        (axioms if triple.blank_nodes() else ground).append(triple)
-    for triple in ground:
-        if triple.predicate in _BOUND_PREDICATES:
-            continue  # compared by what they admit: `_narrowed_bounds`
+    for triple in removed | added:
+        if triple.blank_nodes() or triple.predicate in _BOUND_PREDICATES:
+            continue  # axioms below; bounds compared by what they admit: `_narrowed_bounds`
         aspect = _subject_aspect(triple.predicate)
         for iri in _changed_ends(triple):
             aspects[iri].add(aspect)
-    for component in _blank_node_components(axioms):
-        for iri in _axiom_owners(component):
-            aspects[iri].add(TermChangeKind.SIGNATURE_CHANGED)
+    # Canonical labels depend only on a component's content, so a changed axiom is its whole
+    # base component removed and its whole head component added.
+    owners: set[str] = set()
+    changed_n_ary: set[Term] = set()
+    for component in (
+        *_blank_node_components([t for t in removed if t.blank_nodes()]),
+        *_blank_node_components([t for t in added if t.blank_nodes()]),
+    ):
+        axiom_type = _n_ary_type(component)
+        if axiom_type is None:
+            owners |= _axiom_owners(component)
+        else:
+            changed_n_ary.add(axiom_type)
+    for iri in owners | _n_ary_changes(base, head, changed_n_ary):
+        aspects[iri].add(TermChangeKind.SIGNATURE_CHANGED)
     return dict(aspects)
+
+
+def _n_ary_changes(
+    base: frozenset[RdfTriple], head: frozenset[RdfTriple], axiom_types: set[Term]
+) -> set[str]:
+    """The terms whose n-ary axioms of a changed type (`owl:AllDisjointClasses`, ...) say
+    something new about them, compared by members over all axioms of that type, changed or
+    not. A term changes when it loses a co-member, when it gains one that was a member before
+    (two known terms newly related), or when it is new to these axioms; an old member that
+    only gains new members does not (#250)."""
+    if not axiom_types:
+        return set()
+    at_base, at_head = _n_ary_members(base, axiom_types), _n_ary_members(head, axiom_types)
+    changed: set[str] = set()
+    for axiom_type in axiom_types:
+        before, after = at_base.get(axiom_type, {}), at_head.get(axiom_type, {})
+        known = frozenset(before)
+        for member in before.keys() | after.keys():
+            old, new = before.get(member, frozenset()), after.get(member, frozenset())
+            if not old or not old <= new or not (new & known) <= old:
+                changed.add(member)
+    return changed
+
+
+_MEMBER_LISTS: Final = frozenset(
+    {Iri(f"{OWL_NAMESPACE}members"), Iri(f"{OWL_NAMESPACE}distinctMembers")}
+)
+
+
+def _n_ary_members(
+    triples: frozenset[RdfTriple], axiom_types: set[Term]
+) -> dict[Term, dict[str, frozenset[str]]]:
+    """Per axiom type, each named member with all members of the axioms it is in (itself
+    included), read from their `owl:members` or `owl:distinctMembers` lists."""
+    roots = {
+        t.subject: t.object
+        for t in triples
+        if t.predicate == RDF_TYPE and t.object in axiom_types and isinstance(t.subject, BlankNode)
+    }
+    if not roots:
+        return {}
+    by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
+    for triple in triples:
+        if isinstance(triple.subject, BlankNode):
+            by_subject[triple.subject].append(triple)
+    axioms_of: defaultdict[Term, defaultdict[str, list[frozenset[str]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for root, axiom_type in roots.items():
+        members = frozenset(
+            item.value
+            for statement in by_subject[root]
+            if statement.predicate in _MEMBER_LISTS
+            for item in list_items(statement.object, by_subject)
+            if isinstance(item, Iri) and item.is_domain_term()
+        )
+        for member in members:
+            axioms_of[axiom_type][member].append(members)
+    return {
+        axiom_type: {
+            member: lists[0] if len(lists) == 1 else frozenset().union(*lists)
+            for member, lists in by_member.items()
+        }
+        for axiom_type, by_member in axioms_of.items()
+    }
+
+
+def _n_ary_type(component: list[RdfTriple]) -> Term | None:
+    return next(
+        (t.object for t in component if t.predicate == RDF_TYPE and t.object in _N_ARY_AXIOMS),
+        None,
+    )
 
 
 def _changed_ends(triple: RdfTriple) -> list[str]:
@@ -182,12 +303,10 @@ def _changed_ends(triple: RdfTriple) -> list[str]:
 
 
 def _axiom_owners(component: list[RdfTriple]) -> set[str]:
-    """The terms an axiom is about: every member of an n-ary axiom (`owl:AllDisjointClasses`),
-    the annotated statement's subject for an `owl:Axiom` annotation, else the ends of its
-    statements (a domain or range is left to `_narrowed_bounds`); every domain term in it if
-    it hangs from no named term."""
-    if any(t.predicate == RDF_TYPE and t.object in _N_ARY_AXIOMS for t in component):
-        return _domain_iris(component)
+    """The terms an axiom other than an n-ary one (`_n_ary_owners`) is about: the annotated
+    statement's subject for an `owl:Axiom` annotation, else the ends of its statements (a
+    domain or range is left to `_narrowed_bounds`); every domain term in it if it hangs from
+    no named term."""
     sources = {
         t.object.value
         for t in component

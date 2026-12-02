@@ -151,6 +151,7 @@ def _module(turtle: str) -> OntologyModuleContent:
 
 
 BASE_MODEL: Final = 'ex:Person a owl:Class ; rdfs:label "Person"@en .\n'
+HEADER: Final = '<https://example.org/fictional-ontology> a owl:Ontology ; owl:versionInfo "{}" .\n'
 
 
 @pytest.mark.parametrize(
@@ -177,12 +178,17 @@ BASE_MODEL: Final = 'ex:Person a owl:Class ; rdfs:label "Person"@en .\n'
             VersionBump.MAJOR,
             ChangeKind.DATA_MODEL,
         ),
+        (  # The header's new version is no term, but no annotation either (ADR-0028-D2).
+            'ex:Person a owl:Class ; rdfs:label "Human"@en .\n' + HEADER.format("2"),
+            VersionBump.MINOR,
+            ChangeKind.DATA_MODEL,
+        ),
     ],
 )
 def test_term_changes_decide_an_ontology_modules_bump(
     after: str, bump: VersionBump, change_kind: ChangeKind
 ) -> None:
-    before = _module(BASE_MODEL)
+    before = _module(BASE_MODEL + (HEADER.format("1") if "Ontology" in after else ""))
     assert _bump(ProjectItemKind.ONTOLOGY_MODULE, before, _module(after))[0] is bump
     assert _class(ProjectItemKind.ONTOLOGY_MODULE, before, _module(after)) is change_kind
 

@@ -12,6 +12,7 @@ function term(name: string, bulkRefusal: BulkRefusal | null = null, itemId = "co
     items: [{ kind: "ontology_module", itemId }],
     change: "added",
     term: `${EX}${name}`,
+    termKind: "class",
     addedTriples: [],
     removedTriples: [],
     addedCount: 1,

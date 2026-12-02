@@ -32,8 +32,11 @@ export function proposalMarkdown(
   for (const item of review.items) {
     lines.push(`- ${item.kind} “${item.name}”: ${item.change}`);
   }
-  for (const unit of units.filter((entry) => entry.kind === "term")) {
-    lines.push("", `### ${unit.term ?? unit.key} (${unit.change ?? "changed"})`, "");
+  // Each changed term, then what a module changes about no term (a widened domain, its header).
+  const statementUnits = units.filter((entry) => entry.kind === "term" || (entry.kind === "item" && entry.addedCount + entry.removedCount > 0));
+  for (const unit of statementUnits) {
+    const name = unit.term ?? review.items.find((item) => `item:${item.itemId}` === unit.key)?.name ?? unit.key;
+    lines.push("", `### ${name} (${unit.change ?? "changed"})`, "");
     if (unit.removedTriples.length + unit.addedTriples.length > 0) {
       lines.push("```turtle", ...unit.removedTriples.map((line) => `# removed: ${line}`), ...unit.addedTriples, "```");
     }

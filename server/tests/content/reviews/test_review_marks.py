@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import (
     CreateItem,
     ItemLocation,
@@ -18,6 +19,7 @@ from dmw.content.public.reviews import (
     MarkVerdict,
     ReleaseNote,
     ReviewDecisionKind,
+    UnitChange,
     UnitKind,
     VersionBump,
 )
@@ -41,12 +43,14 @@ def _module(turtle: str) -> OntologyModuleContent:
     return OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=turtle)
 
 
-async def _proposal(content: ContentModule) -> tuple[ChangeSetView, ItemId]:
+async def _proposal(
+    content: ContentModule, *, before: str = CORE, after: str = CORE + TWO
+) -> tuple[ChangeSetView, ItemId]:
     project = ProjectId.generate()
     base = await content.project_change_sets.propose_change_set(
         project_id=project,
         title="Base",
-        edits=[CreateItem(_module(CORE))],
+        edits=[CreateItem(_module(before))],
         actor=ADA,
         admit_pins=admit_any_pins,
     )
@@ -57,11 +61,58 @@ async def _proposal(content: ContentModule) -> tuple[ChangeSetView, ItemId]:
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
         title="Two houses",
-        edits=[ReplaceItem(item_id=core, content=_module(CORE + TWO))],
+        edits=[ReplaceItem(item_id=core, content=_module(after))],
         actor=ADA,
         admit_pins=admit_any_pins,
     )
     return view, core
+
+
+@pytest.mark.asyncio
+async def test_the_outline_shows_the_terms_the_model_diff_changes_and_the_module_the_rest(
+    content_module: ContentModule,
+) -> None:
+    """#250, 2 Dec: the outline's terms are the ones `term_changes` judges changed, each with
+    that change and its kind; a widened domain and the header's new version change no term,
+    so they stay with the module, whose unit is there even when every term has its own."""
+    header = '<https://example.org/fictional-ontology> a owl:Ontology ; owl:versionInfo "{}" .\n'
+    holds = "ex:holds a owl:ObjectProperty ; rdfs:domain {} .\n"
+    union = "[ a owl:Class ; owl:unionOf ( ex:Monastery ex:Abbey ) ]"
+    view, core = await _proposal(
+        content_module,
+        before=CORE + header.format("1") + holds.format("ex:Monastery"),
+        after=CORE.replace('"Monastery"@en', '"Cloister"@en')
+        + "ex:Abbey a owl:Class .\n"
+        + header.format("2")
+        + holds.format(union),
+    )
+
+    units = (await content_module.review_marks.units_and_marks(view.record.change_set_id)).units
+
+    terms = [(u.term, u.change, u.term_kind) for u in units if u.kind is UnitKind.TERM]
+    assert terms == [
+        (f"{EX}Abbey", UnitChange.ADDED, OntologyTermKind.CLASS),
+        (f"{EX}Monastery", UnitChange.CHANGED, OntologyTermKind.CLASS),
+    ]
+    [module] = [unit for unit in units if unit.kind is UnitKind.ITEM]
+    assert (module.key, module.added_count, module.removed_count) == (f"item:{core}", 8, 2)
+
+
+@pytest.mark.asyncio
+async def test_a_term_changed_only_by_a_statement_about_another_has_its_row(
+    content_module: ContentModule,
+) -> None:
+    """Sol review of 2 Dec (S1): a symmetric statement changes both ends, so the far end has
+    its own row too, holding the statement that names it."""
+    houses = CORE + "ex:Abbey a owl:Class .\n"
+    view, _ = await _proposal(
+        content_module, before=houses, after=houses + "ex:Monastery owl:disjointWith ex:Abbey .\n"
+    )
+
+    units = (await content_module.review_marks.units_and_marks(view.record.change_set_id)).units
+
+    rows = {u.term: u.added_count for u in units if u.kind is UnitKind.TERM}
+    assert rows == {f"{EX}Abbey": 1, f"{EX}Monastery": 1}
 
 
 @pytest.mark.asyncio

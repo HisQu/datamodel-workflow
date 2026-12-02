@@ -1,38 +1,23 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listOntologyTerms } from "../../../api/content/ontologyApi";
 import type { Review, TripleChanges } from "../../../api/content/reviewDecoders";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { parseNTriple, RDF_TYPE } from "../../../shared/rdf/nTriples";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useWorkspace } from "../../../shell/workspace";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import { buildOntologyViewerModel, narrowedTree, OntologyHierarchyTree, ONTOLOGY_ENTITY_TYPES } from "../../ontology";
+import { labelIn } from "../conflicts/conflictTermNames";
 import TripleList from "../page/TripleList";
-
-/** The IRI a statement is about; `null` for a blank node or a line that is no statement. */
-function subjectIri(line: string): string | null {
-  const triple = parseNTriple(line);
-  return triple?.subject.kind === "iri" ? triple.subject.iri : null;
-}
-
-/** The terms the statements are about, each new where the change declares its type and removes no statement of it. */
-function changedTerms(triples: TripleChanges): ReadonlyMap<string, "added" | "changed"> {
-  const subjects = (lines: readonly string[]) => lines.map(parseNTriple).flatMap((triple) => (triple?.subject.kind === "iri" ? [{ iri: triple.subject.iri, typed: triple.predicate === RDF_TYPE }] : []));
-  const removed = new Set(subjects(triples.removed).map((subject) => subject.iri));
-  const terms = new Map<string, "added" | "changed">();
-  for (const { iri, typed } of [...subjects(triples.added), ...subjects(triples.removed).map((subject) => ({ ...subject, typed: false }))]) {
-    if (terms.get(iri) !== "added") terms.set(iri, typed && !removed.has(iri) ? "added" : "changed");
-  }
-  return terms;
-}
+import { moduleTermChanges, TERM_STATUSES } from "./moduleTermChanges";
 
 /**
- * An ontology module's change in the Data model's own hierarchy at the reviewed head (#240; IM-DATA-MODEL's tree):
- * the terms it adds or changes, placed under their parents, each opening on the Data model at that head with its
- * statements. The removed statements, and added ones about no placed term, stay listed. Without a term to place, or
- * while the terms can't be read, every statement shows as before.
+ * An ontology module's change by term (#240, #250; IM-THREAD "a small one shows the obvious first"): first how many
+ * terms it adds, changes and removes, as the server judged them; then the added and changed terms in the Data model's
+ * own hierarchy at the reviewed head, each opening there; the removed ones, and any the tree can't place, by name. The
+ * statements themselves stay reachable in the fold below, open by themselves when no term changed.
  */
 export default function ChangedTermsTree({ review, triples, labels }: { review: Review; triples: TripleChanges; labels: Readonly<Record<string, string>> }) {
   const { t, i18n } = useTranslation();
@@ -41,33 +26,24 @@ export default function ChangedTermsTree({ review, triples, labels }: { review: 
   const head = review.head;
   const load = useCallback((signal: AbortSignal) => listOntologyTerms(projectId, head, null, signal), [projectId, head]);
   const { state, reload } = useLoad(load);
-  const terms = useMemo(() => changedTerms(triples), [triples]);
+  const { statuses, counts } = useMemo(() => moduleTermChanges(triples.termChanges), [triples.termChanges]);
+  const [statementsShown, setStatementsShown] = useState(statuses.size === 0);
   const trees = useMemo(() => {
     if (state.status !== "loaded") return [];
     const model = buildOntologyViewerModel(state.value, i18n.language);
-    const iris = new Set(terms.keys());
+    const iris = new Set([...statuses].flatMap(([iri, status]) => (status === "removed" ? [] : [iri])));
     return ONTOLOGY_ENTITY_TYPES.map((type) => ({ type, entities: narrowedTree(model.entitiesByType[type], iris) })).filter((tree) => tree.entities.length > 0);
-  }, [state, terms, i18n.language]);
-  const added = <TripleList title={t("reviews.item.added", { count: triples.addedCount })} lines={triples.added} labels={labels} tone="added" />;
-  const removed = <TripleList title={t("reviews.item.removed", { count: triples.removedCount })} lines={triples.removed} labels={labels} tone="removed" />;
-  if (state.status === "loading") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
-  // The added statements the trees place are said there; the rest, such as those about no term at the head, stay listed.
-  const placed = new Set(trees.flatMap((tree) => tree.entities.map((entity) => entity.iri)));
-  const uncovered = triples.added.filter((line) => {
-    const iri = subjectIri(line);
-    return iri === null || !placed.has(iri);
-  });
-  if (trees.length === 0) {
-    return (
-      <>
-        {state.status === "failed" ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact /> : null}
-        {added}
-        {removed}
-      </>
-    );
-  }
+  }, [state, statuses, i18n.language]);
+  // The head's tree can't show a removed term, nor one it doesn't declare or couldn't load: those go by name.
+  const placed = new Set(trees.flatMap(({ entities }) => entities.map((entity) => entity.iri)));
+  const settled = state.status === "loaded" || state.status === "failed";
+  const outside = triples.termChanges.filter((term) => statuses.get(term.iri) === "removed" || (settled && !placed.has(term.iri)));
+  const statementCount = triples.addedCount + triples.removedCount;
+  const summary = TERM_STATUSES.filter((status) => counts[status] > 0).map((status) => t(`reviews.item.terms.${status}`, { count: counts[status] }));
   return (
-    <>
+    <div className="space-y-3">
+      {summary.length > 0 ? <p className="text-sm">{summary.join(" · ")}</p> : null}
+      {state.status === "loading" || state.status === "failed" ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact /> : null}
       {trees.map(({ type, entities }) => (
         <section key={type} className="space-y-1">
           <h4 className="app-subsection-title text-sm">{t(`ontologyViewer.entityTypes.${type}`)}</h4>
@@ -78,8 +54,8 @@ export default function ChangedTermsTree({ review, triples, labels }: { review: 
             storageKey={null}
             failingIris={null}
             trailing={(iri) => {
-              const change = terms.get(iri);
-              return change === undefined ? null : <Chip className="shrink-0">{t(`reviews.curation.changes.${change}`)}</Chip>;
+              const status = statuses.get(iri);
+              return status === undefined ? null : <Chip className="shrink-0">{t(`reviews.curation.changes.${status}`)}</Chip>;
             }}
             onSelect={(iri) => {
               open(appPaths.ontology({ version: head, termIri: iri }));
@@ -88,8 +64,30 @@ export default function ChangedTermsTree({ review, triples, labels }: { review: 
           />
         </section>
       ))}
-      {removed}
-      <TripleList title={t("reviews.item.added", { count: uncovered.length + triples.addedCount - triples.added.length })} lines={uncovered} labels={labels} tone="added" />
-    </>
+      {outside.length > 0 ? (
+        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          {outside.map((term) => (
+            <li key={term.iri} className="flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]">
+              {labelIn(term.labels, i18n.language) ?? labels[term.iri] ?? t("reviews.unnamedTerm")}
+              <Chip className="shrink-0">{t(`reviews.curation.changes.${statuses.get(term.iri) ?? "changed"}`)}</Chip>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {statementCount > 0 ? (
+        <ExpandableSection
+          title={t("reviews.item.statements", { count: statementCount })}
+          expanded={statementsShown}
+          onToggle={() => {
+            setStatementsShown((shown) => !shown);
+          }}
+          bodyClassName="space-y-3"
+          persistAfterFirstExpand
+        >
+          <TripleList title={t("reviews.item.added", { count: triples.addedCount })} lines={triples.added} labels={labels} tone="added" />
+          <TripleList title={t("reviews.item.removed", { count: triples.removedCount })} lines={triples.removed} labels={labels} tone="removed" />
+        </ExpandableSection>
+      ) : null}
+    </div>
   );
 }

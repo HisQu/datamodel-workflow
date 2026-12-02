@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
+from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.reviews import (
     BulkRefusal,
     CandidateScores,
@@ -364,8 +365,13 @@ class ReviewUnitBody(_Body):
     kind: UnitKind
     digest: str
     items: list[UnitItemBody]
-    change: UnitChange | None
+    change: UnitChange | None = Field(
+        description="A term unit's change as the model diff judges it; an item's by its file."
+    )
     term: str | None
+    term_kind: OntologyTermKind | None = Field(
+        description="A term unit's kind in the data model; null for any other unit."
+    )
     added_triples: list[str]
     removed_triples: list[str]
     added_count: int
@@ -384,6 +390,7 @@ class ReviewUnitBody(_Body):
             items=[UnitItemBody(kind=i.kind.value, item_id=str(i.item_id)) for i in unit.items],
             change=unit.change,
             term=unit.term,
+            term_kind=unit.term_kind,
             added_triples=list(unit.added_triples),
             removed_triples=list(unit.removed_triples),
             added_count=unit.added_count,

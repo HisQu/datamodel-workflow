@@ -7,7 +7,7 @@ import { EX, fictionalReview, termUsedFinding } from "./reviewFixtures";
 import { blockingCount } from "./reviewPageState";
 
 function row(key: string, kind: ReviewUnit["kind"], term: string | null = null, candidatesToResolve = 0): OutlineRow {
-  const unit: ReviewUnit = { key, kind, digest: key, items: [], change: null, term, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
+  const unit: ReviewUnit = { key, kind, digest: key, items: [], change: null, term, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
   return { key, unit, group: "terms", name: key, level: null, candidatesToResolve, myMark: "ok", markedBy: ["ada"], needsMe: false };
 }
 
