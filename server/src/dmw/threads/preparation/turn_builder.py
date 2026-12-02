@@ -39,7 +39,7 @@ from dmw.threads.preparation.preamble import (
     thread_reference_line,
 )
 from dmw.threads.preparation.prompt_filling import PromptFiller
-from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
+from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools, with_draft_tools
 from dmw.threads.preparation.step_drafts import step_draft
 from dmw.threads.preparation.talk_turns import (
     CORRECTION_LINE,
@@ -57,6 +57,8 @@ from dmw.threads.preparation.turn_policy import (
     READ_SOURCE_TEXT_TOOL,
     READ_THREAD_ENTRIES_TOOL,
     SAVE_MEMORY_TOOL,
+    check_draft_size,
+    check_turn_size,
     effective_dmw_tools,
     reply_context_requirement,
     reply_requirements,
@@ -228,7 +230,14 @@ class TurnBuilder:
             if self._memory_permissions is not None
             else "off"
         )
-        tools = tools.model_copy(update={"dmw": effective_dmw_tools(tools.dmw, personal_policy)})
+        tools = tools.model_copy(
+            update={
+                "dmw": with_draft_tools(
+                    effective_dmw_tools(tools.dmw, personal_policy),
+                    has_draft=body.draft is not None,
+                )
+            }
+        )
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
             body = replace(body, requirements=reply_requirements(tools.dmw))
         else:
@@ -268,8 +277,9 @@ class TurnBuilder:
         note = await self._turn_note(view, path, body, given)
         blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
         fell_back = None if choice.route == candidates[0] else choice.route
+        check_draft_size(self._policy, body.draft)
         try:
-            self._check_size(blocks)
+            check_turn_size(self._policy, blocks, body.draft)
         except DmwError as error:
             if fell_back is None:
                 raise
@@ -324,9 +334,7 @@ class TurnBuilder:
             input_values=dict(body.input_values),
             item_tools=tuple(str(tool.reference) for tool in given),
             talk=body.talk,
-            draft=step_draft(path, plan.step_key, body.expected)
-            if plan.turn_kind is TurnKind.STEP and body.talk is None
-            else None,
+            draft=body.draft,
         )
         requirements = (
             body.requirements
@@ -379,6 +387,7 @@ class TurnBuilder:
         step = await self._agent_step(step_reference)
         filled = await self._prompts.fill(view, outline, path, plan, step)
         limits = step.limits
+        expected = expected_output(step, filled.label_lists, view)
         return TurnBody(
             prompt_block=InputBlock(purpose=InputPurpose.STEP_PROMPT, text=filled.text),
             step=step_reference,
@@ -393,7 +402,7 @@ class TurnBuilder:
             ),
             skills=await self._skills(step),
             item_tools=await step_item_tools(self._content, step),
-            expected=expected_output(step, filled.label_lists, view),
+            expected=expected,
             limits=TurnLimits(
                 timeout_seconds=(
                     limits.timeout_seconds
@@ -410,6 +419,7 @@ class TurnBuilder:
             isolated=step.session.mode is SessionMode.ISOLATED,
             input_values=filled.values,
             instructions=await step_instructions(self._content, step),
+            draft=step_draft(path, plan.step_key, expected),
         )
 
     async def _skills(self, step: AgentStepDefinition) -> tuple[TurnSkill, ...]:
@@ -471,18 +481,6 @@ class TurnBuilder:
         them now (F148), through the same fill. Writes nothing."""
         step = await self._agent_step(self._step_reference(outline, plan))
         return await self._prompts.parts(view, outline, path, plan, step)
-
-    def _check_size(self, blocks: Sequence[InputBlock]) -> None:
-        size = sum(len(block.text.encode()) for block in blocks)
-        if size > self._policy.maximum_turn_input_bytes:
-            raise DmwError(
-                ErrorCode.CONTEXT_LIMIT_EXCEEDED,
-                "The turn's input is larger than the server sends in one turn.",
-                details={
-                    "input_bytes": size,
-                    "setting": "threads.maximum_turn_input_bytes",
-                },
-            )
 
 
 def _may_call_tools(route: TurnRoute, report: CapabilityReport | None) -> bool:

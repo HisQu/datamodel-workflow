@@ -11,10 +11,12 @@ from typing import TYPE_CHECKING, Final
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from dmw.content.public.process import WorkflowContent
+from dmw.content.public.process import PromptContent, StepContent, WorkflowContent
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from tests.content.mongo_support import SETUP_TOKEN
+from tests.support import each
+from tests.threads.batch_support import TALK_PROMPT, offering_talk, talk_step_content
 from tests.threads.fictional_threads import (
     ANNOTATION_PROMPT,
     LABELS,
@@ -173,13 +175,30 @@ INSTANCE_DATA_CHECK: Final = tool_step(
 )
 
 
-def checked_workflow(workflow: WorkflowContent, check_step: str) -> WorkflowContent:
-    """`workflow`'s one step, then the checks on its instance data (`check`)."""
+INSTANCE_DATA_REVIEW: Final = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "human",
+            "name": "Review the instance data",
+            "description": "A participant confirms or corrects the fictional statements.",
+            "instructions": "Confirm the statements, or correct them.",
+            "inputs": {"instance_data": {"accepts": ["instance_data"], "required": True}},
+            "response": {"kind": "review_output", "input": "instance_data", "comment": "optional"},
+        },
+    }
+)
+
+
+def checked_workflow(
+    workflow: WorkflowContent, check_step: str, key: str = "check"
+) -> WorkflowContent:
+    """`workflow`'s steps, then `check_step` (`key`) on the instance data of its first."""
     steps = workflow.model_dump(mode="json")["steps"]
     assert isinstance(steps, list)
     steps.append(
         {
-            "key": "check",
+            "key": key,
             "step": check_step,
             "role": "main",
             "start": "automatic",
@@ -187,6 +206,48 @@ def checked_workflow(workflow: WorkflowContent, check_step: str) -> WorkflowCont
         }
     )
     return WorkflowContent.model_validate({**workflow.model_dump(mode="json"), "steps": steps})
+
+
+def _commit(
+    client: TestClient,
+    headers: dict[str, str],
+    change_set_id: str,
+    view: dict[str, JsonValue],
+    content: StepContent | PromptContent,
+) -> tuple[dict[str, JsonValue], str]:
+    """`content` created in the change set: the new view and the new item's reference."""
+    known = {str(item["new"]) for item in each(view, "items") if isinstance(item, dict)}
+    view = _ok(
+        client.post(
+            f"/api/content/change-sets/{change_set_id}/commits",
+            json={
+                "expected_head": view["head"],
+                "edits": [{"operation": "create", "content": content.model_dump(mode="json")}],
+            },
+            headers=headers,
+        )
+    )
+    (reference,) = (
+        str(item["new"])
+        for item in each(view, "items")
+        if isinstance(item, dict) and str(item["new"]) not in known
+    )
+    return view, reference
+
+
+def _reviewed_with_talk(
+    client: TestClient,
+    headers: dict[str, str],
+    change_set_id: str,
+    view: dict[str, JsonValue],
+    workflow: WorkflowContent,
+) -> tuple[dict[str, JsonValue], WorkflowContent]:
+    """`workflow`, then a review of its instance data offering a talk with its agent (F105)."""
+    view, prompt = _commit(client, headers, change_set_id, view, TALK_PROMPT)
+    view, talk_step = _commit(client, headers, change_set_id, view, talk_step_content(prompt))
+    review = offering_talk(INSTANCE_DATA_REVIEW, talk_step)
+    view, review_step = _commit(client, headers, change_set_id, view, review)
+    return view, checked_workflow(workflow, review_step, key="review")
 
 
 def publish_workflow(
@@ -197,10 +258,12 @@ def publish_workflow(
     annotation_destination: str = "knowledge_data",
     model: tuple[OntologyModuleContent | ShapesContent, ...] | None = None,
     checked: bool = False,
+    talk: bool = False,
 ) -> tuple[str, str]:
     """Publish a one-step annotation Workflow in the project: its reference and the content
     version holding it. `checked`: `builtin:run_checks@1` runs on the step's instance data
-    after it (`check`)."""
+    after it (`check`); `talk`: a person reviews it (`review`), offered a talk with its
+    agent."""
     view = _ok(
         client.post(
             f"/api/projects/{project_id}/content/change-sets",
@@ -261,6 +324,8 @@ def publish_workflow(
             )
         )
         workflow = checked_workflow(workflow, _new(view, "step", besides=agent_step))
+    if talk:
+        view, workflow = _reviewed_with_talk(client, headers, change_set_id, view, workflow)
     view = _ok(
         client.post(
             f"/api/content/change-sets/{change_set_id}/commits",
@@ -283,9 +348,12 @@ def build_api_world(
     model: tuple[OntologyModuleContent | ShapesContent, ...] | None = None,
     entry: str = ENTRY,
     checked: bool = False,
+    talk: bool = False,
+    reply_dmw_tools: tuple[str, ...] = (),
 ) -> ApiWorld:
     """`model` (ontology modules and shapes) makes the step an instance-data extraction;
-    `entry` is the text of the one document, `1/1`."""
+    `entry` is the text of the one document, `1/1`; `checked` and `talk` as
+    `publish_workflow` says; `reply_dmw_tools`, the Thread's reply tools."""
     _ok(
         client.post(
             "/api/accounts/first-administrator",
@@ -355,6 +423,7 @@ def build_api_world(
         annotation_destination=annotation_destination,
         model=model,
         checked=checked,
+        talk=talk,
     )
 
     private_key = Ed25519PrivateKey.generate()
@@ -392,7 +461,11 @@ def build_api_world(
                     "route": {"kind": "agent", "agent_id": "fake", "model_id": None},
                     "step_routes": {},
                     "permission_profile": "dmw_tools_only",
-                    "reply_tools": {"dmw": [], "skill_servers": [], "agent_skills": []},
+                    "reply_tools": {
+                        "dmw": list(reply_dmw_tools),
+                        "skill_servers": [],
+                        "agent_skills": [],
+                    },
                     "reply_item_kinds": [],
                     "agent_instructions": None,
                     "history_preamble": "full_history@1",

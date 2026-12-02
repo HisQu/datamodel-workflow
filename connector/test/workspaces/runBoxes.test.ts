@@ -33,7 +33,7 @@ describe("a Run's box", () => {
     expect(fs.existsSync(path.join(box.folder, "work"))).toBe(true);
     expect(box.draft).not.toBeNull();
     expect(fs.readFileSync(box.draft?.file ?? "", "utf8")).toBe("");
-    expect(box.draft?.continued).toBe(false);
+    expect(box.draft?.holds).toBe("nothing");
     expect(box.readOnly).toContain(path.join(box.folder, "inputs"));
     expect(boxPromptText(box)).toContain(box.draft?.file ?? "missing");
   });
@@ -45,12 +45,27 @@ describe("a Run's box", () => {
 
     const continued = await boxes.open(turnStartMessage({ step_key: "extract", draft: { ...instanceData, continues: true }, mcp: null }).payload, new AbortController().signal);
     expect(continued.draft?.file).toBe(first?.file);
-    expect(continued.draft?.continued).toBe(true);
+    expect(continued.draft?.holds).toBe("earlier_draft");
     expect(fs.readFileSync(continued.draft?.file ?? "", "utf8")).toContain("ortwin");
 
     const fresh = await boxes.open(turnStartMessage({ step_key: "extract", draft: instanceData, mcp: null }).payload, new AbortController().signal);
-    expect(fresh.draft?.continued).toBe(false);
+    expect(fresh.draft?.holds).toBe("nothing");
     expect(fs.readFileSync(fresh.draft?.file ?? "", "utf8")).toBe("");
+  });
+
+  it("starts a talk's draft with the result under review, over whatever the step's file held (F105, #272)", async () => {
+    const boxes = testRunBoxes(temporaryDirectory("box-talk"));
+    const step = (await boxes.open(turnStartMessage({ step_key: "extract", draft: instanceData, mcp: null }).payload, new AbortController().signal)).draft;
+    fs.writeFileSync(step?.file ?? "", '{"turtle": "entity:ortwin a ex:Person ."}\n');
+    const reviewed = '{"turtle": "entity:ortwin a ex:Cleric .", "evidence": [{"segment_path": "head", "quote": "cleric"}]}\n';
+
+    const talk = await boxes.open(turnStartMessage({ step_key: "extract", draft: { ...instanceData, continues: true, text: reviewed }, mcp: null }).payload, new AbortController().signal);
+
+    expect(talk.draft?.file).toBe(step?.file);
+    expect(talk.draft?.holds).toBe("talk_result");
+    expect(fs.readFileSync(talk.draft?.file ?? "", "utf8")).toBe(reviewed);
+    expect(boxPromptText(talk)).toContain("The file holds the result under review");
+    expect(boxPromptText(talk)).not.toContain("ended without submitting");
   });
 
   it("puts the step's skills where the agent's harness loads them, records them, and replaces earlier ones", async () => {

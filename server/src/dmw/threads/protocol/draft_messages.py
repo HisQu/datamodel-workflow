@@ -17,6 +17,15 @@ from pydantic import Field
 from dmw.threads.protocol.values import ProtocolModel, Sha256Digest, UuidV7
 
 RUN_BOXES_FEATURE: Final = "run_boxes/1"
+_FRAME_ENVELOPE_BYTES: Final = 65536
+"""Room in an answer frame for everything but a draft's text."""
+
+
+def draft_read_limit(maximum_frame_bytes: int) -> int:
+    """The largest draft the server reads in one `draft.read`: its text must fit an answer
+    frame even with every character escaped, so it gets under half the frame limit. A talk's
+    starting draft is held to it too, or neither draft tool could read it."""
+    return (maximum_frame_bytes - _FRAME_ENVELOPE_BYTES) // 2
 
 
 class StepDraftOutput(StrEnum):
@@ -33,6 +42,10 @@ class StepDraft(ProtocolModel):
     """True: an earlier turn of this step ended without its output, so the connector keeps
     the file and tells the agent to check it first and go on. False: the connector empties
     it before the turn."""
+    text: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    """A talk's starting draft (F105): the result it is about, as draft lines. A connector
+    that knows the field writes it over the file before the turn; one that does not keeps
+    the file, as `continues` says."""
 
 
 class DraftRead(ProtocolModel):

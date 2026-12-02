@@ -7,7 +7,7 @@ one its submission passes."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -30,6 +30,11 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
     from dmw.threads.services.output_checks.instance_data_drafts import InstanceDataDraft
+
+
+MAXIMUM_LISTED_PROBLEMS: Final = 20
+"""Problems one check lists; with quotes of up to 2,000 characters they stay well inside a
+tool result (`threads.mcp_endpoint.maximum_tool_result_characters`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,7 +78,7 @@ async def check_draft(
         whole.append({"line": None, "reason": f"Between 1 and {maximum_statements} statements."})
     if target is None or whole:
         return CheckedInstanceDataDraft(
-            problems=[*whole, *draft.problems], coverage=coverage([]), output=None
+            problems=_listed([*whole, *draft.problems]), coverage=coverage([]), output=None
         )
     sources = await selection_anchors(content, request.versions_used, target)
     evidence, indexed = anchored_evidence(
@@ -94,7 +99,7 @@ async def check_draft(
     problems.sort(key=_line_order)
     if problems:
         return CheckedInstanceDataDraft(
-            problems=problems, coverage=coverage(checked.statements), output=None
+            problems=_listed(problems), coverage=coverage(checked.statements), output=None
         )
     navigation = (expected.document if sources.selection else None) or str(target)
     return CheckedInstanceDataDraft(
@@ -110,6 +115,20 @@ async def check_draft(
             statements=recorded_statements(draft.statements, evidence, checked),
         ),
     )
+
+
+def _listed(problems: list[JsonValue]) -> list[JsonValue]:
+    """The first problems by line, and a count of the rest: a draft's lines are not capped,
+    so a long one can carry problems past what a tool's result holds, and the agent then gets
+    none to act on. It fixes these and checks again."""
+    if len(problems) <= MAXIMUM_LISTED_PROBLEMS:
+        return problems
+    rest = len(problems) - MAXIMUM_LISTED_PROBLEMS
+    more: JsonValue = {
+        "line": None,
+        "reason": f"{rest} more problems are not listed: fix these, then check again.",
+    }
+    return [*problems[:MAXIMUM_LISTED_PROBLEMS], more]
 
 
 def _line_order(problem: JsonValue) -> int:

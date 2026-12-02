@@ -5,7 +5,7 @@ the connections; split out so the hub keeps to serving and its registry."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.connector_hub import outbound
@@ -17,6 +17,7 @@ from dmw.threads.connector_hub.pc_requests import (
     ask_tested_program,
     send_update_install,
 )
+from dmw.threads.protocol.draft_messages import draft_read_limit
 from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
 
 if TYPE_CHECKING:
@@ -33,9 +34,6 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.draft_messages import DraftText, DraftUnavailable
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
     from dmw.threads.protocol.workspace_messages import WorkspaceChanged, WorkspaceSourceMoved
-
-_FRAME_ENVELOPE_BYTES: Final = 65536
-"""Room in an answer frame for everything but a draft's text."""
 
 
 class PcRequests(ABC):
@@ -84,10 +82,9 @@ class PcRequests(ABC):
     async def read_draft(
         self, connector_id: ConnectorId, turn_id: str
     ) -> DraftText | DraftUnavailable | PcRequestUnanswered:
-        """The draft file of a turn running on a connected connector (T-3b). Its text must fit
-        an answer frame, even with every character escaped, so it gets under half the frame
-        limit. Raises `connector_offline` when the connector is not connected."""
-        maximum_bytes = (self._policy.maximum_frame_bytes - _FRAME_ENVELOPE_BYTES) // 2
+        """The draft file of a turn running on a connected connector (T-3b), up to
+        `draft_read_limit`. Raises `connector_offline` when the connector is not connected."""
+        maximum_bytes = draft_read_limit(self._policy.maximum_frame_bytes)
         return await ask_draft_read(
             self._connected(connector_id), self._now(), turn_id, maximum_bytes
         )

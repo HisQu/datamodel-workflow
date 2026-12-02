@@ -337,6 +337,12 @@ export type Continues = boolean;
  */
 export type StepDraftOutput = "instance_data";
 /**
+ * A talk's starting draft (F105): the result it is about, as draft lines. A connector
+ * that knows the field writes it over the file before the turn; one that does not keeps
+ * the file, as `continues` says.
+ */
+export type Text1 = string | null;
+/**
  * For change sets, and for `reply` turns: item kinds `propose_change_set` may touch.
  */
 export type AllowedItemKinds = string[];
@@ -364,7 +370,7 @@ export type InputPurpose =
   | "step_instructions"
   | "step_prompt"
   | "turn_note";
-export type Text1 = string;
+export type Text2 = string;
 export type Input1 = InputBlock[];
 export type InputDigest = string;
 /**
@@ -832,7 +838,7 @@ export type Slot = string;
 /**
  * The input as participants read it.
  */
-export type Text2 = string;
+export type Text3 = string;
 export type Inputs2 = HumanStepInput[];
 export type Instructions = string;
 export type Kind18 = "human_step_requested";
@@ -1083,7 +1089,7 @@ export type Name6 = string;
 /**
  * A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`.
  */
-export type Text3 = string | null;
+export type Text4 = string | null;
 /**
  * The latest output of each part it made so far.
  */
@@ -1413,7 +1419,7 @@ export type Target = string | null;
 export type Actions = ViewerAction[];
 export type Kind31 = "message_delta";
 export type MessageIndex = number;
-export type Text4 = string;
+export type Text5 = string;
 export type Kind32 = "tool_call";
 export type Title6 = string;
 export type ToolCallId1 = string;
@@ -1821,6 +1827,7 @@ export interface RequirementHint {
 export interface StepDraft {
   continues: Continues;
   output: StepDraftOutput;
+  text?: Text1;
 }
 /**
  * What the turn's step must submit, resolved at preparation, so the MCP endpoint
@@ -1840,7 +1847,7 @@ export interface ExpectedOutput {
 }
 export interface InputBlock {
   purpose: InputPurpose;
-  text: Text1;
+  text: Text2;
 }
 /**
  * This run's values for the step's declared inputs (ADR-0032 D7), frozen with the
@@ -2420,7 +2427,7 @@ export interface HumanStepInput {
   label?: Label1;
   part: Part1;
   slot: Slot;
-  text: Text2;
+  text: Text3;
   /**
    * The structured input, for `review_output` responses.
    */
@@ -2758,7 +2765,7 @@ export interface ProjectedValue {
   entry: Entry2;
   kind: ValueKind;
   name: Name6;
-  text?: Text3;
+  text?: Text4;
 }
 /**
  * A tool run an agent's `run_tool` call asked for in a step's latest attempt.
@@ -3001,7 +3008,7 @@ export interface TurnProgressMessage {
 export interface MessageDeltaEvent {
   kind: Kind31;
   message_index: MessageIndex;
-  text: Text4;
+  text: Text5;
 }
 export interface ToolCallEvent {
   kind: Kind32;
