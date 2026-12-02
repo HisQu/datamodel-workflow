@@ -277,7 +277,8 @@ SERVER_RULES: Final = (
         "bounded body); map its statuses and NoAnswer to your own error",
         _lines(
             r"\burllib\.request\b|\burlopen\(|"
-            r"^\s*(?:import|from)\s+(?:http\.client|httpx2?|requests|aiohttp|urllib3)\b"
+            r"^\s*(?:import|from)\s+(?:http\.client|httpx2?|requests|aiohttp|urllib3)\b|"
+            r"^\s*from\s+(?:http|urllib)\s+import\s+[^#]*\b(?:client|request)\b"
         ),
     ),
     (

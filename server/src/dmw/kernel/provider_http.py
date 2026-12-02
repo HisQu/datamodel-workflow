@@ -11,6 +11,7 @@ error, or uses `send`, which raises the kernel's `DEPENDENCY_UNAVAILABLE`.
 from __future__ import annotations
 
 import asyncio
+import http.client
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -46,18 +47,33 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
 
 @dataclass(frozen=True, slots=True)
 class OutwardRequest:
-    """One request as a site builds it; the kernel adds only the user agent."""
+    """One request as a site builds it; the kernel adds only the user agent. Its headers and
+    body stay out of `repr`, so a credential never reaches a log line through it."""
 
     method: str
     url: str
-    headers: Mapping[str, str] = field(default_factory=dict)
-    body: bytes | None = None
+    headers: Mapping[str, str] = field(default_factory=dict, repr=False)
+    body: bytes | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class NoAnswer:
+    """No usable answer: none came in time, the connection failed, the request could not be
+    sent, or the body broke off or passed the bound. `error` names the failure's class
+    (`TimeoutError`, `URLError`, `IncompleteRead`, `ResponseTooLarge`), never its text, which
+    may quote the request's headers."""
+
+    error: str
+    timed_out: bool
 
 
 @dataclass(frozen=True, slots=True)
 class ProviderResponse:
     status: int
     body: bytes
+    body_failure: NoAnswer | None = None
+    """Why the body is not whole (it stalled, broke off or passed the bound); `body` is then
+    empty. The status still stands: a refusal stays a refusal."""
 
     @property
     def succeeded(self) -> bool:
@@ -70,16 +86,6 @@ class ProviderResponse:
         except ValidationError:
             # Never chained: the validation error quotes the body, which may hold a token.
             raise provider_unavailable(provider) from None
-
-
-@dataclass(frozen=True, slots=True)
-class NoAnswer:
-    """No answer DMW can use: none came in time, the connection failed, or the body passed
-    the limit. `error` names the failure's class (`TimeoutError`, `URLError`,
-    `ResponseTooLarge`), never its text, which may quote the request."""
-
-    error: str
-    timed_out: bool
 
 
 def provider_unavailable(provider: str) -> DmwError:
@@ -99,6 +105,15 @@ def provider_timed_out(provider: str, seconds: int) -> DmwError:
     )
 
 
+# A header value with a line break raises ValueError quoting it; an aborted body, HTTPException.
+_SEND_FAILURES: Final = (urllib.error.URLError, OSError, http.client.HTTPException, ValueError)
+
+
+def _no_answer(error: Exception) -> NoAnswer:
+    cause = error.reason if isinstance(error, urllib.error.URLError) else error
+    return NoAnswer(type(error).__name__, timed_out=isinstance(cause, TimeoutError))
+
+
 @final
 class ProviderHttp:
     __slots__ = ("_opener", "_provider", "_response_limit_bytes", "_timeout_seconds")
@@ -115,6 +130,11 @@ class ProviderHttp:
         self._response_limit_bytes = response_limit_bytes
         self._opener = urllib.request.build_opener(_NoRedirects())
 
+    @property
+    def timeout_seconds(self) -> float:
+        """The bound of each socket operation: connecting, and each read of the answer."""
+        return self._timeout_seconds
+
     async def send(
         self,
         method: str,
@@ -123,35 +143,46 @@ class ProviderHttp:
         headers: Mapping[str, str],
         body: bytes | None = None,
     ) -> ProviderResponse:
-        """Any HTTP status comes back as a response; only no usable answer raises."""
+        """Any HTTP status with its whole body comes back; anything less raises."""
         outcome = await self.exchange(OutwardRequest(method, url, headers, body))
-        if isinstance(outcome, NoAnswer):
-            if outcome.timed_out:
-                raise provider_timed_out(self._provider, int(self._timeout_seconds))
-            raise provider_unavailable(self._provider)
-        return outcome
+        if isinstance(outcome, ProviderResponse):
+            if outcome.body_failure is None:
+                return outcome
+            outcome = outcome.body_failure
+        if outcome.timed_out:
+            raise provider_timed_out(self._provider, int(self._timeout_seconds))
+        raise provider_unavailable(self._provider)
 
-    async def exchange(self, request: OutwardRequest) -> ProviderResponse | NoAnswer:
-        """Any HTTP status, or `NoAnswer`; never raises for the network."""
-        return await asyncio.to_thread(self._exchange, request)
+    async def exchange(
+        self, request: OutwardRequest, *, read_body: bool = True
+    ) -> ProviderResponse | NoAnswer:
+        """Any HTTP status, or `NoAnswer` when none came; never raises for the network.
+        `read_body=False` takes the status alone, for a caller the status answers."""
+        return await asyncio.to_thread(self._exchange, request, read_body=read_body)
 
-    def _exchange(self, outward: OutwardRequest) -> ProviderResponse | NoAnswer:
-        request = urllib.request.Request(  # noqa: S310 - configured http(s) URLs only
-            outward.url,
-            data=outward.body,
-            method=outward.method,
-            headers={**outward.headers, "User-Agent": USER_AGENT},
-        )
+    def _exchange(self, outward: OutwardRequest, *, read_body: bool) -> ProviderResponse | NoAnswer:
         try:
-            # A refusal's body is read under the same handler as an answer's: either may stall.
+            request = urllib.request.Request(  # noqa: S310 - configured http(s) URLs only
+                outward.url,
+                data=outward.body,
+                method=outward.method,
+                headers={**outward.headers, "User-Agent": USER_AGENT},
+            )
             status, answer = self._answer(request)
+        except _SEND_FAILURES as error:
+            return _no_answer(error)
+        try:
             with answer:
-                body = answer.read(self._response_limit_bytes + 1)
-        except (urllib.error.URLError, OSError) as error:
-            cause = error.reason if isinstance(error, urllib.error.URLError) else error
-            return NoAnswer(type(error).__name__, timed_out=isinstance(cause, TimeoutError))
+                body = answer.read(self._response_limit_bytes + 1) if read_body else b""
+                declared = answer.headers.get("Content-Length", "")
+        except _SEND_FAILURES as error:
+            # A refusal's body is read under the same bound as an answer's: either may stall.
+            return ProviderResponse(status, b"", _no_answer(error))
         if len(body) > self._response_limit_bytes:
-            return NoAnswer("ResponseTooLarge", timed_out=False)
+            return ProviderResponse(status, b"", NoAnswer("ResponseTooLarge", timed_out=False))
+        if read_body and declared.isdigit() and len(body) < int(declared):
+            # urllib hands back a body cut short by a closed connection without an error.
+            return ProviderResponse(status, b"", NoAnswer("IncompleteRead", timed_out=False))
         return ProviderResponse(status, body)
 
     def _answer(

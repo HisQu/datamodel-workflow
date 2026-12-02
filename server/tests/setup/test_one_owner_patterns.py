@@ -157,6 +157,13 @@ def _write(root: Path, relative: str, text: str) -> None:
             "from dmw.kernel.provider_http import ProviderHttp\n",
             1,
         ),
+        (  # The form review round 1 found unseen: `client.HTTPSConnection(...)` after it.
+            "outward-http",
+            "server/src/dmw/data/knowledge/exporters/fictional.py",
+            "from http import client\n",
+            "from http import HTTPStatus\n",
+            1,
+        ),
         (  # The Workflow wiring's kind-overlap check, which ADR-0043 E6 replaced (fe91d9225).
             "value-kind-fit",
             "server/src/dmw/content/process/workflow_rules.py",

@@ -116,7 +116,7 @@ class HydraEngine:
         body: Mapping[str, object] | None = None,
     ) -> dict[str, object]:
         answer = await self._http.exchange(
-            hydra_request(self._admin_url, method, path, query, body)
+            _hydra_request(self._admin_url, method, path, query, body)
         )
         if isinstance(answer, NoAnswer):
             raise _unavailable()
@@ -126,7 +126,7 @@ class HydraEngine:
                 "The sign-in request is unknown or has expired; start it again from the app.",
                 details={"resource_kind": "companion_sign_in"},
             )
-        if not answer.succeeded:
+        if not answer.succeeded or answer.body_failure is not None:
             raise _unavailable()
         if not answer.body:
             return {}
@@ -137,7 +137,7 @@ class HydraEngine:
         return decoded if isinstance(decoded, dict) else {}
 
 
-def hydra_request(
+def _hydra_request(
     admin_url: str,
     method: str,
     path: str,

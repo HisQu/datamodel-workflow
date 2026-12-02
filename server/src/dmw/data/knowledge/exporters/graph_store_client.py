@@ -45,8 +45,8 @@ class GraphStoreClient:
 
     async def read(self, graph: Iri) -> bytes | None:
         """The graph's N-Triples as the target holds it; `None` if it cannot be read."""
-        answer = await self._http.exchange(graph_store_request(self._settings, graph, "GET"))
-        if isinstance(answer, NoAnswer) or not answer.succeeded:
+        answer = await self._http.exchange(_graph_store_request(self._settings, graph, "GET"))
+        if isinstance(answer, NoAnswer) or not answer.succeeded or answer.body_failure:
             return None
         return answer.body
 
@@ -64,7 +64,9 @@ class GraphStoreClient:
         body: bytes | None,
         accepted: frozenset[int],
     ) -> int:
-        answer = await self._http.exchange(graph_store_request(self._settings, graph, method, body))
+        answer = await self._http.exchange(
+            _graph_store_request(self._settings, graph, method, body), read_body=False
+        )
         if isinstance(answer, NoAnswer):
             raise self._failed(graph, status=None, reason=answer.error)
         if answer.status not in accepted:
@@ -85,7 +87,7 @@ class GraphStoreClient:
         )
 
 
-def graph_store_request(
+def _graph_store_request(
     settings: GraphStoreTargetSettings,
     graph: Iri,
     method: Literal["GET", "PUT", "DELETE"],

@@ -8,6 +8,7 @@ token are `graph_store_client.py`'s.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Literal, final
 
 from dmw.data.knowledge.domain.exports import GraphReceipt
@@ -58,10 +59,10 @@ class GraphStoreExporter:
     async def _digest_of(self, graph: Iri) -> str | None:
         """The graph as the target holds it, by value; `None` if it cannot be read."""
         held = await self._client.read(graph)
-        return comparison_digest(held) if held is not None else None
+        return await asyncio.to_thread(comparison_digest, held) if held is not None else None
 
     async def _put(self, graph: Iri, quads: tuple[Quad, ...]) -> GraphReceipt:
-        body = canonical_n_triples(quads)
+        body = await asyncio.to_thread(canonical_n_triples, quads)
         status = await self._client.replace(graph, body)
         return GraphReceipt(
             graph=graph.value,

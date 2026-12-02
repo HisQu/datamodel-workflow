@@ -38,7 +38,7 @@ class ResendEmailSender:
         return True
 
     async def send(self, email: RenderedEmail) -> None:
-        answer = await self._http.exchange(resend_request(self._settings, email))
+        answer = await self._http.exchange(_resend_request(self._settings, email))
         if isinstance(answer, NoAnswer):
             raise _failed(status=None, reason=answer.error)
         if answer.status not in _ACCEPTED_STATUSES:
@@ -62,7 +62,7 @@ class ResendEmailSender:
         return printable.replace(key, "[key]")[:_PROVIDER_MESSAGE_LIMIT]
 
 
-def resend_request(settings: EmailSettings, email: RenderedEmail) -> OutwardRequest:
+def _resend_request(settings: EmailSettings, email: RenderedEmail) -> OutwardRequest:
     body = {
         "from": settings.from_address,
         "to": [email.to],

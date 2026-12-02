@@ -55,7 +55,10 @@ class ComposeResearchSpaceRuntime:
         if restart.exit_code != 0:
             msg = "restart"
             raise _unavailable(msg, restart.last_lines)
-        if settings.runtime.ready_url and not await self._wait_until_ready():
+        runtime = settings.runtime
+        if runtime.ready_url and not await researchspace_answers(
+            runtime.ready_url, within_seconds=runtime.ready_timeout_seconds
+        ):
             raise DmwError(
                 ErrorCode.RESEARCHSPACE_UNAVAILABLE,
                 "ResearchSpace did not answer after its restart; it may still be starting.",
@@ -95,17 +98,18 @@ class ComposeResearchSpaceRuntime:
             return RuntimeStatus.UNREACHABLE
         return service_status(result.stdout)
 
-    async def _wait_until_ready(self) -> bool:
-        """Whether ResearchSpace answers below a server error before the ready time ends."""
-        runtime = self._settings.runtime
-        http = ProviderHttp(provider="ResearchSpace", timeout_seconds=_PROBE_SECONDS)
-        deadline = time.monotonic() + runtime.ready_timeout_seconds
-        while time.monotonic() < deadline:
-            answer = await http.exchange(OutwardRequest("GET", runtime.ready_url))
-            if not isinstance(answer, NoAnswer) and answer.status < 500:
-                return True
-            await asyncio.sleep(_POLL_SECONDS)
-        return False
+
+async def researchspace_answers(ready_url: str, *, within_seconds: float) -> bool:
+    """Whether ResearchSpace answers with a status below a server error (a redirect to its
+    sign-in counts) before `within_seconds` end; the status alone, no body."""
+    http = ProviderHttp(provider="ResearchSpace", timeout_seconds=_PROBE_SECONDS)
+    deadline = time.monotonic() + within_seconds
+    while time.monotonic() < deadline:
+        answer = await http.exchange(OutwardRequest("GET", ready_url), read_body=False)
+        if not isinstance(answer, NoAnswer) and answer.status < 500:
+            return True
+        await asyncio.sleep(_POLL_SECONDS)
+    return False
 
 
 def service_status(output: str) -> RuntimeStatus:

@@ -8,7 +8,7 @@ import threading
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderHttp
+from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderHttp, ProviderResponse
 
 pytestmark = pytest.mark.asyncio
 
@@ -73,25 +73,55 @@ async def test_a_providers_refusal_comes_back_as_its_status_and_body() -> None:
     assert (response.status, response.body) == (404, b"no")
 
 
-async def test_every_outward_request_names_dmw_and_a_body_past_its_bound_is_no_answer() -> None:
-    # Spec (X-H1): the kernel owns the user agent, and a body past the caller's bound is no
-    # usable answer, never a silently cut one (a cut graph would read back as a wrong digest).
+async def _answer_once(
+    sent: bytes, *, limit: int = 1024
+) -> tuple[ProviderResponse | NoAnswer, bytes]:
+    """One exchange with a loopback stand-in that answers `sent` and closes."""
     with socket.create_server(("127.0.0.1", 0)) as listener:
         received: list[bytes] = []
 
-        def answer_six_bytes() -> None:
+        def answer() -> None:
             connection = listener.accept()[0]
             with connection:
                 received.append(connection.recv(65536))
-                connection.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nsix by")
+                connection.sendall(sent)
 
-        answering = threading.Thread(target=answer_six_bytes, daemon=True)
+        answering = threading.Thread(target=answer, daemon=True)
         answering.start()
-        http = ProviderHttp(provider="A store", timeout_seconds=5, response_limit_bytes=5)
-        answer = await http.exchange(
+        http = ProviderHttp(provider="A store", timeout_seconds=5, response_limit_bytes=limit)
+        outcome = await http.exchange(
             OutwardRequest("GET", f"http://127.0.0.1:{listener.getsockname()[1]}/graph")
         )
         answering.join(timeout=5)
+    return outcome, received[0]
 
-    assert answer == NoAnswer("ResponseTooLarge", timed_out=False)
-    assert b"\r\nUser-Agent: DMW\r\n" in received[0]
+
+async def test_every_outward_request_names_dmw_and_a_body_past_its_bound_is_not_cut() -> None:
+    # Spec (X-H1): the kernel owns the user agent, and a body past the caller's bound is no
+    # usable body, never a silently cut one; the status still stands.
+    outcome, received = await _answer_once(
+        b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nsix by", limit=5
+    )
+
+    assert outcome == ProviderResponse(200, b"", NoAnswer("ResponseTooLarge", timed_out=False))
+    assert b"\r\nUser-Agent: DMW\r\n" in received
+
+
+async def test_a_body_that_breaks_off_before_its_declared_length_is_not_whole() -> None:
+    # Spec (review round 1): a graph cut short by a closed connection must not read back as
+    # the shorter graph; urllib hands such a body back without an error.
+    outcome, _ = await _answer_once(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nfour")
+
+    assert outcome == ProviderResponse(200, b"", NoAnswer("IncompleteRead", timed_out=False))
+
+
+async def test_a_header_that_cannot_be_sent_is_no_answer_and_never_quoted() -> None:
+    # Spec: credentials never reach an error or a log. Python refuses a header value with a
+    # line break in an error that quotes it, such as a pasted key with a newline.
+    secret = "fictional-key\nsecond-line"  # noqa: S105 - fictional
+    request = OutwardRequest("GET", "http://127.0.0.1:9/", {"Authorization": f"Bearer {secret}"})
+
+    outcome = await ProviderHttp(provider="A store", timeout_seconds=1).exchange(request)
+
+    assert outcome == NoAnswer("ValueError", timed_out=False)
+    assert "fictional-key" not in repr(request)
