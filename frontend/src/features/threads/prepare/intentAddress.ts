@@ -64,12 +64,14 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
   switch (kind) {
     case "run": {
       const contentVersion = readOptionalString(intent, "contentVersion");
+      const inputValues = intent["inputValues"] === undefined ? undefined : readTextValues(readObject(intent["inputValues"], "input values"));
       return {
         ...base,
         kind,
         workflow: readNullableString(intent, "workflow"),
         ...readRunEntries(intent),
         ...(contentVersion === undefined ? {} : { contentVersion }),
+        ...(inputValues === undefined ? {} : { inputValues }),
       };
     }
     case "author": {
@@ -108,6 +110,10 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
 }
 
 /** Only a path of this app: never another host or a scheme (WA-10). */
+function readTextValues(values: JsonObject): Readonly<Record<string, string>> {
+  return Object.fromEntries(Object.keys(values).map((name) => [name, readString(values, name)]));
+}
+
 function readReturnTo(intent: JsonObject): AppPath | null {
   const returnTo = readNullableString(intent, "returnTo");
   return returnTo !== null && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;

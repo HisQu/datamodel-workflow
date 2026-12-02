@@ -15,6 +15,12 @@ describe("readOntologyTermListing", () => {
   it("reads a listing without the field as declaring none", () => {
     expect(readOntologyTermListing(listing({})).namespaces).toEqual([]);
   });
+
+  it("reads the pinned repositories as module B groups them, with the branch each follows", () => {
+    const repositories = [{ repository: "https://example.invalid/harbour/ontology", ref: "main" }, { repository: "https://example.invalid/tides/ontology", ref: null }];
+    expect(readOntologyTermListing(listing({ upstream_repositories: repositories })).upstreamRepositories).toEqual(repositories);
+    expect(readOntologyTermListing(listing({})).upstreamRepositories).toEqual([]);
+  });
 });
 
 const checksBody = (readiness: Record<string, unknown>) => ({

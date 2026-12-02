@@ -25,6 +25,7 @@ const INTENTS: readonly ThreadIntent[] = [
   { kind: "release", projectId: "fictional-project", returnTo: "/data-model" },
   { kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], corpusVersion: null, contentVersion: "project@older" },
   { kind: "edit", projectId: "fictional-project", returnTo: "/threads/thread-1", itemKind: "workflow", item: "wf-1@a", name: "Annotate", within: "root-1@b" },
+  { kind: "run", projectId: "fictional-project", returnTo: "/data-model", workflow: null, entries: [], corpusVersion: null, inputValues: { version: "https://example.invalid/harbour/ontology main" } },
 ];
 
 it.each(INTENTS)("reads back the $kind intent and its request key from the address", (intent) => {

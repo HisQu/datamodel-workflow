@@ -123,6 +123,10 @@ class ChangeSetRecord:
     origin: ChangeSetOrigin | None = None
     client_key: str | None = None
     """Proposal retry key, unique within the collection and author."""
+    key_shared: bool = False
+    """`client_key` is module B's own, unique within the collection whoever proposes: the
+    first proposer's change set is every later one's (an upstream import's). No caller
+    sets it."""
     last_keyed_commit: KeyedCommit | None = None
     """Set by a keyed proposal once it is ready, and by each keyed commit after it."""
     proposal_ready: bool = True

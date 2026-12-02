@@ -91,6 +91,13 @@ export interface UpstreamPin {
   readonly licence: string | null;
 }
 
+/** A repository the version's modules are pinned to, however the pins write it, and the branch
+ * or tag a check for its newer versions reads; `null` for none. Module B groups them. */
+export interface UpstreamRepository {
+  readonly repository: string;
+  readonly ref: string | null;
+}
+
 /** A namespace the model's modules declare (their `@prefix`), a namespace with no term yet too. */
 export interface DeclaredNamespace {
   readonly prefix: string;
@@ -104,6 +111,8 @@ export interface OntologyTermListing {
   readonly terms: readonly TermCard[];
   /** By prefix; none from a server that doesn't serve them. */
   readonly namespaces: readonly DeclaredNamespace[];
+  /** None from a server that doesn't serve them. */
+  readonly upstreamRepositories: readonly UpstreamRepository[];
 }
 
 /** One label or definition triple exactly as stored: what an edit replaces. */
@@ -172,6 +181,7 @@ export function listOntologyTerms(
 export function readOntologyTermListing(body: unknown): OntologyTermListing {
   const listing = readObject(body, "ontology term listing");
   const namespaces = listing["namespaces"];
+  const repositories = listing["upstream_repositories"];
   return {
     version: readString(listing, "version"),
     modules: readArray(listing["modules"], "modules", (item) => {
@@ -201,6 +211,13 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
         : readArray(namespaces, "namespaces", (item) => {
             const declared = readObject(item, "declared namespace");
             return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
+          }),
+    upstreamRepositories:
+      repositories === undefined
+        ? []
+        : readArray(repositories, "upstream repositories", (item) => {
+            const pinned = readObject(item, "upstream repository");
+            return { repository: readString(pinned, "repository"), ref: readNullableString(pinned, "ref") };
           }),
   };
 }

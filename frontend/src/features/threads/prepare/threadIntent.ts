@@ -58,6 +58,8 @@ export type RunIntent = IntentBase &
     readonly workflow: string | null;
     /** A model version (`CollectionVersionRef`) to preselect, such as the one a page shows; absent: the newest. */
     readonly contentVersion?: string;
+    /** Text values a page offers for the inputs of these names, of whichever Workflow is picked; the person can change them. */
+    readonly inputValues?: Readonly<Record<string, string>>;
   };
 
 /** Make a new item, by agent or by hand (F37, SB-11, SB-12). */

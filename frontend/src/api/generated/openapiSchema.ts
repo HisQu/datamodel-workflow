@@ -14023,6 +14023,11 @@ export interface components {
              */
             terms: components["schemas"]["TermCardBody"][];
             /**
+             * Upstream Repositories
+             * @description Each repository the version's pins name, however they write it, with the branch or tag the check for newer versions reads.
+             */
+            upstream_repositories: components["schemas"]["UpstreamRepositoryBody"][];
+            /**
              * Version
              * @description Model version reference: <collection id>@<commit>.
              */
@@ -21475,6 +21480,16 @@ export interface components {
             licence: string | null;
             /** Path */
             path: string;
+            /** Repository */
+            repository: string;
+        };
+        /** UpstreamRepositoryBody */
+        UpstreamRepositoryBody: {
+            /**
+             * Ref
+             * @description The branch or tag its pins follow; none for none.
+             */
+            ref: string | null;
             /** Repository */
             repository: string;
         };
