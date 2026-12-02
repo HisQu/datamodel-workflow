@@ -43,9 +43,12 @@ export class ApiRouteReports {
 
   constructor(private readonly dependencies: ApiRouteReportsDependencies) {}
 
-  /** Every route's discovery; `force` lists again although GTA's cache is valid. */
-  async discoverAll(force = false): Promise<void> {
-    await Promise.all(Object.keys(this.dependencies.configuration.api_routes).map((routeId) => this.discover(routeId, force)));
+  /**
+   * Every route's discovery; `force` lists again although GTA's cache is valid. An `unattended`
+   * one that GTA fails keeps a route as last discovered without a problem; the next check tries again.
+   */
+  async discoverAll(force = false, unattended = false): Promise<void> {
+    await Promise.all(Object.keys(this.dependencies.configuration.api_routes).map((routeId) => this.discover(routeId, force, unattended)));
     await this.refreshStatuses();
   }
 
@@ -104,7 +107,7 @@ export class ApiRouteReports {
     };
   }
 
-  private async discover(routeId: string, force: boolean): Promise<void> {
+  private async discover(routeId: string, force: boolean, unattended = false): Promise<void> {
     const route = this.dependencies.configuration.api_routes[routeId];
     if (route === undefined) return;
     const configured = route.models.map((modelId) => ({ model_id: modelId, display_name: modelId }));
@@ -118,6 +121,7 @@ export class ApiRouteReports {
     try {
       discovered = await this.dependencies.gta.discover(routeId, force);
     } catch (error) {
+      if (unattended && this.states.get(routeId)?.problem === null) return;
       const problem = gtaProblemOf(error);
       // A provider without a readable listing is still usable with the models configured for it.
       const usable = configured.length > 0 && problem.code === "provider_request_failed";

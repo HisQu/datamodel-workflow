@@ -5,6 +5,7 @@
 #   1. installs the connector with the one command, without a terminal, and the server approves it;
 #      runs the library's Python merge_rankings tool, with no host uv or Python;
 #   2. runs it again in a terminal: an upgrade in place that keeps the pairing and asks the setup's questions;
+#      then, once revoked while running and once while stopped, runs it again to pair anew (#233);
 #   3. removes it all with --uninstall.
 # It also checks that a connector path the server doesn't know is a 404, never the web app's page.
 #
@@ -121,7 +122,9 @@ build_stage() {
         docker build -q "${label[@]}" -f connector/packaging/unix/Dockerfile --target "$1" -t "$2" - >/dev/null
 }
 
+built_without_git_wheels=0
 if [ -z "$release_folder" ]; then
+    built_without_git_wheels=1
     step "Build this checkout's Linux release in a disposable limited container"
     release_folder=$work/releases
     mkdir "$release_folder"
@@ -244,6 +247,33 @@ as_ada sh -ec '/home/ada/.local/bin/dmw-connector tools list | grep -q "No tool 
 as_ada sh -ec 'find /home/ada/.local/share/dmw -path "*/tool-programs/*/uv" -type f | grep -q .'
 pass "installed library tool, unasked under Automatic, pinned uv and managed Python, with no developer runtime"
 
+step "1c. A reviewed package this release lacks: named with its remedy, repaired, then the tool's refusal once (#206, #207)"
+# Only a release built here is known to lack embedding (--without-git-wheels), as 0.1.10 did;
+# a given one may carry it.
+if [ "$built_without_git_wheels" = 1 ]; then
+    docker exec "$run-server" python /tmp/library-tool-check.py package-start "$connector_id"
+    docker exec "$run-server" python /tmp/library-tool-check.py package-finish 1 not_carried
+    docker exec "$run-server" python /tmp/library-tool-check.py package-run 2 python 0
+    docker exec "$run-server" python /tmp/library-tool-check.py package-finish 2 no_python
+    # The remedy the step names: the PC's owner gives the reviewed wheel a folder in find_links.
+    as_ada grep -q '^\[tool_runtimes.python\]' /home/ada/.config/dmw/connector/connector.toml && fail "connector.toml already has a [tool_runtimes.python] table"
+    as_ada mkdir -p /home/ada/reviewed-wheels
+    committed_tar connector/packaging/carried-wheels/embedding-0.5.1-py3-none-any.whl |
+        as_ada tar -x --strip-components 3 -C /home/ada/reviewed-wheels
+    as_ada sh -ec 'printf "\n[tool_runtimes.python]\nfind_links = [\"/home/ada/reviewed-wheels\"]\n" >>/home/ada/.config/dmw/connector/connector.toml'
+    as_ada systemctl --user restart dmw-connector.service
+    # The old session may still count as online for a moment; the step goes to the new one.
+    for _ in $(seq 30); do online || break; sleep 1; done
+    wait_for 60 "the restarted connector online" online
+    docker exec "$run-server" python /tmp/library-tool-check.py package-run 3 package 0
+    docker exec "$run-server" python /tmp/library-tool-check.py package-finish 3 completed
+    docker exec "$run-server" python /tmp/library-tool-check.py package-run 4 package 1
+    docker exec "$run-server" python /tmp/library-tool-check.py package-finish 4 refused
+    pass "the missing package named with its remedy, a setup step named, the repaired start, the refusal once"
+else
+    echo "Skipped: the given release may carry embedding."
+fi
+
 step "2. Run it again in a terminal: an upgrade in place that asks about the agents"
 # script gives the command a terminal. ada answers each question once it shows, as a person
 # does: a terminal drops what is typed before a program reads it.
@@ -268,6 +298,51 @@ as_ada systemctl --user is-active --quiet dmw-connector.service || fail "dmw-con
 wait_for 60 "the connector online again" online
 [ "$(api -fsS "$origin/api/connectors" | grep -o '"connector_id"' | wc -l)" = 1 ] || fail "a second connector was paired"
 pass "upgraded in place, the same pairing, asked about the agents, online again"
+
+# The one command without a terminal; the server approves the code it shows. $1: its log.
+install_and_approve() {
+    as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh" </dev/null >"$1" 2>&1 &
+    installer=$!
+    wait_for 180 "a new pairing code" grep -q '^Code: ' "$1"
+    api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$(sed -n 's/^Code: //p' "$1")/approve"
+    wait "$installer" || { cat "$1"; fail "the install script failed"; }
+    cat "$1"
+    grep -q '^The connector runs now' "$1" || fail "the service didn't start"
+    wait_for 60 "the connector online again" online
+}
+
+step "2b. Revoked in the web app: the one command pairs this PC again (#233)"
+api -fsS -o /dev/null -X DELETE "$origin/api/connectors/$connector_id"
+service_stopped() { ! as_ada systemctl --user is-active --quiet dmw-connector.service; }
+wait_for 60 "the revoked connector's service to stop" service_stopped
+install_and_approve "$work/repair.log"
+grep -q "The server ended this PC's pairing (revoked in the web app); pairing again." "$work/repair.log" || fail "the installer didn't say why it paired again"
+# The server's list keeps the revoked PC; the new one is the one this run paired.
+connector_id=$(sed -n 's/^Paired\. Connector ID \(.*\)\.$/\1/p' "$work/repair.log")
+[ -n "$connector_id" ] || fail "the installer didn't pair a new connector"
+pass "the revoked pairing was replaced, the service runs, online"
+
+step "2c. Revoked while stopped: the refusal at the service's start recovers the same way"
+as_ada systemctl --user stop dmw-connector.service
+api -fsS -o /dev/null -X DELETE "$origin/api/connectors/$connector_id"
+install_and_approve "$work/refused-at-start.log"
+grep -q "Already paired with $origin as $connector_id" "$work/refused-at-start.log" || fail "the stopped connector didn't know of its revocation yet"
+grep -q "The server ended this PC's pairing" "$work/refused-at-start.log" || fail "the refusal at start didn't lead to a new pairing"
+connector_id=$(sed -n 's/^Paired\. Connector ID \(.*\)\.$/\1/p' "$work/refused-at-start.log")
+[ -n "$connector_id" ] || fail "the installer didn't pair a new connector"
+pass "a refusal at the service's start paired this PC again, the service runs, online"
+
+step "2d. Another server active: this server's command makes it the active one again (F118, 26 Nov)"
+# As if ada had paired with a second DMW since: listed in her configuration and active.
+as_ada sh -ec 'printf "\n[[servers]]\norigin = \"https://other-dmw.example.invalid\"\n" >>/home/ada/.config/dmw/connector/connector.toml
+printf "{\"server_origin\": \"https://other-dmw.example.invalid\"}" >/home/ada/.local/share/dmw/connector/active-server.json'
+as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh" </dev/null >"$work/active.log" 2>&1 || { cat "$work/active.log"; fail "the install script failed"; }
+cat "$work/active.log"
+grep -q "Already paired with $origin as $connector_id" "$work/active.log" || fail "the kept pairing wasn't kept"
+as_ada grep -q "\"server_origin\": *\"$origin\"" /home/ada/.local/share/dmw/connector/active-server.json || fail "$origin isn't the active server"
+grep -q '^The connector runs now' "$work/active.log" || fail "the service didn't start"
+wait_for 60 "the connector online again" online
+pass "this server's install command made it the active one; the service serves it, online"
 
 step "3. Remove it all"
 as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh -s -- --uninstall" >"$work/uninstall.log" 2>&1 ||

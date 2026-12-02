@@ -99,6 +99,10 @@ switch (behaviour) {
     process.stderr.write("A fictional failure.\n");
     process.exit(3);
     break;
+  case "write_stderr_and_exit":
+    process.stderr.write(request.parameters.stderr);
+    process.exit(request.parameters.exit_code);
+    break;
   case "no_result":
     break;
   case "invalid_result":

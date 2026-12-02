@@ -52,6 +52,7 @@ from typing import Final
 
 ACCESS_DENIED_MARKER: Final = "DMW_ACCESS_DENIED"
 """In every refusal's message, so the connector reports `access_denied`."""
+TOOL_REFUSAL_MARKER: Final = "DMW_TOOL_REFUSAL: "  # the one stderr line the Run sees (E13)
 CONNECTOR_GONE_EXIT_CODE: Final = 70
 MEMORY_LIMIT_EXIT_CODE: Final = 71
 MEMORY_UNCHECKED_EXIT_CODE: Final = 72
@@ -123,7 +124,13 @@ def main() -> None:
     sys.addaudithook(
         guard(reads=[*granted_reads, *granted_writes, run_folder, *python_folders], writes=granted_writes)
     )
-    runpy.run_path(tool_file, run_name="__main__")
+    try:
+        runpy.run_path(tool_file, run_name="__main__")
+    except SystemExit as exit_request:  # SystemExit(message): the tool's own refusal
+        if not isinstance(exit_request.code, str):
+            raise
+        sys.stderr.write(f"{TOOL_REFUSAL_MARKER}{' '.join(exit_request.code.split())}\n")
+        sys.exit(1)
 
 
 def _end_when_the_connector_goes() -> None:

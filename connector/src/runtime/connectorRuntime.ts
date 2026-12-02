@@ -44,9 +44,12 @@ import { connectorVersion } from "../config/connectorVersion.js";
 import { selfCommand } from "../packaged/packagedRuntime.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { ProcessLock } from "./processLock.js";
-import { runningStatus, type ConnectorStatus } from "./runtimeStatus.js";
+import { runningStatus, stoppingStatus, type ConnectorStatus } from "./runtimeStatus.js";
+import { stopDeadlineMilliseconds } from "./boundedEnd.js";
+import { liveProcessTreeCount } from "../childProcess/processTree.js";
 import { RuntimeAgentControl } from "./runtimeAgentControl.js";
 import { runtimeToolControl } from "./runtimeToolControl.js";
+import { repeatWithoutOverlap } from "../timing/repeating.js";
 
 export interface ConnectorRuntimeInput {
   readonly configuration: ConnectorConfiguration;
@@ -89,6 +92,8 @@ const statusCheckMilliseconds = 2000;
 const factStoreCheckMilliseconds = 2000;
 /** How often it looks whether an agent's program was installed, removed or updated (a stat each). */
 const agentProgramCheckMilliseconds = 30_000;
+/** How often an idle agent's LLMs and the API routes' listings are checked for newly released ones. */
+const modelCheckMilliseconds = 60 * 60_000;
 
 /** The stdio MCP bridge is this program, started again with `mcp-bridge` (CN-7). */
 function mcpBridgeCommand(): { command: string; args: string[] } {
@@ -123,8 +128,15 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const handled: Promise<void> = task.catch(() => { logger.log("error", event); }).finally(() => { background.delete(handled); });
     background.add(handled);
   };
-  // The one exception: an agent probe has no stop yet and may wait 30 s a step, past the tray's 10 s, so the end does not wait for it; it goes once probes take the runtime's stop.
+  // The one exception: an agent probe may wait 30 s a step, past the tray's 10 s, so the end does not wait for it; `run` kills its adapter once the run ended (boundedEnd).
   const agentProbeInBackground = (task: Promise<void>, event: string): void => { task.catch(() => { logger.log("error", event); }); };
+  // What the end waits for, from the moment the stop is asked for, during the start too (E1).
+  let turnsRunning = (): number => 0;
+  const publishStopping = (): void => {
+    input.tray?.publish(stoppingStatus({ server: input.origin, turnsRunning: turnsRunning(), programsRunning: liveProcessTreeCount(), withinSeconds: stopDeadlineMilliseconds / 1000, logFolder: path.join(input.dataDirectory, "logs") }));
+  };
+  if (stopSignal.aborted) publishStopping();
+  else stopSignal.addEventListener("abort", publishStopping, { once: true });
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -265,6 +277,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       },
     });
     const turnRunner = runner;
+    turnsRunning = () => turnRunner.runningTurns().length;
     // Hosted project workspaces (ADR-0022, M3-11): nothing they hold moves during a turn.
     const workspaces = new WorkspaceManager({
       dataDirectory: input.dataDirectory,
@@ -280,6 +293,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // A `capabilities probe` in another terminal, or a turn's observation, reaches the server.
     const stopWatchingFacts = reporter.watchFactStore(factStoreCheckMilliseconds);
     const stopWatchingPrograms = reporter.watchAgentPrograms(agentProgramCheckMilliseconds);
+    // LLMs released while it runs reach the pickers without a refresh: idle agents probed again,
+    // and GTA asked, which lists a route anew once its own recheck time passed. Half the interval
+    // as the age, so a probe that ended just after one check is due at the next (Sol R1 S4).
+    const stopWatchingModels = repeatWithoutOverlap(modelCheckMilliseconds, async () => {
+      await reporter.observeStaleModels(modelCheckMilliseconds / 2);
+      await reporter.refreshApiRoutes(false, true);
+    }, () => { logger.log("warn", "model_check_failed", {}); });
     let hubState: HubConnectionState = "idle";
     hub.onStateChange((state) => {
       hubState = state;
@@ -399,8 +419,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     if (stopSignal.aborted) hub.stop("shutdown");
     const reason = await hub.stopped();
     stopPublishingStatus();
+    // Again as the end begins, whatever ended the hub: the turns and programs it now waits for.
+    publishStopping();
     stopWatchingFacts();
     stopWatchingPrograms();
+    stopWatchingModels();
     stopWorkspaces();
     if (reason === "authentication_refused" || reason === "revoked") recordPairingEnd(input.serverDirectory, input.pairing.connector_id, reason);
     logger.log("info", "connector_stopping", { reason, connector_id: input.pairing.connector_id });

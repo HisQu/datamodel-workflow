@@ -201,16 +201,17 @@ install_connector() {
     put_on_path
 
     register_service
-    say ""
-    say "Connecting this PC to $server_origin"
-    if ! connector pair "$server_origin" --if-not-paired --no-run-hint; then
-        say ""
-        say "This PC isn't connected yet. Run the same command again to connect it."
-        exit 1
-    fi
+    pair_this_pc
     say ""
     connector agents setup || say "The agent programs weren't set up. Choose them on this PC's page in DMW."
-    start_service
+    if ! start_service; then
+        # The server may refuse a pairing only once the connector connects. `run` records that
+        # refusal, so pairing once more starts over with a pairing the server accepts (#233).
+        pair_this_pc
+        start_service || fail "the connector stopped right after it started. It said:
+$(journalctl --user -u "$systemd_unit" -n 5 -o cat --no-pager 2>/dev/null)
+More: journalctl --user -u $systemd_unit"
+    fi
     say ""
     say "Done. Sign in to Claude Code or Codex on the Connectors page of $server_origin."
 }
@@ -302,13 +303,28 @@ EOF
     fi
 }
 
+# Pairs this PC unless it holds a pairing the server hasn't ended; stops the script if it isn't paired.
+pair_this_pc() {
+    say ""
+    say "Connecting this PC to $server_origin"
+    if ! connector pair "$server_origin" --if-not-paired --no-run-hint; then
+        say ""
+        say "This PC isn't connected yet. Run the same command again to connect it."
+        exit 1
+    fi
+}
+
+# Fails when the service doesn't start; returns 1 when it stops right after it started.
 start_service() {
     case $service in
         systemd)
             systemctl --user restart "$systemd_unit" || fail "the connector's service didn't start: journalctl --user -u $systemd_unit"
-            # A connector that can't start stops within a moment (no keychain, no pairing).
-            sleep 3
-            systemctl --user is-active --quiet "$systemd_unit" || fail "the connector stopped right after it started: journalctl --user -u $systemd_unit"
+            # A connector that can't start stops within moments (no keychain, no pairing, or one the
+            # server refuses at its first connect), so it is watched for a while, not looked at once.
+            for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+                sleep 1
+                systemctl --user is-active --quiet "$systemd_unit" || return 1
+            done
             say "The connector runs now and starts at sign-in (systemctl --user status $systemd_unit)."
             ;;
         launchd)

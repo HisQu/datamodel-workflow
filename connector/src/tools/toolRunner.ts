@@ -269,7 +269,8 @@ async function outcomeOf(exit: ToolProcessExit, folder: RunFolder, limits: ToolR
   if (!exit.started) return failed("start_failed");
   if (exit.exitCode !== 0) {
     const reason = exit.stderr.memoryExhausted ? "memory_exhausted" : exit.stderr.accessDenied ? "access_denied" : "exited_with_error";
-    return failed(reason, exit.exitCode);
+    // A tool's refusal in its own words reaches the Run (E13); the rest of stderr stays in the log.
+    return reason === "exited_with_error" && exit.stderr.refusal !== null ? failed(reason, exit.exitCode, exit.stderr.refusal) : failed(reason, exit.exitCode);
   }
   // Checked again at exit: the tool may have written the excess after the last check.
   if ((await directoryBytes(folder.outputDirectory)) > limits.maximumOutputBytes) return folderTooLarge;

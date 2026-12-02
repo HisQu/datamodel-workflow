@@ -104,7 +104,7 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
         return failed(createProblem("tool_output_upload_failed", outcome.detail ?? "An output could not be uploaded.", startMessageId));
       }
       return failed(
-        createProblem("tool_failed", failureMessage(outcome.reason, turn), startMessageId, {
+        createProblem("tool_failed", failureMessage(outcome.reason, outcome.detail, turn), startMessageId, {
           reason: outcome.reason,
           exit_code: outcome.exitCode,
         }),
@@ -112,8 +112,9 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
   }
 }
 
-/** What the step says of a tool that failed; a run that reached its memory limit names it. */
-function failureMessage(reason: ToolFailureReason, turn: ToolRunStart): string {
+/** What the step says of a tool that failed: its own refusal, or that it reached its memory limit, where known. */
+function failureMessage(reason: ToolFailureReason, refusal: string | undefined, turn: ToolRunStart): string {
+  if (refusal !== undefined) return `The tool stopped: ${refusal}`;
   if (reason !== "memory_exhausted") return "The tool did not finish with a valid result.";
   const megabytes = String(turn.run.limits.memory_megabytes);
   return `The tool reached its memory limit of ${megabytes} MB and was stopped. Give it less input at once, or raise the tool's memory limit in a reviewed change.`;
