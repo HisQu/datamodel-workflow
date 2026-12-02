@@ -14,6 +14,7 @@ from pydantic import Field
 
 from dmw.threads.protocol.agent_program_messages import AgentProgramRequest
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInRequest
+from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutRequest
 from dmw.threads.protocol.draft_messages import DraftRead
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpen
@@ -211,6 +212,14 @@ class AgentSignInStartMessage(ProtocolMessage):
     payload: AgentSignInRequest
 
 
+class AgentSignOutStartMessage(ProtocolMessage):
+    """Feature `agent_sign_out/1`. Lossy: answered once with `agent_sign_out.started`, never
+    repeated."""
+
+    type: Literal["agent_sign_out.start"]
+    payload: AgentSignOutRequest
+
+
 class AgentProgramUseTestedMessage(ProtocolMessage):
     """Feature `agent_programs/1`: the PC owner chose "Use the tested program" for one agent
     (ADR-0046 D-5). Lossy: answered once with `agent_program.chosen`, never repeated."""
@@ -265,6 +274,7 @@ ServerToConnectorMessage = Annotated[
     | PageOpenMessage
     | DraftReadMessage
     | AgentSignInStartMessage
+    | AgentSignOutStartMessage
     | AgentProgramUseTestedMessage
     | ToolApprovalAnswerMessage
     | UpdateInstallMessage

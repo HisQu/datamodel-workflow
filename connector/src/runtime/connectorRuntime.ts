@@ -3,6 +3,7 @@ import path from "node:path";
 import { startApprovalPage, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
 import { removeLeftoverProbeFolders } from "../capabilities/agentProbe.js";
 import { CapabilityReporter } from "../capabilities/capabilityReporter.js";
+import { AgentAccounts } from "../capabilities/agentAccounts.js";
 import { FactStore } from "../capabilities/facts/factStore.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { ServerOrigin } from "../config/serverOrigin.js";
@@ -157,9 +158,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     if (unsupportedFacts !== null) logger.log("warn", "capability_facts_format_unsupported", { format: unsupportedFacts });
     const consentStore = new ToolConsentStore(input.serverDirectory);
     const initializeTimeoutMilliseconds = configuration.limits.agent_initialize_timeout_seconds * 1000;
+    // Each agent's account state; failed sign-ins and sign-outs are kept across restarts (connector.md).
+    const accounts = new AgentAccounts(path.join(input.serverDirectory, "account-changes.json"), logger.child({ component: "accounts" }));
     agentControl = new RuntimeAgentControl({
       configuration,
       configurationFile: input.configurationFile,
+      accounts,
       signIn: { dataDirectory: input.dataDirectory, connectorVersion, initializeTimeoutMilliseconds },
       downloads,
       logger: logger.child({ component: "agents" }),
@@ -184,6 +188,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       factStore,
       gta,
       approvalPageUrl: page.url,
+      accounts,
       serverKnowsSandboxed: () => hub.agrees(runBoxesFeature),
     });
     agentControl.attach(reporter);
@@ -344,6 +349,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             const outcome = agentControl?.signIn(message.payload.agent_id) ?? "not_available";
             logger.log("info", "agent_sign_in_requested", { agent_id: message.payload.agent_id, outcome });
             hub.send(buildConnectorMessage("agent_sign_in.started", { outcome }, message.message_id));
+            return;
+          }
+          case "agent_sign_out.start": {
+            // Sign-out, or sign-out then the agent's own login, which the person finishes here.
+            const outcome = agentControl?.signOut(message.payload) ?? "not_available";
+            logger.log("info", "agent_sign_out_requested", { agent_id: message.payload.agent_id, action: message.payload.action, outcome });
+            hub.send(buildConnectorMessage("agent_sign_out.started", { outcome }, message.message_id));
             return;
           }
           case "agent_program.use_tested": {

@@ -1,5 +1,5 @@
 import type { ApiCapabilitySource } from "../../src/capabilities/apiRouteReports.js";
-import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
+import { CapabilityReporter, type CapabilityReporterDependencies } from "../../src/capabilities/capabilityReporter.js";
 import { FactStore } from "../../src/capabilities/facts/factStore.js";
 import type { GtaRouteCapabilities } from "../../src/gta/gtaContract.js";
 import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
@@ -16,7 +16,7 @@ export function fakeGta(discovery: GtaRouteCapabilities | JsonRpcError): ApiCapa
   };
 }
 
-export function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRpcError, keys: Record<string, string>, agentToml = "") {
+export function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRpcError, keys: Record<string, string>, agentToml = "", accounts?: CapabilityReporterDependencies["accounts"]) {
   useFakeAgent("normal");
   const dataDirectory = temporaryDirectory("reporter");
   const store = new InMemorySecretStore();
@@ -29,6 +29,7 @@ export function reporterFor(extraToml: string, discovery: GtaRouteCapabilities |
     apiKeys: new LocalFirstApiKeyResolver(store),
     factStore,
     gta: fakeGta(discovery),
+    ...(accounts === undefined ? {} : { accounts }),
   });
   return { reporter, factStore, dataDirectory };
 }

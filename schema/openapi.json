@@ -488,6 +488,18 @@
         "title": "AccountBody",
         "type": "object"
       },
+      "AccountChangeFailure": {
+        "description": "Why the agent's last sign-in or sign-out on that PC failed (IM-CONNECTORS), so the web\napp can say it in its own words; never the agent's text. A cancelled one is not reported.",
+        "enum": [
+          "sign_out_unsupported",
+          "sign_out_failed",
+          "sign_in_unsupported",
+          "sign_in_timed_out",
+          "sign_in_failed"
+        ],
+        "title": "AccountChangeFailure",
+        "type": "string"
+      },
       "AccountPermissionEvent": {
         "additionalProperties": false,
         "description": "An installation permission transition in the same append-only history.",
@@ -931,6 +943,13 @@
       "AgentReport": {
         "description": "One configured agent. Facts the connector could not observe are `null`.",
         "properties": {
+          "account_change_failed": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccountChangeFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why its last sign-in or sign-out there failed; `null` once the next one starts, when\nnone failed, or from connectors that predate it."
+          },
           "acp_protocol_version": {
             "anyOf": [
               {"minimum": 1, "type": "integer"},
@@ -1149,6 +1168,18 @@
         "description": "What came of an `agent_sign_in.start`, as the connector reports it.",
         "enum": ["started", "already_open", "not_available"],
         "title": "AgentSignInStart",
+        "type": "string"
+      },
+      "AgentSignOutAction": {
+        "description": "What the person asked for.",
+        "enum": ["sign_out", "change_account"],
+        "title": "AgentSignOutAction",
+        "type": "string"
+      },
+      "AgentSignOutStart": {
+        "description": "What came of an `agent_sign_out.start`, as the connector reports it.",
+        "enum": ["started", "busy", "own_login", "not_available"],
+        "title": "AgentSignOutStart",
         "type": "string"
       },
       "AgentStatus": {
@@ -4833,6 +4864,41 @@
         },
         "required": ["outcome"],
         "title": "ConnectorAgentSignInBody",
+        "type": "object"
+      },
+      "ConnectorAgentSignOutBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector to sign an agent out on its PC.",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AgentSignOutStart"},
+              {"$ref": "#/components/schemas/PcRequestUnanswered"}
+            ],
+            "description": "The connector's answer; the agent's new state comes with its next report. `no_answer` when it gave none in time, `update_needed` when its version can't sign agents out, so an update of its connector is the way.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorAgentSignOutBody",
+        "type": "object"
+      },
+      "ConnectorAgentSignOutRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/AgentSignOutAction",
+            "description": "`sign_out`, or `change_account`: sign out, then start the agent's own login."
+          },
+          "own_login": {
+            "default": false,
+            "description": "The person was told that the agent uses their own login on that PC, which signing out ends for everything else there too, and still asked. Without it, such an agent is left signed in and the answer is `own_login`.",
+            "title": "Own Login",
+            "type": "boolean"
+          }
+        },
+        "required": ["action"],
+        "title": "ConnectorAgentSignOutRequestBody",
         "type": "object"
       },
       "ConnectorBody": {
@@ -34024,6 +34090,106 @@
           }
         },
         "summary": "Ask your connected connector to start an agent's own sign-in on its PC",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/agents/{agent_id}/sign-out": {
+      "post": {
+        "description": "The agent signs itself out of the login its DMW turns use on that PC; for `change_account`, its own login then opens in that PC's browser, as a sign-in does. The answer says whether it started. No credential or account reaches the server.",
+        "operationId": "start_connector_agent_sign_out_api_connectors__connector_id__agents__agent_id__sign_out_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          },
+          {
+            "description": "The agent, as the connector names it.",
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "description": "The agent, as the connector names it.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ConnectorAgentSignOutRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorAgentSignOutBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not an agent ID."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector to sign an agent out on its PC, or change its account",
         "tags": ["connectors"]
       }
     },

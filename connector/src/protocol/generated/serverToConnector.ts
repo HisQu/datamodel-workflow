@@ -20,6 +20,7 @@ export type ServerToConnectorMessage =
   | PageOpenMessage
   | DraftReadMessage
   | AgentSignInStartMessage
+  | AgentSignOutStartMessage
   | AgentProgramUseTestedMessage
   | ToolApprovalAnswerMessage
   | UpdateInstallMessage
@@ -666,13 +667,21 @@ export type InReplyTo16 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId16 = string;
+/**
+ * What the person asked for.
+ */
+export type AgentSignOutAction = "sign_out" | "change_account";
 export type AgentId3 = string;
+/**
+ * The person was told that this agent's login is their own on that PC, and still asked.
+ */
+export type OwnLogin = boolean;
 export type Protocol16 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt16 = string;
-export type Type17 = "agent_program.use_tested";
+export type Type17 = "agent_sign_out.start";
 /**
  * The message this one answers.
  */
@@ -681,6 +690,21 @@ export type InReplyTo17 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId17 = string;
+export type AgentId4 = string;
+export type Protocol17 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt17 = string;
+export type Type18 = "agent_program.use_tested";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo18 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId18 = string;
 export type ToolApprovalChoice = "approved" | "denied";
 /**
  * The signed-in account that answered; the connector takes only its own paired one.
@@ -690,26 +714,12 @@ export type InputDigest2 = string;
 export type RequestId1 = string;
 export type ToolRef = string;
 export type TurnId5 = string;
-export type Protocol17 = "dmw-connector/1";
-/**
- * The sender's clock; informational.
- */
-export type SentAt17 = string;
-export type Type18 = "tool_approval.answer";
-/**
- * The message this one answers.
- */
-export type InReplyTo18 = string | null;
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId18 = string;
 export type Protocol18 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt18 = string;
-export type Type19 = "update.install";
+export type Type19 = "tool_approval.answer";
 /**
  * The message this one answers.
  */
@@ -718,13 +728,12 @@ export type InReplyTo19 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId19 = string;
-export type ServerTime2 = string;
 export type Protocol19 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt19 = string;
-export type Type20 = "heartbeat.ack";
+export type Type20 = "update.install";
 /**
  * The message this one answers.
  */
@@ -733,12 +742,13 @@ export type InReplyTo20 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId20 = string;
+export type ServerTime2 = string;
 export type Protocol20 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt20 = string;
-export type Type21 = "connector.revoked";
+export type Type21 = "heartbeat.ack";
 /**
  * The message this one answers.
  */
@@ -752,7 +762,21 @@ export type Protocol21 = "dmw-connector/1";
  * The sender's clock; informational.
  */
 export type SentAt21 = string;
-export type Type22 = "error";
+export type Type22 = "connector.revoked";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo22 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId22 = string;
+export type Protocol22 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt22 = string;
+export type Type23 = "error";
 
 export interface AuthChallengeMessage {
   in_reply_to: InReplyTo;
@@ -1267,31 +1291,48 @@ export interface AgentSignInRequest {
   agent_id: AgentId2;
 }
 /**
- * Feature `agent_programs/1`: the PC owner chose "Use the tested program" for one agent
- * (ADR-0046 D-5). Lossy: answered once with `agent_program.chosen`, never repeated.
+ * Feature `agent_sign_out/1`. Lossy: answered once with `agent_sign_out.started`, never
+ * repeated.
  */
-export interface AgentProgramUseTestedMessage {
+export interface AgentSignOutStartMessage {
   in_reply_to: InReplyTo16;
   message_id: MessageId16;
-  payload: AgentProgramRequest;
+  payload: AgentSignOutRequest;
   protocol: Protocol16;
   sent_at: SentAt16;
   type: Type17;
 }
-export interface AgentProgramRequest {
+export interface AgentSignOutRequest {
+  action: AgentSignOutAction;
   agent_id: AgentId3;
+  own_login?: OwnLogin;
+}
+/**
+ * Feature `agent_programs/1`: the PC owner chose "Use the tested program" for one agent
+ * (ADR-0046 D-5). Lossy: answered once with `agent_program.chosen`, never repeated.
+ */
+export interface AgentProgramUseTestedMessage {
+  in_reply_to: InReplyTo17;
+  message_id: MessageId17;
+  payload: AgentProgramRequest;
+  protocol: Protocol17;
+  sent_at: SentAt17;
+  type: Type18;
+}
+export interface AgentProgramRequest {
+  agent_id: AgentId4;
 }
 /**
  * Feature `tool_approvals/1`: the PC owner's answer in the web app to a waiting tool
  * version. Lossy: answered once with `tool_approval.answered`, never repeated.
  */
 export interface ToolApprovalAnswerMessage {
-  in_reply_to: InReplyTo17;
-  message_id: MessageId17;
+  in_reply_to: InReplyTo18;
+  message_id: MessageId18;
   payload: ToolApprovalAnswer;
-  protocol: Protocol17;
-  sent_at: SentAt17;
-  type: Type18;
+  protocol: Protocol18;
+  sent_at: SentAt18;
+  type: Type19;
 }
 /**
  * The PC owner's answer in the web app to one waiting request.
@@ -1310,20 +1351,20 @@ export interface ToolApprovalAnswer {
  * signed with the key it was built with.
  */
 export interface UpdateInstallMessage {
-  in_reply_to: InReplyTo18;
-  message_id: MessageId18;
-  payload: EmptyPayload;
-  protocol: Protocol18;
-  sent_at: SentAt18;
-  type: Type19;
-}
-export interface HeartbeatAckMessage {
   in_reply_to: InReplyTo19;
   message_id: MessageId19;
-  payload: HeartbeatAck;
+  payload: EmptyPayload;
   protocol: Protocol19;
   sent_at: SentAt19;
   type: Type20;
+}
+export interface HeartbeatAckMessage {
+  in_reply_to: InReplyTo20;
+  message_id: MessageId20;
+  payload: HeartbeatAck;
+  protocol: Protocol20;
+  sent_at: SentAt20;
+  type: Type21;
 }
 export interface HeartbeatAck {
   server_time: ServerTime2;
@@ -1332,24 +1373,24 @@ export interface HeartbeatAck {
  * Then close 4403; the connector stops.
  */
 export interface ConnectorRevokedMessage {
-  in_reply_to: InReplyTo20;
-  message_id: MessageId20;
+  in_reply_to: InReplyTo21;
+  message_id: MessageId21;
   payload: EmptyPayload;
-  protocol: Protocol20;
-  sent_at: SentAt20;
-  type: Type21;
+  protocol: Protocol21;
+  sent_at: SentAt21;
+  type: Type22;
 }
 /**
  * A non-fatal problem with the message `in_reply_to`; the connection stays open.
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo21;
-  message_id: MessageId21;
+  in_reply_to: InReplyTo22;
+  message_id: MessageId22;
   payload: ProblemPayload;
-  protocol: Protocol21;
-  sent_at: SentAt21;
-  type: Type22;
+  protocol: Protocol22;
+  sent_at: SentAt22;
+  type: Type23;
 }
 export interface ProblemPayload {
   problem: Problem;

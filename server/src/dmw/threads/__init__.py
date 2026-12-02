@@ -165,6 +165,11 @@ from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsS
 from dmw.threads.preparation.talk_turns import correctable_review
 from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+from dmw.threads.protocol.agent_sign_out_messages import (
+    AgentSignOutAction,
+    AgentSignOutRequest,
+    AgentSignOutStart,
+)
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.page_messages import PageOpening, PageSection
 from dmw.threads.protocol.schema_export import write_connector_protocol_schemas
@@ -267,6 +272,9 @@ __all__ = [
     "AgentRoute",
     "AgentSetupKind",
     "AgentSignInStart",
+    "AgentSignOutAction",
+    "AgentSignOutRequest",
+    "AgentSignOutStart",
     "AnnotationDraft",
     "AnnotationSet",
     "ApiKeyRoute",
