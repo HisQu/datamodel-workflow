@@ -113,8 +113,8 @@ def _cited_and_labelled(
     if not isinstance(restriction, OnlyDocuments) or not restriction.labelled_segments:
         return True
     item = document.item_id
-    context = root.context_of(path)
-    lead = None if context is None else ItemSegment(item, context)
+    leading = root.context_of(path)
+    lead = None if leading is None else ItemSegment(item, leading)
     return restriction.leaves_unit(ItemSegment(item, path), lead)
 
 

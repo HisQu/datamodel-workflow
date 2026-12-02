@@ -305,12 +305,12 @@ async def test_a_cited_unit_in_a_search_of_one_kind_takes_the_label_from_that_ki
         kinds=frozenset(), labels=frozenset({place}), terms=frozenset(), accepted_only=False
     )
 
-    async def by_key(query: str, unit_type: str | None) -> list[str | None]:
+    async def by_key(query: str) -> list[str | None]:
+        # A search in one kind of segment finds whole documents (#218).
         result = await search_module.corpus_search.search(
             [register],
             query,
             segment_type="subentry",
-            unit_type=unit_type,
             limit=10,
             attached=with_place,
         )
@@ -320,6 +320,5 @@ async def test_a_cited_unit_in_a_search_of_one_kind_takes_the_label_from_that_ki
             if hit.by_key
         ]
 
-    for unit_type in ("subentry", None):
-        assert await by_key("3/61/2", unit_type) == ["subentry.2"]
-        assert await by_key("3/61/1", unit_type) == []
+    assert await by_key("3/61/2") == ["subentry.2"]
+    assert await by_key("3/61/1") == []
