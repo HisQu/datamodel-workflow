@@ -89,7 +89,9 @@ Absent descriptors retain the neutral default. The same declaration works with
   the seed names runs just before it, as what someone else did meanwhile), and `respond`
   (from then on, every matching request is answered with a JSON file beside the walk, `with`,
   without the server: the log says STAGED and `walk.json` and `summary.json` list it under
-  `staged`, so a staged shot shows the web app and is never read as the server's). One per
+  `staged`, so a staged shot shows the web app and is never read as the server's), and `whole`
+  (a row's items are each wholly in view or out of it and `next` starts right after the last in view, inside the
+  window: a tab strip's tabs and buttons, measured, not only shot). One per
   object; `wait` beside one pauses
   after it; any may add `shot` (the file is `<shot>.png`), `full` (the window grows to the
   tallest scrolling pane first) and `dump` (the page's controls). The options are in the header

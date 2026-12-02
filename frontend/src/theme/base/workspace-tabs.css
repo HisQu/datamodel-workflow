@@ -90,12 +90,12 @@
   margin-right: var(--app-space-2);
 }
 
-.app-tab-chooser {
+.app-tab-strip-buttons {
   color: var(--app-text-inverse);
   margin-inline: var(--app-space-2);
 }
 
-.app-tab-chooser .app-icon-button {
+.app-tab-strip-buttons .app-icon-button {
   color: inherit;
 }
 
@@ -137,9 +137,13 @@
 }
 
 /* On a phone the strip shows the tab you work in only, never a neighbour cut at the edge (visual review of 25 Nov:
-   "ofil" at 360 px); the top bar's tab switcher lists every tab. */
+   "ofil" at 360 px); the top bar's tab switcher "N ⌄" lists every tab, so the strip's own "» N" goes too (Johannes,
+   2 Dec 15:33: "Keep » N, one on phone"). The hidden tabs' dividers go as well, or they push "+ ×" away from the tab
+   shown (Sol review, 30 Nov). The width is the shell's phone layout (TabHost's PHONE_QUERY). */
 @media (max-width: 639px) {
-  .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected) {
+  .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected),
+  .app-tabs .flexlayout__tabset_tab_divider,
+  .app-tabs .flexlayout__tab_button_overflow {
     display: none;
   }
 }
@@ -148,20 +152,36 @@
    shrink when the tab bar is full"): every tab has one width, 15 rem (a browser's, about 240 px) while the strip has
    room; a full strip shrinks all of them alike, each title shortened with "…" (TabLayoutView), down to a width that
    still shows the kind's icon, a few letters and the ×. Only past that does the strip scroll, the hidden ones in its
-   "N ⌄" list. */
+   "» N" list (Johannes, 2 Dec 15:31: "the >> is  kept when the minimum smallest tab size is reached"). */
 .app-tabs .flexlayout__tabset_tabbar_inner,
 .app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
 .app-tabs .flexlayout__tab_button_content {
   min-width: 0;
 }
 
+/* A width, not a flex basis: the tab row below takes its tabs' size, and Chrome sizes it by each tab's width but
+   by its text, not its basis, so two tabs got one narrow width and the longer title was cut (Sol image check, 2 Dec). */
 .app-tabs .flexlayout__tab_button {
-  flex: 0 1 15rem;
+  flex: 0 1 auto;
+  width: 15rem;
   min-width: 5.5rem;
+}
+
+/* The tab row is as wide as its tabs, so the strip's "+ ×" (TabLayoutView, in FlexLayout's button bar) follow the last
+   tab, as in a browser, never pinned to the far end (Johannes, 30 Nov 14:47: "they could move tothe right of the right
+   most tab"); a full row shrinks, so they stay in view at the strip's end. */
+.app-tabs .flexlayout__mini_scrollbar_container {
+  flex: 0 1 auto;
 }
 
 .app-tabs .flexlayout__tab_button_content {
   flex: 1 1 auto;
+}
+
+/* A divider between tabs keeps its width as the tabs shrink, so the crowded strip's measure of it (wholeTabs.ts) holds
+   on both sides of the change (Sol review, 30 Nov: a resize into a crowded strip cut a tab). */
+.app-tabs .flexlayout__tabset_tab_divider {
+  flex-shrink: 0;
 }
 
 /* The count of tabs out of view reads on the bar as its other controls do (visual review of 25 Nov: 2.1:1 on dark). */
@@ -170,8 +190,8 @@
 }
 
 /* Past that the strip is crowded (wholeTabs.ts): its tabs keep their minimum and its scrolling part is exactly as wide
-   as the whole tabs that fit, so the row overflows, FlexLayout puts "+ ⌄ ×" after the last visible tab and lists the
-   rest under "N", and a scroll snaps from tab to tab, so no tab shows cut part-way. */
+   as the whole tabs that fit, so the row overflows, "+ ×" stay after the last visible tab, FlexLayout lists the rest
+   under "N", and a scroll snaps from tab to tab, so no tab shows cut part-way. */
 .app-tabs .flexlayout__tabset_tabbar_outer[data-crowded] .flexlayout__mini_scrollbar_container {
   flex: 0 0 var(--app-strip-width);
 }

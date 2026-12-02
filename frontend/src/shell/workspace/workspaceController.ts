@@ -256,15 +256,16 @@ export class WorkspaceController {
     else guard(remove);
   }
 
-  /** Restores a closed route in the group whose chooser was used. */
-  reopenClosed(index: number, from: TabId): void {
+  /** Shows a closed route again in tab `into`, the new tab whose page listed it, as a browser's new-tab page does. */
+  reopenClosed(index: number, into: TabId): void {
     const [closed, remaining] = takeClosed(this.recentlyClosed, index);
-    const tab = tabById(this.model, from);
+    const tab = tabById(this.model, into);
     if (closed === undefined || tab === null) return;
     this.recentlyClosed = remaining;
-    // As it was: its address names its project, or, saved before Q-37 and naming a thing, its page finds it.
-    const added = addTabNextTo(this.model, tab, closed.route);
-    if (added !== null) this.model.doAction(added.action);
+    // As it was, in the tab chosen in, now the one worked in (also by key); the list changes even if the route doesn't.
+    this.model.doAction(selectTab(into));
+    this.navigateTab(tab, closed.route, false);
+    this.refresh(); this.scheduleSave();
   }
 
   /** The tab menu's "Close others": the group's other tabs, one after another, each through its guard. */

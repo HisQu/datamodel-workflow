@@ -1,7 +1,7 @@
 import { I18nLabelDefaults } from "flexlayout-react";
 import type { TFunction } from "i18next";
 import { matchPath } from "react-router";
-import { ArchiveBoxIcon, ArrowDownTrayIcon, Cog6ToothIcon, ExclamationTriangleIcon, FolderIcon, LinkIcon, PlusIcon, Squares2X2Icon, UserCircleIcon, WrenchScrewdriverIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
+import { ArchiveBoxIcon, ArrowDownTrayIcon, Cog6ToothIcon, DocumentIcon, ExclamationTriangleIcon, FolderIcon, LinkIcon, PlusIcon, Squares2X2Icon, UserCircleIcon, WrenchScrewdriverIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
 import { APP_SECTIONS, sectionOfPath, type AppSectionId } from "../../appSections";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
@@ -33,6 +33,12 @@ export const PAGE_LABELS: Readonly<Record<string, { readonly labelKey: string; r
   "report-a-problem": { labelKey: "shell.tabs.page.problemReport", icon: ExclamationTriangleIcon },
   reviews: { labelKey: "shell.tabs.page.review", icon: ClipboardDocumentCheckIcon },
 };
+
+/** The icon of the kind of page a route shows: its section's, else its page's, else a document's. */
+export function routeIcon(route: string): typeof PlusIcon {
+  const pathname = placePathnameOf(route);
+  return APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname))?.icon ?? PAGE_LABELS[pathname.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
+}
 
 /** A section's thing while its page loads: the kind of thing, never the title of the section's list beside it (visual review of 25 Nov). */
 const SECTION_THING_LABELS: Readonly<Partial<Record<AppSectionId, string>>> = {

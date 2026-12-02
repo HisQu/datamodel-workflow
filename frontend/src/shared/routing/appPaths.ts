@@ -144,6 +144,14 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 /** The Workflow view's old address of a Run's graph (F103), which now opens the run graph (WD-4). */
 export const WORKFLOW_THREAD_PARAMETER = "thread";
 
+/** The project a new tab's choices open in: the one of the tab whose "+" opened it (`newTabAddress`). */
+export const NEW_TAB_PROJECT_PARAMETER = "project";
+
+/** The new tab, opened from a tab in `projectId` (or outside every project): the page opens at once, its choices there. */
+export function newTabAddress(projectId: string | null): string {
+  return projectId === null ? ROUTE_PATTERNS.newTab : `${ROUTE_PATTERNS.newTab}?${new URLSearchParams({ [NEW_TAB_PROJECT_PARAMETER]: projectId }).toString()}`;
+}
+
 /** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
 export const THREAD_STEP_PARAMETER = "step";
 /** The Workflow whose Runs the Runs sidebar lists, by one of its versions (#192). */
