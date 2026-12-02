@@ -178,6 +178,15 @@ async def test_a_person_and_the_background_check_open_one_change_set_for_a_commi
     assert background.record.change_set_id == asked.record.change_set_id, "one per commit"
     assert asked.record.opened_by == PERSON, "proposed by the person who asked"
 
+    upstream.commit("main", {PATH: (HEAD + FEAST + CHAPTER).encode()})
+    first = await _followed(content_module, project)
+    later = await _asked(content_module, project, upstream)
+
+    assert first is not None
+    assert later is not None
+    assert later.record.change_set_id == first.record.change_set_id, "the other way round"
+    assert later.record.opened_by == INSTALLATION, "it stays the first proposer's"
+
 
 async def test_a_person_chooses_the_branch_the_pins_follow_from_then_on(
     content_module: ContentModule, tmp_path: Path

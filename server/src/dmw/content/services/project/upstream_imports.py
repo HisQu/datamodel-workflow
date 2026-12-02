@@ -119,10 +119,11 @@ class UpstreamImports:
         the branch or tag it names; `None` when the pins name both already (`is_current`).
         It is keyed by the repository and the commit (`follow_key`) for whoever asks, so one
         commit of one repository opens one change set, whether the background check, a
-        person's Run or another person asked first, even after a person scrapped it; the
-        first one's `origin` stays. A private repository is read through the project's
-        binding of it, else through `person`'s own connection, and the change set is stored
-        while that grant holds (`UpstreamReads`); the background check names no person.
+        person's Run or another person asked first, even after a person scrapped it: it is
+        resumed as its first proposer's, with their `origin`, finished or not. A private
+        repository is read through the project's binding of it, else through `person`'s own
+        connection, and the change set is stored while that grant holds (`UpstreamReads`);
+        the background check names no person.
         `INVALID_VALUE` saying why when the project pins nothing or the line names too
         little, and with the rule `local_edits` when a module holds an edit made in DMW that
         the new file lacks (`lost_local_edits`). Once `stop` is set, no `git` starts
@@ -134,8 +135,8 @@ class UpstreamImports:
                 return None
             key = follow_key(pinned.pins, wanted, read.commit)
             earlier = await self._change_sets.keyed_change_set(project_id, key)
-            if earlier is not None and earlier.opened_by != actor:
-                return await self._change_sets.change_set_view(earlier.change_set_id)
+            # Resumed as its first proposer's, as the key's own retry would: done or not.
+            proposer = actor if earlier is None else earlier.opened_by
             plan, edits = await in_worker_thread(lambda: self._planned(pinned, wanted, read))
             stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
             lost = lost_local_edits(pinned.pins, plan, stored)
@@ -161,7 +162,7 @@ class UpstreamImports:
                 wanted,
                 read.commit,
                 edits,
-                actor=actor,
+                actor=proposer,
                 origin=origin,
                 key=key,
             )

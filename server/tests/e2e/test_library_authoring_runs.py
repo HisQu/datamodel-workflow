@@ -386,9 +386,9 @@ def _pin(item_id: str, remote: str, commit: str, path: str, turtle: str) -> Json
 
 
 def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str]) -> None:
-    """A curator adds the upstream files as modules, then their pins with each stored item's
-    hash, as an import writes them, and binds the pins to `upstream_modules`, as a first
-    import leaves them."""
+    """A curator adds the upstream files as modules with their pins, binds the pins to
+    `upstream_modules`, then records each stored item's hash in its pin, as a first import
+    leaves them."""
     demo = project.demo
     (reference,) = (
         str(at(item, "reference"))
@@ -397,7 +397,7 @@ def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str
     )
     bindings = as_object(at(demo.get(f"/content/items/{reference}"), "definition"))
     roles = {**as_object(at(bindings, "content", "roles")), "upstream_modules": PINS}
-    added: list[JsonValue] = [
+    edits: list[JsonValue] = [
         {
             "operation": "create",
             "item_id": item_id,
@@ -405,33 +405,17 @@ def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str
         }
         for item_id, turtle in modules.items()
     ]
-    merge_reviewed(demo.world, "Add the upstream modules", added)
-
-    def item_sha256(item_id: str) -> str:
-        stored = at(demo.get(f"/content/items/{demo.reference(item_id)}"), "rdf", "turtle")
-        return hashlib.sha256(str(stored).encode()).hexdigest()
-
-    hashed: JsonValue = {
-        **as_object(pins),
-        "modules": [
-            {**as_object(pin), "item_sha256": item_sha256(str(at(pin, "module")))}
-            for pin in each(pins, "modules")
-        ],
+    pins_item: JsonValue = {
+        "kind": "artifact",
+        "name": "Upstream ontology modules",
+        "description": "The upstream team's modules, pinned.",
+        "derived_from": [],
+        "media_type": "application/json",
+        "schema": "dmw-upstream-modules/1",
+        "content": pins,
     }
-    edits: list[JsonValue] = [
-        {
-            "operation": "create",
-            "item_id": PINS,
-            "content": {
-                "kind": "artifact",
-                "name": "Upstream ontology modules",
-                "description": "The upstream team's modules, pinned.",
-                "derived_from": [],
-                "media_type": "application/json",
-                "schema": "dmw-upstream-modules/1",
-                "content": hashed,
-            },
-        },
+    edits += [
+        {"operation": "create", "item_id": PINS, "content": pins_item},
         {
             "operation": "replace",
             "item_id": reference.split("@", 1)[0],
@@ -439,6 +423,26 @@ def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str
         },
     ]
     merge_reviewed(demo.world, "Pin the upstream modules", edits)
+
+    def item_sha256(item_id: str) -> str:
+        stored = at(demo.get(f"/content/items/{demo.reference(item_id)}"), "rdf", "turtle")
+        return hashlib.sha256(str(stored).encode()).hexdigest()
+
+    hashed: list[JsonValue] = [
+        {**as_object(pin), "item_sha256": item_sha256(str(at(pin, "module")))}
+        for pin in each(pins, "modules")
+    ]
+    hashed_pins: JsonValue = {
+        **as_object(pins_item),
+        "content": {**as_object(pins), "modules": hashed},
+    }
+    recorded: JsonValue = {
+        "operation": "replace",
+        "item_id": PINS,
+        "content": hashed_pins,
+        "based_on": demo.reference(PINS).split("@", 1)[1],
+    }
+    merge_reviewed(demo.world, "Record the imported items' hashes", [recorded])
 
 
 RUNS: Final = {

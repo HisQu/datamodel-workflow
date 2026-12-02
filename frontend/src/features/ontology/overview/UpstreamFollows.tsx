@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { OntologyModule } from "../../../api/content/ontologyApi";
+import type { UpstreamRepository } from "../../../api/content/ontologyApi";
 import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { upstreamLink } from "../../sources";
 import { useHerePath, useThreadPreparation } from "../../threads";
-import { pinnedRepositories, type PinnedRepository } from "./versionComparison";
 
 /** The input the import Workflow reads the version from: a repository and a branch, tag or commit. */
 const VERSION_INPUT = "version";
@@ -17,8 +16,7 @@ const VERSION_INPUT = "version";
  * filled in (design: Daniel's ontology loop; ADR-0026 D6: work starts as a Run). The person
  * picks the import Workflow there; its step proposes the newer version for review, the same
  * change set the hourly check opens. Nothing for a version that pins nothing. */
-export default function UpstreamFollows({ projectId, modules }: { readonly projectId: string; readonly modules: readonly OntologyModule[] }) {
-  const repositories = pinnedRepositories(modules);
+export default function UpstreamFollows({ projectId, repositories }: { readonly projectId: string; readonly repositories: readonly UpstreamRepository[] }) {
   if (repositories.length === 0) return null;
   return (
     <ul className="space-y-3 border-t px-4 py-3 text-sm">
@@ -27,7 +25,7 @@ export default function UpstreamFollows({ projectId, modules }: { readonly proje
   );
 }
 
-function RepositoryRow({ projectId, pinned }: { readonly projectId: string; readonly pinned: PinnedRepository }) {
+function RepositoryRow({ projectId, pinned }: { readonly projectId: string; readonly pinned: UpstreamRepository }) {
   const { t } = useTranslation();
   const [ref, setRef] = useState(pinned.ref ?? "");
   const preparation = useThreadPreparation();

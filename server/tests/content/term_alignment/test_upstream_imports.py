@@ -15,8 +15,10 @@ from dmw.content.term_alignment.upstream_imports import (
     followed_versions,
     is_current,
     lost_local_edits,
+    pinned_repositories,
     planned_import,
     requested_version,
+    require_caller_key,
 )
 from dmw.content.term_alignment.upstream_modules import (
     UpstreamModule,
@@ -199,6 +201,31 @@ def test_one_proposal_per_repository_and_commit_and_a_new_branch_is_its_own() ->
     assert follow_key(PINS, RequestedVersion(REPOSITORY, "dev"), NEW) != follow_key(
         PINS, core, NEW
     ), "choosing another branch is a change of its own, even at a commit proposed before"
+
+
+def test_only_an_import_writes_under_an_import_key() -> None:
+    key = follow_key(PINS, RequestedVersion(REPOSITORY, "core"), NEW)
+
+    with pytest.raises(DmwError) as refused:
+        require_caller_key(key)
+    require_caller_key("a-person's-retry-key")
+    require_caller_key(None)
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+def test_each_pinned_repository_is_listed_once_with_the_branch_a_check_reads() -> None:
+    mixed = UpstreamModules(
+        modules=(
+            _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core"),
+            _pin(2, f"{REPOSITORY.lower()}.git", "src/geo.ttl", "geo\n", None),
+            _pin(3, STANDARD, "rdf/time.ttl", "time\n", None),
+        )
+    )
+
+    assert pinned_repositories(mixed) == ((REPOSITORY, "core"), (STANDARD, None)), (
+        "one repository however its pins write it; a pin without a branch follows the others'"
+    )
 
 
 def test_nothing_is_new_only_at_the_pinned_commit_on_the_branch_the_pins_follow() -> None:

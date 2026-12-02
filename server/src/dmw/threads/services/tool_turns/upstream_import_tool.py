@@ -55,8 +55,8 @@ async def upstream_import_outputs(
     if not view.record.open_for_commits:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
-            "This version was proposed before and its change set was scrapped; reopen it in "
-            "Reviews to import it.",
+            "This version was proposed before and its change set was merged or scrapped, so "
+            "it is not proposed again.",
             details={"output": IMPORTED_CHANGE_SET},
         )
     named_change_set = StagedChangeSetValue(

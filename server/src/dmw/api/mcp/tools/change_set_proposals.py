@@ -31,6 +31,7 @@ from dmw.content.public.project import (
     RemoveItemBody,
     ReplaceItemBody,
 )
+from dmw.content.public.reviews import require_caller_key
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
@@ -194,6 +195,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 admit_kinds=admit_kinds,
             )
         else:
+            require_caller_key(arguments.client_key)
             view = await change_sets.propose(
                 project_id=project_id,
                 title=arguments.title,

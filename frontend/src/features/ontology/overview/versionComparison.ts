@@ -58,21 +58,6 @@ export function pinSource(module: OntologyModule): string | null {
   return pin === null ? null : `${pin.repository}@${pin.commit}:${pin.path}`;
 }
 
-/** A repository the modules are pinned to, and the one branch or tag all its pins follow; `null` for none or several. */
-export interface PinnedRepository {
-  readonly repository: string;
-  readonly ref: string | null;
-}
-
-/** Each repository the modules are pinned to, in their order, as the server's check groups them by address. */
-export function pinnedRepositories(modules: readonly OntologyModule[]): readonly PinnedRepository[] {
-  const refs = new Map<string, Set<string | null>>();
-  for (const { upstream } of modules) {
-    if (upstream !== null) refs.set(upstream.repository, (refs.get(upstream.repository) ?? new Set()).add(upstream.ref));
-  }
-  return [...refs].map(([repository, followed]) => ({ repository, ref: followed.size === 1 ? [...followed][0] ?? null : null }));
-}
-
 /** The modules compared, where a module whose file stayed but whose pin moved changed too. */
 export function compareModules(current: readonly OntologyModule[], previous: readonly OntologyModule[] | null): readonly Compared<OntologyModule>[] {
   return compareVersions(current, previous).map((compared) =>

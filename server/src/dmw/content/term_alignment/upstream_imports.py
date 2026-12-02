@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
 COMMIT: Final = re.compile(r"[0-9a-f]{40}")
+FOLLOW_KEY_PREFIX: Final = "upstream-follow:"
+"""Begins every `follow_key`, which no person or agent may name (`require_caller_key`)."""
 _GITHUB_LINK: Final = re.compile(
     r"https://github\.com/(?P<owner>[^/\s]+)/(?P<name>[^/\s]+?)(?:\.git)?"
     r"(?:/(?:tree|commit|releases/tag)/(?P<ref>\S+?))?/?"
@@ -138,6 +140,20 @@ def planned_import(
     return PlannedImport(pins=updated, changed=tuple(changed))
 
 
+def pinned_repositories(pins: UpstreamModules) -> tuple[tuple[str, str | None], ...]:
+    """Each repository the pins name, however they write it (`remote_identity`), in their
+    order, with the one branch or tag its pins follow (`None` for none or several), as a
+    check for newer versions reads it."""
+    followed = {remote_identity(found.repository): found.ref for found in followed_versions(pins)}
+    repositories = {
+        remote_identity(pin.repository): pin.repository for pin in reversed(pins.modules)
+    }
+    return tuple(
+        (repositories[key], followed.get(key))
+        for key in dict.fromkeys(remote_identity(pin.repository) for pin in pins.modules)
+    )
+
+
 def followed_versions(pins: UpstreamModules) -> tuple[RequestedVersion, ...]:
     """The repositories whose pins follow one branch or tag, each with it, in the pins'
     order: what a check for newer upstream versions reads, as an import that names no
@@ -161,7 +177,18 @@ def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
     if switches_ref(pins, version):
         identity = f"{identity}\n{version.ref}"
     repository = hashlib.sha256(identity.encode()).hexdigest()
-    return f"upstream-follow:{repository[:16]}:{commit}"
+    return f"{FOLLOW_KEY_PREFIX}{repository[:16]}:{commit}"
+
+
+def require_caller_key(key: str | None) -> None:
+    """Refuse a client key a person or an agent names that begins as a `follow_key` does:
+    whoever imports finds the change set under that key, so only an import may write one."""
+    if key is not None and key.startswith(FOLLOW_KEY_PREFIX):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"Client keys beginning with '{FOLLOW_KEY_PREFIX}' are DMW's own.",
+            details={"field": "client_key"},
+        )
 
 
 def switches_ref(pins: UpstreamModules, version: RequestedVersion) -> bool:

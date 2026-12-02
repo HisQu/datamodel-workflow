@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { listProjectItems, type ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
-import { listOntologyTerms, type OntologyModule } from "../../../api/content/ontologyApi";
+import { listOntologyTerms, type OntologyModule, type UpstreamRepository } from "../../../api/content/ontologyApi";
 import { processTerm } from "../../../api/content/processTerms";
 import type { ContentVersion } from "../../../api/content/workflowsApi";
 import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
@@ -26,11 +26,12 @@ import { changedItems, compareModules, itemsByKind, pinSource, releaseMoved, typ
 interface VersionRecords {
   readonly items: readonly ListedProjectItem[];
   readonly modules: readonly OntologyModule[];
+  readonly repositories: readonly UpstreamRepository[];
 }
 
 async function readVersion(projectId: string, commit: string, signal: AbortSignal): Promise<VersionRecords> {
   const [items, listing] = await Promise.all([listProjectItems(projectId, commit, signal), listOntologyTerms(projectId, commit, null, signal)]);
-  return { items: items.items, modules: listing.modules };
+  return { items: items.items, modules: listing.modules, repositories: listing.upstreamRepositories };
 }
 
 /**
@@ -128,7 +129,7 @@ function Records({ projectId, newest, current, before, previousName }: { project
             {modules.map((compared) => <ModuleRow key={`${compared.change}-${compared.current.itemId}`} compared={compared} />)}
           </ul>
         )}
-        {newest ? <UpstreamFollows projectId={projectId} modules={current.modules} /> : null}
+        {newest ? <UpstreamFollows projectId={projectId} repositories={current.repositories} /> : null}
       </ListCard>
       {before === null ? null : (
         <ListCard title={t("ontologyViewer.overview.changed", { previous: previousName ?? "" })}>

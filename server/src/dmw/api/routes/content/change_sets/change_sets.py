@@ -35,6 +35,7 @@ from dmw.api.routes.content.dependencies import (
     ContentCaller,
 )
 from dmw.content.public.project import NothingToChange
+from dmw.content.public.reviews import require_caller_key
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -74,6 +75,7 @@ async def propose_change_set(
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
     await _admit_exact_items(caller, project, exact=body.exact_items)
+    require_caller_key(body.client_key)
     proposed = await caller.content.project_change_sets.propose(
         project_id=project,
         title=body.title,

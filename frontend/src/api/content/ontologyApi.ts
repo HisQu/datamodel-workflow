@@ -89,7 +89,12 @@ export interface UpstreamPin {
   readonly commit: string;
   readonly path: string;
   readonly licence: string | null;
-  /** The branch or tag it follows, which the background check reads; `null` for none. */
+}
+
+/** A repository the version's modules are pinned to, however the pins write it, and the branch
+ * or tag a check for its newer versions reads; `null` for none. Module B groups them. */
+export interface UpstreamRepository {
+  readonly repository: string;
   readonly ref: string | null;
 }
 
@@ -106,6 +111,8 @@ export interface OntologyTermListing {
   readonly terms: readonly TermCard[];
   /** By prefix; none from a server that doesn't serve them. */
   readonly namespaces: readonly DeclaredNamespace[];
+  /** None from a server that doesn't serve them. */
+  readonly upstreamRepositories: readonly UpstreamRepository[];
 }
 
 /** One label or definition triple exactly as stored: what an edit replaces. */
@@ -174,6 +181,7 @@ export function listOntologyTerms(
 export function readOntologyTermListing(body: unknown): OntologyTermListing {
   const listing = readObject(body, "ontology term listing");
   const namespaces = listing["namespaces"];
+  const repositories = listing["upstream_repositories"];
   return {
     version: readString(listing, "version"),
     modules: readArray(listing["modules"], "modules", (item) => {
@@ -204,12 +212,19 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
             const declared = readObject(item, "declared namespace");
             return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
           }),
+    upstreamRepositories:
+      repositories === undefined
+        ? []
+        : readArray(repositories, "upstream repositories", (item) => {
+            const pinned = readObject(item, "upstream repository");
+            return { repository: readString(pinned, "repository"), ref: readNullableString(pinned, "ref") };
+          }),
   };
 }
 
 function readUpstreamPin(value: unknown): UpstreamPin {
   const pin = readObject(value, "upstream pin");
-  return { repository: readString(pin, "repository"), commit: readString(pin, "commit"), path: readString(pin, "path"), licence: readNullableString(pin, "licence"), ref: readNullableString(pin, "ref") };
+  return { repository: readString(pin, "repository"), commit: readString(pin, "commit"), path: readString(pin, "path"), licence: readNullableString(pin, "licence") };
 }
 
 /** Terms whose label or IRI contains `query`, best matches first. */

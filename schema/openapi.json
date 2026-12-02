@@ -13532,13 +13532,19 @@
             "title": "Terms",
             "type": "array"
           },
+          "upstream_repositories": {
+            "description": "Each repository the version's pins name, however they write it, with the branch or tag the check for newer versions reads.",
+            "items": {"$ref": "#/components/schemas/UpstreamRepositoryBody"},
+            "title": "Upstream Repositories",
+            "type": "array"
+          },
           "version": {
             "description": "Model version reference: <collection id>@<commit>.",
             "title": "Version",
             "type": "string"
           }
         },
-        "required": ["version", "modules", "terms", "namespaces"],
+        "required": ["version", "modules", "terms", "namespaces", "upstream_repositories"],
         "title": "OntologyTermListingBody",
         "type": "object"
       },
@@ -25806,18 +25812,27 @@
             "title": "Licence"
           },
           "path": {"title": "Path", "type": "string"},
+          "repository": {"title": "Repository", "type": "string"}
+        },
+        "required": ["repository", "commit", "path", "licence"],
+        "title": "UpstreamPinBody",
+        "type": "object"
+      },
+      "UpstreamRepositoryBody": {
+        "additionalProperties": false,
+        "properties": {
           "ref": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The branch or tag the pin follows; none for none.",
+            "description": "The branch or tag its pins follow; none for none.",
             "title": "Ref"
           },
           "repository": {"title": "Repository", "type": "string"}
         },
-        "required": ["repository", "commit", "path", "licence", "ref"],
-        "title": "UpstreamPinBody",
+        "required": ["repository", "ref"],
+        "title": "UpstreamRepositoryBody",
         "type": "object"
       },
       "UsageBody": {
