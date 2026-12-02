@@ -178,11 +178,11 @@ class ProviderHttp:
                 # to its response); None without a valid Content-Length.
                 unread: int | None = getattr(answer, "length", None)
                 # A length http.client could not read leaves the body's end unknown (RFC 9110
-                # §8.6: an unrecoverable framing error), unless chunked framing replaces it.
+                # §8.6: an unrecoverable framing error), unless its parser read chunks instead.
                 unframed = (
                     unread is None
                     and "Content-Length" in answer.headers
-                    and "chunked" not in answer.headers.get("Transfer-Encoding", "").lower()
+                    and not getattr(answer, "chunked", False)
                 )
         except _SEND_FAILURES as error:
             # A refusal's body is read under the same bound as an answer's: either may stall.

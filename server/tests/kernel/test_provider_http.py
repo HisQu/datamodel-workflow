@@ -115,8 +115,19 @@ async def test_every_outward_request_names_dmw_and_a_body_past_its_bound_is_not_
         (b"404 Not Found", b"10"),
         (b"200 OK", b"10, 10"),
         (b"200 OK", b"ten"),
+        # Not chunked for http.client, which then reads to the close (fix check 2).
+        (b"200 OK", b"ten\r\nTransfer-Encoding: x-chunked"),
+        (b"200 OK", b"ten\r\nTransfer-Encoding: chunked "),
     ],
-    ids=["answer", "length_with_space", "refusal", "list_length", "word_length"],
+    ids=[
+        "answer",
+        "length_with_space",
+        "refusal",
+        "list_length",
+        "word_length",
+        "chunked_look_alike",
+        "chunked_with_space",
+    ],
 )
 async def test_a_body_that_breaks_off_before_its_declared_length_is_not_whole(
     status_line: bytes, length: bytes
