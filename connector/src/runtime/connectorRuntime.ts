@@ -3,6 +3,7 @@ import path from "node:path";
 import { startApprovalPage, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
 import { removeLeftoverProbeFolders } from "../capabilities/agentProbe.js";
 import { CapabilityReporter } from "../capabilities/capabilityReporter.js";
+import { AgentAccounts } from "../capabilities/agentAccounts.js";
 import { FactStore } from "../capabilities/facts/factStore.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { ServerOrigin } from "../config/serverOrigin.js";
@@ -18,7 +19,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import { agentSessionEvictionFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
+import { agentSessionEvictionFeature, runBoxesFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -37,6 +38,8 @@ import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
 import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
+import { RunBoxes } from "../workspaces/runBoxes.js";
+import { httpSkillFetcher } from "../turns/skillFetch.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "../config/connectorVersion.js";
 import { selfCommand } from "../packaged/packagedRuntime.js";
@@ -130,6 +133,14 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     removeLeftoverSessionFolders(input.dataDirectory);
     removeLeftoverRunFolders(input.dataDirectory);
     removeLeftoverProbeFolders(input.dataDirectory);
+    const runBoxes = new RunBoxes(
+      input.dataDirectory,
+      configuration,
+      httpSkillFetcher(configuration.limits.http_request_timeout_seconds * 1000, configuration.limits.maximum_skill_folder_megabytes * 1024 * 1024),
+      // The hub is made below; boxes are opened only for its turns.
+      () => hub.agrees(runBoxesFeature),
+    );
+    await runBoxes.removeStale(configuration.limits.run_box_retention_days);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
@@ -147,9 +158,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     if (unsupportedFacts !== null) logger.log("warn", "capability_facts_format_unsupported", { format: unsupportedFacts });
     const consentStore = new ToolConsentStore(input.serverDirectory);
     const initializeTimeoutMilliseconds = configuration.limits.agent_initialize_timeout_seconds * 1000;
+    // Each agent's account state; failed sign-ins and sign-outs are kept across restarts (connector.md).
+    const accounts = new AgentAccounts(path.join(input.serverDirectory, "account-changes.json"), logger.child({ component: "accounts" }));
     agentControl = new RuntimeAgentControl({
       configuration,
       configurationFile: input.configurationFile,
+      accounts,
       signIn: { dataDirectory: input.dataDirectory, connectorVersion, initializeTimeoutMilliseconds },
       downloads,
       logger: logger.child({ component: "agents" }),
@@ -174,6 +188,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       factStore,
       gta,
       approvalPageUrl: page.url,
+      accounts,
+      serverKnowsSandboxed: () => hub.agrees(runBoxesFeature),
     });
     agentControl.attach(reporter);
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
@@ -221,6 +237,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       agentSlots: acpSessions,
       reportsModelDownload: () => hub.agrees(toolModelProvisioningFeature),
       outbound: hub,
+      runBoxes,
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
@@ -315,6 +332,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
               hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
             }), "page_open_failed");
             return;
+          case "draft.read":
+            // The agent checks or submits its step's draft (threads.md T-3b): its bytes, digest and size, never its path.
+            inBackground(runBoxes.read(message.payload.turn_id, message.payload.maximum_bytes).then((outcome) => {
+              logger.log("info", "draft_read", { turn_id: message.payload.turn_id, outcome: outcome.kind === "read" ? "read" : outcome.reason });
+              hub.send(buildConnectorMessage("draft.read.answer", { outcome }, message.message_id));
+            }), "draft_read_failed");
+            return;
           case "update.install":
             // The owner's Update (F159): the tray asks the channel, verifies and installs.
             logger.log("info", "update_install_requested", { under_tray: input.tray !== undefined });
@@ -325,6 +349,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             const outcome = agentControl?.signIn(message.payload.agent_id) ?? "not_available";
             logger.log("info", "agent_sign_in_requested", { agent_id: message.payload.agent_id, outcome });
             hub.send(buildConnectorMessage("agent_sign_in.started", { outcome }, message.message_id));
+            return;
+          }
+          case "agent_sign_out.start": {
+            // Sign-out, or sign-out then the agent's own login, which the person finishes here.
+            const outcome = agentControl?.signOut(message.payload) ?? "not_available";
+            logger.log("info", "agent_sign_out_requested", { agent_id: message.payload.agent_id, action: message.payload.action, outcome });
+            hub.send(buildConnectorMessage("agent_sign_out.started", { outcome }, message.message_id));
             return;
           }
           case "agent_program.use_tested": {

@@ -16,11 +16,15 @@ describe("the ACP route against a scripted fake agent", () => {
     const record = test.readRecord();
 
     expect(record.initialize?.clientCapabilities).toMatchObject({ fs: { readTextFile: false, writeTextFile: false }, terminal: false });
-    expect(record.newSession?.cwd).toBe(test.workspace);
+    // The Run's box is the working folder; the profile's own folder is opened beside it (T-3c).
+    expect(record.newSession?.cwd).toBe(test.box);
+    expect(record.newSession?.additionalDirectories).toEqual([test.workspace]);
     expect(record.newSession?.mcpServers).toEqual([
       { type: "http", name: "dmw", url: "https://dmw.example.invalid/mcp", headers: [{ name: "Authorization", value: "Bearer dmwm_fictional-token-for-tests-only" }] },
     ]);
-    expect(record.prompt?.map((block) => block.type)).toEqual(["text", "text"]);
+    // The turn's input blocks, then the block naming the Run's box (T-3c).
+    expect(record.prompt?.map((block) => block.type)).toEqual(["text", "text", "text"]);
+    expect(JSON.stringify(record.prompt?.at(-1))).toContain("## Your folder");
 
     expect(finished).toMatchObject({ outcome: "completed", stop_reason: "end_turn", provider_contact: "confirmed", session_use: "isolated" });
     expect(finished.agent_messages).toEqual(["Reading the notes.", "Done."]);
@@ -307,7 +311,7 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("auth_required");
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake" } } });
-    expect(test.observations.statuses).toEqual(["not_logged_in"]);
+    expect(test.accounts.state("fake")).toEqual({ kind: "needs_sign_in" });
   });
 
   // Spec: package codex-session-open step 3, and D-4 of the connector-setup draft (15 Nov 09:41): a failed
@@ -399,7 +403,42 @@ describe("the ACP route against a scripted fake agent", () => {
     const problem = test.result.build().problem;
     expect(problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake", agent_error_code: -32000 } });
     expect(problem?.detail).toContain("not logged in");
-    expect(test.observations.statuses).toEqual(["not_logged_in"]);
+    expect(test.accounts.state("fake")).toEqual({ kind: "needs_sign_in" });
+  });
+
+  // Spec: connector.md, agent account state (orchestrator, 30 Nov; Sol round 5): a turn's login check begins before its
+  // prompt is sent, so a login request arriving after a sign-out failed meanwhile says nothing of that failure.
+  it("leaves a sign-out that failed while the prompt ran to its own state, whatever the late answer says", async () => {
+    const test = setUp("prompt_auth_required_late");
+    const running = test.run();
+    await eventually(() => test.contact.beforeCalls > 0, 15_000);
+    test.accounts.operationStarted("fake", "sign_out");
+    test.accounts.operationEnded("fake", "sign_out_failed");
+    await running;
+    expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+    expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
+  });
+
+  // Spec: connector.md TA-5b (orchestrator, 30 Nov 17:47): a turn whose `initialize` is refused for a login proves
+  // nothing of the account, as for the probe; the turn still says the agent is not logged in.
+  it("leaves a kept failed sign-out as it is when a turn's initialize is refused for a login", async () => {
+    const test = setUp("initialize_auth_required");
+    test.accounts.operationStarted("fake", "sign_out");
+    test.accounts.operationEnded("fake", "sign_out_failed");
+    await test.run();
+    expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+    expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
+  });
+
+  // Spec: connector.md TA-5b (Sol round 6): a reason read from the error's words is the turn's diagnostic, never
+  // evidence of the account: a "401" in a prompt's failure leaves a failed sign-out as it is.
+  it("names a 401 in the agent's words as a missing login for the turn, and leaves the account state to ACP's own code", async () => {
+    const test = setUp("prompt_401_text");
+    test.accounts.operationStarted("fake", "sign_out");
+    test.accounts.operationEnded("fake", "sign_out_failed");
+    await test.run();
+    expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+    expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
   });
 
   // Spec: F-2, and D-4 of the connector-setup draft (15 Nov 09:41): the provider's refusal is named in DMW's words.

@@ -8,12 +8,12 @@ import { changePreferences, useUserPreferences } from "../../profile";
 /**
  * A Workflow's star (F97, #251): pressed, it keeps the Workflow among the person's favourites,
  * in their own settings, by item, so every version shares it. The same star in every list
- * and on the Workflow's page. It waits until the settings are read and while a change saves:
- * each answer replaces the settings shown (Sol F97 S1).
+ * and on the Workflow's page. It waits until the settings are read; presses while one saves
+ * go to the server in their order (the settings store sends one change at a time).
  */
 export default function WorkflowStar({ reference, name }: { reference: string; name: string }) {
   const { t } = useTranslation();
-  const { preferences, status, saving } = useUserPreferences();
+  const { preferences, status } = useUserPreferences();
   const item = itemIdOf(reference);
   const favourite = preferences.favouriteWorkflows.has(item);
   return (
@@ -21,7 +21,7 @@ export default function WorkflowStar({ reference, name }: { reference: string; n
       className="p-0.5"
       label={t(favourite ? "workflows.list.unstar" : "workflows.list.star", { workflow: name })}
       aria-pressed={favourite}
-      disabled={status !== "loaded" || saving}
+      disabled={status !== "loaded"}
       onClick={(event) => {
         event.preventDefault();
         void changePreferences({ favouriteWorkflow: { workflow: item, favourite: !favourite } });

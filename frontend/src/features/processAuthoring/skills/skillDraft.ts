@@ -43,6 +43,21 @@ export function skillDraftProblems(draft: SkillDraft): readonly SkillDraftProble
   return problems;
 }
 
+/**
+ * The form's draft of a skill's stored content, to change it into its next version; `null`
+ * when a bundled artifact is pinned or chosen by role, which the form can't show, so the
+ * skill is changed with the agent instead.
+ */
+export function skillDraftOf(content: SkillContent): SkillDraft | null {
+  const files: BundledFileRow[] = [];
+  for (const file of content.files) {
+    if ("tool" in file) files.push({ path: file.path, source: "tool", item: file.tool });
+    else if ("item" in file.artifact) files.push({ path: file.path, source: "artifact", item: file.artifact.item });
+    else return null;
+  }
+  return { name: content.name, description: content.description, body: content.body, files };
+}
+
 /** The item content a change set takes; files in path order, as the server stores them. */
 export function skillContent(draft: SkillDraft): SkillContent {
   const files = [...draft.files]

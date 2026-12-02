@@ -9,8 +9,10 @@ import {
   toolRunsInTurnFeature,
   workspacesFeature,
   pagesFeature,
+  runBoxesFeature,
   agentProgramsFeature,
   agentSignInFeature,
+  agentSignOutFeature,
   toolApprovalsFeature,
   agentSessionEvictionFeature,
   toolModelProvisioningFeature,
@@ -191,7 +193,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, agentProgramsFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
+            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, agentSignOutFeature, agentProgramsFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, runBoxesFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -246,6 +248,7 @@ export class HubClient {
       case "workspace.changed":
       case "workspace.source_moved":
       case "page.open":
+      case "draft.read":
       case "agent_sign_in.start":
       case "tool_approval.answer":
       case "update.install":
@@ -254,6 +257,10 @@ export class HubClient {
       case "agent_program.use_tested":
         // Only where the server agreed to it (ADR-0046 D-5): a server that did not list it switches nothing.
         if ((this.state === "greeting" || this.state === "ready") && this.agrees(agentProgramsFeature)) this.requireDelegate().handle(message);
+        return;
+      case "agent_sign_out.start":
+        // Only where the server agreed to it: a server that did not list it signs nobody out.
+        if ((this.state === "greeting" || this.state === "ready") && this.agrees(agentSignOutFeature)) this.requireDelegate().handle(message);
         return;
     }
   }

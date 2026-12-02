@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readServerReadiness } from "../api/healthApi";
+import { withinDeadline } from "../api/http/deadline";
 import { isAbortError } from "../api/http/httpClient";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { connectionAfterFailedReadinessCheck, type ServerConnection } from "./serverConnection";
 
 /** How often the readiness check repeats while the app is open. */
 const READINESS_CHECK_INTERVAL_MILLISECONDS = 30_000;
+/** How long one check waits, before the next starts: a proxy may hold it 120 s (frontend/nginx.conf). */
+const READINESS_CHECK_DEADLINE_MILLISECONDS = 20_000;
 
 /** Check the server's readiness now, every 30 seconds, and whenever the window regains focus. */
 export function useServerConnection(): { connection: ServerConnection; checkNow: () => void } {
@@ -16,7 +19,8 @@ export function useServerConnection(): { connection: ServerConnection; checkNow:
     runningCheckRef.current?.abort();
     const controller = new AbortController();
     runningCheckRef.current = controller;
-    readServerReadiness(controller.signal).then(
+    // A check past its deadline fails as `serverTimedOut`; one the next check replaces is aborted.
+    withinDeadline(READINESS_CHECK_DEADLINE_MILLISECONDS, controller.signal, readServerReadiness).then(
       () => {
         setConnection({ status: "connected" });
       },

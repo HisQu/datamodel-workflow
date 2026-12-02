@@ -14,6 +14,8 @@ from pydantic import Field
 
 from dmw.threads.protocol.agent_program_messages import AgentProgramRequest
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInRequest
+from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutRequest
+from dmw.threads.protocol.draft_messages import DraftRead
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpen
 from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
@@ -194,12 +196,28 @@ class PageOpenMessage(ProtocolMessage):
     payload: PageOpen
 
 
+class DraftReadMessage(ProtocolMessage):
+    """Feature `run_boxes/1`: the agent checks or submits its step's draft (T-3b). Lossy:
+    answered once with `draft.read.answer`, never repeated."""
+
+    type: Literal["draft.read"]
+    payload: DraftRead
+
+
 class AgentSignInStartMessage(ProtocolMessage):
     """Feature `agent_sign_in/1`. Lossy: answered once with `agent_sign_in.started`, never
     repeated."""
 
     type: Literal["agent_sign_in.start"]
     payload: AgentSignInRequest
+
+
+class AgentSignOutStartMessage(ProtocolMessage):
+    """Feature `agent_sign_out/1`. Lossy: answered once with `agent_sign_out.started`, never
+    repeated."""
+
+    type: Literal["agent_sign_out.start"]
+    payload: AgentSignOutRequest
 
 
 class AgentProgramUseTestedMessage(ProtocolMessage):
@@ -254,7 +272,9 @@ ServerToConnectorMessage = Annotated[
     | WorkspaceChangedMessage
     | WorkspaceSourceMovedMessage
     | PageOpenMessage
+    | DraftReadMessage
     | AgentSignInStartMessage
+    | AgentSignOutStartMessage
     | AgentProgramUseTestedMessage
     | ToolApprovalAnswerMessage
     | UpdateInstallMessage

@@ -64,7 +64,7 @@ METADATA: Final = DatasetMetadata(
 
 @pytest.fixture
 def stand_in() -> Iterator[GraphStoreStandIn]:
-    with GraphStoreStandIn(unused_local_port(), token=TOKEN) as running:
+    with GraphStoreStandIn(0, token=TOKEN) as running:
         yield running
 
 

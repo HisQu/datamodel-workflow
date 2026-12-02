@@ -15,6 +15,7 @@
     "unreadable": "Could not read a reference vocabulary: {{problem}}"
   },
   "checks": {
+    "answer": {"answered": "Answered", "not_runnable": "Could not run", "unanswered": "Unanswered"},
     "findingCounts": "{{shown}} shown · {{listed}} listed · {{total}} in total",
     "findings_one": "{{count}} finding",
     "findings_other": "{{count}} findings",
@@ -35,6 +36,8 @@
     "notRun": "This version has not been checked.",
     "process": "Process checks",
     "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement.",
+    "questionAnswers_one": "{{count}} question: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",
+    "questionAnswers_other": "{{count}} questions: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",
     "questionCoverage_one": "{{count}} question: {{checked}} checked, {{notChecked}} not checked.",
     "questionCoverage_other": "{{count}} questions: {{checked}} checked, {{notChecked}} not checked.",
     "ruleSet_one": "Ran the {{name}}: {{count}} rule. A pass means only that this rule found nothing.",
@@ -336,6 +339,11 @@
       "merge_into": "2 · Merge into {{target}}"
     },
     "resolved": {
+      "byYou": {
+        "drop_new": "Dropped by you",
+        "keep_new": "Kept apart from {{target}} by you",
+        "merge_into": "Merged into {{target}} by you"
+      },
       "drop_new": "Dropped by {{name}}",
       "dropped_one": "{{count}} statement dropped without a replacement",
       "dropped_other": "{{count}} statements dropped without a replacement",

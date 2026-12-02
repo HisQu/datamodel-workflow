@@ -23,10 +23,12 @@ from fastapi.responses import JSONResponse
 from pydantic import JsonValue, ValidationError
 
 from dmw.accounts import ProjectResource
+from dmw.api.mcp.skill_folders import add_skill_folder_route
 from dmw.api.mcp.tool_framework import ToolContext, ToolScope
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.api.request_body import bounded_body
 from dmw.api.resources import resources_of
+from dmw.api.threads_ports import skills_are_files
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, RequestId, ThreadId
 from dmw.kernel.json_forms import compact_json_text
@@ -64,6 +66,7 @@ def mcp_router(path: str) -> APIRouter:
     async def mcp_delete() -> Response:
         return Response(status_code=HTTPStatus.METHOD_NOT_ALLOWED, headers={"Allow": "POST"})
 
+    add_skill_folder_route(router, path, _grant)
     return router
 
 
@@ -161,7 +164,9 @@ async def _dispatch(
         return _rpc_result(request_id, {})
     if method == "tools/list":
         await resources.threads.ensure_storage_ready()
-        session = await resources.threads.tool_support.session_tools(thread_id, session_key)
+        session = await resources.threads.tool_support.session_tools(
+            thread_id, session_key, skills_as_files=skills_are_files(grant)
+        )
         scope = ToolScope(
             item_kinds=session.item_kinds,
             maximum_input_type_bytes=settings.maximum_tool_input_type_bytes,
@@ -297,7 +302,9 @@ async def _admit(
     resources: ApplicationResources, grant: ScopedTokenGrant, tool: McpTool, active: ActiveTurn
 ) -> None:
     """The turn may call the tool, within its limits, with the host's rights."""
-    await resources.threads.tool_support.check_tool(active, tool.name, str(grant.token_id))
+    await resources.threads.tool_support.check_tool(
+        active, tool.name, str(grant.token_id), skills_as_files=skills_are_files(grant)
+    )
     if tool.action is not None:
         await resources.accounts.access.require(
             grant.principal, tool.action, ProjectResource(grant.project_id)

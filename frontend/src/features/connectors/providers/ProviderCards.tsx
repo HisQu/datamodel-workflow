@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import CommandFold from "../CommandFold";
 import ConnectorCommandLine, { type ConnectorCommand } from "../ConnectorCommandLine";
 import { programNote, testedVersionOffered } from "../management/catalogueNote";
+import AgentAccountOnPc from "../pcPage/AgentAccountOnPc";
 import OpenOnPc from "../pcPage/OpenOnPc";
 import { providerCardsOf, type ProviderCard, type ProviderOnPc, type ProviderState } from "./providersOfConnectors";
 
@@ -65,6 +66,10 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
         </ul>
       ) : null}
       {problem === null ? null : <p className="app-text-muted text-xs">{problem}</p>}
+      {/* Why its last sign-in or sign-out on a PC failed, in our words (IM-CONNECTORS, P-B). */}
+      {card.pcs.map((onPc) => (onPc.accountChangeFailed === null ? null : (
+        <p key={`account-failed-${onPc.connectorId}`} className="app-text text-xs">{t(`connectors.providers.accountChangeFailed.${onPc.accountChangeFailed}`, { pc: onPc.pcLabel, agent: card.name })}</p>
+      )))}
       <ProgramLines card={card} />
       <ConnectAction card={card} />
     </li>
@@ -108,7 +113,7 @@ function cardTitle(t: TFunction, card: ProviderCard): string {
 function ConnectAction({ card }: { card: ProviderCard }) {
   const { t, i18n } = useTranslation();
   const listOf = (pcs: readonly ProviderOnPc[]) => new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcs.map((onPc) => onPc.pcLabel));
-  if (card.repairOn.length === 0 && card.testedOn.length === 0) return null;
+  if (card.repairOn.length === 0 && card.testedOn.length === 0 && card.accountOn.length === 0) return null;
   const withPage = card.repairOn.filter((onPc) => onPc.hasPage);
   const withoutPage = card.repairOn.filter((onPc) => !onPc.hasPage);
   const labelOf = (onPc: ProviderOnPc) =>
@@ -138,6 +143,10 @@ function ConnectAction({ card }: { card: ProviderCard }) {
           command={{ args: "tools page", aboutServer: true }}
           variant="secondary"
         />
+      ))}
+      {/* A signed-in agent's account on each PC: sign it out, or change it (IM-CONNECTORS). */}
+      {card.accountOn.map((onPc) => (
+        <AgentAccountOnPc key={`account-${onPc.connectorId}`} connectorId={onPc.connectorId} pc={onPc.pcLabel} agentId={card.routeId} agentName={card.name} />
       ))}
       {withoutPage.length === 0 ? null : (
         <CommandFold>

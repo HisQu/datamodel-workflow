@@ -43,6 +43,16 @@ class Segment:
         leading = next((child for child in self.children if child.ordinal is None), None)
         return ((child, leading) for child in self.children if child.ordinal is not None)
 
+    def context_of(self, path: SegmentPath) -> SegmentPath | None:
+        """The path of the segment that leads the unit at `path` below this one (`units`),
+        or `None` where `path` names no unit or its siblings have no leading segment."""
+        *above, step = path.steps
+        parent = self.descendant(SegmentPath(tuple(above))) if above else self
+        if parent is None:
+            return None
+        leading = next((leading for unit, leading in parent.units() if unit.step == step), None)
+        return None if leading is None else SegmentPath((*above, leading.step))
+
     def descendant(self, path: SegmentPath) -> Segment | None:
         """The segment at `path` below this one, or `None`."""
         segment = self

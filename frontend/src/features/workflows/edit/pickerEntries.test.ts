@@ -20,6 +20,7 @@ function step(name: string, library: string | null, input: DataTypeRef, output: 
     searchText: name,
     stepKind: "agent",
     library,
+    fromBasis: false,
     inputs: [{ name: "subject", accepts: [input], required: true, defaultValue: null, label: "Subject", description: "" }],
     outputs: [{ name: "result", produces: [output] }],
   };
@@ -53,7 +54,7 @@ describe("the step picker's entries", () => {
 
   it("lists the project's own steps, then each pinned library's, then other Workflows, never the edited one", () => {
     const groups = pickerGroups(ITEMS, "self");
-    expect(groups.map((group) => group.source)).toEqual([{ kind: "own" }, { kind: "library", projectId: "fictional-library" }, { kind: "workflows" }]);
+    expect(groups.map((group) => group.source)).toEqual([{ kind: "own" }, { kind: "library", projectId: "fictional-library", fromBasis: false }, { kind: "workflows" }]);
     expect(groups[0]?.entries.map((entry) => [entry.item.name, entry.proposedIn?.title ?? null])).toEqual([
       ["Expand abbreviations", null],
       ["Expand abbreviations", "Better expansion"],

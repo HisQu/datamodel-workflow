@@ -1,4 +1,4 @@
-import { apiUrl } from "../http/apiConfiguration";
+import { browserApiUrl } from "../http/apiConfiguration";
 
 /**
  * A page a tool rendered (value kind `html_page`, processes.md P-7), which the server keeps with
@@ -13,5 +13,5 @@ export interface HtmlPageEntry {
 
 /** Where the page itself is: opened only from its Run, in a tab of its own. */
 export function htmlPageUrl(page: HtmlPageEntry): string {
-  return apiUrl(`/threads/${encodeURIComponent(page.threadId)}/entries/${String(page.entryNumber)}/html-page`);
+  return browserApiUrl(`/threads/${encodeURIComponent(page.threadId)}/entries/${String(page.entryNumber)}/html-page`);
 }

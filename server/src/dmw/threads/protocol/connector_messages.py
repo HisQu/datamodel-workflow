@@ -13,7 +13,9 @@ from pydantic import Field
 
 from dmw.threads.protocol.agent_program_messages import AgentProgramAnswer
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInAnswer
+from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutAnswer
 from dmw.threads.protocol.capabilities import CapabilityReport
+from dmw.threads.protocol.draft_messages import DraftReadAnswer
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpened
 from dmw.threads.protocol.progress import ProgressEvent
@@ -209,12 +211,27 @@ class PageOpenedMessage(ProtocolMessage):
     payload: PageOpened
 
 
+class DraftReadAnswerMessage(ProtocolMessage):
+    """Feature `run_boxes/1`: the answer to `draft.read`, `in_reply_to` its message ID."""
+
+    type: Literal["draft.read.answer"]
+    payload: DraftReadAnswer
+
+
 class AgentSignInStartedMessage(ProtocolMessage):
     """Feature `agent_sign_in/1`: the answer to `agent_sign_in.start`, `in_reply_to` its
     message ID."""
 
     type: Literal["agent_sign_in.started"]
     payload: AgentSignInAnswer
+
+
+class AgentSignOutStartedMessage(ProtocolMessage):
+    """Feature `agent_sign_out/1`: the answer to `agent_sign_out.start`, `in_reply_to` its
+    message ID."""
+
+    type: Literal["agent_sign_out.started"]
+    payload: AgentSignOutAnswer
 
 
 class AgentProgramChosenMessage(ProtocolMessage):
@@ -240,14 +257,17 @@ class HeartbeatMessage(ProtocolMessage):
     payload: Heartbeat
 
 
-type PcRequestAnswerMessage = (
+PcRequestAnswerMessage = (
     PageOpenedMessage
+    | DraftReadAnswerMessage
     | AgentSignInStartedMessage
+    | AgentSignOutStartedMessage
     | AgentProgramChosenMessage
     | ToolApprovalAnsweredMessage
 )
 """A connector's answer to a person's request of their PC, which a web request waits on
-(`pc_requests`); `in_reply_to` names the request."""
+(`pc_requests`); `in_reply_to` names the request. A union at run time too, so the hub tells
+these answers apart from every other message by this one list."""
 
 
 ConnectorToServerMessage = Annotated[
@@ -262,7 +282,9 @@ ConnectorToServerMessage = Annotated[
     | TurnCancelAckMessage
     | AgentSessionClosedMessage
     | PageOpenedMessage
+    | DraftReadAnswerMessage
     | AgentSignInStartedMessage
+    | AgentSignOutStartedMessage
     | AgentProgramChosenMessage
     | ToolApprovalAnsweredMessage
     | HeartbeatMessage

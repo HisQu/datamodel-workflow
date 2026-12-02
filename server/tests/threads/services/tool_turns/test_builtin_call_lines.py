@@ -114,6 +114,21 @@ def test_check_summary_counts_every_result(
     assert (line.en, line.de) == (en, de)
 
 
+def test_questions_asked_over_a_runs_data_count_in_no_status() -> None:
+    """A question that says whether a Run's data answers it is information, not a check:
+    the line counts the checks alone (K-9; Sol round 1 of cq-over-extraction)."""
+    answered: JsonValue = {"status": "not_checked", "answer": "answered"}
+    unrunnable: JsonValue = {"status": "cannot_run", "answer": "not_runnable"}
+    report: JsonValue = {"status": "pass", "results": [{"status": "pass"}, answered, unrunnable]}
+
+    line = builtin_call_line(
+        "builtin:run_checks@1", {"report": output(report, ValueKind.CHECK_REPORT)}
+    )
+
+    assert line is not None
+    assert line.en.endswith("Passed"), line.en
+
+
 @pytest.mark.parametrize("count", [0, 1, 12])
 def test_plan_counts_are_pluralized(count: int) -> None:
     line = builtin_call_line(

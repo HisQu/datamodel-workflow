@@ -8,8 +8,11 @@ entry a participant picked), fill the parameters with this run's values or their
 as module B resolves them (ADR-0032 D4, D7; built provisionally, awaiting acceptance),
 and take the lower of the tool's
 and the step's limits, and record every input's digest, the run digest and every version
-used. Small values and frozen scope descriptors travel inline, so their total must fit
-`maximum_inline_input_bytes`; source scope bodies are fetched in bounded pages.
+used. Small values and frozen scope descriptors travel inline in `turn.start`, so for a
+turn sent to a connector their total must fit `maximum_inline_input_bytes`, the frame's
+budget; source scope bodies are fetched in bounded pages. A built-in tool runs on the
+server and its inputs cross no frame, so the limit does not apply to it (threads.md T-3b):
+a later step reads a large output from the log.
 
 An embedding tool (`model_use = "embedding"`) runs when its `[model]` table names a local
 model: the tool loads it from the connector's model folder, so it needs no route, no key
@@ -164,7 +167,8 @@ class ToolTurnBuilder:
             if isinstance(route, ToolRuntimeRoute)
             else None,
         )
-        self._check_inline_size(inputs)
+        if isinstance(route, ToolRuntimeRoute):
+            self._check_inline_size(inputs)
         parameters: dict[str, JsonValue] = {
             name: values[name] if name in values else step.parameters.get(name, declared.default)
             for name, declared in sorted(interface.parameters.items())
@@ -468,6 +472,7 @@ class ToolTurnBuilder:
         )
 
     def _check_inline_size(self, inputs: Mapping[str, _Input]) -> None:
+        """The inputs fit the connector's `turn.start` frame."""
         size = sum(len(jcs_text(entry.value.value).encode()) for entry in inputs.values())
         if size > self._policy.maximum_inline_input_bytes:
             raise DmwError(

@@ -37,6 +37,7 @@ from dmw.kernel.dmw_terms import (
     SERVER_VERSION,
     ProvenanceRole,
 )
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV, RDF_TYPE, date_time_literal
@@ -122,7 +123,7 @@ class _ProvenanceWriter:
             self.add(activity, DCTERMS["source"], entry)
         self.recorded_values(activity, generation)
         used = {
-            text
+            text: iris.version_reference(text)
             for text in (
                 generation.workflow,
                 generation.step,
@@ -130,12 +131,15 @@ class _ProvenanceWriter:
                 generation.content_version,
                 generation.corpus_version,
                 generation.subject,
-                *generation.references_read,
             )
             if text is not None
         }
+        for text in generation.references_read:
+            read = _read_iri(iris, text)
+            if read is not None:
+                used[text] = read
         for reference in sorted(used):
-            self.add(activity, PROV["used"], self.entity(iris.version_reference(reference)))
+            self.add(activity, PROV["used"], self.entity(used[reference]))
         for number in generation.input_entries:
             entry = iris.thread_entry(ThreadEntryRef(thread_id, number))
             self.add(activity, PROV["used"], self.entity(entry))
@@ -257,3 +261,14 @@ class _ProvenanceWriter:
     def person(self, iri: Iri) -> Iri:
         self.add(iri, RDF_TYPE, PROV["Person"])
         return iri
+
+
+def _read_iri(iris: KnowledgeIris, text: str) -> Iri | None:
+    """The IRI of what a turn's tools read, or `None` for a citation without a version form
+    (a DMW vocabulary release, a person's memory): the Thread log keeps it as it is, and
+    recording never fails on one. Built provisionally, awaiting acceptance (the
+    orchestrator, 1 Dec 2026); how a vocabulary release is named is an open question."""
+    try:
+        return iris.version_reference(text)
+    except DmwError:
+        return None

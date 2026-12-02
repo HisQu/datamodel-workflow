@@ -155,10 +155,13 @@ class PlacementRepository:
         # A row written by another request in between: this write read none.
         return await self._collection.insert_one(stored.to_document()) is InsertOutcome.INSERTED
 
-    async def snoozing(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
-        """Who has the Thread snoozed since before `before`."""
+    async def set_aside(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
+        """Who has had the Thread snoozed or settled since before `before`."""
         found = await self._collection.find_many(
-            _snoozed_before(thread_id, before), sort=(), limit=None, fields=("user_id",)
+            {"$or": [_snoozed_before(thread_id, before), _settled_before(thread_id, before)]},
+            sort=(),
+            limit=None,
+            fields=("user_id",),
         )
         return [UserId(_uuid(document["user_id"])) for document in found]
 
@@ -166,21 +169,40 @@ class PlacementRepository:
         self, thread_id: ThreadId, at: datetime, *, only: Collection[UserId] | None = None
     ) -> list[UserId]:
         """The snoozes of the Thread begun before `at`, everyone's or `only` these people's,
-        turn `woke`, each by a conditional update, so a settle or wake written meanwhile
-        stays. Who woke."""
+        turn `woke`. Who woke."""
         woke = PLACEMENT_STATE_MACHINE.apply(PlacementState.SNOOZED, PlacementEvent.THREAD_WOKE)
-        snoozed = _snoozed_before(thread_id, at)
+        return await self._moved(
+            _snoozed_before(thread_id, at), only, {"state": woke.value, "woke_at": at}
+        )
+
+    async def return_settled(
+        self, thread_id: ThreadId, at: datetime, *, only: Collection[UserId]
+    ) -> list[UserId]:
+        """The Thread asked `only` these people for a person step at `at`: those who settled it
+        before then have it back in their active list (`thread_asked`). Who came back."""
+        back = PLACEMENT_STATE_MACHINE.apply(PlacementState.SETTLED, PlacementEvent.THREAD_ASKED)
+        return await self._moved(
+            _settled_before(thread_id, at),
+            only,
+            {"state": back.value, "settled_at": None, "returned_at": at},
+        )
+
+    async def _moved(
+        self, matching: Document, only: Collection[UserId] | None, fields: Document
+    ) -> list[UserId]:
+        """Set `fields` on each placement `matching`, everyone's or `only` these people's,
+        each by a conditional update, so a placement written meanwhile stays. Who moved."""
         if only is not None:
-            snoozed["user_id"] = {"$in": [user_id.value for user_id in only]}
-        found = await self._collection.find_many(snoozed, sort=(), limit=None, fields=("user_id",))
-        woken: list[UserId] = []
+            matching = {**matching, "user_id": {"$in": [user_id.value for user_id in only]}}
+        found = await self._collection.find_many(matching, sort=(), limit=None, fields=("user_id",))
+        moved: list[UserId] = []
         for document in found:
             updated = await self._collection.find_one_and_update(
-                {**snoozed, "_id": document["_id"]}, {"$set": {"state": woke.value, "woke_at": at}}
+                {**matching, "_id": document["_id"]}, {"$set": fields}
             )
             if updated is not None:
-                woken.append(UserId(StoredPlacement.from_document(updated).user_id))
-        return woken
+                moved.append(UserId(StoredPlacement.from_document(updated).user_id))
+        return moved
 
 
 class StoredPinOrderEntry(BaseModel):
@@ -287,6 +309,14 @@ def _snoozed_before(thread_id: ThreadId, before: datetime) -> Document:
         "thread_id": thread_id.value,
         "state": PlacementState.SNOOZED.value,
         "snoozed_at": {"$lt": before},
+    }
+
+
+def _settled_before(thread_id: ThreadId, before: datetime) -> Document:
+    return {
+        "thread_id": thread_id.value,
+        "state": PlacementState.SETTLED.value,
+        "settled_at": {"$lt": before},
     }
 
 

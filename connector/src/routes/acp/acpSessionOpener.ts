@@ -1,9 +1,12 @@
 import type { LoadSessionRequest, McpServer, SessionConfigOption, SessionConfigSelectOption } from "@agentclientprotocol/sdk";
 
 import { neverAskingModeOf } from "../../config/agentCatalogue.js";
+import type { PermissionProfileConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { AgentReport, AgentSetupRecord, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
 import type { SecretStore } from "../../secrets/secretStore.js";
+import { boxProtectedPaths } from "../../workspaces/boxAccess.js";
+import type { OpenedBox } from "../../workspaces/runBoxes.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import { AcpAgentConnection, AgentAnswerTimeoutError, AgentProgramNotStartedError, type AnswerLimit, type ReopenedSession } from "./acpAgentConnection.js";
@@ -11,6 +14,7 @@ import type { AcpLiveSession } from "./acpSessionRegistry.js";
 import type { SessionOpenStage } from "./agentFailure.js";
 import { adapterEnvironment, adapterLaunch, claudeAdapter, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
 import { claudeSessionMeta } from "./claudeSessionOptions.js";
+import { commandsAllowed, commandsSandboxed } from "./commandSandbox.js";
 import { codexAdapter, codexConfigVariable, codexSessionConfig } from "./codexSessionConfig.js";
 import type { PersonalSetupRefusal } from "./personalLayer/personalLayerFiles.js";
 import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff } from "./personalLayer/personalLayerInspector.js";
@@ -62,6 +66,22 @@ export class SessionOpenFailedError extends Error {
 /** ACP error code for "authentication required". */
 const authenticationRequiredCode = -32000;
 
+/** The ACP calls whose answers say something of the agent's login (connector.md TA-5b). */
+export type AcpCall = "initialize" | "session/new" | "session/load" | "session/resume" | "session/prompt";
+
+/**
+ * ACP's `auth_required` from one call of opening a session, naming that call, so the account
+ * state can judge it (TA-5b: `initialize` proves nothing). It keeps ACP's code, so it is
+ * still a login request wherever that is checked.
+ */
+export class LoginRefusedError extends Error {
+  readonly code = authenticationRequiredCode;
+
+  constructor(readonly call: AcpCall, options?: ErrorOptions) {
+    super(`The agent asked for a login at ${call}.`, options);
+  }
+}
+
 export function isAuthenticationRequired(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === authenticationRequiredCode;
 }
@@ -82,7 +102,7 @@ export function isAuthenticationRequired(error: unknown): boolean {
  * `agent_session_open_timeout_seconds`), and `stopSignal`, the turn's Stop, ends the wait at
  * once; either way the adapter's process tree is stopped.
  */
-export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null, stopSignal?: AbortSignal): Promise<AcpLiveSession> {
+export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null, stopSignal?: AbortSignal, box: Pick<OpenedBox, "readOnly" | "skills"> = { readOnly: [], skills: [] }): Promise<AcpLiveSession> {
   const { configuration } = dependencies;
   const agent = configuration.agents[agentId];
   const profile = configuration.permission_profiles[turn.permission_profile];
@@ -92,7 +112,11 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   const adapter = resolveAdapter(agent, dependencies.dataDirectory);
   if (adapter.kind === "not_installed") throw new AgentNotInstalledError(adapter.reason);
 
-  const workingFolder = await prepareWorkingFolder(profile, configuration, dependencies.dataDirectory, turn.thread_id, agentId);
+  const workingFolder = prepareWorkingFolder(profile, configuration, dependencies.dataDirectory, turn.thread_id, agentId);
+  const sandboxed = commandsSandboxed(agent);
+  const runsPrograms = commandsAllowed(profile, sandboxed);
+  // Programs the harness's sandbox confines: their writes stay in the box (T-3c), out of its protected paths.
+  const confinedPrograms = runsPrograms && profile.execute === "sandboxed";
   let connection: AcpAgentConnection | null = null;
   try {
     const setup = effectiveAgentSetup(agent, turn.agent_setup);
@@ -103,7 +127,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     const refusal = personalSetupRefusal(agentId, agent, personal, setup);
     if (refusal !== null) throw new PersonalSetupRefusedError(refusal, agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, null));
     const off = switchedOff(personal, setup);
-    if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile, off.servers));
+    if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile, off.servers, runsPrograms));
     const instructionsDigest = writeSessionInstructions(agent.adapter, workingFolder);
     connection = await atStage("initialize", AcpAgentConnection.start(
       adapterLaunch(adapter.launchCommand, workingFolder.path, environment),
@@ -116,19 +140,22 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
-    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect) } } : {};
-    const created = reopen === null ? await atStage("session_new", connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }, opening)) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta }, opening);
+    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect, confinedPrograms ? commandWriteDenials(workingFolder.path, box.readOnly, workingFolder.namedFolder) : null) } } : {};
+    const additionalDirectories = addedFolders(agent.adapter, profile, workingFolder.namedFolder, confinedPrograms);
+    const created = reopen === null ? await atStage("session_new", connection.newSession({ cwd: workingFolder.path, additionalDirectories, mcpServers, ...meta }, opening)) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, additionalDirectories, mcpServers, ...meta }, opening);
     const opened = connection;
     return {
       key: turn.agent_session.key,
       agentId,
       profileName: turn.permission_profile,
-      agentSetup: agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, instructionsDigest),
+      agentSetup: agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, instructionsDigest, box.skills),
       skillServers: [...turn.tools.skill_servers],
       connection,
       acpSessionId: created.sessionId,
       workingFolder,
       workspace: new WorkspaceBoundary(workingFolder.path),
+      namedFolder: workingFolder.namedFolder === null ? null : new WorkspaceBoundary(workingFolder.namedFolder),
+      commandsSandboxed: sandboxed,
       get configOptions() {
         return opened.configOptionsOf(created.sessionId);
       },
@@ -144,12 +171,34 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   }
 }
 
-/** Marks where the opening stopped; a login request stays itself, for the route's own answer. */
-async function atStage<T>(stage: SessionOpenStage, step: Promise<T>): Promise<T> {
+/**
+ * The profile's workspace as a folder added beside the box (ACP `additionalDirectories`, which
+ * both pinned adapters take; threads.md T-3c). Claude Code then reads it with its own tools,
+ * and asks before each edit; Codex makes every added folder writable for its commands, so it
+ * gets one only when the profile allows writing.
+ */
+/**
+ * The profile's own folder beside the box, as ACP `additionalDirectories`. For Codex it is a
+ * writable root of its sandbox, so it is added only for writing, and never while its programs
+ * run confined: their writes stay in the box. Claude's sandbox is told to deny it instead.
+ */
+function addedFolders(adapter: string | undefined, profile: PermissionProfileConfiguration, namedFolder: string | null, confinedPrograms: boolean): string[] {
+  if (namedFolder === null) return [];
+  const opened = adapter === codexAdapter ? profile.write === "allow" && !confinedPrograms : profile.read === "allow" || profile.write === "allow";
+  return opened ? [namedFolder] : [];
+}
+
+/** Where Claude's sandboxed commands may not write: the box's protected paths, and the profile's own folder. */
+function commandWriteDenials(boxFolder: string, readOnly: readonly string[], namedFolder: string | null): string[] {
+  return [...boxProtectedPaths({ folder: boxFolder, readOnly }), ...(namedFolder === null ? [] : [namedFolder])];
+}
+
+/** Marks where the opening stopped; a login request names its call, for the route's own answer. */
+async function atStage<T>(stage: "initialize" | "session_new", step: Promise<T>): Promise<T> {
   try {
     return await step;
   } catch (error) {
-    if (isAuthenticationRequired(error)) throw error;
+    if (isAuthenticationRequired(error)) throw new LoginRefusedError(stage === "initialize" ? "initialize" : "session/new", { cause: error });
     throw new SessionOpenFailedError(error instanceof AgentProgramNotStartedError ? "program_start" : stage, error);
   }
 }
@@ -160,7 +209,7 @@ async function reopened(connection: AcpAgentConnection, request: LoadSessionRequ
   try {
     return { sessionId: request.sessionId, ...(await connection.reopenSession(request, reopening, limit)) };
   } catch (error) {
-    if (isAuthenticationRequired(error)) throw error;
+    if (isAuthenticationRequired(error)) throw new LoginRefusedError(`session/${reopening}`, { cause: error });
     const why = error instanceof AgentAnswerTimeoutError ? ": it did not answer in time" : "";
     throw new SessionNotReopenedError(`The agent did not reopen its session (session/${reopening})${why}.`);
   }

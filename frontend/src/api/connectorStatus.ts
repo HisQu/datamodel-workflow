@@ -30,6 +30,8 @@ const ITEM_TOOLS_WORKSPACE = enumMembers<ItemToolsWorkspace>({ none: true, read:
 /** A permission profile on the host's PC (connector.md CN-8). */
 export interface ReportedProfile {
   readonly name: string;
+  /** It opens a workspace of the PC owner's beside the Run's box (threads.md T-3c); without one, the box only. */
+  readonly hasWorkspace: boolean;
   /** Whether reviewed tools may use its workspace (Q-81); `none` from older connectors. */
   readonly itemToolsWorkspace: ItemToolsWorkspace;
 }
@@ -70,7 +72,13 @@ export interface ReportedAgent {
   readonly omittedFacts: number;
   /** Which program runs, and the one the connector's release was tested with (ADR-0046 D-5); `null` without a known program or from older connectors. */
   readonly program: ReportedProgram | null;
+  /** Why its last sign-in or sign-out on that PC failed (IM-CONNECTORS); `null` when none did, or from older connectors. */
+  readonly accountChangeFailed: AccountChangeFailure | null;
 }
+
+export type AccountChangeFailure = ApiSchema<"AccountChangeFailure">;
+
+const ACCOUNT_CHANGE_FAILURES = enumMembers<AccountChangeFailure>({ sign_out_unsupported: true, sign_out_failed: true, sign_in_unsupported: true, sign_in_timed_out: true, sign_in_failed: true });
 
 /** An agent's program as its PC reports it: release versions only, never a path. */
 export interface ReportedProgram {
@@ -197,6 +205,7 @@ function decodeApprovalPage(page: unknown): string | null {
 function decodeProfile(profile: JsonObject): ReportedProfile {
   return {
     name: readString(profile, "name"),
+    hasWorkspace: readBoolean(profile, "has_workspace"),
     itemToolsWorkspace: profile["item_tools_workspace"] === undefined ? "none" : readOneOf(profile, "item_tools_workspace", ITEM_TOOLS_WORKSPACE),
   };
 }
@@ -239,6 +248,7 @@ function decodeAgent(agent: JsonObject, availability: ReadonlyMap<string, RouteU
     problem: agent["problem"] === undefined || agent["problem"] === null ? null : readString(readObject(agent["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(agent),
     program: decodeProgram(agent["program"]),
+    accountChangeFailed: agent["account_change_failed"] === undefined || agent["account_change_failed"] === null ? null : readOneOf(agent, "account_change_failed", ACCOUNT_CHANGE_FAILURES),
   };
 }
 

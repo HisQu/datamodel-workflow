@@ -214,7 +214,7 @@ function recordReads(): () => string[] {
   // The window's live socket, which never opens here: what a page or sidebar follows over it counts as a read.
   const socket = { readyState: 0, send: () => undefined, close: () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined };
   const client = new ThreadLiveClient({
-    socketUrl: "ws://dmw.test/live",
+    socketUrl: () => "ws://dmw.test/live",
     readEntries: (threadId) => { requests.push(`live entries ${threadId}`); return Promise.reject(new UiErrorException({ kind: "serverUnreachable" })); },
     onSessionEnded: () => undefined,
     createSocket: () => socket as unknown as WebSocket,

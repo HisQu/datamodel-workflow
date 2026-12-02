@@ -16,7 +16,7 @@ function line(threadId: string, lastEntryNumber: number, lastEntryAt: string, ch
     lastEntryAt,
     attachedConnector: null,
     projection: { revision: lastEntryNumber, through_entry: lastEntryNumber, display_status: "done" },
-    canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
+    canSettle: true, canSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
     ...changes,
   };
 }

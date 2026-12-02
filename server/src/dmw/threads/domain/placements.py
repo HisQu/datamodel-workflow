@@ -22,7 +22,10 @@ appended, so the badge stays until the person opens the Thread.
 
 What can be settled or snoozed follows T3 Code, and Johannes (27 Oct): a working Thread can't
 be snoozed ("Working threads are not snoozeable"), nor one waiting for a person's input, and T3
-Code's server refuses to settle a running Thread or one with a pending question alike.
+Code's server refuses to settle a running Thread alike. Unlike T3 Code, a Thread waiting for a
+person's input may be settled (Johannes, 1 Dec 13:15: "I at least want to be able to settle
+them, not being able to settle them clutters the left sidebar"): settling only takes it out of
+the person's list; nothing is decided, and its step waits on for whoever answers it.
 """
 
 from __future__ import annotations
@@ -62,6 +65,10 @@ class PlacementEvent(StrEnum):
     THREAD_WOKE = "thread_woke"
     """After the snooze began, the Thread started working or asked this person for a person
     step; module C's own event."""
+    THREAD_ASKED = "thread_asked"
+    """After the person settled the Thread, it asked them for a new person step: it comes back
+    to their active list. The request they set aside keeps it settled (Johannes, 1 Dec 13:15);
+    fresh work for them doesn't stay hidden (Sol, 1 Dec). Module C's own event."""
     AUTO_SETTLE = "auto_settle"
     """The person's auto-settle time passed (F69); module C's own event. Unlike their own
     Settle, it takes only an active, unpinned placement (`may_auto_settle`)."""
@@ -77,8 +84,8 @@ PERSON_PLACEMENT_EVENTS: Final = frozenset(
         PlacementEvent.UNPIN,
     }
 )
-"""The events a person sends; `thread_woke` comes only from the Thread's log, `auto_settle`
-only from the person's auto-settle."""
+"""The events a person sends; `thread_woke` and `thread_asked` come only from the Thread's log,
+`auto_settle` only from the person's auto-settle."""
 
 
 PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
@@ -90,6 +97,7 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
         # Auto-settle leaves snoozed and woken Threads where the person put them.
         Transition(PlacementState.ACTIVE, PlacementEvent.AUTO_SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SETTLED, PlacementEvent.UNSETTLE, PlacementState.ACTIVE),
+        Transition(PlacementState.SETTLED, PlacementEvent.THREAD_ASKED, PlacementState.ACTIVE),
         Transition(PlacementState.ACTIVE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.WOKE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
@@ -109,7 +117,9 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
     ],
 )
 
-_RETURNS: Final = frozenset({PlacementEvent.UNSETTLE, PlacementEvent.WAKE, PlacementEvent.PIN})
+_RETURNS: Final = frozenset(
+    {PlacementEvent.UNSETTLE, PlacementEvent.WAKE, PlacementEvent.PIN, PlacementEvent.THREAD_ASKED}
+)
 """The events that take a Thread from Settled or Snoozed back to the active list."""
 
 
@@ -145,7 +155,7 @@ class ThreadActivity:
     """A person step waits for an answer."""
 
 
-NEEDS_AN_IDLE_THREAD: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
+ASKS_ABOUT_ACTIVITY: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
 """Un-settling, waking and pinning take a Thread back to the list, so they stay open."""
 
 
@@ -173,28 +183,50 @@ def activity_of(view: PathView, *, turn_awaits_approval: bool) -> ThreadActivity
     )
 
 
-def can_settle_or_snooze(activity: ThreadActivity) -> bool:
-    """Neither working nor waiting for a person's input; the Thread list carries it."""
+def can_settle(activity: ThreadActivity) -> bool:
+    """Not working: a Thread waiting for a person's input may be settled, which decides
+    nothing (Johannes, 1 Dec 13:15). The Thread list carries it."""
+    return not activity.working
+
+
+def is_idle(activity: ThreadActivity) -> bool:
+    """Neither working nor waiting for a person's input: it may be snoozed, and auto-settle
+    takes it. The Thread list carries it as `can_snooze`."""
     return not (activity.working or activity.asks_for_input)
 
 
-def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
-    """A working Thread can't be settled or snoozed (Johannes, 27 Oct; T3 Code), nor one that
-    waits for a person's input (T3 Code refuses a pending question alike)."""
-    if event not in NEEDS_AN_IDLE_THREAD:
+def require_placeable(event: PlacementEvent, activity: ThreadActivity) -> None:
+    """A working Thread can't be settled or snoozed (Johannes, 27 Oct; T3 Code), nor snoozed
+    while it waits for a person's input: the request already woke any snooze it met. Settling
+    one that waits takes it out of the list only."""
+    if event not in ASKS_ABOUT_ACTIVITY:
         return
-    if activity.working:
+    if not can_settle(activity):
         raise DmwError(
             ErrorCode.THREAD_BUSY,
             f"A working Thread can't be {event.value}d. Try again once its turn has ended.",
             details={"reason": "working", "event": event.value},
         )
-    if activity.asks_for_input:
+    if event is PlacementEvent.SNOOZE and not is_idle(activity):
         raise DmwError(
             ErrorCode.THREAD_BUSY,
-            f"This Thread waits for a person's input and can't be {event.value}d. "
-            "Answer the step first.",
+            "This Thread waits for a person's input and can't be snoozed. "
+            "Answer the step, or settle it.",
             details={"reason": "input", "event": event.value},
+        )
+
+
+def require_own_run(*, host: str, person: str) -> None:
+    """Only a Run's host settles it: other people's Runs are hidden, not settled (Johannes,
+    30 Nov 13:40: "we don'T want to settle them we can hide them and unhide them sure"; the
+    orchestrator, 1 Dec). The Thread list is the same for everyone and carries `host`, so the
+    web app offers Settle on the person's own Runs only, as it offers Rename. Un-settling
+    stays open, for what was settled before."""
+    if host != person:
+        raise DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "Only the Run's host settles it. Someone else's Run is hidden, not settled.",
+            details={"reason": "not_host", "event": PlacementEvent.SETTLE.value},
         )
 
 
@@ -219,7 +251,7 @@ def settles_by_inactivity(
         return False
     returned_at = placement.returned_at if placement is not None else None
     last_active = last_entry_at if returned_at is None else max(last_entry_at, returned_at)
-    return can_settle_or_snooze(activity) and last_active < cutoff
+    return is_idle(activity) and last_active < cutoff
 
 
 MAXIMUM_PIN_ORDER: Final = 1000

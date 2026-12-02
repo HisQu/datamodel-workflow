@@ -140,6 +140,7 @@
   },
   "pcPage": {
     "answers": {
+      "changeAccountStarted": "Signing {{agent}} out on {{pc}}. Its sign-in then opens there in the browser: finish it with the other account.",
       "noAnswer": "{{pc}} didn't answer. Check that the DMW Connector runs there.",
       "noBrowser": "{{pc}} can't open a browser. Open the DMW Connector there.",
       "noPage": "{{pc}} has its own page turned off.",
@@ -147,6 +148,10 @@
       "opened": "Opened on {{pc}}.",
       "signInOpen": "A sign-in is open on {{pc}} already. Finish it there in the browser.",
       "signInStarted": "The sign-in opened on {{pc}}. Finish it there in the browser.",
+      "signOutBusy": "A sign-in or sign-out of {{agent}} is running on {{pc}}. Try again once it ends.",
+      "signOutNotAvailable": "{{agent}} isn't on {{pc}} now, or its DMW Connector is starting or stopping. Try again in a moment.",
+      "signOutStarted": "Signing {{agent}} out on {{pc}}. The card shows it once it's done.",
+      "signOutUpdateNeeded": "The DMW Connector on {{pc}} is too old to sign agents out. Update it, then try again.",
       "testedDownloading": "{{pc}} is downloading the tested version.",
       "testedSwitched": "New sessions on {{pc}} use the tested version.",
       "tooSoon": "Asked {{pc}} a moment ago: look there, or try again in a few seconds.",
@@ -170,8 +175,16 @@
     }
   },
   "providers": {
+    "accountChangeFailed": {
+      "sign_in_failed": "The sign-in of {{agent}} on {{pc}} didn't work. Start it again; if it fails again, restart the DMW Connector there.",
+      "sign_in_timed_out": "The sign-in of {{agent}} on {{pc}} wasn't finished in the browser in time. Start it again and finish it there.",
+      "sign_in_unsupported": "{{agent}} on {{pc}} offers no sign-in DMW can start. Sign it in there, in the program itself.",
+      "sign_out_failed": "Signing {{agent}} out on {{pc}} didn't work, so it is still signed in. Try again; if it fails again, restart the DMW Connector there.",
+      "sign_out_unsupported": "{{agent}} on {{pc}} offers no sign-out DMW can start, so it is still signed in. Sign it out there, in the program itself."
+    },
     "addKeyOn": "Add a key on {{pc}}",
     "apiKey": "API key",
+    "changeAccountOn": "Change account on {{pc}}",
     "chooseModeOn": "Choose a permission mode on {{pc}}",
     "inTerminal": "In a terminal on {{pcs}}:",
     "models_one": "{{count}} LLM",
@@ -186,6 +199,7 @@
     "programs": "Programs",
     "setUpOn": "Set up on {{pc}}",
     "signInOn": "Sign in on {{pc}}",
+    "signOutOn": "Sign out on {{pc}}",
     "states": {
       "needs_key": "Key needed",
       "needs_sign_in": "Sign-in needed",
@@ -281,6 +295,17 @@
       "notNow": "Not now, I only read and review",
       "start": "Set up this PC"
     }
+  },
+  "signOut": {
+    "anyway": "Sign out anyway",
+    "change": "Change account",
+    "changeExplanation": "First sign in to the other account in the browser on {{pc}}: the new sign-in uses the account signed in there. Then DMW signs {{agent}} out on {{pc}} and opens its sign-in there.",
+    "changeTitle": "Change {{agent}}'s account on {{pc}}",
+    "ownLoginExplanation": "On {{pc}}, DMW uses the same {{agent}} sign-in as you do outside DMW. Signing out here signs {{agent}} out on {{pc}} for everything else too.",
+    "ownLoginTitle": "{{agent}} uses your own sign-in on {{pc}}",
+    "signOut": "Sign out",
+    "signOutExplanation": "Runs on {{pc}} can't use {{agent}} until it is signed in again.",
+    "signOutTitle": "Sign {{agent}} out on {{pc}}?"
   },
   "thisPc": {
     "iAmHere": "I'm here",

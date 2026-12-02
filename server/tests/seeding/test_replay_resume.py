@@ -5,7 +5,8 @@ committed to after its last write is left as it is and reported. Fictional data 
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NoReturn
+import json
+from typing import TYPE_CHECKING, Literal, NoReturn
 
 import pytest
 
@@ -13,11 +14,18 @@ from dmw.content.public.project import ReplaceItem, read_item_file
 from dmw.content.services.change_sets import project_change_sets
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.services.change_sets.proposal_retries import complete_proposal
+from dmw.kernel.json_forms import readable_json_text
+from dmw.kernel.refs import VersionRef
 from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.saved_run_seeding import replay_history
-from dmw.seeding.saved_runs import ReplayedRevision, recorded_change_set
+from dmw.seeding.saved_runs import (
+    ReplayedChangeSet,
+    ReplayedItem,
+    ReplayedRevision,
+    recorded_change_set,
+)
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
@@ -43,6 +51,39 @@ if TYPE_CHECKING:
 _ITEM = read_item_file(
     (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
 )
+
+
+_OWN_ITEM = "01a00000-0000-7000-8000-00000000f0a1"
+"""The fixture item's content under an ID of its own, for a project of its own."""
+
+
+def _named_file(item_id: str, name: str) -> str:
+    """The fixture item's file as item `item_id`, named `name`."""
+    stored = json.loads(
+        (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
+    )
+    content = {**stored["content"], "name": name}
+    return readable_json_text({**stored, "item_id": item_id, "content": content})
+
+
+def _own_change_set(
+    number: int, operation: Literal["create", "replace"], name: str
+) -> ReplayedChangeSet:
+    """A recorded change set that names the item `_OWN_ITEM` `name`."""
+    return ReplayedChangeSet(
+        recorded_change_set_id=f"01a00000-0000-7000-8000-00000000e00{number}",
+        title=f"The fictional item named {name}",
+        merged=True,
+        merge_reason="A fictional curator merged it.",
+        items=(
+            ReplayedItem(
+                kind="artifact",
+                item_id=_OWN_ITEM,
+                operation=operation,
+                file=_named_file(_OWN_ITEM, name),
+            ),
+        ),
+    )
 
 
 def _create(item: ItemFile, name: str) -> JsonValue:
@@ -337,3 +378,81 @@ def test_a_replay_whose_first_revision_kept_no_item_opens_with_the_next(
         assert reference is not None
         assert other.item_file(reference).decode() == recorded.revisions[-1].items[0].file
         assert merged.title == recorded.replay_title
+
+
+def _file_now(api: DmwApiClient, project_id: str, item_id: str = str(_ITEM.item_id)) -> str:
+    reference = api.item_reference(project_id, item_id)
+    assert reference is not None
+    return api.item_file(reference).decode()
+
+
+@pytest.mark.mongo_integration
+def test_a_history_the_project_is_past_leaves_its_items_at_their_later_version(
+    client: TestClient,
+) -> None:
+    """Spec: a history records change sets a project merged itself (live RG's repins, history
+    06 of the RG seed). Loading it into that project again never takes an item back: a
+    recorded change set whose items the project holds at a later recorded version is left
+    out and named in the report, and one at its own versions writes nothing."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    (project,) = [p.id for p in api.projects() if p.name == "Fictional source"]
+    final = _file_now(api, project)
+    elsewhere = recorded.model_copy(
+        update={
+            "recorded_change_set_id": "01a00000-0000-7000-8000-00000000e001",
+            "title": "An earlier fictional state, recorded elsewhere",
+            "items": recorded.revisions[0].items,
+            "revisions": (),
+        }
+    )
+    history = history.model_copy(update={"change_sets": (elsewhere, recorded)})
+
+    report = replay_history(api, project, history)
+
+    assert report.change_sets_replayed == 0
+    assert report.replays_past == (elsewhere.replay_title, recorded.replay_title)
+    assert _file_now(api, project) == final
+    assert '"Final"' in final
+
+
+@pytest.mark.mongo_integration
+def test_a_recorded_change_set_is_never_replayed_over_a_version_made_after_its_base(
+    client: TestClient,
+) -> None:
+    """Spec: a recorded change set is replayed only on the version its history recorded
+    before it. When the project made a newer version since it held that base, the change
+    set is left out and the report names it; nothing of it is written."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    target = api.create_project("Fictional target").id
+    first = _own_change_set(1, "create", "First")
+    later = _own_change_set(2, "replace", "Final")
+    based_on = ChangeSetHistory(
+        format="dmw-change-set-history/1",
+        change_sets=(first,),
+        exported_from=HistorySource(project="Fictional source", model_version="fictional"),
+    )
+    replay_history(api, target, based_on)
+    reference = api.item_reference(target, _OWN_ITEM)
+    assert reference is not None
+    content = _ITEM.content.model_copy(update={"name": "A curator's own name"})
+    edit: JsonValue = {
+        "operation": "replace",
+        "item_id": _OWN_ITEM,
+        "content": content.model_dump(mode="json"),
+        "based_on": str(VersionRef.parse(reference).version),
+    }
+    own = api.propose_change_set(target, "A curator's rename", [edit])
+    api.merge(own.change_set.change_set_id, own.head, "A curator renamed it.")
+    newer = _file_now(api, target, _OWN_ITEM)
+
+    report = replay_history(
+        api, target, based_on.model_copy(update={"change_sets": (first, later)})
+    )
+
+    assert report.replays_past == (later.replay_title,)
+    assert api.change_sets(target, state="open") == []
+    assert _file_now(api, target, _OWN_ITEM) == newer

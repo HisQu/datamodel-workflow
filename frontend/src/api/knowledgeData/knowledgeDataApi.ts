@@ -1,4 +1,4 @@
-import { apiUrl } from "../http/apiConfiguration";
+import { browserApiUrl } from "../http/apiConfiguration";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readObject } from "../http/jsonDecoding";
 import {
@@ -114,6 +114,6 @@ export function getDatasetVersion(datasetId: string, number: number, signal?: Ab
 
 /** The address of a version's package; the browser downloads it with the session cookie. */
 export function packageUrl(datasetId: string, number: number, format: PackageFormat): string {
-  return apiUrl(withQuery(`${version(datasetId, number)}/package`, { format }));
+  return browserApiUrl(withQuery(`${version(datasetId, number)}/package`, { format }));
 }
 

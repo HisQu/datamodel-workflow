@@ -64,6 +64,9 @@ class DisabledCode(StrEnum):
     """A required context input nothing at hand fills: "Needs a document"."""
     MISSING_INPUT = "missing_input"
     """A required input with no value from any source."""
+    UNBOUND_ROLE = "unbound_role"
+    """A part the step reads through a project role (PG-5) the project leaves unbound, with no
+    fixed default and no value of the Run: the step could not read it (threads.md T-3a)."""
     INVALID_VALUE = "invalid_value"
     """A value does not fit the input's types."""
     UNKNOWN_INPUT = "unknown_input"
@@ -97,6 +100,8 @@ class PreparedInput:
     """The default that applies without a run value: the Workflow's, else the step's."""
     lineages: tuple[TypeLineage, ...] = ()
     """Each accepted type's lineage (`input_types.lineages_of`)."""
+    takes_annotation_set: bool = False
+    """A picked annotation set fills it (#230, `item_references.takes_annotation_set`)."""
     binding: ThreadBinding | None = None
     """A context input's Thread binding (`binding_of`): what the start binds to fill it;
     `None` for an input a value fills."""

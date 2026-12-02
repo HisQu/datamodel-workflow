@@ -37,8 +37,9 @@ const passedToEveryAgent = [
   "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "USER", "USERNAME", "LOGNAME",
   "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
   "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "LC_MESSAGES", "TZ", "NODE_EXTRA_CA_CERTS",
-  // Whether a browser can open for a login (the adapters ask; no credential).
-  "NO_BROWSER", "SSH_TTY", "SSH_CONNECTION", "SSH_CLIENT",
+  // Whether a browser can open for a login (the adapters ask; no credential), and on a Linux
+  // desktop the display and browser it opens with (xdg-open needs them).
+  "NO_BROWSER", "SSH_TTY", "SSH_CONNECTION", "SSH_CLIENT", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "BROWSER",
 ];
 
 /** Git finds its own and the user's configuration from home, and DMW's server through proxies and certificate authorities. */

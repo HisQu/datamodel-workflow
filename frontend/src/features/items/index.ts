@@ -9,6 +9,10 @@ export { default as ItemReferenceName } from "./ItemReferenceName";
 export { default as CurrentItemLifecycle } from "./CurrentItemLifecycle";
 export { default as ReplacementLine } from "./ReplacementLine";
 export { isVersionReference } from "./itemReferences";
+/** Where an item lives (F63): one mark and one wording for lists, pickers and item pages. */
+export { default as ItemHomeMark } from "./home/ItemHomeMark";
+export { default as ItemOrigin } from "./home/ItemOrigin";
+export { itemHomeOf, useItemHomeText, type ItemHome } from "./home/itemHome";
 export type { ItemNameCache } from "./itemNameCache";
 export { ItemNameContext } from "./itemNameContext";
 export { toolLanguage } from "./tool/toolFiles";

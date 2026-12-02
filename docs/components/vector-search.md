@@ -113,6 +113,12 @@ only the one last changed latest in the label history counts (R7, as built 2 Nov
 example without a source is its own, and a library's example, with no label history here,
 is kept (provisional). `content.examples` applies this for the frozen scope and the tagged
 `few_shot_examples@1` source alike. Not built yet: retired terms for a set's labels.
+The same rule, as one fit (`AnnotationSetFit`: fits, not accepted, another label list
+version, before the cut-off, another document version, superseded by a newer set of the same
+source), also serves a Run's annotations
+input (#230, as built 1 Dec): `POST /projects/{project}/threads/annotation-sets` lists the
+sets on the bound documents with their fit, a person picks one by its version, and before
+the step runs `content.examples` reads its annotations in its place or refuses it with its fit.
 
 Resolution retains one document body at a time and uses a disk-backed SQLite reference
 set for ordering, deduplication and set algebra. New public corpus/item iterators walk

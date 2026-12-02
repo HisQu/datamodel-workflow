@@ -461,7 +461,7 @@ def test_every_proof_given_counts() -> None:
 
 
 # Spec: the brief (18 Nov 2026): a proof that names a server test reading TypeScript through the
-# web app's compiler (plan.WEB_PACKAGE_TESTS) installs the web app's packages first, as the server
+# web app's compiler (shards.WEB_PACKAGE_TESTS) installs the web app's packages first, as the server
 # lanes do, and runs no vitest for it.
 @pytest.mark.parametrize(
     "item",

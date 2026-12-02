@@ -77,7 +77,7 @@ def _pins(commit: str) -> JsonValue:
     }
 
 
-def _bound_pins(demo: Demo) -> JsonValue:
+def bound_pins(demo: Demo) -> JsonValue:
     """The edit that binds the pins to `upstream_modules`: the project's bindings artifact with
     the role added, or, as in the fictional demo, which binds nothing yet, a new one."""
     for entry in demo.api.items(demo.project_id, demo.latest().split("@")[1]):
@@ -126,7 +126,7 @@ def _stage(client: TestClient) -> Seed:
         "Pin the petitions module, release 0.1.0",
         [
             {"operation": "create", "item_id": PINS, "content": _pins(FIRST_COMMIT)},
-            _bound_pins(demo),
+            bound_pins(demo),
             _release(demo, "0.1.0", None),
         ],
     )

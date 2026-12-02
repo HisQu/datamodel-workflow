@@ -4,7 +4,7 @@ import type { SessionState } from "./sessionMachine";
 
 export interface SessionContextValue {
   readonly session: SessionState;
-  /** Rejects with `UiErrorException`; the session changes only on success. */
+  /** Waits for a sign-out still under way; rejects with `UiErrorException`; the session changes only on success. */
   readonly signIn: (credentials: SignInCredentials) => Promise<void>;
   readonly signOut: () => Promise<void>;
   readonly retrySessionCheck: () => void;

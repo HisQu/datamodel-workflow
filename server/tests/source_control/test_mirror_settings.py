@@ -35,3 +35,19 @@ def test_a_stored_remote_is_shown_without_its_credentials() -> None:
     assert MirrorIn("https://example.invalid:8443/a.git", ("main",), None).public_remote == (
         "https://example.invalid:8443/a.git"
     )
+
+
+@pytest.mark.parametrize(
+    "unreadable",
+    [
+        "https://fictional-user:fictional-secret@example.invalid:notaport/a.git",
+        "https://[fictional-secret@example.invalid/a.git",
+    ],
+)
+def test_a_remote_no_url_parser_reads_is_refused_unnamed(unreadable: str) -> None:
+    # Spec: an address the parser can't read never reaches a parser that raises with it,
+    # so no text of it reaches a log or a traceback.
+    with pytest.raises(DmwError) as refused:
+        check_mirror_settings(MirrorIn(unreadable, ("main",), None), allow_local=False)
+    assert refused.value.details == {"field": "remote", "rule": "readable_address"}
+    assert "fictional-secret" not in f"{refused.value} {refused.value.details}"

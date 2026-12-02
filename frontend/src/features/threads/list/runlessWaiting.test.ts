@@ -49,11 +49,17 @@ it("keeps a waiting item no Run row in view owns, as a row that opens the decisi
   ]);
 });
 
-// Spec: Sol r1 S1 and the orchestrator, 4 Nov 23:27: a Run folded under Settled, Snoozed or Working is not in view, so what
-// waits on it keeps its row, the one entrance to the decision.
-it("keeps a row for what waits on a Run whose row is folded away", () => {
-  const items = runlessWaiting(inbox([review("cs-settled", "run-settled")], [result("run-snoozed#2")]), new Set(["run-active"]));
-  expect(items.map((item) => item.key)).toEqual(["cs-settled", "run-snoozed#2"]);
+// Spec: Sol r1 S1 and the orchestrator, 4 Nov 23:27: a Run folded under Snoozed or Working is not in view, so what waits on
+// it keeps its row, the one entrance to the decision. A Run the person settled is in view (Johannes, 1 Dec 13:15: "not
+// being able to settle them clutters the left sidebar"): what it decides stays its row's, under Settled; a review it only
+// came from, decided by a Run not in view, keeps its row (Sol, 1 Dec).
+it("keeps a row for what waits on a Run whose row is folded away, not for what a settled Run decides", () => {
+  const items = runlessWaiting(
+    inbox([review("cs-working", "run-working"), review("cs-settled", "run-settled"), review("cs-elsewhere", "run-unlisted", { origins: ["run-settled#3"] })], [result("run-snoozed#2"), result("run-settled#4")]),
+    new Set(["run-active"]),
+    new Set(["run-settled"]),
+  );
+  expect(items.map((item) => item.key)).toEqual(["cs-working", "cs-elsewhere", "run-snoozed#2"]);
 });
 
 // Spec: P4, 5 Nov 15:35: shared Runs cover their waiting work inside their host's group.

@@ -5,6 +5,7 @@
     "connected": "The DMW server and its database are ready.",
     "databaseUnavailable": "The DMW server is running but cannot reach its database. Data cannot be loaded or saved until it can.",
     "faulty": "The answer does not match what this version of the app expects. The app and the server may be out of step.",
+    "timedOut": "DMW's check of the server got no answer in time. The server may be busy, for example with a large import, or out of reach; DMW keeps checking. If this goes on, please report it.",
     "unreachable": "The DMW server does not answer. Check that it is running and that this computer is online."
   },
   "reload": "Reload",
@@ -13,6 +14,7 @@
     "connected": "Server connected",
     "databaseUnavailable": "Database unreachable",
     "faulty": "Server answers unexpectedly",
+    "timedOut": "No answer in time",
     "unreachable": "Server unreachable"
   }
 }

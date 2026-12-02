@@ -11,6 +11,7 @@ const TONE: Record<ServerConnectionStatus, TopbarStatusTone> = {
   databaseUnavailable: "degraded",
   faulty: "degraded",
   unreachable: "offline",
+  timedOut: "offline",
 };
 
 /**

@@ -121,6 +121,15 @@ class AccessSetting(StrEnum):
     DENY = "deny"
 
 
+class ExecuteSetting(StrEnum):
+    """Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own
+    OS sandbox confines them to the Run's box."""
+
+    ALLOW = "allow"
+    DENY = "deny"
+    SANDBOXED = "sandboxed"
+
+
 class ItemToolsWorkspace(StrEnum):
     """Whether reviewed item tools may use a profile's workspace (Q-81)."""
 
@@ -221,6 +230,22 @@ class AgentProgramReport(ProtocolModel):
     """Whether the tested program is on that PC."""
 
 
+class AccountChangeFailure(StrEnum):
+    """Why the agent's last sign-in or sign-out on that PC failed (IM-CONNECTORS), so the web
+    app can say it in its own words; never the agent's text. A cancelled one is not reported."""
+
+    SIGN_OUT_UNSUPPORTED = "sign_out_unsupported"
+    """The agent offers no sign-out of its own; it is still signed in."""
+    SIGN_OUT_FAILED = "sign_out_failed"
+    """Its sign-out failed or did not end in time; it is still signed in."""
+    SIGN_IN_UNSUPPORTED = "sign_in_unsupported"
+    """It offers no sign-in the connector can start."""
+    SIGN_IN_TIMED_OUT = "sign_in_timed_out"
+    """Its sign-in was not finished in the browser in time."""
+    SIGN_IN_FAILED = "sign_in_failed"
+    """Its sign-in failed, or the agent did not start."""
+
+
 class AgentReport(ProtocolModel):
     """One configured agent. Facts the connector could not observe are `null`."""
 
@@ -251,6 +276,9 @@ class AgentReport(ProtocolModel):
     program: AgentProgramReport | None = None
     """The agent's program; `null` for an agent without a known program, or from connectors
     that predate it."""
+    account_change_failed: AccountChangeFailure | None = None
+    """Why its last sign-in or sign-out there failed; `null` once the next one starts, when
+    none failed, or from connectors that predate it."""
 
 
 class ApiRouteReport(ProtocolModel):
@@ -331,7 +359,7 @@ class ProfileReport(ProtocolModel):
     has_workspace: bool
     read: AccessSetting
     write: AccessSetting
-    execute: AccessSetting
+    execute: ExecuteSetting
     fetch: AccessSetting
     skill_servers: list[LocalName]
     item_tools_workspace: ItemToolsWorkspace = ItemToolsWorkspace.NONE

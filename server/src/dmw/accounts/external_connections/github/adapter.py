@@ -40,6 +40,7 @@ from dmw.accounts.external_connections.provider_port import GrantRefusedError
 from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.provider_http import provider_unavailable
+from dmw.kernel.remote_addresses import github_repository
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -244,7 +245,8 @@ class GitHubAppProvider:
         if response.status != 200:
             raise provider_unavailable(PROVIDER_NAME)
         found = response.parsed(_Repository, provider=PROVIDER_NAME)
-        if found.full_name.lower() != repository.full_name.lower():
+        named = github_repository(found.full_name)
+        if named is None or RepositoryLocator(repository.host_url, *named).key != repository.key:
             if access_token is None:
                 raise provider_unavailable(PROVIDER_NAME)  # renamed, as above
             return None
@@ -363,12 +365,12 @@ def locate_repository(web_url: str, remote: str) -> RepositoryLocator | None:
         or parts.fragment
     ):
         return None
-    segments = parts.path.strip("/").removesuffix(".git").split("/")
-    if len(segments) != 2 or not all(_NAME.fullmatch(segment) for segment in segments):
+    named = github_repository(parts.path)
+    if named is None or not all(_NAME.fullmatch(segment) for segment in named):
         return None
-    if any(segment in {".", ".."} for segment in segments):
+    if any(segment in {".", ".."} for segment in named):
         return None
-    return RepositoryLocator(web_url, segments[0], segments[1])
+    return RepositoryLocator(web_url, named[0], named[1])
 
 
 def _repository_path(repository: RepositoryLocator) -> str:

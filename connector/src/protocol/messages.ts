@@ -32,6 +32,8 @@ export const workspacesFeature = "workspaces/1";
 export const pagesFeature = "pages/1";
 /** Starting one agent's own sign-in on this PC when the person asks in the web app (F122). */
 export const agentSignInFeature = "agent_sign_in/1";
+/** Signing one agent out on this PC, or changing its account, when the person asks in the web app (IM-CONNECTORS). */
+export const agentSignOutFeature = "agent_sign_out/1";
 /** The PC owner's "Use the tested program" in the web app switches one agent to the program this release pins (ADR-0046 D-5). */
 export const agentProgramsFeature = "agent_programs/1";
 /** Answering a waiting tool version in the web app, relayed by the server (connector.md TA-6). */
@@ -42,6 +44,8 @@ export const agentSessionEvictionFeature = "agent_session_eviction/1";
 export const toolModelProvisioningFeature = "tool_model_provisioning/1";
 /** A step's own agent instructions arrive as a `step_instructions` input block; both routes pass it on as turn content, never as a system message (WD-1+3 D-2). */
 export const stepInstructionsFeature = "step_instructions/1";
+/** A step whose output is instance data writes it into a draft file this connector keeps and reads back for the server (threads.md T-3b). */
+export const runBoxesFeature = "run_boxes/1";
 /** The owner's Update on the Connectors page reaches this PC's tray, which installs the newer signed release itself (F159). Listed only under a tray (`run --tray`). */
 export const updatesFeature = "updates/1";
 
@@ -81,6 +85,9 @@ export type ToolApprovalAnswer = ToConnector.ToolApprovalAnswer;
 
 // Connector to server.
 export type CapabilityReport = ToServer.CapabilityReport;
+/** What came of reading a turn's draft file (`draft.read.answer`). */
+export type DraftReadOutcome = ToServer.DraftReadAnswer["outcome"];
+export type StepDraft = ToConnector.StepDraft;
 export type AgentReport = ToServer.AgentReport;
 export type ModelCatalogueReport = ToServer.ModelCatalogueReport;
 export type ApiRouteReport = ToServer.ApiRouteReport;
@@ -96,6 +103,7 @@ export type TurnFinished = ToServer.TurnFinished;
 export type TurnFinishedPayload = ConnectorPayloadOfType<"turn.finished">;
 /** What an agent turn ran with: the user's setup and DMW's layer, by names and digests (agent-profiles.md AP-3). */
 export type AgentSetupRecord = ToServer.AgentSetupRecord;
+export type DmwSkillRecord = ToServer.DmwSkillRecord;
 export type AgentSetupKind = ToServer.AgentSetupKind;
 export type PersonalLayerRecord = ToServer.PersonalLayerRecord;
 /** A tool run's `turn.finished` payload (`tool_runs/2`): output values without kinds, which are the server's. */
@@ -133,6 +141,12 @@ export type SessionUse = ToServer.SessionUse;
 export type PageOpening = ToServer.PageOpening;
 /** What came of a request to start an agent's sign-in here. */
 export type AgentSignInStart = ToServer.AgentSignInStart;
+/** Why an agent's last sign-in or sign-out here failed, as the report carries it (IM-CONNECTORS). */
+export type AccountChangeFailure = ToServer.AccountChangeFailure;
+/** What came of a request to sign an agent out here, or change its account. */
+export type AgentSignOutStart = ToServer.AgentSignOutStart;
+/** The web app's request: which agent, sign-out or account change, and whether the person accepted signing out their own login. */
+export type AgentSignOutRequest = ToConnector.AgentSignOutRequest;
 /** What came of a request that an agent run the tested program. */
 export type AgentProgramChoice = ToServer.AgentProgramChoice;
 /** The request a tool turn waits on, reported with its `turn.rejected` (TA-6). */

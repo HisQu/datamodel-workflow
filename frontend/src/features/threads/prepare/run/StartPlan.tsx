@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { AskedInput, ExposedInput } from "../../../../api/content/stepPlans";
+import type { ThreadBindings } from "../../../../api/threads/liveMessages";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
@@ -10,6 +11,8 @@ import type { PreparedStartState } from "./usePreparedStart";
 interface StartPlanProps {
   /** The project whose library an item input picks from (F38, #230) and whose results a recorded-result input does (A8). */
   projectId: string;
+  /** What the start binds: the documents an annotations input picks a reviewed set for (#230). */
+  bindings: ThreadBindings | null;
   state: PreparedStartState;
   values: GivenValues;
   onValuesChange: (values: GivenValues) => void;
@@ -23,7 +26,7 @@ interface StartPlanProps {
  * prompts and wiring belong to the Thread, where each step runs. The server decides all of
  * it; this view renders it.
  */
-export default function StartPlan({ projectId, state, values, onValuesChange, disabled }: StartPlanProps) {
+export default function StartPlan({ projectId, bindings, state, values, onValuesChange, disabled }: StartPlanProps) {
   const { t } = useTranslation();
   if (state.status === "idle") return null;
   if (state.status === "failed") return <ErrorNotice error={state.error} compact={true} />;
@@ -44,6 +47,7 @@ export default function StartPlan({ projectId, state, values, onValuesChange, di
           onChange={onValuesChange}
           pickItemsIn={projectId}
           pickResultsIn={projectId}
+          pickAnnotationSetsFor={bindings === null ? undefined : { projectId, bindings }}
           keyOf={(input) => (byName.has(input) ? input.name : input.destination)}
           missingNamedByAction={true}
         />

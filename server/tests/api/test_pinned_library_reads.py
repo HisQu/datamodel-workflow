@@ -124,6 +124,13 @@ def _read_through_the_pin(client: TestClient) -> None:
 
     read = client.get(item_path, headers=reader)
     assert read.status_code == 200, read.text
+    # Spec: F63, Johannes 1 Dec 08:41: the item says where it lives, the library by name, to
+    # whoever reads it through the pin.
+    assert at(read.json(), "home") == {
+        "project_id": library_id,
+        "project_name": "Fictional library",
+        "basis": False,
+    }
     assert client.get(f"{item_path}/file", headers=reader).status_code == 200
     draft_path = f"/api/content/items/{unpublished}"
     _assert_problem(client.get(draft_path, headers=reader), 403, "permission_denied")

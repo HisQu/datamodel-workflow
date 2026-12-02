@@ -43,7 +43,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15428-d27a-7e7e-9666-14c3801bc4f8@6af2ac0783f57743e2133332ba28a7f42ef8ee83",
+  "prompt": "01a15428-d27a-7e7e-9666-14c3801bc4f8@ecc37bc2057a7ac1af888eff603af021284e9dc1",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},
