@@ -73,7 +73,7 @@ async def test_taking_the_offer_rebuilds_the_artifact_in_this_change_set(
     assert due is not None, "the rebuild joins this change set"
     assert [item.item_id for item in due.items] == [guideline]
     assert not await content_module.maintain_offers.offers(
-        view.record.change_set_id, [guideline], head=view.diff.head
+        view.record.change_set_id, [guideline], head=kept.diff.head
     ), "kept up to date now: nothing more to offer"
 
 
