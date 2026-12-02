@@ -1,0 +1,82 @@
+"""A world for `just sandbox walk` where a Run's check step asks the data model's competency
+questions of its extraction (K-9; Johannes, 30 Nov: which questions are answered on real
+extractions): the seeded library's "Extraction: extract a unit's instance data" on a project
+that pins it, run with the fake connector and no LLM, up to the unit review. Its data model
+holds two questions: one the extraction answers, one it doesn't. Each expects what the project's
+example gives, so its review merges them without an acknowledgement; a question with no query
+yet would ask for one, and the spec tests show it instead.
+
+- `checked`: the Run, its check step's report showing each question's answer.
+
+    python -m tests.e2e.question_answers_world --sandbox-stage
+
+Ada Fictional administers the project and hosts the Run. Fictional people and texts only.
+"""
+
+from __future__ import annotations
+
+import sys
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.public.project import CompetencyQuestionContent, SolutionsExpectedResult
+from dmw.kernel.json_forms import compact_json_text
+from tests.api.library_extraction import merge_reviewed, seed_library
+from tests.api.routes.data.test_instance_data_routes import EX, MODEL
+from tests.api.threads_setup import build_api_world
+from tests.e2e.chat_correction_world import _waiting_review
+from tests.e2e.library_project import current_connector, pinned_project
+from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+    from pydantic import JsonValue
+
+QUESTIONS: Final = (
+    (
+        "Which persons are named, and how?",
+        f"SELECT ?person ?name WHERE {{ ?person <{EX}name> ?name }}",
+        ("person", "name"),
+        (("<http://dmw.example.invalid/id/ortwin>", '"Ortwin Fabelmann"'),),
+    ),
+    (
+        "Which monasteries are there?",
+        f"SELECT ?house WHERE {{ ?house a <{EX}Monastery> }}",
+        ("house",),
+        (),
+    ),
+)
+"""Each with its variables and the rows the project's example gives (`EXAMPLE`); Ortwin's
+extraction names him, as its own individual, and states no monastery."""
+
+
+def _stage(client: TestClient) -> Seed:
+    world = build_api_world(client, model=MODEL)
+    ada = administrator(world)
+    project = pinned_project(world, seed_library(world))
+    questions: list[JsonValue] = [
+        {
+            "operation": "create",
+            "content": CompetencyQuestionContent(
+                kind="competency_question",
+                question=question,
+                sparql=sparql,
+                example_answer=None,
+                expected_result=SolutionsExpectedResult(
+                    kind="solutions", variables=variables, rows=rows
+                ),
+                tags=(),
+            ).model_dump(mode="json"),
+        }
+        for question, sparql, variables, rows in QUESTIONS
+    ]
+    merge_reviewed(world, "The register's questions", questions)
+    with current_connector(world) as connector:
+        checked, _ = _waiting_review(project, connector, "Extract Ortwin, his questions asked")
+    project.demo.post(f"/threads/{checked}/detach", None, status=200)
+    pages = {"checked": f"/threads/{checked}"}
+    print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run
+    return Seed({"administrator": ada}, pages)
+
+
+if __name__ == "__main__":
+    sys.exit(staged_in_process(_stage))

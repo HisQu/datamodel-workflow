@@ -9,6 +9,7 @@ import pytest
 
 from dmw.kernel.images import PICTURE_MAXIMUM_BYTES
 from tests.accounts.support import PASSWORD
+from tests.api.browser_tab import act_as_tab_of
 from tests.api.routes.accounts.test_accounts_routes import (
     ADMINISTRATOR_EMAIL,
     _assert_problem,
@@ -54,13 +55,13 @@ def test_a_picture_is_set_read_by_others_and_removed(tmp_path: Path) -> None:
         version = uploaded.json()["version"]
         assert client.get(avatar, headers=_bearer(administrator)).json() == {"version": version}
 
-        kept = client.get(f"{avatar}/picture?version={version}", headers=_bearer(administrator))
-        assert kept.content == PNG
-        assert kept.headers["content-type"] == "image/png"
-        assert "immutable" in kept.headers["cache-control"]
-        stale = client.get(f"{avatar}/picture?version=older", headers=_bearer(administrator))
-        assert stale.content == PNG
-        assert "immutable" not in stale.headers["cache-control"]
+        shown = client.get(f"{avatar}/picture?version={version}", headers=_bearer(administrator))
+        assert shown.content == PNG
+        assert shown.headers["content-type"] == "image/png"
+        # Spec: Sol re-check 4 (session isolation, 30 Nov): a browser asks for a picture again
+        # every time, so a kept copy never shows it without the session check.
+        assert shown.headers["cache-control"] == "private, no-cache"
+        assert shown.headers["etag"] == f'"{version}"'
 
         assert client.delete(OWN, headers=_bearer(member)).status_code == 204
         assert client.get(avatar, headers=_bearer(administrator)).json() == {"version": None}
@@ -104,5 +105,6 @@ def test_pictures_need_a_session_and_a_cookie_upload_needs_its_csrf_token(
             },
         )
         assert login.status_code == 201
+        act_as_tab_of(client, login)
         _assert_problem(client.put(OWN, content=PNG), status=403, code="csrf_token_invalid")
         _assert_problem(client.delete(OWN), status=403, code="csrf_token_invalid")

@@ -12,14 +12,26 @@
 
 name: ${DEPLOY_NAME:-dmw}
 
+# The server's and web's logs go to the host's journal, which keeps them when a deploy
+# recreates the container and bounds them by its own limits; Docker's default file goes with
+# the container (live, 30 Nov: a 13:19 deploy took the log of a 13:15 problem report). The host
+# needs systemd-journald (docs/deploy.md, D-10); `just deploy-logs` reads it as before.
+x-journal-logging: &journal-logging
+  logging:
+    driver: journald
+    options:
+      tag: "{{.Name}}"
+
 services:
   web:
+    <<: *journal-logging
     # Published only by the front.
     ports: !reset []
     restart: unless-stopped
     mem_limit: 256m
 
   server:
+    <<: *journal-logging
     # Every setting in one file (deploy/dmw.toml), mounted with the vault's key and the
     # optional GitHub App files.
     env_file: !reset []

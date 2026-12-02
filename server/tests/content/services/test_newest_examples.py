@@ -13,7 +13,12 @@ from typing import TYPE_CHECKING, Final, cast
 import pytest
 
 from dmw.content.domain.project_items import FewShotExampleVersion, ProjectItemEntry
-from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent, ArtifactMediaType
+from dmw.content.process.artifacts import (
+    ANNOTATION_SET_SCHEMA,
+    AnnotationSetFit,
+    ArtifactContent,
+    ArtifactMediaType,
+)
 from dmw.content.project.item_contents import FewShotExampleContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.project.example_eligibility import ExampleEligibility
@@ -133,7 +138,11 @@ def _owner(
         return True  # the other rules let every one count; only R7's is tested here
 
     monkeypatch.setattr(ExampleEligibility, "eligible", compatible)
-    monkeypatch.setattr(ExampleEligibility, "annotation_set_eligible", compatible)
+
+    async def label_list_fits(*_: object) -> AnnotationSetFit:
+        return AnnotationSetFit.FITS
+
+    monkeypatch.setattr(ExampleEligibility, "label_list_fit", label_list_fits)
 
     async def iter_items(version: CollectionVersionRef) -> AsyncIterator[ProjectItemEntry]:
         assert version == CONTENT_VERSION
@@ -209,3 +218,20 @@ async def test_only_the_newest_annotation_set_of_a_source_counts(
     pool = [reference async for reference in owner.accepted_annotation_sets(CONTENT_VERSION)]
 
     assert pool == [NEWER_SET]
+
+
+@pytest.mark.asyncio
+async def test_a_run_may_pick_only_the_newest_set_of_a_source_and_sees_why_not_the_older(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#230 (Sol r1 finding 4): the picker reads the pool's own rule. Of two sets that fit,
+    made from one source, only the newest fits; the older is listed as superseded, so no two
+    pickable choices show the same entry."""
+    owner = _owner(monkeypatch)
+
+    choices = await owner.annotation_set_choices(CONTENT_VERSION, frozenset())
+
+    assert [(choice.reference, choice.fit) for choice in choices] == [
+        (NEWER_SET, AnnotationSetFit.FITS),
+        (OLDER_SET, AnnotationSetFit.SUPERSEDED),
+    ]

@@ -31,6 +31,7 @@ from dmw.threads.domain.values import (
     UserIdText,
     VersionRefText,
 )
+from dmw.threads.protocol.draft_messages import StepDraft
 from dmw.threads.protocol.turns import (
     AgentRan,
     AgentSessionRequest,
@@ -54,6 +55,10 @@ if TYPE_CHECKING:
 
 MAXIMUM_ANNOTATION_NOTE: Final = 2000
 MAXIMUM_QUOTE: Final = 2000
+
+TimeLimitStop = Literal["time_limit"]
+"""The stop reason only the server records, never a connector: the turn's time limit ended
+it and the step's last checked draft was handed in as its output (threads.md T-3b)."""
 
 
 class RecordedProblem(ThreadsModel):
@@ -237,6 +242,9 @@ class TurnRequestedPayload(ThreadsModel):
     talk: TalkUse | None = Field(default=None, exclude_if=lambda value: value is None)
     """A person's talk with the agent of a reviewed step (F105): this turn is a run of that
     agent step, in its own session. Absent for every other turn."""
+    draft: StepDraft | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is
+    instance data. Absent for every other turn, so earlier turns keep their bytes."""
 
 
 class ToolCallLine(ThreadsModel):
@@ -422,7 +430,7 @@ class TurnFinishedPayload(ThreadsModel):
     turn_id: TurnIdText
     request_entry: EntryNumber
     outcome: TurnOutcome
-    stop_reason: StopReason | None
+    stop_reason: StopReason | TimeLimitStop | None = Field(title="Recorded stop reason")
     agent_messages: tuple[str, ...]
     """Every agent message in order; the last is the answer."""
     local_tool_calls: tuple[LocalToolCall, ...]

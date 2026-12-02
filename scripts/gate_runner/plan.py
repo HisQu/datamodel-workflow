@@ -17,7 +17,8 @@ import mongo_search
 
 from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
-from .selection import held_modules, reaches, shard_holding
+from .selection import held_modules, nested, reaches, shard_holding
+from .shards import OWN_CONTAINER_TESTS, SHARDS, WEB_PACKAGE_TESTS
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -193,49 +194,24 @@ LANES: Final = {
 # their lane can: a full gate runs those its change selects, a builder's gate those its paths
 # select at the tip, and `just gate --stages` those it names (QL-R9b-3 (a), 1 Nov 2026).
 STAGE_LANES: Final = ("static", "exchange", "visible-ids", "packaged", "tray")
-# The server suite's shards: declared paths under server/, balanced by measured test-seconds
-# (dmw-gate-server-87826d43-0df8, 31 Oct 2026: 4,496 in all). `rest` holds every test outside
-# the others' paths, so a new folder runs there and none goes unrun; test_gate_plan.py checks
-# that each path exists and none holds another. Four, from measurements at 4 workers each (31
-# Oct 2026): as two, the longest ran 9.3 min and rose 4.2 GB, past the ask; as three, 6.0 min;
-# as four, 4.7 min, the jobs' summed time alike (15.3, 15.8 and 16.3 min).
-# Server tests that start containers of their own beside the MongoDB stack, with limits no
-# declaration names (deploy_setup's one-shot archive containers have none): a unit whose selection
-# reaches them declares none (fleet F61). The rest shard's runs list them in gate-phases.json's
-# container events (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026: the F144 proof's mongod and
-# the backup proof's five one-shot containers), and a declared job that starts another is stopped.
-OWN_CONTAINER_TESTS: Final = (
-    "tests/setup/test_deploy_setup.py",
-    "tests/setup/test_disposable_mongo.py",
-)
-# Server tests of checks that read TypeScript through the web app's compiler: a unit whose
-# selection reaches them installs the web app's packages first, so they never find them missing
-# (server-rest of merge gate b7ee0d6c6 failed 7 of them in a slot without them, 16 Nov 2026).
-WEB_PACKAGE_TESTS: Final = (
-    "tests/setup/test_test_waits.py",
-    "tests/setup/test_typing_escapes_check.py",
-)
-SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
-    "api": ("tests/api",),  # 1,400 s
-    "seeding": ("tests/seeding", "tests/seed"),  # 1,229 s
-    "threads": ("tests/threads",),  # 838 s
-    # Its own shard, the one that declares no containers, so the rest declares its stack (fleet
-    # 08655db refuses an undeclared Docker job a host under an envelope could take).
-    "containers": OWN_CONTAINER_TESTS,
-    "rest": (),  # 1,030 s: content, data, setup, accounts, source_control, kernel, the top level
-}
 # Each shard's ask from its step's own cgroup (`Job memory`) in the merge gates of 23-29 Nov 2026,
 # 60-74 runs a shard. ram_gb: the anonymous peak times about 1.5, since the page cache fills what
 # the limit (ram_gb + 1) leaves: rest's total read 4.5-5.0 GB of 5.0. Peaks: api 3.2 GB
 # (dmw-gate-server-api-f13dbeb3-db12fa3a), seeding 2.8 (-seeding-e66274ff-872e800d), threads 1.8
 # and rest 4.2 (-threads- and -rest-7dbf9c6e-472716bb). est_min: the mean run, started to ended,
 # times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's: its tests' own
-# containers run outside its cgroup, undeclared.
+# containers run outside its cgroup, undeclared. After gate-speed (1 Dec 2026), from the two
+# gates of its shards (dmw-gate-server-<shard>-45821726-47547ea5 and -4f76bade-a987ec79): library
+# 1.5 GB anonymous peak, 6.2 and 13.2 min (two workers: one runs the install's chain, the other
+# its modules' other tests); content 2.2 GB, 4.8 and 3.7 min; rest 4.5 GB, 6.3 min, since each
+# worker builds the seeded library; seeding 2.7 GB, 1.5 and 3.7 min without the install.
 SHARD_ASKS: Final[Mapping[str, Ask]] = {
     "api": Ask(cores=4, ram_gb=5, est_min=13),
-    "seeding": Ask(cores=4, ram_gb=4, est_min=9),
+    "seeding": Ask(cores=4, ram_gb=4, est_min=4),
     "threads": Ask(cores=4, ram_gb=3, est_min=8),
-    "rest": Ask(cores=4, ram_gb=6, est_min=28),
+    "library": Ask(cores=2, ram_gb=3, est_min=15),
+    "content": Ask(cores=4, ram_gb=4, est_min=7),
+    "rest": Ask(cores=4, ram_gb=7, est_min=10),
 }
 
 
@@ -467,9 +443,13 @@ def units_for(
         units = [
             unit("static", {Stage.STATIC}),
             *(
-                unit("server", {Stage.SERVER_TESTS}, folders, shard=name)
-                if folders
-                else unit("server", {Stage.SERVER_TESTS}, shard=name, ignores=declared)
+                unit(
+                    "server",
+                    {Stage.SERVER_TESTS},
+                    folders,
+                    shard=name,
+                    ignores=nested(name, folders, SHARDS) if folders else declared,
+                )
                 for name, folders in SHARDS.items()
             ),
             stage_lane("exchange"),
@@ -480,17 +460,28 @@ def units_for(
         if found is None or found.tray_in_full_gate:
             units.append(stage_lane("tray"))
         return tuple(units)
-    at_tip = {str(tag) for tag in found.stages_at_tip}
+    # The exchange test runs beside its stack, in the exchange lane: pytest collects a file named
+    # on its line despite an --ignore, so a lane without the stack would skip it and fail.
+    named_exchange = {"exchange"} if EXCHANGE_TEST in found.focused_tests else set()
+    at_tip = {str(tag) for tag in found.stages_at_tip} | named_exchange
     units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
-    focused = found.focused_tests
+    focused = tuple(test for test in found.focused_tests if test != EXCHANGE_TEST)
     if held_modules(focused, found.server_tests) > FOCUSED_MODULES:
-        # As the merge gate's shards run: each selected path in the job of the shard holding it.
+        # As the merge gate's shards run: each selected path in the job of the shard holding it,
+        # and another shard's path inside a selected folder in that shard's job, not the folder's.
         # A builder's split keeps `fail: continue` (fleet_set.py), so one round names every
         # shard's failures under one verdict: the orchestrator's exception, 18 Nov 2026.
         parts: dict[str, list[str]] = {}
         for test in focused:
             parts.setdefault(shard_holding(test, SHARDS), []).append(test)
-        units += [unit("server", {Stage.SERVER_TESTS}, tuple(p), shard=s) for s, p in parts.items()]
+        for name, paths in list(parts.items()):
+            for inner in nested(name, paths, SHARDS):
+                if inner not in (moved := parts.setdefault(shard_holding(inner, SHARDS), [])):
+                    moved.append(inner)
+        units += [
+            unit("server", {Stage.SERVER_TESTS}, tuple(p), shard=s, ignores=nested(s, p, SHARDS))
+            for s, p in parts.items()
+        ]
     elif focused:
         units.append(unit("focused", {Stage.SERVER_TESTS}, focused))
     for tag, name in (("exchange", "exchange"), ("packaged-narrow", "packaged"), ("tray", "tray")):

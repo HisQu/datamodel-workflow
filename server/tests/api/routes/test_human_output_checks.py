@@ -11,8 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.services.change_sets.instance_data import InstanceDataService
-from dmw.data import AdmissionState, CurationState, ResultKey
+from dmw.data import AdmissionState, CurationState, EmbeddedCheckEngine, ResultKey
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -20,8 +19,6 @@ from dmw.kernel.checks import (
     CheckReport,
     CheckResult,
     CheckStatus,
-    CompetencyQuestionCheck,
-    ReasoningProfile,
 )
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
@@ -33,12 +30,10 @@ from tests.api.threads_setup import ENTRY
 from tests.support import at, each
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
-
     from pydantic import JsonValue
 
     from dmw.data import ExtractionRecord, ResultReference
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.checks import CheckRequest
     from tests.api.companion_captures_setup import CaptureWorld
 
 pytestmark = pytest.mark.mongo_integration
@@ -163,27 +158,12 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
     assert accepted.state is CurationState.ACCEPTED
 
 
-def _checks_stopped(
-    reason: CannotRunReason,
-) -> Callable[
-    [
-        InstanceDataService,
-        CollectionVersionRef,
-        bytes,
-        ReasoningProfile | None,
-        Sequence[CompetencyQuestionCheck],
-    ],
-    Awaitable[CheckReport],
-]:
-    """B's check run, replaced by one whose shapes could not run for `reason`."""
+def _engine_stopped(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
+    """The check engine, replaced at its port by one whose shapes could not run for `reason`.
+    A replaced engine gives other reports, so it has its own cache identity: no report the
+    real engine gave for the same request answers in its place."""
 
-    async def run_checks(
-        _self: InstanceDataService,
-        _content_version: CollectionVersionRef,
-        _graph: bytes,
-        _reasoning_profile: ReasoningProfile | None,
-        _questions: Sequence[CompetencyQuestionCheck],
-    ) -> CheckReport:
+    async def run_checks(_self: EmbeddedCheckEngine, _request: CheckRequest) -> CheckReport:
         return CheckReport(
             engine="fictional",
             asserted_triple_count=0,
@@ -202,7 +182,8 @@ def _checks_stopped(
             ),
         )
 
-    return run_checks
+    patch.setattr(EmbeddedCheckEngine, "run_checks", run_checks)
+    patch.setattr(EmbeddedCheckEngine, "cache_identity", f"fictional engine stopped: {reason}")
 
 
 @pytest.mark.parametrize(
@@ -217,7 +198,7 @@ def test_checks_stopped_by_the_engine_ask_to_try_again_instead_of_refusing(
     answer = {"answers_entry": request, "result": result, "client_request_id": "engine-down"}
     edit = world.edit("Adela Fictional")
     with monkeypatch.context() as patch:
-        patch.setattr(InstanceDataService, "_run_checks", _checks_stopped(reason))
+        _engine_stopped(patch, reason)
         response = world.api.client.post(
             f"/api/threads/{thread}/human-inputs", headers=world.api.headers, json=answer
         )
@@ -244,9 +225,7 @@ def test_checks_that_cannot_run_on_this_input_refuse_the_answer_for_good(
     thread, request, result = _review(world)
     edit = world.edit("Adela Fictional")
     with monkeypatch.context() as patch:
-        patch.setattr(
-            InstanceDataService, "_run_checks", _checks_stopped(CannotRunReason.INVALID_SHAPES)
-        )
+        _engine_stopped(patch, CannotRunReason.INVALID_SHAPES)
         response = world.api.client.post(
             f"/api/threads/{thread}/human-inputs",
             headers=world.api.headers,

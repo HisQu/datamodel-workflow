@@ -47,7 +47,8 @@ vi.mock("../data/useProjectThreads", async () => {
   return { useProjectThreads: (_project: string, workflow: string | null = null) => ({ state: { status: "loaded", value: workflow === null ? chosen.threads : runsOfWorkflow(chosen.threads, workflow) }, reload: vi.fn() }) };
 });
 vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
-vi.mock("../../reviews", () => ({
+vi.mock("../../reviews", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   revalidateReviewInbox: vi.fn(), reviewAddress: () => appPaths.review("shared-proposal"),
   useReviewInbox: () => ({ status: "loaded", value: {
     waitingForMe: chosen.waiting, sentBackToMe: [], myOpenProposals: [], knowledgeData: { waitingForMe: [], myProposals: [] },
@@ -132,7 +133,7 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
   if (sameName) chosen.names["cy"] = "Bo";
   chosen.threads = ["mine", "bo-review", "bo-other", "cy-run", "cy-pin"].map((threadId, index) => ({
     threadId, projectId: "project", title: threadId, host: index === 0 ? "ada" : index < 3 ? "bo" : "cy",
-    state: "saved", attachedConnector: null, parent: null, canSettleOrSnooze: true,
+    state: "saved", attachedConnector: null, parent: null, canSettle: true, canSnooze: true,
     lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: `2026-11-05T12:00:0${index}Z`,
     latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
     projection: { revision: 1, through_entry: 1, display_status: threadId === "bo-review" ? "ready" : "done" },
@@ -177,7 +178,7 @@ it("lists only a Workflow's Runs for an address that names it, until all Runs ar
   const item = "01a15806-0000-7000-8000-000000000001";
   const run = (threadId: string, workflow: string | null) => ({
     threadId, projectId: "project", title: threadId, host: "ada", state: "saved" as const, attachedConnector: null, parent: null,
-    canSettleOrSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: "2026-11-05T12:00:00Z",
+    canSettle: true, canSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: "2026-11-05T12:00:00Z",
     latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
     projection: { revision: 1, through_entry: 1, display_status: "done" as const, ...(workflow === null ? {} : { workflow: { reference: workflow, active: true, completed: false } }) },
   });

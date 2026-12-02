@@ -70,6 +70,9 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
     assert package.headers["content-type"].startswith("application/n-quads")
     assert package.content == again.content
     assert package.headers["etag"] == f'"{version["package_digest"]}"'
+    # Spec: Sol re-check 4 (session isolation, 30 Nov): a project's package is asked for again
+    # every time, so a kept copy never skips the session check.
+    assert package.headers["cache-control"] == "private, no-cache"
 
     iri = str(version["iri"])
     assert iri == f"{IRI_BASE}/datasets/{dataset['dataset_id']}/versions/1"

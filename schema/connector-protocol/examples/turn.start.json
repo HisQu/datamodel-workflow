@@ -6,6 +6,7 @@
     "agent_setup": "extend",
     "attempt": 1,
     "based_on_entry_number": 41,
+    "draft": {"continues": false, "output": "instance_data"},
     "input": [
       {
         "purpose": "step_prompt",

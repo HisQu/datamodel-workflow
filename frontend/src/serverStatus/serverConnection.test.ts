@@ -14,6 +14,12 @@ describe("connectionAfterFailedReadinessCheck", () => {
     expect(connectionAfterFailedReadinessCheck({ kind: "serverUnreachable" })).toEqual({ status: "unreachable" });
   });
 
+  // Spec (live, 30 Nov; Sol round 4): no answer in time (the shared client's serverTimedOut) reads as
+  // just that: neither as an unreachable server nor as one known to run.
+  it("reads a check that got no answer in time as that, not as an unreachable server", () => {
+    expect(connectionAfterFailedReadinessCheck({ kind: "serverTimedOut" })).toEqual({ status: "timedOut" });
+  });
+
   it("reads dependency_unavailable as a server without its database", () => {
     expect(connectionAfterFailedReadinessCheck(problemError("dependency_unavailable", 503))).toEqual({
       status: "databaseUnavailable",

@@ -9,4 +9,4 @@ export { orderedLabels } from "./viewer/ontologyModel";
 /** The Data model's term hierarchy, narrowed to the terms a change set touches, as a review shows it (#240). */
 export { buildOntologyViewerModel, narrowedTree } from "./viewer/ontologyModel";
 export { default as OntologyHierarchyTree } from "./viewer/OntologyHierarchyTree";
-export { ONTOLOGY_ENTITY_TYPES } from "./viewer/types";
+export { ONTOLOGY_ENTITY_TYPES, compactIri } from "./viewer/types";

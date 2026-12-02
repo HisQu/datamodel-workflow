@@ -130,7 +130,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Engine login: sign the DMW account in to a companion app */
+        /**
+         * Engine login: sign the DMW account in to a companion app
+         * @description Signs the companion app in as the account of the tab's session, as the browser-session
+         *     table says for a browser entry: the engine's own redirect names no tab and goes to the
+         *     sign-in page; a continuation naming a session that can't be read ends, the engine told
+         *     no.
+         */
         get: operations["log_in_companion_api_accounts_companion_login_get"];
         put?: never;
         post?: never;
@@ -945,7 +951,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A person's picture; kept for good when `version` names the current one */
+        /** A person's picture, asked for again each time (its ETag is its version) */
         get: operations["read_avatar_picture_api_accounts_users__user_id__avatar_picture_get"];
         put?: never;
         post?: never;
@@ -2454,7 +2460,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators */
+        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators (once per `client_key`) */
         post: operations["import_json_lines_api_corpora__corpus_id__imports_json_lines_post"];
         delete?: never;
         options?: never;
@@ -4407,6 +4413,23 @@ export interface paths {
         put?: never;
         /** Start a Thread, free or from a Workflow version */
         post: operations["start_thread_api_projects__project_id__threads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/threads/annotation-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The annotation sets a Run on these bindings may give an annotations input: those on its documents, each with its fit as module B decides it, fitting first (#230); writes nothing */
+        post: operations["annotation_set_choices_api_projects__project_id__threads_annotation_sets_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6385,6 +6408,47 @@ export interface components {
              */
             output_kind: "annotations";
         };
+        /** AnnotationSetChoiceBody */
+        AnnotationSetChoiceBody: {
+            /**
+             * Annotations
+             * @description How many annotations it holds.
+             */
+            annotations: number;
+            /**
+             * Documents
+             * @description The document versions it annotates.
+             */
+            documents: string[];
+            /** @description Whether a Run on these bindings may use it, as module B decides it; only `fits` may be picked. */
+            fit: components["schemas"]["AnnotationSetFit"];
+            /**
+             * Label List
+             * @description The label list version it was made with.
+             */
+            label_list: string;
+            /**
+             * Reference
+             * @description The set's version, `<item id>@<blob id>`: the value an annotations input is given.
+             */
+            reference: string;
+        };
+        /** AnnotationSetChoiceListBody */
+        AnnotationSetChoiceListBody: {
+            /**
+             * Items
+             * @description The sets on the bound documents: those that fit first, then the rest.
+             */
+            items: components["schemas"]["AnnotationSetChoiceBody"][];
+        };
+        /**
+         * AnnotationSetFit
+         * @description Whether an annotation set may be used where accepted annotations are read: the example
+         *     pool, and an annotations input a person fills with a set (#230). Module B's
+         *     `ExampleEligibility` alone decides it; the web app only shows it.
+         * @enum {string}
+         */
+        AnnotationSetFit: "fits" | "not_accepted" | "other_label_list" | "before_cut_off" | "other_documents" | "superseded";
         /**
          * AnnotationSetState
          * @enum {string}
@@ -6593,6 +6657,12 @@ export interface components {
              * @description The step the value goes to.
              */
             step_key: string;
+            /**
+             * Takes Annotation Set
+             * @description It takes a value and annotations: a picked annotation set's version reference fills it, and the server reads its annotations if the set fits (#230).
+             * @default false
+             */
+            takes_annotation_set: boolean;
             /**
              * Takes Item
              * @description It takes a value and one item version: a version reference picked from the library fills it, and the server reads the item it names (F38).
@@ -7799,7 +7869,8 @@ export interface components {
             rule_set?: components["schemas"]["RuleSet"] | null;
             /**
              * Solution Count
-             * @description For competency questions that ran: how many solutions (or triples) the query gave.
+             * @description For competency questions that ran: how many solutions (or triples) the query gave; an
+             *     `ASK` without an expected answer gives 1 for true, 0 for false.
              */
             solution_count: number | null;
             status: components["schemas"]["CheckStatus"];
@@ -9818,7 +9889,7 @@ export interface components {
          * @description Why Run is disabled.
          * @enum {string}
          */
-        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input" | "abstract_workflow";
+        DisabledCode: "missing_context" | "missing_input" | "unbound_role" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input" | "abstract_workflow";
         /** DisabledReasonBody */
         DisabledReasonBody: {
             /** Accepts */
@@ -9905,7 +9976,10 @@ export interface components {
         DmwSkillRecord: {
             /** Name */
             name: string;
-            /** Sha256 */
+            /**
+             * Sha256
+             * @description A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).
+             */
             sha256: string;
             /** Version */
             version: string;
@@ -10225,6 +10299,13 @@ export interface components {
                 components["schemas"]["SourceScope"]
             ];
         };
+        /**
+         * ExecuteSetting
+         * @description Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own
+         *     OS sandbox confines them to the Run's box.
+         * @enum {string}
+         */
+        ExecuteSetting: "allow" | "deny" | "sandboxed";
         /**
          * ExpectedOutput
          * @description What the turn's step must submit, resolved at preparation, so the MCP endpoint
@@ -12466,6 +12547,27 @@ export interface components {
             triples: components["schemas"]["TripleDiffBody"] | null;
         };
         /**
+         * ItemHomeBody
+         * @description Where an item lives (F63): the project whose content holds it.
+         */
+        ItemHomeBody: {
+            /**
+             * Basis
+             * @description The project is DMW's own, which holds the DMW basis every project inherits (F63).
+             */
+            basis: boolean;
+            /**
+             * Project Id
+             * @description The project whose content holds the item.
+             */
+            project_id: string;
+            /**
+             * Project Name
+             * @description Its name, as anyone who may read the item may see it; none where the project no longer exists.
+             */
+            project_name: string | null;
+        };
+        /**
          * ItemLifecycle
          * @description `{"state": "deprecated", "reason": "…", "replaced_by": "<item id>" | "none"}`.
          */
@@ -12614,6 +12716,8 @@ export interface components {
             environment?: components["schemas"]["ToolEnvironmentBody"] | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
             few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
+            /** @description Where it lives: the project holding it, by name, and whether that is the DMW basis (F63), so a page says whose item it is. */
+            home?: components["schemas"]["ItemHomeBody"] | null;
             /**
              * Instructions
              * @description Person-step instructions in the viewer's language (P-21).
@@ -14574,7 +14678,7 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke" | "auto_settle";
+        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke" | "thread_asked" | "auto_settle";
         /**
          * PlacementState
          * @enum {string}
@@ -14653,6 +14757,12 @@ export interface components {
             name: string;
             /** Required */
             required: boolean;
+            /**
+             * Takes Annotation Set
+             * @description It takes a value and annotations: a picked annotation set's version reference fills it, and the server reads its annotations if the set fits (#230).
+             * @default false
+             */
+            takes_annotation_set: boolean;
             /**
              * Takes Item
              * @description It takes a value and one item version: a version reference picked from the library fills it, and the server reads the item it names (F38).
@@ -14778,6 +14888,12 @@ export interface components {
             name: string;
             /** Required */
             required: boolean;
+            /**
+             * Takes Annotation Set
+             * @description A picked annotation set's version reference fills it, and the server reads its annotations if the set fits (#230).
+             * @default false
+             */
+            takes_annotation_set: boolean;
             /** @description The value from its source; `null` from the context. */
             value: components["schemas"]["JsonValue"];
             value_source: components["schemas"]["ValueSource"];
@@ -15111,7 +15227,7 @@ export interface components {
          * @description A permission profile by name and access levels (connector.md CN-8).
          */
         ProfileReport: {
-            execute: components["schemas"]["AccessSetting"];
+            execute: components["schemas"]["ExecuteSetting"];
             fetch: components["schemas"]["AccessSetting"];
             /** Has Workspace */
             has_workspace: boolean;
@@ -18158,6 +18274,8 @@ export interface components {
             expires_at: string;
             /** Permitted Actions */
             permitted_actions: components["schemas"]["Action"][];
+            /** Session Tag */
+            session_tag: string | null;
             /**
              * Started At
              * Format: date-time
@@ -18775,6 +18893,26 @@ export interface components {
          * @enum {string}
          */
         StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "cancelled" | "skipped" | "deferred";
+        /**
+         * StepDraft
+         * @description The draft of the turn's step, in `turn.start`.
+         */
+        StepDraft: {
+            /**
+             * Continues
+             * @description True: an earlier turn of this step ended without its output, so the connector keeps
+             *     the file and tells the agent to check it first and go on. False: the connector empties
+             *     it before the turn.
+             */
+            continues: boolean;
+            output: components["schemas"]["StepDraftOutput"];
+        };
+        /**
+         * StepDraftOutput
+         * @description The output kinds a step writes as a draft file.
+         * @enum {string}
+         */
+        StepDraftOutput: "instance_data";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */
@@ -18810,6 +18948,12 @@ export interface components {
         StepListingEntryBody: {
             /** Description */
             description: string;
+            /**
+             * From Basis
+             * @description It comes from the DMW library the server installs, the DMW basis every project inherits (F63), as a listed Workflow's `from_basis` says.
+             * @default false
+             */
+            from_basis: boolean;
             /** Inputs */
             inputs: components["schemas"]["DeclaredInputBody"][];
             /**
@@ -19799,11 +19943,16 @@ export interface components {
             /** Attached Connector */
             attached_connector?: string | null;
             /**
-             * Can Settle Or Snooze
-             * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+             * Can Settle
+             * @description Not working (F44): a person may settle it, also while it waits for their input.
              *     Module C's own rule, so the web app offers what the server accepts.
              */
-            can_settle_or_snooze: boolean;
+            can_settle: boolean;
+            /**
+             * Can Snooze
+             * @description Neither working nor waiting for a person's input: a person may snooze it.
+             */
+            can_snooze: boolean;
             /**
              * Created At
              * Format: date-time
@@ -21027,7 +21176,8 @@ export interface components {
             session_use: components["schemas"]["SessionUse"] | null;
             /** Started At */
             started_at: string | null;
-            stop_reason: components["schemas"]["StopReason"] | null;
+            /** Recorded stop reason */
+            stop_reason: components["schemas"]["StopReason"] | "time_limit" | null;
             /** Turn Id */
             turn_id: string;
             usage: components["schemas"]["TurnUsage"];
@@ -21077,6 +21227,11 @@ export interface components {
              * @description Message entries this turn hands over.
              */
             covers: number[];
+            /**
+             * @description The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is
+             *     instance data. Absent for every other turn, so earlier turns keep their bytes.
+             */
+            draft?: components["schemas"]["StepDraft"] | null;
             expected_output: components["schemas"]["ExpectedOutput"];
             /** Input */
             input: components["schemas"]["InputBlock"][];
@@ -26382,9 +26537,7 @@ export interface operations {
     };
     read_avatar_picture_api_accounts_users__user_id__avatar_picture_get: {
         parameters: {
-            query?: {
-                version?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 user_id: string;
@@ -33928,6 +34081,8 @@ export interface operations {
                 segmentation?: string | null;
                 /** @description Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly. */
                 proposal_title?: string | null;
+                /** @description With `proposal_title`: a key naming this exact proposal. A call repeating it returns the change set it opened, in whatever state, never a second one. */
+                client_key?: string | null;
             };
             header?: never;
             path: {
@@ -44819,6 +44974,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    annotation_set_choices_api_projects__project_id__threads_annotation_sets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWorkflowsQuestionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnotationSetChoiceListBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

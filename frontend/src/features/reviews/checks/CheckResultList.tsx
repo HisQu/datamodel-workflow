@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { CheckResult } from "../../../api/content/reviewDecoders";
+import type { CheckResult, QuestionAnswer } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
 import { severityCounts, statusText, statusTone } from "./checkRollup";
 import CheckFindingView from "./CheckFindingView";
@@ -35,11 +35,16 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
   // The questions a query checked: a consolidation's row relates a question to the model's, and checks nothing.
   const questions = results.filter((result) => result.kind === QUESTION_KIND && result.consolidation === null);
   const notChecked = questions.filter((result) => result.status === "not_checked").length;
+  // Questions asked over a Run's extraction, without their expected answers: answered or not, never checked (K-9).
+  const answered = (answer: QuestionAnswer) => questions.filter((result) => result.answer === answer).length;
+  const asked = questions.some((result) => result.answer !== null);
   return (
     <div className="space-y-1 text-sm">
       {questions.length > 0 ? (
         <p className="app-text-muted text-xs">
-          {t("reviews.checks.questionCoverage", { count: questions.length, checked: questions.length - notChecked, notChecked })}
+          {asked
+            ? t("reviews.checks.questionAnswers", { count: questions.length, answered: answered("answered"), unanswered: answered("unanswered"), notRunnable: answered("not_runnable") })
+            : t("reviews.checks.questionCoverage", { count: questions.length, checked: questions.length - notChecked, notChecked })}
         </p>
       ) : null}
       <ul className="space-y-1">
@@ -52,7 +57,7 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           return (
           // A readiness example and its evidence share the example's ID; kind and ID name one row.
           <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
-            <Chip tone={statusTone(result.status, counts)}>{statusText(result.status, counts, t)}</Chip>
+            <Chip tone={statusTone(result.status, counts)}>{result.answer !== null ? t(`reviews.checks.answer.${result.answer}`) : statusText(result.status, counts, t)}</Chip>
             {/* At least 14rem beside the chip, else below it: a status with its severities squeezed the text at 360 px. */}
             <span className="min-w-0 flex-1 basis-56">
               <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}

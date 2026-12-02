@@ -8,6 +8,7 @@ import pytest
 
 from tests.accounts.support import PASSWORD
 from tests.api.account_signup import verify_and_approve
+from tests.api.browser_tab import act_as_tab_of
 from tests.api.routes.accounts.test_accounts_routes import (
     ADMINISTRATOR_EMAIL,
     MEMBER_EMAIL,
@@ -70,6 +71,7 @@ def test_the_guide_needs_a_session_and_a_cookie_change_needs_its_csrf_token(
             },
         )
         assert login.status_code == 201
+        act_as_tab_of(client, login)
         assert client.get(PATH).status_code == 200
         refused = client.post(f"{PATH}/dismiss")
         assert refused.json()["code"] == "csrf_token_invalid"

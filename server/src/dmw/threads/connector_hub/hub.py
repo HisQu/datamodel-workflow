@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, final, override
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, generate_uuid7
@@ -24,13 +24,7 @@ from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.connection import ConnectorConnection, SentCancel
-from dmw.threads.connector_hub.pc_requests import (
-    ask_agent_sign_in,
-    ask_agent_sign_out,
-    ask_page_open,
-    ask_tested_program,
-    send_update_install,
-)
+from dmw.threads.connector_hub.hub_pc_requests import PcRequests
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
     CloseCode,
@@ -54,7 +48,6 @@ from dmw.threads.protocol.server_messages import (
     TurnCancelReason,
 )
 from dmw.threads.protocol.values import format_timestamp
-from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
 from dmw.threads.services.turns.presence import OnlineConnector
 
 if TYPE_CHECKING:
@@ -66,19 +59,10 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId, TurnId
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.handlers import MessageHandlers
-    from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered, UpdateRequestOutcome
     from dmw.threads.connector_hub.transport import ConnectorSocket, ReceivedFrame
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
-    from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
-    from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
-    from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutRequest, AgentSignOutStart
-    from dmw.threads.protocol.page_messages import PageOpening, PageSection
-    from dmw.threads.protocol.workspace_messages import (
-        WorkspaceChanged,
-        WorkspaceSourceMoved,
-    )
     from dmw.threads.services.turns.presence import ConnectorPresence
 
 _logger: Final = logging.getLogger(__name__)
@@ -101,7 +85,7 @@ class HubPolicy:
 
 
 @final
-class ConnectorHub:
+class ConnectorHub(PcRequests):
     __slots__ = (
         "_connected_listeners",
         "_connections",
@@ -146,6 +130,7 @@ class ConnectorHub:
     def policy(self) -> HubPolicy:
         return self._policy
 
+    @override
     def connection(self, connector_id: ConnectorId) -> ConnectorConnection | None:
         connection = self._connections.get(connector_id)
         return connection if connection is not None and not connection.closed else None
@@ -154,74 +139,6 @@ class ConnectorHub:
         """Call `listener` after each connector authenticated and was welcomed. A failing
         listener is logged; the connection goes on. Register at composition."""
         self._connected_listeners.append(listener)
-
-    async def push_workspace_changed(
-        self, connection: ConnectorConnection, payload: WorkspaceChanged
-    ) -> bool:
-        """Tell a connector about a workspace; False if it did not agree to `workspaces/1`
-        or its socket is gone."""
-        if WORKSPACES_FEATURE not in connection.features:
-            return False
-        return await connection.send(outbound.workspace_changed(self._now(), payload))
-
-    async def push_workspace_source_moved(
-        self, connection: ConnectorConnection, payload: WorkspaceSourceMoved
-    ) -> bool:
-        if WORKSPACES_FEATURE not in connection.features:
-            return False
-        return await connection.send(outbound.workspace_source_moved(self._now(), payload))
-
-    async def push_capabilities_refresh(
-        self, connector_id: ConnectorId, agent_id: str | None
-    ) -> bool:
-        """Ask a connected connector to read its agents' models and catalogues and the API
-        listings again (capabilities.md, D17); it sends a new report when done. False when
-        it is not connected."""
-        connection = self.connection(connector_id)
-        if connection is None:
-            return False
-        return await connection.send(outbound.capabilities_refresh(self._now(), agent_id))
-
-    async def open_page(
-        self, connector_id: ConnectorId, section: PageSection
-    ) -> PageOpening | PcRequestUnanswered:
-        """Ask a connected connector to open its own page on its PC at `section`, signed in
-        with a link only it makes (F85), and wait for its answer. Raises `connector_offline`
-        when it is not connected."""
-        return await ask_page_open(self._connected(connector_id), self._now(), section)
-
-    async def ask_to_install_update(self, connector_id: ConnectorId) -> UpdateRequestOutcome:
-        """Pass the owner's Update to the PC's tray (F159; `send_update_install`)."""
-        return await send_update_install(self._connected(connector_id), self._now())
-
-    async def start_agent_sign_in(
-        self, connector_id: ConnectorId, agent_id: str
-    ) -> AgentSignInStart | PcRequestUnanswered:
-        """Ask a connected connector to start one agent's own login on its PC (F122), and
-        wait for its answer. Only the person there completes it. Raises `connector_offline`
-        when it is not connected."""
-        return await ask_agent_sign_in(self._connected(connector_id), self._now(), agent_id)
-
-    async def start_agent_sign_out(
-        self, connector_id: ConnectorId, request: AgentSignOutRequest
-    ) -> AgentSignOutStart | PcRequestUnanswered:
-        """Ask a connected connector to sign one agent out on its PC, or to change its account,
-        and wait for its answer. Raises `connector_offline` when it is not connected."""
-        return await ask_agent_sign_out(self._connected(connector_id), self._now(), request)
-
-    async def use_tested_program(
-        self, connector_id: ConnectorId, agent_id: str
-    ) -> AgentProgramChoice | PcRequestUnanswered:
-        """Ask a connected connector that one agent run the program its release pins (ADR-0046
-        D-5), and wait for its answer. The request names only the agent. Raises
-        `connector_offline` when it is not connected."""
-        return await ask_tested_program(self._connected(connector_id), self._now(), agent_id)
-
-    def _connected(self, connector_id: ConnectorId) -> ConnectorConnection:
-        connection = self.connection(connector_id)
-        if connection is None:
-            raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The connector is not connected now.")
-        return connection
 
     def connections(self) -> list[ConnectorConnection]:
         return [connection for connection in self._connections.values() if not connection.closed]

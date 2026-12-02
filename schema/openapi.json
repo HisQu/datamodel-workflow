@@ -1389,6 +1389,66 @@
         "title": "AnnotationSet",
         "type": "object"
       },
+      "AnnotationSetChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "annotations": {
+            "description": "How many annotations it holds.",
+            "title": "Annotations",
+            "type": "integer"
+          },
+          "documents": {
+            "description": "The document versions it annotates.",
+            "items": {"type": "string"},
+            "title": "Documents",
+            "type": "array"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/AnnotationSetFit",
+            "description": "Whether a Run on these bindings may use it, as module B decides it; only `fits` may be picked."
+          },
+          "label_list": {
+            "description": "The label list version it was made with.",
+            "title": "Label List",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The set's version, `<item id>@<blob id>`: the value an annotations input is given.",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["reference", "documents", "label_list", "annotations", "fit"],
+        "title": "AnnotationSetChoiceBody",
+        "type": "object"
+      },
+      "AnnotationSetChoiceListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The sets on the bound documents: those that fit first, then the rest.",
+            "items": {"$ref": "#/components/schemas/AnnotationSetChoiceBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "AnnotationSetChoiceListBody",
+        "type": "object"
+      },
+      "AnnotationSetFit": {
+        "description": "Whether an annotation set may be used where accepted annotations are read: the example\npool, and an annotations input a person fills with a set (#230). Module B's\n`ExampleEligibility` alone decides it; the web app only shows it.",
+        "enum": [
+          "fits",
+          "not_accepted",
+          "other_label_list",
+          "before_cut_off",
+          "other_documents",
+          "superseded"
+        ],
+        "title": "AnnotationSetFit",
+        "type": "string"
+      },
       "AnnotationSetState": {
         "enum": ["merged", "proposed"],
         "title": "AnnotationSetState",
@@ -1697,6 +1757,12 @@
             "description": "The step the value goes to.",
             "title": "Step Key",
             "type": "string"
+          },
+          "takes_annotation_set": {
+            "default": false,
+            "description": "It takes a value and annotations: a picked annotation set's version reference fills it, and the server reads its annotations if the set fits (#230).",
+            "title": "Takes Annotation Set",
+            "type": "boolean"
           },
           "takes_item": {
             "description": "It takes a value and one item version: a version reference picked from the library fills it, and the server reads the item it names (F38).",
@@ -3771,7 +3837,7 @@
               {"type": "integer"},
               {"type": "null"}
             ],
-            "description": "For competency questions that ran: how many solutions (or triples) the query gave.",
+            "description": "For competency questions that ran: how many solutions (or triples) the query gave; an\n`ASK` without an expected answer gives 1 for true, 0 for false.",
             "title": "Solution Count"
           },
           "status": {"$ref": "#/components/schemas/CheckStatus"},
@@ -6849,6 +6915,7 @@
         "enum": [
           "missing_context",
           "missing_input",
+          "unbound_role",
           "invalid_value",
           "unknown_input",
           "does_not_resolve",
@@ -7001,7 +7068,14 @@
       "DmwSkillRecord": {
         "properties": {
           "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
-          "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"},
+          "sha256": {
+            "anyOf": [
+              {"pattern": "^sha256:[0-9a-f]{64}$", "type": "string"},
+              {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"}
+            ],
+            "description": "A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).",
+            "title": "Sha256"
+          },
           "version": {"maxLength": 200, "minLength": 1, "title": "Version", "type": "string"}
         },
         "required": ["name", "version", "sha256"],
@@ -7554,6 +7628,12 @@
         "required": ["except"],
         "title": "ExceptScope",
         "type": "object"
+      },
+      "ExecuteSetting": {
+        "description": "Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own\nOS sandbox confines them to the Run's box.",
+        "enum": ["allow", "deny", "sandboxed"],
+        "title": "ExecuteSetting",
+        "type": "string"
       },
       "ExpectedOutput": {
         "additionalProperties": false,
@@ -11188,6 +11268,33 @@
         "title": "ItemDiffBody",
         "type": "object"
       },
+      "ItemHomeBody": {
+        "additionalProperties": false,
+        "description": "Where an item lives (F63): the project whose content holds it.",
+        "properties": {
+          "basis": {
+            "description": "The project is DMW's own, which holds the DMW basis every project inherits (F63).",
+            "title": "Basis",
+            "type": "boolean"
+          },
+          "project_id": {
+            "description": "The project whose content holds the item.",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its name, as anyone who may read the item may see it; none where the project no longer exists.",
+            "title": "Project Name"
+          }
+        },
+        "required": ["project_id", "project_name", "basis"],
+        "title": "ItemHomeBody",
+        "type": "object"
+      },
       "ItemLifecycle": {
         "additionalProperties": false,
         "description": "`{\"state\": \"deprecated\", \"reason\": \"…\", \"replaced_by\": \"<item id>\" | \"none\"}`.",
@@ -11428,6 +11535,13 @@
               {"type": "null"}
             ],
             "description": "Set for few-shot examples; the output in canonical Turtle."
+          },
+          "home": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemHomeBody"},
+              {"type": "null"}
+            ],
+            "description": "Where it lives: the project holding it, by name, and whether that is the DMW basis (F63), so a page says whose item it is."
           },
           "instructions": {
             "anyOf": [
@@ -14507,6 +14621,7 @@
           "pin",
           "unpin",
           "thread_woke",
+          "thread_asked",
           "auto_settle"
         ],
         "title": "PlacementEvent",
@@ -14623,6 +14738,12 @@
           },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
+          "takes_annotation_set": {
+            "default": false,
+            "description": "It takes a value and annotations: a picked annotation set's version reference fills it, and the server reads its annotations if the set fits (#230).",
+            "title": "Takes Annotation Set",
+            "type": "boolean"
+          },
           "takes_item": {
             "description": "It takes a value and one item version: a version reference picked from the library fills it, and the server reads the item it names (F38).",
             "title": "Takes Item",
@@ -14816,6 +14937,12 @@
           },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
+          "takes_annotation_set": {
+            "default": false,
+            "description": "A picked annotation set's version reference fills it, and the server reads its annotations if the set fits (#230).",
+            "title": "Takes Annotation Set",
+            "type": "boolean"
+          },
           "value": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The value from its source; `null` from the context."
@@ -15445,7 +15572,7 @@
       "ProfileReport": {
         "description": "A permission profile by name and access levels (connector.md CN-8).",
         "properties": {
-          "execute": {"$ref": "#/components/schemas/AccessSetting"},
+          "execute": {"$ref": "#/components/schemas/ExecuteSetting"},
           "fetch": {"$ref": "#/components/schemas/AccessSetting"},
           "has_workspace": {"title": "Has Workspace", "type": "boolean"},
           "item_tools_workspace": {
@@ -20199,6 +20326,13 @@
             "title": "Permitted Actions",
             "type": "array"
           },
+          "session_tag": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Session Tag"
+          },
           "started_at": {"format": "date-time", "title": "Started At", "type": "string"},
           "transport": {"$ref": "#/components/schemas/SessionTransport"},
           "user": {"$ref": "#/components/schemas/UserBody"}
@@ -20209,6 +20343,7 @@
           "started_at",
           "expires_at",
           "csrf_token",
+          "session_tag",
           "permitted_actions",
           "decisions"
         ],
@@ -21190,6 +21325,26 @@
         "title": "StepDisplayState",
         "type": "string"
       },
+      "StepDraft": {
+        "description": "The draft of the turn's step, in `turn.start`.",
+        "properties": {
+          "continues": {
+            "description": "True: an earlier turn of this step ended without its output, so the connector keeps\nthe file and tells the agent to check it first and go on. False: the connector empties\nit before the turn.",
+            "title": "Continues",
+            "type": "boolean"
+          },
+          "output": {"$ref": "#/components/schemas/StepDraftOutput"}
+        },
+        "required": ["output", "continues"],
+        "title": "StepDraft",
+        "type": "object"
+      },
+      "StepDraftOutput": {
+        "description": "The output kinds a step writes as a draft file.",
+        "enum": ["instance_data"],
+        "title": "StepDraftOutput",
+        "type": "string"
+      },
       "StepKind": {
         "enum": ["agent", "human", "tool", "talk"],
         "type": "string"
@@ -21244,6 +21399,12 @@
         "additionalProperties": false,
         "properties": {
           "description": {"title": "Description", "type": "string"},
+          "from_basis": {
+            "default": false,
+            "description": "It comes from the DMW library the server installs, the DMW basis every project inherits (F63), as a listed Workflow's `from_basis` says.",
+            "title": "From Basis",
+            "type": "boolean"
+          },
           "inputs": {
             "items": {"$ref": "#/components/schemas/DeclaredInputBody"},
             "title": "Inputs",
@@ -22890,9 +23051,14 @@
             ],
             "title": "Attached Connector"
           },
-          "can_settle_or_snooze": {
-            "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
-            "title": "Can Settle Or Snooze",
+          "can_settle": {
+            "description": "Not working (F44): a person may settle it, also while it waits for their input.\nModule C's own rule, so the web app offers what the server accepts.",
+            "title": "Can Settle",
+            "type": "boolean"
+          },
+          "can_snooze": {
+            "description": "Neither working nor waiting for a person's input: a person may snooze it.",
+            "title": "Can Snooze",
             "type": "boolean"
           },
           "created_at": {
@@ -22972,7 +23138,8 @@
           "latest_turn_finished_at",
           "latest_person_written_at",
           "projection",
-          "can_settle_or_snooze"
+          "can_settle",
+          "can_snooze"
         ],
         "title": "ThreadListing",
         "type": "object"
@@ -25096,8 +25263,10 @@
           "stop_reason": {
             "anyOf": [
               {"$ref": "#/components/schemas/StopReason"},
+              {"const": "time_limit", "type": "string"},
               {"type": "null"}
-            ]
+            ],
+            "title": "Recorded stop reason"
           },
           "turn_id": {"title": "Turn Id", "type": "string"},
           "usage": {"$ref": "#/components/schemas/TurnUsage"}
@@ -25193,6 +25362,13 @@
             "items": {"minimum": 1, "type": "integer"},
             "title": "Covers",
             "type": "array"
+          },
+          "draft": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StepDraft"},
+              {"type": "null"}
+            ],
+            "description": "The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is\ninstance data. Absent for every other turn, so earlier turns keep their bytes."
           },
           "expected_output": {"$ref": "#/components/schemas/ExpectedOutput"},
           "input": {
@@ -27778,6 +27954,7 @@
     },
     "/api/accounts/companion/login": {
       "get": {
+        "description": "Signs the companion app in as the account of the tab's session, as the browser-session\ntable says for a browser entry: the engine's own redirect names no tab and goes to the\nsign-in page; a continuation naming a session that can't be read ends, the engine told\nno.",
         "operationId": "log_in_companion_api_accounts_companion_login_get",
         "parameters": [
           {
@@ -31252,18 +31429,6 @@
             "name": "user_id",
             "required": true,
             "schema": {"title": "User Id", "type": "string"}
-          },
-          {
-            "in": "query",
-            "name": "version",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "title": "Version"
-            }
           }
         ],
         "responses": {
@@ -31320,7 +31485,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A person's picture; kept for good when `version` names the current one",
+        "summary": "A person's picture, asked for again each time (its ETag is its version)",
         "tags": ["accounts"]
       }
     },
@@ -38931,6 +39096,20 @@
               "description": "Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly.",
               "title": "Proposal Title"
             }
+          },
+          {
+            "description": "With `proposal_title`: a key naming this exact proposal. A call repeating it returns the change set it opened, in whatever state, never a second one.",
+            "in": "query",
+            "name": "client_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "minLength": 1, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "With `proposal_title`: a key naming this exact proposal. A call repeating it returns the change set it opened, in whatever state, never a second one.",
+              "title": "Client Key"
+            }
           }
         ],
         "requestBody": {
@@ -39029,7 +39208,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators",
+        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators (once per `client_key`)",
         "tags": ["corpora"]
       }
     },
@@ -50731,6 +50910,83 @@
           }
         },
         "summary": "Start a Thread, free or from a Workflow version",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/annotation-sets": {
+      "post": {
+        "operationId": "annotation_set_choices_api_projects__project_id__threads_annotation_sets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartWorkflowsQuestionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AnnotationSetChoiceListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The annotation sets a Run on these bindings may give an annotations input: those on its documents, each with its fit as module B decides it, fitting first (#230); writes nothing",
         "tags": ["threads"]
       }
     },

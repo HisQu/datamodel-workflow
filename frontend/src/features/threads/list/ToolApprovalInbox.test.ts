@@ -52,7 +52,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
       revision: 5, through_entry: 4, display_status: "approval",
       waits: [{ kind: "approval", turn_id: parentWaits ? "agent" : "run", request_entry: 3, step_key: null, approval: PENDING }],
     },
-    can_settle_or_snooze: false, created_at: "2026-10-29T12:00:00Z",
+    can_settle: false, can_snooze: false, created_at: "2026-10-29T12:00:00Z",
     latest_turn_requested_at: null, latest_turn_finished_at: null, latest_person_written_at: null,
   }]);
   if (summary === undefined) throw new Error("the listing must contain the Thread");
@@ -60,7 +60,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
   const root = createRoot(host);
   try {
     act(() => {
-      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: true, onPlace: () => undefined }))));
     });
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
     // T3 Code's labels (the orchestrator, 23:36): a pending approval is its own label, Approval.
@@ -74,7 +74,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
     expect(readThread).not.toHaveBeenCalled();
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
     act(() => {
-      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary: { ...summary, projection: { ...summary.projection, display_status: "working", waits: [] } }, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary: { ...summary, projection: { ...summary.projection, display_status: "working", waits: [] } }, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: true, onPlace: () => undefined }))));
     });
     expect(host.textContent).not.toContain("Tool approval");
     expect(host.textContent).toContain("Fictional preparation");

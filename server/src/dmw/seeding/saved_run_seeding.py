@@ -17,6 +17,7 @@ from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.change_set_replay import ChangeSetReplay, replay_change_set
 from dmw.seeding.document_versions import documents_of
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.history_versions import RecordedVersions
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -38,6 +39,9 @@ class SavedRunReport:
     edited_replays_left: tuple[str, ...] = ()
     """Titles of open replays someone committed to after the replay's last write, or that
     no keyed replay wrote: left as they are, unresumed or unfinished."""
+    replays_past: tuple[str, ...] = ()
+    """Titles of a history's change sets the project is past: their items are at their own
+    or later recorded versions, so they were not replayed (history_versions.py)."""
 
 
 def seed_saved_runs(
@@ -60,23 +64,29 @@ def seed_saved_runs(
     )
 
 
-def replay_history(
+def replay_history(  # noqa: PLR0913 - the history, where, and what it replays against
     api: DmwApiClient,
     project_id: str,
     history: ChangeSetHistory,
     pins: ProjectPins | None = None,
+    *,
     retired: frozenset[str] = frozenset(),
+    recorded: RecordedVersions | None = None,
 ) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
-    out: the project removed it, and a removed item comes back only as draft or active."""
+    out: the project removed it, and a removed item comes back only as draft or active.
+    Each is replayed only on the versions the seed's histories (`recorded`, this one alone
+    by default) recorded before it; one the project is past is left out and named in the
+    report, and one over versions no history records stops the load (history_versions.py)."""
+    versions = recorded if recorded is not None else RecordedVersions.of((history,))
     replays = [
         replay_change_set(
             api,
             project_id,
             _without_removed(api, project_id, change_set, retired),
             pins,
-            historical=True,
+            recorded=versions,
         )
         for change_set in history.change_sets
     ]
@@ -86,6 +96,11 @@ def replay_history(
         thread_id=None,
         change_sets_replayed=sum(replay.made for replay in replays),
         edited_replays_left=_edited_titles(history.change_sets, replays),
+        replays_past=tuple(
+            change_set.replay_title
+            for change_set, replay in zip(history.change_sets, replays, strict=True)
+            if replay.past
+        ),
     )
 
 

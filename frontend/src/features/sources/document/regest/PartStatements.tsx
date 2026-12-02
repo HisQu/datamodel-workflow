@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import AppButton from "../../../../ui/buttons/AppButton";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
-import { AskInChatButton, SelectionToChat, useStatementCorrection } from "../../../chatReferences";
+import { AskInChatButton, CHAT_SELECTION_ITEM, SelectionToChat, useStatementCorrection } from "../../../chatReferences";
 import type { AboxViewProfile, ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
 import { DetailLevelContext } from "../../../knowledgeData";
 import type { TermCards } from "../../../ontology";
@@ -100,6 +100,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
           <li
             key={item.shown.key}
             data-statements={keys.join(" ")}
+            {...{ [CHAT_SELECTION_ITEM]: "" }}
             onMouseEnter={() => { focus.onPoint(keys); }}
             onMouseLeave={() => { focus.onPoint(null); }}
             onClick={keepOnClick}

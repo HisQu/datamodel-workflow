@@ -10,7 +10,6 @@ MongoDB; the shipped library and a fictional administrator."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import partial
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -22,8 +21,8 @@ from tests.api.test_dmw_library import (
     _content_versions,
     _installing,
     _latest,
+    _load_outcome,
     _log_in_headers,
-    _wait_for,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _project_with_reader
@@ -33,16 +32,20 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from fastapi.testclient import TestClient
+    from pydantic import JsonValue
 
     from dmw.content.services.process.project_starts import ProjectStartService
     from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
     from dmw.kernel.refs import CollectionVersionRef
 
-SHIPPED_INSTALLED_WITHIN_SECONDS: Final = 600.0
-"""The shipped library replays its history at its first start, every version it shipped
-(history/17, 2 Nov: 22 more change sets). On 2 Nov the first start took more than 300 s beside
-a second test worker on one fleet host (dmw-gate-focused-1d5cd03c-14d6), and both starts with
-three tests took 376 s alone."""
+SHIPPED_LOAD_BOUND_SECONDS: Final = 1200.0
+"""The shipped library replays every version it shipped at its first start: the slowest of its
+tests, both starts with it, took 198 to 430 s in 62 passing lanes, and the first start alone
+more than 600 s beside a second worker on phuoc-yu (dmw-gate-focused-779f6771-0e7ae7dd, 30
+Nov), which a 600 s bound here cut while it still loaded. So a start ends by its own state
+(installed, or failed with its reason), and this bound only stops a hang where nothing else
+does: above a gate's per-test bound (gate_runner's TEST_TIMEOUT_SECONDS, 900 s), which ends a
+hang there first with every thread's traceback; plain pytest stops here."""
 SHIPPED_LIBRARY_GROUP: Final = "shipped_library"
 _PAGE: Final = 100
 """Items listed, and their versions labelled, per request."""
@@ -107,11 +110,10 @@ def shipped_library_starts(shipped_library_world: ShippedLibraryWorld) -> Shippe
     return shipped_library_world.starts
 
 
-def published_library(client: TestClient, headers: dict[str, str]) -> str | None:
-    """The DMW library this start published, once its load has finished."""
-    installed = client.get("/api/dmw-library", headers=headers).json()
-    project_id = at(installed, "project_id")
-    return None if project_id is None else str(project_id)
+def shipped_load_outcome(client: TestClient, headers: dict[str, str]) -> dict[str, JsonValue]:
+    """This start's load of the shipped library once it has ended by its own state, within
+    SHIPPED_LOAD_BOUND_SECONDS."""
+    return _load_outcome(client, headers, within=SHIPPED_LOAD_BOUND_SECONDS)
 
 
 def started_at(client: TestClient, project_id: str) -> CollectionVersionRef | None:
@@ -127,8 +129,9 @@ def project_starts(client: TestClient) -> ProjectStartService:
 
 
 def _recorded(client: TestClient, headers: dict[str, str]) -> LibraryStart:
-    published = partial(_wait_for, within=SHIPPED_INSTALLED_WITHIN_SECONDS)
-    library = published(partial(published_library, client, headers))
+    outcome = shipped_load_outcome(client, headers)
+    assert outcome["state"] == "installed", f"The DMW library failed: {outcome['reason']}"
+    library = str(outcome["project_id"])
     resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
     assert isinstance(resources, ApplicationResources)
     assert client.portal is not None

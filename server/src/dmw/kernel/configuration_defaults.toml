@@ -302,6 +302,9 @@ request_timeout_seconds = 600
 # A mirror follows a public https:// address. Local paths are for tests.
 allow_local_mirrors = false
 mirror_check_interval_seconds = 30
+# Pinned upstream modules that follow a branch or tag: each hour the server reads it and
+# proposes a newer commit as a change set for review (never merged by itself). 0: never.
+upstream_follow_interval_seconds = 3600
 # One fetch of an upstream runs in the background, outside the source's write lock. A
 # 240 MB repository took 289 s on the server (19 Nov), so an hour leaves room for ten times
 # that; an upstream that sends next to nothing for two minutes is given up.
@@ -606,6 +609,8 @@ maximum_request_bytes = 4194304
 maximum_tool_calls_per_turn = 200
 calls_per_minute_per_token = 120
 maximum_tool_result_characters = 100000
+# The most bytes of a turn's skills fetched into its Run's box (threads.md T-3c); 16 MiB.
+maximum_skill_folder_bytes = 16777216
 maximum_search_results = 50
 maximum_slice_iris = 50
 maximum_slice_depth = 2

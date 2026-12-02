@@ -23,7 +23,8 @@ import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
+import SettleWaitingRuns from "./SettleWaitingRuns";
+import { threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
@@ -129,10 +130,11 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   const read = inbox?.status === "loaded" ? inbox.value : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
-  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35).
+  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); settled ones what they decide (1 Dec 13:15).
   const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
+  const settled = new Set(sections.settled.map(({ summary }) => summary.threadId));
   // Filtered by a Workflow, the list holds its Runs only: what belongs to no Run waits in the unfiltered list.
-  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView));
+  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView), settled);
   const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
   const proposals = read === null || workflow !== null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
   const mine = proposals.length === 0 ? null : (
@@ -154,7 +156,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   });
   const rows = (threads: readonly PlacedThread[], section: ThreadSection) => (
     <ul className="space-y-0.5">
-      {threads.map(({ summary, place, placement }) => (
+      {threads.map(({ summary, place, placement, canSettle }) => (
         <ThreadListRow
           key={summary.threadId}
           summary={summary}
@@ -165,6 +167,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
           place={place}
           snoozedUntil={placement?.snoozedUntil ?? null}
           pinned={placement?.pinnedAt != null}
+          canSettle={canSettle}
           onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
           drag={
             // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
@@ -200,6 +203,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
         </section>
       )}
       <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
+        <SettleWaitingRuns runs={waitingForInput(sections.active, waitingRuns ?? new Set())} settleAll={placements.settleAll} />
         {waiting}
         {rows(sections.active, "active")}
       </div>

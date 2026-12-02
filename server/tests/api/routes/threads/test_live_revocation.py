@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
+from websockets.exceptions import ConnectionClosed, InvalidStatus
+from websockets.sync.client import connect
 
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
+from dmw.kernel.json_forms import compact_json_text
 from tests.api.account_signup import verify_and_approve
+from tests.api.browser_tab import tab_headers
+from tests.api.companion_live import serve_dmw
 from tests.api.project_groups import join_project_group, project_group_id
 from tests.api.threads_setup import (
+    EMAIL,
     PASSWORD,
     SERVER_ORIGIN,
     ApiWorld,
@@ -23,6 +30,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
+from tests.support import unused_local_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -30,11 +38,13 @@ if TYPE_CHECKING:
 
     from starlette.testclient import WebSocketTestSession
 
+    from dmw.kernel.config import DmwSettings
+
 pytestmark = pytest.mark.mongo_integration
 
 
 @pytest.fixture
-def world(tmp_path: Path) -> Iterator[ApiWorld]:
+def settings(tmp_path: Path) -> Iterator[DmwSettings]:
     settings = mongo_test_settings(
         tmp_path,
         extra_configuration=f"""
@@ -45,13 +55,19 @@ def world(tmp_path: Path) -> Iterator[ApiWorld]:
     """,
     )
     try:
-        with TestClient(create_app(settings)) as client:
-            yield build_api_world(client)
+        yield settings
     finally:
         release_test_database(settings)
 
 
-def _member_session(world: ApiWorld) -> tuple[str, str, str]:
+@pytest.fixture
+def world(settings: DmwSettings) -> Iterator[ApiWorld]:
+    with TestClient(create_app(settings)) as client:
+        yield build_api_world(client)
+
+
+def _member_session(world: ApiWorld) -> tuple[str, str, str, str]:
+    """A member's new cookie session: its cookie, the member's ID, its CSRF token and tag."""
     email = "bea.fictional@example.invalid"
     invitation = world.client.post(
         "/api/accounts/invitations",
@@ -82,8 +98,8 @@ def _member_session(world: ApiWorld) -> tuple[str, str, str]:
     assert login.status_code == 201, login.text
     cookie = f"dmw_session={login.cookies['dmw_session']}"
     world.client.cookies.clear()
-    current = world.client.get("/api/accounts/sessions/current", headers={"cookie": cookie})
-    return cookie, current.json()["user"]["id"], current.json()["csrf_token"]
+    session = login.json()["session"]
+    return cookie, session["user"]["id"], session["csrf_token"], session["session_tag"]
 
 
 def _receive_until_closed(live: WebSocketTestSession) -> None:
@@ -97,9 +113,11 @@ def _receive_until_closed(live: WebSocketTestSession) -> None:
 def test_revocation_closes_live_subscriptions(
     world: ApiWorld, subscription: str, trigger: str, revocation: str
 ) -> None:
-    cookie, user_id, csrf = _member_session(world)
+    cookie, user_id, csrf, tag = _member_session(world)
     headers = {"origin": "http://testserver", "cookie": cookie}
-    with world.client.websocket_connect("/api/threads/live", headers=headers) as live:
+    with world.client.websocket_connect(
+        f"/api/threads/live?dmw_session={tag}", headers=headers
+    ) as live:
         if subscription == "thread":
             live.send_json({"type": "subscribe", "thread_id": world.thread_id, "after_entry": 0})
             receive_until(live, "entries")
@@ -110,7 +128,8 @@ def test_revocation_closes_live_subscriptions(
             receive_until(live, "thread_list")
         if revocation == "session":
             removed = world.client.delete(
-                "/api/accounts/sessions/current", headers={"cookie": cookie, "X-CSRF-Token": csrf}
+                "/api/accounts/sessions/current",
+                headers={"cookie": cookie, **tab_headers(tag, csrf_token=csrf)},
             )
         else:
             contributors = project_group_id(
@@ -125,3 +144,53 @@ def test_revocation_closes_live_subscriptions(
         with pytest.raises(WebSocketDisconnect) as closed:
             _receive_until_closed(live)
         assert closed.value.code == (4401 if revocation == "session" else 4403)
+
+
+def test_a_tab_hears_over_a_real_socket_whether_its_session_goes_on(
+    settings: DmwSettings,
+) -> None:
+    """Spec: Sol re-checks 3 to 6: the live stream's upgrade names the tab's session in the
+    `dmw_session` query parameter. A browser reads a close code only from an opened socket
+    and retries a failed handshake, so: when the tab's session can't be read (another sign-in
+    replaced the cookie, or the cookie is gone), the upgrade is accepted and closed at once
+    with 4401, and the tab ends its session. When the upgrade names none, as a tab of a build
+    from before tags does, the handshake fails, and that tab retries, keeping its session.
+    The tab's own session opens the stream. Over a real WebSocket, as a browser connects."""
+    with TestClient(create_app(settings)) as client:
+        world = build_api_world(client)
+        _, first_tag = _administrator_cookie_session(world)
+        second_cookie, second_tag = _administrator_cookie_session(world)
+    # One application at a time holds the server's local stores: the browser's server starts
+    # once this one has stopped. The sessions and the Thread are in the database.
+    port = unused_local_port()
+    origin = f"http://127.0.0.1:{port}"
+    live = f"ws://127.0.0.1:{port}/api/threads/live"
+    with serve_dmw(settings, port=port):
+        for ended, cookie in ((first_tag, second_cookie), (second_tag, None)):
+            headers = {"Origin": origin} | ({} if cookie is None else {"Cookie": cookie})
+            with connect(f"{live}?dmw_session={ended}", additional_headers=headers) as socket:
+                with pytest.raises(ConnectionClosed) as closed:
+                    socket.recv(timeout=10)
+                assert closed.value.rcvd is not None
+                assert closed.value.rcvd.code == 4401
+        browser = {"Origin": origin, "Cookie": second_cookie}
+        with pytest.raises(InvalidStatus):
+            connect(live, additional_headers=browser, open_timeout=10)
+        with connect(f"{live}?dmw_session={second_tag}", additional_headers=browser) as socket:
+            subscribe = {"type": "subscribe", "thread_id": world.thread_id, "after_entry": 0}
+            socket.send(compact_json_text(subscribe))
+            # Each answer comes within the timeout until the entries do.
+            while json.loads(socket.recv(timeout=10))["type"] != "entries":
+                pass
+
+
+def _administrator_cookie_session(world: ApiWorld) -> tuple[str, str]:
+    """A new cookie session of the administrator: its cookie and its session tag."""
+    login = world.client.post(
+        "/api/accounts/sessions", json={"email": EMAIL, "password": PASSWORD, "transport": "cookie"}
+    )
+    assert login.status_code == 201, login.text
+    cookie = f"dmw_session={login.cookies['dmw_session']}"
+    world.client.cookies.clear()
+    tag: str = login.json()["session"]["session_tag"]
+    return cookie, tag

@@ -11,12 +11,13 @@ import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
 import type { JournaledAgentSession } from "../../src/journal/turnJournal.js";
 import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
-import { temporaryDirectory, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
+import { runBoxFolder } from "../../src/workspaces/runBoxes.js";
+import { temporaryDirectory, testBox, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 
 interface FakeAgentRecord {
   initialize?: { clientCapabilities: { fs: { readTextFile: boolean; writeTextFile: boolean }; terminal: boolean } };
-  newSession?: { cwd: string; mcpServers: { name: string; type?: string; headers?: { name: string; value: string }[]; env?: { name: string; value: string }[] }[] };
+  newSession?: { cwd: string; additionalDirectories?: string[]; mcpServers: { name: string; type?: string; headers?: { name: string; value: string }[]; env?: { name: string; value: string }[] }[] };
   resumeSession?: { sessionId: string; cwd: string; mcpServers: { name: string }[] };
   loadSession?: { sessionId: string; cwd: string; mcpServers: { name: string }[] };
   setConfigOption?: { configId: string; value: string };
@@ -46,6 +47,7 @@ function recordingLogger(): Logger & { readonly lines: { event: string; fields: 
 
 export function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}, agentToml = "", limitsToml = "") {
   const directory = temporaryDirectory("acp");
+  const dataDirectory = path.join(directory, "data");
   const workspace = path.join(directory, "workspace");
   fs.mkdirSync(workspace);
   const recordFile = path.join(directory, "record.json");
@@ -92,7 +94,7 @@ fetch = "deny"
   const logger = recordingLogger();
   const route = new AcpTurnRoute({
     configuration,
-    dataDirectory: path.join(directory, "data"),
+    dataDirectory,
     connectorVersion: "0.0.0-test",
     mcpBridge: { command: process.execPath, args: ["bridge.js", "mcp-bridge"] },
     skillServerKeys: new InMemorySecretStore(),
@@ -113,6 +115,8 @@ fetch = "deny"
     route.run({
       turn: message.payload,
       startMessageId: message.message_id,
+      // The box the turn runner opens: where the session's working folder is (T-3c).
+      box: testBox(runBoxFolder(dataDirectory, message.payload.thread_id)),
       result,
       stopSignal: stop.signal,
       events: {
@@ -135,6 +139,7 @@ fetch = "deny"
     await route.run({
       turn: next.payload,
       startMessageId: next.message_id,
+      box: testBox(runBoxFolder(dataDirectory, next.payload.thread_id)),
       result: nextResult,
       stopSignal: new AbortController().signal,
       events: {
@@ -147,5 +152,6 @@ fetch = "deny"
     return nextResult;
   };
   const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
-  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, accounts, workspace, logger };
+  const box = runBoxFolder(dataDirectory, message.payload.thread_id);
+  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, accounts, workspace, box, logger };
 }

@@ -21,6 +21,7 @@ from dmw.content.process.declarations.fitting import (
 )
 from dmw.content.process.declarations.input_sources import input_reason
 from dmw.content.process.declarations.input_types import lineages_of
+from dmw.content.process.declarations.item_references import takes_annotation_set
 from dmw.content.process.declarations.step_declarations import binding_of
 from dmw.content.process.declarations.value_sources import (
     ValueSource,
@@ -84,12 +85,13 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
                 value=value,
                 default=defaulted[1],
                 lineages=lineages_of(declaration, types),
+                takes_annotation_set=takes_annotation_set(declaration, types),
                 binding=(
                     binding_of(declaration, types) if is_context_input(declaration, types) else None
                 ),
             )
         )
-        reason = input_reason(declaration, source, value, types)
+        reason = input_reason(declaration, source, value, types, bound_roles=bound_roles)
         if reason is not None:
             reasons.append(reason)
     return Readiness(inputs=tuple(prepared), reasons=tuple(reasons))

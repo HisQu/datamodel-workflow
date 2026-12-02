@@ -16,8 +16,28 @@ export interface ThreadPlacements {
   readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => void;
   /** A drop in the sidebar: its changes one after the other, then the new pin order; one refresh. */
   readonly drop: (plan: DropPlan) => void;
+  /** Settle each Thread, one after the other, past any that fails; one refresh. Resolves to those that failed. */
+  readonly settleAll: (threadIds: readonly string[]) => Promise<readonly SettleFailure[]>;
   /** The last placement write that failed, until the next one succeeds. */
   readonly error: UiError | null;
+}
+
+export interface SettleFailure {
+  readonly threadId: string;
+  readonly error: UiError;
+}
+
+/** Settle each Thread in turn, past any the server refuses; the refused ones, in order. */
+export async function settleEach(threadIds: readonly string[], settle: (threadId: string) => Promise<unknown>): Promise<readonly SettleFailure[]> {
+  const failures: SettleFailure[] = [];
+  for (const threadId of threadIds) {
+    try {
+      await settle(threadId);
+    } catch (caught: unknown) {
+      failures.push({ threadId, error: toUiError(caught) });
+    }
+  }
+  return failures;
 }
 
 const changedStorageKeyOf = (projectId: string) => `dmw.threadPlacementsChanged.${projectId}`;
@@ -61,14 +81,17 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
     return () => { window.clearTimeout(timer); };
   }, [wakeAt]);
 
+  const changed = useCallback(() => {
+    setNow(Date.now());
+    refresh();
+    writeStoredString(changedStorageKeyOf(projectId), new Date().toISOString());
+  }, [projectId, refresh]);
   const write = useCallback(
     (writes: () => Promise<unknown>) => {
       writes().then(
         () => {
           setError(null);
-          setNow(Date.now());
-          refresh();
-          writeStoredString(changedStorageKeyOf(projectId), new Date().toISOString());
+          changed();
         },
         (caught: unknown) => {
           const failure = toUiError(caught);
@@ -77,7 +100,15 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
         },
       );
     },
-    [projectId, refresh],
+    [changed],
+  );
+  const settleAll = useCallback(
+    async (threadIds: readonly string[]) => {
+      const failures = await settleEach(threadIds, (threadId) => placeThread(threadId, "settle", null));
+      changed();
+      return failures;
+    },
+    [changed],
   );
   const place = useCallback(
     (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => {
@@ -96,7 +127,7 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
     [projectId, write],
   );
 
-  return { byThread, now, place, drop, error };
+  return { byThread, now, place, drop, settleAll, error };
 }
 
 /**

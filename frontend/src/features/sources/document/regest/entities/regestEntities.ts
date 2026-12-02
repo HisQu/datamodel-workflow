@@ -27,8 +27,8 @@ export function documentEntities({ document, lines, individuals, placement, prof
   const textClasses = [...(profile.texts?.classes ?? []), ...(profile.texts?.document ?? [])];
   const mentionClasses = profile.mentions;
   const card = profile.statements;
-  const isText = (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence]
-    .some(({ individual }) => [...individual.classes, ...above(individual.classes)].some((iri) => textClasses.includes(iri)));
+  const isOfAny = (individual: Individual, classes: readonly string[]) => [...individual.classes, ...above(individual.classes)].some((iri) => classes.includes(iri));
+  const isText = (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, textClasses));
   return entityGroups({
     document,
     lines: lines.filter((line) => !isText(line)),
@@ -36,10 +36,17 @@ export function documentEntities({ document, lines, individuals, placement, prof
     isEvidence: (individual) => isEvidenceIndividual(individual, profile, parentsOf),
     classesAbove: above,
     links: profile.entityLinks,
+    ...(profile.wordLinks === undefined ? {} : { wordLinks: profile.wordLinks }),
     partOf: new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const))),
     ...(card?.participation == null ? {} : { involvement: { content: card.content, participation: card.participation.property, parties: new Set([card.participation.actor, card.participation.role]) } }),
-    ...(mentionClasses === undefined ? {} : {
-      isMention: (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence].some(({ individual }) => [...individual.classes, ...above(individual.classes)].some((iri) => mentionClasses.includes(iri))),
+    // Words go by link (`entityGroups`) from a line that holds a mention, from an entity's own line, which describes only
+    // entities of the view's groups, and, where the view names the links that give words, from a line of evidence alone:
+    // its attestation names the one whose words they are, with or without a mention (#256). A claim describes more than
+    // entities, so its words stay its own.
+    ...(mentionClasses === undefined && profile.wordLinks === undefined ? {} : {
+      isMention: (line: ShownStatement<PlacedStatement>) => (line.layout.said.length === 0 ? profile.wordLinks !== undefined
+        : line.layout.said.every(({ individual }) => isOfAny(individual, profile.entities.flatMap((group) => group.classes))))
+        || [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, mentionClasses ?? [])),
     }),
   }, profile.entities);
 }
@@ -91,6 +98,8 @@ export interface EntitySource {
   readonly classesAbove: (classes: readonly string[]) => ReadonlySet<string>;
   /** The properties by which an evidence individual stands for one entity (the profile's `entity_links`). */
   readonly links: ReadonlySet<string>;
+  /** Of `links`, those that say whose words a record carries (the profile's `word_links`); absent, all of `links`. */
+  readonly wordLinks?: ReadonlySet<string>;
   /** The part each statement sits in, by its key (`regestParts`). */
   readonly partOf: ReadonlyMap<string, string>;
   /**
@@ -134,15 +143,21 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
     else if (introduced.has(individual.iri)) groupOf.set(individual.iri, null);
   }
 
-  // What stands for which entity, by the profile's links (an attestation for its entity), wherever it is said.
-  const standsFor = new Map<string, Set<string>>();
-  for (const { triples } of statements) {
-    for (const triple of triples) {
-      if (!source.links.has(triple.predicate) || triple.subject.kind !== "iri" || triple.object.kind !== "iri") continue;
-      const subject = `<${triple.subject.iri}>`;
-      standsFor.set(subject, new Set([...(standsFor.get(subject) ?? []), `<${triple.object.iri}>`]));
+  // What stands for which entity, by the profile's links (an attestation for its entity), wherever it is said; and by
+  // those of them that say whose words a record carries.
+  const linked = (by: ReadonlySet<string>) => {
+    const standing = new Map<string, Set<string>>();
+    for (const { triples } of statements) {
+      for (const triple of triples) {
+        if (!by.has(triple.predicate) || triple.subject.kind !== "iri" || triple.object.kind !== "iri") continue;
+        const subject = `<${triple.subject.iri}>`;
+        standing.set(subject, new Set([...(standing.get(subject) ?? []), `<${triple.object.iri}>`]));
+      }
     }
-  }
+    return (named: ReadonlySet<string>) => [...new Set([...named].flatMap((iri) => [...(standing.get(iri) ?? [])]))];
+  };
+  const standsFor = linked(source.links);
+  const wordsOf = source.wordLinks === undefined ? standsFor : linked(source.wordLinks);
 
   const mentions = new Map<string, EntityMention[]>();
   const spansOf = new Map<string, Map<string, { start: number; end: number }>>();
@@ -150,9 +165,11 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
   for (const statement of statements) {
     const named = new Set(statement.triples.flatMap(namedIris));
     // A declared mention is of the entity it stands for alone, not of what that entity's own description names (a
-    // benefice's institution, its place): Daniel's mention -> attestation -> entity.
-    const byLink = [...named].flatMap((iri) => [...(standsFor.get(iri) ?? [])]);
-    const reached = source.isMention !== undefined && !statement.says ? byLink : [...(statement.says && source.involvement !== undefined ? involved(statement.triples, source.involvement) : named), ...byLink];
+    // benefice's institution, its place): Daniel's mention -> attestation -> entity. A row's words are one entity's,
+    // reached by a link that gives words: where those name several, the data does not say whose they are, and none
+    // takes them (#256).
+    const owners = wordsOf(named);
+    const reached = source.isMention !== undefined && !statement.says ? (owners.length === 1 ? owners : []) : [...(statement.says && source.involvement !== undefined ? involved(statement.triples, source.involvement) : named), ...standsFor(named)];
     const touched = new Set(reached.filter((iri) => groupOf.has(iri)));
     for (const entity of touched) {
       if (statement.says) {

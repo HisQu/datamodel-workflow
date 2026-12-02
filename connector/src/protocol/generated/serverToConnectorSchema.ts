@@ -706,6 +706,60 @@ export const serverToConnectorSchema: object = {
       "title": "ConnectorRevokedMessage",
       "type": "object"
     },
+    "DraftRead": {
+      "description": "`draft.read`: the server asks for the draft of one running turn.",
+      "properties": {
+        "maximum_bytes": {
+          "description": "A larger file is refused (`too_large`): its text must fit the answer's frame.",
+          "minimum": 1,
+          "title": "Maximum Bytes",
+          "type": "integer"
+        },
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        }
+      },
+      "required": ["turn_id", "maximum_bytes"],
+      "title": "DraftRead",
+      "type": "object"
+    },
+    "DraftReadMessage": {
+      "description": "Feature `run_boxes/1`: the agent checks or submits its step's draft (T-3b). Lossy:\nanswered once with `draft.read.answer`, never repeated.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/DraftRead"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "draft.read", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "DraftReadMessage",
+      "type": "object"
+    },
     "EmptyPayload": {
       "description": "The payload of messages that carry nothing but their type: `{}`.",
       "properties": {},
@@ -1077,6 +1131,26 @@ export const serverToConnectorSchema: object = {
       "required": ["name", "text"],
       "title": "SdkFile",
       "type": "object"
+    },
+    "StepDraft": {
+      "description": "The draft of the turn's step, in `turn.start`.",
+      "properties": {
+        "continues": {
+          "description": "True: an earlier turn of this step ended without its output, so the connector keeps\nthe file and tells the agent to check it first and go on. False: the connector empties\nit before the turn.",
+          "title": "Continues",
+          "type": "boolean"
+        },
+        "output": {"$ref": "#/$defs/StepDraftOutput"}
+      },
+      "required": ["output", "continues"],
+      "title": "StepDraft",
+      "type": "object"
+    },
+    "StepDraftOutput": {
+      "description": "The output kinds a step writes as a draft file.",
+      "enum": ["instance_data"],
+      "title": "StepDraftOutput",
+      "type": "string"
     },
     "ToolApproval": {
       "description": "Whether a new tool or SDK version runs on this PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47; built provisionally, awaiting acceptance). The PC\nfollows the server's word: it prompts nothing itself.",
@@ -1492,6 +1566,7 @@ export const serverToConnectorSchema: object = {
           "default": null
         },
         "permission_profile": {
+          "default": "dmw_tools_only",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
           "title": "Permission Profile",
           "type": "string"
@@ -1693,6 +1768,14 @@ export const serverToConnectorSchema: object = {
           "title": "Based On Entry Number",
           "type": "integer"
         },
+        "draft": {
+          "anyOf": [
+            {"$ref": "#/$defs/StepDraft"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step's draft file (T-3b, feature `run_boxes/1`); absent for other turns."
+        },
         "input": {
           "items": {"$ref": "#/$defs/InputBlock"},
           "title": "Input",
@@ -1714,6 +1797,7 @@ export const serverToConnectorSchema: object = {
           "description": "Present for `fresh` and `isolated` sessions."
         },
         "permission_profile": {
+          "default": "dmw_tools_only",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
           "title": "Permission Profile",
           "type": "string"
@@ -2096,6 +2180,7 @@ export const serverToConnectorSchema: object = {
     {"$ref": "#/$defs/WorkspaceChangedMessage"},
     {"$ref": "#/$defs/WorkspaceSourceMovedMessage"},
     {"$ref": "#/$defs/PageOpenMessage"},
+    {"$ref": "#/$defs/DraftReadMessage"},
     {"$ref": "#/$defs/AgentSignInStartMessage"},
     {"$ref": "#/$defs/AgentSignOutStartMessage"},
     {"$ref": "#/$defs/AgentProgramUseTestedMessage"},

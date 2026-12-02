@@ -327,6 +327,16 @@ export type Requirements = RequirementBasis[];
  */
 export type Covers = number[];
 /**
+ * True: an earlier turn of this step ended without its output, so the connector keeps
+ * the file and tells the agent to check it first and go on. False: the connector empties
+ * it before the turn.
+ */
+export type Continues = boolean;
+/**
+ * The output kinds a step writes as a draft file.
+ */
+export type StepDraftOutput = "instance_data";
+/**
  * For change sets, and for `reply` turns: item kinds `propose_change_set` may touch.
  */
 export type AllowedItemKinds = string[];
@@ -564,6 +574,9 @@ export type AgentMessages = string[];
  */
 export type InstructionsSha256 = string | null;
 export type Name2 = string;
+/**
+ * A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).
+ */
 export type Sha256 = string;
 export type Version3 = string;
 export type Skills1 = DmwSkillRecord[];
@@ -651,6 +664,7 @@ export type ReportedBy = "connector" | "server";
 export type RequestEntry = number;
 export type SessionUse = "continued" | "fresh" | "isolated" | "resumed";
 export type StartedAt1 = string | null;
+export type RecordedStopReason = StopReason | "time_limit" | null;
 export type StopReason = "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
 export type TurnId4 = string;
 export type AgentName = string | null;
@@ -1435,10 +1449,14 @@ export type Type4 = "turn_snapshot";
 export type ProjectId2 = string;
 export type AttachedConnector1 = string | null;
 /**
- * Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+ * Not working (F44): a person may settle it, also while it waits for their input.
  * Module C's own rule, so the web app offers what the server accepts.
  */
-export type CanSettleOrSnooze = boolean;
+export type CanSettle = boolean;
+/**
+ * Neither working nor waiting for a person's input: a person may snooze it.
+ */
+export type CanSnooze = boolean;
 /**
  * When the Thread was started or forked; the Thread list's order counts it (F44).
  */
@@ -1735,6 +1753,11 @@ export interface TurnRequestedPayload {
    */
   capabilities?: TurnCapabilityBasis | null;
   covers: Covers;
+  /**
+   * The step's draft file on the host's PC (threads.md T-3b): a step turn whose output is
+   * instance data. Absent for every other turn, so earlier turns keep their bytes.
+   */
+  draft?: StepDraft | null;
   expected_output: ExpectedOutput;
   input: Input1;
   input_digest: InputDigest;
@@ -1791,6 +1814,13 @@ export interface RequirementHint {
   observed_at: ObservedAt;
   source: CapabilitySource;
   value: Value;
+}
+/**
+ * The draft of the turn's step, in `turn.start`.
+ */
+export interface StepDraft {
+  continues: Continues;
+  output: StepDraftOutput;
 }
 /**
  * What the turn's step must submit, resolved at preparation, so the MCP endpoint
@@ -2025,7 +2055,7 @@ export interface TurnFinishedPayload {
   request_entry: RequestEntry;
   session_use: SessionUse | null;
   started_at: StartedAt1;
-  stop_reason: StopReason | null;
+  stop_reason: RecordedStopReason;
   turn_id: TurnId4;
   usage: TurnUsage;
 }
@@ -3047,7 +3077,8 @@ export interface ThreadListMessage {
  */
 export interface ThreadListing {
   attached_connector?: AttachedConnector1;
-  can_settle_or_snooze: CanSettleOrSnooze;
+  can_settle: CanSettle;
+  can_snooze: CanSnooze;
   created_at: CreatedAt;
   edited_item?: EditedItem;
   host: Host2;

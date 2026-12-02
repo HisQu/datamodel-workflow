@@ -30,6 +30,8 @@ const ITEM_TOOLS_WORKSPACE = enumMembers<ItemToolsWorkspace>({ none: true, read:
 /** A permission profile on the host's PC (connector.md CN-8). */
 export interface ReportedProfile {
   readonly name: string;
+  /** It opens a workspace of the PC owner's beside the Run's box (threads.md T-3c); without one, the box only. */
+  readonly hasWorkspace: boolean;
   /** Whether reviewed tools may use its workspace (Q-81); `none` from older connectors. */
   readonly itemToolsWorkspace: ItemToolsWorkspace;
 }
@@ -203,6 +205,7 @@ function decodeApprovalPage(page: unknown): string | null {
 function decodeProfile(profile: JsonObject): ReportedProfile {
   return {
     name: readString(profile, "name"),
+    hasWorkspace: readBoolean(profile, "has_workspace"),
     itemToolsWorkspace: profile["item_tools_workspace"] === undefined ? "none" : readOneOf(profile, "item_tools_workspace", ITEM_TOOLS_WORKSPACE),
   };
 }

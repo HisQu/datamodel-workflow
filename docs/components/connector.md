@@ -361,16 +361,19 @@ connector keeps the session and DMW's tools.
 Johannes (Q-24): configurable by the user. The default profile `dmw_tools_only` is the
 Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 
-- The agent's working folder is the profile's workspace, or a new empty folder per
-  session that the connector deletes afterwards.
+- The agent's working folder is the Run's box ([threads.md T-3c](threads.md#t-3c--a-runs-box-on-its-host);
+  provisional, 1 Dec, awaiting acceptance). A profile's workspace is opened beside it.
+  The box is read and edited under every profile, but its `inputs/` and skills; the
+  workspace follows the profile's `read` and `write`. This replaces the empty folder per
+  session, and the one-file exception T-3b made for the step's draft.
 - The connector offers no client file system or terminal (step 3 of CN-5), and answers
   every `session/request_permission` from the profile:
 
 | ACP tool kind | Answer |
 |---|---|
-| `read`, `search` | `read` setting, and only if every location is inside the workspace |
-| `edit`, `delete`, `move` | `write` setting, same location rule; at least one location, none in the agents' own configuration (`.claude/`, `.codex/`, `.gemini/`, `.mcp.json`), whose hooks and MCP entries would turn a write into running commands (security review M-8) |
-| `execute` | `execute` setting |
+| `read`, `search` | at least one location, each inside the box, or inside the workspace when `read` allows |
+| `edit`, `delete`, `move` | at least one location, each inside the box but not its `inputs/` or skills, or inside the workspace when `write` allows; none in the agents' own configuration (`.claude/`, `.codex/`, `.gemini/`, `.agents/`, `.mcp.json`), whose hooks, skills and MCP entries would turn a write into running commands (security review M-8) |
+| `execute` | `execute` setting; `sandboxed` (the built-in default) only where the agent's `command_sandbox` confines commands to the box (T-3c) |
 | `fetch` | `fetch` setting |
 | `think` | allow |
 | `switch_mode`, `other` | deny, except calls of the `dmw` MCP server and of allowed skill servers |
@@ -462,7 +465,10 @@ flowchart TB
 - API-key route: the request is aborted; outcome `cancelled`, `provider_contact:
   possible` once a request was sent.
 - A turn that runs past its `timeout_seconds` is stopped the same way and finishes
-  `failed` with `turn_timed_out`.
+  `failed` with `turn_timed_out`. The connector does nothing more for a step's draft:
+  the server, which ran its checks, hands in the draft the last check passed
+  ([threads.md T-3b](threads.md#t-3b--an-agent-steps-large-output-is-a-draft-file)).
+  So every released connector, 0.1.13 included, gets it unchanged.
 
 ### CN-12 · Crash, reconnect and the journal
 

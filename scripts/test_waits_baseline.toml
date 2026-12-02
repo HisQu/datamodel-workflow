@@ -11,6 +11,14 @@ reason = "real: fake Python child must stay alive in sleep and wait_for_connecto
 
 [[entries]]
 language = "python"
+path = "server/tests/api/routes/data/test_instance_data_drafts.py"
+symbol = "_check_step_finished"
+kind = "time.sleep"
+count = 1
+reason = "real: polls the Thread's entries over HTTP for the built-in check step's tool_turn_finished, which the server's background runner writes; the entries endpoint has no push notification; 0.2 s steps within CHECK_SECONDS."
+
+[[entries]]
+language = "python"
 path = "server/tests/api/routes/server_keys/test_server_keys_end_to_end.py"
 symbol = "_until"
 kind = "time.sleep"

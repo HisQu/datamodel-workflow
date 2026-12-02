@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pinned_versions
+from docker_command import COMMAND_SECONDS, START_SECONDS, DockerUnanswered, run_docker
 from docker_labels import label_arguments, owned
 
 if TYPE_CHECKING:
@@ -167,23 +168,19 @@ def loopback_url(address: str) -> str:
     return f"mongodb://{address}/?directConnection=true"
 
 
-def _docker(argv: list[str], password: str | None = None) -> subprocess.CompletedProcess[str]:
-    """Run a Docker command; a password reaches it only through the environment."""
+def _docker(
+    argv: list[str], password: str | None = None, *, seconds: float = COMMAND_SECONDS
+) -> subprocess.CompletedProcess[str]:
+    """Run a Docker command within `seconds` (docker_command); a password reaches it only
+    through the environment."""
     environment = None if password is None else {**os.environ, MONGOT_PASSWORD_VARIABLE: password}
-    return subprocess.run(  # noqa: S603 - argv built here, no shell
-        argv,
-        env=environment,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    return run_docker(argv, env=environment, seconds=seconds)
 
 
-def _checked(argv: list[str], password: str | None = None) -> str:
-    result = _docker(argv, password)
+def _checked(
+    argv: list[str], password: str | None = None, *, seconds: float = COMMAND_SECONDS
+) -> str:
+    result = _docker(argv, password, seconds=seconds)
     if result.returncode != 0:
         detail = (result.stderr.strip() or result.stdout.strip())[-2000:]
         message = f"`{' '.join(argv[:4])} ...` failed (exit {result.returncode}): {detail}"
@@ -258,6 +255,7 @@ def start_mongot(  # noqa: PLR0913
             "-c", MONGOT_START,
         ],
         password,
+        seconds=START_SECONDS,  # it may pull its image first
     )  # fmt: skip
 
 
@@ -308,7 +306,8 @@ def start_disposable(
             "--memory", profile.mongod_memory, "--cpus", profile.cpus,
             "--publish", "127.0.0.1::27017",
             images["mongo"].reference, *MONGOD_COMMAND, *IN_MEMORY_OPLOG,
-        ]
+        ],
+        seconds=START_SECONDS,  # it may pull its image first
     )  # fmt: skip
     ping = [docker, "exec", stack.mongo, "mongosh", "--quiet", "--eval", PING]
     _wait_until(docker, stack.mongo, lambda: _docker(ping).stdout.strip() == "1")
@@ -347,7 +346,10 @@ def remove_disposable(docker: str, stack: SearchStack) -> list[str]:
 
 def _still_there(docker: str, kind: str, name: str) -> bool:
     """Unless Docker says it has no such object: a Docker that does not answer proves nothing."""
-    inspected = _docker([docker, kind, "inspect", name])
+    try:
+        inspected = _docker([docker, kind, "inspect", name])
+    except DockerUnanswered:
+        return True
     return inspected.returncode == 0 or re.search(r"No such|not found", inspected.stderr) is None
 
 

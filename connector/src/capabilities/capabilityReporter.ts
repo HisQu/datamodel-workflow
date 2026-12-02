@@ -41,6 +41,8 @@ export interface CapabilityReporterDependencies {
   readonly approvalPageUrl?: string | null;
   /** Each agent's account state (IM-CONNECTORS), which the runtime's agent control moves too; none kept for a one-off report. */
   readonly accounts?: AgentAccounts;
+  /** The server agreed `run_boxes/1` and knows `execute = "sandboxed"`; an older one is told `deny` (T-3c). */
+  readonly serverKnowsSandboxed?: () => boolean;
 }
 
 /**
@@ -333,7 +335,7 @@ export class CapabilityReporter implements AgentObservations {
               has_workspace: profile.workspace !== "",
               read: profile.read,
               write: profile.write,
-              execute: profile.execute,
+              execute: profile.execute === "sandboxed" && this.dependencies.serverKnowsSandboxed?.() === false ? "deny" : profile.execute,
               fetch: profile.fetch,
               skill_servers: [...profile.skill_servers],
               item_tools_workspace: profile.item_tools_workspace,

@@ -15,6 +15,11 @@
     "unreadable": "Ein Referenzvokabular ließ sich nicht lesen: {{problem}}"
   },
   "checks": {
+    "answer": {
+      "answered": "Beantwortet",
+      "not_runnable": "Nicht ausführbar",
+      "unanswered": "Unbeantwortet"
+    },
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",
     "findings_one": "{{count}} Befund",
     "findings_other": "{{count}} Befunde",
@@ -35,6 +40,8 @@
     "notRun": "Diese Version wurde nicht geprüft.",
     "process": "Prozessprüfungen",
     "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Befunde müssen Sie bestätigen.",
+    "questionAnswers_one": "{{count}} Frage: {{answered}} von diesen Daten beantwortet, {{unanswered}} unbeantwortet, {{notRunnable}} nicht ausführbar.",
+    "questionAnswers_other": "{{count}} Fragen: {{answered}} von diesen Daten beantwortet, {{unanswered}} unbeantwortet, {{notRunnable}} nicht ausführbar.",
     "questionCoverage_one": "{{count}} Frage: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
     "questionCoverage_other": "{{count}} Fragen: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
     "ruleSet_one": "Gelaufen: {{name}}, {{count}} Regel. Bestanden heißt nur, dass diese Regel nichts gefunden hat.",
@@ -341,6 +348,11 @@
       "merge_into": "2 · Zusammenführen mit {{target}}"
     },
     "resolved": {
+      "byYou": {
+        "drop_new": "Von Ihnen verworfen",
+        "keep_new": "Von Ihnen als eigener Begriff neben {{target}} beibehalten",
+        "merge_into": "Von Ihnen mit {{target}} zusammengeführt"
+      },
       "drop_new": "Verworfen von {{name}}",
       "dropped_one": "{{count}} Aussage ohne Ersatz entfernt",
       "dropped_other": "{{count}} Aussagen ohne Ersatz entfernt",

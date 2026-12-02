@@ -9,6 +9,8 @@ export type UiError =
   | { readonly kind: "problem"; readonly problem: ProblemDetails }
   /** No answer: the server is down, or the network or a proxy failed. */
   | { readonly kind: "serverUnreachable" }
+  /** No answer in time: a proxy (504) or the app stopped waiting; the server may still be working. */
+  | { readonly kind: "serverTimedOut" }
   /** The server answered, but not in the form the API contract promises. */
   | {
       readonly kind: "unexpectedResponse";
@@ -69,6 +71,7 @@ export function reportUiError(error: UiError): void {
       }
       return;
     case "serverUnreachable":
+    case "serverTimedOut":
     case "appOutdated":
     case "invalidAddress":
       return;

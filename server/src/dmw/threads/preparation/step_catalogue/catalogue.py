@@ -65,6 +65,9 @@ if TYPE_CHECKING:
 
     from dmw.threads.ports import RunPermission
 
+CHECK_INSTANCE_DATA_TOOL: Final = "check_instance_data"
+SUBMIT_INSTANCE_DATA_TOOL: Final = "submit_instance_data"
+
 DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
     {
         tool.name: tool
@@ -118,7 +121,9 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
                 resource=ToolResource.CHANGE_SETS,
                 writes=True,
             ),
-            CatalogueTool("run_checks", submits=None, resource=ToolResource.CHANGE_SETS),
+            CatalogueTool(
+                "run_checks", submits=None, resource=ToolResource.CHANGE_SETS, writes=True
+            ),
             CatalogueTool("read_change_set", submits=None, resource=ToolResource.CHANGE_SETS),
             CatalogueTool(
                 "resubmit_change_set",
@@ -133,7 +138,10 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
                 writes=True,
             ),
             CatalogueTool(
-                "submit_instance_data",
+                CHECK_INSTANCE_DATA_TOOL, submits=None, resource=ToolResource.STEP_OUTPUT
+            ),
+            CatalogueTool(
+                SUBMIT_INSTANCE_DATA_TOOL,
                 submits=ValueKind.INSTANCE_DATA,
                 resource=ToolResource.STEP_OUTPUT,
                 writes=True,
@@ -162,23 +170,37 @@ SKILL_TOOLS: Final = tuple(
 checked against the turn's skills."""
 
 
-ONTOLOGY_READS: Final = frozenset(
-    name for name, tool in DMW_TOOLS.items() if tool.resource is ToolResource.MODEL
+MEMORY_READS: Final = ("search_memories", "read_memories")
+"""The person's own memories, read (memory.md MEM-3): the memory setting gives them, as the
+reply tools' default while memories are on (`dmw.threads.memories.MEMORY_REPLY_TOOLS`)."""
+
+READ_REACH: Final = tuple(
+    name
+    for name, tool in DMW_TOOLS.items()
+    if not tool.writes
+    and tool.resource not in {ToolResource.SKILLS, ToolResource.STEP_OUTPUT}
+    and name not in MEMORY_READS
 )
-"""The reads of the Thread's model version; a step with one may read them all."""
+"""What every agent turn of a Run may read, whatever its step names (threads.md T-3a): every
+DMW tool that does not write, but a turn's own skills (P-10), personal memories (MEM-3),
+which their own settings give, and the check of a step's own draft, which comes with its
+submission. Each call is still checked against the host's rights."""
+
+SKILL_READS: Final = frozenset(
+    name for name, tool in DMW_TOOLS.items() if tool.resource is ToolResource.SKILLS
+)
+"""The MCP reads of a turn's skills (P-10 item 2), for a host without a Run's box. A host
+with one has the skills as files there (threads.md T-3c), so it is offered no second way."""
 
 
 def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
-    """The DMW tools a turn of `step` may call: the ones it names, and the skill tools if
-    it uses skills."""
+    """The DMW tools a turn of `step` names: its own, the skill tools if it uses skills, and
+    the draft's check beside `submit_instance_data` (threads.md T-3b): what a step submits
+    from its draft file, it can check first. The Run's reads come on top
+    (`turn_policy.with_read_reach`)."""
     tools = dict.fromkeys(step.tools.dmw)
-    if "list_process_items" in tools:
-        # Existing authoring steps gain discovery under the same read-project grant.
-        tools.update(dict.fromkeys(("find_process_items", "item_usages", "read_process_graph")))
-    if not ONTOLOGY_READS.isdisjoint(tools):
-        # A step that reads the ontology may also read which modules and releases it holds,
-        # under the same grant, so no guideline has to name them (Daniel's D-4, issue #247).
-        tools.update(dict.fromkeys(("list_ontology_modules",)))
+    if SUBMIT_INSTANCE_DATA_TOOL in tools:
+        tools[CHECK_INSTANCE_DATA_TOOL] = None
     if step.skills:
         tools.update(dict.fromkeys(SKILL_TOOLS))
     return list(tools)
@@ -191,6 +213,7 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
             CatalogueSelectorVersion(
                 SelectorKind.SUBJECT_TEXT, 1, ValueKind.TEXT_UNITS, renders_text=True
             ),
+            CatalogueSelectorVersion(SelectorKind.SUBJECT_TEXT, 2, None, renders_text=True),
             CatalogueSelectorVersion(SelectorKind.LABEL_LIST, 1, ValueKind.ITEM, renders_text=True),
             CatalogueSelectorVersion(SelectorKind.ONTOLOGY_TERMS, 1, None, renders_text=True),
             CatalogueSelectorVersion(

@@ -1,13 +1,12 @@
-import { useCallback, useId } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listDecidableResults } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { ExtractionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { parseContentAddress } from "../../../shared/references/contentReferences";
-import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import OptionLabel from "../../../ui/forms/OptionLabel";
+import PickList from "../../../ui/forms/PickList";
 import { useDocumentName } from "../../sources/document/useSourceDocument";
 
 interface ResultPickerProps {
@@ -30,26 +29,18 @@ interface ResultPickerProps {
  */
 export default function ResultPicker({ projectId, label, value, required, onPick }: ResultPickerProps) {
   const { t } = useTranslation();
-  const group = useId();
   const load = useCallback((signal: AbortSignal) => listDecidableResults(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.current.inputs.results.loading")} onRetry={reload} />;
-  if (state.value.length === 0) return <p className="app-text-muted text-xs">{t("threads.current.inputs.results.none")}</p>;
-  const picked = state.value.some((result) => result.source === value);
   return (
-    <>
-      <ul role="radiogroup" aria-label={label} className="max-h-48 space-y-1 overflow-y-auto">
-        {state.value.map((result) => (
-          <li key={result.source}>
-            <OptionLabel align="start">
-              <input type="radio" name={group} checked={value === result.source} onChange={() => { onPick(result.source); }} />
-              <ResultText result={result} />
-            </OptionLabel>
-          </li>
-        ))}
-      </ul>
-      {required && !picked ? <Chip tone="warning" size="compact">{t("threads.current.inputs.results.choose")}</Chip> : null}
-    </>
+    <PickList
+      label={label}
+      options={state.value.map((result) => ({ key: result.source, text: <ResultText result={result} />, refusal: null }))}
+      value={value}
+      empty={t("threads.current.inputs.results.none")}
+      choose={required ? t("threads.current.inputs.results.choose") : null}
+      onPick={onPick}
+    />
   );
 }
 

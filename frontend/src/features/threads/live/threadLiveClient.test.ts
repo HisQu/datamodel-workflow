@@ -23,7 +23,7 @@ function server(last: number, page = SERVER_PAGE) {
 function client(readEntries: (threadId: string, after: number, limit: number) => Promise<EntriesPage>): ThreadLiveClient {
   // A socket that never opens: these watchers read history over HTTP only.
   const socket = { readyState: 0, addEventListener: () => undefined, close: () => undefined, send: () => undefined } as unknown as WebSocket;
-  return new ThreadLiveClient({ socketUrl: "ws://dmw.example.invalid/live", readEntries, onSessionEnded: () => undefined, createSocket: () => socket });
+  return new ThreadLiveClient({ socketUrl: () => "ws://dmw.example.invalid/live", readEntries, onSessionEnded: () => undefined, createSocket: () => socket });
 }
 
 const numbers = (live: ThreadLiveClient) => live.thread("run-1")?.log.entries.map((entry) => entry.number) ?? [];

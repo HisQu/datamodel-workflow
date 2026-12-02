@@ -97,6 +97,11 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
         default_factory=list,
         description="Each accepted type's lineage, in the order of `accepts`.",
     )
+    takes_annotation_set: bool = Field(
+        default=False,
+        description="A picked annotation set's version reference fills it, and the server "
+        "reads its annotations if the set fits (#230).",
+    )
     binding: Literal["subject", "corpus", "source_version"] | None = Field(
         default=None,
         description="A context input's Thread binding: what the start binds to fill it, "
@@ -123,6 +128,7 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
             value_source=prepared.source,
             value=prepared.value,
             lineages=[TypeLineageBody.of(lineage) for lineage in prepared.lineages],
+            takes_annotation_set=prepared.takes_annotation_set,
             binding=prepared.binding,
         )
 
@@ -270,7 +276,8 @@ async def list_steps(  # noqa: PLR0913, PLR0917 - the route, its version, filter
     listing = await caller.content.process_contracts.list_steps(
         model_version, text_filter=query, kind=kind
     )
-    return StepListingBody.of(listing, language)
+    basis = await caller.accounts.installation.dmw_project()
+    return StepListingBody.of(listing, language, basis)
 
 
 @process_contracts_router.post(

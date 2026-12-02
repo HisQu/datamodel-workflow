@@ -4,18 +4,16 @@ section 0.8; built provisionally, awaiting acceptance)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from dmw.threads.domain.settings import ThreadSettings
 from dmw.threads.protocol.turns import TurnTools
+from dmw.threads.protocol.values import DEFAULT_PERMISSION_PROFILE
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.kernel.refs import VersionRef
     from dmw.threads.services.dependencies import ThreadsPolicy
-
-DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
-"""The connector's built-in profile: DMW's tools only (Q-46 proposal (1))."""
 
 
 def default_settings(policy: ThreadsPolicy) -> ThreadSettings:

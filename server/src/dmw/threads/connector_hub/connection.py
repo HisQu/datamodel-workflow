@@ -19,6 +19,7 @@ from dmw.threads.protocol.connector_messages import (
     AgentProgramChosenMessage,
     AgentSignInStartedMessage,
     AgentSignOutStartedMessage,
+    DraftReadAnswerMessage,
     PageOpenedMessage,
     PcRequestAnswerMessage,
     ToolApprovalAnsweredMessage,
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.agent_sign_out_messages import AgentSignOutStart
+    from dmw.threads.protocol.draft_messages import DraftText, DraftUnavailable
     from dmw.threads.protocol.page_messages import PageOpening
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalOutcome
 
@@ -61,6 +63,8 @@ class ConnectorConnection:
     """Turn ID → the `turn.cancel` last sent on this connection, until it is answered."""
     page_openings: AnswerWaits[PageOpening] = field(default_factory=AnswerWaits)
     """The web requests waiting for a `page.opened`."""
+    draft_reads: AnswerWaits[DraftText | DraftUnavailable] = field(default_factory=AnswerWaits)
+    """The agents' draft checks and submissions waiting for a `draft.read.answer` (T-3b)."""
     sign_in_starts: AnswerWaits[AgentSignInStart] = field(default_factory=AnswerWaits)
     """The web requests waiting for an `agent_sign_in.started`."""
     sign_out_starts: AnswerWaits[AgentSignOutStart] = field(default_factory=AnswerWaits)
@@ -77,6 +81,8 @@ class ConnectorConnection:
         match message:
             case PageOpenedMessage():
                 self.page_openings.answered(message.in_reply_to, message.payload.outcome)
+            case DraftReadAnswerMessage():
+                self.draft_reads.answered(message.in_reply_to, message.payload.outcome)
             case AgentSignInStartedMessage():
                 self.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
             case AgentSignOutStartedMessage():

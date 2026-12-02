@@ -14,6 +14,11 @@ describe("a completed turn's answer", () => {
     expect(incompleteReasonOf({ outcome: "completed", stop_reason: "refusal" })).toBe("refusal");
   });
 
+  // Spec: threads.md T-3b: the time limit ended the turn and its last checked draft was handed in.
+  it("says the time limit ended a turn whose checked draft was handed in", () => {
+    expect(incompleteReasonOf({ outcome: "completed", stop_reason: "time_limit" })).toBe("time_limit");
+  });
+
   it("is whole when the agent ended its turn, and a failed or stopped turn is not called incomplete", () => {
     expect(incompleteReasonOf({ outcome: "completed", stop_reason: "end_turn" })).toBeNull();
     expect(incompleteReasonOf({ outcome: "completed", stop_reason: null })).toBeNull();

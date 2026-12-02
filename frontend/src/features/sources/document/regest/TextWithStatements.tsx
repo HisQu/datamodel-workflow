@@ -360,6 +360,10 @@ export default function TextWithStatements({ document, project, results, annotat
       {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { leadTo(`[id=${JSON.stringify(target)}]`); }} />}
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
       {viewUnreadable && withStatements ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
+      {/* Entity annotation on a text whose data gives no entity's words says so, rather than showing nothing (#256); a
+          view without entity groups has no such layer to report. */}
+      {withStatements && readability.entities && profile !== null && profile.entities.length > 0 && !entityGroupsShown.some((group) => group.cards.some((card) => card.spans.length > 0))
+        ? <p className="app-text-muted text-sm" role="status">{t("sources.document.regest.noEntityWords")}</p> : null}
       {withStatements && anchors !== undefined ? <AnchorWarning anchors={anchors} labels={statementLabels} onShow={(key) => { show([key]); }} /> : null}
       <DocumentParts
         segmentLinks={segmentLinks}

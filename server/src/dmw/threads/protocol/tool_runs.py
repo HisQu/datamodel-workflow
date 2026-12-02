@@ -50,7 +50,13 @@ from dmw.threads.protocol.turns import (
     TurnOutcome,
     TurnUsage,
 )
-from dmw.threads.protocol.values import LocalName, Problem, ProtocolModel, Timestamp, UuidV7
+from dmw.threads.protocol.values import (
+    PermissionProfileName,
+    Problem,
+    ProtocolModel,
+    Timestamp,
+    UuidV7,
+)
 
 if TYPE_CHECKING:
     from pydantic.config import JsonDict
@@ -207,7 +213,7 @@ class ToolRunStart(ProtocolModel):
     based_on_entry_number: Annotated[int, Field(ge=1)]
     step_key: StepKey
     route: ToolRuntimeRoute
-    permission_profile: LocalName
+    permission_profile: PermissionProfileName
     run: ToolRun
     input_digest: JcsDigest
     """`sha256-jcs:` of `run`; the connector checks it before use."""

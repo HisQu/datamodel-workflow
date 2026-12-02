@@ -15,6 +15,7 @@ export type ConnectorToServerMessage =
   | TurnCancelAckMessage
   | AgentSessionClosedMessage
   | PageOpenedMessage
+  | DraftReadAnswerMessage
   | AgentSignInStartedMessage
   | AgentSignOutStartedMessage
   | AgentProgramChosenMessage
@@ -342,6 +343,11 @@ export type Version3 = string | null;
  * PK-2 report their turn limit.
  */
 export type MaximumConcurrentTurns = number | null;
+/**
+ * Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own
+ * OS sandbox confines them to the Run's box.
+ */
+export type ExecuteSetting = "allow" | "deny" | "sandboxed";
 export type AccessSetting = "allow" | "deny";
 export type HasWorkspace = boolean;
 /**
@@ -586,6 +592,9 @@ export type AgentMessages = string[];
  */
 export type InstructionsSha256 = string | null;
 export type Name3 = string;
+/**
+ * A skill folder's digest as the server renders it (`sha256-jcs:` of its files, T-3c).
+ */
 export type Sha256 = string;
 export type Version6 = string;
 export type Skills = DmwSkillRecord[];
@@ -779,16 +788,22 @@ export type InReplyTo11 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId11 = string;
+export type Outcome = DraftText | DraftUnavailable;
+export type Kind5 = "read";
+export type Sha2564 = string;
+export type SizeBytes1 = number;
 /**
- * What came of an `agent_sign_in.start`, as the connector reports it.
+ * The file's bytes as UTF-8.
  */
-export type AgentSignInStart = "started" | "already_open" | "not_available";
+export type Text1 = string;
+export type Kind6 = "unavailable";
+export type DraftUnavailableReason = "no_turn" | "no_file" | "too_large" | "not_text";
 export type Protocol11 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt11 = string;
-export type Type12 = "agent_sign_in.started";
+export type Type12 = "draft.read.answer";
 /**
  * The message this one answers.
  */
@@ -798,15 +813,15 @@ export type InReplyTo12 = string | null;
  */
 export type MessageId12 = string;
 /**
- * What came of an `agent_sign_out.start`, as the connector reports it.
+ * What came of an `agent_sign_in.start`, as the connector reports it.
  */
-export type AgentSignOutStart = "started" | "busy" | "own_login" | "not_available";
+export type AgentSignInStart = "started" | "already_open" | "not_available";
 export type Protocol12 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt12 = string;
-export type Type13 = "agent_sign_out.started";
+export type Type13 = "agent_sign_in.started";
 /**
  * The message this one answers.
  */
@@ -816,15 +831,15 @@ export type InReplyTo13 = string | null;
  */
 export type MessageId13 = string;
 /**
- * What came of an `agent_program.use_tested`, as the connector reports it.
+ * What came of an `agent_sign_out.start`, as the connector reports it.
  */
-export type AgentProgramChoice = "switched" | "downloading" | "not_available";
+export type AgentSignOutStart = "started" | "busy" | "own_login" | "not_available";
 export type Protocol13 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt13 = string;
-export type Type14 = "agent_program.chosen";
+export type Type14 = "agent_sign_out.started";
 /**
  * The message this one answers.
  */
@@ -834,15 +849,15 @@ export type InReplyTo14 = string | null;
  */
 export type MessageId14 = string;
 /**
- * What came of a `tool_approval.answer`, as the connector reports it.
+ * What came of an `agent_program.use_tested`, as the connector reports it.
  */
-export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "not_owner";
+export type AgentProgramChoice = "switched" | "downloading" | "not_available";
 export type Protocol14 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt14 = string;
-export type Type15 = "tool_approval.answered";
+export type Type15 = "agent_program.chosen";
 /**
  * The message this one answers.
  */
@@ -852,16 +867,15 @@ export type InReplyTo15 = string | null;
  */
 export type MessageId15 = string;
 /**
- * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
+ * What came of a `tool_approval.answer`, as the connector reports it.
  */
-export type FreeTurnSlots = number | null;
-export type RunningTurnIds = string[];
+export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "not_owner";
 export type Protocol15 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt15 = string;
-export type Type16 = "heartbeat";
+export type Type16 = "tool_approval.answered";
 /**
  * The message this one answers.
  */
@@ -870,12 +884,31 @@ export type InReplyTo16 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId16 = string;
+/**
+ * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
+ */
+export type FreeTurnSlots = number | null;
+export type RunningTurnIds = string[];
 export type Protocol16 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt16 = string;
-export type Type17 = "error";
+export type Type17 = "heartbeat";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo17 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId17 = string;
+export type Protocol17 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt17 = string;
+export type Type18 = "error";
 
 export interface AuthResponseMessage {
   in_reply_to: InReplyTo;
@@ -1106,7 +1139,7 @@ export interface GtaComponent {
  * A permission profile by name and access levels (connector.md CN-8).
  */
 export interface ProfileReport {
-  execute: AccessSetting;
+  execute: ExecuteSetting;
   fetch: AccessSetting;
   has_workspace: HasWorkspace;
   item_tools_workspace?: ItemToolsWorkspace;
@@ -1569,16 +1602,43 @@ export interface PageOpened {
   outcome: PageOpening;
 }
 /**
+ * Feature `run_boxes/1`: the answer to `draft.read`, `in_reply_to` its message ID.
+ */
+export interface DraftReadAnswerMessage {
+  in_reply_to: InReplyTo11;
+  message_id: MessageId11;
+  payload: DraftReadAnswer;
+  protocol: Protocol11;
+  sent_at: SentAt11;
+  type: Type12;
+}
+/**
+ * `draft.read.answer`, `in_reply_to` the request.
+ */
+export interface DraftReadAnswer {
+  outcome: Outcome;
+}
+export interface DraftText {
+  kind: Kind5;
+  sha256: Sha2564;
+  size_bytes: SizeBytes1;
+  text: Text1;
+}
+export interface DraftUnavailable {
+  kind: Kind6;
+  reason: DraftUnavailableReason;
+}
+/**
  * Feature `agent_sign_in/1`: the answer to `agent_sign_in.start`, `in_reply_to` its
  * message ID.
  */
 export interface AgentSignInStartedMessage {
-  in_reply_to: InReplyTo11;
-  message_id: MessageId11;
+  in_reply_to: InReplyTo12;
+  message_id: MessageId12;
   payload: AgentSignInAnswer;
-  protocol: Protocol11;
-  sent_at: SentAt11;
-  type: Type12;
+  protocol: Protocol12;
+  sent_at: SentAt12;
+  type: Type13;
 }
 export interface AgentSignInAnswer {
   outcome: AgentSignInStart;
@@ -1588,12 +1648,12 @@ export interface AgentSignInAnswer {
  * message ID.
  */
 export interface AgentSignOutStartedMessage {
-  in_reply_to: InReplyTo12;
-  message_id: MessageId12;
+  in_reply_to: InReplyTo13;
+  message_id: MessageId13;
   payload: AgentSignOutAnswer;
-  protocol: Protocol12;
-  sent_at: SentAt12;
-  type: Type13;
+  protocol: Protocol13;
+  sent_at: SentAt13;
+  type: Type14;
 }
 export interface AgentSignOutAnswer {
   outcome: AgentSignOutStart;
@@ -1603,12 +1663,12 @@ export interface AgentSignOutAnswer {
  * message ID.
  */
 export interface AgentProgramChosenMessage {
-  in_reply_to: InReplyTo13;
-  message_id: MessageId13;
+  in_reply_to: InReplyTo14;
+  message_id: MessageId14;
   payload: AgentProgramAnswer;
-  protocol: Protocol13;
-  sent_at: SentAt13;
-  type: Type14;
+  protocol: Protocol14;
+  sent_at: SentAt14;
+  type: Type15;
 }
 export interface AgentProgramAnswer {
   outcome: AgentProgramChoice;
@@ -1618,12 +1678,12 @@ export interface AgentProgramAnswer {
  * message ID.
  */
 export interface ToolApprovalAnsweredMessage {
-  in_reply_to: InReplyTo14;
-  message_id: MessageId14;
+  in_reply_to: InReplyTo15;
+  message_id: MessageId15;
   payload: ToolApprovalAnswered;
-  protocol: Protocol14;
-  sent_at: SentAt14;
-  type: Type15;
+  protocol: Protocol15;
+  sent_at: SentAt15;
+  type: Type16;
 }
 export interface ToolApprovalAnswered {
   outcome: ToolApprovalOutcome;
@@ -1632,12 +1692,12 @@ export interface ToolApprovalAnswered {
  * Lossy: never repeated.
  */
 export interface HeartbeatMessage {
-  in_reply_to: InReplyTo15;
-  message_id: MessageId15;
+  in_reply_to: InReplyTo16;
+  message_id: MessageId16;
   payload: Heartbeat;
-  protocol: Protocol15;
-  sent_at: SentAt15;
-  type: Type16;
+  protocol: Protocol16;
+  sent_at: SentAt16;
+  type: Type17;
 }
 export interface Heartbeat {
   free_turn_slots: FreeTurnSlots;
@@ -1648,12 +1708,12 @@ export interface Heartbeat {
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo16;
-  message_id: MessageId16;
+  in_reply_to: InReplyTo17;
+  message_id: MessageId17;
   payload: ProblemPayload;
-  protocol: Protocol16;
-  sent_at: SentAt16;
-  type: Type17;
+  protocol: Protocol17;
+  sent_at: SentAt17;
+  type: Type18;
 }
 export interface ProblemPayload {
   problem: Problem;

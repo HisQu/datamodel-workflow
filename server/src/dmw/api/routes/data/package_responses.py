@@ -40,6 +40,9 @@ def package_response(
         headers={
             **(headers or {}),
             "Content-Disposition": f'attachment; filename="{file_name}"',
+            # A project's data: asked again every time, so a kept copy can't skip the
+            # session check.
+            "Cache-Control": "private, no-cache",
             "ETag": f'"{sha256_digest(content)}"',
             RELEASE_CHECKS_HEADER: label,
         },

@@ -60,6 +60,7 @@ vi.mock("../../api/content/itemsApi", () => ({
 // The page's other parts read the server; they are not what this test is about.
 vi.mock("./ItemLifecycleBadge", () => ({ default: () => null }));
 vi.mock("./KindOfLine", () => ({ default: () => null }));
+vi.mock("./home/ItemOrigin", () => ({ ItemOriginLine: () => null }));
 vi.mock("./ProcessItemActions", () => ({ default: () => null }));
 vi.mock("../discussion", () => ({ DiscussionPanel: () => null }));
 // The code view: which language it shows, and what.

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { literalType, processTerm } from "../../../api/content/processTerms";
 import { OPEN_DOMAIN, type PlannedInput } from "../../../api/content/stepPlans";
+import type { ThreadBindings } from "../../../api/threads/liveMessages";
 import type { PromptParts } from "../../../api/threads/promptPartsApi";
 import i18n from "../../../i18n";
 import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
@@ -19,6 +20,7 @@ import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
 const looked = vi.hoisted(() => ({ references: [] as string[], names: new Map<string, string>() }));
 vi.mock("../../search", () => ({ LibraryPicker: () => createElement("button", null, "picker") }));
 vi.mock("../../knowledgeData/results/ResultPicker", () => ({ default: () => createElement("div", null, "result picker") }));
+vi.mock("./AnnotationSetPicker", () => ({ default: () => createElement("div", null, "annotation set picker") }));
 vi.mock("../../workflows/inputCards/itemFacts", () => ({
   useItemFacts: (_project: string | undefined, references: readonly string[]) => {
     looked.references.push(...references);
@@ -33,10 +35,11 @@ const TEXT = { type: literalType("string"), many: false, segmentType: null, hold
 const ITEM_VERSION = { type: processTerm("ItemVersion"), many: false, segmentType: null, holds: [] };
 const RESULT = { type: processTerm("RecordedResult"), many: false, segmentType: null, holds: [] };
 const LABEL_LIST = { type: processTerm("LabelList"), many: false, segmentType: null, holds: [] };
+const ANNOTATIONS = { type: processTerm("Annotation"), many: true, segmentType: null, holds: [] };
 const DEFAULT_GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const missing = (name: string, accepts: PlannedInput["accepts"], takesItem: boolean): PlannedInput => ({
   name, label: name, description: "", accepts, required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null,
-  takesValue: true, takesItem, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN,
+  takesValue: true, takesItem, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN,
 });
 
 let container: HTMLDivElement;
@@ -66,9 +69,12 @@ function cardOf(label: string): string {
 it("asks for a value under a field, and leaves the asking to a picker where one edits the input", () => {
   // A declared choice is asked to be picked, not typed (#230; the walk of the review of 25 Nov).
   const focus: PlannedInput = { ...missing("focus", [TEXT], false), domain: { minimum: null, maximum: null, choices: ["people", "places"] } };
-  const inputs = [missing("notes", [TEXT], false), missing("guide", [ITEM_VERSION], true), missing("decided", [RESULT], false), focus];
+  // An annotations input is filled by a picked reviewed set (#230).
+  const evidence: PlannedInput = { ...missing("evidence", [ANNOTATIONS], false), takesAnnotationSet: true };
+  const inputs = [missing("notes", [TEXT], false), missing("guide", [ITEM_VERSION], true), missing("decided", [RESULT], false), focus, evidence];
+  const run = { projectId: "fictional-project", bindings: { content_version: `content@${"c".repeat(40)}`, corpus_version: null, subject: null } as ThreadBindings };
   act(() => {
-    root.render(createElement(PlannedInputsList, { inputs, stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project", pickResultsIn: "fictional-project" }));
+    root.render(createElement(PlannedInputsList, { inputs, stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project", pickResultsIn: "fictional-project", pickAnnotationSetsFor: run }));
   });
   const asked = i18n.t("threads.plan.sources.missing");
 
@@ -78,6 +84,8 @@ it("asks for a value under a field, and leaves the asking to a picker where one 
   expect(cardOf("decided")).toContain("result picker");
   expect(cardOf("decided")).not.toContain(asked);
   expect(cardOf("focus")).toContain(i18n.t("threads.plan.sources.missingChoice"));
+  expect(cardOf("evidence")).toContain("annotation set picker");
+  expect(cardOf("evidence")).not.toContain(asked);
 });
 
 it("picks an item of either accepted kind in the library, with no text field beside the picker", () => {

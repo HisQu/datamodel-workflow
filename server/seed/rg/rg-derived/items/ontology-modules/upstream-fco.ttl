@@ -1,6 +1,6 @@
 # dmw-ontology-module/1
 # item_id: 01a15b45-dd91-7656-b182-e982153b13b2
-# name: FCO 0.8.0
+# name: FCO 0.8.1
 
 @prefix : <https://hisqu.de/fco#> .
 @prefix bibo: <http://purl.org/ontology/bibo/> .
@@ -44,7 +44,7 @@ frbr:Expression a owl:Class ;
     dcterms:description "A domain-agnostic core ontology for modelling source-based claims (factoids) and\ntheir relationships to events, actors, and roles. The ontology follows the factoid\nprosopography approach of Bradley and Pasin (King's College London) and is designed as a\nreusable foundation for digital humanities projects."@en , "Eine domänenagnostische Kernontologie zur Modellierung quellenbasierter Behauptungen\n(Faktoide) und ihrer Beziehungen zu Ereignissen, Akteuren und Rollen. Die Ontologie folgt\ndem Faktoid-Prosopographie-Ansatz von Bradley und Pasin (King's College London) und ist\nals wiederverwendbare Grundlage für digitale Geisteswissenschaften konzipiert."@de ;
     dcterms:language <http://id.loc.gov/vocabulary/iso639-1/de> , <http://id.loc.gov/vocabulary/iso639-1/en> ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    dcterms:modified "2026-10-23"^^xsd:date ;
+    dcterms:modified "2026-11-26"^^xsd:date ;
     dcterms:publisher <https://hisqu.de> ;
     dcterms:title "Factoid Core Ontology"@en , "Faktoid-Kern-Ontologie"@de ;
     bibo:status "Ontology Specification Draft"@en ;
@@ -54,8 +54,8 @@ frbr:Expression a owl:Class ;
     rdfs:comment "Diese Ontologie befindet sich in aktiver Entwicklung."@de , "This ontology is under active development."@en ;
     rdfs:label "Factoid Core Ontology"@en , "Faktoid-Kern-Ontologie"@de ;
     owl:imports oa: , prov: ;
-    owl:versionIRI <https://hisqu.de/fco/0.8.0> ;
-    owl:versionInfo "0.8.0" .
+    owl:versionIRI <https://hisqu.de/fco/0.8.1> ;
+    owl:versionInfo "0.8.1" .
 
 :Actor a owl:Class ;
     obo:IAO_0000112 "A cleric, a merchant guild, or a monastery as agents appearing in a historical\nsource."@en , "Ein Kleriker, eine Kaufmannsgilde oder ein Kloster als handelnde Instanzen in einer\nhistorischen Quelle."@de ;
@@ -100,7 +100,7 @@ frbr:Expression a owl:Class ;
     rdfs:isDefinedBy <https://hisqu.de/fco> ;
     rdfs:label "Entity Attestation"@en , "Entitätsattestation"@de ;
     rdfs:subClassOf :Factoid ;
-    skos:scopeNote "v0.4.0: Entity attestations remain locally text-bound. Cross-fragment\nbundling of multiple attestations for identification and authority matching is\nhandled by fco:EntityEvidenceSet, which — unlike the attestation itself — is\nNOT part of the factoid hierarchy. NOT to be confused with coreference\n(fco:CoreferentMention)."@en , "v0.4.0: Entitätsattestationen bleiben lokal textgebunden. Die\nübergreifende Bündelung mehrerer Attestationen für Identifikation und\nNormdatenabgleich erfolgt über fco:EntityEvidenceSet, welches — anders als\ndie Attestation selbst — NICHT Teil der Faktoid-Hierarchie ist. NICHT mit\nKoreferenz (fco:CoreferentMention) zu verwechseln."@de .
+    skos:scopeNote "Hint for the RG workflow of benefice and person identification: the\nentity attestation is the result of the 1st consolidation step (\"1.\nKnotenkonsolidierung\"). Mentions of the same entity within one petitioner\nvita are merged into one node."@en , "Hinweis für den RG-Workflow der Pfründen- und Personenidentifikation:\ndie Entitätsattestation ist das Ergebnis des 1. Konsolidierungsschritts\n(\"1. Knotenkonsolidierung\"). Erwähnungen derselben Entität innerhalb einer\nPetentenvita werden zu einem Knoten zusammengeführt."@de , "v0.4.0: Entity attestations remain locally text-bound. Cross-fragment\nbundling of multiple attestations for identification and authority matching is\nhandled by fco:EntityEvidenceSet, which — unlike the attestation itself — is\nNOT part of the factoid hierarchy. NOT to be confused with coreference\n(fco:CoreferentMention)."@en , "v0.4.0: Entitätsattestationen bleiben lokal textgebunden. Die\nübergreifende Bündelung mehrerer Attestationen für Identifikation und\nNormdatenabgleich erfolgt über fco:EntityEvidenceSet, welches — anders als\ndie Attestation selbst — NICHT Teil der Faktoid-Hierarchie ist. NICHT mit\nKoreferenz (fco:CoreferentMention) zu verwechseln."@de .
 
 :EntityEvidenceSet a owl:Class ;
     obo:IAO_0000112 "rgi:EES_Pfluger fasst die Attestationen des Johannes Pfluger im Kopf und im Regest von RG VI 02029 zusammen."@de , "rgi:EES_Pfluger groups the attestations of Johannes Pfluger in the head and the regest of RG VI 02029."@en ;
@@ -108,7 +108,7 @@ frbr:Expression a owl:Class ;
     rdfs:isDefinedBy <https://hisqu.de/fco> ;
     rdfs:label "Entity Evidence Set"@en , "Entitätsevidenzmenge"@de ;
     rdfs:subClassOf :Assertion ;
-    skos:scopeNote "Separates the fragment-local factoid layer (including\nfco:EntityAttestation) from cross-fragment evidence bundling: an\nEntityEvidenceSet is the basis for identification and revision of entity\nclusters across multiple fragments, but is not a claim such as 'person holds\nbenefice' and not an attestation within a single fragment."@en , "Trennt die fragmentlokale Faktoid-Ebene (inkl. fco:EntityAttestation)\nvon der fragmentübergreifenden Evidenzbündelung: Eine EntityEvidenceSet ist\nGrundlage für Identifikation und Revision von Entitätsclustern über mehrere\nFragmente hinweg, aber keine Behauptung wie 'Person hält Pfründe' und keine\nAttestation innerhalb eines einzelnen Fragments."@de .
+    skos:scopeNote "Hint for the RG workflow of benefice and person identification: the\nentity evidence set is the result of the 2nd consolidation step (\"2.\nKnotenkonsolidierung\"). Attestations of the same entity from different\npetitioner vitae are merged into one node."@en , "Hinweis für den RG-Workflow der Pfründen- und Personenidentifikation:\ndie Entitätsevidenzmenge ist das Ergebnis des 2. Konsolidierungsschritts\n(\"2. Knotenkonsolidierung\"). Attestationen derselben Entität aus\nverschiedenen Petentenviten werden zu einem Knoten zusammengeführt."@de , "Separates the fragment-local factoid layer (including\nfco:EntityAttestation) from cross-fragment evidence bundling: an\nEntityEvidenceSet is the basis for identification and revision of entity\nclusters across multiple fragments, but is not a claim such as 'person holds\nbenefice' and not an attestation within a single fragment."@en , "Trennt die fragmentlokale Faktoid-Ebene (inkl. fco:EntityAttestation)\nvon der fragmentübergreifenden Evidenzbündelung: Eine EntityEvidenceSet ist\nGrundlage für Identifikation und Revision von Entitätsclustern über mehrere\nFragmente hinweg, aber keine Behauptung wie 'Person hält Pfründe' und keine\nAttestation innerhalb eines einzelnen Fragments."@de .
 
 :EntityIdentificationAssertion a owl:Class ;
     obo:IAO_0000112 "rgi:NEIA_Albertus_1 identifies rgi:EES_Albertus (\"Albertus dux Saxonie\", RG IX 00109) with Duke Albert of Saxony; status: candidate."@en , "rgi:NEIA_Albertus_1 identifiziert rgi:EES_Albertus (\"Albertus dux Saxonie\", RG IX 00109) mit Herzog Albrecht von Sachsen; Status: Kandidat."@de ;

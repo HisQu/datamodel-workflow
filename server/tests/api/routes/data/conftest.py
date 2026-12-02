@@ -18,7 +18,6 @@ from tests.content.mongo_support import (
     release_test_database,
 )
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
-from tests.support import unused_local_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -30,7 +29,7 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def stand_in() -> Iterator[GraphStoreStandIn]:
-    with GraphStoreStandIn(unused_local_port(), token=None) as running:
+    with GraphStoreStandIn(0, token=None) as running:
         yield running
 
 

@@ -20,12 +20,9 @@ from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
-from dmw.threads.services.mcp_calls.mcp_tool_calls import ActiveTurn
+from dmw.threads.services.mcp_calls.submissions import ActiveTurn
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
-from dmw.threads.services.output_checks.instance_data_submission import (
-    EvidenceDraft,
-    StatementDraft,
-)
+from tests.api.draft_support import parsed_draft
 from tests.content.fictional_corpora import REGISTER_RECORDS
 from tests.support import at
 from tests.threads.fictional_threads import (
@@ -280,26 +277,33 @@ async def test_both_submission_tools_anchor_in_either_document_and_report_outsid
                 }
             ),
         )
-        statements = [
-            StatementDraft(
-                'entity:person <http://www.w3.org/2000/01/rdf-schema#label> "Fictional person" .',
-                (
-                    EvidenceDraft("head", "Ortwin Fabelmann", 1),
-                    EvidenceDraft("head", "Imma Erfunden", 1, second),
-                ),
-                "",
-            )
-        ]
-        result, _ = await world.threads.tool_support.submit_instance_data(
-            instance, statements, prefixes="", document=None
+        turtle = 'entity:person <http://www.w3.org/2000/01/rdf-schema#label> "Fictional person" .'
+        statements = parsed_draft(
+            [
+                {
+                    "turtle": turtle,
+                    "evidence": [
+                        {"segment_path": "head", "quote": "Ortwin Fabelmann"},
+                        {"segment_path": "head", "quote": "Imma Erfunden", "document": second},
+                    ],
+                }
+            ]
+        )
+        result, _ = await world.threads.tool_support.instance_data.submit(
+            instance, statements, document=None
         )
         assert result.document == first
         assert result.documents == output.documents
-        bad = StatementDraft(
-            statements[0].turtle, (EvidenceDraft("subentry.1", "protection", 1, second),), ""
+        bad = parsed_draft(
+            [
+                {
+                    "turtle": turtle,
+                    "evidence": [
+                        {"segment_path": "subentry.1", "quote": "protection", "document": second}
+                    ],
+                }
+            ]
         )
         with pytest.raises(DmwError) as refused:
-            await world.threads.tool_support.submit_instance_data(
-                instance, [bad], prefixes="", document=None
-            )
-        assert at(dict(refused.value.details), "problems", 0, "index") == 0
+            await world.threads.tool_support.instance_data.submit(instance, bad, document=None)
+        assert at(dict(refused.value.details), "problems", 0, "line") == 1

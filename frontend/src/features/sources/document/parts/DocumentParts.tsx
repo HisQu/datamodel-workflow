@@ -9,7 +9,7 @@ import { createAnnotationLabelOptions, getAnnotationLabelOption, labelOptionIn, 
 import type { SpannedAnnotationEntity } from "../../../annotation/annotationSpans";
 import AnnotationTextEditor, { type EditableAnnotationEntity } from "../../../annotation/AnnotationTextEditor";
 import type { EvidenceLayer, EvidenceMark } from "../../../annotation/textEvidence";
-import type { ChatReference } from "../../../chatReferences";
+import { CHAT_SELECTION_ITEM, type ChatReference } from "../../../chatReferences";
 import { placeAnnotations, placeEvidence, type IndexedAnnotation } from "../../../annotation";
 import AnnotationGroups from "../../../annotation/AnnotationGroups";
 import UnplacedAnnotations from "../../../annotation/UnplacedAnnotations";
@@ -135,6 +135,8 @@ export default function DocumentParts({ document, annotations, evidence, asides 
             key={key}
             id={part.segmentPath === "" || !first ? undefined : `segment-${part.segmentPath}`}
             aria-label={name ?? undefined}
+            // A passage selected in the text belongs with the statements beside it (#255).
+            {...{ [CHAT_SELECTION_ITEM]: "" }}
             className="py-3"
           >
             <div className="min-w-0">

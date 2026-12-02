@@ -6,7 +6,6 @@ people and libraries only."""
 
 from __future__ import annotations
 
-from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
@@ -20,11 +19,11 @@ from tests.api.test_dmw_library import (
     _items,
     _latest,
     _library_seed,
+    _load_outcome,
     _log_in_headers,
     _older_project,
     _open_offers,
     _reconcile,
-    _wait_for,
 )
 from tests.api.test_dmw_library_updates import (
     _CHANGED_RULES,
@@ -81,7 +80,8 @@ def test_an_offer_left_for_the_shipped_version_says_what_it_pins_and_keeps(
 
         with _installing(settings, tmp_path, shipped) as client:
             administrator = _log_in_headers(client)
-            _wait_for(partial(_published, client, administrator))
+            outcome = _load_outcome(client, administrator)
+            assert outcome["state"] == "installed", outcome["reason"]
             latest = _latest(client, administrator, library_id)
             _reconcile(client, library_id)
 
@@ -93,9 +93,3 @@ def test_an_offer_left_for_the_shipped_version_says_what_it_pins_and_keeps(
             assert _OWN_COPY in description
     finally:
         release_test_database(settings)
-
-
-def _published(client: TestClient, headers: dict[str, str]) -> bool | None:
-    """Whether this start has installed the library; `None` until it has."""
-    installed = client.get("/api/dmw-library", headers=headers).json()
-    return True if installed["state"] == "installed" else None

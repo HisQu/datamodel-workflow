@@ -121,6 +121,15 @@ class AccessSetting(StrEnum):
     DENY = "deny"
 
 
+class ExecuteSetting(StrEnum):
+    """Running programs (threads.md T-3c): `sandboxed` allows them only where the agent's own
+    OS sandbox confines them to the Run's box."""
+
+    ALLOW = "allow"
+    DENY = "deny"
+    SANDBOXED = "sandboxed"
+
+
 class ItemToolsWorkspace(StrEnum):
     """Whether reviewed item tools may use a profile's workspace (Q-81)."""
 
@@ -350,7 +359,7 @@ class ProfileReport(ProtocolModel):
     has_workspace: bool
     read: AccessSetting
     write: AccessSetting
-    execute: AccessSetting
+    execute: ExecuteSetting
     fetch: AccessSetting
     skill_servers: list[LocalName]
     item_tools_workspace: ItemToolsWorkspace = ItemToolsWorkspace.NONE
