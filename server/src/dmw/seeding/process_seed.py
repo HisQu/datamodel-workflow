@@ -207,7 +207,7 @@ class ExistingItemPolicy(StrEnum):
     stored form is canonical, so their version cannot be compared with the file)."""
     REPLACE_CHANGED = "replace_changed"
     """Replace any item whose content differs from the layer's: the `items/` of a seed with
-    history, whose files are canonical (the seed's `repin.py --check`), so a stored shapes
+    history, whose files are canonical (`just seed-repin <seed> --check`), so a stored shapes
     graph or question compares with its file too. The history builds the earlier versions;
     this layer brings each item to the seed's, so a release that changes a shape or a
     question changes it in every installation (V21)."""

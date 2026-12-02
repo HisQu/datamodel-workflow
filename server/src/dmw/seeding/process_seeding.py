@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
 from dmw.content.public.project import read_item_file
+from dmw.kernel.refs import VersionRef
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
 from dmw.seeding.corpus_moves import move_corpus
@@ -306,7 +307,7 @@ def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _Layer
             written.append(item)
             added += 1
         elif replaces(api, layer.existing_items, reference, item):
-            based_on = reference.split("@", 1)[1]
+            based_on = str(VersionRef.parse(reference).version)
             bindings = bindings_keeping_pins(api, reference, item)
             if bindings is None:
                 edits.append(_edit(item, "replace", based_on=based_on))
@@ -375,7 +376,7 @@ def _require_stored_as_written(
     if changed:
         message = (
             f"These seed files are not in their canonical form: {', '.join(changed)}. "
-            f"Run `uv run python seed/{seed_name}/repin.py` and seed again; scrap change set "
+            f"Run `just seed-repin {seed_name}` and seed again; scrap change set "
             f"{proposed.change_set.change_set_id} in Reviews."
         )
         raise SeedingFailedError(message)
@@ -456,7 +457,7 @@ def _retirements(
                     "operation": "remove",
                     "kind": retired.kind.value,
                     "item_id": retired.item_id,
-                    "based_on": reference.split("@", 1)[1],
+                    "based_on": str(VersionRef.parse(reference).version),
                 }
             )
             removed_kinds.add(retired.kind.value)

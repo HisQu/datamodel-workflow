@@ -1,0 +1,9 @@
+# `just seed-repin text-corpus` writes the seed's own *Segmentation rules* from the converter's
+# default rules, like the library's starter.
+[[generated]]
+artifact = "items/artifacts/segmentation-rules.json"
+content_from = "../../../tools/text-corpus/dmw_text_corpus/default_rules.json"
+item_id = "01a157fb-c0ac-7c30-995f-0ec72669a809"
+name = "Segmentation rules"
+schema = "dmw-text-segmentation/1"
+description = "The reviewed rules by which the converter cuts text documents into segments, starting from its defaults."

@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ProjectBindings
 from dmw.content.public.project import read_item_file
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.loader_change_sets import (
@@ -110,7 +111,7 @@ class ProjectPins:
             ),
         }
         if reference is not None:
-            edit["based_on"] = reference.split("@", 1)[1]
+            edit["based_on"] = str(VersionRef.parse(reference).version)
         proposed = api.propose_change_set(project_id, title, [edit], exact_items=True)
         reason = f"{title}, by dmw-seed-processes."
         merge_loader_change_set(api, proposed.change_set.change_set_id, reason)
@@ -128,7 +129,7 @@ def recorded_pins(api: DmwApiClient, project_id: str, commit: str) -> tuple[Libr
     }
     pins = []
     for library_id, version in sorted(bindings.libraries.items()):
-        library_commit = version.split("@", 1)[1]
+        library_commit = str(CollectionVersionRef.parse(version).commit)
         made_by = next(
             (
                 change_set
@@ -166,7 +167,11 @@ def pinned_versions(api: DmwApiClient, pins: tuple[LibraryPin, ...]) -> dict[str
         if made_by is None:
             message = f"Library {pin.library} holds no merged replay of change set {pin.after}."
             raise SeedingFailedError(message)
-        versions[library.id] = f"{latest.split('@', 1)[0]}@{_merge_commit(made_by)}"
+        library_version = CollectionVersionRef(
+            CollectionVersionRef.parse(latest).collection_id,
+            GitObjectId.parse(str(_merge_commit(made_by))),
+        )
+        versions[library.id] = str(library_version)
     return versions
 
 

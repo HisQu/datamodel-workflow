@@ -31,6 +31,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId, ThreadId
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from dmw.kernel.ids import TypedIdentifier
 
 VERSION_SEPARATOR: Final = "@"
@@ -134,6 +136,22 @@ class VersionRef:
     @override
     def __str__(self) -> str:
         return f"{self.item_id}{VERSION_SEPARATOR}{self.version}"
+
+
+_VERSION_REFERENCE_IN_TEXT: Final = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    rf"{VERSION_SEPARATOR}(?:[0-9a-f]{{64}}|[0-9a-f]{{40}})(?![0-9a-f])"
+)
+
+
+def version_references_in(text: str) -> Iterator[VersionRef]:
+    """Each version reference written somewhere in `text`, such as a recorded payload, in
+    order. A text that only has the shape of one (no UUIDv7, the all-zero ID) is skipped."""
+    for match in _VERSION_REFERENCE_IN_TEXT.finditer(text):
+        try:
+            yield VersionRef.parse(match.group(0))
+        except DmwError:
+            continue
 
 
 @dataclass(frozen=True, slots=True)

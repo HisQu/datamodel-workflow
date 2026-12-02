@@ -88,7 +88,7 @@ report" ([seed README](../../server/seed/annual-reports/README.md)): its tool it
 `convert_annual_report` is a thin Python tool that pins this package (`dmw-annual-reports`,
 by version) and calls `convert_report_files`, `write_import_records` and `findings_report`
 (`dmw_ar/dmw_import.py`) on one PDF from the PC owner's workspace. The source list comes
-from the reviewed artifact that `server/seed/annual-reports/repin.py` writes from
+from the reviewed artifact that `just seed-repin annual-reports` writes from
 `reports.toml` (`reports_from_value`). Build the wheel the connector installs:
 
 ```sh

@@ -12,7 +12,7 @@ items. Nothing is copied.
 | `seed.json` `released_modules` | The DMW process ontology as the library's core (`graph: process`), and the DMW terms (`dmwt:`) beside it: the files the server ships, loaded by name through the release record (`server/src/dmw/kernel/released-ontologies.toml`), not copies: a release, checked by its SHA-256, or between releases the development version after it (W-12). Every project that pins the library reads its core from here, and its Data model page lists both as the DMW basis (F73, D-08, H-09). They are developed in the project "DMW process ontology" (`../dmw-process-ontology`; J-15 a, built provisionally, awaiting acceptance) |
 | `artifacts/process-item-formats.md`, `artifacts/process-modelling-conventions.md` | What `dmw-authoring` bundles: the formats, and the conventions for building process items |
 | `artifacts/library-bindings.json` | Declares this project a library (`"module": "library"`); it binds no roles. Its `starters` name, per role, the library artifact a new project created with the library copies and binds (F16, built provisionally 2026-10-27) |
-| `artifacts/segmentation-rules.json` | The starter for `segmentation_rules`: the converter's default rules (`dmw-text-segmentation/1`), written by `repin.py` from `tools/text-corpus` |
+| `artifacts/segmentation-rules.json` | The starter for `segmentation_rules`: the converter's default rules (`dmw-text-segmentation/1`), written by `just seed-repin library` from `tools/text-corpus` (`repin.toml`) |
 | `shapes/dmw-process-shapes.ttl` | PS-1 to PS-15: names and descriptions, what a Workflow gives, library bindings, naming, orphans, pins and the lifecycle, deprecation reasons, exact copies, dependency direction, curators, term candidates before a proposal of new terms, the contract a more specific kind keeps (P-19), a main step in every Workflow |
 | `shapes/dmw-term-alignment-shapes.ttl` | AL-1 to AL-5 ([checks.md TA-4](../../../docs/components/checks.md#ta-4--alignment-shapes-on-every-change-set)), model shapes that check every pinning project: each new class or property records a mapping to the bound reference vocabularies or why none fits, original-text evidence for each trigger, and a note where its parent differs; authored test-first by the RG campaign's process engineer |
 | `competency-questions/pcq-1-…` to `pcq-7-…`, `pcq-9-…`, `pcq-10-…` | Impact of a tool change, steps that change the ontology, items without a curator, pins of deprecated items, a project's unbound roles, readers of an artifact, tools that call a model, results of a withdrawn item for re-review, the kinds of each item (PCQ-8 is reserved for skills per model) |
@@ -88,7 +88,7 @@ history (from `server/`), then repin:
 uv run --no-sync dmw-seed-export --project "DMW library" --email <curator> \
     --items "kind:workflow,kind:step,kind:prompt,kind:tool,kind:skill,kind:artifact,kind:shapes,kind:competency_question" \
     --to seed/library --with-history
-uv run --no-sync python seed/library/repin.py --check
+uv run --no-sync dmw-seed-repin --seed seed/library --check
 ```
 
 The loader replays history files in file-name order; each new file is numbered after the

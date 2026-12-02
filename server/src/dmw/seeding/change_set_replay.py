@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.project import read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import VersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.history_versions import RecordedVersions, Standing, held_versions
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, open_conflicts, review_path
@@ -322,7 +323,7 @@ def _scrap(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet,
 
 def _edit(api: DmwApiClient, project_id: str, item: ReplayedItem) -> JsonValue:
     current = api.item_reference(project_id, item.item_id)
-    based_on = current.split("@", 1)[1] if current is not None else None
+    based_on = str(VersionRef.parse(current).version) if current is not None else None
     if item.operation == "remove":
         return {
             "operation": "remove",
@@ -360,7 +361,7 @@ def _edits_at(
     edits: list[JsonValue] = []
     for item in items:
         current = at_head.get(item.item_id)
-        based_on = None if current is None else current.split("@", 1)[1]
+        based_on = None if current is None else str(VersionRef.parse(current).version)
         if item.operation == "remove":
             if current is not None:
                 edits.append(

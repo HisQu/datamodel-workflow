@@ -9,8 +9,6 @@ selectors and labels name what exists.
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.project_items import ProcessItemVersion
@@ -28,7 +26,6 @@ from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogu
 from tests.seed.seed_files import (
     DIRECTORY_KINDS,
     GUIDELINE_ITEM_ID,
-    SEED_DIRECTORY,
     UPCOMING_DIRECTORY,
     content_defaults,
     declared_item_id,
@@ -51,16 +48,6 @@ def test_every_seed_item_parses_as_the_kind_of_its_folder() -> None:
     item_ids = [item.version.reference.item_id for item in items]
     assert len(set(item_ids)) == len(item_ids)
     assert {item.kind for item in items} == set(DIRECTORY_KINDS.values())
-
-
-def test_definitions_are_canonical_and_pinned_to_current_versions() -> None:
-    script = SEED_DIRECTORY / "repin.py"
-
-    completed = subprocess.run(  # noqa: S603 - the interpreter running the tests, a checked-in script
-        [sys.executable, str(script), "--check"], capture_output=True, text=True, check=False
-    )
-
-    assert completed.returncode == 0, completed.stdout
 
 
 def test_the_slice_pins_only_items_of_the_slice() -> None:

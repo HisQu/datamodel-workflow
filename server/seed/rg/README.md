@@ -58,8 +58,8 @@ items/                RG's bindings, the conventions and the core modules withou
                       every document in DMW's own reader, and seed.json retires the three.
                       Until 29 Oct 2026 they were a separate "RG library"; a library holds
                       only what several projects share
-repin.py, ruff.toml   keep those processes canonical and pinned (`uv run --no-sync python
-                      seed/rg/repin.py`); their tools are exported byte for byte, not reformatted
+ruff.toml             lint settings for those processes (`just seed-repin rg` keeps them canonical
+                      and pinned); their tools are exported byte for byte, not reformatted
 rg-derived/           everything with RG text, which needs DHI permission before publication
                       (rg-derived/README.md): the data the campaign made, its history, and
                       the saved example runs
