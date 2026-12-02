@@ -14,7 +14,7 @@
 // functions with the most self time, from Chromium's sampling profiler.
 /* global document, window, requestAnimationFrame, MutationObserver, Range -- the callbacks run in the browser. */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
@@ -25,9 +25,11 @@ if (values.example === undefined || values.out === undefined) throw new Error("-
 const out = path.resolve(values.out);
 const counts = values.counts.split(",").map(Number);
 // The fictional regest goes where render.mjs reads its example: never over the export it is made from (Sol review R2).
-if (path.resolve(values.example) === path.join(out, "example.json")) throw new Error("--example must not be <out>/example.json: the fictional regest is written there.");
+const staged = path.join(out, "example.json");
+// The same file however its path is spelt, also on a volume that ignores case: compared as the file system resolves it.
+if (existsSync(staged) && realpathSync.native(staged) === realpathSync.native(values.example)) throw new Error("--example must not be <out>/example.json: the fictional regest is written there.");
 mkdirSync(out, { recursive: true });
-writeFileSync(path.join(out, "example.json"), JSON.stringify(fictionalRegest(JSON.parse(readFileSync(values.example, "utf-8")), Math.max(...counts))));
+writeFileSync(staged, JSON.stringify(fictionalRegest(JSON.parse(readFileSync(values.example, "utf-8")), Math.max(...counts))));
 const rendered = spawnSync(process.execPath, [path.join(import.meta.dirname, "render.mjs"), "--out", out, ...(values.profile ? ["--unminified"] : [])], { stdio: "inherit" });
 if (rendered.status !== 0) throw new Error(`render.mjs failed (exit ${String(rendered.status)}).`);
 const page_ = readFileSync(path.join(out, "de-light.html"), "utf-8");
