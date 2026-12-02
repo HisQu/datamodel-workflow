@@ -447,8 +447,11 @@ def _wait_for_container_mongo(container: MongoContainer, port: int) -> int:
         "--eval",
         "db.runCommand({ ping: 1 }).ok",
     ]
-    while time.monotonic() < deadline:
-        completed = run_docker(ping, seconds=DOCKER_RESPONSE_TIMEOUT_SECONDS)
+    while (remaining := deadline - time.monotonic()) > 0:
+        try:
+            completed = run_docker(ping, seconds=remaining)
+        except DockerUnanswered:
+            break  # The window ended during the ping: the same failure as below.
         # The ping runs inside the container; the server needs the published port.
         if completed.returncode == 0 and completed.stdout.strip() == "1" and port_answers(port):
             _say(f"MongoDB runs in the container {container.name} on 127.0.0.1:{port}.")

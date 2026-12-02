@@ -374,6 +374,9 @@ def test_a_docker_resource_is_labelled_only_through_docker_labels(
         "def compose(i, a):\n    return subprocess.run([*i.compose(), *a]).returncode\n",
         "def drop(i):\n    exec_mongo = [*i.compose(), 'exec']\n"
         "    subprocess.run([*exec_mongo, 'sh'])\n",
+        # Another function's `argv` neither hides nor stands in for this one's.
+        'def events():\n    argv = ["docker", "events"]\n    subprocess.Popen(argv)\n'
+        'def version():\n    argv = ["git", "--version"]\n    subprocess.run(argv)\n',
     ],
 )
 def test_a_script_runs_docker_only_through_docker_command(
@@ -383,14 +386,16 @@ def test_a_script_runs_docker_only_through_docker_command(
     _write(
         tmp_path,
         "scripts/docker_command.py",
-        "def run_docker(argv):\n    return subprocess.Popen(list(argv))\n",
+        'def version():\n    return subprocess.run(["docker", "version"])\n',
     )
     _write(
         tmp_path,
         "scripts/others.py",
         'def just(argv):\n    subprocess.run([tool("just"), *argv])\n'
         'def tree(git, commit):\n    subprocess.Popen([git, "archive", commit])\n'
-        'def query():\n    run_docker(["docker", "ps"])\n',
+        'def query():\n    run_docker(["docker", "ps"])\n'
+        'def version():\n    argv = ["git", "--version"]\n    subprocess.run(argv)\n'
+        'def events():\n    argv = ["docker", "events"]\n',
     )
 
     assert set(check.find(tmp_path)) == {("docker-command", "scripts/bypass.py")}
