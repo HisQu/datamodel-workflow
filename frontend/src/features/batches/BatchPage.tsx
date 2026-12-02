@@ -25,6 +25,7 @@ import ItemReferenceName from "../items/ItemReferenceName";
 import { useSession } from "../../session/sessionContext";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../shared/loading/useRefreshWhileVisible";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
@@ -45,12 +46,7 @@ export default function BatchPage() {
   const { state, reload, refresh } = useLoad(loadBatch);
   useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.title } : null);
   const active = state.status === "loaded" && ACTIVE_STATES.has(state.value.state);
-
-  useEffect(() => {
-    if (!active) return undefined;
-    const timer = window.setInterval(refresh, REFRESH_MILLISECONDS);
-    return () => { window.clearInterval(timer); };
-  }, [active, refresh]);
+  useRefreshWhileVisible(refresh, active ? REFRESH_MILLISECONDS : null);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
