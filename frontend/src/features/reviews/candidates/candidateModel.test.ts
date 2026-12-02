@@ -20,6 +20,7 @@ function view(id: string, target: string, total: number, state: "open" | "resolv
       evidence: [],
       sources: [],
       state,
+      foundAtHead: "h1",
       resolution: null,
       history: [],
     },

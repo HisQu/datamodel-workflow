@@ -18,7 +18,10 @@ vi.mock("../conflicts/conflictTermNames", async (importOriginal) => ({
 // The version each proposal was decided at still holds the dropped term, by the name the reviewer saw.
 vi.mock("../../ontology", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useTermCardsByCommit: () => new Map([["decided-1", new Map([[`${EX}Monachus`, { iri: `${EX}Monachus`, labels: [{ text: "Mönch", language: "de" }] }]])]]),
+  useTermCardsByCommit: () => new Map([
+    ["decided-1", new Map([[`${EX}Monachus`, { iri: `${EX}Monachus`, labels: [{ text: "Mönch", language: "de" }] }]])],
+    ["found-1", new Map([[`${EX}Cella`, { iri: `${EX}Cella`, labels: [{ text: "Zelle", language: "de" }] }]])],
+  ]),
 }));
 
 let host: HTMLDivElement;
@@ -41,7 +44,7 @@ const decided = (term: string, target: string, kind: CandidateResolution["kind"]
   candidate: {
     candidateId: term, term, target,
     scores: { total: 0.9, lexical: null, semantic: null, structural: null },
-    evidence: [], sources: [], state: "resolved", resolution: resolution(kind, target), history: [],
+    evidence: [], sources: [], state: "resolved", foundAtHead: "found-1", resolution: resolution(kind, target), history: [],
   },
   termSummary: null, targetSummary: null, fields: [], needsResolution: false, suggestsMerge: false,
 });
@@ -66,4 +69,19 @@ it("says the viewer's own resolution was theirs, in the by-you words", () => {
     root.render(createElement(CandidateDecisions, { review, views: [decided(`${EX}Monachus`, `${EX}Frater`, "drop_new")] }));
   });
   expect(host.querySelector("summary")?.textContent).toBe("Mönch: reviews.curation.resolved.byYou.drop_new");
+});
+
+// Spec: #242 (Sol review of the merge e2971f7c1): a dismissal records no head of its own. When a later merge drops its
+// term, the dismissal still names the term, as it was where the proposal was found, never as one without a name.
+it("names a dismissed proposal's dropped term where the proposal was found", () => {
+  const dismissed = decided(`${EX}Cella`, `${EX}Frater`, "drop_new");
+  const view: CandidateView = {
+    ...dismissed,
+    candidate: { ...dismissed.candidate, state: "dismissed", resolution: null, history: [{ state: "dismissed", actor: "u-ada", at: "2026-12-01T10:00:00Z", reason: "" }] },
+  };
+  act(() => {
+    root.render(createElement(CandidateDecisions, { review, views: [view] }));
+  });
+  expect(host.textContent).toContain("Zelle");
+  expect(host.textContent).not.toContain("reviews.unnamedTerm");
 });

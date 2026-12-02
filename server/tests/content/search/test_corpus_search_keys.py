@@ -265,3 +265,61 @@ async def test_a_cited_unit_keeps_a_label_only_on_that_unit_or_its_head(
     assert await by_key("3/60/1", "subentry") == (["subentry.1"], 1)
     assert await by_key("3/60/2", "subentry") == ([], 0)
     assert await by_key("3/60", None) == ([None], 1)
+
+
+async def test_a_cited_unit_in_a_search_of_one_kind_takes_the_label_from_that_kind_only(
+    search_module: ContentModule, recorded: Recorded
+) -> None:
+    """F141 with #167, #218 (Sol review of the merge e2971f7c1): a search limited to a kind of
+    segment takes the labels named from that kind only, for the cited part too. A label on the
+    head and on subentry 2 leaves subentry 2 cited, never subentry 1 by its head."""
+    cited = _KEYED.model_copy(
+        update={"citation_forms": (CitationForm(short="{document}/{segment}", first=0),)}
+    )
+    entry = CorpusImportRecord(
+        key="10300061",
+        text="Hugo Erdichtet, cleric.\n1. Asks for a benefice.\n2. Asks for a dispensation.",
+    )
+    register = await make_corpus(search_module, (entry,), cited)
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=1)
+    document = listed.documents[0].reference.item_id
+    labels = VersionRef(ItemId.generate(), GitObjectId("1" * 40))
+    place = LabelRef(labels.item_id, "place")
+    recorded.data = [
+        AttachedData(
+            document=document,
+            kind=AttachedKind.ANNOTATION,
+            state=AttachedState.ACCEPTED,
+            label_list=labels,
+            labels=frozenset({place}),
+            terms=frozenset(),
+            label_marks=frozenset(
+                {
+                    LabelMark(place, SegmentPath.parse("head"), ""),
+                    LabelMark(place, SegmentPath.parse("subentry.2"), ""),
+                }
+            ),
+        )
+    ]
+    with_place = AttachedWith(
+        kinds=frozenset(), labels=frozenset({place}), terms=frozenset(), accepted_only=False
+    )
+
+    async def by_key(query: str, unit_type: str | None) -> list[str | None]:
+        result = await search_module.corpus_search.search(
+            [register],
+            query,
+            segment_type="subentry",
+            unit_type=unit_type,
+            limit=10,
+            attached=with_place,
+        )
+        return [
+            None if hit.unit is None else str(hit.unit.segment_path)
+            for hit in result.hits
+            if hit.by_key
+        ]
+
+    for unit_type in ("subentry", None):
+        assert await by_key("3/61/2", unit_type) == ["subentry.2"]
+        assert await by_key("3/61/1", unit_type) == []

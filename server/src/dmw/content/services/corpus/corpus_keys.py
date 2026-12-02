@@ -112,15 +112,9 @@ def _cited_and_labelled(
         return False
     if not isinstance(restriction, OnlyDocuments) or not restriction.labelled_segments:
         return True
-    *above, last = path.steps
-    parent = root.descendant(SegmentPath(tuple(above))) if above else root
-    leading = (
-        next((lead for child, lead in parent.units() if child.step == last), None)
-        if parent is not None
-        else None
-    )
     item = document.item_id
-    lead = None if leading is None else ItemSegment(item, SegmentPath((*above, leading.step)))
+    context = root.context_of(path)
+    lead = None if context is None else ItemSegment(item, context)
     return restriction.leaves_unit(ItemSegment(item, path), lead)
 
 

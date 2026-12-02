@@ -371,18 +371,19 @@ def restriction_of(
         and wanted.terms <= attachments.terms
         and all(named.found_in(attachments) for named in wanted.named)
     }
-    labelled = _labelled_segments(left, wanted)
+    labelled = _labelled_segments(left, wanted, segment_type)
     if by_unit and not all(labelled):  # a label that lies in no segment is on no unit
         return OnlyDocuments(frozenset())
     return OnlyDocuments(frozenset(left), labelled)
 
 
 def _labelled_segments(
-    left: Mapping[ItemId, DocumentAttachments], wanted: AttachedWith
+    left: Mapping[ItemId, DocumentAttachments], wanted: AttachedWith, segment_type: str | None
 ) -> tuple[frozenset[ItemSegment], ...]:
-    """For each label `wanted` names, the segments of the documents left that it lies in."""
+    """For each label `wanted` names, the segments of the documents left that it lies in; in a
+    search limited to a kind of segment, only those of that kind, as the documents are left."""
     conditions: list[Callable[[DocumentAttachments], Iterable[LabelMark]]] = [
-        *(partial(_marks_of, label, None) for label in wanted.labels),
+        *(partial(_marks_of, label, segment_type) for label in wanted.labels),
         *(partial(_marks_of, place.label, place.segment_type) for place in wanted.placed),
         *(named.marks_in for named in wanted.named),
     ]
