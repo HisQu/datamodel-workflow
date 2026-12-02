@@ -159,6 +159,51 @@ def test_symmetric_and_n_ary_axioms_change_every_term_they_name() -> None:
     }
 
 
+OFFICES: Final = (
+    "ex:bishop a owl:NamedIndividual . ex:dean a owl:NamedIndividual .\n"
+    "[] a owl:AllDifferent ; owl:distinctMembers ( ex:bishop ex:dean ) .\n"
+    "[] a owl:AllDisjointClasses ; owl:members ( ex:Grant ex:Person ex:Event ) .\n"
+)
+
+
+def test_an_n_ary_axiom_that_only_gains_members_changes_only_the_new_members() -> None:
+    """#250, 2 Dec: an `owl:AllDifferent` list that gained new offices flagged every old
+    office as changed, and every item using one as a conflict."""
+    before = BASE + OFFICES
+    grown = (
+        BASE
+        + OFFICES.replace("ex:bishop ex:dean )", "ex:bishop ex:dean ex:provost )")
+        + "ex:provost a owl:NamedIndividual .\n"
+    )
+
+    assert _changes(before, grown) == {"provost": (TermChangeKind.ADDED,)}
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        BASE + OFFICES.replace("ex:Grant ex:Person ex:Event", "ex:Grant ex:Person"),
+        BASE + OFFICES.replace("ex:Grant ex:Person ex:Event", "ex:Grant ex:Person ex:Mandate"),
+        BASE + OFFICES.replace("[] a owl:AllDisjointClasses", "[] a owl:AllDifferent"),
+        BASE + OFFICES.split("[] a owl:AllDisjointClasses")[0],
+    ],
+    ids=["shrunk", "a_member_replaced", "another_axiom_type", "removed"],
+)
+def test_an_n_ary_axiom_that_loses_a_member_changes_all_its_old_members(after: str) -> None:
+    changes = _changes(BASE + OFFICES, after)
+
+    for old_member in ("Grant", "Person", "Event"):
+        assert changes[old_member] == (TermChangeKind.SIGNATURE_CHANGED,)
+    assert not {"bishop", "dean"} & set(changes), "the other, unchanged axiom changes nobody"
+
+
+def test_the_ontology_header_is_no_term() -> None:
+    """A module's own version (`owl:versionInfo`) is its release, not a term without a label."""
+    header = '<https://example.org/fictional-ontology> a owl:Ontology ; owl:versionInfo "{}" .\n'
+
+    assert _changes(BASE + header.format("1.0.0"), BASE + header.format("1.1.0")) == {}
+
+
 def test_an_annotated_new_subclass_axiom_changes_only_the_new_subclass() -> None:
     annotated = BASE + (
         'ex:Fresh a owl:Class ; rdfs:label "fresh"@en ; rdfs:subClassOf ex:Grant .\n'

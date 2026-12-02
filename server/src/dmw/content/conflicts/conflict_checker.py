@@ -8,7 +8,6 @@ the model consists of.
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.derived_sources import derived_source_findings
@@ -16,8 +15,7 @@ from dmw.content.conflicts.duplicates import possible_duplicates
 from dmw.content.conflicts.findings import check_regressions, conflict_outcome
 from dmw.content.conflicts.item_usage import connected_item_usages, finding_item_of
 from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun
-from dmw.content.conflicts.term_changes import term_changes
-from dmw.content.ontology.model_graph import model_graph
+from dmw.content.conflicts.term_changes import module_term_changes, term_changes
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
@@ -33,7 +31,7 @@ if TYPE_CHECKING:
     from dmw.content.conflicts.findings import CheckRegression
     from dmw.content.conflicts.model import FindingItem
     from dmw.content.domain.project_items import CheckRun
-    from dmw.content.ontology.model_graph import ModelGraph, ModuleGraph
+    from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.ontology import OntologyService
@@ -176,12 +174,10 @@ def _own_changes(base: ModelGraph, head: ModelGraph) -> dict[ItemId, frozenset[s
         old, new = base_modules.get(item_id), head_modules.get(item_id)
         if old is not None and new is not None and old.graph == new.graph:
             continue
-        like = next(module for module in (old, new) if module is not None)
-        changes = term_changes(_alone(old, like), _alone(new, like))
+        changes = module_term_changes(
+            item_id,
+            old.graph if old is not None else _EMPTY_GRAPH,
+            new.graph if new is not None else _EMPTY_GRAPH,
+        )
         own[item_id] = frozenset(change.iri for change in changes)
     return own
-
-
-def _alone(module: ModuleGraph | None, like: ModuleGraph) -> ModelGraph:
-    """A model of this one module, or of none (an empty one) where it is missing."""
-    return model_graph([module if module is not None else replace(like, graph=_EMPTY_GRAPH)])

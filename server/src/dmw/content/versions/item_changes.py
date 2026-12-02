@@ -16,13 +16,11 @@ Each kind's own fields are judged in `process_reasons`; what each reason weighs 
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import TermChangeKind
-from dmw.content.conflicts.term_changes import term_changes
-from dmw.content.ontology.model_graph import ModelGraph, ModuleGraph, model_graph
+from dmw.content.conflicts.term_changes import module_term_changes
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import BINDINGS_SCHEMA
 from dmw.content.process.definition_files import parse_definition
@@ -46,7 +44,6 @@ from dmw.content.versions.process_reasons import process_reasons
 from dmw.content.versions.reasons import ChangeReason
 from dmw.content.versions.semantic_versions import VersionBump, largest_bump
 from dmw.kernel.config import ChangeKind
-from dmw.kernel.refs import GitObjectId, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -255,7 +252,9 @@ def _triple_reasons(
         )
         return frozenset({ChangeReason.SHAPES_CHANGED if tightened else ChangeReason.SHAPES_ADDED})
     term_kinds = {
-        kind for change in term_changes(_model_of(base), _model_of(head)) for kind in change.kinds
+        kind
+        for change in module_term_changes(base.header.item_id, base.graph, head.graph)
+        for kind in change.kinds
     }
     annotations_only = all(triple.predicate in _ANNOTATION_PREDICATES for triple in changed)
     if annotations_only and not term_kinds & _STRUCTURAL_TERM_CHANGES:
@@ -280,24 +279,6 @@ def _is_display_triple(triple: RdfTriple) -> bool:
         or triple.predicate in _DISPLAY_HINTS
         or (triple.predicate == RDF_TYPE and triple.object == _SHACL_PROPERTY_GROUP)
     )
-
-
-def _model_of(item: StoredRdfItem) -> ModelGraph:
-    """A model of this one module. Its reference names the module's own blob."""
-    return model_graph(
-        [
-            ModuleGraph(
-                reference=VersionRef(item_id=item.header.item_id, version=_NO_BLOB),
-                name=item.header.name,
-                prefixes=item.prefixes,
-                graph=item.graph,
-            )
-        ]
-    )
-
-
-_NO_BLOB: Final = GitObjectId(hashlib.sha1(b"blob 0\0", usedforsecurity=False).hexdigest())
-"""The empty blob's ID: the term cards' module reference, which nothing here reads."""
 
 
 def _field_reasons(

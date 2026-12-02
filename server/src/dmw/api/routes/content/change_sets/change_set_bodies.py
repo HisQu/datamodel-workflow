@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
 from dmw.content.public.project import ChangeSetEditBody, FieldDiff, ProjectItemKind
+from dmw.content.public.reviews import TermChangeKind
 from dmw.content.public.services import ReadinessCaseKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState, FileChangeKind
 from dmw.kernel.checks import (
@@ -19,6 +21,7 @@ from dmw.kernel.checks import (
 
 if TYPE_CHECKING:
     from dmw.content.public.project import ChangeSetView, CheckRun, ItemDiff, NothingToChange
+    from dmw.content.public.reviews import TermChange
     from dmw.content.public.services import DataModelReadiness, ReadinessCase, VersionChecks
     from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.checks import CheckFinding, CheckReport, CheckResult
@@ -149,12 +152,33 @@ class ChangeSetBody(_Body):
         )
 
 
+class TermChangeBody(_Body):
+    iri: str
+    kinds: list[TermChangeKind]
+    labels: list[TermLabelBody] = Field(description="Each with its language, for the reader's.")
+    renamed_to: str | None
+
+    @classmethod
+    def of(cls, change: TermChange) -> Self:
+        return cls(
+            iri=change.iri,
+            kinds=list(change.kinds),
+            labels=[
+                TermLabelBody(text=label.text, language=label.language) for label in change.labels
+            ],
+            renamed_to=change.renamed_to,
+        )
+
+
 class TripleDiffBody(_Body):
     added_triples: list[str] = Field(description="N-Triples, at most the configured number.")
     removed_triples: list[str]
     added_count: int
     removed_count: int
     touched_terms: list[str]
+    term_changes: list[TermChangeBody] = Field(
+        description="For an ontology module, the terms its own change changes; else empty."
+    )
 
 
 class ItemDiffBody(_Body):
@@ -194,6 +218,7 @@ class ItemDiffBody(_Body):
                     added_count=content.added_count,
                     removed_count=content.removed_count,
                     touched_terms=list(content.touched_terms),
+                    term_changes=[TermChangeBody.of(change) for change in content.term_changes],
                 )
             ),
             changed_fields=list(content.changed_fields) if isinstance(content, FieldDiff) else None,

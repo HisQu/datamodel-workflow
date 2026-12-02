@@ -8,8 +8,11 @@ from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, ChangeSetViewBody
-from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
+from dmw.api.routes.content.change_sets.change_set_bodies import (
+    ChangeSetBody,
+    ChangeSetViewBody,
+    TermChangeBody,
+)
 from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
 from dmw.api.routes.content.reviews.merge_block_bodies import MergeBlocksBody
 from dmw.api.routes.content.reviews.review_subject_bodies import ReviewSubjectBody
@@ -285,13 +288,6 @@ class DependentFindingBody(_Body):
     renamed_to: str | None
 
 
-class TermChangeBody(_Body):
-    iri: str
-    kinds: list[TermChangeKind]
-    labels: list[TermLabelBody] = Field(description="Each with its language, for the reader's.")
-    renamed_to: str | None
-
-
 class ConflictCheckBody(_Body):
     conflict_check_id: str
     version: str
@@ -319,18 +315,7 @@ class ConflictCheckBody(_Body):
             rules_version=run.rules.rules_version,
             base_checked=run.base_checked,
             counts={level: outcome.counts.get(level, 0) for level in ConflictLevel},
-            term_changes=[
-                TermChangeBody(
-                    iri=change.iri,
-                    kinds=list(change.kinds),
-                    labels=[
-                        TermLabelBody(text=label.text, language=label.language)
-                        for label in change.labels
-                    ],
-                    renamed_to=change.renamed_to,
-                )
-                for change in outcome.term_changes
-            ],
+            term_changes=[TermChangeBody.of(change) for change in outcome.term_changes],
             findings=[
                 ConflictFindingBody(
                     level=finding.level,

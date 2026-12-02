@@ -11,6 +11,7 @@ from dmw.kernel.ids import TypedIdentifier
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.content.conflicts.model import TermChange
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_contents import (
@@ -110,6 +111,9 @@ class ListedTripleDiff:
     removed_count: int
     touched_terms: tuple[str, ...]
     """IRIs of the domain terms the change touches (content spec D-12)."""
+    term_changes: tuple[TermChange, ...]
+    """For an ontology module, how its own change changes terms (`module_term_changes`): what
+    a review says first. Empty for other RDF items."""
 
 
 @dataclass(frozen=True, slots=True)
