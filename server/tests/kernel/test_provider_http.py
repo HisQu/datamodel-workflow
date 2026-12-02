@@ -109,15 +109,22 @@ async def test_every_outward_request_names_dmw_and_a_body_past_its_bound_is_not_
 
 @pytest.mark.parametrize(
     ("status_line", "length"),
-    [(b"200 OK", b"10"), (b"200 OK", b"10 "), (b"404 Not Found", b"10")],
-    ids=["answer", "length_with_space", "refusal"],
+    [
+        (b"200 OK", b"10"),
+        (b"200 OK", b"10 "),
+        (b"404 Not Found", b"10"),
+        (b"200 OK", b"10, 10"),
+        (b"200 OK", b"ten"),
+    ],
+    ids=["answer", "length_with_space", "refusal", "list_length", "word_length"],
 )
 async def test_a_body_that_breaks_off_before_its_declared_length_is_not_whole(
     status_line: bytes, length: bytes
 ) -> None:
     # Spec (review rounds 1 and 2): a graph cut short by a closed connection must not read
     # back as the shorter graph; urllib hands such a body back without an error, whatever
-    # spacing the declared length has, for a refusal as for an answer.
+    # spacing the declared length has, for a refusal as for an answer. A length that can't be
+    # read leaves the body's end unknown (RFC 9110 §8.6), so no body is whole then either.
     outcome, _ = await _answer_once(
         b"HTTP/1.1 " + status_line + b"\r\nContent-Length: " + length + b"\r\n\r\nfour"
     )
@@ -125,6 +132,17 @@ async def test_a_body_that_breaks_off_before_its_declared_length_is_not_whole(
     assert isinstance(outcome, ProviderResponse)
     assert outcome.body == b""
     assert outcome.body_failure == NoAnswer("IncompleteRead", timed_out=False)
+
+
+@pytest.mark.parametrize(
+    "framing",
+    [b"Transfer-Encoding: chunked\r\n\r\n4\r\nfour\r\n0\r\n\r\n", b"Connection: close\r\n\r\nfour"],
+    ids=["chunked", "until_close"],
+)
+async def test_a_whole_body_without_a_declared_length_is_whole(framing: bytes) -> None:
+    outcome, _ = await _answer_once(b"HTTP/1.1 200 OK\r\n" + framing)
+
+    assert outcome == ProviderResponse(200, b"four")
 
 
 async def test_a_header_that_cannot_be_sent_is_no_answer_and_never_quoted() -> None:
