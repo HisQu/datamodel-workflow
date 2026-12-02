@@ -270,6 +270,17 @@ SERVER_RULES: Final = (
         write_route_sites,
     ),
     (
+        "outward-http",
+        ("server/src",),
+        ("server/src/dmw/kernel/provider_http.py",),
+        "send through dmw.kernel.provider_http (its time limit, user agent, no redirects, "
+        "bounded body); map its statuses and NoAnswer to your own error",
+        _lines(
+            r"\burllib\.request\b|\burlopen\(|"
+            r"^\s*(?:import|from)\s+(?:http\.client|httpx2?|requests|aiohttp|urllib3)\b"
+        ),
+    ),
+    (
         "value-kind-fit",
         ("server/src/dmw/content/process",),
         ("server/src/dmw/content/process/declarations/fitting.py",),

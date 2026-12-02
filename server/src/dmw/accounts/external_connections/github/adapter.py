@@ -308,7 +308,6 @@ class GitHubAppProvider:
         return {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": _API_VERSION,
-            "User-Agent": "DMW",
         }
 
     async def _api(
@@ -338,7 +337,6 @@ class GitHubAppProvider:
             headers={
                 "Accept": "application/json",
                 "Content-Type": "application/x-www-form-urlencoded",
-                "User-Agent": "DMW",
             },
             body=body,
         )

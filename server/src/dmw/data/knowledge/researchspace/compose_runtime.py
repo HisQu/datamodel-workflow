@@ -13,13 +13,12 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-import urllib.error
-import urllib.request
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.data.knowledge.researchspace.commands import run_command
 from dmw.data.knowledge.researchspace.ports import RuntimeStatus
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderHttp
 from dmw.kernel.rdf import Iri
 
 if TYPE_CHECKING:
@@ -28,6 +27,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ResearchSpaceSettings
 
 _POLL_SECONDS: Final = 1.0
+_PROBE_SECONDS: Final = 5
 _STATUS_SECONDS: Final = 20
 
 
@@ -55,7 +55,7 @@ class ComposeResearchSpaceRuntime:
         if restart.exit_code != 0:
             msg = "restart"
             raise _unavailable(msg, restart.last_lines)
-        if settings.runtime.ready_url and not await asyncio.to_thread(self._wait_until_ready):
+        if settings.runtime.ready_url and not await self._wait_until_ready():
             raise DmwError(
                 ErrorCode.RESEARCHSPACE_UNAVAILABLE,
                 "ResearchSpace did not answer after its restart; it may still be starting.",
@@ -74,10 +74,10 @@ class ComposeResearchSpaceRuntime:
             )
         try:
             for graph in configuration.remove:
-                await self._store.delete_async(Iri(graph))
+                await self._store.delete(Iri(graph))
             for entry in configuration.install:
                 body = await asyncio.to_thread(entry.n_triples.read_bytes)
-                await self._store.replace_async(Iri(entry.graph), body)
+                await self._store.replace(Iri(entry.graph), body)
         except DmwError as error:
             msg = "install"
             raise _unavailable(msg, error.message) from error
@@ -95,19 +95,16 @@ class ComposeResearchSpaceRuntime:
             return RuntimeStatus.UNREACHABLE
         return service_status(result.stdout)
 
-    def _wait_until_ready(self) -> bool:
+    async def _wait_until_ready(self) -> bool:
+        """Whether ResearchSpace answers below a server error before the ready time ends."""
         runtime = self._settings.runtime
+        http = ProviderHttp(provider="ResearchSpace", timeout_seconds=_PROBE_SECONDS)
         deadline = time.monotonic() + runtime.ready_timeout_seconds
         while time.monotonic() < deadline:
-            try:
-                with urllib.request.urlopen(runtime.ready_url, timeout=_POLL_SECONDS * 5):  # noqa: S310 - configured http(s) URL
-                    return True
-            except urllib.error.HTTPError as error:
-                if error.code < 500:
-                    return True
-            except (urllib.error.URLError, OSError):
-                pass
-            time.sleep(_POLL_SECONDS)
+            answer = await http.exchange(OutwardRequest("GET", runtime.ready_url))
+            if not isinstance(answer, NoAnswer) and answer.status < 500:
+                return True
+            await asyncio.sleep(_POLL_SECONDS)
         return False
 
 

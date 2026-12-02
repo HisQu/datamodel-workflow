@@ -143,6 +143,20 @@ def _write(root: Path, relative: str, text: str) -> None:
             '@router.api_route("/a", methods=["GET"])\nasync def read(): ...\n',
             2,
         ),
+        (  # The Hydra adapter's own urlopen, which the kernel's outward client replaced (X-H1).
+            "outward-http",
+            "server/src/dmw/accounts/adapters/hydra_engine.py",
+            "with urllib.request.urlopen(request, timeout=10) as response:\n",
+            "url = f'{admin}?{urllib.parse.urlencode(query)}'\n",
+            1,
+        ),
+        (
+            "outward-http",
+            "server/src/dmw/data/knowledge/exporters/fictional.py",
+            "import httpx\n",
+            "from dmw.kernel.provider_http import ProviderHttp\n",
+            1,
+        ),
         (  # The Workflow wiring's kind-overlap check, which ADR-0043 E6 replaced (fe91d9225).
             "value-kind-fit",
             "server/src/dmw/content/process/workflow_rules.py",
@@ -193,6 +207,7 @@ def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
         ("check-admission", "threads/services/output_checks/a.py", "model_problems(value)\n"),
         ("merged-history", "content/versioning/a.py", "store.first_parent_history(head)\n"),
         ("scope-grammar", "content/corpus/a.py", "from scopes import UnionScope\n"),
+        ("outward-http", "kernel/provider_http.py", "import urllib.request\n"),
     ],
 )
 def test_the_declared_owners_can_do_their_job(

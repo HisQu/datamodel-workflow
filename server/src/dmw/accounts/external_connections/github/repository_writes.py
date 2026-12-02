@@ -297,7 +297,6 @@ class GitHubRepositoryWriter:
         headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": _API_VERSION,
-            "User-Agent": "DMW",
             "Authorization": f"Bearer {bearer.get_secret_value()}",
         }
         if body is not None:

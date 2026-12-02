@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 import pyoxigraph
 import pytest
+from pydantic import SecretStr
 
 from dmw.data import Configuration, ReleaseInput, RuntimeStatus
-from dmw.data.knowledge.exporters.graph_store_client import GraphStoreClient
+from dmw.data.knowledge.exporters.graph_store_client import GraphStoreClient, graph_store_request
 from dmw.data.knowledge.researchspace.compose_runtime import (
     ComposeResearchSpaceRuntime,
     service_status,
@@ -23,6 +24,7 @@ from dmw.data.knowledge.researchspace.ports import ConfigurationGraph
 from dmw.data.knowledge.researchspace.tool_configurator import ToolConfigurator
 from dmw.kernel.config import GraphStoreTargetSettings, load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import Iri
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 
 if TYPE_CHECKING:
@@ -178,3 +180,44 @@ async def test_without_a_store_target_nothing_is_installed(tmp_path: Path) -> No
             Configuration(digest="sha256:" + "0" * 64, projects=(), install=(), remove=())
         )
     assert missing.value.code is ErrorCode.RESEARCHSPACE_NOT_CONFIGURED
+
+
+@pytest.mark.parametrize(
+    ("method", "body", "headers"),
+    [
+        ("GET", None, {"Accept": "application/n-triples", "Authorization": f"Bearer {TOKEN}"}),
+        (
+            "PUT",
+            b"<a> <b> <c> .\n",
+            {
+                "Content-Type": "application/n-triples; charset=utf-8",
+                "Authorization": f"Bearer {TOKEN}",
+            },
+        ),
+        ("DELETE", None, {"Authorization": f"Bearer {TOKEN}"}),
+    ],
+)
+def test_the_graph_store_request_names_one_graph_and_its_token_only_in_the_header(
+    method: Literal["GET", "PUT", "DELETE"], body: bytes | None, headers: dict[str, str]
+) -> None:
+    # Spec: K-7, the SPARQL 1.1 Graph Store HTTP Protocol: `?graph=<IRI>` per named graph,
+    # N-Triples bodies; the bearer token goes only into the request header.
+    target = GraphStoreTargetSettings.model_validate(
+        {
+            "id": "researchspace-store",
+            "title": "ResearchSpace's store",
+            "kind": "graph_store",
+            "endpoint": "http://127.0.0.1:8080/dataset/data",
+            "bearer_token": TOKEN,
+        }
+    )
+
+    request = graph_store_request(target, Iri(EX + "model#v1"), method, body)
+
+    assert (request.method, request.body, dict(request.headers)) == (method, body, headers)
+    assert request.url == (
+        "http://127.0.0.1:8080/dataset/data?graph="
+        "http%3A%2F%2F127.0.0.1%3A8000%2Fid%2Ffictional%2Fmodel%23v1"
+    )
+    no_token = target.model_copy(update={"bearer_token": SecretStr("")})
+    assert "Authorization" not in graph_store_request(no_token, Iri(EX), method, body).headers

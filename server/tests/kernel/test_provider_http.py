@@ -8,7 +8,7 @@ import threading
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.provider_http import ProviderHttp
+from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderHttp
 
 pytestmark = pytest.mark.asyncio
 
@@ -71,3 +71,27 @@ async def test_a_providers_refusal_comes_back_as_its_status_and_body() -> None:
         refusing.join(timeout=5)
 
     assert (response.status, response.body) == (404, b"no")
+
+
+async def test_every_outward_request_names_dmw_and_a_body_past_its_bound_is_no_answer() -> None:
+    # Spec (X-H1): the kernel owns the user agent, and a body past the caller's bound is no
+    # usable answer, never a silently cut one (a cut graph would read back as a wrong digest).
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        received: list[bytes] = []
+
+        def answer_six_bytes() -> None:
+            connection = listener.accept()[0]
+            with connection:
+                received.append(connection.recv(65536))
+                connection.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nsix by")
+
+        answering = threading.Thread(target=answer_six_bytes, daemon=True)
+        answering.start()
+        http = ProviderHttp(provider="A store", timeout_seconds=5, response_limit_bytes=5)
+        answer = await http.exchange(
+            OutwardRequest("GET", f"http://127.0.0.1:{listener.getsockname()[1]}/graph")
+        )
+        answering.join(timeout=5)
+
+    assert answer == NoAnswer("ResponseTooLarge", timed_out=False)
+    assert b"\r\nUser-Agent: DMW\r\n" in received[0]
