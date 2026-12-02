@@ -60,6 +60,14 @@ describe("a person step's request in the log, reviewing an earlier entry's resul
     expect(markup).not.toContain("<section");
   });
 
+  // #260: the regest of a dense result drawn twice in one Run was built twice.
+  it("names instance data and links to the entry that drew it, without drawing its regest again", () => {
+    const markup = shown(reviewing({ output_kind: "instance_data", document: "fictional-document@v1", statements: [] }));
+    expect(markup).toContain(`href="${appPaths.thread("fictional-thread", 2)}"`);
+    expect(markup).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 2 }));
+    expect(markup).not.toContain("<details");
+  });
+
   it("keeps drawing an input its making entry does not draw", () => {
     const markup = shown(reviewing({ output_kind: "value", value_kind: "text", digest: "d", value: "The fictional input as text." }));
     expect(markup).toContain("The fictional input as text.");

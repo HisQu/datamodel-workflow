@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { requestBlob } from "../../../api/http/httpClient";
@@ -12,6 +12,8 @@ export default function ABoxTechnicalDetails({ extraction }: { extraction: Pick<
   const { t } = useTranslation();
   const [error, setError] = useState<UiError | null>(null);
   const [busy, setBusy] = useState(false);
+  // Written once per statement list, not on each render; mounted while shut, so find in page still reaches it.
+  const graph = useMemo(() => wholeGraph(extraction.instanceStatements), [extraction.instanceStatements]);
   const download = async () => {
     if (extraction.threadId === undefined || extraction.outputEntry === undefined) return;
     setBusy(true);
@@ -33,7 +35,7 @@ export default function ABoxTechnicalDetails({ extraction }: { extraction: Pick<
   return (
     <details>
       <summary className="app-link cursor-pointer text-sm">{t("data.abox.technical")}</summary>
-      <SourceView label={t("data.abox.technical")} language="turtle" value={wholeGraph(extraction.instanceStatements)} className="my-2" />
+      <SourceView label={t("data.abox.technical")} language="turtle" value={graph} className="my-2" />
       {extraction.threadId === undefined || extraction.outputEntry === undefined ? null : <AppButton variant="secondary" size="sm" disabled={busy} onClick={() => { void download(); }}>{t("data.abox.download")}</AppButton>}
       {error === null ? null : <ErrorNotice error={error} />}
     </details>
