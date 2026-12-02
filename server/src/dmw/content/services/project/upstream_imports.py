@@ -33,11 +33,12 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.project.term_alignments import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import (
+    RequestedVersion,
     follow_key,
-    followed_versions,
     is_current,
     lost_local_edits,
     pinned_paths,
+    pinned_repositories,
     pins_of,
     planned_import,
     requested_version,
@@ -58,7 +59,7 @@ if TYPE_CHECKING:
     from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.term_alignment.upstream_imports import PlannedImport, RequestedVersion
+    from dmw.content.term_alignment.upstream_imports import PlannedImport
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -99,9 +100,14 @@ class UpstreamImports:
 
     async def followed(self, version: CollectionVersionRef) -> tuple[RequestedVersion, ...]:
         """The repositories the project's pins at `version` follow, each with its branch or
-        tag (`followed_versions`); none when it pins nothing."""
+        tag (`pinned_repositories`); none when it pins nothing."""
         bound = await in_worker_thread(lambda: bound_upstream_modules(self._context, version))
-        return () if bound is None else followed_versions(bound[2])
+        repositories = () if bound is None else pinned_repositories(bound[2])
+        return tuple(
+            RequestedVersion(repository=found.repository, ref=found.follows)
+            for found in repositories
+            if found.follows is not None
+        )
 
     async def proposed_update(  # noqa: PLR0913 - one check, by keyword
         self,
@@ -133,10 +139,6 @@ class UpstreamImports:
         async def keep(read: UpstreamFiles) -> ChangeSetView | None:
             if is_current(pinned.pins, wanted, read.commit):
                 return None
-            key = follow_key(pinned.pins, wanted, read.commit)
-            earlier = await self._change_sets.keyed_change_set(project_id, key)
-            # Resumed as its first proposer's, as the key's own retry would: done or not.
-            proposer = actor if earlier is None else earlier.opened_by
             plan, edits = await in_worker_thread(lambda: self._planned(pinned, wanted, read))
             stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
             lost = lost_local_edits(pinned.pins, plan, stored)
@@ -162,9 +164,9 @@ class UpstreamImports:
                 wanted,
                 read.commit,
                 edits,
-                actor=proposer,
+                actor=actor,
                 origin=origin,
-                key=key,
+                key=follow_key(pinned.pins, wanted, read.commit),
             )
 
         return await self._read(project_id, person, wanted, pinned, keep, stop=stop)
@@ -209,6 +211,7 @@ class UpstreamImports:
             actor=actor,
             origin=origin,
             client_key=key,
+            key_shared=True,
             admit_pins=NO_LIBRARY_PINS,
         )
 

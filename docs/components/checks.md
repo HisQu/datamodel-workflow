@@ -313,9 +313,11 @@ names a commit the pins don't, the installation proposes the import as one chang
 the repository and that commit (`UpstreamImports.proposed_update`), so a commit is proposed
 once, even after a person scrapped it. A person's import (`builtin:import_upstream_modules@1`)
 takes the same path and key, whoever asks first, so it never opens a second change set for a
-commit: a later asker resumes it as its first proposer's; a branch the pins don't follow yet is
-keyed by it too, and no person or agent may name a key of that form (built provisionally
-2026-12-02).
+commit, even when both ask at once: module B reserves the key for the whole project
+(`key_shared`, one unique index), and a later asker resumes the change set as its first
+proposer's. A branch the pins don't follow yet is keyed by it too. The key is the server's
+own: a person's or agent's own key never reaches a change set reserved under it (built
+provisionally 2026-12-02).
 The newest version's overview on the data model page lists each pinned repository with the
 branch it follows, and "Check for a new version" prepares a Run with the repository and the
 branch filled in, where the person picks the import Workflow (ADR-0026 D6). It never merges. A private repository is read only through the project's

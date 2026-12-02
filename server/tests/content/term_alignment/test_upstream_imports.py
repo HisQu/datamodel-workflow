@@ -9,16 +9,15 @@ import pytest
 
 from dmw.content.term_alignment.upstream_imports import (
     ModuleSource,
+    PinnedRepository,
     PlannedImport,
     RequestedVersion,
     follow_key,
-    followed_versions,
     is_current,
     lost_local_edits,
     pinned_repositories,
     planned_import,
     requested_version,
-    require_caller_key,
 )
 from dmw.content.term_alignment.upstream_modules import (
     UpstreamModule,
@@ -177,10 +176,14 @@ def test_a_repository_is_followed_only_when_its_pins_follow_one_branch_or_tag() 
         )
     )
 
-    assert followed_versions(PINS) == (RequestedVersion(REPOSITORY, "core"),), (
-        "a repository whose pins follow nothing is not read"
-    )
-    assert followed_versions(split) == (RequestedVersion(STANDARD, "main"),), (
+    assert pinned_repositories(PINS) == (
+        PinnedRepository(REPOSITORY, "core"),
+        PinnedRepository(STANDARD, None),
+    ), "a repository whose pins follow nothing is listed, following nothing"
+    assert pinned_repositories(split) == (
+        PinnedRepository(REPOSITORY, None),
+        PinnedRepository(STANDARD, "main"),
+    ), (
         "pins of one repository that follow two branches name no one to follow; a pin "
         "written before pins named one follows the others', as a person's import does"
     )
@@ -203,17 +206,6 @@ def test_one_proposal_per_repository_and_commit_and_a_new_branch_is_its_own() ->
     ), "choosing another branch is a change of its own, even at a commit proposed before"
 
 
-def test_only_an_import_writes_under_an_import_key() -> None:
-    key = follow_key(PINS, RequestedVersion(REPOSITORY, "core"), NEW)
-
-    with pytest.raises(DmwError) as refused:
-        require_caller_key(key)
-    require_caller_key("a-person's-retry-key")
-    require_caller_key(None)
-
-    assert refused.value.code is ErrorCode.INVALID_VALUE
-
-
 def test_each_pinned_repository_is_listed_once_with_the_branch_a_check_reads() -> None:
     mixed = UpstreamModules(
         modules=(
@@ -223,9 +215,10 @@ def test_each_pinned_repository_is_listed_once_with_the_branch_a_check_reads() -
         )
     )
 
-    assert pinned_repositories(mixed) == ((REPOSITORY, "core"), (STANDARD, None)), (
-        "one repository however its pins write it; a pin without a branch follows the others'"
-    )
+    assert pinned_repositories(mixed) == (
+        PinnedRepository(REPOSITORY, "core"),
+        PinnedRepository(STANDARD, None),
+    ), "one repository however its pins write it; a pin without a branch follows the others'"
 
 
 def test_nothing_is_new_only_at_the_pinned_commit_on_the_branch_the_pins_follow() -> None:

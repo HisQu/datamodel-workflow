@@ -165,8 +165,10 @@ class OntologyTermListingBody(_Body):
             upstream_repositories=[]
             if pins is None
             else [
-                UpstreamRepositoryBody(repository=public_remote(repository), ref=ref)
-                for repository, ref in pinned_repositories(pins)
+                UpstreamRepositoryBody(
+                    repository=public_remote(found.repository), ref=found.follows
+                )
+                for found in pinned_repositories(pins)
             ],
         )
 

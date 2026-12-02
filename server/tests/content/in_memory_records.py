@@ -106,13 +106,16 @@ class InMemoryChangeSetRecords:
         self.records: dict[ChangeSetId, ChangeSetRecord] = {}
 
     async def insert(self, record: ChangeSetRecord) -> None:
-        if record.change_set_id in self.records or (
-            record.client_key is not None
-            and await self.find_by_client_key(
-                record.collection_id, record.opened_by, record.client_key
-            )
-            is not None
-        ):
+        key = record.client_key
+        same_key = [  # as the indexes `one_proposal_per_caller_key` and `..._shared_key` see it
+            stored
+            for stored in self.records.values()
+            if key is not None
+            and stored.collection_id == record.collection_id
+            and stored.client_key == key
+            and (stored.opened_by == record.opened_by or (record.key_shared and stored.key_shared))
+        ]
+        if record.change_set_id in self.records or same_key:
             raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "Taken.")
         self.records[record.change_set_id] = record
 
@@ -140,6 +143,7 @@ class InMemoryChangeSetRecords:
                 if record.collection_id == collection_id
                 and record.opened_by == actor
                 and record.client_key == client_key
+                and not record.key_shared
             ),
             None,
         )
@@ -155,6 +159,12 @@ class InMemoryChangeSetRecords:
             ),
             None,
         )
+
+    async def find_by_shared_key(
+        self, collection_id: CollectionId, client_key: str
+    ) -> ChangeSetRecord | None:
+        shared = (r for r in self.records.values() if r.key_shared and r.client_key == client_key)
+        return next((r for r in shared if r.collection_id == collection_id), None)
 
     async def list_for_collection(
         self,

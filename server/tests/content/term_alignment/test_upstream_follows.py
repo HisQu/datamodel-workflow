@@ -6,6 +6,7 @@ repository."""
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -31,6 +32,7 @@ from tests.content.conftest import settings_for
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
 from tests.source_control.git_harness import GitUpstream
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -186,6 +188,49 @@ async def test_a_person_and_the_background_check_open_one_change_set_for_a_commi
     assert later is not None
     assert later.record.change_set_id == first.record.change_set_id, "the other way round"
     assert later.record.opened_by == INSTALLATION, "it stays the first proposer's"
+
+
+async def test_a_person_and_the_background_check_asking_at_once_open_one_change_set(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+
+    asked, background = await asyncio.gather(
+        _asked(content_module, project, upstream), _followed(content_module, project)
+    )
+
+    assert asked is not None
+    assert background is not None
+    assert asked.record.change_set_id == background.record.change_set_id, (
+        "one change set per commit, whoever reserves its key first"
+    )
+
+
+async def test_no_caller_proposes_under_the_key_an_import_proposed_under(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, _module_id = await _pinned_project(content_module, upstream)
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    asked = await _asked(content_module, project, upstream)
+    assert asked is not None
+    assert asked.record.client_key is not None
+
+    with pytest.raises(DmwError) as refused:
+        await content_module.project_change_sets.propose_change_set(
+            project_id=project,
+            title="Fictional change under the import's key",
+            edits=[CreateItem(_module(HEAD + CHAPTER))],
+            actor=PERSON,
+            client_key=asked.record.client_key,
+            admit_pins=admit_any_pins,
+        )
+
+    assert refused.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+    kept = await content_module.project_change_sets.change_set_view(asked.record.change_set_id)
+    assert kept.diff.head == asked.diff.head, "the import's change set is untouched"
 
 
 async def test_a_person_chooses_the_branch_the_pins_follow_from_then_on(

@@ -113,6 +113,7 @@ class _ChangeSetDocument(StoredDocument):
     description: str = ""
     """Records written before RGC-18 have none."""
     client_key: str | None = None
+    key_shared: bool = False
     last_keyed_commit: _KeyedCommitDocument | None = None
     proposal_ready: bool = True
     origin_thread_entries: tuple[str, ...] | None = None
@@ -161,6 +162,15 @@ class MongoChangeSetRecords:
             ),
             unique=True,
             partial_filter={"client_key": {"$type": "string"}},
+        ),
+        IndexDefinition(
+            name="one_proposal_per_shared_key",
+            keys=(
+                ("collection_id", SortDirection.ASCENDING),
+                ("client_key", SortDirection.ASCENDING),
+            ),
+            unique=True,
+            partial_filter={"key_shared": True},
         ),
         IndexDefinition(
             name="collection_opened_at",
@@ -221,6 +231,7 @@ class MongoChangeSetRecords:
                 "collection_id": collection_id.value,
                 "opened_by": actor.value,
                 "client_key": client_key,
+                "key_shared": {"$ne": True},
             }
         )
         return None if document is None else _change_set_record(document)
@@ -230,6 +241,14 @@ class MongoChangeSetRecords:
     ) -> ChangeSetRecord | None:
         document = await self._collection.find_one(
             {"collection_id": collection_id.value, "client_key": client_key}
+        )
+        return None if document is None else _change_set_record(document)
+
+    async def find_by_shared_key(
+        self, collection_id: CollectionId, client_key: str
+    ) -> ChangeSetRecord | None:
+        document = await self._collection.find_one(
+            {"collection_id": collection_id.value, "client_key": client_key, "key_shared": True}
         )
         return None if document is None else _change_set_record(document)
 
@@ -322,6 +341,7 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         title=record.title,
         description=record.description,
         client_key=record.client_key,
+        key_shared=record.key_shared,
         last_keyed_commit=(
             None
             if record.last_keyed_commit is None
@@ -380,23 +400,15 @@ def _corpus_import_document(
         runtime=provenance.runtime,
         environment_digest=provenance.environment_digest,
         source_files=tuple(
-            _ImportedSourceFileDocument(
-                input=source.input,
-                path=source.path,
-                sha256=source.sha256,
-                size_bytes=source.size_bytes,
-            )
+            _ImportedSourceFileDocument.model_validate(source, from_attributes=True)
             for source in provenance.source_files
         ),
         import_sha256=provenance.import_sha256,
         mode=provenance.mode,
         source_version=None
         if provenance.source_version is None
-        else _SourceVersionChangeDocument(
-            source_id=provenance.source_version.source_id,
-            old=provenance.source_version.old,
-            new=provenance.source_version.new,
-            seed=provenance.source_version.seed,
+        else _SourceVersionChangeDocument.model_validate(
+            provenance.source_version, from_attributes=True
         ),
     )
 
@@ -410,25 +422,12 @@ def _corpus_import_provenance(
         tool=stored.tool,
         runtime=stored.runtime,
         environment_digest=stored.environment_digest,
-        source_files=tuple(
-            ImportedSourceFile(
-                input=source.input,
-                path=source.path,
-                sha256=source.sha256,
-                size_bytes=source.size_bytes,
-            )
-            for source in stored.source_files
-        ),
+        source_files=tuple(ImportedSourceFile(**dict(source)) for source in stored.source_files),
         import_sha256=stored.import_sha256,
         mode=stored.mode,
         source_version=None
         if stored.source_version is None
-        else SourceVersionChange(
-            source_id=stored.source_version.source_id,
-            old=stored.source_version.old,
-            new=stored.source_version.new,
-            seed=stored.source_version.seed,
-        ),
+        else SourceVersionChange(**dict(stored.source_version)),
     )
 
 
@@ -440,6 +439,7 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         title=stored.title,
         description=stored.description,
         client_key=stored.client_key,
+        key_shared=stored.key_shared,
         last_keyed_commit=(
             None
             if stored.last_keyed_commit is None

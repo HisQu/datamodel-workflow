@@ -99,7 +99,7 @@ from dmw.content.term_alignment.alignments import (
     TermMapping,
     TriggerEvidence,
 )
-from dmw.content.term_alignment.upstream_imports import pinned_repositories, require_caller_key
+from dmw.content.term_alignment.upstream_imports import pinned_repositories
 from dmw.content.term_alignment.upstream_modules import (
     UpstreamModule,
     UpstreamModules,
@@ -210,7 +210,6 @@ __all__ = [
     "merge_approvers",
     "no_author",
     "pinned_repositories",
-    "require_caller_key",
     "review_actions",
     "shown_artifact",
 ]
