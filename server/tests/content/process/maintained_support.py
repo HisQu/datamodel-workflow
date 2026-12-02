@@ -236,12 +236,14 @@ async def fictional_world(
     rebuilt: bool = True,
     producer_merged: bool = True,
     maintained: bool = True,
+    project: ProjectId | None = None,
 ) -> World:
     """`main` holds the reviewed tool and its step (P-5), then the label list, one module,
     the term properties and a guideline the bindings keep up to date with that step; rebuilt,
     so fresh. Without `producer_merged`, the producer and the rest are one change set. Without
-    `maintained`, the bindings keep nothing up to date and `rebuilt` merges as it is."""
-    project = ProjectId.generate()
+    `maintained`, the bindings keep nothing up to date and `rebuilt` merges as it is. `project`
+    is an existing project's (a staged walk's); a new one's by default."""
+    project = project or ProjectId.generate()
     view, step = await producer(content, project)
     if producer_merged:
         await content.change_sets.merge_change_set(
