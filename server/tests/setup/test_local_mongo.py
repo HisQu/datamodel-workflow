@@ -273,7 +273,7 @@ def test_existing_containers_must_have_the_current_file_and_log_limits(
         assert argv[:3] == ["docker", "container", "inspect"]
         return subprocess.CompletedProcess(argv, 0, compact_json_text(found), "")
 
-    monkeypatch.setattr(mongo.subprocess, "run", inspect)
+    monkeypatch.setattr(mongo, "run_docker", inspect)
 
     code = mongo.start_database(OTHER_PORT, settings_record(tmp_path))
 
@@ -417,7 +417,7 @@ def test_inspecting_reads_port_and_volume_and_tells_absent_from_unreadable(
         assert arguments[:3] == ["docker", "container", "inspect"]
         return subprocess.CompletedProcess(arguments, returncode, stdout, stderr)
 
-    monkeypatch.setattr(mongo.subprocess, "run", inspect)
+    monkeypatch.setattr(mongo, "run_docker", inspect)
 
     binding = mongo._inspect_container("dmw-mongo")  # noqa: SLF001
 

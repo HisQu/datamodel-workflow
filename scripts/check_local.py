@@ -13,6 +13,8 @@ from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
+from docker_command import DockerUnanswered, run_docker
+
 UTC = dt.UTC
 
 
@@ -104,13 +106,10 @@ def folder_findings(locals_: list[Path], temp: Path, now: dt.datetime) -> list[F
 
 
 def docker(*arguments: str) -> str:
-    return subprocess.run(  # noqa: S603 - fixed Docker queries, no shell or user arguments.
-        ["docker", *arguments],  # noqa: S607 - use the installed Docker CLI on PATH.
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    ).stdout
+    """A read-only query's output within 10 s; any failure ends the Docker part of the check."""
+    answer = run_docker(["docker", *arguments], seconds=10)
+    answer.check_returncode()
+    return answer.stdout
 
 
 def docker_findings(now: dt.datetime) -> list[Finding]:
@@ -166,7 +165,7 @@ def main() -> int:
         print(f"Warning: cannot inspect temp: {error}")
     try:
         findings.extend(docker_findings(now))
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
+    except (OSError, subprocess.SubprocessError, DockerUnanswered, ValueError, KeyError) as error:
         print(f"Warning: Docker inspection unavailable ({type(error).__name__}).")
     for item in findings:
         size = "unavailable" if item.size is None else f"{item.size:,} bytes"

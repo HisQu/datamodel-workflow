@@ -12,10 +12,18 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # scripts/, for docker_command
+from docker_command import run_docker
+
+# Each Docker command's bound: the slowest, a stopped volume's tar, was never measured; an hour is
+# a stated bound, past which a Docker that stopped answering no longer holds demo.ps1's lock.
+DEMO_SECONDS = 3600
 
 CONTROL = Path("C:/Users/Johannes/Documents/DMW/.local/demo")
 DEMO = CONTROL / "ready"
@@ -34,9 +42,11 @@ VOLUMES = {
 
 
 def docker(*arguments, capture=False):
-    return subprocess.run(
-        ["docker", *arguments], check=True, text=True, stdout=subprocess.PIPE if capture else None
-    ).stdout
+    """The demo's Docker command for snapshot and probe_reset; a failure stops the step."""
+    output = subprocess.PIPE if capture else None
+    ran = run_docker(["docker", *arguments], seconds=DEMO_SECONDS, stdout=output, stderr=None)
+    ran.check_returncode()
+    return ran.stdout
 
 
 def sha256(path):

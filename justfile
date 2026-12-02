@@ -489,7 +489,7 @@ check-scripts-types:
     uv run --directory server mypy --platform win32 --exclude /demo/ ../scripts
     uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
 
-# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, a private split view, layout state or work-starting modal in the web app (WA-13), or, from the workflow design's reuse rules, abbreviation expansion outside the expand tool, slice selection outside content/ontology/slice/, example ranking outside the embedding package's adapter, or check ordering outside the check engine (scripts/one_owner_reuse.py; scripts/one_owner_baseline.toml lists today's).
+# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a script's Docker command run outside docker_command.py (M7), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, a private split view, layout state or work-starting modal in the web app (WA-13), or, from the workflow design's reuse rules, abbreviation expansion outside the expand tool, slice selection outside content/ontology/slice/, example ranking outside the embedding package's adapter, or check ordering outside the check engine (scripts/one_owner_reuse.py; scripts/one_owner_baseline.toml lists today's).
 [group('quick')]
 check-one-owner:
     python scripts/check_one_owner.py

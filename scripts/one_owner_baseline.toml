@@ -213,6 +213,17 @@ path = "tools/researchspace-config/dmw_researchspace/prepare.py"
 count = 1
 reason = "docker create of the pinned ResearchSpace image only to copy its ROOT.war out; removed in the same function. A development step, never run by a gate."
 
+# docker-command (M7-1): the Docker commands not run through docker_command.run_docker, counted
+# when the rule was added. The gate runner's own runner (gate_runner/common.py capture and stream,
+# watch.py's event streams) launches commands it is given, which the check doesn't see; it is a
+# second owner, listed for a later package.
+
+[[sites]]
+rule = "docker-command"
+path = "scripts/deploy_setup.py"
+count = 7
+reason = "Backs up and restores the permanent live database, and passes the operator's own `just compose` command through (logs -f, exec), which no deadline may cut. Moving it is its own later package, with a restore proven on a disposable copy (orchestrator e0d1188f, 2 Dec). The rehearsal runs it under run_docker's deadline (deploy_rehearsal_stack.logged). Seven of its nine launches are counted: the two archive runs take their command from _archive_container's return, which the check doesn't follow."
+
 # W-01 server rules, QL-R9a-1: measured at origin/v2 e0c04903c, 1 Nov 2026.
 # Corpus paging has no remaining sites after d02f2a221; the rule remains enabled.
 

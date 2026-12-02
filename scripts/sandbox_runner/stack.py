@@ -18,7 +18,7 @@ import tomllib
 from typing import TYPE_CHECKING, BinaryIO, Final, Self
 
 import mongo_search
-from docker_command import DockerUnanswered, run_docker
+from docker_command import run_docker
 from gate_runner.common import tool
 from gate_runner.containers import http_ok
 from gate_runner.process_tree import ProcessTree
@@ -278,19 +278,9 @@ class Stack:
             self._copy([*interactive, *restore], source, subprocess.DEVNULL)
 
     def _copy(self, argv: list[str], stdin: int | BinaryIO, stdout: int | BinaryIO) -> None:
-        try:
-            result = subprocess.run(  # noqa: S603 - argv built here, no shell
-                argv,
-                stdin=stdin,
-                stdout=stdout,
-                stderr=subprocess.PIPE,
-                timeout=COPY_SECONDS,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            raise DockerUnanswered(COPY_SECONDS, argv) from None
+        result = run_docker(argv, seconds=COPY_SECONDS, stdin=stdin, stdout=stdout)
         if result.returncode != 0:
-            detail = result.stderr.decode("utf-8", "replace").strip()[-1500:]
+            detail = result.stderr.strip()[-1500:]
             command = next(word for word in argv if word.startswith("mongo") and "-" not in word)
             message = (
                 f"{command} in {self.search.mongo} failed (exit {result.returncode}): {detail}"

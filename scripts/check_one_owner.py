@@ -29,6 +29,8 @@ tests, the connector's packaging and the tools:
 
 - `docker-labels`: only `scripts/docker_labels.py` decides the labels of a container, volume or
   network DMW creates. What counts as a site is in `scripts/one_owner_docker.py`.
+- `docker-command`: only `scripts/docker_command.py` runs a script's Docker command, within a
+  deadline that kills it with what it started (M7). Its sites are there too.
 
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed file may
 not gain sites, and the list only shrinks. Test files are not checked, except by `docker-labels`,
@@ -51,7 +53,7 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from one_owner_docker import docker_label_sites
+from one_owner_docker import docker_command_sites, docker_label_sites
 from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
 from one_owner_reuse import REUSE_RULES
 from one_owner_server import SERVER_RULES
@@ -263,6 +265,17 @@ RULES: Final = (
             "gate's cleanup"
         ),
         sites=docker_label_sites,
+    ),
+    Rule(
+        name="docker-command",
+        roots=("scripts",),
+        owners=("scripts/docker_command.py",),
+        fix=(
+            "run it with docker_command.run_docker: its deadline kills the command and every "
+            "process it started, and DockerUnanswered names it; a Docker that stops answering "
+            "otherwise holds its caller for good"
+        ),
+        sites=docker_command_sites,
     ),
     *(Rule(*rule) for rule in (*WEB_RULES, *SERVER_RULES, *REUSE_RULES)),
 )

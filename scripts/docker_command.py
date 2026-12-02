@@ -17,6 +17,10 @@ from typing import IO, TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from pathlib import Path
+
+type Stream = IO[str] | IO[bytes] | int | None
+"""A stream as subprocess takes it: a file, PIPE, DEVNULL, STDOUT, or None for the caller's own."""
 
 COMMAND_SECONDS: Final = 120
 """A command's deadline unless its caller gives another: listing, inspecting, removing, a log or
@@ -44,19 +48,24 @@ def run_docker(
     argv: Sequence[str],
     *,
     seconds: float = COMMAND_SECONDS,
-    output: IO[str] | None = None,
+    stdin: Stream = subprocess.DEVNULL,
+    stdout: Stream = subprocess.PIPE,
+    stderr: Stream = subprocess.PIPE,
+    cwd: Path | None = None,
     env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Run `argv` within `seconds`; its outcome, whatever its exit code. With `output`, its
-    stdout and stderr go there (a log); otherwise both are captured. It leads a process group of
-    its own on POSIX, so `docker compose`, a plugin process of `docker`, goes with it. Any
-    exception while it runs (a step's stop) kills it too, as subprocess.run does."""
-    options: dict[str, object] = {} if sys.platform == "win32" else {"start_new_session": True}
+    """Run `argv` within `seconds`; its outcome, whatever its exit code. The streams are
+    subprocess's own: by default nothing goes in and both outputs are captured as text; a file
+    (a log, or a dump's binary archive) or None for the caller's terminal goes as given. It
+    leads a process group of its own on POSIX, so `docker compose`, a plugin process of
+    `docker`, goes with it. Any exception while it runs (a step's stop) kills it too, as
+    subprocess.run does."""
+    options: dict[str, object] = {"stdin": stdin, "stdout": stdout, "stderr": stderr}
+    if sys.platform != "win32":
+        options["start_new_session"] = True
     with subprocess.Popen(  # noqa: S603 - argv built by the caller, no shell
         list(argv),
-        stdin=subprocess.DEVNULL,
-        stdout=output or subprocess.PIPE,
-        stderr=subprocess.STDOUT if output else subprocess.PIPE,
+        cwd=cwd,
         text=True,
         encoding="utf-8",
         errors="replace",
@@ -64,14 +73,14 @@ def run_docker(
         **options,  # type: ignore[call-overload]
     ) as process:
         try:
-            stdout, stderr = process.communicate(timeout=seconds)
+            output, errors = process.communicate(timeout=seconds)
         except subprocess.TimeoutExpired:
             _kill(process)
             raise DockerUnanswered(seconds, argv) from None
         except BaseException:
             _kill(process)
             raise
-    return subprocess.CompletedProcess(list(argv), process.returncode, stdout or "", stderr or "")
+    return subprocess.CompletedProcess(list(argv), process.returncode, output or "", errors or "")
 
 
 def _kill(process: subprocess.Popen[str]) -> None:

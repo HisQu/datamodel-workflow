@@ -161,6 +161,67 @@ def _word(node: ast.expr) -> str | None:
     return None
 
 
+def docker_command_sites(path: Path) -> Iterator[int]:
+    """`docker-command`: a `subprocess` call that runs a Docker command, given as a list whose
+    first word is Docker's (as above), or a name its function, or the module, binds to one."""
+    text = path.read_text(encoding="utf-8") if path.suffix == ".py" else ""
+    if _DOCKER not in text and "compose" not in text:
+        return
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return
+    sites: set[int] = set()
+    _scan(tree, {}, sites)
+    yield from sorted(sites)
+
+
+_SUBPROCESS_RUNS: Final = frozenset({"run", "Popen", "call", "check_call", "check_output"})
+
+
+def _scan(scope: ast.AST, outer: dict[str, ast.expr], sites: set[int]) -> None:
+    """The scope's Docker launches; a name resolves in its own function first, then outside."""
+    nodes = list(_own_nodes(scope))
+    bound = outer | {
+        target.id: node.value
+        for node in nodes
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    for node in nodes:
+        match node:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                _scan(node, bound, sites)
+            case ast.Call(
+                func=ast.Attribute(value=ast.Name(id="subprocess"), attr=attr), args=[command, *_]
+            ) if attr in _SUBPROCESS_RUNS and _runs_docker(command, bound):
+                sites.add(node.lineno)
+
+
+def _own_nodes(scope: ast.AST) -> Iterator[ast.AST]:
+    """The scope's nodes, a nested function itself but not its body."""
+    for child in ast.iter_child_nodes(scope):
+        yield child
+        if not isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
+            yield from _own_nodes(child)
+
+
+def _runs_docker(command: ast.expr, bound: dict[str, ast.expr], depth: int = 3) -> bool:
+    """The command's first word is Docker's, through a name, a splice (`[*name, ...]`) or a
+    call of a `*compose` function; `depth` ends a cycle of names."""
+    match command:
+        case ast.Name(id=name) if depth and name in bound:
+            return _runs_docker(bound[name], bound, depth - 1)
+        case ast.List(elts=[first, *_]) | ast.Tuple(elts=[first, *_]):
+            return _runs_docker(first, bound, depth)
+        case ast.Starred(value=ast.Call(func=func)):
+            return _identifier(func).lower().endswith("compose")
+        case ast.Starred(value=ast.Name() as name) if _word(command) != _COMPOSE:
+            return _runs_docker(name, bound, depth)
+    return _word(command) in {_DOCKER, _COMPOSE}
+
+
 def _shell_sites(path: Path) -> Iterator[int]:
     text = path.read_text(encoding="utf-8")
     reads_labels = ENVIRONMENT_VARIABLE in text
