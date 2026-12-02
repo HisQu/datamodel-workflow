@@ -47,14 +47,10 @@ from dmw.content.services.process.process_repository import (
     merge_that_introduced,
     validation_problems,
 )
-from dmw.content.services.process.project_libraries import (
-    ProjectLibraryService,
-    bindings_at,
-    searched_modules,
-    searched_modules_with,
-)
+from dmw.content.services.process.project_libraries import ProjectLibraryService, bindings_at
 from dmw.content.services.process.run_versions import flatten_in, run_reads, run_versions
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
+from dmw.content.services.process.version_catalog import searched_modules, searched_modules_with
 from dmw.content.term_alignment.upstream_modules import shown_artifact
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -75,7 +71,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process.project_libraries import SearchedModules
+    from dmw.content.services.process.version_catalog import SearchedModules
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId

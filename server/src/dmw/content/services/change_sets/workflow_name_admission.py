@@ -15,7 +15,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.named_versions import names_merged_since
 from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.process_listing import ListedModule, module_workflows
+from dmw.content.services.process.process_listing import module_workflows
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
@@ -79,8 +79,8 @@ class WorkflowNameAdmission:
 
         @cache
         def at(commit: GitObjectId) -> tuple[ListedWorkflow, ...]:
-            module = ListedModule(CollectionVersionRef(collection_id, commit), None)
-            return tuple(named for named, _ in module_workflows(self._context, (module,)))
+            version = CollectionVersionRef(collection_id, commit)
+            return tuple(module_workflows(self._context, version, None))
 
         return names_merged_since(
             common=at(common), opened=at(opened_at), head=at(head), target=at(target_head)

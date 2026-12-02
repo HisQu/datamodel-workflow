@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.project.item_files import ItemFileCodec
-    from dmw.content.services.process.project_libraries import SearchedModules
+    from dmw.content.services.process.version_catalog import SearchedModules
 
 MAXIMUM_RUN_VERSIONS: Final = 10_000
 """Item versions one Workflow's pins name at most; a larger closure is a stored-content

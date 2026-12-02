@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
-    from dmw.content.services.process.project_libraries import SearchedModules
+    from dmw.content.services.process.version_catalog import SearchedModules
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
