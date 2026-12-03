@@ -7,7 +7,6 @@ adds its model and coverage record (D4) to the questions' change set; one merge 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -34,15 +33,23 @@ from tests.e2e.acceptance_demo import (
     waiting_step,
 )
 from tests.e2e.acceptance_script import mark
+from tests.e2e.library_modelling_steps import (
+    CANDIDATES,
+    INTENT,
+    MARKS,
+    Consolidated,
+    Drafted,
+    after_examples,
+    consolidate,
+    draft_questions,
+    propose_into,
+)
 from tests.e2e.library_project import (
     ABBREVIATION,
     EXAMPLE,
     current_connector,
     pinned_project,
-    run_output_kinds,
-    run_shipped_tool,
 )
-from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
 from tests.threads.tool_run_support import input_value, request_of
 
@@ -65,24 +72,8 @@ ANNOTATION_PART: Final = "01a1a0df-4f92-7311-89c3-39c8e93fc9df"
 ANNOTATION_SET: Final = "dmw-annotation-set/1"
 MODELLING: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
 """Modelling mode: annotate and model, which runs it as its first part `annotation`."""
-INTENT: Final = "Which benefices does Ortwin petition for, and who petitions on his behalf?"
-MARKS: Final = (("head", "Ortwin Fabelmann", "person"), ("subentry.1", "Sonstwo", "place"))
-"""What the annotating agent marks in the entry: segment path, quote and label."""
 REVISED_MARKS: Final = MARKS[:1]
 """What it marks after the curator's talk asks for persons only."""
-CANDIDATES: Final = "Ortwin Fabelmann: ex:Person (label match)."
-QUESTION: Final = "Which persons does the register name?"
-MODULE: Final = "019a0000-0000-7000-8000-000000000108"
-"""The project's own ontology module (role `released_module`), which the agent patches."""
-PARISH: Final = (
-    f"@prefix ex: <{FICTIONAL_NAMESPACE}> .\n"
-    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
-    "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
-    "@prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .\n"
-    'ex:Parish a owl:Class ; rdfs:label "Parish"@en ;\n'
-    '    dmwt:noReferenceMatch "The fictional taxonomy names no parishes."@en .\n'
-)
-"""The new class the modelling agent proposes, aligned as the module's own terms are."""
 
 
 def test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent(
@@ -101,7 +92,7 @@ def test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent
         thread = project.start(ANNOTATION_PART, "Annotate Ortwin's entry")
         go_live(demo, thread)
         answer(demo, thread, "intent", comment=INTENT)
-        annotate = _after_examples(demo, connector, "examples.")
+        annotate = after_examples(demo, connector, "examples.")
         mark(demo, connector, annotate, "annotate", MARKS)
         done = completed(demo, thread)
 
@@ -126,7 +117,7 @@ def test_annotation_mode_new_saves_the_annotation_set_its_curator_reviews(
         thread = project.start(ANNOTATION, "Annotate and save Ortwin's entry")
         go_live(demo, thread)
         answer(demo, thread, "annotation.intent", comment=INTENT)
-        annotate = _after_examples(demo, connector, "annotation.examples.")
+        annotate = after_examples(demo, connector, "annotation.examples.")
         mark(demo, connector, annotate, "annotation.annotate", MARKS)
         saved = step_outputs(demo, thread, "save")["change_set"]
         change_set = str(at(saved, "change_set_id"))
@@ -181,20 +172,20 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         thread = project.start(MODELLING, "Model Ortwin's entry")
         go_live(demo, thread)
         answer(demo, thread, "annotation.intent", comment=INTENT)
-        annotate = _after_examples(demo, connector, "annotation.examples.")
+        annotate = after_examples(demo, connector, "annotation.examples.")
         mark(demo, connector, annotate, "annotation.annotate", MARKS)
-        drafted = _draft_questions(demo, connector, thread, tmp_path)
+        drafted = draft_questions(demo, connector, thread, tmp_path)
         candidates = demo.next_start(connector)
         assert at(candidates, "step_key") == "term_candidates"
         finish_tool(connector, candidates, {"candidates": CANDIDATES})
-        propose = _after_examples(demo, connector, "equivalent_terms.", "examples.")
-        example = _propose_into(demo, connector, propose, drafted)
+        propose = after_examples(demo, connector, "equivalent_terms.", "examples.")
+        example = propose_into(demo, connector, propose, drafted)
         proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
-        first = _consolidate(demo, connector, "coverage", tmp_path)
+        first = consolidate(demo, connector, "coverage", tmp_path)
         report = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         shown = shown_inputs(demo, thread, "review")
         talked = _talk_once(demo, connector, thread, drafted, example)
-        second = _consolidate(demo, connector, "coverage", tmp_path)
+        second = consolidate(demo, connector, "coverage", tmp_path)
         rechecked = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         # The drafted question is new, so it checks nothing yet: the curator acknowledges that
         # (D-2) when merging it with the model.
@@ -254,7 +245,7 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
 
 
 def _saved_on_the_latest_head(
-    demo: Demo, thread: str, drafted: _Drafted, after_talk: _Consolidated
+    demo: Demo, thread: str, drafted: Drafted, after_talk: Consolidated
 ) -> None:
     """Save puts the reviewed set in the questions' change set, and the talk reran it on
     propose's new head: the coverage step after the talk reads the head that save's rerun gave,
@@ -299,120 +290,11 @@ def _reads_the_raw_entry(text: str) -> None:
     assert INTENT in text, "the research intent, as instruction"
 
 
-@dataclass(frozen=True, slots=True)
-class _Drafted:
-    change_set: str
-    question: str
-    """The drafted question's item ID, which the coverage record names."""
-
-
-@dataclass(frozen=True, slots=True)
-class _Consolidated:
-    start: dict[str, JsonValue]
-    written: dict[str, JsonValue]
-
-
-def _draft_questions(
-    demo: Demo, connector: WebSocketTestSession, thread: str, folder: Path
-) -> _Drafted:
-    """Draft the questions, nested: the agent drafts one question from the intent its prompt
-    holds (ADR-0043 acceptance 16); the shipped consolidation tool consolidates it with the
-    data model's; the checks run. No person reviews it here: the final review does (D6 (b))."""
-    draft = demo.next_start(connector)
-    assert at(draft, "step_key") == "questions.draft"
-    assert INTENT in input_text(requested(demo, thread, "turn_requested", "questions.draft"))
-    accept_turn(connector, draft)
-    question: JsonValue = {
-        "kind": "competency_question",
-        "question": QUESTION,
-        "sparql": None,
-        "example_answer": None,
-        "expected_result": None,
-        "inference": "owl_2_rl",
-        "tags": ["not-checked"],
-    }
-    edits: list[JsonValue] = [{"operation": "create", "content": question}]
-    proposed = call(demo, draft, "propose_change_set", {"title": "Questions", "edits": edits})
-    assert proposed["outcome"] == "proposed", proposed
-    finish_agent(connector, draft, "Drafted one question from the intent.")
-    _consolidate(demo, connector, "questions.consolidate", folder)
-    step_outputs(demo, thread, "questions.check")
-    (made,) = each(proposed, "items")
-    return _Drafted(str(proposed["change_set_id"]), str(at(made, "item_id")))
-
-
-def _coverage(demo: Demo, question: str) -> JsonValue:
-    """The question coverage record the modelling agent adds to its change set (0.4 step 8,
-    D4): an artifact of schema `dmw-question-coverage/1` naming the reviewed question."""
-    row: JsonValue = {
-        "question": question,
-        "text": QUESTION,
-        "origin": "reviewed",
-        "answer": "answers",
-        "by": ["ex:Person"],
-        "argument": "Ortwin is typed as a person.",
-        "evidence": [{"segment": f"{demo.entry}#head", "quote": "Ortwin Fabelmann"}],
-    }
-    return {
-        "operation": "create",
-        "content": {
-            "kind": "artifact",
-            "name": "Question coverage",
-            # PS-1: every process item version has a one-sentence description.
-            "description": "The change answers which persons the register names.",
-            "media_type": "application/json",
-            "schema": "dmw-question-coverage/1",
-            "derived_from": [demo.entry],
-            "content": {"entries": [demo.entry], "questions": [row]},
-        },
-    }
-
-
-def _propose_into(
-    demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue], drafted: _Drafted
-) -> tuple[str, str]:
-    """The modelling agent adds a new class, the entry's example and the coverage record to the
-    questions' change set (propose_change_set, its ID and head); the example's ID and version."""
-    assert at(start, "step_key") == "propose"
-    accept_turn(connector, start)
-    head = str(demo.api.review(drafted.change_set).review.head)
-    patch: JsonValue = {
-        "operation": "patch_rdf",
-        "kind": "ontology_module",
-        "item_id": MODULE,
-        "based_on": demo.reference(MODULE).split("@")[1],
-        "add_turtle": PARISH,
-        "remove_turtle": "",
-    }
-    example: JsonValue = {**EXAMPLE.content, "name": "Ortwin Fabelmann, reviewed"}
-    edits: list[JsonValue] = [
-        patch,
-        {"operation": "create", "content": example},
-        _coverage(demo, drafted.question),
-    ]
-    proposed = call(
-        demo,
-        start,
-        "propose_change_set",
-        {
-            "title": "Model Ortwin",
-            "change_set_id": drafted.change_set,
-            "expected_head": head,
-            "edits": edits,
-        },
-    )
-    assert proposed["outcome"] == "proposed", proposed
-    assert proposed["change_set_id"] == drafted.change_set, "into the questions' change set"
-    finish_agent(connector, start, "Modelled the entry; the record names the question.")
-    (made,) = (item for item in each(proposed, "items") if at(item, "kind") == "few_shot_example")
-    return str(at(made, "item_id")), str(at(made, "new_version"))
-
-
 def _talk_once(
     demo: Demo,
     connector: WebSocketTestSession,
     thread: str,
-    drafted: _Drafted,
+    drafted: Drafted,
     example: tuple[str, str],
 ) -> bool:
     """The curator talks with the agent from the waiting review (E2, WI-10.4): the agent's step
@@ -454,42 +336,6 @@ def _talk_once(
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, rerun, "Named him as written.")
     return at(requested(demo, thread, "turn_requested", "propose"), "talk") is not None
-
-
-def _consolidate(
-    demo: Demo, connector: WebSocketTestSession, step_key: str, folder: Path
-) -> _Consolidated:
-    """The connector runs the shipped consolidation tool on what the server sent it."""
-    start = demo.next_start(connector)
-    assert at(start, "step_key") == step_key, start
-    written = run_shipped_tool(
-        demo.world.client, connector, start, "consolidate-competency-questions.py", folder
-    )
-    return _Consolidated(start, written)
-
-
-def _after_examples(
-    demo: Demo, connector: WebSocketTestSession, *prefixes: str
-) -> dict[str, JsonValue]:
-    """Finish every tool turn of the steps under `prefixes` (a sub-Workflow such as Select
-    similar examples, whose pool starts empty: 0.5) with empty outputs of the kinds each turn
-    declares; the next turn's start after them."""
-    while True:
-        start = demo.next_start(connector)
-        if not any(str(at(start, "step_key")).startswith(prefix) for prefix in prefixes):
-            return start
-        _finish_empty(demo, connector, start)
-
-
-def _finish_empty(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
-    empty: dict[str, JsonValue] = {
-        "item_refs": [],
-        "text": "",
-        "text_units": [],
-        "derived": {"kind": "embedding-index/1", "digest": "sha256:" + "0" * 64, "manifest": {}},
-    }
-    kinds = run_output_kinds(demo, start)
-    finish_tool(connector, start, {name: empty.get(kind, {}) for name, kind in kinds.items()})
 
 
 RUNS: Final = {
