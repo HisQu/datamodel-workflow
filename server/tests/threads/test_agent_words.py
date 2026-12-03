@@ -191,6 +191,7 @@ def test_a_pattern_matching_its_own_marker_keeps_the_rest_of_the_words() -> None
         TokenPurpose.JOIN_LINK.value + "fictional_join_token_0123456789",
         SecretToken.issue(TokenPurpose.JOIN_LINK).value,
     ],
+    ids=["lowercase", "issued"],
 )
 def test_a_look_alike_marker_in_the_words_does_not_shield_a_token(token: str) -> None:
     """Orchestrator, 3 Dec, on the P2-8 fix: only a marker this screening writes is kept
