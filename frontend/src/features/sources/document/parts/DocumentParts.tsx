@@ -142,6 +142,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
         const end = part.start + Array.from(part.text).length;
         // The document segment the part is: its own path, or for a projected part the one the graph names.
         const segmentPath = projected ? (paths.get(part.segmentPath) ?? null) : part.segmentPath;
+        const head = first ? heads.get(part.segmentPath) : undefined;
         return (
           <section
             key={key}
@@ -153,11 +154,11 @@ export default function DocumentParts({ document, annotations, evidence, asides 
           >
             {/* Pinned, the part's head and text stay in view while its cards scroll under them (#261, Q1 A). */}
             <div className={classNames("min-w-0", pinned && "app-pinned-text")}>
-              {name === null ? null : (
+              {name === null && head === undefined ? null : (
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-1 text-xs">
-                  {segmentPath === null ? <span className="text-base font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link text-base font-semibold">{name}</WorkspaceLink>}
+                  {name === null ? null : segmentPath === null ? <span className="text-base font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link text-base font-semibold">{name}</WorkspaceLink>}
                   <SegmentPages pages={pages} sourceUrl={document.metadata[SOURCE_URL_METADATA_KEY]} start={part.start} end={end} />
-                  {first ? heads.get(part.segmentPath) : null}
+                  {head}
                 </p>
               )}
               <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={segmentPath ?? ""} name={name} enclosing={askWith}>

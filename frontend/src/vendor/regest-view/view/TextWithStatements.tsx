@@ -197,11 +197,12 @@ function TextWithStatements({ document, results, cards, views: aboxViews, action
   }, [parentsOf, clauseKind, cards, language]);
   const links = useMemo(() => clauseLinks(clauses, clauseKind, { partOf: t("sources.document.regest.partOf"), of: t("sources.document.regest.of") }), [clauses, clauseKind, t]);
   const readability = useRegestReadability();
-  // Entity marks go by part (#265): the text part each offset lies in, as its head names it.
-  const partAt = useCallback((offset: number) => {
-    const segment = document.segments.find((each) => each.start <= offset && offset < each.end);
-    return segment === undefined ? null : placement.sourcePaths.get(displayKeyOf(segment)) ?? segment.segmentPath;
-  }, [document.segments, placement]);
+  // Entity marks go by part (#265): a mention's words in each text part they cross, clipped to it as the text draws them,
+  // under the part its head names.
+  const piecesIn = useCallback((span: { readonly start: number; readonly end: number }) => document.segments.flatMap((segment) => {
+    const start = Math.max(span.start, segment.start), end = Math.min(span.end, segment.end);
+    return start < end ? [{ part: placement.sourcePaths.get(displayKeyOf(segment)) ?? segment.segmentPath, start, end }] : [];
+  }), [document.segments, placement]);
   const textParts = useMemo(() => [...new Set(placement.sourcePaths.values())], [placement]);
   // The document's entities, each listing the numbered statements about it; one with neither words here nor such a
   // statement, such as a record's identification target, has no card (Daniel's cards are of attested entities).
@@ -236,11 +237,11 @@ function TextWithStatements({ document, results, cards, views: aboxViews, action
     });
     // With entity annotation on, each mention of an entity carries its kind's mark in its group's colour, alongside
     // the statements' (A4); every mention of one entity leads to its one card.
-    const entityMarks = entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.filter((span) => readability.entityParts.has(partAt(span.start) ?? "")).map((span): EvidenceMark => ({
-      key: entityKey(card.individual.iri), start: span.start, end: span.end, label: entityKind(card.individual, group.shape), tone: entityKind(card.individual, group.shape), ...(group.shape?.colour == null ? {} : { colour: group.shape.colour }),
+    const entityMarks = entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap(piecesIn).filter((piece) => readability.entityParts.has(piece.part)).map((piece): EvidenceMark => ({
+      key: entityKey(card.individual.iri), start: piece.start, end: piece.end, label: entityKind(card.individual, group.shape), tone: entityKind(card.individual, group.shape), ...(group.shape?.colour == null ? {} : { colour: group.shape.colour }),
     }))));
     return [...statementMarks, ...entityMarks];
-  }, [results, shown, statementLabels, statementTones, statementColours, numbers, conclusions, clauses, clauseKind, entityKind, familyColour, t, readability.entityParts, partAt, entityGroupsShown]);
+  }, [results, shown, statementLabels, statementTones, statementColours, numbers, conclusions, clauses, clauseKind, entityKind, familyColour, t, readability.entityParts, piecesIn, entityGroupsShown]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -351,12 +352,12 @@ function TextWithStatements({ document, results, cards, views: aboxViews, action
   const entityLayer = orderedLabels(profile?.entityLayer ?? [], language)[0]?.value;
   const { entityParts, onEntityParts } = readability;
   const heads = useMemo(() => {
-    const entityWordsIn = new Set(entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap((span) => { const part = partAt(span.start); return part === null ? [] : [part]; }))));
+    const entityWordsIn = new Set(entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap((span) => piecesIn(span).map((piece) => piece.part)))));
     return !withStatements || entityWordsIn.size === 0 ? textHeads : new Map([...new Set([...textHeads.keys(), ...entityWordsIn])].map((segmentPath) => [segmentPath, <Fragment key={segmentPath}>
       {entityWordsIn.has(segmentPath) ? <PartEntityBox checked={entityParts.has(segmentPath)} onToggle={() => { onEntityParts({ kind: "part", part: segmentPath }); }} label={entityLayer} part={textNames.get(segmentPath)} /> : null}
       {textHeads.get(segmentPath)}
     </Fragment>] as const));
-  }, [entityGroupsShown, partAt, withStatements, textHeads, entityParts, onEntityParts, entityLayer, textNames]);
+  }, [entityGroupsShown, piecesIn, withStatements, textHeads, entityParts, onEntityParts, entityLayer, textNames]);
   const pinned = withStatements && readability.pinned;
   // The pinned text stands under the row, by the row's height as it wraps.
   const controlRow = useRef<HTMLDivElement>(null);
@@ -395,6 +396,8 @@ function TextWithStatements({ document, results, cards, views: aboxViews, action
         paths: partPaths,
         heads,
         document,
+        // With statements, the entity boxes also show the annotation set (R5, 6 Nov); document-view.md A4 would keep them
+        // apart, which waits on the orchestrator.
         showEntityAnnotations: representation === "annotations" || (withStatements && readability.entityParts.size > 0),
         pinned,
         evidence: marks.length === 0 || !withStatements ? null : { marks, ...focus },

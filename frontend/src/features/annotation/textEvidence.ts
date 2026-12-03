@@ -17,6 +17,9 @@ export interface EvidenceMark {
   readonly colour?: string;
   /** How its bar is drawn: a line (the default), or a bracket for a passage read as a whole, such as a clause (A5). */
   readonly shape?: "bracket";
+  /** Set where the text is drawn in pieces: its words began in an earlier piece, or go on in a later one. */
+  readonly runsFromBefore?: true;
+  readonly runsOn?: true;
 }
 
 /**

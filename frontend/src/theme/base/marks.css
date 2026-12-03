@@ -69,12 +69,12 @@
   border-radius: 0 0 2px 2px;
 }
 
-.app-mark-bracket-from-before > .app-mark-line {
+.app-mark-bracket.app-mark-bracket-from-before > .app-mark-line {
   border-left: 0;
   border-bottom-left-radius: 0;
 }
 
-.app-mark-bracket-goes-on > .app-mark-line {
+.app-mark-bracket.app-mark-bracket-goes-on > .app-mark-line {
   border-right: 0;
   border-bottom-right-radius: 0;
 }

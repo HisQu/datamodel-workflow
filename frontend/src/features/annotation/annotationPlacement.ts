@@ -123,6 +123,8 @@ export function placeEvidence(
       ...(mark.label === undefined ? {} : { label: mark.label }),
       ...(mark.tone === undefined ? {} : { tone: mark.tone }),
       ...(mark.shape === undefined ? {} : { shape: mark.shape }),
+      ...(mark.start < unit.start ? { runsFromBefore: true } : {}),
+      ...(mark.end > unit.end ? { runsOn: true } : {}),
     })));
   }
   return placed;
