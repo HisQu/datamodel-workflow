@@ -6,7 +6,7 @@ type DropdownWidth = "sm" | "md" | "lg" | "full";
 /** Which side of its anchor the popover opens. */
 type DropdownSide = "below" | "above";
 
-/** The room a popover keeps from the window's edge, in pixels (as `AnchoredTooltip`'s). */
+/** The room a popover keeps from the edge of what it shows in, in pixels (as `AnchoredTooltip`'s from the window's). */
 const WINDOW_MARGIN = 8;
 
 interface DropdownPopoverProps {
@@ -25,17 +25,30 @@ const WIDTH_CLASS: Record<DropdownWidth, string> = {
   full: "app-dropdown-popover-full",
 };
 
-/** How far a popover at `bounds` moves sideways to stay inside a window `width` wide: none if it fits where it opened. */
-function shiftIntoWindow(bounds: Pick<DOMRect, "left" | "right">, width: number): number {
-  if (bounds.left < WINDOW_MARGIN) return WINDOW_MARGIN - bounds.left;
-  if (bounds.right > width - WINDOW_MARGIN) return Math.max(width - WINDOW_MARGIN - bounds.right, WINDOW_MARGIN - bounds.left);
+interface Span { readonly left: number; readonly right: number }
+
+/** Where the popover can be seen across: the window, narrowed by each ancestor that clips it, such as a sidebar. */
+function visibleSpan(element: HTMLElement): Span {
+  let span: Span = { left: 0, right: document.documentElement.clientWidth };
+  for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflowX === "visible") continue;
+    const bounds = parent.getBoundingClientRect();
+    span = { left: Math.max(span.left, bounds.left), right: Math.min(span.right, bounds.right) };
+  }
+  return { left: span.left + WINDOW_MARGIN, right: span.right - WINDOW_MARGIN };
+}
+
+/** How far a popover at `bounds` moves sideways to stay inside `span`: none if it fits where it opened. */
+function shiftInto(bounds: Span, span: Span): number {
+  if (bounds.left < span.left) return span.left - bounds.left;
+  if (bounds.right > span.right) return Math.max(span.right - bounds.right, span.left - bounds.left);
   return 0;
 }
 
 /**
  * A menu or panel under (or above) its anchor, aligned to the anchor's edge. On a narrow window
- * it moves sideways so that none of it runs off the screen (3 Dec, 360 px: a locked button's
- * panel showed only its last line).
+ * or in a sidebar it narrows and moves sideways, so that none of it is cut off (3 Dec, 360 px:
+ * a locked button's panel showed only its last line).
  */
 export default function DropdownPopover({
   open,
@@ -49,8 +62,10 @@ export default function DropdownPopover({
   useLayoutEffect(() => {
     const element = popover.current;
     if (element === null) return;
+    const span = visibleSpan(element);
     element.style.translate = "";
-    const shift = shiftIntoWindow(element.getBoundingClientRect(), document.documentElement.clientWidth);
+    element.style.maxWidth = `${Math.max(span.right - span.left, 0)}px`;
+    const shift = shiftInto(element.getBoundingClientRect(), span);
     if (shift !== 0) element.style.translate = `${shift}px 0`;
   });
 

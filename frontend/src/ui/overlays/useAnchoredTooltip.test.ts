@@ -68,6 +68,19 @@ it("shows hover over focus, and keeps the focused note when the pointer leaves",
   expect(shown()).toBe("focused note");
 });
 
+// Spec: the 3 Dec session at 360 px: after a click on "Neue Datenveröffentlichung" its tooltip stayed over the term search.
+// Focus from a press shows no tooltip, as `:focus-visible` would not; focus from the keyboard still does.
+it("shows no note for focus a press gave, and shows it for keyboard focus after the press is over", async () => {
+  await step(() => {
+    element("focused").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    element("focused").focus();
+  });
+  expect(shown()).toBe("none");
+  await step(() => { element("focused").blur(); });
+  await step(() => { element("focused").focus(); });
+  expect(shown()).toBe("focused note");
+});
+
 it("stays with its element when a pane scrolls, as focusing scrolls it into view", async () => {
   await step(() => { element("focused").focus(); });
   await step(() => { host.dispatchEvent(new Event("scroll")); });

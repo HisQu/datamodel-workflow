@@ -5,26 +5,35 @@ import { afterEach, expect, it, vi } from "vitest";
 import DropdownPopover from "./DropdownPopover";
 
 // Spec: the 3 Dec session at 360 px: a locked button's panel, aligned to its button's right edge, ran off the window's
-// left edge, so only its last line showed. Every popover stays inside the window, 8 px from its edges, wherever its anchor is.
+// left edge, so only its last line showed; and in the Runs sidebar the sidebar cut it off. Every popover stays inside
+// what it shows in, the window or a sidebar that clips it, 8 px from its edges, wherever its anchor is.
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-function openedAt(left: number, width: number): string {
+function openedAt(popover: DOMRect, sidebar: DOMRect | null = null): { translate: string; maxWidth: string } {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(360);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(left, 40, width, 200));
   const host = document.createElement("div");
+  if (sidebar !== null) host.style.overflowX = "auto";
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return this === host && sidebar !== null ? sidebar : popover;
+  });
   const root = createRoot(host);
   act(() => { root.render(createElement(DropdownPopover, { open: true, width: "lg", children: "A fictional panel" })); });
-  const translate = host.querySelector<HTMLElement>(".app-dropdown-popover")?.style.translate ?? "missing";
+  const style = host.querySelector<HTMLElement>(".app-dropdown-popover")?.style;
+  const shown = { translate: style?.translate ?? "missing", maxWidth: style?.maxWidth ?? "missing" };
   act(() => { root.unmount(); });
-  return translate;
+  return shown;
 }
 
 it.each([
-  ["runs off the left edge", -100, 344, "108px 0"],
-  ["runs off the right edge", 100, 344, "-92px 0"],
-  ["fits where it opened", 8, 300, ""],
-])("moves a popover that %s into the window", (_case, left, width, translate) => {
-  expect(openedAt(left, width)).toBe(translate);
+  ["runs off the window's left edge", -100, "108px 0"],
+  ["runs off the window's right edge", 100, "-92px 0"],
+  ["fits where it opened", 8, ""],
+])("moves a popover that %s into the window", (_case, left, translate) => {
+  expect(openedAt(new DOMRect(left, 40, left === 8 ? 300 : 344, 200))).toEqual({ translate, maxWidth: "344px" });
+});
+
+it("keeps a popover inside the sidebar that clips it, narrower than the window", () => {
+  expect(openedAt(new DOMRect(8, 40, 384, 200), new DOMRect(0, 0, 240, 1000))).toEqual({ translate: "", maxWidth: "224px" });
 });
