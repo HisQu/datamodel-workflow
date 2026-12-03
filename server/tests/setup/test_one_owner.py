@@ -363,7 +363,8 @@ def test_a_docker_resource_is_labelled_only_through_docker_labels(
 # Spec: the consolidation audit's M7-1 (orchestrator e0d1188f, 2 Dec 2026): a script runs a Docker
 # command only through docker_command.run_docker, whose deadline kills it and what it started.
 # Each witness is a line before the move: check_local's query, local_mongo's ping by name,
-# refresh_image_digests' `which` result, deploy_setup's compose call and its spliced exec.
+# refresh_image_digests' `which` result, deploy_setup's compose call and its spliced exec, and
+# the gate runner's own `capture`, `run` and process trees.
 @pytest.mark.parametrize(
     "text",
     [
@@ -377,6 +378,12 @@ def test_a_docker_resource_is_labelled_only_through_docker_labels(
         # Another function's `argv` neither hides nor stands in for this one's.
         'def events():\n    argv = ["docker", "events"]\n    subprocess.Popen(argv)\n'
         'def version():\n    argv = ["git", "--version"]\n    subprocess.run(argv)\n',
+        # The gate runner's own runner, before process-tree-stop (3 Dec): watch.py's probe,
+        # local_run's NRESE inspect, containers.py's compose up, and a bare process tree.
+        "def probe(self):\n    capture([self.docker, 'inspect'], timeout=30)\n",
+        "def built(docker, image):\n    return capture([docker, 'image', 'inspect', image])\n",
+        "def up(compose, root):\n    run([*compose, 'up', '--detach'], root)\n",
+        "def follow():\n    return ProcessTree(['docker', 'events'])\n",
     ],
 )
 def test_a_script_runs_docker_only_through_docker_command(
@@ -394,6 +401,8 @@ def test_a_script_runs_docker_only_through_docker_command(
         'def just(argv):\n    subprocess.run([tool("just"), *argv])\n'
         'def tree(git, commit):\n    subprocess.Popen([git, "archive", commit])\n'
         'def query():\n    run_docker(["docker", "ps"])\n'
+        'def watch():\n    follow_docker(["docker", "events"])\n'
+        'def test(root):\n    run([tool("uv"), "run", "pytest"], root)\n'
         'def version():\n    argv = ["git", "--version"]\n    subprocess.run(argv)\n'
         'def events():\n    argv = ["docker", "events"]\n',
     )

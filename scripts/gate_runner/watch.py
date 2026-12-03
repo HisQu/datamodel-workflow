@@ -12,16 +12,19 @@ from __future__ import annotations
 import contextlib
 import json
 import re
-import subprocess
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from .common import RUN_LABEL, capture
+from docker_command import DockerUnanswered, follow_docker, run_docker
+
+from .common import RUN_LABEL
 from .phases import now
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from process_tree import ProcessTree
 
     from .runs import GateRun
 
@@ -49,8 +52,8 @@ class ContainerWatch:
         self.death: str | None = None
         """Why the watch stopped the tests, if it did."""
         self._stopping = threading.Event()
-        self._events: subprocess.Popen[str] | None = None
-        self._status: subprocess.Popen[str] | None = None
+        self._events: ProcessTree | None = None
+        self._status: ProcessTree | None = None
         self._threads: list[threading.Thread] = []
         self._readers: list[threading.Thread] = []
         """The threads reading Docker's events and mongod's counters, drained before a stop."""
@@ -61,7 +64,7 @@ class ContainerWatch:
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
         argv = [self.docker, "events", "--filter", "type=container", "--filter", label]
         argv += ["--filter", "event=oom", "--filter", "event=die", "--format", "{{json .}}"]
-        self._events = _lines(argv)
+        self._events = follow_docker(argv)
         self._run(self._read_events, reader=True)
         self._run(self._sample)
 
@@ -73,7 +76,7 @@ class ContainerWatch:
         try:
             script = (root / SERVER_STATUS_SCRIPT).read_text(encoding="utf-8")
             argv = [self.docker, "exec", mongo, "mongosh", "--quiet", "--eval", script]
-            self._status = _lines(argv)
+            self._status = follow_docker(argv)
             self._run(self._read_status, reader=True)
         except (OSError, RuntimeError) as error:
             self.server_status.append({"at": now(), "error": type(error).__name__})
@@ -94,12 +97,8 @@ class ContainerWatch:
             return
         for reader in (self._events, self._status):
             if reader is not None:
-                with contextlib.suppress(OSError):
-                    reader.terminate()
-                try:
-                    reader.wait(DOCKER_TIMEOUT_SECONDS)
-                except subprocess.TimeoutExpired:
-                    reader.kill()
+                reader.stop()
+                reader.wait()
         for thread in self._readers:
             thread.join(DOCKER_TIMEOUT_SECONDS)
         if self._observed and self.death is None:
@@ -127,8 +126,8 @@ class ContainerWatch:
 
     def _read_status(self) -> None:
         assert self._status is not None  # noqa: S101
-        assert self._status.stdout is not None  # noqa: S101
-        for line in self._status.stdout:
+        assert self._status.process.stdout is not None  # noqa: S101
+        for line in self._status.process.stdout:
             if self._stopping.is_set():
                 return
             with contextlib.suppress(ValueError):
@@ -136,9 +135,9 @@ class ContainerWatch:
 
     def _read_events(self) -> None:
         assert self._events is not None  # noqa: S101
-        assert self._events.stdout is not None  # noqa: S101
+        assert self._events.process.stdout is not None  # noqa: S101
         stack = self.gate_run.search_stack
-        for line in self._events.stdout:
+        for line in self._events.process.stdout:
             if self._stopping.is_set():
                 return
             try:
@@ -188,11 +187,10 @@ class ContainerWatch:
         names = (stack.mongo, stack.mongot)
         state = "{{.Name}} {{.State.Running}} {{.State.OOMKilled}}"
         try:
-            probe = capture(
-                [self.docker, "inspect", "--format", state, *names],
-                timeout=DOCKER_TIMEOUT_SECONDS,
+            probe = run_docker(
+                [self.docker, "inspect", "--format", state, *names], seconds=DOCKER_TIMEOUT_SECONDS
             )
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except (OSError, DockerUnanswered) as error:
             return f"the databases could not be checked as the tests ended: {error}"
         states = dict(
             line.lstrip("/").split(" ", 1) for line in probe.stdout.splitlines() if " " in line
@@ -219,20 +217,7 @@ class ContainerWatch:
     def _docker(self, argv: list[str]) -> str:
         """A Docker command's output; empty if it failed: watching never fails the gate."""
         try:
-            result = capture([self.docker, *argv], timeout=DOCKER_TIMEOUT_SECONDS)
-        except (OSError, subprocess.TimeoutExpired):
+            result = run_docker([self.docker, *argv], seconds=DOCKER_TIMEOUT_SECONDS)
+        except (OSError, DockerUnanswered):
             return ""
         return result.stdout if result.returncode == 0 else ""
-
-
-def _lines(argv: list[str]) -> subprocess.Popen[str]:
-    """A long-running Docker command whose output is read line by line."""
-    return subprocess.Popen(  # noqa: S603 - argv built here, no shell
-        argv,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )

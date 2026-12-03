@@ -21,8 +21,8 @@ import mongo_search
 from docker_command import run_docker
 from gate_runner.common import tool
 from gate_runner.containers import http_ok
-from gate_runner.process_tree import ProcessTree
 from mongo_search import SearchStack, SearchStackError
+from process_tree import ProcessTree
 
 from . import SandboxError
 
@@ -52,8 +52,9 @@ OWNER_LABEL: Final = "sandbox"
 READY_SECONDS: Final = 240
 # A held stack may need its first DMW library install before it answers.
 HELD_READY_SECONDS: Final = 900
-# Each service's stop, then its kill: a fleet stop sends SIGTERM and kills the step's slice after
-# systemd's stop timeout, so the whole teardown stays well under a minute (the fleet's owner).
+# Each service's wait after its tree is killed: a fleet stop sends SIGTERM and kills the step's
+# slice after systemd's stop timeout, so the whole teardown stays well under a minute (the
+# fleet's owner).
 STOP_SECONDS: Final = 10
 COPY_SECONDS: Final = 600
 PIPE_CHUNK_BYTES: Final = 65536
@@ -103,11 +104,7 @@ class Service:
 
     def stop(self) -> None:
         self._tree.stop()
-        try:
-            self._tree.process.wait(STOP_SECONDS)
-        except subprocess.TimeoutExpired:
-            self._tree.process.kill()
-            self._tree.process.wait(STOP_SECONDS)
+        self._tree.process.wait(STOP_SECONDS)
         self._pump.join(STOP_SECONDS)
 
 

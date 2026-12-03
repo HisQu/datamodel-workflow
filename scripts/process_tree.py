@@ -1,11 +1,14 @@
 # ruff: noqa: S603
-"""A command and every process it starts: their CPU seconds together, and a way to stop all.
+"""A command and every process it starts: one way to stop them all, and their CPU seconds
+together. The scripts' one owner of stopping a tree (M7): the gate's phases, Docker commands
+(docker_command.py) and the sandbox's services and seed commands all start theirs here.
 
 On Windows the command starts suspended and joins a job object of its own before it runs, so
-every process it starts joins too; the job's accounting sums their CPU time. On POSIX it leads
-a session of its own, and `wait4` reports its CPU with that of the descendants it waited for.
-Containers run in Docker's VM, outside any tree: watch.py samples them. Measuring never fails
-the gate: a tree that could not be measured reports None."""
+every process it starts joins too (`docker` and the `docker compose` plugin it starts); the
+job's accounting sums their CPU time. On POSIX it leads a session of its own, and `wait4`
+reports its CPU with that of the descendants it waited for. Containers run in Docker's VM,
+outside any tree: gate_runner/watch.py samples them. Measuring never fails the gate: a tree
+that could not be measured reports None. Standard library only."""
 
 from __future__ import annotations
 
@@ -13,9 +16,10 @@ import os
 import signal
 import subprocess
 import sys
-from typing import TYPE_CHECKING, Final
+from typing import IO, TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
 CREATE_SUSPENDED: Final = 0x4
@@ -28,24 +32,35 @@ TICKS_PER_SECOND: Final = 10_000_000
 """Windows counts CPU time in 100 ns ticks."""
 
 
-class ProcessTree:
-    """`subprocess.Popen` with its descendants: stdin closed, stdout piped, stderr to stdout."""
+type Stream = IO[str] | IO[bytes] | int | None
+"""A stream as subprocess takes it: a file, PIPE, DEVNULL, STDOUT, or None for the caller's own."""
 
-    def __init__(self, argv: list[str], cwd: Path, env: dict[str, str] | None) -> None:
+
+class ProcessTree:
+    """`subprocess.Popen` with its descendants, in bytes: by default stdin closed, stdout piped
+    and stderr into stdout."""
+
+    def __init__(  # noqa: PLR0913 - Popen's own streams
+        self,
+        argv: Sequence[str],
+        cwd: Path | None = None,
+        env: Mapping[str, str] | None = None,
+        *,
+        stdin: Stream = subprocess.DEVNULL,
+        stdout: Stream = subprocess.PIPE,
+        stderr: Stream = subprocess.STDOUT,
+    ) -> None:
         self.cpu_seconds: float | None = None
         self._job: int | None = None
-        options: dict[str, object] = {}
+        options: dict[str, object] = {"stdin": stdin, "stdout": stdout, "stderr": stderr}
         if sys.platform == "win32":
             options["creationflags"] = CREATE_SUSPENDED
         else:
             options["start_new_session"] = True
         self.process: subprocess.Popen[bytes] = subprocess.Popen(
-            argv,
+            list(argv),
             cwd=cwd,
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            env=None if env is None else dict(env),
             bufsize=0,
             **options,  # type: ignore[call-overload]
         )
@@ -58,25 +73,48 @@ class ProcessTree:
             code = self.process.wait()
             if self._job is not None:
                 self.cpu_seconds = _windows_job_cpu_seconds(self._job)
-                _windows().CloseHandle(self._job)
-                self._job = None
+            self._close_job()
         else:
             _pid, status, usage = os.wait4(self.process.pid, 0)
             code = self.process.returncode = os.waitstatus_to_exitcode(status)
             self.cpu_seconds = usage.ru_utime + usage.ru_stime
         return code
 
+    def communicate(self, seconds: float, given: bytes | None = None) -> tuple[bytes, bytes]:
+        """What it wrote to its pipes, `given` sent to its stdin, once it ends within `seconds`.
+        Past them, or on any exception while it runs (a step's stop), the whole tree is stopped
+        and the command reaped first, its pipes closed unread; then subprocess.TimeoutExpired or
+        that exception goes on. Unmeasured: its CPU seconds stay None."""
+        try:
+            output, errors = self.process.communicate(given, timeout=seconds)
+        except BaseException:
+            self.stop()
+            self.process.wait()
+            for pipe in (self.process.stdin, self.process.stdout, self.process.stderr):
+                if pipe is not None:
+                    pipe.close()
+            raise
+        finally:
+            self._close_job()
+        return output or b"", errors or b""
+
     def stop(self) -> None:
-        """End the command and everything it started; quietly, if it has ended already."""
+        """Kill the command and everything it started, the same on both systems: the job on
+        Windows, the session on POSIX. Quietly, if it has ended already."""
         try:
             if sys.platform != "win32":
-                os.killpg(self.process.pid, signal.SIGTERM)
+                os.killpg(self.process.pid, signal.SIGKILL)
             elif self._job is not None:
                 _windows().TerminateJobObject(self._job, 1)
             else:
                 self.process.kill()
         except OSError:
             pass
+
+    def _close_job(self) -> None:
+        if sys.platform == "win32" and self._job is not None:
+            _windows().CloseHandle(self._job)
+            self._job = None
 
 
 # Windows only: mypy, run as linux too, skips this block (just check-scripts-types).
