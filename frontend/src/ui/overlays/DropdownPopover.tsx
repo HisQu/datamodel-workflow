@@ -27,11 +27,14 @@ const WIDTH_CLASS: Record<DropdownWidth, string> = {
 
 interface Span { readonly left: number; readonly right: number }
 
+/** The `overflow-x` values that cut off what reaches past an element's edge. */
+const CLIPPING: ReadonlySet<string> = new Set(["hidden", "clip", "auto", "scroll"]);
+
 /** Where the popover can be seen across: the window, narrowed by each ancestor that clips it, such as a sidebar. */
 function visibleSpan(element: HTMLElement): Span {
   let span: Span = { left: 0, right: document.documentElement.clientWidth };
   for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
-    if (getComputedStyle(parent).overflowX === "visible") continue;
+    if (!CLIPPING.has(getComputedStyle(parent).overflowX)) continue;
     const bounds = parent.getBoundingClientRect();
     span = { left: Math.max(span.left, bounds.left), right: Math.min(span.right, bounds.right) };
   }
@@ -61,12 +64,18 @@ export default function DropdownPopover({
   const popover = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = popover.current;
-    if (element === null) return;
-    const span = visibleSpan(element);
-    element.style.translate = "";
-    element.style.maxWidth = `${Math.max(span.right - span.left, 0)}px`;
-    const shift = shiftInto(element.getBoundingClientRect(), span);
-    if (shift !== 0) element.style.translate = `${shift}px 0`;
+    if (element === null) return undefined;
+    // Placed again when the window changes size while it is open.
+    const place = () => {
+      const span = visibleSpan(element);
+      element.style.translate = "";
+      element.style.maxWidth = `${Math.max(span.right - span.left, 0)}px`;
+      const shift = shiftInto(element.getBoundingClientRect(), span);
+      if (shift !== 0) element.style.translate = `${shift}px 0`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => { window.removeEventListener("resize", place); };
   });
 
   if (!open) {

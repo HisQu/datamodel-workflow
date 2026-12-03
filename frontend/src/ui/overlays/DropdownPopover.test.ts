@@ -34,6 +34,19 @@ it.each([
   expect(openedAt(new DOMRect(left, 40, left === 8 ? 300 : 344, 200))).toEqual({ translate, maxWidth: "344px" });
 });
 
+it("places an open popover again when the window narrows", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const width = vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(360);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 40, 300, 200));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  act(() => { root.render(createElement(DropdownPopover, { open: true, width: "lg", children: "A fictional panel" })); });
+  width.mockReturnValue(320);
+  window.dispatchEvent(new Event("resize"));
+  expect(host.querySelector<HTMLElement>(".app-dropdown-popover")?.style.maxWidth).toBe("304px");
+  act(() => { root.unmount(); });
+});
+
 it("keeps a popover inside the sidebar that clips it, narrower than the window", () => {
   expect(openedAt(new DOMRect(8, 40, 384, 200), new DOMRect(0, 0, 240, 1000))).toEqual({ translate: "", maxWidth: "224px" });
 });

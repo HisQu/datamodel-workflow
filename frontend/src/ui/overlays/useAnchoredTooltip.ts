@@ -182,10 +182,14 @@ export function useAnchoredTooltip<T = void>() {
       "data-tooltip-owner": owner,
       onPointerDown: (event: Pick<PointerEvent, "currentTarget">) => { pressed.current = event.currentTarget; },
       onFocus: (event: Pick<FocusEvent, "currentTarget">) => {
-        if (pressed.current === event.currentTarget) return;
+        // The press is used up here, not on blur: pressing another control blurs this one before that one takes the focus.
+        if (pressed.current === event.currentTarget) {
+          pressed.current = null;
+          return;
+        }
         setFocused({ content, anchor: event.currentTarget });
       },
-      onBlur: () => { pressed.current = null; setFocused(null); },
+      onBlur: () => { setFocused(null); },
     }),
   };
 }
