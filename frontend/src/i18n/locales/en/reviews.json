@@ -155,7 +155,11 @@
     }
   },
   "conflicts": {
+    "cannotKeepUpToDate": "It can't be rebuilt by itself: {{problem}}",
+    "derivedSourceBuilt": "must be rebuilt with this change, which changes what it is built from.",
     "derivedSourceChanged": "is built from what this change changes. Run what builds it again after the merge.",
+    "keepUpToDate": "Keep it up to date",
+    "keepUpToDateExplained": "DMW rebuilds it in this change, and the merge waits for that; later, it rebuilds it whenever what it is built from changes.",
     "none": "This change touches nothing that other items rely on.",
     "notRun": "Not checked for conflicts yet.",
     "regressed": "The check “{{check}}” passed before and fails now.",

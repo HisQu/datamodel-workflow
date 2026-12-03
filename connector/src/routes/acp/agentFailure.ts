@@ -43,7 +43,7 @@ const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
  * still runs. An error without a JSON-RPC code is the connection closing: the adapter
  * exited, often before Node reports it. The Run is told DMW's sentence for the reason, the
  * checked fields and the agent's own words redacted and bounded (D-4; Johannes, 2 Dec 17:22:
- * "Redacted and bounded"); the server redacts them again with its own patterns. The PC's log
+ * "Redacted and bounded (Recommended)"); the server redacts them again with its own patterns. The PC's log
  * keeps them whole as `agentMessage`.
  */
 export function describeAgentFailure(error: unknown, adapterExited: boolean, now: Date = new Date()): AgentFailure {

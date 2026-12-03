@@ -6,8 +6,7 @@ One upcast serves the reads, so an old record reads in today's shape until the u
 rewritten it (`threads/batches/persistence/problems_kept_whole.py`), and the upgrade itself.
 It never refuses: the upgrade runs at server start on the permanent database. A code the
 registry doesn't know becomes `failure_unclassified`, keeping the old code in
-`details.former_code`. Delete this module with the upgrade once every installation reports
-nothing to upgrade.
+`details.former_code`. Temporary: it goes with the upgrade, whose header says when.
 """
 
 from __future__ import annotations

@@ -95,7 +95,7 @@ describe("an agent's failure reason (F-2)", () => {
     expect(describeAgentFailure(new Error("connection closed"), false)).toMatchObject({ reason: "exited", agentErrorCode: null });
   });
 
-  // Spec: D-4 (Johannes, 2 Dec 17:22: "Redacted and bounded"): a Run is told DMW's own sentence for the reason and,
+  // Spec: D-4 (Johannes, 2 Dec 17:22: "Redacted and bounded (Recommended)"): a Run is told DMW's own sentence for the reason and,
   // beside it, the agent's own words, redacted and bounded; the PC's log keeps them whole.
   const words = "failed:\n Bearer abcdefghijklmnop at /home/someone/.codex/auth.json and C:\\Users\\Faye O'Vale\\work";
   const failure = describeAgentFailure(agentError(-32603, "Internal error", words), false);

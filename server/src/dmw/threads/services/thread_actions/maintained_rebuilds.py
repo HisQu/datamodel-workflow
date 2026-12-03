@@ -128,6 +128,24 @@ class MaintainedRebuilds:
         due = await self._context.content.maintained_items.rebuild_due(change_set_id)
         return view.diff.head, await self._ensure(due) if due is not None else None
 
+    async def keep_up_to_date(
+        self,
+        change_set_id: ChangeSetId,
+        item_id: ItemId,
+        *,
+        expected_head: GitObjectId,
+        actor: UserId,
+    ) -> tuple[GitObjectId, MaintainedRebuild | None]:
+        """ "Keep it up to date" (ADR-0044; Johannes, 3 Nov 09:42): module B declares the step
+        the review offers for the item in the change set's bindings, as `actor`, whom the
+        caller found may commit to it; then its rebuild at the new head, as "update from main"
+        starts one. The new head, and its rebuild."""
+        view = await self._context.content.maintain_offers.keep_up_to_date(
+            change_set_id, item_id, expected_head=expected_head, actor=actor
+        )
+        due = await self._context.content.maintained_items.rebuild_due(change_set_id)
+        return view.diff.head, await self._ensure(due) if due is not None else None
+
     async def rebuild_here(self, change_set_id: ChangeSetId, *, actor: UserId) -> MaintainedRebuild:
         """ "Rebuild on my PC" (R-INV-5; built provisionally, awaiting acceptance): `actor`,
         whom the caller found may commit to the change set, hosts its rebuild at its current

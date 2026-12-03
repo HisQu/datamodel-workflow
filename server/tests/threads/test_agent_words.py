@@ -1,5 +1,5 @@
-"""Spec (D-4; Johannes, 2 Dec 17:22: "Redacted and bounded"): a Run shows the agent's own
-failure words beside DMW's cause, with every configured secret pattern redacted and at most
+"""Spec (D-4; Johannes, 2 Dec 17:22: "Redacted and bounded (Recommended)"): a Run shows the
+agent's own failure words beside DMW's cause, with every configured secret pattern redacted and at most
 `AGENT_MESSAGE_MAXIMUM` characters. That holds for the words a connector reports now and for
 the words connectors of 21 Oct to 15 Nov stored unchecked in log entries, which are never
 rewritten: the log's read screens them again, and screening twice changes nothing."""

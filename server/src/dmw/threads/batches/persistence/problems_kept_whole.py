@@ -1,14 +1,18 @@
 """Problems kept whole (M1-4; Johannes, 2 Dec 17:22, on store formats: "All three, with
-migrations"): batch items, their earlier attempts, chunks and maintained rebuilds stored a
-reduced problem; this upgrade rewrites each in the whole shape the log keeps.
+migrations (Recommended)"): batch items, their earlier attempts, chunks and maintained rebuilds
+stored a reduced problem; this upgrade rewrites each in the whole shape the log keeps.
 
 It runs at every start (`ThreadsModule.recover`) and never refuses, since a refusal there would
 stop the server: it reads raw documents, and a code the registry doesn't know becomes
 `failure_unclassified` (`former_problems.py`). Each write is conditional on the old values it
 read, so a writer that got there first wins and a second run finds nothing; until it has run,
 reads upcast the old shapes themselves. The report is logged before anything changes.
-"nothing to upgrade" on every installation is the signal to delete this module,
-`former_problems.py` and the read validators that use it.
+
+Temporary. Once live's log shows "Problems kept whole: nothing to upgrade" on a deploy (live is
+the only installation with stored data), delete this module, `threads/persistence/
+former_problems.py` and the `BeforeValidator(upcast_…)` reads in `items.py`, `chunks.py` and
+`persistence/maintained_rebuilds.py`. The registry code `failure_unclassified` stays: rewritten
+records keep `details.former_code`.
 """
 
 from __future__ import annotations

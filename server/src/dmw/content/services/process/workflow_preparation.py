@@ -40,8 +40,8 @@ from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_readiness import readiness, unresolved
 from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.services.process.process_listing import step_version_declarations
-from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.process.run_versions import definition_reader
+from dmw.content.services.process.version_catalog import searched_modules
 from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:

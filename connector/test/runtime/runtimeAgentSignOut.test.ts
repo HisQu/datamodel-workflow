@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { AgentAccounts } from "../../src/capabilities/agentAccounts.js";
+import { AgentAccounts } from "../../src/agentAccounts/agentAccounts.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import type { ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
 import { silentLogger } from "../../src/logging/logger.js";
@@ -26,7 +26,7 @@ function setUp(scenario: string, profile: "user" | "dedicated") {
   configuration.agents["fake"] = profile === "user" ? fake : { ...fake, profile: "dedicated", profile_environment_variable: "FAKE_AGENT_HOME" };
   const rechecked: string[] = [];
   const reporter = { onChange: () => undefined, recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); } } as unknown as CapabilityReporter;
-  const accounts = new AgentAccounts(null);
+  const accounts = new AgentAccounts(configuration.agents, null);
   const control = new RuntimeAgentControl({
     configuration,
     configurationFile: file,
@@ -69,7 +69,7 @@ describe("signing an agent out or changing its account, as the web app asks (IM-
     expect(test.control.signOut({ agent_id: "fake", action: "sign_out", own_login: false })).toBe("busy");
     expect(test.control.signIn("fake")).toBe("already_open");
     await eventually(() => test.readRecord()["authenticate"] === true, 15_000);
-    expect(test.accounts.state("fake")).toEqual({ kind: "signing_in" });
+    expect(test.accounts.state("fake").kind).toBe("signing_in");
     // The login waits for the browser; the agent is still busy with it.
     expect(test.control.signOut({ agent_id: "fake", action: "sign_out", own_login: false })).toBe("busy");
   });
@@ -92,7 +92,7 @@ describe("signing an agent out or changing its account, as the web app asks (IM-
     expect(failed()).toBe("sign_out_unsupported");
     // The fake agent announces no sign-in method DMW can start.
     expect(test.control.signIn("fake")).toBe("started");
-    expect(test.accounts.state("fake")).toEqual({ kind: "signing_in" });
+    expect(test.accounts.state("fake").kind).toBe("signing_in");
     await eventually(() => failed() !== null, 15_000);
     expect(failed()).toBe("sign_in_unsupported");
   });

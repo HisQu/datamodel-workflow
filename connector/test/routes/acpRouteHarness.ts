@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { AgentAccounts } from "../../src/capabilities/agentAccounts.js";
+import { AgentAccounts } from "../../src/agentAccounts/agentAccounts.js";
 import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
 import type { LogFields, Logger } from "../../src/logging/logger.js";
 import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
@@ -68,7 +68,7 @@ fetch = "deny"
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`), configuration.limits, () => false);
   registries.add(registry);
   // The agent's account state, as the running connector's reporter keeps it.
-  const accounts = new AgentAccounts(null);
+  const accounts = new AgentAccounts(configuration.agents, null);
   const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
     statuses: [],
     versions: [],
@@ -77,7 +77,7 @@ fetch = "deny"
     observeSession(_agentId, options) {
       this.sessionDefaultModels.push(currentModelIdOf(options));
     },
-    beginLoginCheck: (agentId) => accounts.beginCheck(agentId),
+    beginLoginCheck: (agentId, setup) => accounts.beginCheck(agentId, setup),
     observeStatus(_agentId, status) {
       this.statuses.push(status);
     },
