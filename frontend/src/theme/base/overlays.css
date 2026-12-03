@@ -2,10 +2,12 @@
   position: relative;
 }
 
+/* Never wider than the window; `DropdownPopover` moves it sideways into it. */
 .app-dropdown-popover {
   position: absolute;
   top: calc(100% + var(--app-space-2));
   z-index: 40;
+  max-width: calc(100vw - 2 * var(--app-space-2));
 }
 
 .app-dropdown-popover-above {

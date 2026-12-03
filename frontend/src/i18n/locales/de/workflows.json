@@ -203,6 +203,25 @@
   "details": {
     "after": "{{start}}, nach Schritt {{step}}",
     "budget": "Höchstens {{count, number}} Eingabe-Tokens.",
+    "builtInTools": {
+      "assemble_vita_abox": "DMW: Vita-Daten zusammenstellen",
+      "check_annotations": "DMW: Annotationen prüfen",
+      "expire_memory_proposals": "DMW: Gedächtnisvorschläge ablaufen lassen",
+      "export_release": "DMW: Veröffentlichung exportieren",
+      "flag_unused_memories": "DMW: Ungenutzte Erinnerungen markieren",
+      "import_upstream_modules": "DMW: Vorgelagerte Ontologiemodule importieren",
+      "merge_change_set": "DMW: Änderungssatz übernehmen",
+      "plan_batches": "DMW: Stapel planen",
+      "publish_derived_records": "DMW: Abgeleitete Datensätze veröffentlichen",
+      "publish_ontology_release": "DMW: Datenmodell-Veröffentlichung publizieren",
+      "purge_memories": "DMW: Erinnerungen löschen",
+      "release_dataset": "DMW: Datensatz veröffentlichen",
+      "retire_stale_memories": "DMW: Veraltete Erinnerungen ausmustern",
+      "run_checks": "DMW: Prüfungen ausführen",
+      "run_plan_units": "DMW: Geplante Einheiten ausführen",
+      "save_annotations": "DMW: Annotationen speichern",
+      "select_ontology_slice": "DMW: Datenmodell-Ausschnitt wählen"
+    },
     "capabilities": {
       "reasoning": "Reasoning",
       "text": "Text",

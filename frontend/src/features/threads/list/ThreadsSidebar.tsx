@@ -128,6 +128,8 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const read = inbox?.status === "loaded" ? inbox.value : null;
+  // What waits for the person is read apart from the Runs: a failed read says so, never "No Runs yet" (P-B).
+  const inboxFailed = inbox?.status === "failed" ? <ErrorNotice error={inbox.error} compact={true} onRetry={() => { revalidateReviewInbox(projectId); }} /> : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
   // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); settled ones what they decide (1 Dec 13:15).
@@ -143,7 +145,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
     </SidebarShelf>
   );
   if (state.value.length === 0) {
-    return waiting === null && mine === null ? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p> : <>{waiting}{mine}</>;
+    return waiting === null && mine === null && inboxFailed === null ? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p> : <>{inboxFailed}{waiting}{mine}</>;
   }
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
@@ -191,6 +193,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
       {placements.error === null ? null : <ErrorNotice error={placements.error} compact={true} />}
+      {inboxFailed}
       {sections.pinned.length === 0 ? (
         dragged === null ? null : (
           <p {...dropZone("pinned")} className="app-text-muted rounded border border-dashed px-2 py-2 text-xs">

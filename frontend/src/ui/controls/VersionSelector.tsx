@@ -93,7 +93,8 @@ export default function VersionSelector({
           aria-labelledby={`${id}-label ${id}`}
           title={selectedOption?.label || placeholder}
         >
-          <span className={classNames("block min-w-0 truncate", !selectedOption && "app-text-muted")}>
+          {/* Wraps rather than cutting off the version's time on a narrow window (3 Dec, 360 px). */}
+          <span className={classNames("block min-w-0 break-words", !selectedOption && "app-text-muted")}>
             {selectedOption?.label || placeholder}
           </span>
           <ChevronDownIcon

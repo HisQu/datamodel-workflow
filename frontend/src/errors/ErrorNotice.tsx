@@ -161,7 +161,8 @@ function RequestReference({ requestId }: { requestId: string }) {
         {t("errors.reportThis")}
       </AppButton>
       {" · "}
-      <span className="break-all font-mono">{t("errors.referenceLabel", { requestId })}</span>
+      {/* Wraps at the reference's hyphens, never inside a run of letters (3 Dec, 360 px). */}
+      <span className="break-words font-mono">{t("errors.referenceLabel", { requestId })}</span>
     </p>
   );
 }

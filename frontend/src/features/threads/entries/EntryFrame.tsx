@@ -59,8 +59,8 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
   const card = (
     <>
       <EntryHeading entry={entry}>{authorLabel}</EntryHeading>
-      {/* The drawn text a person may select and keep as a memory. */}
-      <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2">{children}</div>
+      {/* The drawn text a person may select and keep as a memory. A long identifier wraps, as the heading's does (3 Dec, 360 px). */}
+      <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2 [overflow-wrap:anywhere]">{children}</div>
     </>
   );
   if (agentTurn !== null) {
