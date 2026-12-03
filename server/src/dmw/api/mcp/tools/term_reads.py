@@ -43,13 +43,14 @@ class TermCardsOutput(McpToolSchema):
     """Per term: iri, kind, labels, definition, parents, domain, range, module and the
     values of the requested annotation properties."""
     unknown_iris: list[str]
-    """Requested IRIs the version declares no term for: never invent one."""
+    """Requested IRIs or CURIEs the version declares no term for: never invent one."""
 
 
 class ReadTermCards(TypedTool[TermCardsInput]):
     name: ClassVar[str] = "read_term_cards"
     description: ClassVar[str] = (
-        "Read the cards of up to 50 ontology terms by IRI at the Thread's model version."
+        "Read the cards of up to 50 ontology terms by IRI or CURIE at the Thread's model "
+        "version; a retired term's card names what replaces it."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(

@@ -163,10 +163,10 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 |---|---|---|---|
 | `read_source_text` | `reference`: a `VersionRef`, a `SegmentRef`, or a document key resolved at the bound corpus version; `offset?` (code points); `max_characters?`; `include_segments?` | `document` (`VersionRef`), `segment` (`SegmentRef` or null), `key`, `metadata`, `text`, `offset`, `total_characters`, `truncated`, optional `segments` tree with each segment's path, ref and span | `read_project` |
 | `search_corpus` | `query` (1–500 characters, DMW's one search syntax: [content.md D-16](content.md#d-16--corpus-search-m3)), `segment_type?`, `limit?` | `corpus_version`, `hits: [{segment, document, document_key, snippet, score}]`: documents, each with the segment where it matches most | `read_project` |
-| `search_ontology_terms` | `query` (label or IRI text), `term_kinds?`, `limit?` | `content_version`, `terms: [{iri, kind, labels, definition, module}]`; the data model only | `read_project` |
-| `read_ontology_slice` | `iris` (1–50), `depth?` 0–2, `format?`: `turtle` or `term_cards`, `relations?` (schema-graph relations: `subclass_of`, `subproperty_of`, `domain`, `range`, `restricts`, `restricts_to`, `instance_of`, `inverse_of`, `equivalent_to`), `direction?` (`outgoing`, `incoming`, `both`), `connect?` | `content_version`, `modules` read (`VersionRef`s), the slice, its `edges`, with `connect` the `paths` joining the terms, `missing_iris`, `truncated` | `read_project` |
+| `search_ontology_terms` | `query` (an IRI, a CURIE, or label, abbreviation or definition text), `term_kinds?`, `limit?` | `content_version`, `terms: [{iri, kind, labels, definition, module, deprecated, replaced_by, matched: {field, text}}]`, best first by the one term lookup (below); the data model only | `read_project` |
+| `read_ontology_slice` | `iris` (1–50 IRIs or CURIEs), `depth?` 0–2, `format?`: `turtle` or `term_cards`, `relations?` (schema-graph relations: `subclass_of`, `subproperty_of`, `domain`, `range`, `restricts`, `restricts_to`, `instance_of`, `inverse_of`, `equivalent_to`), `direction?` (`outgoing`, `incoming`, `both`), `connect?` | `content_version`, `modules` read (`VersionRef`s), the slice, its `edges`, with `connect` the `paths` joining the terms, `missing_iris`, `truncated` | `read_project` |
 | `select_ontology_slice` | `text?` (a passage, ≤ 20,000 characters), `iris?` (≤ 20 anchors); one of them | `content_version`, `modules`, the slice as compact cards (`slice`), `terms: [{iri, tier, why}]`, `candidates`, `status` (content D-19) | `read_project` |
-| `read_term_cards` | `iris` (1–50), `annotation_properties?` (≤ 20) | `content_version`, `modules`, `cards` (kind, labels, definition, parents, domain, range, module, the annotations asked for), `unknown_iris` | `read_project` |
+| `read_term_cards` | `iris` (1–50 IRIs or CURIEs), `annotation_properties?` (≤ 20) | `content_version`, `modules`, `cards` (kind, labels, definition, parents, domain, range, module, `replaced_by` of a retired term, the annotations asked for), `unknown_iris` | `read_project` |
 | `find_term_usage` | `iri` | `content_version`, `domain_of`, `range_of`, `subclasses`, `items` naming the term (shapes, questions, examples, label lists, process items) | `read_project` |
 | `list_ontology_modules` | none | `content_version`, `modules`: each one's name, exact version, `release` (the `owl:versionInfo` its own file names) and `upstream` (the repository, commit and path the project pins it to, TA-2). The versions to quote, not those a guideline's text names (Daniel's D-4, issue #247) | `read_project` |
 | `read_competency_questions` | `tags?`, `query?`, `include_sparql?`, `limit?` | `content_version`, `questions: [{question_ref, question, tags, sparql, example_answer}]` | `read_project` |
@@ -252,14 +252,20 @@ without the vocabulary in its context.
   `reference_vocabularies` at the Thread's content version, and each vocabulary it names.
   A project that binds none gets empty results; a vocabulary that cannot be read is listed
   with its `problem`. Names in `vocabularies` come from that listing.
-- **What matches.** Labels (`rdfs:label`, `skos:prefLabel`), alternative labels
-  (`skos:altLabel`, `skos:hiddenLabel`), trigger forms (the vocabulary's trigger
-  properties), the IRI's local name and definitions (`skos:definition`, IAO's definition,
-  `rdfs:comment`), in any language. Case, accents and spacing are ignored (`pfrunde` finds
-  `Pfründe`). Terms are OWL classes and properties, SKOS concepts and schemes, and
-  individuals.
-- **Ranking.** By field (label, alternative label, trigger form, local name, definition),
-  then by match (whole text, start, part, every word of the query), then by label.
+- **What matches** is the one term lookup's (`content/ontology/term_lookup.py`), which
+  `search_ontology_terms` and the Data model page's term search use too: the exact IRI
+  (or a CURIE, with the closure's prefixes), labels (`rdfs:label`, `skos:prefLabel`),
+  alternative labels (`skos:altLabel`, `skos:hiddenLabel`, OBO's alternative term),
+  trigger forms (the vocabulary's or the project's trigger properties, such as
+  abbreviations), the IRI's local name and definitions (`skos:definition`, IAO's
+  definition, `rdfs:comment`; only where the query starts a word), in any language. Case,
+  accents and spacing are ignored (`pfrunde` finds `Pfründe`). Terms are OWL classes and
+  properties, SKOS concepts and schemes, and individuals.
+- **Ranking.** By match first (exact IRI, whole text, start, part, every word of the
+  query), then by field (label, alternative label, trigger form, local name), so a whole
+  abbreviation beats a label that only contains the query (orchestrator, 3 Dec);
+  definitions after every name match; a retired term after a live one; then by label.
+  Each hit names the field and text that matched.
 - **Cards** carry `iri`, `vocabulary`, `kind`, `labels` (`text@lang`), a definition
   excerpt (240 characters), `parents` as `{iri, label}`, `matched` (the field, and its
   text when the excerpt does not show it), up to five alternative labels and trigger forms

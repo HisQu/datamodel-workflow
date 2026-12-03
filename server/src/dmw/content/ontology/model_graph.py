@@ -48,6 +48,11 @@ DEFINITION_PREDICATES: Final = (
 )
 PARENT_PREDICATES: Final = frozenset({RDFS_SUBCLASS_OF, RDFS_SUBPROPERTY_OF})
 OWL_DEPRECATED: Final = Iri(f"{OWL_NAMESPACE}deprecated")
+REPLACED_BY_PREDICATES: Final = (
+    Iri("http://purl.org/dc/terms/isReplacedBy"),
+    Iri("http://purl.obolibrary.org/obo/IAO_0100001"),
+)
+"""`dcterms:isReplacedBy` and OBO's "term replaced by"."""
 OWL_ONTOLOGY: Final = Iri(f"{OWL_NAMESPACE}Ontology")
 OWL_VERSION_INFO: Final = Iri(f"{OWL_NAMESPACE}versionInfo")
 _KIND_OF_TYPE: Final = {
@@ -83,6 +88,8 @@ class OntologyTerm:
     """The first module (in listing order) that declares the term."""
     deprecated: bool = False
     """`owl:deprecated true` in some module: retired, kept for what still uses it."""
+    replaced_by: tuple[str, ...] = ()
+    """The terms that replace it, as its modules name them."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +229,7 @@ def _term_card(
             isinstance(value, Literal) and value.lexical_form in {"true", "1"}
             for value in objects.get(OWL_DEPRECATED, [])
         ),
+        replaced_by=_iris(objects, *REPLACED_BY_PREDICATES),
     )
 
 

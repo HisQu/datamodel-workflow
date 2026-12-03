@@ -61,7 +61,7 @@ async def list_ontology_terms(
 
 @ontology_router.get(
     "/projects/{project_id}/content/ontology/search",
-    summary="Terms whose label or IRI contains the query, best matches first",
+    summary="Terms matching the query, best first, each with why it matched",
     responses=CONTENT_READ_RESPONSES,
 )
 async def search_ontology_terms(
@@ -73,11 +73,12 @@ async def search_ontology_terms(
 ) -> TermSearchResultBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
     result = await caller.content.ontology.search_terms(
-        await caller.model_version(project, version),
+        model_version,
         query,
         term_kinds=None,
-        modules=None,
+        triggers=await caller.content.term_alignments.trigger_properties(model_version),
         limit=limit,
         view=ClosureView.WHOLE,
     )

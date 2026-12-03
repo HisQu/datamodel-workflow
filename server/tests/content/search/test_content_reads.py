@@ -72,20 +72,20 @@ async def test_term_search_ranks_label_matches_and_filters_kinds(
     version = await _model(content_module)
     ontology = content_module.ontology
 
-    found = await ontology.search_terms(version, "mon", term_kinds=None, modules=None, limit=10)
+    found = await ontology.search_terms(version, "mon", term_kinds=None, triggers=(), limit=10)
     classes = await ontology.search_terms(
         version,
         "lives",
         term_kinds=frozenset({OntologyTermKind.CLASS}),
-        modules=None,
+        triggers=(),
         limit=10,
     )
 
-    assert [term.iri for term in found.terms] == [f"{EX}Monastery", f"{EX}Monk"]
-    monk = found.terms[1]
+    assert [hit.term.iri for hit in found.hits] == [f"{EX}Monastery", f"{EX}Monk"]
+    monk = found.hits[1].term
     assert monk.parents == (f"{EX}Person",)
     assert [label.text for label in monk.labels] == ["Monk"]
-    assert classes.terms == ()
+    assert classes.hits == ()
 
 
 async def test_slice_grows_by_depth_and_keeps_restrictions_whole(

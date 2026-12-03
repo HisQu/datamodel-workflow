@@ -40,6 +40,7 @@ from dmw.content.ontology.term_details import (
     TermRestriction,
     TermStatement,
 )
+from dmw.content.ontology.term_lookup import MatchedField, TermHit
 from dmw.content.ontology_releases.release_documents import ReleaseRecord
 from dmw.content.ontology_releases.release_files import (
     PUBLICATION_TARGET_ROLE,
@@ -149,6 +150,7 @@ __all__ = [
     "ItemLifecycle",
     "ItemLocation",
     "ListedTripleDiff",
+    "MatchedField",
     "ModelGraph",
     "NothingToChange",
     "OntologyModuleContent",
@@ -189,6 +191,7 @@ __all__ = [
     "SolutionsExpectedResult",
     "StagedChangeSetValue",
     "TermDetails",
+    "TermHit",
     "TermLabel",
     "TermRestriction",
     "TermStatement",

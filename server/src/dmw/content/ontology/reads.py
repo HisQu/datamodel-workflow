@@ -1,4 +1,5 @@
-"""Term search and slices over one model version (mcp-endpoint.md, Tools). Pure.
+"""Slices over one model version (mcp-endpoint.md, Tools). Pure. Term search is
+`term_lookup`'s.
 
 A slice is "this part of the ontology" without the whole model in context (FR-THREAD-9):
 
@@ -34,7 +35,6 @@ if TYPE_CHECKING:
 
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
     from dmw.content.ontology.schema_graph import Edge, SchemaGraph
-    from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.rdf.terms import Subject
 
 _PROPERTY_ENDS: Final = frozenset({Relation.DOMAIN, Relation.RANGE})
@@ -69,36 +69,6 @@ class SliceContent:
     """The schema graph's edges among the included IRIs."""
     paths: tuple[tuple[Edge, ...], ...] = field(default=())
     """With `connect`: the paths joining the requested terms."""
-
-
-def matching_terms(
-    model: ModelGraph,
-    query: str,
-    *,
-    term_kinds: frozenset[OntologyTermKind] | None,
-    limit: int,
-) -> list[OntologyTerm]:
-    """Terms whose label or IRI contains `query`, ignoring case: exact label matches
-    first, then labels starting with it, then other label matches, then IRI matches."""
-    needle = query.casefold()
-    ranked: list[tuple[int, str, OntologyTerm]] = []
-    for term in model.terms.values():
-        if term_kinds is not None and term.kind not in term_kinds:
-            continue
-        labels = [label.text.casefold() for label in term.labels]
-        if needle in labels:
-            rank = 0
-        elif any(label.startswith(needle) for label in labels):
-            rank = 1
-        elif any(needle in label for label in labels):
-            rank = 2
-        elif needle in term.iri.casefold():
-            rank = 3
-        else:
-            continue
-        ranked.append((rank, labels[0] if labels else term.iri.casefold(), term))
-    ranked.sort(key=lambda entry: (entry[0], entry[1], entry[2].iri))
-    return [term for _, _, term in ranked[:limit]]
 
 
 def ontology_slice(

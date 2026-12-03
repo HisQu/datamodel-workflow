@@ -29,7 +29,6 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind, vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import (
     ReferenceSearchPage,
-    folded,
     search_vocabularies,
 )
 from dmw.kernel.errors import DmwError
@@ -116,7 +115,6 @@ def test_labels_rank_before_alternative_labels_and_accents_and_case_are_ignored(
     assert first["parents"] == [{"iri": f"{TAX}Kuriales_Amt", "label": "Kuriales Amt"}]
     assert first["trigger_forms"] == ["scrib.@la", "scriptor@la"]
     assert _iris(_search("ecrivain")) == [f"{THES}scribe"]
-    assert folded("  Kuriales   AMT ") == "kuriales amt"
 
 
 def test_trigger_forms_local_names_and_definitions_match_too() -> None:

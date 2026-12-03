@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import (
     CheckedGraph,
+    MatchedField,
     ProjectItemKind,
     RestrictionAxiom,
     RestrictionConstraint,
@@ -173,15 +174,38 @@ class OntologyTermListingBody(_Body):
         )
 
 
+class TermMatchBody(_Body):
+    field: MatchedField
+    text: str = Field(description="The matched form; a long definition only around the query.")
+    language: str | None
+
+
+class TermSearchHitBody(_Body):
+    term: TermCardBody
+    matched: TermMatchBody = Field(description="Why the term matched.")
+    deprecated: bool
+    replaced_by: list[str] = Field(description="The terms that replace a retired one.")
+
+
 class TermSearchResultBody(_Body):
     version: str
-    terms: list[TermCardBody] = Field(description="Best matches first.")
+    hits: list[TermSearchHitBody] = Field(description="Best matches first.")
 
     @classmethod
     def of(cls, result: TermSearchResult) -> Self:
         return cls(
             version=str(result.content_version),
-            terms=[TermCardBody.of(term) for term in result.terms],
+            hits=[
+                TermSearchHitBody(
+                    term=TermCardBody.of(hit.term),
+                    matched=TermMatchBody(
+                        field=hit.field, text=hit.matched.text, language=hit.matched.language
+                    ),
+                    deprecated=hit.term.deprecated,
+                    replaced_by=list(hit.term.replaced_by),
+                )
+                for hit in result.hits
+            ],
         )
 
 

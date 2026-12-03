@@ -12625,6 +12625,11 @@
         "title": "MarkVerdict",
         "type": "string"
       },
+      "MatchedField": {
+        "enum": ["iri", "label", "alternative_label", "trigger_form", "local_name", "definition"],
+        "title": "MatchedField",
+        "type": "string"
+      },
       "McpTransports": {
         "properties": {
           "http": {"title": "Http", "type": "boolean"},
@@ -22504,6 +22509,27 @@
         "title": "TermMappingBody",
         "type": "object"
       },
+      "TermMatchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {"$ref": "#/components/schemas/MatchedField"},
+          "language": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Language"
+          },
+          "text": {
+            "description": "The matched form; a long definition only around the query.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": ["field", "text", "language"],
+        "title": "TermMatchBody",
+        "type": "object"
+      },
       "TermRestrictionBody": {
         "additionalProperties": false,
         "properties": {
@@ -22538,18 +22564,38 @@
         "title": "TermRestrictionBody",
         "type": "object"
       },
+      "TermSearchHitBody": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecated": {"title": "Deprecated", "type": "boolean"},
+          "matched": {
+            "$ref": "#/components/schemas/TermMatchBody",
+            "description": "Why the term matched."
+          },
+          "replaced_by": {
+            "description": "The terms that replace a retired one.",
+            "items": {"type": "string"},
+            "title": "Replaced By",
+            "type": "array"
+          },
+          "term": {"$ref": "#/components/schemas/TermCardBody"}
+        },
+        "required": ["term", "matched", "deprecated", "replaced_by"],
+        "title": "TermSearchHitBody",
+        "type": "object"
+      },
       "TermSearchResultBody": {
         "additionalProperties": false,
         "properties": {
-          "terms": {
+          "hits": {
             "description": "Best matches first.",
-            "items": {"$ref": "#/components/schemas/TermCardBody"},
-            "title": "Terms",
+            "items": {"$ref": "#/components/schemas/TermSearchHitBody"},
+            "title": "Hits",
             "type": "array"
           },
           "version": {"title": "Version", "type": "string"}
         },
-        "required": ["version", "terms"],
+        "required": ["version", "hits"],
         "title": "TermSearchResultBody",
         "type": "object"
       },
@@ -44842,7 +44888,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Terms whose label or IRI contains the query, best matches first",
+        "summary": "Terms matching the query, best first, each with why it matched",
         "tags": ["ontology"]
       }
     },

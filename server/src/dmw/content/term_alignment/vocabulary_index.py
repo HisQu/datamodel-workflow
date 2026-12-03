@@ -3,8 +3,8 @@ vocabularies). Pure.
 
 What an agent needs to find a reference concept without the whole vocabulary in context:
 each term's kind, labels (`rdfs:label`, `skos:prefLabel`), alternative labels
-(`skos:altLabel`, `skos:hiddenLabel`), trigger forms (the vocabulary's trigger
-properties), definitions, parents (`rdfs:subClassOf`, `rdfs:subPropertyOf`,
+(`skos:altLabel`, `skos:hiddenLabel`, OBO's alternative term), trigger forms (the
+vocabulary's trigger properties), definitions, parents (`rdfs:subClassOf`, `rdfs:subPropertyOf`,
 `skos:broader`, and the inverse of `skos:narrower`), schemes, related terms, mappings,
 examples and notes. OWL class taxonomies and SKOS concept schemes read the same way.
 """
@@ -17,6 +17,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.ontology.model_graph import DEFINITION_PREDICATES, LABEL_PREDICATES
+from dmw.content.ontology.term_lookup import ALTERNATIVE_LABEL_PREDICATES, local_name
 from dmw.content.rdf.terms import (
     OWL_NAMESPACE,
     RDF_NAMESPACE,
@@ -60,7 +61,6 @@ _KIND_OF_TYPE: Final = {
 }
 _KIND_PRIORITY: Final = tuple(ReferenceTermKind)
 _NOT_A_TERM: Final = frozenset({Iri(f"{OWL_NAMESPACE}Ontology")})
-ALTERNATIVE_LABEL_PREDICATES: Final = (_skos("altLabel"), _skos("hiddenLabel"))
 _PARENT_PREDICATES: Final = (
     Iri(f"{RDFS_NAMESPACE}subClassOf"),
     Iri(f"{RDFS_NAMESPACE}subPropertyOf"),
@@ -142,14 +142,6 @@ class VocabularyIndex:
     children: Mapping[str, tuple[str, ...]]
     """Direct children by parent IRI, sorted."""
     triple_count: int
-
-
-def local_name(iri: str) -> str:
-    for separator in ("#", "/", ":"):
-        head, found, tail = iri.rpartition(separator)
-        if found and tail and head:
-            return tail
-    return iri
 
 
 def vocabulary_index(

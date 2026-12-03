@@ -111,6 +111,7 @@ def test_reader_browses_searches_and_reads_a_term(client: TestClient) -> None:
 
     listing = client.get(f"{base}/terms", headers=reader)
     found = client.get(f"{base}/search", params={"query": "mon", "version": commit}, headers=reader)
+    by_curie = client.get(f"{base}/search", params={"query": "ex:Monk"}, headers=reader)
     monk = client.get(f"{base}/term", params={"iri": f"{EX}Monk"}, headers=reader)
     person = client.get(
         f"{base}/term", params={"iri": f"{EX}Person", "version": commit}, headers=reader
@@ -126,7 +127,14 @@ def test_reader_browses_searches_and_reads_a_term(client: TestClient) -> None:
         f"{base}/terms", params={"module": module["item_id"]}, headers=reader
     ).json()
     assert len(only_core["terms"]) == len(terms["terms"])
-    assert [term["iri"] for term in found.json()["terms"]] == [f"{EX}Monastery", f"{EX}Monk"]
+    assert [hit["term"]["iri"] for hit in found.json()["hits"]] == [f"{EX}Monastery", f"{EX}Monk"]
+    assert found.json()["hits"][0]["matched"] == {
+        "field": "label",
+        "text": "Monastery",
+        "language": "en",
+    }
+    assert by_curie.json()["hits"][0]["term"]["iri"] == f"{EX}Monk"
+    assert by_curie.json()["hits"][0]["matched"]["field"] == "iri"
     assert monk.status_code == 200, monk.text
     details = monk.json()
     assert details["declared_in"] == [module["reference"]]
