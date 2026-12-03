@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.public.project import ItemLocation, PreparedRelease
+    from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import (
         AcceptanceSubject,
@@ -119,25 +119,44 @@ class RunPermissions(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
-class ReleasePullRequest:
-    """The draft pull request a published ontology release opened."""
+class DraftFile:
+    path: str
+    content: bytes
 
+
+@dataclass(frozen=True, slots=True)
+class DraftPullRequest:
+    """What a built-in step asks module A's GitHub App to propose: files on a new branch."""
+
+    repository: str
+    """`owner/name` on GitHub."""
+    base_branch: str
+    branch: str
+    files: tuple[DraftFile, ...]
+    commit_message: str
+    title: str
+    body: str
+    base_commit: str | None = None
+    """The commit the branch is cut from; `None`: the base branch's head."""
+
+
+@dataclass(frozen=True, slots=True)
+class OpenedDraftPullRequest:
     number: int
     url: str
     branch: str
     commit: str
     already_open: bool
-    """True: an earlier run of the same release opened it."""
+    """True: an earlier run of the same step opened it."""
 
 
-class ReleasePublisher(Protocol):
-    """Module A's GitHub App, writing a confirmed ontology release as the installation
-    (ADR-0037 D8; built provisionally, awaiting acceptance): a new branch with the release's
-    files and a draft pull request from it, never a merge."""
+class DraftPullRequests(Protocol):
+    """Module A's GitHub App, writing what a person confirmed as the installation (ADR-0037
+    D8; built provisionally, awaiting acceptance): a new branch with the files and a draft pull
+    request from it, never a merge. An ontology release and a change proposed upstream (M6)
+    both write through it."""
 
-    async def open_draft_pull_request(
-        self, release: PreparedRelease, *, commit_message: str
-    ) -> ReleasePullRequest: ...
+    async def open_draft_pull_request(self, draft: DraftPullRequest) -> OpenedDraftPullRequest: ...
 
 
 @dataclass(frozen=True, slots=True)

@@ -68,6 +68,9 @@ class FakeGitHub:
 
     installed: bool = True
     grants_write: bool = True
+    permissions: dict[str, str] = field(
+        default_factory=lambda: {"contents": "write", "pull_requests": "write", "metadata": "read"}
+    )
     refs: dict[str, str] = field(default_factory=lambda: {"main": BASE_COMMIT})
     commits: dict[str, tuple[str, tuple[str, ...]]] = field(
         default_factory=lambda: {BASE_COMMIT: (BASE_TREE, ())}
@@ -88,7 +91,8 @@ class FakeGitHub:
         sent = _body(body)
         repo = f"/repos/{REPOSITORY}"
         if path == f"{repo}/installation":
-            return _answer(200, {"id": 7001}) if self.installed else _answer(404, {})
+            installation = {"id": 7001, "permissions": self.permissions}
+            return _answer(200, installation) if self.installed else _answer(404, {})
         if path == "/app/installations/7001/access_tokens":
             self.token_requests.append(sent.value)
             return _answer(201, {"token": TOKEN}) if self.grants_write else _answer(422, {})
@@ -279,3 +283,37 @@ async def test_without_the_apps_write_access_nothing_is_written(github: FakeGitH
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
     assert not github.blobs
     assert not github.pulls
+
+
+@pytest.mark.asyncio
+async def test_a_missing_app_permission_is_named_and_nothing_is_asked_or_written() -> None:
+    # The App may be installed on the repository with read access only (3 Dec, the
+    # ontology draft pull request): the refusal names what the installation lacks.
+    github = FakeGitHub(permissions={"contents": "read", "pull_requests": "write"})
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(_draft())
+
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert refused.value.details["rule"] == "app_permission"
+    assert refused.value.details["missing"] == ["contents: write"]
+    assert not github.token_requests
+    assert not github.blobs
+
+
+@pytest.mark.asyncio
+async def test_a_change_made_on_one_commit_is_cut_from_that_commit_not_the_moved_head() -> None:
+    github = FakeGitHub()
+    moved = "c" * 40
+    github.commits[moved] = ("u" * 40, (BASE_COMMIT,))
+    github.refs["main"] = moved
+
+    opened = await _writer(github).open_draft_pull_request(
+        replace(_draft(), base_commit=BASE_COMMIT)
+    )
+
+    tree_sha, parents = github.commits[opened.commit]
+    assert parents == (BASE_COMMIT,)
+    assert github.refs["main"] == moved, "the base branch never moves"
+    assert set(github.trees[tree_sha]) == {"public/onto.ttl", "public/onto/index.html"}
+    assert github.pulls[0]["base"] == {"ref": "main"}

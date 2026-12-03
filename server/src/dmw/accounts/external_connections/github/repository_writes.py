@@ -30,6 +30,8 @@ from dmw.kernel.provider_http import provider_unavailable
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from pydantic import JsonValue
+
     from dmw.kernel.provider_http import ProviderResponse
 
 PROVIDER_NAME: Final = "GitHub"
@@ -62,6 +64,10 @@ class PullRequestDraft:
     commit_message: str
     title: str
     body: str
+    base_commit: str | None = None
+    """The commit the new branch is cut from; `None`: the base branch's head. A change made
+    against one upstream commit is cut from it, so a moved base shows as Git's conflict in the
+    pull request, never as an overwrite."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +86,8 @@ class _Model(BaseModel):
 
 class _Installation(_Model):
     id: int
+    permissions: dict[str, str] | None = None
+    """What the installation was granted, by permission: `read`, `write` or `admin`."""
 
 
 class _Token(_Model):
@@ -192,8 +200,9 @@ class GitHubRepositoryWriter:
         )
 
     async def _new_branch(self, repository: str, draft: PullRequestDraft, token: SecretStr) -> str:
-        """One commit of the files on the base branch's head, as the new branch; its sha."""
-        base = (
+        """One commit of the files on the draft's base commit, else on the base branch's head,
+        as the new branch; its sha."""
+        base = draft.base_commit or (
             _ok(
                 await self._api(
                     "GET", f"{repository}/git/ref/heads/{_ref(draft.base_branch)}", bearer=token
@@ -246,6 +255,9 @@ class GitHubRepositoryWriter:
         if found.status == 404:
             raise _not_writable(full_name)
         installation = _ok(found, 200).parsed(_Installation, provider=PROVIDER_NAME)
+        missing = _missing_permissions(installation.permissions)
+        if missing:
+            raise _lacks_permissions(full_name, missing)
         response = await self._api(
             "POST",
             f"/app/installations/{installation.id}/access_tokens",
@@ -336,6 +348,33 @@ def _other_release(draft: PullRequestDraft) -> DmwError:
         f"The branch {draft.branch} in {draft.repository} already holds another release or "
         f"base than this one; DMW never moves an existing branch or pull request.",
         details={"repository": draft.repository, "branch": draft.branch},
+    )
+
+
+def _missing_permissions(granted: Mapping[str, str] | None) -> tuple[str, ...]:
+    """The write permissions the installation lacks, as GitHub names them (`contents: write`);
+    none when GitHub names no grants, so the token request decides."""
+    if granted is None:
+        return ()
+    return tuple(
+        f"{name}: {level}"
+        for name, level in _WRITE_PERMISSIONS.items()
+        if granted.get(name) not in {"write", "admin"}
+    )
+
+
+def _lacks_permissions(full_name: str, missing: tuple[str, ...]) -> DmwError:
+    missing_names: list[JsonValue] = [*missing]
+    return DmwError(
+        ErrorCode.PERMISSION_DENIED,
+        f"DMW's GitHub App lacks {', '.join(missing)} on this repository; an owner of the "
+        "repository grants it in the App's installation settings.",
+        details={
+            "provider": "github",
+            "repository": full_name,
+            "rule": "app_permission",
+            "missing": missing_names,
+        },
     )
 
 

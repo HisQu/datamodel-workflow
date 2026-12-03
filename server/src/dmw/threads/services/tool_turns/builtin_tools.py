@@ -31,6 +31,9 @@ person confirmed in the review step of "Release the knowledge data" (`ReleaseEff
 `builtin:publish_ontology_release@1` publishes the ontology module release a person
 confirmed in "Release an ontology module" (`OntologyReleaseEffects`).
 
+`builtin:propose_upstream_change@1` proposes a change set a curator asked to merge to its
+pinned modules' upstream repository as a draft pull request (`UpstreamProposalEffects`).
+
 `builtin:select_ontology_slice@1` asks module B for the ontology slice of an entry (content
 D-19); it reads only, so it is run again after a stop.
 
@@ -82,6 +85,9 @@ from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOO
 from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (
     IMPORT_UPSTREAM_MODULES,
 )
+from dmw.threads.preparation.step_catalogue.upstream_proposal_catalogue import (
+    PROPOSE_UPSTREAM_CHANGE,
+)
 from dmw.threads.protocol.tool_turns import ToolValue
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
@@ -104,6 +110,7 @@ from dmw.threads.services.tool_turns.tool_turn_results import (
     tool_turn_request,
 )
 from dmw.threads.services.tool_turns.upstream_import_tool import upstream_import_outputs
+from dmw.threads.services.tool_turns.upstream_proposal_effects import UpstreamProposalEffects
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 
 if TYPE_CHECKING:
@@ -117,7 +124,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import (
         ChangeSetCuration,
-        ReleasePublisher,
+        DraftPullRequests,
         RunPermissions,
     )
     from dmw.threads.services.thread_log.log import ThreadLog
@@ -141,6 +148,7 @@ _RECONCILED_BY_OWNER: Final = frozenset(
         PUBLISH_DERIVED_RECORDS,
         *RELEASE_TOOLS,
         *ONTOLOGY_RELEASE_TOOLS,
+        PROPOSE_UPSTREAM_CHANGE,
     }
 )
 """Built-in tools safe to run again after a stop: their owner reconciles the effect (the
@@ -163,6 +171,7 @@ class BuiltinToolRunner:
         "_server_version",
         "_storage",
         "_turn_results",
+        "_upstream_proposals",
     )
 
     def __init__(  # noqa: PLR0913 - explicit runner dependencies
@@ -178,7 +187,7 @@ class BuiltinToolRunner:
         claims: BuiltinTurnClaims,
         releases: KnowledgeReleases | None,
         run_permissions: RunPermissions | None,
-        release_publisher: ReleasePublisher | None,
+        draft_pull_requests: DraftPullRequests | None,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
@@ -187,7 +196,10 @@ class BuiltinToolRunner:
         self._merges = ChangeSetMerges(content, storage, log, curation)
         self._releases = ReleaseEffects(storage, log, releases, run_permissions)
         self._ontology_releases = OntologyReleaseEffects(
-            storage, log, content, run_permissions, release_publisher
+            storage, log, content, run_permissions, draft_pull_requests
+        )
+        self._upstream_proposals = UpstreamProposalEffects(
+            storage, log, content, run_permissions, draft_pull_requests
         )
         self._storage = storage
         self._content = content
@@ -376,6 +388,8 @@ class BuiltinToolRunner:
             return await self._releases.run(tool, claim.turn, request)
         if tool in ONTOLOGY_RELEASE_TOOLS:
             return await self._ontology_releases.run(claim.turn, request)
+        if tool == PROPOSE_UPSTREAM_CHANGE:
+            return await self._upstream_proposals.run(claim.turn, request)
         content_tool = _CONTENT_TOOLS.get(tool)
         if content_tool is None:
             raise DmwError(
