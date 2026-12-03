@@ -6,13 +6,13 @@
 // app supplies such remedies instead (app/WorkingAppRemedies.tsx). A view of a feature may still
 // load its own data: this holds reusable UI only (Johannes, 3 Dec 10:54).
 //
-// Each crossing is the edge where a ui/ module loads one outside ui/ that leads there without
-// coming back into ui/.
-// `ui-boundary-baseline.json` lists today's, each with its reason; it only shrinks (AGENTS.md,
-// ratchet-baselines). A crossing that isn't listed fails, and so does a listed one that is gone.
+// Each way there is keyed by the edge where it leaves ui/ and the edge where it arrives, so an
+// allowed way never covers a new one behind it. `ui-boundary-baseline.json` lists today's, each
+// with its reason; it only shrinks (AGENTS.md, ratchet-baselines). A way that isn't listed fails,
+// and so does a listed one that is gone.
 //
 //   npm run check:ui-boundary            the check (part of `npm run check:maintainability`)
-//   npm run check:ui-boundary -- --list  every crossing, with one import path to what it reaches
+//   npm run check:ui-boundary -- --list  every way, with one import path
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,57 +33,69 @@ function moduleFiles(folder) {
   });
 }
 
-/** Each edge from a ui/ module to one outside ui/ that leads to a flow, with the path to the first flow found. */
+/**
+ * Each way reusable UI reaches a flow, as the edge where a ui/ module loads one outside ui/
+ * (`from`, `to`) and the edge that arrives at the flow (`importer`, `target`), with one path.
+ * Every module a file can load counts, lazy imports included. A ui/ module on the way is a start
+ * of its own, so each way is named once; the search stops at a flow.
+ */
 export function uiCrossings(sourceRoot = SOURCE) {
   const relative = (file) => path.relative(sourceRoot, file).split(path.sep).join("/");
   const inUi = (file) => relative(file).startsWith("ui/");
-  const importsOf = cachedImports();
-  const reachedFlow = new Map();
-  const flowFrom = (start) => {
-    if (!reachedFlow.has(start)) {
+  const importsOf = cachedImports({ lazy: true });
+  const arrivals = new Map();
+  const arrivalsFrom = (start) => {
+    if (!arrivals.has(start)) {
       const previous = new Map([[start, null]]);
-      const queue = [start];
-      let found = null;
-      while (found === null && queue.length > 0) {
+      const queue = isFlow(relative(start)) ? [] : [start];
+      const found = queue.length === 0 ? [{ importer: null, target: start, files: [start] }] : [];
+      while (queue.length > 0) {
         const file = queue.shift();
-        if (isFlow(relative(file))) { found = pathTo(previous, file).map(relative); break; }
-        // A ui/ module on the way is checked as a start of its own, so its crossing is named once.
-        for (const next of importsOf(file)) if (!previous.has(next) && !inUi(next)) { previous.set(next, file); queue.push(next); }
+        for (const next of importsOf(file)) {
+          if (inUi(next)) continue;
+          if (isFlow(relative(next))) found.push({ importer: file, target: next, files: [...pathTo(previous, file), next] });
+          else if (!previous.has(next)) { previous.set(next, file); queue.push(next); }
+        }
       }
-      reachedFlow.set(start, found);
+      arrivals.set(start, found);
     }
-    return reachedFlow.get(start);
+    return arrivals.get(start);
   };
-  return moduleFiles(path.join(sourceRoot, "ui")).flatMap((file) => importsOf(file)
-    .filter((next) => !inUi(next))
-    .flatMap((next) => {
-      const way = flowFrom(next);
-      return way === null ? [] : [{ from: relative(file), to: relative(next), path: [relative(file), ...way] }];
-    }));
+  const ways = new Map();
+  for (const file of moduleFiles(path.join(sourceRoot, "ui"))) {
+    for (const next of importsOf(file).filter((each) => !inUi(each))) {
+      for (const { importer, target, files } of arrivalsFrom(next)) {
+        const way = { from: relative(file), to: relative(next), importer: relative(importer ?? file), target: relative(target), path: [file, ...files].map(relative) };
+        ways.set(key(way), way);
+      }
+    }
+  }
+  return [...ways.values()];
 }
 
-/** What fails against `baseline`: crossings it doesn't list, and entries no crossing matches. */
-export function compareWithBaseline(crossings, baseline) {
-  const key = (edge) => `${edge.from} -> ${edge.to}`;
+const key = (way) => [way.from, way.to, way.importer, way.target].join(" -> ");
+
+/** What fails against `baseline`: ways it doesn't list, and entries no way matches. */
+export function compareWithBaseline(ways, baseline) {
   const listed = new Set(baseline.map(key));
-  const found = new Set(crossings.map(key));
-  return { unlisted: crossings.filter((edge) => !listed.has(key(edge))), stale: baseline.filter((entry) => !found.has(key(entry))) };
+  const found = new Set(ways.map(key));
+  return { unlisted: ways.filter((way) => !listed.has(key(way))), stale: baseline.filter((entry) => !found.has(key(entry))) };
 }
 
 function main() {
-  const crossings = uiCrossings();
+  const ways = uiCrossings();
   if (process.argv.includes("--list")) {
-    for (const edge of crossings) console.log(edge.path.join("\n  -> "));
+    for (const way of ways) console.log(way.path.join("\n  -> "));
     return;
   }
   const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
   const missingReason = withoutReason(baseline);
-  const { unlisted, stale } = compareWithBaseline(crossings, baseline);
-  for (const edge of unlisted) {
-    console.error(`check-ui-boundary: reusable UI now leads to a product flow:\n  ${edge.path.join("\n  -> ")}\nLet the app supply it (app/WorkingAppRemedies.tsx), or move the part to the feature that owns the flow.`);
+  const { unlisted, stale } = compareWithBaseline(ways, baseline);
+  for (const way of unlisted) {
+    console.error(`check-ui-boundary: reusable UI now leads to a product flow:\n  ${way.path.join("\n  -> ")}\nLet the app supply it (app/WorkingAppRemedies.tsx), or move the part to the feature that owns the flow.`);
   }
-  for (const entry of stale) console.error(`check-ui-boundary: the baseline lists ${entry.from} -> ${entry.to}, which no longer leads to a flow; remove it (the baseline only shrinks).`);
-  for (const entry of missingReason) console.error(`check-ui-boundary: the baseline entry ${entry.from} -> ${entry.to} gives no reason.`);
+  for (const entry of stale) console.error(`check-ui-boundary: the baseline lists ${key(entry)}, which no longer leads to a flow; remove it (the baseline only shrinks).`);
+  for (const entry of missingReason) console.error(`check-ui-boundary: the baseline entry ${key(entry)} gives no reason.`);
   if (unlisted.length > 0 || stale.length > 0 || missingReason.length > 0) process.exit(1);
   console.log(`check-ui-boundary: reusable UI leads to no product flow beyond the ${String(baseline.length)} listed.`);
 }

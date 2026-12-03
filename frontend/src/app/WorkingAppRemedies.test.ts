@@ -94,8 +94,19 @@ const OUTDATED: ProblemDetails = {
 it("tells the reader to update the connector on their own PC, by its name, in German and English", async () => {
   ownConnectors.splice(0, ownConnectors.length, { connectorId: CONNECTOR_ID, name: "Fictional laptop", status: { online: false } });
   const german = await show("de", inWorkingApp(notice(OUTDATED)));
+  expect(german).toContain("DMW Connector ist veraltet");
   expect(german).toContain("Aktualisieren Sie den DMW Connector auf Fictional laptop und führen Sie den Schritt erneut aus.");
-  expect(await show("en", inWorkingApp(notice(OUTDATED)))).toContain("Update the DMW Connector on Fictional laptop, then run the step again.");
+  const english = await show("en", inWorkingApp(notice(OUTDATED)));
+  expect(english).toContain("DMW Connector is out of date");
+  expect(english).toContain("Update the DMW Connector on Fictional laptop, then run the step again.");
+});
+
+// Spec: TA-4: another person's PC stays unnamed, even where the reader has PCs of their own.
+it("says the PC the Run runs on where the connector isn't one of the reader's own", async () => {
+  ownConnectors.splice(0, ownConnectors.length, { connectorId: "01a18ef4-0000-7000-8000-0000000000c2", name: "Fictional desktop", status: { online: true } });
+  const english = await show("en", inWorkingApp(notice(OUTDATED)));
+  expect(english).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
+  expect(english).not.toContain("Fictional desktop");
 });
 
 /** A refused project creation as the server sends it since GS-8: an installation permission, with no project. */

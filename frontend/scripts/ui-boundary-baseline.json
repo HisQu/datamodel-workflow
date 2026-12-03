@@ -1,17 +1,23 @@
 [
   {
     "from": "ui/avatars/PersonAvatar.tsx",
+    "importer": "api/avatarsApi.ts",
     "reason": "A person's avatar loads its own picture and follows its version: one job, kept here by the 3 Dec frontend audit. Retire when the picture load moves to an owner the app supplies.",
+    "target": "api/http/httpClient.ts",
     "to": "api/avatarsApi.ts"
   },
   {
     "from": "ui/avatars/avatarVersions.ts",
+    "importer": "api/avatarsApi.ts",
     "reason": "The avatar's version subscription serves the same picture load as PersonAvatar. Retire with it.",
+    "target": "api/http/httpClient.ts",
     "to": "api/avatarsApi.ts"
   },
   {
     "from": "ui/feedback/refusalWords.ts",
+    "importer": "api/content/processTermWords.ts",
     "reason": "A refusal names item kinds by the ontology's words, and that word table shares a module with its loader. Retire when the loader moves out of the word table.",
+    "target": "api/http/httpClient.ts",
     "to": "api/content/processTermWords.ts"
   }
 ]
