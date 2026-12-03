@@ -11,13 +11,8 @@
     },
     {
       "actions": [
-        {
-          "full": true,
-          "goto": "@run",
-          "shot": "de-phone-3-run",
-          "until": "Upstream vorgeschlagen",
-          "within": 15000
-        }
+        {"goto": "@run", "wait": 6000},
+        {"full": true, "shot": "de-phone-3-run", "until": "Upstream vorgeschlagen", "within": 15000}
       ],
       "as": "administrator",
       "height": 900,
