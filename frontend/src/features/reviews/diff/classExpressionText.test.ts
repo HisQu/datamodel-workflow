@@ -20,11 +20,11 @@ const words = (key: string, values: Readonly<Record<string, string>>) => (WORDS[
 const LABELS: Readonly<Record<string, string>> = { "ex:Living": "benefice", "ex:hasOffice": "has office", "ex:canon": "canon", "ex:senior": "senior canon" };
 const name = (iri: string) => LABELS[iri] ?? iri;
 
-const named = (iri: string): ClassExpression => ({ kind: "named", iri, text: null, onProperty: null, cardinality: null, operands: [] });
+const NONE = { iri: null, text: null, language: null, datatype: null, onProperty: null, cardinality: null, operands: [] } as const;
+const named = (iri: string): ClassExpression => ({ ...NONE, kind: "named", iri });
 const node = (kind: ClassExpression["kind"], operands: readonly ClassExpression[], onProperty: string | null = null, cardinality: number | null = null): ClassExpression => ({
+  ...NONE,
   kind,
-  iri: null,
-  text: null,
   onProperty,
   cardinality,
   operands,
@@ -45,5 +45,13 @@ describe("classExpressionText", () => {
 
   it("reads a cardinality without a class", () => {
     expect(classExpressionText(node("min", [], "ex:hasOffice", 2), name, words)).toBe("has office at least 2");
+  });
+
+  it("says a value's language or type, since another one is another value", () => {
+    const title = (language: string | null, datatype: string | null) => node("value", [{ ...NONE, kind: "literal", text: "Propst", language, datatype }], "ex:hasOffice");
+
+    expect(classExpressionText(title("nl", null), name, words)).toBe("has office value “Propst” (nl)");
+    expect(classExpressionText(title(null, "ex:Living"), name, words)).toBe("has office value “Propst” (benefice)");
+    expect(classExpressionText(title(null, null), name, words)).toBe("has office value “Propst”");
   });
 });

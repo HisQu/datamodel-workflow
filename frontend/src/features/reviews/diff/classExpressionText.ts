@@ -14,8 +14,11 @@ export function classExpressionText(expression: ClassExpression, name: (iri: str
   switch (expression.kind) {
     case "named":
       return name(expression.iri ?? "");
-    case "literal":
-      return `“${expression.text ?? ""}”`;
+    case "literal": {
+      // A value in another language or of another type is another value, so it says which.
+      const qualifier = expression.language ?? (expression.datatype === null ? null : name(expression.datatype));
+      return `“${expression.text ?? ""}”${qualifier === null ? "" : ` (${qualifier})`}`;
+    }
     case "and":
     case "or":
       return expression.operands.map(part).join(` ${words(expression.kind, {})} `);

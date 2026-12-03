@@ -458,11 +458,12 @@
   "firstLines": {
     "commits": "Commit {{commits}}",
     "dependents": {
+      "blocking": "Wird aktuell gehalten; das Übernehmen wartet, bis Sie es aktualisieren, wie der Hinweis unter diesen Zeilen sagt: {{names}}.",
       "none": "Nichts anderes liest die geänderten Module.",
-      "readers": "Von diesem Import nicht geändert; bitte ansehen:",
+      "readers": "Von diesem Import nicht geändert. Bitte nach dem Übernehmen ansehen; um eines anzupassen, führen Sie erneut aus, was es erstellt hat:",
       "rebuilt": "Wird in dieser Änderung vor dem Übernehmen neu erstellt: {{names}}.",
       "title": "Was davon abhängt",
-      "updatedHere": "In dieser Änderung aktualisiert: {{names}}."
+      "updatedHere": "Ebenfalls in dieser Änderung aktualisiert: {{names}}."
     },
     "from": "Aus",
     "label": "Was diese Änderung ist und was jetzt zu tun ist",
@@ -547,15 +548,15 @@
     "check": "Bitte ansehen",
     "checkExplained_one": "{{count}} zum Ansehen: etwas, worauf es sich stützt, hat seine Bedeutung geändert",
     "checkExplained_other": "{{count}} zum Ansehen: etwas, worauf sie sich stützen, hat seine Bedeutung geändert",
-    "checkMeaning": "Etwas, worauf sich ein Element stützt, hat seine Bedeutung geändert. Sehen Sie es sich an; das Übernehmen braucht dafür keine Bestätigung.",
+    "checkMeaning": "Sehen Sie es sich vor dem Übernehmen an; es braucht keine Bestätigung. Jeder Befund sagt, warum er gezeigt wird.",
     "conflict": "Konflikt",
     "conflictExplained_one": "{{count}} stützt sich auf etwas, das fehlt oder ihm jetzt widerspricht",
     "conflictExplained_other": "{{count}} stützen sich auf etwas, das fehlt oder ihnen jetzt widerspricht",
-    "conflictMeaning": "Etwas, worauf sich ein Element oder ein angenommenes Ergebnis stützt, fehlt oder widerspricht ihm jetzt. Vor dem Übernehmen bestätigen Sie einmal, mit einer Begründung, dass Sie alle gesehen haben.",
+    "conflictMeaning": "Vor dem Übernehmen bestätigen Sie einmal, mit einer Begründung, dass Sie die offenen Konflikte gesehen haben. Jeder Befund sagt, warum er einer ist.",
     "info": "Info",
     "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
     "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie",
-    "infoMeaning": "Nichts Verbundenes verwendet, was sich geändert hat. Nur zur Information.",
+    "infoMeaning": "Nur zur Information; das Übernehmen verlangt dafür nichts.",
     "meanings": "Was die Arten bedeuten"
   },
   "lifecycle": {

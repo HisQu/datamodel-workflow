@@ -18,7 +18,14 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.ontology.model_graph import RDFS_SUBCLASS_OF
 from dmw.content.ontology.schema_graph import list_items
 from dmw.content.process.selectors import OntologyTermKind
-from dmw.content.rdf.terms import OWL_NAMESPACE, BlankNode, Iri, Literal
+from dmw.content.rdf.terms import (
+    OWL_NAMESPACE,
+    RDF_LANG_STRING,
+    XSD_STRING,
+    BlankNode,
+    Iri,
+    Literal,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterator, Mapping
@@ -60,6 +67,10 @@ class ClassExpression:
     """For `named`."""
     text: str | None = None
     """For `literal`: its text as written."""
+    language: str | None = None
+    """For a `literal` in a language: its tag."""
+    datatype: str | None = None
+    """For a typed `literal`: its datatype, other than a plain or language string's."""
     on_property: str | None = None
     """For a restriction."""
     cardinality: int | None = None
@@ -138,23 +149,25 @@ def blank_index(triples: Collection[RdfTriple]) -> BlankIndex:
 def class_definitions(model: ModelGraph, iris: Collection[str]) -> Mapping[str, ClassDefinition]:
     """The definitions of the classes `iris` names, by IRI; one without axioms has none."""
     wanted = {Iri(iri) for iri in iris}
-    own: defaultdict[str, list[RdfTriple]] = defaultdict(list)
+    own: defaultdict[str, list[tuple[ClassAxiom, Term]]] = defaultdict(list)
     for triple in model.triples:
-        subject = triple.subject
-        if isinstance(subject, Iri) and subject in wanted and triple.predicate in CLASS_AXIOMS:
-            own[subject.value].append(triple)
+        axiom = CLASS_AXIOMS.get(triple.predicate)
+        subject, other = triple.subject, triple.object
+        if axiom is None:
+            continue
+        if isinstance(subject, Iri) and subject in wanted:
+            own[subject.value].append((axiom, other))
+        # An equivalence holds both ways: one written from the expression's end defines it too.
+        symmetric = axiom is ClassAxiom.EQUIVALENT_CLASS and subject != other
+        if symmetric and isinstance(other, Iri) and other in wanted:
+            own[other.value].append((axiom, subject))
     if not own:
         return {}
     index = blank_index(model.triples)
     found: dict[str, ClassDefinition] = {}
-    for iri, triples in own.items():
+    for iri, axioms in own.items():
         statements = sorted(
-            (
-                DefinitionStatement(
-                    CLASS_AXIOMS[triple.predicate], expression(triple.object, index)
-                )
-                for triple in triples
-            ),
+            (DefinitionStatement(axiom, expression(node, index)) for axiom, node in axioms),
             key=lambda statement: (_AXIOM_ORDER.index(statement.axiom), repr(statement)),
         )
         named = {name for statement in statements for name in statement.expression.iris()}
@@ -206,8 +219,14 @@ def _expression(node: Term, index: BlankIndex, seen: frozenset[BlankNode]) -> Cl
     match node:
         case Iri(value=iri):
             return ClassExpression(ExpressionKind.NAMED, iri=iri)
-        case Literal(lexical_form=text):
-            return ClassExpression(ExpressionKind.LITERAL, text=text)
+        case Literal(lexical_form=text, language=language, datatype=datatype):
+            plain = datatype in {XSD_STRING, RDF_LANG_STRING}
+            return ClassExpression(
+                ExpressionKind.LITERAL,
+                text=text,
+                language=language,
+                datatype=None if plain else datatype.value,
+            )
         case BlankNode() if node not in seen:
             return _anonymous(node, index, seen | {node})
         case _:

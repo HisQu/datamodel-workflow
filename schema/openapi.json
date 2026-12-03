@@ -4166,6 +4166,14 @@
             "description": "For `min`, `max` and `exactly`.",
             "title": "Cardinality"
           },
+          "datatype": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a typed `literal`: its datatype, other than a plain or language string's.",
+            "title": "Datatype"
+          },
           "iri": {
             "anyOf": [
               {"type": "string"},
@@ -4177,6 +4185,14 @@
           "kind": {
             "$ref": "#/components/schemas/ExpressionKind",
             "description": "`unreadable`: a part DMW can't put into words (shown as not readable)."
+          },
+          "language": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a `literal` in a language: its tag.",
+            "title": "Language"
           },
           "on_property": {
             "anyOf": [
@@ -4201,7 +4217,16 @@
             "title": "Text"
           }
         },
-        "required": ["kind", "iri", "text", "on_property", "cardinality", "operands"],
+        "required": [
+          "kind",
+          "iri",
+          "text",
+          "language",
+          "datatype",
+          "on_property",
+          "cardinality",
+          "operands"
+        ],
         "title": "ClassExpressionBody",
         "type": "object"
       },
@@ -13334,6 +13359,14 @@
       "ModuleUpdateBody": {
         "additionalProperties": false,
         "properties": {
+          "item_version": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The module item's version at the head (<item id>@<blob>); null for none.",
+            "title": "Item Version"
+          },
           "module": {
             "description": "The ontology module item's ID.",
             "title": "Module",
@@ -13356,6 +13389,14 @@
             ],
             "description": "Null: the module is pinned for the first time.",
             "title": "Old Commit"
+          },
+          "old_ref": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The branch or tag the pin followed before.",
+            "title": "Old Ref"
           },
           "old_release": {
             "anyOf": [
@@ -13382,7 +13423,9 @@
         "required": [
           "module",
           "name",
+          "item_version",
           "repository",
+          "old_ref",
           "ref",
           "old_commit",
           "new_commit",

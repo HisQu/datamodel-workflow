@@ -15,11 +15,11 @@ export default function ReviewFirstLines({ review }: { review: Review }) {
   const { t } = useTranslation();
   if (review.changeSet.state !== "open") return null;
   const decisions = openMergeDecisions(review);
-  const sources = [...new Map(review.moduleUpdates.map((update) => [`${update.repository} ${update.ref ?? ""}`, update])).values()];
+  const sources = [...new Map(review.moduleUpdates.map((update) => [transition(update), update])).values()];
   return (
     <section className="space-y-1 text-sm" aria-label={t("reviews.firstLines.label")}>
       {sources.map((source) => (
-        <p key={`${source.repository}:${source.ref ?? ""}`} className="[overflow-wrap:anywhere]">
+        <p key={transition(source)} className="[overflow-wrap:anywhere]">
           <Source update={source} />
         </p>
       ))}
@@ -48,10 +48,20 @@ function Source({ update }: { update: ModuleUpdate }) {
   return (
     <>
       {t("reviews.firstLines.from")} {repository}
-      {update.ref === null ? null : <span> · {t("reviews.firstLines.ref", { ref: update.ref })}</span>}
+      {update.ref === null ? null : <span> · {t("reviews.firstLines.ref", { ref: refs(update) })}</span>}
       <span className="app-text-muted"> · {t("reviews.firstLines.commits", { commits })}</span>
     </>
   );
+}
+
+/** Modules share a source line only where their whole pin moves alike: repository, branch and commits. */
+function transition(update: ModuleUpdate): string {
+  return [update.repository, update.oldRef, update.ref, update.oldCommit, update.newCommit].join(" ");
+}
+
+/** The branch it follows, and the one it followed before where the import switches it. */
+function refs(update: ModuleUpdate): string {
+  return update.oldRef === null || update.oldRef === update.ref ? (update.ref ?? "") : `${update.oldRef} → ${update.ref ?? ""}`;
 }
 
 /** A module's release as its file names it, else its commit. */

@@ -27,27 +27,35 @@ OLD: Final = "a" * 40
 NEW: Final = "b" * 40
 
 
-def _pin(module: str, commit: str, text: str) -> UpstreamModule:
+def _pin(module: str, commit: str, text: str, ref: str = "main") -> UpstreamModule:
     return UpstreamModule(
         module=module,
         repository=REPOSITORY,
         commit=commit,
         path=f"src/{module[-1]}.ttl",
         sha256=hashlib.sha256(text.encode()).hexdigest(),
-        ref="main",
+        ref=ref,
     )
+
+
+def _content(item_id: str, release: str) -> bytes:
+    return (
+        PREFIXES
+        + f'<http://example.invalid/{item_id}> a owl:Ontology ; owl:versionInfo "{release}" .'
+    ).encode()
+
+
+def _blob(item_id: str, release: str) -> str:
+    return hashlib.sha1(_content(item_id, release), usedforsecurity=False).hexdigest()
 
 
 def _model(releases: dict[str, str]) -> ModelGraph:
     syntax = OxigraphRdfSyntax()
     modules = []
     for item_id, release in releases.items():
-        content = (
-            PREFIXES
-            + f'<http://example.invalid/{item_id}> a owl:Ontology ; owl:versionInfo "{release}" .'
-        ).encode()
+        content = _content(item_id, release)
         parsed = syntax.parse_turtle(content, maximum_triples=100)
-        blob = hashlib.sha1(content, usedforsecurity=False).hexdigest()
+        blob = _blob(item_id, release)
         modules.append(
             ModuleGraph(
                 reference=VersionRef.parse(f"{item_id}@{blob}"),
@@ -76,7 +84,9 @@ def test_an_import_names_each_moved_module_with_its_files_own_release_before_and
         ModuleUpdate(
             module=CORE,
             name="Fictional 0.11.0: 1",
+            item_version=f"{CORE}@{_blob(CORE, '0.13.0')}",
             repository=REPOSITORY,
+            old_ref="main",
             ref="main",
             old_commit=OLD,
             new_commit=NEW,
@@ -100,3 +110,19 @@ def test_a_first_pin_has_no_commit_before() -> None:
     [update] = module_updates(None, head, _model({}), _model({CORE: "0.13.0"}))
 
     assert (update.old_commit, update.old_release, update.new_release) == (None, None, "0.13.0")
+
+
+def test_a_switch_to_another_branch_at_the_same_file_is_named_too() -> None:
+    """Sol r1 P2: an import that only follows another branch proposes a change, so it says so."""
+    base = UpstreamModules(modules=(_pin(CORE, OLD, "core 1"),))
+    head = UpstreamModules(modules=(_pin(CORE, OLD, "core 1", ref="release"),))
+    model = _model({CORE: "0.11.0"})
+
+    [update] = module_updates(base, head, model, model)
+
+    assert (update.old_ref, update.ref, update.old_commit, update.new_commit) == (
+        "main",
+        "release",
+        OLD,
+        OLD,
+    )

@@ -212,8 +212,11 @@ class ModuleUpdate:
 
     module: str
     name: str
+    item_version: str | None
+    """The module item's version at the head (`<item id>@<blob>`); `None` if it holds none."""
     repository: str
     """By `public_remote`: no credentials, ever."""
+    old_ref: str | None
     ref: str | None
     old_commit: str | None
     """`None` for a module the change set pins for the first time."""
@@ -222,15 +225,28 @@ class ModuleUpdate:
     new_release: str | None
 
 
+def changed_pins(base: UpstreamModules | None, head: UpstreamModules | None) -> frozenset[str]:
+    """`moved_pins`, and the modules whose pin follows another branch or tag at the same file
+    (a ref switch, which an import proposes too)."""
+    if head is None:
+        return frozenset()
+    switched = {
+        pin.module
+        for pin in head.modules
+        if base is not None and (old := base.pin_of(pin.module)) is not None and old.ref != pin.ref
+    }
+    return moved_pins(base, head) | switched
+
+
 def module_updates(
     base_pins: UpstreamModules | None,
     head_pins: UpstreamModules | None,
     base: ModelGraph,
     head: ModelGraph,
 ) -> tuple[ModuleUpdate, ...]:
-    """The modules whose pin `head_pins` moves against `base_pins` (`moved_pins`), in pin
+    """The modules whose pin `head_pins` changes against `base_pins` (`changed_pins`), in pin
     order, each with its releases read from the module's file at the base and the head."""
-    moved = moved_pins(base_pins, head_pins)
+    moved = changed_pins(base_pins, head_pins)
     if head_pins is None or not moved:
         return ()
     at_base = {str(module.reference.item_id): module for module in base.modules}
@@ -245,7 +261,9 @@ def module_updates(
             ModuleUpdate(
                 module=pin.module,
                 name=after.name if after is not None else pin.path,
+                item_version=str(after.reference) if after is not None else None,
                 repository=public_remote(pin.repository),
+                old_ref=old.ref if old is not None else None,
                 ref=pin.ref,
                 old_commit=old.commit if old is not None else None,
                 new_commit=pin.commit,

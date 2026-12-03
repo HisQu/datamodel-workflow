@@ -8095,12 +8095,22 @@ export interface components {
              */
             cardinality: number | null;
             /**
+             * Datatype
+             * @description For a typed `literal`: its datatype, other than a plain or language string's.
+             */
+            datatype: string | null;
+            /**
              * Iri
              * @description For `named`: a class or an individual.
              */
             iri: string | null;
             /** @description `unreadable`: a part DMW can't put into words (shown as not readable). */
             kind: components["schemas"]["ExpressionKind"];
+            /**
+             * Language
+             * @description For a `literal` in a language: its tag.
+             */
+            language: string | null;
             /**
              * On Property
              * @description For a restriction.
@@ -13919,6 +13929,11 @@ export interface components {
         /** ModuleUpdateBody */
         ModuleUpdateBody: {
             /**
+             * Item Version
+             * @description The module item's version at the head (<item id>@<blob>); null for none.
+             */
+            item_version: string | null;
+            /**
              * Module
              * @description The ontology module item's ID.
              */
@@ -13937,6 +13952,11 @@ export interface components {
              * @description Null: the module is pinned for the first time.
              */
             old_commit: string | null;
+            /**
+             * Old Ref
+             * @description The branch or tag the pin followed before.
+             */
+            old_ref: string | null;
             /**
              * Old Release
              * @description The base file's owl:versionInfo, if one.

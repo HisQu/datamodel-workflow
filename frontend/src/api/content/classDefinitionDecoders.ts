@@ -31,6 +31,10 @@ export interface ClassExpression {
   readonly kind: ExpressionKind;
   readonly iri: string | null;
   readonly text: string | null;
+  /** For a literal in a language: its tag. */
+  readonly language: string | null;
+  /** For a typed literal: its datatype, other than a plain or language string's. */
+  readonly datatype: string | null;
   readonly onProperty: string | null;
   readonly cardinality: number | null;
   readonly operands: readonly ClassExpression[];
@@ -59,6 +63,8 @@ function readExpression(value: unknown): ClassExpression {
     kind: readOneOf(body, "kind", EXPRESSION_KINDS),
     iri: readNullableString(body, "iri"),
     text: readNullableString(body, "text"),
+    language: readNullableString(body, "language"),
+    datatype: readNullableString(body, "datatype"),
     onProperty: readNullableString(body, "on_property"),
     cardinality: readNullableInteger(body, "cardinality"),
     operands: readArray(body["operands"], "operands", readExpression),

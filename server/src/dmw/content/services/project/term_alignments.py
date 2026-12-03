@@ -38,6 +38,7 @@ from dmw.content.term_alignment.context_graphs import (
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UpstreamModules,
+    changed_pins,
     imported_terms,
     module_updates,
     moved_pins,
@@ -263,7 +264,7 @@ class TermAlignmentService:
         def read() -> tuple[ModuleUpdate, ...]:
             base_pins = upstream_modules(self._context, base)
             head_pins = upstream_modules(self._context, head)
-            if not moved_pins(base_pins, head_pins):
+            if not changed_pins(base_pins, head_pins):
                 return ()
             return module_updates(
                 base_pins,

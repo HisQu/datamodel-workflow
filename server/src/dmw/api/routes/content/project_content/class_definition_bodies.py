@@ -23,6 +23,10 @@ class ClassExpressionBody(_Body):
     )
     iri: str | None = Field(description="For `named`: a class or an individual.")
     text: str | None = Field(description="For `literal`: its text as written.")
+    language: str | None = Field(description="For a `literal` in a language: its tag.")
+    datatype: str | None = Field(
+        description="For a typed `literal`: its datatype, other than a plain or language string's."
+    )
     on_property: str | None = Field(description="For a restriction.")
     cardinality: int | None = Field(description="For `min`, `max` and `exactly`.")
     operands: list[ClassExpressionBody] = Field(
@@ -35,6 +39,8 @@ class ClassExpressionBody(_Body):
             kind=expression.kind,
             iri=expression.iri,
             text=expression.text,
+            language=expression.language,
+            datatype=expression.datatype,
             on_property=expression.on_property,
             cardinality=expression.cardinality,
             operands=[cls.of(operand) for operand in expression.operands],

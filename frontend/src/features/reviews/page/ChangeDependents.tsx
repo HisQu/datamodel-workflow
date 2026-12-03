@@ -19,7 +19,11 @@ export default function ChangeDependents({ review }: { review: Review }) {
   const termNames = useReviewTermNames(review);
   const modules = new Set(review.moduleUpdates.map((update) => update.module));
   const changed = new Set(review.items.map((item) => item.itemId));
-  const rebuilt = review.mergeBlocks.maintainedItems.map((item) => item.name ?? t("reviews.unnamedTerm"));
+  // Only a rebuild happens in this change by itself; the other fixes wait for the reviewer (ADR-0044).
+  const maintained = (rebuild: boolean) =>
+    review.mergeBlocks.maintainedItems.filter((item) => (item.fix === "rebuild") === rebuild).map((item) => item.name ?? t("reviews.unnamedTerm"));
+  const rebuilt = maintained(true);
+  const blocking = maintained(false);
   const updatedHere = review.items.filter((item) => !modules.has(item.itemId)).map((item) => item.name);
   const check = review.conflictCheck;
   const readers = (check === null ? [] : conflictRows(check.findings.filter((finding) => finding.kind === "term_used" || finding.kind === "derived_source_changed"), check.dependents)).filter(
@@ -29,6 +33,7 @@ export default function ChangeDependents({ review }: { review: Review }) {
     <div className="space-y-1">
       <h4 className="app-subsection-title text-sm">{t("reviews.firstLines.dependents.title")}</h4>
       {rebuilt.length === 0 ? null : <p>{t("reviews.firstLines.dependents.rebuilt", { names: rebuilt.join(", ") })}</p>}
+      {blocking.length === 0 ? null : <p>{t("reviews.firstLines.dependents.blocking", { names: blocking.join(", ") })}</p>}
       {updatedHere.length === 0 ? null : <p>{t("reviews.firstLines.dependents.updatedHere", { names: updatedHere.join(", ") })}</p>}
       {readers.length === 0 ? null : (
         <>
@@ -40,7 +45,7 @@ export default function ChangeDependents({ review }: { review: Review }) {
           </ul>
         </>
       )}
-      {rebuilt.length + updatedHere.length + readers.length === 0 ? <EmptyState>{t("reviews.firstLines.dependents.none")}</EmptyState> : null}
+      {rebuilt.length + blocking.length + updatedHere.length + readers.length === 0 ? <EmptyState>{t("reviews.firstLines.dependents.none")}</EmptyState> : null}
     </div>
   );
 }

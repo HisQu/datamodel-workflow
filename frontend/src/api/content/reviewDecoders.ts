@@ -88,7 +88,10 @@ export interface ChangeSetSummary {
 export type ModuleUpdate = Readonly<{
   module: string;
   name: string;
+  /** The module item's version at the head (`<item id>@<blob>`); `null` if it holds none. */
+  itemVersion: string | null;
   repository: string;
+  oldRef: string | null;
   ref: string | null;
   oldCommit: string | null;
   newCommit: string;
@@ -270,7 +273,9 @@ function readModuleUpdate(value: unknown): ModuleUpdate {
   return {
     module: readString(update, "module"),
     name: readString(update, "name"),
+    itemVersion: readNullableString(update, "item_version"),
     repository: readString(update, "repository"),
+    oldRef: readNullableString(update, "old_ref"),
     ref: readNullableString(update, "ref"),
     oldCommit: readNullableString(update, "old_commit"),
     newCommit: readString(update, "new_commit"),

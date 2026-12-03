@@ -11,6 +11,27 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 
 const NO_ITEMS: ReadonlySet<string> = new Set();
 
+interface MergedModule {
+  readonly module: string;
+  readonly name: string;
+  readonly version: string | null;
+  readonly release: string | null;
+}
+
+/** The modules the merge changed: those whose file it changed, and those whose pin alone moved (an import of an unchanged
+ * file still follows another commit), each once. */
+function changedModules(review: Review): readonly MergedModule[] {
+  const imported = new Map(review.moduleUpdates.map((update) => [update.module, update]));
+  const edited = review.items.flatMap((item): MergedModule[] =>
+    item.kind === "ontology_module" && item.newReference !== null
+      ? [{ module: item.itemId, name: item.name, version: item.newReference, release: imported.get(item.itemId)?.newRelease ?? null }]
+      : [],
+  );
+  const edits = new Set(edited.map((module) => module.module));
+  const pinned = review.moduleUpdates.filter((update) => !edits.has(update.module)).map((update) => ({ module: update.module, name: update.name, version: update.itemVersion, release: update.newRelease }));
+  return [...edited, ...pinned];
+}
+
 /**
  * What a merged change made, where its Run shows it (3 Dec, IM-DATA-MODEL; Johannes, 11:21: "why does my version not
  * update", "And where to update dependant artefacts"): the content version the merge made and each changed module's new
@@ -21,9 +42,8 @@ export default function MergedVersion({ review, mergeCommit }: { review: Review;
   const { t } = useTranslation();
   const projectId = review.changeSet.projectId;
   const content = useContentVersionName(projectId, mergeCommit);
-  const modules = review.items.filter((item) => item.kind === "ontology_module" && item.newReference !== null);
-  const labels = useVersionLabels(projectId, { itemVersions: modules.flatMap((item) => (item.newReference === null ? [] : [item.newReference])), collectionVersions: [] });
-  const releases = new Map(review.moduleUpdates.map((update) => [update.module, update.newRelease]));
+  const modules = changedModules(review);
+  const labels = useVersionLabels(projectId, { itemVersions: modules.flatMap((module) => (module.version === null ? [] : [module.version])), collectionVersions: [] });
   const termNames = useReviewTermNames(review);
   const check = review.conflictCheck;
   const redo = check === null ? [] : conflictRows(check.findings.filter((finding) => finding.kind === "derived_source_changed"), check.dependents);
@@ -35,13 +55,12 @@ export default function MergedVersion({ review, mergeCommit }: { review: Review;
     >
       {modules.length === 0 ? null : (
         <ul className="space-y-0.5">
-          {modules.map((item) => {
-            const version = item.newReference === null ? undefined : labelOf(labels, item.newReference)?.version;
-            const release = releases.get(item.itemId) ?? null;
+          {modules.map((module) => {
+            const version = module.version === null ? undefined : labelOf(labels, module.version)?.version;
             return (
-              <li key={item.itemId} className="[overflow-wrap:anywhere]">
-                {t("reviews.merged.module", { name: item.name, version: version ?? t("versions.unlabelled") })}
-                {release === null ? null : <span className="app-text-muted"> · {t("ontologyViewer.overview.release", { release })}</span>}
+              <li key={module.module} className="[overflow-wrap:anywhere]">
+                {t("reviews.merged.module", { name: module.name, version: version ?? t("versions.unlabelled") })}
+                {module.release === null ? null : <span className="app-text-muted"> · {t("ontologyViewer.overview.release", { release: module.release })}</span>}
               </li>
             );
           })}

@@ -81,8 +81,15 @@ describe("open merge decisions", () => {
     expect(openMergeDecisions({ ...blocked, openFindings: none }).total).toBe(1);
   });
 
-  it("counts each item waiting for another curator, not one the viewer's own merge covers", () => {
-    const waiting = clear();
+  // Sol r1 P2: the viewer's own routine work merges without another approval, so only B's refusal makes approvals open.
+  it("counts no approval while module B admits the merge, though items are uncovered", () => {
+    const own = clear();
+    const summary = { ...own.summary, uncovered: [{ kind: "workflow" as const, itemId: "routine" }] };
+    expect(openMergeDecisions({ ...own, summary }).total).toBe(0);
+  });
+
+  it("counts each item waiting for another curator while B refuses the merge for them, not one the viewer covers", () => {
+    const waiting = { ...clear(), actions: servedActions({ merge: "approvals_missing" }) };
     const summary = {
       ...waiting.summary,
       uncovered: [{ kind: "ontology_module" as const, itemId: "core" }, { kind: "ontology_module" as const, itemId: "events" }],
@@ -92,10 +99,11 @@ describe("open merge decisions", () => {
   });
 
   // Spec: 3 Dec 11:08, "first: What to do here now": one sentence, from the first decision admission leaves.
-  it("says to fix a block first, then to confirm, then who must approve, else to merge", () => {
+  it("says to fix a block first, then who must approve, then to confirm, else to merge", () => {
     expect(nextStep({ blocked: true, confirmation: true, approvals: 1, total: 3 })).toBe("blocked");
-    expect(nextStep({ blocked: false, confirmation: true, approvals: 1, total: 2 })).toBe("confirm");
-    expect(nextStep({ blocked: false, confirmation: false, approvals: 1, total: 1 })).toBe("approvals");
+    // Approvals first: the merge that takes the confirmation is refused until they are given (Sol r1 P2).
+    expect(nextStep({ blocked: false, confirmation: true, approvals: 1, total: 2 })).toBe("approvals");
+    expect(nextStep({ blocked: false, confirmation: true, approvals: 0, total: 1 })).toBe("confirm");
     expect(nextStep(openMergeDecisions(clear()))).toBe("merge");
   });
 });

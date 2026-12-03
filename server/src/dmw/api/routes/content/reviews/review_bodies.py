@@ -274,7 +274,11 @@ class ReviewSummaryBody(_Body):
 class ModuleUpdateBody(_Body):
     module: str = Field(description="The ontology module item's ID.")
     name: str
+    item_version: str | None = Field(
+        description="The module item's version at the head (<item id>@<blob>); null for none."
+    )
     repository: str = Field(description="Scheme, host and path only.")
+    old_ref: str | None = Field(description="The branch or tag the pin followed before.")
     ref: str | None = Field(description="The branch or tag the pin follows.")
     old_commit: str | None = Field(description="Null: the module is pinned for the first time.")
     new_commit: str
@@ -286,7 +290,9 @@ class ModuleUpdateBody(_Body):
         return cls(
             module=update.module,
             name=update.name,
+            item_version=update.item_version,
             repository=update.repository,
+            old_ref=update.old_ref,
             ref=update.ref,
             old_commit=update.old_commit,
             new_commit=update.new_commit,

@@ -19,6 +19,7 @@ import { ItemReferenceName } from "../../items";
 import { upstreamLink } from "../../sources";
 import { labelOf, useContentVersionName, useVersionLabels } from "../../versions";
 import { classText, itemKindText } from "../../workflows";
+import { resolveModelVersion } from "../modelVersions";
 import { useDataModel } from "../page/dataModelContext";
 import UpstreamFollows from "./UpstreamFollows";
 import { changedItems, compareModules, itemsByKind, pinSource, releaseMoved, type Compared } from "./versionComparison";
@@ -53,7 +54,8 @@ export default function VersionOverviewPage() {
   // A version older than the listed page has no listed predecessor to compare with.
   const previous = index < 0 ? null : (versions.value[index + 1] ?? null);
   // A tab left open on an older version says which is newer (3 Dec, IM-DATA-MODEL: "why does my version not update").
-  const newer = index > 0 ? (versions.value[0] ?? null) : null;
+  // Also one older than the listed page, as the version picker resolves it (`resolveModelVersion`).
+  const newer = resolveModelVersion(versions.value, ontologyVersion)?.isLatest === false ? (versions.value[0] ?? null) : null;
   return (
     <Overview
       key={ontologyVersion}

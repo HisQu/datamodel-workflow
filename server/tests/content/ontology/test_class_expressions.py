@@ -143,3 +143,39 @@ ex:Holder a owl:Class ;
     after = changes[EX + "Holder"].after
     assert after is not None
     assert [s.expression.kind for s in after.statements] == [ExpressionKind.UNREADABLE]
+
+
+def test_an_equivalence_written_from_the_expression_defines_the_class_too() -> None:
+    """Sol r1 P2: `[ ... ] owl:equivalentClass ex:Prebend` is the same statement reversed."""
+    reversed_before = TERMS + (
+        "ex:Prebend a owl:Class .\n"
+        "[ a owl:Restriction ; owl:onProperty ex:hasOffice ; owl:hasValue ex:canon ]"
+        " owl:equivalentClass ex:Prebend .\n"
+    )
+    changes = definition_changes(_model(reversed_before), _model(AFTER), [EX + "Prebend"])
+
+    before = changes[EX + "Prebend"].before
+    assert before is not None
+    assert [(s.axiom, s.expression.kind) for s in before.statements] == [
+        (ClassAxiom.EQUIVALENT_CLASS, ExpressionKind.VALUE)
+    ]
+
+
+def test_a_literal_whose_language_alone_changes_is_a_changed_definition() -> None:
+    """Sol r1 P2: a value in another language is another value."""
+
+    def titled(language: str) -> str:
+        return TERMS + (
+            "ex:title a owl:DatatypeProperty .\n"
+            "ex:Provost a owl:Class ; rdfs:subClassOf [ a owl:Restriction ;"
+            f' owl:onProperty ex:title ; owl:hasValue "Propst"@{language} ] .\n'
+        )
+
+    changes = definition_changes(_model(titled("de")), _model(titled("nl")), [EX + "Provost"])
+
+    after = changes[EX + "Provost"].after
+    assert after is not None
+    [statement] = after.statements
+    assert statement.expression.operands == (
+        ClassExpression(ExpressionKind.LITERAL, text="Propst", language="nl"),
+    )
