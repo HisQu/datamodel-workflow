@@ -94,7 +94,7 @@ export default function VersionSelector({
           title={selectedOption?.label || placeholder}
         >
           {/* Wraps rather than cutting off the version's time on a narrow window (3 Dec, 360 px). */}
-          <span className={classNames("block min-w-0 break-words", !selectedOption && "app-text-muted")}>
+          <span className={classNames("block min-w-0 whitespace-normal [overflow-wrap:anywhere]", !selectedOption && "app-text-muted")}>
             {selectedOption?.label || placeholder}
           </span>
           <ChevronDownIcon
