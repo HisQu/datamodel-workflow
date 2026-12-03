@@ -18284,6 +18284,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Lists Every Project */
+            lists_every_project: boolean;
             /** Permitted Actions */
             permitted_actions: components["schemas"]["Action"][];
             /** Session Tag */

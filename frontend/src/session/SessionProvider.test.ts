@@ -16,6 +16,7 @@ const SESSION: BrowserSession = {
   sessionTag: "fictional-session-tag",
   expiresAt: "2026-12-01T10:00:00Z",
   decisions: allowing([]),
+  listsEveryProject: false,
 };
 
 const OTHER_SESSION: BrowserSession = {

@@ -8,6 +8,7 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { signInDestination, signInMayOpenGuide } from "../connectors/setup/afterSignIn";
 import { loadConnectorSetup } from "../connectors/setup/useConnectorSetup";
 import { useSession } from "../../session/sessionContext";
+import { useIsAdministrator } from "../../session/useIsAdministrator";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
@@ -31,6 +32,7 @@ export default function LoginForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const { session, signIn, signOut } = useSession();
+  const isAdministrator = useIsAdministrator();
   const { state: submission, submit } = useSubmission();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,14 +60,13 @@ export default function LoginForm() {
       return;
     }
     // The first sign-in opens the connector setup guide once (OB-5); a failed read never holds the sign-in up.
-    const isAdministrator = session.session.account.accountRole === "administrator";
     const controller = new AbortController();
     loadConnectorSetup(isAdministrator, controller.signal).then(
       (setup) => { if (!controller.signal.aborted) void navigate(signInDestination(returnPath, setup), { replace: true }); },
       () => { if (!controller.signal.aborted) void navigate(returnPath, { replace: true }); },
     );
     return () => { controller.abort(); };
-  }, [continuation, navigate, returnPath, session, signedInHere]);
+  }, [continuation, isAdministrator, navigate, returnPath, session, signedInHere]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

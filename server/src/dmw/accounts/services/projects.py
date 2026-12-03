@@ -136,7 +136,7 @@ class ProjectService:
         one of their groups lets them view. A deleted project is in no one's list (F121).
         Work in what they may read takes `list_readable`."""
         active = {ProjectState.ACTIVE}
-        if principal.account_role is AccountRole.ADMINISTRATOR:
+        if principal.account_role.lists_every_project:
             return await self._storage.projects.list_in_states(active)
         viewable = await self._reader.viewable_projects(principal.user_id)
         return await self._storage.projects.list_in_states(active, sorted(viewable, key=str))

@@ -23,6 +23,12 @@ class AccountRole(StrEnum):
     ADMINISTRATOR = "administrator"
     MEMBER = "member"
 
+    @property
+    def lists_every_project(self) -> bool:
+        """Whether the account's project list holds every active project, not only those its
+        groups let it view: so an empty list means there is no project yet."""
+        return self is AccountRole.ADMINISTRATOR
+
 
 class AccountKind(StrEnum):
     """Who an account is. `installation`: the installation itself, which owns the DMW project

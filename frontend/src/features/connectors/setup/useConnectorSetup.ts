@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { readConnectorSetupGuide, type ConnectorSetupGuide } from "../../../api/connectorSetupApi";
 import { listConnectors, readConnectorServerAddress, type ListedConnector } from "../../../api/connectorsApi";
-import { useSession } from "../../../session/sessionContext";
+import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { setupProgressOf, type SetupProgress } from "./setupProgress";
@@ -39,8 +39,7 @@ export function loadConnectorSetup(isAdministrator: boolean, signal?: AbortSigna
  * away or not met yet is read once, so the account menu's glow costs nothing then.
  */
 export function useConnectorSetup(): LoadHandle<ConnectorSetupView> {
-  const { session } = useSession();
-  const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
+  const isAdministrator = useIsAdministrator();
   const load = useCallback((signal: AbortSignal) => loadConnectorSetup(isAdministrator, signal), [isAdministrator]);
   const handle = useLoad(load);
   const phase = handle.state.status === "loaded" ? handle.state.value.progress.phase : null;
