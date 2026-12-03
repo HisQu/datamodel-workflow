@@ -86,7 +86,11 @@ class UpstreamModule(DefinitionModel):
     (`upstream_items`). The name is the field's from when only modules were pinned."""
     repository: AbsoluteIri
     commit: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$|^[0-9a-f]{64}$")]
-    path: Annotated[str, StringConstraints(pattern=r"^[^/\\:][^\\:]{0,499}$")]
+    path: Annotated[
+        str, StringConstraints(pattern=r"^[^/\\:\x00-\x1f\x7f][^\\:\x00-\x1f\x7f]{0,499}$")
+    ]
+    """Relative, without `\\`, `:` or a control character (a Git path may hold one; no pin
+    does, Sol round 2)."""
     sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
     """The upstream source file's."""
     item_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None

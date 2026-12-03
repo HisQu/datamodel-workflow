@@ -22,19 +22,26 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING, final
 
+from pydantic import ValidationError
+
 from dmw.content.domain.item_values import fitted_name
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.edit_bodies import ReplaceItemBody
 from dmw.content.project.item_files import read_item_file
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.project.term_alignments import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import (
     RequestedVersion,
+    binding_of,
     follow_key,
     is_current,
+    legacy_follow_key,
     lost_local_edits,
     pinned_paths,
     pinned_repositories,
@@ -43,8 +50,10 @@ from dmw.content.term_alignment.upstream_imports import (
     requested_version,
 )
 from dmw.content.term_alignment.upstream_items import PINNED_KINDS, with_upstream_file
+from dmw.content.term_alignment.upstream_modules import UpstreamModules
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.remote_addresses import shown_remote
 
 if TYPE_CHECKING:
@@ -53,7 +62,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.domain.change_sets import ChangeSetOrigin
+    from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
     from dmw.content.process.artifacts import StoredArtifact
@@ -61,9 +70,9 @@ if TYPE_CHECKING:
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.term_alignment.upstream_imports import PlannedImport
-    from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
+    from dmw.content.term_alignment.upstream_modules import UpstreamModule
     from dmw.kernel.ids import ProjectId, UserId
-    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+    from dmw.kernel.refs import VersionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,7 +176,7 @@ class UpstreamImports:
                 edits,
                 actor=actor,
                 origin=origin,
-                key=follow_key(pinned.pins, wanted, read.commit),
+                key=await self._key(project_id, pinned, wanted, read.commit),
             )
 
         return await self._read(project_id, person, wanted, pinned, keep, stop=stop)
@@ -275,6 +284,49 @@ class UpstreamImports:
         modules = {pin.module: self._item(version, pin) for pin in pins_of(pins, wanted.repository)}
         pinned = _Pinned(reference=reference, artifact=artifact, pins=pins, modules=modules)
         return pinned, wanted
+
+    async def _key(
+        self, project_id: ProjectId, pinned: _Pinned, wanted: RequestedVersion, commit: str
+    ) -> str:
+        """The key to propose `commit` under: the one whose change set binds what the pins
+        bind now, so a change set is resumed only for the import it stands for. A change set
+        stored under the key used before keys named the binding (`legacy_follow_key`) is
+        resumed while its base binds the same; else the import gets its own (`follow_key`)."""
+        binding = binding_of(pinned.pins, wanted.repository)
+        key = follow_key(pinned.pins, wanted, commit)
+        for candidate in (key, legacy_follow_key(pinned.pins, wanted, commit)):
+            record = await self._change_sets.keyed_change_set(project_id, candidate)
+            if record is None:
+                continue
+            held = await in_worker_thread(partial(self._binding_at, record, pinned, wanted))
+            if held == binding:
+                return candidate
+            if candidate == key:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "The change set this import is keyed under binds other upstream files.",
+                    details={"rule": "import_key", "change_set": str(record.change_set_id)},
+                )
+        return key
+
+    def _binding_at(
+        self, record: ChangeSetRecord, pinned: _Pinned, wanted: RequestedVersion
+    ) -> tuple[tuple[str, str], ...] | None:
+        """What the pins bound where `record` was proposed from; `None` if they can't be read
+        there. Synchronous."""
+        base = searched_modules(
+            self._context, CollectionVersionRef(record.collection_id, record.base_commit)
+        )
+        reference = base.own_item((ProjectItemKind.ARTIFACT,), pinned.reference.item_id)
+        stored = None if reference is None else base.read_blob(reference.version)
+        artifact = None if stored is None else read_item_file(stored).content
+        if not isinstance(artifact, ArtifactContent):
+            return None
+        try:
+            pins = UpstreamModules.model_validate(artifact.content)
+        except ValidationError:
+            return None
+        return binding_of(pins, wanted.repository)
 
     def _item(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedItem:
         """The item a pin names, as stored at `version`. Synchronous."""

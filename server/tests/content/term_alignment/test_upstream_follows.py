@@ -22,8 +22,13 @@ from dmw.content.public.project import (
     OntologyModuleContent,
     ProjectItemKind,
     ReplaceItem,
+    read_item_file,
 )
-from dmw.content.term_alignment.upstream_imports import RequestedVersion, follow_key
+from dmw.content.term_alignment.upstream_imports import (
+    RequestedVersion,
+    follow_key,
+    legacy_follow_key,
+)
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
@@ -259,6 +264,58 @@ async def test_a_check_resumes_what_it_proposed_before_its_key_was_shared(
     assert resumed.record.change_set_id == earlier.record.change_set_id, "not refused hourly"
 
 
+async def test_a_proposal_open_before_keys_named_the_binding_is_resumed_only_for_that_binding(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    """An import proposed before 3 Dec has a key without the binding: the next check resumes
+    it while the pins bind what it bound; a file bound beside them makes a change set of its own."""
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, module = await _pinned_project(content_module, upstream)
+    new = upstream.commit("main", {PATH: (HEAD + FEAST).encode(), GUIDE_PATH: GUIDE.encode()})
+    pins = UpstreamModules.model_validate({"modules": [_pin(module, upstream, str(new), None)]})
+    earlier = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Fictional import the hourly check proposed on 2 Dec",
+        edits=[CreateItem(_module(HEAD + CHAPTER))],
+        actor=INSTALLATION,
+        client_key=legacy_follow_key(
+            pins, RequestedVersion(Path(upstream.remote).as_uri(), "main"), str(new)
+        ),
+        key_shared=True,
+        admit_pins=admit_any_pins,
+    )
+
+    resumed = await _followed(content_module, project)
+    await _bind_a_guide(content_module, project, upstream, str(new))
+    bound = await _followed(content_module, project)
+
+    assert resumed is not None
+    assert resumed.record.change_set_id == earlier.record.change_set_id, "not doubled"
+    assert bound is not None
+    assert bound.record.change_set_id != earlier.record.change_set_id, "it lacks the guide"
+
+
+async def _bind_a_guide(
+    content: ContentModule, project: ProjectId, upstream: GitUpstream, first: str
+) -> None:
+    """A guide, held as upstream's commit `first` writes it, pinned beside the module: the
+    branch doesn't move, only the binding."""
+    guide = ItemId.generate()
+    await merged(content, project, [CreateItem(_guide(GUIDE), item_id=guide)])
+    version = await content.project_content.latest_version(project)
+    references = content.project_content.iter_item_references(version, ProjectItemKind.ARTIFACT)
+    async for reference in references:
+        held = read_item_file(await content.project_content.item_file(reference))
+        if getattr(held.content, "schema_name", None) == UPSTREAM_MODULES_SCHEMA:
+            break
+    else:
+        pytest.fail("the project pins nothing")
+    modules = UpstreamModules.model_validate(getattr(held.content, "content", None)).modules
+    added = {**_pin(guide, upstream, first, None), "path": GUIDE_PATH, "sha256": _sha(GUIDE)}
+    pins = _pins(*(p.model_dump(mode="json", exclude_none=True) for p in modules), added)
+    await merged(content, project, [ReplaceItem(held.item_id, pins)])
+
+
 async def test_a_person_chooses_the_branch_the_pins_follow_from_then_on(
     content_module: ContentModule, tmp_path: Path
 ) -> None:
@@ -387,29 +444,19 @@ async def test_one_import_proposes_every_pinned_file_that_changed_in_its_item(
         content_module, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=roles))]
     )
 
-    upstream.commit(
-        "main",
-        {
-            GUIDE_PATH: (GUIDE + RULE_TWO).encode(),
-            EXAMPLE_PATH: (VITA + VITA.replace("Vita", "Head")).encode(),
-        },
-    )
+    added = VITA + VITA.replace("Vita", "Head")
+    upstream.commit("main", {GUIDE_PATH: (GUIDE + RULE_TWO).encode(), EXAMPLE_PATH: added.encode()})
     proposed = await _followed(content_module, project)
 
     assert proposed is not None
-    changed = {item.item_id: item for item in proposed.diff.items}
+    changed = {item.item_id: item.new for item in proposed.diff.items}
     assert set(changed) == {ids[GUIDE_PATH], ids[EXAMPLE_PATH], pins_id}, "the module stayed"
     await _merge(content_module, proposed)
-    guide = await content_module.project_content.item_file(
-        VersionRef.parse(
-            new_reference(proposed, ProjectItemKind.ARTIFACT, "Fictional extraction guide")
-        )
-    )
-    example = await content_module.project_content.item_file(
-        VersionRef.parse(
-            new_reference(proposed, ProjectItemKind.FEW_SHOT_EXAMPLE, "A fictional vita")
-        )
-    )
+    guide_version, example_version = changed[ids[GUIDE_PATH]], changed[ids[EXAMPLE_PATH]]
+    assert guide_version is not None
+    assert example_version is not None
+    guide = await content_module.project_content.item_file(guide_version)
+    example = await content_module.project_content.item_file(example_version)
     assert guide.decode().endswith(GUIDE + RULE_TWO), "the guide is the file, as written"
     assert "Head" in example.decode(), "the example's output is the new file"
     assert "Kept by the import." in example.decode(), "what the file doesn't hold stays"

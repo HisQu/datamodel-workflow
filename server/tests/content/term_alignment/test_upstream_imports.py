@@ -14,6 +14,7 @@ from dmw.content.term_alignment.upstream_imports import (
     RequestedVersion,
     follow_key,
     is_current,
+    legacy_follow_key,
     lost_local_edits,
     pinned_repositories,
     planned_import,
@@ -26,6 +27,7 @@ from dmw.content.term_alignment.upstream_modules import (
     require_one_pin_per_module,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import remote_identity
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
 STANDARD = "https://github.com/fictional-w3c/time"
@@ -228,6 +230,41 @@ def test_a_file_bound_after_a_proposal_opens_its_own_change_set_for_that_commit(
     assert follow_key(moved, core, "e" * 40) == follow_key(PINS, core, "e" * 40)
     assert not is_current(bound, core, OLD), "a pin at another commit makes it new"
     assert is_current(held_older, core, OLD)
+
+
+def test_two_bindings_never_share_a_key_whatever_their_paths_hold() -> None:
+    """Sol round 2: one pin's path could spell out two pins of another binding. Pins built
+    without admission (`model_construct`) show the key tells them apart anyway."""
+    first, second = PINS.modules[0], PINS.modules[1]
+    two = UpstreamModules.model_construct(modules=(first, second))
+    spelled = first.model_construct(
+        **{**first.model_dump(), "path": f"{first.path}\n{second.module} {second.path}"}
+    )
+    one = UpstreamModules.model_construct(modules=(spelled,))
+    core = RequestedVersion(REPOSITORY, "core")
+
+    assert follow_key(two, core, NEW) != follow_key(one, core, NEW)
+
+
+@pytest.mark.parametrize("path", ["src/a\nb.ttl", "src/a\tb.ttl", "src/a\x00b.ttl"])
+def test_a_pinned_path_holds_no_control_character(path: str) -> None:
+    with pytest.raises(ValueError, match="path"):
+        UpstreamModule.model_validate({**PINS.modules[0].model_dump(), "path": path})
+
+
+def test_the_key_a_proposal_was_stored_under_before_bindings_is_still_known() -> None:
+    """Keys stored before 3 Dec name the repository (and a branch the pins switch to) and the
+    commit, never the binding: an import finds a proposal made under one (Sol round 2)."""
+    core = RequestedVersion(REPOSITORY, "core")
+    dev = RequestedVersion(REPOSITORY, "dev")
+
+    assert legacy_follow_key(PINS, core, NEW) == (
+        f"upstream-follow:{_sha(remote_identity(REPOSITORY))[:16]}:{NEW}"
+    )
+    assert legacy_follow_key(PINS, dev, NEW) == (
+        f"upstream-follow:{_sha(remote_identity(REPOSITORY) + chr(10) + 'dev')[:16]}:{NEW}"
+    )
+    assert legacy_follow_key(PINS, core, NEW) != follow_key(PINS, core, NEW)
 
 
 def test_each_pinned_repository_is_listed_once_with_the_branch_a_check_reads() -> None:
