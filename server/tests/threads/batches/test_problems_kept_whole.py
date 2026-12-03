@@ -1,10 +1,10 @@
 """Spec (M1-4; Johannes, 2 Dec 17:22, on store formats: "All three, with migrations
-(Recommended)"): a batch item, its earlier attempts, a chunk and a maintained rebuild keep a failure whole, as the log
-does: code, title, status, detail and the details that say its cause. Records stored in the
-reduced shape read whole before the upgrade has run; the upgrade rewrites each in place, never
-refuses at start, keeps a code DMW no longer has as `former_code`, and a second run finds
-nothing. A batch item never invents a code: a step whose turn handed in no required output
-fails with `output_missing` (threads.md T-7)."""
+(Recommended)"): a batch item, its earlier attempts, a chunk and a maintained rebuild keep a
+failure whole, as the log does: code, title, status, detail and the details that say its cause.
+Records stored in the reduced shape read whole before the upgrade has run; the upgrade rewrites
+each in place, never refuses at start, keeps a code DMW no longer has as `former_code`, and a
+second run finds nothing. A batch item never invents a code: a step whose turn handed in no
+required output fails with `output_missing` (threads.md T-7)."""
 
 from __future__ import annotations
 
