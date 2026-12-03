@@ -802,11 +802,13 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   uploads need `propose_change`. Two first uploads at once create one source (module B
   holds the corpus's lock while it finds or creates it). Each upload is one commit on `main` whose tree is exactly
   the uploaded files, moved with origin `api`; its `ref_updated` event starts the update
-  Thread like any other movement, and the upload starts it before it answers, through module
+  Thread like any other movement, and the upload makes it before it answers, through module
   C's own start under the same creation key (`SourceUpdates.start_now`), so the answer names
   the Run (`thread_id`) and the web app turns into it without reading the connection list.
-  A Run that cannot start now is `null` there: `run_failure` says why it never can, and
-  without one the server's next round starts it (M2-2). An upload equal to the current tree makes no commit; it
+  The answer does not wait for the import: the server's next round attaches and advances the
+  Run. A Run that cannot start now is `null` there: `run_failure` says why it never can, and
+  without one the server's next round starts it, the Run of `import_commit`, the commit the
+  upload asked for, which the web app follows (M2-2). An upload equal to the current tree makes no commit; it
   asks for the import of that tree as "Update now" does, so an import that failed or never
   ran is asked for again, and the answer's `import_state` (the connection's state) says
   `up_to_date` only once the corpus holds the import (issue #224).
