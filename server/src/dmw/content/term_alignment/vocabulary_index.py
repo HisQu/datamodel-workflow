@@ -16,7 +16,12 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.ontology.model_graph import DEFINITION_PREDICATES, LABEL_PREDICATES
+from dmw.content.ontology.model_graph import (
+    DEFINITION_PREDICATES,
+    LABEL_PREDICATES,
+    REPLACED_BY_PREDICATES,
+    retired,
+)
 from dmw.content.ontology.term_lookup import ALTERNATIVE_LABEL_PREDICATES, local_name
 from dmw.content.rdf.terms import (
     OWL_NAMESPACE,
@@ -122,6 +127,8 @@ class ReferenceTerm:
     notes: tuple[ReferenceNote, ...]
     domain: tuple[str, ...]
     range: tuple[str, ...]
+    deprecated: bool
+    replaced_by: tuple[str, ...]
 
     @property
     def display_label(self) -> str:
@@ -142,10 +149,17 @@ class VocabularyIndex:
     children: Mapping[str, tuple[str, ...]]
     """Direct children by parent IRI, sorted."""
     triple_count: int
+    prefixes: Mapping[str, str]
+    """As the vocabulary declares them, so a search finds a term by its CURIE."""
 
 
 def vocabulary_index(
-    name: str, reference: str, triples: Iterable[RdfTriple], trigger_properties: Iterable[str]
+    name: str,
+    reference: str,
+    triples: Iterable[RdfTriple],
+    trigger_properties: Iterable[str],
+    *,
+    prefixes: Mapping[str, str],
 ) -> VocabularyIndex:
     """The index of a parsed vocabulary. A subject typed with a kind above, or with any type
     outside the W3C vocabularies, is a term; the ontology header is none."""
@@ -186,6 +200,7 @@ def vocabulary_index(
         terms=terms,
         children={parent: tuple(sorted(found)) for parent, found in children.items()},
         triple_count=len(triple_list),
+        prefixes=prefixes,
     )
 
 
@@ -232,6 +247,8 @@ def _term(
         ),
         domain=_iris(objects, (_DOMAIN,)),
         range=_iris(objects, (_RANGE,)),
+        deprecated=retired(objects),
+        replaced_by=_iris(objects, REPLACED_BY_PREDICATES),
     )
 
 

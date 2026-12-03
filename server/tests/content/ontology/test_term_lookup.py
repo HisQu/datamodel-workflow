@@ -45,6 +45,9 @@ ex:OldVacancy a owl:Class ; rdfs:label "Vacancy (old)"@en ; ex:form "vac."@la ;
     owl:deprecated true ; dcterms:isReplacedBy ex:Vacancy .
 ex:NewVacancy a owl:Class ; rdfs:label "Vacancy by death"@en ; ex:form "vac."@la .
 ex:OlderVacancy a owl:Class ; owl:deprecated true ; obo:IAO_0100001 ex:NewVacancy .
+ex:Peter_House a owl:Class .
+ex:Alpha a owl:Class ; rdfs:label "Alpha"@en ; skos:definition "A holding place."@en .
+ex:Zeta a owl:Class ; rdfs:label "Zeta"@en ; skos:definition "Holding."@en .
 """
 
 
@@ -82,6 +85,7 @@ def test_an_exact_iri_or_curie_comes_first_and_says_so() -> None:
         assert first.term.iri == f"{EX}Canonry"
         assert (first.field, first.quality) == (MatchedField.IRI, MatchQuality.EXACT_IRI)
     assert _iris("ex:Abbey") == [], "a CURIE of no term finds nothing"
+    assert _iris("<ex:Canonry>") == [], "a bracketed IRI is never read as a CURIE"
 
 
 def test_match_quality_ranks_before_field() -> None:
@@ -100,6 +104,7 @@ def test_each_hit_says_which_field_and_text_matched_in_which_language() -> None:
     kanoniker = _hits("kanoniker")[0]
     assert (kanoniker.field, kanoniker.matched.language) == (MatchedField.LABEL, "de")
     assert _hits("CanonLaw")[0].field is MatchedField.LOCAL_NAME
+    assert _iris("Peter_House") == _iris("peter house") == ["Peter_House"]
     assert folded("  Kirchliches   AMT ") == folded("kirchliches amt")
 
 
@@ -110,6 +115,7 @@ def test_definitions_match_at_word_starts_and_rank_after_every_name() -> None:
     assert _iris("mon") == ["Monastery"], "not the definition's 'common'"
     assert _iris("office death")[-1] == "Vacancy", "every word, after the names"
     assert _iris("office")[-1] == "Vacancy"
+    assert _iris("holding") == ["Zeta", "Alpha"], "a whole definition before a word inside one"
 
 
 def test_a_retired_term_follows_a_live_one_and_names_its_replacement() -> None:

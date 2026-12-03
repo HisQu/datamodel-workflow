@@ -269,7 +269,7 @@ without the vocabulary in its context.
 - **Cards** carry `iri`, `vocabulary`, `kind`, `labels` (`text@lang`), a definition
   excerpt (240 characters), `parents` as `{iri, label}`, `matched` (the field, and its
   text when the excerpt does not show it), up to five alternative labels and trigger forms
-  with their totals, and `schemes`. Cards are added until the next would pass
+  with their totals, `schemes`, and for a retired term `deprecated` and `replaced_by`. Cards are added until the next would pass
   `token_budget` (estimated with `threads.preparation.estimated_characters_per_token`,
   capped by `maximum_tool_result_characters`). The first card always comes; `next_offset`
   pages on.

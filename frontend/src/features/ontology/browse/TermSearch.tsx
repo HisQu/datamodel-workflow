@@ -12,8 +12,6 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 const SEARCH_DELAY_MS = 250;
 const NO_RESULTS: readonly TermSearchHit[] = [];
-/** Matches the term's shown name or address already explain. */
-const SELF_EXPLAINED: ReadonlySet<TermSearchHit["matched"]["field"]> = new Set(["iri", "label"]);
 
 interface TermSearchProps {
   projectId: string;
@@ -49,10 +47,13 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
     setText("");
     setQuery("");
   };
-  const reason = ({ matched }: TermSearchHit) =>
-    SELF_EXPLAINED.has(matched.field)
-      ? null
-      : t(`ontologyViewer.search.matched.${matched.field}`, { text: matched.language === null ? matched.text : `${matched.text} (${matched.language})` });
+  /** Why the term matched, unless the row's name already says it; a label in another
+   * language reads as another name. */
+  const reason = ({ matched }: TermSearchHit, shown: string) => {
+    if (matched.field === "iri" || (matched.field === "label" && matched.text === shown)) return null;
+    const field = matched.field === "label" ? "alternative_label" : matched.field;
+    return t(`ontologyViewer.search.matched.${field}`, { text: matched.language === null ? matched.text : `${matched.text} (${matched.language})` });
+  };
 
   return (
     <div className="app-dropdown-anchor w-full max-w-xl">
@@ -86,7 +87,9 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
             <ul>
               {state.value.map((hit) => {
                 const { term } = hit;
-                const why = [reason(hit), moduleName?.(term.module)].filter((part) => part != null && part !== "");
+                const shown = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
+                const replaced = hit.replacedBy.length === 0 ? null : `${t("reviews.lifecycle.replacedBy")} ${hit.replacedBy.map(compactIri).join(", ")}`;
+                const why = [replaced, reason(hit, shown), moduleName?.(term.module)].filter((part) => part != null && part !== "");
                 return (
                   <li key={term.iri}>
                     <button
@@ -99,18 +102,14 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
                       }}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="truncate font-medium">{orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri)}</span>
+                        <span className="truncate font-medium">{shown}</span>
                         <Chip size="compact">{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>
-                        {hit.deprecated ? (
-                          <Chip size="compact" title={hit.replacedBy.length === 0 ? undefined : `${t("reviews.lifecycle.replacedBy")} ${hit.replacedBy.map(compactIri).join(", ")}`}>
-                            {t("reviews.lifecycle.state.deprecated")}
-                          </Chip>
-                        ) : null}
+                        {hit.deprecated ? <Chip size="compact">{t("reviews.lifecycle.state.deprecated")}</Chip> : null}
                       </span>
-                      {why.length === 0 ? (
+                      {why.length === 0 || hit.matched.field === "iri" ? (
                         <span className="app-text-muted truncate font-mono text-xs">{term.iri}</span>
                       ) : (
-                        <span className="app-text-muted truncate text-xs">{why.join(" · ")}</span>
+                        <span className="app-text-muted line-clamp-2 text-xs">{why.join(" · ")}</span>
                       )}
                     </button>
                   </li>

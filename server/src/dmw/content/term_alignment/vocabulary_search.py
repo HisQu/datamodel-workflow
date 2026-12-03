@@ -66,6 +66,7 @@ class ReferenceSearchPage:
 def search_vocabularies(
     indexes: Sequence[VocabularyIndex], search: ReferenceSearch
 ) -> ReferenceSearchPage:
+    searched = [i for i in indexes if search.vocabularies is None or i.name in search.vocabularies]
     entries = (
         lexical_entry(
             term.iri,
@@ -74,15 +75,17 @@ def search_vocabularies(
             alternative_labels=term.alternative_labels,
             trigger_forms=term.trigger_forms,
             definitions=term.definitions,
+            deprecated=term.deprecated,
         )
-        for index in indexes
-        if search.vocabularies is None or index.name in search.vocabularies
+        for index in searched
         for term in index.terms.values()
         if search.kinds is None or term.kind in search.kinds
     )
+    # A prefix two vocabularies declare keeps the first vocabulary's namespace.
+    prefixes = {name: iri for index in reversed(searched) for name, iri in index.prefixes.items()}
     ranked = [
         ReferenceMatch(hit.term[0], hit.term[1], hit.field, hit.matched.tagged())
-        for hit in ranked_hits(entries, search.query, {})
+        for hit in ranked_hits(entries, search.query, prefixes)
     ]
     window = ranked[search.offset : search.offset + search.limit]
     cards: list[JsonValue] = []
@@ -126,13 +129,20 @@ def reference_card(match: ReferenceMatch) -> JsonValue:
             card[f"{key}_total"] = len(texts)
     if term.schemes:
         card["schemes"] = list(term.schemes)
+    if term.deprecated:
+        card["deprecated"] = True
+    if term.replaced_by:
+        card["replaced_by"] = list(term.replaced_by)
     return card
 
 
 def _matched(match: ReferenceMatch) -> JsonValue:
     """Which field matched, and its text unless the card's definition excerpt shows it."""
-    shown_in_definition = match.field is MatchedField.DEFINITION and not (
-        match.matched_text.startswith("…")
+    definitions = match.term.definitions
+    shown_in_definition = (
+        match.field is MatchedField.DEFINITION
+        and bool(definitions)
+        and match.matched_text == definitions[0].tagged()
     )
     if shown_in_definition:
         return {"field": match.field.value}

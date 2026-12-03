@@ -225,11 +225,16 @@ def _term_card(
         domain=_iris(objects, RDFS_DOMAIN),
         range=_iris(objects, RDFS_RANGE),
         module=module,
-        deprecated=any(
-            isinstance(value, Literal) and value.lexical_form in {"true", "1"}
-            for value in objects.get(OWL_DEPRECATED, [])
-        ),
+        deprecated=retired(objects),
         replaced_by=_iris(objects, *REPLACED_BY_PREDICATES),
+    )
+
+
+def retired(objects: Mapping[Iri, list[Iri | Literal]]) -> bool:
+    """`owl:deprecated true`, by a subject's objects per predicate."""
+    return any(
+        isinstance(value, Literal) and value.lexical_form in {"true", "1"}
+        for value in objects.get(OWL_DEPRECATED, [])
     )
 
 

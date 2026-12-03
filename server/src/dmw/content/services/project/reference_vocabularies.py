@@ -183,14 +183,15 @@ class ReferenceVocabularyService:
         rdf = self._context.item_files.rdf
 
         def parsed() -> VocabularyIndex:
-            triples = rdf.syntax.parse_turtle(
+            parsed = rdf.syntax.parse_turtle(
                 turtle.encode(), maximum_triples=rdf.limits.maximum_item_triples
-            ).triples
+            )
             return vocabulary_index(
                 vocabulary.name,
                 str(vocabulary.reference),
-                triples,
+                parsed.triples,
                 vocabulary.trigger_properties,
+                prefixes=parsed.prefixes,
             )
 
         return self._indexes.get_or_build(key, parsed)

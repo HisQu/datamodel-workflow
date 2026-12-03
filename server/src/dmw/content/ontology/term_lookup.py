@@ -118,7 +118,7 @@ def lexical_entry[T](  # noqa: PLR0913 - one argument per field of forms
         (MatchedField.DEFINITION, definitions),
     )
     forms = tuple(
-        (field, MatchedText(text.text, text.language), _folded_form(text.text, field))
+        (field, MatchedText(text.text, text.language), folded(text.text))
         for field, texts in fields
         for text in texts
     )
@@ -205,8 +205,10 @@ def ranked_hits[T](
 
 def resolve_iri(text: str, prefixes: Mapping[str, str]) -> str:
     """A CURIE such as `rgo:Canonry` written out with the closure's prefixes; any other text
-    as it is, trimmed, without the angle brackets Turtle writes around an IRI."""
-    stripped = text.strip().removeprefix("<").removesuffix(">")
+    as it is, trimmed; an IRI in Turtle's angle brackets is never read as a CURIE."""
+    stripped = text.strip()
+    if stripped.startswith("<") and stripped.endswith(">"):
+        return stripped[1:-1]
     prefix, found, name = stripped.partition(":")
     if found and not name.startswith("//") and prefix in prefixes:
         return prefixes[prefix] + name
@@ -214,8 +216,9 @@ def resolve_iri(text: str, prefixes: Mapping[str, str]) -> str:
 
 
 def folded(text: str) -> str:
-    """Case, accents and runs of whitespace ignored: `Kuriales Amt` matches `kuriales amt`."""
-    decomposed = unicodedata.normalize("NFKD", text)
+    """Case, accents, underscores and runs of whitespace ignored: `Kuriales_Amt` matches
+    `kuriales amt`."""
+    decomposed = unicodedata.normalize("NFKD", text.replace("_", " "))
     stripped = "".join(char for char in decomposed if not unicodedata.combining(char))
     return " ".join(stripped.casefold().split())
 
@@ -226,12 +229,6 @@ def local_name(iri: str) -> str:
         if found and tail and head:
             return tail
     return iri
-
-
-def _folded_form(text: str, field: MatchedField) -> str:
-    if field in {MatchedField.LOCAL_NAME, MatchedField.DEFINITION}:
-        return folded(text.replace("_", " "))
-    return folded(text)
 
 
 def _best_form[T](entry: LexicalEntry[T], needle: str, words: tuple[str, ...]) -> TermHit[T] | None:
@@ -270,6 +267,8 @@ def _quality(haystack: str, needle: str, words: tuple[str, ...]) -> MatchQuality
 def _in_words(haystack: str, needle: str, words: tuple[str, ...]) -> MatchQuality | None:
     """A definition matches only where the query starts a word: `mon` finds "monastery",
     not "common"."""
+    if haystack.startswith(needle):
+        return MatchQuality.WHOLE if haystack == needle else MatchQuality.START
     if _starts_word(haystack, needle):
         return MatchQuality.PART
     if len(words) > 1 and all(_starts_word(haystack, word) for word in words):
