@@ -8,6 +8,7 @@ RE2 runs in linear time, so no pattern can make screening hang.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
@@ -60,9 +61,15 @@ class SecretScreening:
                 )
 
     def redact(self, text: str) -> Redacted:
+        """`text` with each match replaced by its pattern's marker. A marker is never screened
+        again, even by a pattern that matches it, so screening screened text changes nothing."""
         names: list[str] = []
         for name, pattern in self._patterns:
-            replaced = pattern.sub(f"[redacted: {name}]", text)
+            pieces = _MARKER.split(text)  # markers at the odd places, kept whole
+            replaced = "".join(
+                piece if place % 2 else pattern.sub(f"[redacted: {name}]", piece)
+                for place, piece in enumerate(pieces)
+            )
             if replaced != text:
                 names.append(name)
                 text = replaced
@@ -83,11 +90,11 @@ class SecretScreening:
 
     def bounded(self, text: str, maximum: int) -> str:
         """`text` redacted and cut to `maximum` characters, in a form screening again keeps.
-        A marker is longer than what it hides, and the cut can leave a match a pattern anchors
-        at the end, so redact and cut until nothing changes; text that does not settle within
-        a few passes is dropped whole (empty), never kept half screened."""
+        The cut never splits a marker, but it can leave a match a pattern anchors at the end,
+        so redact and cut until nothing changes; text that does not settle within a few passes
+        is dropped whole (empty), never kept half screened."""
         for _ in range(_SETTLING_PASSES):
-            screened = self.redact(text).text[:maximum]
+            screened = _cut(self.redact(text).text, maximum)
             if screened == text:
                 return text
             text = screened
@@ -95,3 +102,15 @@ class SecretScreening:
 
 
 _SETTLING_PASSES: Final = 4
+_MARKER: Final = re.compile(r"(\[redacted: [a-z][a-z0-9_]{0,62}\])")
+"""A marker `redact` wrote: `[redacted: <pattern name>]`, as pattern names are spelled."""
+
+
+def _cut(text: str, maximum: int) -> str:
+    """`text` cut to at most `maximum` characters, before a marker the cut would split."""
+    for marker in _MARKER.finditer(text):
+        if marker.start() >= maximum:
+            break
+        if maximum < marker.end():
+            return text[: marker.start()]
+    return text[:maximum]

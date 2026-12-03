@@ -168,6 +168,30 @@ def test_words_screened_on_write_read_the_same_whatever_the_patterns() -> None:
     assert "secret" not in str(written.details)
 
 
+def test_a_pattern_matching_its_own_marker_keeps_the_rest_of_the_words() -> None:
+    """Sol fix check, P2-8: a marker is never screened again, so the safe words around it
+    stay, on write and on every read."""
+    matching = SecretScreening(
+        (SecretPatternSetting(name="test_secret", pattern="(?i)test_secret"),)
+    )
+    words = "Retry after 09:00. The key test_secret was refused."
+
+    written = RecordedProblem.of_reported(_reported({"agent_message": words}), matching)
+
+    assert written.details == {
+        "agent_message": "Retry after 09:00. The key [redacted: test_secret] was refused."
+    }
+    assert written.screened(matching) == written
+
+
+def test_the_cut_at_the_bound_never_splits_a_marker() -> None:
+    words = "0" * (AGENT_MESSAGE_MAXIMUM - 11) + " " + FICTIONAL_KEY
+
+    screened = SCREENING.screen_agent_words({"agent_message": words})
+
+    assert screened == {"agent_message": "0" * (AGENT_MESSAGE_MAXIMUM - 11) + " "}
+
+
 def test_a_kept_result_is_screened_as_it_enters_the_log() -> None:
     """Sol round 1, P1-3: a result an earlier server kept with the words unscreened."""
     kept = RecordedProblem.of(error_from_problem(_reported({"agent_message": WORDS})))
