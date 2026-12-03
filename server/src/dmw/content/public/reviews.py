@@ -99,12 +99,14 @@ from dmw.content.term_alignment.alignments import (
     TermMapping,
     TriggerEvidence,
 )
-from dmw.content.term_alignment.upstream_imports import pinned_repositories
+from dmw.content.term_alignment.upstream_imports import RequestedVersion, pinned_repositories
 from dmw.content.term_alignment.upstream_modules import (
     UpstreamModule,
     UpstreamModules,
+    is_commit,
     shown_artifact,
 )
+from dmw.content.term_alignment.version_references import version_reference
 from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind
 from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, ReferenceSearchPage
 from dmw.content.versions.semantic_versions import VersionBump
@@ -167,6 +169,7 @@ __all__ = [
     "ReferenceSearchPage",
     "ReferenceTermKind",
     "ReleaseNote",
+    "RequestedVersion",
     "Resolution",
     "ResolutionKind",
     "ResolutionReport",
@@ -207,9 +210,11 @@ __all__ = [
     "VersionBump",
     "every_author",
     "findings_beside",
+    "is_commit",
     "merge_approvers",
     "no_author",
     "pinned_repositories",
     "review_actions",
     "shown_artifact",
+    "version_reference",
 ]

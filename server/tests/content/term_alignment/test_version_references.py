@@ -115,6 +115,14 @@ def test_a_ref_alone_another_host_or_an_address_and_a_ref(
         ),
         ("main https://someone:secret@git.example.org/o", "git.example.org/o"),
         ("git@github.com:Fictional/Ontology.git https://a:b@x.example/c", "x.example/c"),
+        # Address-like text DMW can't show without its user part is withheld, never quoted.
+        ("https://user:tok@", "…"),
+        ("https://user:tok@[unclosed/o/n", "…"),
+        ("user:tok@host", "…"),
+        ("main user:tok@host", "main"),  # the second word is never quoted
+        # SSH's fixed `git` user is no credential; any other user part is refused unquoted.
+        ("deploy@git.example.org:team/ontology.git", "git.example.org/team/ontology.git"),
+        ("ssh://deploy@github.com/Fictional/Ontology", "github.com/Fictional/Ontology"),
         # A commit link names a commit: a branch name there is no commit.
         ("https://github.com/Fictional/Ontology/commit/review-v2", "commit/review-v2"),
         # A page word alone could be the page or a branch: "/tree/issues" says which.
@@ -127,3 +135,8 @@ def test_what_cannot_be_read_is_refused_naming_the_part(text: str, unread: str) 
 
     assert refused.value.code is ErrorCode.REPOSITORY_REFERENCE_UNREADABLE
     assert refused.value.details == {"unread": unread}
+    # The message is logged too: it quotes what the cause quotes, never a user part.
+    assert f"“{unread}”" in str(refused.value)
+    assert not {"tok", "secret", "deploy", "someone"} & set(
+        str(refused.value).replace("@", " ").replace(":", " ").split()
+    )

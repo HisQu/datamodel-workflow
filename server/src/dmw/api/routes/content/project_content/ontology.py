@@ -18,13 +18,12 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     OntologyTermListingBody,
     TermDetailsBody,
     TermSearchResultBody,
-    UpstreamRepositoryBody,
+    UpstreamVersionBody,
     UpstreamVersionLineBody,
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.services import ClosureView
 from dmw.kernel.ids import ItemId, ProjectId
-from dmw.kernel.remote_addresses import public_remote
 
 DEFAULT_SEARCH_RESULTS: Final = 20
 ALL_TERM_KINDS: Final = frozenset(OntologyTermKind)
@@ -77,15 +76,13 @@ async def read_upstream_version(
     caller: Caller,
     body: UpstreamVersionLineBody,
     version: ModelVersion = None,
-) -> UpstreamRepositoryBody:
+) -> UpstreamVersionBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     understood = await caller.content.upstream_imports.requested(
         await caller.model_version(project, version), body.named
     )
-    return UpstreamRepositoryBody(
-        repository=public_remote(understood.repository), ref=understood.ref
-    )
+    return UpstreamVersionBody.of(understood)
 
 
 @ontology_router.get(

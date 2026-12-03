@@ -324,7 +324,10 @@ import: a repository link in any usual form (https or ssh, `git@github.com:`, wi
 nothing for the branch the pins follow. Module B reads it once, in
 `term_alignment/version_references.py`, both for the page's "Repository …, branch or tag …"
 line (`POST …/content/ontology/upstream-version`, the line in the body) and for the import; a part it can't read is
-refused as `repository_reference_unreadable`, naming that part. "Check for a new version"
+refused as `repository_reference_unreadable`, naming that part (address-like text it can't
+show without a user part is withheld). A Run's start reads the import's version input with
+the same reader before the Thread stores it (`start_values.read_builtin_inputs`), and the
+preview says whether the line names a commit by B's one rule (`is_commit`). "Check for a new version"
 prepares a Run of the Workflow whose purpose is `import_upstream`, with the line as written
 (ADR-0026 D6; built provisionally 2026-12-03, Daniel's and Johannes's session). It never merges. A private repository is read only through the project's
 binding of it. Before proposing, a three-way check per changed module compares the item as last

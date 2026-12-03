@@ -27,18 +27,26 @@ from dataclasses import dataclass
 from typing import Final, NoReturn
 from urllib.parse import unquote, urlsplit
 
-from dmw.content.term_alignment.upstream_modules import is_upstream_ref
+from dmw.content.term_alignment.upstream_modules import is_commit, is_upstream_ref
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.problem_causes import RepositoryReferenceUnreadableCause
-from dmw.kernel.remote_addresses import GITHUB_HOST, github_repository, shown_remote
+from dmw.kernel.remote_addresses import (
+    GITHUB_HOST,
+    UNREADABLE,
+    github_repository,
+    shown_remote,
+)
 
 _SCP_ADDRESS: Final = re.compile(r"(?P<user>[^@/\s]+)@(?P<host>[^:/\s]+):(?P<path>\S+)")
 """Git's `user@host:path`, as GitHub's "SSH" clone button writes it."""
 _SCHEMELESS_GITHUB: Final = re.compile(r"(?:www\.)?github\.com/\S*", re.IGNORECASE)
 _GITHUB_HOSTS: Final = frozenset({GITHUB_HOST, f"www.{GITHUB_HOST}"})
 _SSH_SCHEMES: Final = frozenset({"ssh", "git+ssh", "ssh+git"})
-"""Whose user (`git@`) names the account SSH logs in as, not a credential."""
-_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
+_SSH_USER: Final = "git"
+"""The forges' fixed SSH user (`git@github.com:`): no credential. Any other user part of an
+address is refused, never forwarded."""
+_WITHHELD: Final = "…"
+"""Stands in a refusal for address-like text DMW can't show safely."""
 _ARCHIVE_SUFFIXES: Final = (".tar.gz", ".zip")
 _PAGES: Final = frozenset(
     {
@@ -92,7 +100,8 @@ def _address(word: str) -> VersionReference | None:
     host = (parts.hostname or "").lower()
     # Credentials come from external connections, never from an address (`plain_remote`).
     credentials = parts.password is not None or (
-        parts.username is not None and parts.scheme.lower() not in _SSH_SCHEMES
+        parts.username is not None
+        and (parts.scheme.lower() not in _SSH_SCHEMES or parts.username != _SSH_USER)
     )
     named = host or parts.path.strip("/")  # a host, or a path as `file://` names one
     if not named or parts.query or parts.fragment or credentials:
@@ -120,7 +129,7 @@ def _linked_ref(rest: list[str]) -> str:
     joined = unquote("/".join(after))
     if page in {"tree", "commits"} and after:
         return _ref(joined)
-    if page == "commit" and _COMMIT.fullmatch(joined):
+    if page == "commit" and is_commit(joined):
         return joined
     if page == "releases" and len(after) >= 2 and after[0] == "tag":
         return _ref(unquote("/".join(after[1:])))
@@ -141,8 +150,9 @@ def _ref(text: str) -> str:
 
 
 def _unreadable(part: str) -> NoReturn:
-    """The refusal naming `part`, each address in it as `shown_remote` shows one: without a
-    user, password, query or fragment, whichever exit refuses."""
+    """The refusal naming `part`, in its message and its cause alike (both are logged): each
+    address in it as `shown_remote` shows one, without a user, password, query or fragment;
+    address-like text it can't read that way is withheld, whichever exit refuses."""
     shown = " ".join(_shown(word) for word in part.split())
     raise DmwError(
         ErrorCode.REPOSITORY_REFERENCE_UNREADABLE,
@@ -154,4 +164,7 @@ def _unreadable(part: str) -> NoReturn:
 def _shown(word: str) -> str:
     if scp := _SCP_ADDRESS.fullmatch(word):
         word = f"ssh://{scp['user']}@{scp['host']}/{scp['path']}"
-    return shown_remote(word) if "://" in word else word
+    if "://" not in word:
+        return _WITHHELD if "@" in word else word
+    shown = shown_remote(word)
+    return _WITHHELD if shown in {UNREADABLE, ""} else shown

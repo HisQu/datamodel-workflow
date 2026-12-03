@@ -15,10 +15,10 @@ Pure: the rules. Reading the files and storing the items are the callers'.
 from __future__ import annotations
 
 import hashlib
-import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
+from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
@@ -27,8 +27,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
-
-COMMIT: Final = re.compile(r"[0-9a-f]{40}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +107,7 @@ def planned_import(
     pin of the repository names `commit`; the `ref` it follows becomes the named branch or
     tag, and stays as it was for a named commit. `INVALID_VALUE` when the pins already name
     this version."""
-    follows = None if COMMIT.fullmatch(version.ref) else version.ref
+    follows = None if is_commit(version.ref) else version.ref
     modules: list[UpstreamModule] = []
     changed: list[ModuleSource] = []
     imported = pins_of(pins, version.repository)
@@ -164,7 +162,7 @@ def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
 def switches_ref(pins: UpstreamModules, version: RequestedVersion) -> bool:
     """Whether `version` names a branch or tag that some pin of its repository does not
     follow yet, so importing it changes what they follow."""
-    return COMMIT.fullmatch(version.ref) is None and any(
+    return not is_commit(version.ref) and any(
         pin.ref != version.ref for pin in pins_of(pins, version.repository)
     )
 

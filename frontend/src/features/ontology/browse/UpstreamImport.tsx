@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { readUpstreamVersion, type UpstreamRepository } from "../../../api/content/ontologyApi";
+import { readUpstreamVersion, type UpstreamRepository, type UpstreamVersion } from "../../../api/content/ontologyApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { isGitObjectId } from "../../../shared/references/shortReferences";
 import AppButton from "../../../ui/buttons/AppButton";
+import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ReferenceDisplay from "../../../ui/content/ReferenceDisplay";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
@@ -33,8 +33,8 @@ interface UpstreamImportProps {
  * version" prepares a Run of the project's import Workflow (purpose `import_upstream`) at this model version, with
  * the line as read; its step proposes the newer version for review, the same change set the hourly check opens
  * (design: Daniel's ontology loop; ADR-0026 D6: work starts as a Run). Empty, it reads the branch or tag the pins
- * follow. A project whose pinned library predates the purpose gets the preparation without a Workflow chosen, as
- * before; there the import Workflow is still listed, as it carries no purpose.
+ * follow. Where the project's pinned DMW library predates that purpose, the button is unavailable and says that the
+ * library update brings the import Workflow, as a release preparation says it (Sol review, 3 Dec).
  */
 export default function UpstreamImport({ projectId, commit, contentVersion, repositories }: UpstreamImportProps) {
   const { t } = useTranslation();
@@ -50,7 +50,8 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
   const understood = current && state.status === "loaded" ? state.value : null;
   const workflow = shipped.state.status === "loaded" ? (shipped.state.value.workflow?.reference ?? null) : undefined;
   const prepare = () => {
-    preparation.prepare({ kind: "run", projectId, returnTo: here, workflow: workflow ?? null, contentVersion, entries: [], corpusVersion: null, inputValues: { [VERSION_INPUT]: named } }, { placement: "newTab" });
+    if (workflow == null) return;
+    preparation.prepare({ kind: "run", projectId, returnTo: here, workflow, contentVersion, entries: [], corpusVersion: null, inputValues: { [VERSION_INPUT]: named } }, { placement: "newTab" });
   };
   return (
     <div className="min-w-0 max-w-full space-y-1">
@@ -58,10 +59,15 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
         <Field label={t("ontologyViewer.upstream.version")} explanation={t("ontologyViewer.upstream.versionHint")} className="w-80 max-w-full">
           {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("ontologyViewer.upstream.versionExample")} value={text} onChange={(event) => { setText(event.target.value); }} />}
         </Field>
-        <AppButton size="sm" requires={starting} disabled={understood === null || workflow === undefined} onClick={prepare}>{t("ontologyViewer.upstream.check")}</AppButton>
+        <AppButton size="sm" requires={starting} disabled={understood === null || workflow == null} onClick={prepare}>{t("ontologyViewer.upstream.check")}</AppButton>
       </div>
       {current && state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="max-w-prose text-xs" /> : null}
       {shipped.state.status === "failed" ? <ErrorNotice error={shipped.state.error} compact={true} onRetry={shipped.reload} className="max-w-prose text-xs" /> : null}
+      {workflow === null ? (
+        <StatusMessage tone="warning" title={t("ontologyViewer.upstream.noWorkflowTitle")} className="max-w-prose text-xs">
+          <p>{t("ontologyViewer.upstream.noWorkflowBody")}</p>
+        </StatusMessage>
+      ) : null}
       {understood === null ? null : <Understood understood={understood} />}
       {repositories.length > 1 && understood === null ? <Pinned repositories={repositories} /> : null}
     </div>
@@ -69,10 +75,10 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
 }
 
 /** "Repository …, branch or tag …": what the line names, the repository as a link and a commit shown short. */
-function Understood({ understood }: { readonly understood: UpstreamRepository }) {
+function Understood({ understood }: { readonly understood: UpstreamVersion }) {
   const { t } = useTranslation();
-  const ref = understood.ref ?? "";
-  const commit = isGitObjectId(ref);
+  const { ref } = understood;
+  const commit = understood.refKind === "commit";
   return (
     <p className="app-text-muted break-all text-xs">
       {t("ontologyViewer.upstream.understoodRepository")} <RepositoryLink repository={understood.repository} />

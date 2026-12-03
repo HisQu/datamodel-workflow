@@ -55,11 +55,12 @@ from dmw.threads.preparation.step_catalogue.release_catalogue import (
 )
 from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (
     UPSTREAM_IMPORT_DESCRIPTIONS,
+    UPSTREAM_IMPORT_START_READERS,
     UPSTREAM_IMPORT_TOOLS,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from pydantic import JsonValue
 
@@ -414,6 +415,14 @@ BUILTIN_TOOL_PERMISSIONS: Final[Mapping[BuiltinToolRef, RunPermission]] = Mappin
 """The built-in tools whose effect runs under a project permission of the person who confirmed
 it, checked again when it runs (`release_effects`, `ontology_release_effects`); a Run of a
 Workflow with one needs it of whoever starts the Run or answers its steps (`RunPermission`)."""
+
+
+BUILTIN_START_READERS: Final[Mapping[tuple[BuiltinToolRef, str], Callable[[str], object]]] = (
+    MappingProxyType({**UPSTREAM_IMPORT_START_READERS})
+)
+"""The built-in tools' inputs, by tool and input name, whose text values a reader of the
+owning module checks when a Run starts (`start_values.read_builtin_inputs`); its refusal
+stops the start before anything is written."""
 
 
 @final

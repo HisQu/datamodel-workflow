@@ -55,6 +55,13 @@ UPSTREAM_MODULES_SCHEMA: Final = "dmw-upstream-modules/1"
 UPSTREAM_MODULES_ROLE: Final = "upstream_modules"
 MAXIMUM_UPSTREAM_MODULES: Final = 50
 _REF_CHARACTERS: Final = re.compile(r"[A-Za-z0-9._/-]{1,200}")
+_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
+
+
+def is_commit(ref: str) -> bool:
+    """Whether `ref` names a commit, by its full ID, rather than a branch or tag: the one
+    rule for a link's commit, the pins' update and the page's preview."""
+    return _COMMIT.fullmatch(ref) is not None
 
 
 def is_upstream_ref(text: str) -> bool:

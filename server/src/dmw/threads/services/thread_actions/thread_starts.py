@@ -15,7 +15,6 @@ the record.
 
 from __future__ import annotations
 
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import WorkflowPurpose, offered_each
@@ -41,6 +40,10 @@ from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_actions.start_settings import (
     default_settings,
     with_agent_step_stop,
+)
+from dmw.threads.services.thread_actions.start_values import (
+    checked_start_values,
+    read_builtin_inputs,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
 
@@ -139,7 +142,10 @@ class ThreadStarts:
             str(workflow) if workflow is not None else None, bindings.content_version
         )
         await self.admission.require_start(project_id, outline, actor)
-        start_values = await self._start_values(workflow, bindings, input_values or {})
+        start_values = await checked_start_values(
+            context.content, workflow, bindings, input_values or {}
+        )
+        read_builtin_inputs(outline, start_values)
         started = ThreadStartedPayload(
             kind="thread_started",
             project_id=str(project_id),
@@ -266,30 +272,8 @@ class ThreadStarts:
             return None
         if await self.purpose_of(project_id, workflow) is not WorkflowPurpose.EDIT_ITEM:
             return None
-        named = await self._start_values(workflow, bindings, values)
+        named = await checked_start_values(self._context.content, workflow, bindings, values)
         return next((value for value in named.values() if isinstance(value, str)), None)
-
-    async def _start_values(
-        self,
-        workflow: VersionRef | None,
-        bindings: ThreadBindings,
-        values: Mapping[str, JsonValue],
-    ) -> Mapping[str, JsonValue]:
-        """The start's values by destination, as module B checks and resolves them."""
-        if not values:
-            return MappingProxyType({})
-        if workflow is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "Input values go to a Workflow's steps; this Thread starts without one.",
-                details={"field": "input_values", "rule": "not_taken_by_this_step"},
-            )
-        return await self._context.content.process_contracts.start_values(
-            CollectionVersionRef.parse(bindings.content_version),
-            workflow,
-            available_types(bindings),
-            values,
-        )
 
     async def fork(  # noqa: PLR0913 - keyword-only facts of one fork
         self,

@@ -204,6 +204,8 @@
   "title": "Data model",
   "upstream": {
     "check": "Check for a new version",
+    "noWorkflowBody": "This project's library version predates the import process schema. The DMW library update brings it: approve the update when it waits for you under Runs.",
+    "noWorkflowTitle": "No import process schema yet",
     "pinned": "Pinned repositories:",
     "understoodCommit": "commit",
     "understoodRef": "branch or tag {{ref}}",

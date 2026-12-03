@@ -21578,6 +21578,22 @@ export interface components {
             repository: string;
         };
         /**
+         * UpstreamVersionBody
+         * @description What a line names, as the import reads it.
+         */
+        UpstreamVersionBody: {
+            /** Ref */
+            ref: string;
+            /**
+             * Ref Kind
+             * @description `commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.
+             * @enum {string}
+             */
+            ref_kind: "commit" | "branch_or_tag";
+            /** Repository */
+            repository: string;
+        };
+        /**
          * UpstreamVersionLineBody
          * @description A person's line naming the version to import, in the body: a pasted address may hold a
          *     credential, which a request line would carry into access logs.
@@ -39779,7 +39795,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UpstreamRepositoryBody"];
+                    "application/json": components["schemas"]["UpstreamVersionBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

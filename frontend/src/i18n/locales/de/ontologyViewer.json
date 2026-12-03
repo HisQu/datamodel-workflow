@@ -207,6 +207,8 @@
   "title": "Datenmodell",
   "upstream": {
     "check": "Nach neuer Version suchen",
+    "noWorkflowBody": "Die Bibliotheksversion dieses Projekts ist älter als das Prozessschema für den Import. Das Update der DMW-Bibliothek bringt es: Bestätigen Sie das Update, wenn es unter Durchläufe auf Sie wartet.",
+    "noWorkflowTitle": "Noch kein Prozessschema für den Import",
     "pinned": "Gepinnte Repositorys:",
     "understoodCommit": "Commit",
     "understoodRef": "Branch oder Tag {{ref}}",

@@ -98,6 +98,16 @@ export interface UpstreamRepository {
   readonly ref: string | null;
 }
 
+/** What a person's line names, as module B reads it for the import. */
+export interface UpstreamVersion {
+  readonly repository: string;
+  readonly ref: string;
+  /** B's rule (`is_commit`): a full commit ID, or a branch or tag the pins then follow. */
+  readonly refKind: "commit" | "branch_or_tag";
+}
+
+const REF_KINDS = enumMembers<UpstreamVersion["refKind"]>({ commit: true, branch_or_tag: true });
+
 /** A namespace the model's modules declare (their `@prefix`), a namespace with no term yet too. */
 export interface DeclaredNamespace {
   readonly prefix: string;
@@ -229,13 +239,16 @@ function readUpstreamRepository(value: unknown): UpstreamRepository {
  * at the model version `commit` (module B's one reader): any usual address or link, completed from the pins. The line
  * goes in the body: a pasted address may hold a credential, which a request line would carry into access logs.
  */
-export function readUpstreamVersion(projectId: string, commit: string, named: string, signal?: AbortSignal): Promise<UpstreamRepository> {
+export function readUpstreamVersion(projectId: string, commit: string, named: string, signal?: AbortSignal): Promise<UpstreamVersion> {
   return requestJson({
     method: "POST",
     path: withQuery(ontologyPath(projectId, "upstream-version"), { version: commit }),
     body: jsonBody({ named } satisfies ApiSchema<"UpstreamVersionLineBody">),
     signal,
-    decodeResponse: readUpstreamRepository,
+    decodeResponse: (body) => {
+      const read = readObject(body, "upstream version");
+      return { repository: readString(read, "repository"), ref: readString(read, "ref"), refKind: readOneOf(read, "ref_kind", REF_KINDS) };
+    },
   });
 }
 
