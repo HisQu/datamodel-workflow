@@ -236,23 +236,6 @@ function chooseProgram(agent) {
   return el("details", { class: "note" }, el("summary", {}, t("chooseProgram")), el("div", { class: "actions" }, field, save));
 }
 
-/**
- * The agent permission mode (TA-3): the agent's own permission modes, by its own names; DMW's tools
- * it runs follow the same one while the PC's New tool versions setting in the web app asks (#205). Beside its mode that never asks, the agent's own description of it is
- * its warning, shown as the agents show theirs.
- */
-function permissionChoice(agent) {
-  const permission = agent.permission;
-  if (!permission) return null;
-  const name = agent.title || agent.agent_id;
-  return el("div", { class: "note", title: t("permissionModeTitle") }, t("permissionMode"),
-    permission.chosen === null ? el("strong", {}, t("asAgentOpens", { agent: name })) : null,
-    permission.modes.map((mode) => el("div", { title: mode.description || null },
-      permission.chosen === mode.value ? el("strong", {}, t("inUse", { label: mode.name })) : mode.name, " ",
-      mode.value === permission.never_asks && mode.description ? el("span", { class: "warning" }, mode.description + " ") : null,
-      permission.chosen !== mode.value ? el("button", { class: "later", type: "button", onclick: () => act("/api/agents/permission-mode", { agent_id: agent.agent_id, mode: mode.value }, t("modeFromNextTurn", { agent: name, mode: mode.name })) }, t("use")) : null)));
-}
-
 /** Why the agent's program is missing (O-3); the download button says it already for a bundled one not downloaded yet. */
 function programMissingNote(agent) {
   const missing = agent.program_missing;
@@ -277,7 +260,6 @@ function agentRow(agent) {
       agent.compatibility === "incompatible" || agent.compatibility === "unknown" ? el("div", { class: "note" }, t(agent.compatibility === "incompatible" ? "incompatible" : "unconfirmed", { detail: agent.compatibility_detail })) : null,
       programMissingNote(agent),
       programChoice(agent),
-      permissionChoice(agent),
       agent.state !== "ready" && agent.state !== "off" && agent.detail ? el("div", { class: "note" }, agent.detail) : null,
       agent.state !== "ready" && agent.state !== "off" && agent.hint ? el("div", { class: "note" }, agent.hint) : null),
     el("td", {}, el("div", { class: "actions" },

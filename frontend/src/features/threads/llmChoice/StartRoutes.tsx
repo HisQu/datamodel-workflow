@@ -4,17 +4,24 @@ import type { StepPlan } from "../../../api/content/stepPlans";
 import { listStartRouteOptions, type StartRouteQuestion } from "../../../api/threads/routeOptions";
 import { readStartAutomaticHost } from "../../../api/threads/threadHostingApi";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { picksLlm } from "./llmOptions";
+import { optionOf } from "../hosting/routeChoices";
+import { offeredModes, picksLlm, withoutEffort } from "./llmOptions";
+import PermissionModeChoice from "./PermissionModeChoice";
 import RunsWithRow from "./RunsWithRow";
-import { draftWithDefault, draftWithStepRoute, startRoutesOf, type StartRouteDraft } from "./startRouteDraft";
+import { draftWithDefault, draftWithStepRoute, type StartRouteDraft } from "./startRouteDraft";
 import { StartRoutesContext, type StartRoutesValue } from "./startRoutesContext";
 import { useLlmChoices } from "./useLlmChoices";
 
 
-/** The start's question, the same object while its parts are; with the draft's routes when `draft` is given. */
+/**
+ * The start's question, the same object while its parts are; with the draft's routes when `draft` is given. The Run's
+ * permission mode changes no route's options, so choosing it reads nothing again.
+ */
 function useQuestion(value: StartRoutesValue, draft: StartRouteDraft | null): StartRouteQuestion {
   const { projectId, workflow, contentVersion } = value;
-  return useMemo(() => ({ projectId, workflow, contentVersion, routes: draft === null ? null : startRoutesOf(draft) }), [projectId, workflow, contentVersion, draft]);
+  const route = draft?.route ?? null;
+  const stepRoutes = draft?.stepRoutes ?? null;
+  return useMemo(() => ({ projectId, workflow, contentVersion, routes: route === null ? null : { route, step_routes: stepRoutes ?? {} } }), [projectId, workflow, contentVersion, route, stepRoutes]);
 }
 
 /** The Thread's default for the start, on any of the person's online PCs; nothing outside a start. */
@@ -43,8 +50,10 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
     onDraftChange(chosen === null || chosen.route === null ? null : { connectorId: chosen.connectorId, route: chosen.route, stepRoutes: {} });
   }, [draft, host, onDraftChange]);
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
+  const shown = choices.find((choice) => choice.connector.connectorId === draft?.connectorId);
 
   return (
+    <>
     <RunsWithRow
       route={draft?.route ?? null}
       connectorId={draft?.connectorId ?? null}
@@ -58,6 +67,18 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
       busy={false}
       error={state.status === "failed" ? state.error : null}
     />
+    {draft === null || draft === undefined || draft.route.kind !== "agent" ? null : (
+      <PermissionModeChoice
+        selected={draft.permissionMode ?? "auto_review"}
+        offered={state.status === "loaded" ? offeredModes(optionOf(shown?.listing.options ?? null, withoutEffort(draft.route))) : undefined}
+        pc={shown?.connector.name ?? null}
+        mayChoose={!value.disabled}
+        onChoose={(kind) => { onDraftChange({ ...draft, permissionMode: kind }); }}
+        busy={false}
+        error={null}
+      />
+    )}
+    </>
   );
 }
 

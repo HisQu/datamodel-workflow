@@ -3,6 +3,7 @@ import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPla
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 import { itemIdOf } from "../content/processDefinitions";
+import type { PermissionModeKind } from "./routeOptions";
 import { readThreadEntry, type AgentRoute, type ApiKeyRoute, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
 import {
   decodeEntriesPage,
@@ -129,8 +130,8 @@ export interface StartThreadRequest {
    * when not empty.
    */
   readonly inputValues?: Readonly<Record<string, unknown>>;
-  /** The LLM routes the start chose (F106): the Thread's default and agent steps' own, over the server's default settings. */
-  readonly routes?: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>> } | null;
+  /** The LLM routes the start chose (F106), the Thread's default and agent steps' own, with the Run's permission mode (TA-3), over the server's default settings. */
+  readonly routes?: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>>; readonly permission_mode: PermissionModeKind } | null;
 }
 
 /** Start a Thread with the server's default settings and the routes the start chose, if any; without them the host picks a route on attach. */
@@ -305,6 +306,7 @@ export function completeSettings(settings: ThreadSettings): ApiSchema<"ThreadSet
     fallback_routes: settings.fallback_routes ?? [],
     agent_setup: settings.agent_setup ?? "extend",
     stop_before_agent_steps: settings.stop_before_agent_steps ?? false,
+    permission_mode: settings.permission_mode ?? "auto_review",
   };
 }
 

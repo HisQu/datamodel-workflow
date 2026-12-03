@@ -17,7 +17,7 @@ from dmw.threads.protocol.tool_turns import (
     TOOL_MODEL_PROVISIONING_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
 )
-from dmw.threads.protocol.turns import STEP_INSTRUCTIONS_FEATURE
+from dmw.threads.protocol.turns import RUN_PERMISSION_MODES_FEATURE, STEP_INSTRUCTIONS_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE
 from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
 
@@ -36,5 +36,6 @@ SERVER_FEATURES: Final = frozenset(
         STEP_INSTRUCTIONS_FEATURE,
         RUN_BOXES_FEATURE,
         UPDATES_FEATURE,
+        RUN_PERMISSION_MODES_FEATURE,
     }
 )

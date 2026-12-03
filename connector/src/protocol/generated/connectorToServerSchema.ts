@@ -270,6 +270,18 @@ export const connectorToServerSchema: object = {
           "title": "Omitted Facts",
           "type": "integer"
         },
+        "permission_modes": {
+          "anyOf": [
+            {
+              "items": {"$ref": "#/$defs/OfferedPermissionMode"},
+              "type": "array"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The kinds of permission mode the agent offers, from its latest session; empty before\none, or for an agent whose modes DMW can't tell apart. `null` from connectors before\n`run_permission_modes/1`, which run the PC owner's own mode.",
+          "title": "Permission Modes"
+        },
         "problem": {
           "anyOf": [
             {"$ref": "#/$defs/Problem"},
@@ -1336,6 +1348,29 @@ export const connectorToServerSchema: object = {
       "title": "OfferedModel",
       "type": "object"
     },
+    "OfferedPermissionMode": {
+      "description": "A permission mode an agent offers, by its kind, in the agent's own words (TA-3).",
+      "properties": {
+        "description": {
+          "anyOf": [
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "The agent's own description; for `full_access`, the warning the agent shows.",
+          "title": "Description"
+        },
+        "display_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "kind": {"$ref": "#/$defs/PermissionModeKind"}
+      },
+      "required": ["kind", "display_name", "description"],
+      "title": "OfferedPermissionMode",
+      "type": "object"
+    },
     "PageOpened": {
       "properties": {
         "outcome": {"$ref": "#/$defs/PageOpening"}
@@ -1412,6 +1447,12 @@ export const connectorToServerSchema: object = {
       "required": ["request_id", "input_digest", "expires_at", "tool"],
       "title": "PendingToolApproval",
       "type": "object"
+    },
+    "PermissionModeKind": {
+      "description": "What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,\n2 Dec 17:22: \"run picks that ceiling but auto is standard\"). The values are the kinds the\ncarried adapters give their own modes; the connector selects the agent's mode of that\nkind. What the agent asks, the permission profile answers (CN-8).",
+      "enum": ["standard", "auto_review", "full_access"],
+      "title": "PermissionModeKind",
+      "type": "string"
     },
     "PersonalInstructionFile": {
       "properties": {

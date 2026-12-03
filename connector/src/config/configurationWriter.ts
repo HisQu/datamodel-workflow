@@ -91,11 +91,6 @@ export class ConfigurationWriter {
     });
   }
 
-  /** Chooses the agent's permission mode (`[agents.<id>] permission_mode`, TA-3): one of the modes the agent offers. */
-  setAgentPermissionMode(agentId: string, mode: string): AgentChange {
-    return this.changeAgent(agentId, (text) => this.withAgentKey(text, agentId, "permission_mode", mode, (table) => table?.["permission_mode"]));
-  }
-
   /** One read, one edit of that text, and one write when it differs: the agent returned is the one saved. */
   private changeAgent(agentId: string, edit: (text: string) => string): AgentChange {
     const text = this.read();

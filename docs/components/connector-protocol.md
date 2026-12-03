@@ -68,6 +68,10 @@ too.
   `capability_mismatch`. On such a connector the agent's MCP skill reads are not offered:
   the connector fetches the turn's skills into the box (`GET <mcp path>/skills`). A profile
   report's `execute` may be `sandboxed`.
+- `run_permission_modes/1` ([connector.md TA-3](connector.md#ta-3--tool-approval-follows-the-runs-permission-mode-28-oct-per-run-since-3-dec), 3 Dec):
+  the connector applies `turn.start`'s `permission_mode`, the Run's choice, and reports each
+  agent's offered kinds (`AgentReport.permission_modes`). The server sends `permission_mode`
+  only to it; a connector without it runs its owner's own mode (connectors up to 0.1.15).
 - A feature is retired when a side stops listing it; its messages are then never sent to that
   side, and the other side refuses the turn with the feature's update remedy (decision O-2,
   3 Nov; first used for `tool_runs/1`, below).
@@ -323,7 +327,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 | `connector_offline` | 409 | server (HTTP) | attaching a Thread to an offline connector |
 | `connector_lost` | 503 | server | a running turn's connector did not return |
 | `connector_busy` | 503 | connector | no free agent slot or tool run slot, or the connector is stopping for an update (retriable); the server keeps the turn queued and shows it as waiting for a free slot (CN-14) |
-| `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed; details: `agent_id` and `reason` (`not_logged_in`, `not_installed`, `permission_mode_unavailable`), so the Run offers the fix on that PC |
+| `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed; details: `agent_id` and `reason` (`not_logged_in`, `not_installed`, `permission_mode_unavailable`), so the Run offers the fix on that PC, or, for permissions, in the Run |
 | `model_unavailable` | 422 | connector | the agent or route does not offer the LLM |
 | `permission_profile_unknown` | 422 | connector | no such profile |
 | `skill_server_unavailable` | 503 | connector | a required skill server is missing or not allowed |

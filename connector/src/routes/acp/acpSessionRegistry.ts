@@ -1,5 +1,6 @@
 import type { SessionConfigOption, SessionModeState } from "@agentclientprotocol/sdk";
 
+import type { PermissionModesByKind } from "./permissionModes.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { AgentSetupRecord, UsageCost } from "../../protocol/messages.js";
 import { withTimeout } from "../../timing/timeouts.js";
@@ -29,8 +30,8 @@ export interface AcpLiveSession {
   /** As the agent last stated them, kept by the connection for the session's life (R3-3). */
   readonly configOptions: readonly SessionConfigOption[];
   readonly modes: SessionModeState | null;
-  /** The agent's mode that never asks (TA-3), fixed when the session opens; `null` for an agent without one. */
-  readonly neverAskingMode: string | null;
+  /** The agent's mode of each kind (TA-3), fixed when the session opens; `null` for an agent DMW carries no adapter for. */
+  readonly permissionModes: PermissionModesByKind | null;
   /**
    * The agent's cumulative cost after the last turn: `undefined` before the first turn
    * (zero), `null` when it was not reported.
@@ -112,7 +113,7 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
       routeId: session.agentId,
       profileName: session.profileName,
       agentSetup: session.agentSetup.setup,
-      neverAsks: session.neverAskingMode !== null && currentModeOf(session.configOptions) === session.neverAskingMode,
+      neverAsks: session.permissionModes !== null && currentModeOf(session.configOptions) === session.permissionModes.full_access,
       skillServers: session.skillServers,
       busy: session.busy,
     };

@@ -216,7 +216,7 @@ describe("the approval page server", () => {
 
   it("connects the PC's agents only for the owner signed in to the page (F49)", async () => {
     const calls: string[] = [];
-    const entries: AgentPageEntry[] = [{ agent_id: "claude-code", title: "Claude Agent", state: "not_logged_in", detail: "The agent asks for a login.", signing_in: false, hint: null, version: "2.1.311", program_missing: null, install_url: null, compatibility: "compatible", compatibility_detail: null, program_path: null, ownership: "user", adapter: null, program: null, permission: { chosen: null, modes: [{ value: "default", name: "Manual", description: null }], never_asks: "bypassPermissions" } }];
+    const entries: AgentPageEntry[] = [{ agent_id: "claude-code", title: "Claude Agent", state: "not_logged_in", detail: "The agent asks for a login.", signing_in: false, hint: null, version: "2.1.311", program_missing: null, install_url: null, compatibility: "compatible", compatibility_detail: null, program_path: null, ownership: "user", adapter: null, program: null }];
     const agents: AgentControl = {
       entries: () => entries,
       signIn: (agentId) => { calls.push(`sign-in ${agentId}`); return agentId === "claude-code" ? "started" : "not_available"; },
@@ -225,7 +225,6 @@ describe("the approval page server", () => {
       setProgram: (agentId, program) => { calls.push(`${agentId} ${program}`); return agentId === "claude-code"; },
       setProgramPath: (agentId, programPath) => { calls.push(`${agentId} path ${programPath ?? "found"}`); return programPath !== "not a program"; },
       downloadProgram: (agentId) => { calls.push(`download ${agentId}`); return agentId === "claude-code"; },
-      setPermissionMode: (agentId, mode) => { calls.push(`${agentId} mode ${mode}`); return mode === "default"; },
       agentsAtOnce: () => 5,
       setAgentsAtOnce: (value) => { calls.push(`at once ${String(value)}`); return true; },
     };
@@ -253,15 +252,14 @@ describe("the approval page server", () => {
     expect((await request(target, "POST", "/api/agents/program-path", bearer, { agent_id: "claude-code", path: "  " })).status).toBe(200);
     for (const refused of [5, null, "x".repeat(4097)]) expect((await request(target, "POST", "/api/agents/program-path", bearer, { agent_id: "claude-code", path: refused })).status).toBe(400);
     expect((await request(target, "POST", "/api/agents/download", bearer, { agent_id: "claude-code" })).status).toBe(200);
-    expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "default" })).status).toBe(200);
-    expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "not-offered" })).status).toBe(400);
-    expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "" })).status).toBe(400);
+    // Each Run chooses its permission mode now (TA-3; Johannes, 2 Dec 17:22): the page writes none.
+    expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "default" })).status).not.toBe(200);
     // Agents at once (CN-14): a number from 1, or no limit; nothing else is written.
     const atOnce = await request(target, "POST", "/api/agents/at-once", bearer, { agents_at_once: 8 });
     expect([atOnce.status, JSON.parse(atOnce.body)]).toMatchObject([200, { agents_at_once: 5 }]);
     expect((await request(target, "POST", "/api/agents/at-once", bearer, { agents_at_once: "unlimited" })).status).toBe(200);
     for (const refused of [0, 2.5, "8", null]) expect((await request(target, "POST", "/api/agents/at-once", bearer, { agents_at_once: refused })).status).toBe(400);
-    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again", "claude-code own", "claude-code path C:\\Fictional\\claude.exe", "claude-code path not a program", "claude-code path found", "download claude-code", "claude-code mode default", "claude-code mode not-offered", "at once 8", "at once unlimited"]);
+    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again", "claude-code own", "claude-code path C:\\Fictional\\claude.exe", "claude-code path not a program", "claude-code path found", "download claude-code", "at once 8", "at once unlimited"]);
   });
 
   it("shows whether Python tools can run here, and sets them up only for the owner signed in (plan CI-4.6)", async () => {

@@ -121,9 +121,7 @@ class ThreadStarts:
         await context.content.process_ontology.require_runnable(project_id, edited_items)
         chosen = settings or self.default_settings()
         if routes is not None:
-            chosen = chosen.model_copy(
-                update={"route": routes.route, "step_routes": dict(routes.step_routes)}
-            )
+            chosen = routes.applied_to(chosen)
         chosen = await with_agent_step_stop(
             context.content, chosen, workflow, continuing_job=continuing_job
         )

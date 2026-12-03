@@ -68,6 +68,7 @@ export type PageSection = ToConnector.PageSection;
 export type InputBlock = ToConnector.InputBlock;
 export type McpAccess = ToConnector.McpAccess;
 export type AgentRoute = ToConnector.AgentRoute;
+export type PermissionModeKind = ToConnector.PermissionModeKind;
 export type ApiKeyRoute = ToConnector.ApiKeyRoute;
 export type AgentSessionMode = ToConnector.AgentSessionMode;
 /** A tool run's `turn.start` payload (feature `tool_runs/2`), told apart by its required `run`. */
@@ -89,6 +90,7 @@ export type CapabilityReport = ToServer.CapabilityReport;
 export type DraftReadOutcome = ToServer.DraftReadAnswer["outcome"];
 export type StepDraft = ToConnector.StepDraft;
 export type AgentReport = ToServer.AgentReport;
+export type OfferedPermissionMode = ToServer.OfferedPermissionMode;
 export type ModelCatalogueReport = ToServer.ModelCatalogueReport;
 export type ApiRouteReport = ToServer.ApiRouteReport;
 export type ProfileReport = ToServer.ProfileReport;

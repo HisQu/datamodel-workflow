@@ -3,7 +3,7 @@ import type { LlmRequirements } from "../../../api/content/stepPlans";
 import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort, RouteUnavailability } from "../../../api/connectorStatus";
-import type { RouteOptionListing } from "../../../api/threads/routeOptions";
+import type { OfferedPermissionMode, RouteOption, RouteOptionListing } from "../../../api/threads/routeOptions";
 import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
 import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
 import { gapsText } from "../hosting/routeFitText";
@@ -172,4 +172,9 @@ export function notOfferedText(pc: string, reason: RouteUnavailability, t: TFunc
 /** Whether the registry's view for what a step runs with is the LLM picker (`presentations.ts`). */
 export function picksLlm(llmRequirements: LlmRequirements): boolean {
   return resolvePresentation(lineageOf({ type: llmRequirements.routeType, many: false, segmentType: null, holds: [] }, []), "pick")?.presentation.view === "llmRoute";
+}
+
+/** What the chooser is told of a route's offered modes: `null` only where the PC's connector is too old to apply them. */
+export function offeredModes(option: RouteOption | undefined): readonly OfferedPermissionMode[] | null {
+  return option?.permissionModes === null ? null : (option?.permissionModes ?? []);
 }

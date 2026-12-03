@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
+from dmw.threads.capabilities.permission_modes import require_offered_permission_mode
 from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
     ForkOfferedPayload,
@@ -235,9 +236,9 @@ class Offers:
         self._require_online(connector_id, taker, "The connector that would run it is not online.")
         if settings is not None:  # refused before the hand-off writes anything
             stored = await connector_report(context.storage, str(connector_id))
-            require_offered_efforts(
-                loaded.view.settings, settings, None if stored is None else stored.report
-            )
+            report = None if stored is None else stored.report
+            require_offered_efforts(loaded.view.settings, settings, report)
+            require_offered_permission_mode(loaded.view.settings, settings, report)
         source = offer.observed_state(context.now())
         decided = await self._decide(offer, event, connector_id)
         thread_id = loaded.thread.thread_id

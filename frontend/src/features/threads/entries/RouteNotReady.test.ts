@@ -56,13 +56,14 @@ it.each([
   }
 });
 
-// Spec: F122, F133 (Johannes, 25 Nov 14:16): a turn that found its agent's sign-in expired, or its chosen permission
-// mode gone, on the viewer's own PC names the agent and PC and offers the fix there, as before a turn; it never ends
-// on the generic "agent not available".
+// Spec: F122, F133 (Johannes, 25 Nov 14:16): a turn that found its agent's sign-in expired on the viewer's own PC names
+// the agent and PC and offers the fix there, as before a turn; it never ends on the generic "agent not available".
+// Permissions the agent doesn't offer are the Run's own choice (TA-3; Johannes, 2 Dec 17:22): chosen again in the Run,
+// with nothing to do on the PC.
 it.each([
-  ["not_logged_in", "Fictional Agent isn't signed in on Fictional laptop. Sign in there.", "Sign in on Fictional laptop"],
-  ["permission_mode_unavailable", "Fictional Agent no longer offers the permission mode chosen for it on Fictional laptop, so it doesn't run. Choose one of its current modes there.", "Choose a permission mode on Fictional laptop"],
-])("offers the fix on the PC for a turn that failed as %s", async (reason, sentence, action) => {
+  ["not_logged_in", "Fictional Agent isn't signed in on Fictional laptop. Sign in there.", ["Sign in on Fictional laptop"]],
+  ["permission_mode_unavailable", "Fictional Agent on Fictional laptop doesn't offer the permissions this Run chose, so it doesn't run. Choose others for this Run under Runs with.", []],
+])("offers the fix for a turn that failed as %s", async (reason, sentence, actions) => {
   const online = fictionalPc(true);
   vi.mocked(listConnectors).mockResolvedValue([online]);
   const i18n = createInstance();
@@ -79,7 +80,7 @@ it.each([
       await Promise.resolve();
     });
     expect(container.textContent).toContain(sentence);
-    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(action);
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual(actions);
     expect(container.textContent).not.toContain("Agent not available");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
