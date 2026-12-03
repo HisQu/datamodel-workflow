@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.overrides import OverrideRule
     from dmw.threads.capabilities.resolution import RouteCapabilities
     from dmw.threads.protocol.capabilities import CapabilityReport
-    from dmw.threads.protocol.turns import TurnRoute
+    from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
 
 CACHED_CONTENT_VERSIONS: Final = 64
 """A content version never changes, so its overrides are kept; this many at most."""
@@ -106,8 +106,10 @@ class CapabilityChecker:
         report: CapabilityReport,
         overrides: OverrideSet,
         requirements: Sequence[CapabilityRequirement],
+        setup: AgentSetupKind,
     ) -> RouteCheck:
-        capabilities = route_capabilities(route, report, overrides.rules)
+        """`setup`: the turn's agent setup, whose login decides whether the agent runs it."""
+        capabilities = route_capabilities(route, report, overrides.rules, setup)
         return RouteCheck(
             capabilities=capabilities,
             evaluations=evaluate_requirements(requirements, capabilities, self._vocabulary),

@@ -177,9 +177,12 @@ export class AgentAccounts {
     return state.kind === "operation_failed" ? state.cause : null;
   }
 
-  /** Whether the report says the agent needs a sign-in: it was found signed out, is signing in, or failed to. */
-  needsSignIn(agentId: string): boolean {
-    const state = this.state(agentId);
+  /**
+   * Whether the report says the login a session with this effective `setup` uses (by default the agent's default
+   * login) needs a sign-in: it was found signed out, is signing in, or failed to.
+   */
+  needsSignIn(agentId: string, setup?: AgentSetupKind): boolean {
+    const state = this.state(agentId, setup);
     return state.kind === "needs_sign_in" || state.kind === "signing_in" || (state.kind === "operation_failed" && meantLogin(state.cause) === "signed_in");
   }
 

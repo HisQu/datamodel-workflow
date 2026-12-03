@@ -22,6 +22,7 @@ from dmw.threads.capabilities.route_status import (
 )
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.preparation.turn_builder import FallbackTooLarge, PreparedTurn
+from dmw.threads.protocol.turns import AgentSetupKind
 from dmw.threads.protocol.values import Problem
 from dmw.threads.services.turns.sessions import StoredReport, prepared_on_a_capable_route
 from dmw.threads.services.turns.turn_results import recorded_problem
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
 OPENAI: Final = ApiKeyRoute(kind="api_key", route_id="openai", model_id="fictional-chat-a")
 KISSKI: Final = ApiKeyRoute(kind="api_key", route_id="kisski", model_id="fictional-open-70b")
 AGENT: Final = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None)
+EXTEND: Final = AgentSetupKind.EXTEND
 
 
 def _report(**states: str | None) -> CapabilityReport:
@@ -112,15 +114,19 @@ def test_a_threads_replies_cannot_run_for_the_reason_preparation_and_dispatch_gi
     not refused an explicit one, and one that lists models is refused one it doesn't list."""
     refused = _report(openai="invalid_key", kisski="ok")
     for blocked in (refused, _report(openai="insufficient_credits")):
-        assert turn_route_unavailability((OPENAI,), blocked) is RouteUnavailability.BLOCKED
-    assert turn_route_unavailability((OPENAI, KISSKI), refused) is None, "its fallback runs"
+        assert turn_route_unavailability((OPENAI,), blocked, EXTEND) is RouteUnavailability.BLOCKED
+    assert turn_route_unavailability((OPENAI, KISSKI), refused, EXTEND) is None, "its fallback runs"
     signed_out = _with_agent(status="not_logged_in")
-    assert turn_route_unavailability((AGENT,), signed_out) is RouteUnavailability.NOT_LOGGED_IN
+    assert (
+        turn_route_unavailability((AGENT,), signed_out, EXTEND) is RouteUnavailability.NOT_LOGGED_IN
+    )
     explicit = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id="fictional-unlisted")
-    assert turn_route_unavailability((explicit,), _with_agent(models=[])) is None
-    unlisted = turn_route_unavailability((explicit,), _with_agent())
+    assert turn_route_unavailability((explicit,), _with_agent(models=[]), EXTEND) is None
+    unlisted = turn_route_unavailability((explicit,), _with_agent(), EXTEND)
     assert unlisted is RouteUnavailability.MODEL_UNAVAILABLE
-    assert turn_route_unavailability((), refused) is None, "no route: the composer asks for one"
+    assert turn_route_unavailability((), refused, EXTEND) is None, (
+        "no route: the composer asks for one"
+    )
 
 
 def _signed_out_agent(report: CapabilityReport) -> CapabilityReport:
@@ -142,7 +148,7 @@ def test_a_fallback_skips_an_allowed_route_that_cannot_run_the_turn() -> None:
     assert choice.next_route is None
     lacking = choose_route((OPENAI, KISSKI, AGENT), report, lambda route: route != KISSKI)
     assert lacking.route == AGENT, "a route known to lack a capability is skipped as well"
-    assert turn_route_unavailability((OPENAI, AGENT, KISSKI), report) is None
+    assert turn_route_unavailability((OPENAI, AGENT, KISSKI), report, EXTEND) is None
 
 
 def test_no_runnable_fallback_refuses_before_the_turn_and_names_each_route() -> None:
@@ -162,7 +168,10 @@ def test_a_signed_out_own_route_is_no_reason_to_fall_back() -> None:
     report = _signed_out_agent(_report(kisski="ok"))
     choice = choose_route((AGENT, KISSKI), report, lambda route: route != AGENT)
     assert choice.route == AGENT
-    assert turn_route_unavailability((AGENT, KISSKI), report) is RouteUnavailability.NOT_LOGGED_IN
+    assert (
+        turn_route_unavailability((AGENT, KISSKI), report, EXTEND)
+        is RouteUnavailability.NOT_LOGGED_IN
+    )
 
 
 def _credits_problem() -> Problem:

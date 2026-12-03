@@ -245,7 +245,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       }),
       journal,
       sessions,
-      agentIsReady: (agentId) => reporter.agentIsReady(agentId),
+      agentIsReady: (agentId, setup) => reporter.agentStatus(agentId, setup).status === "ready",
       agentSlots: acpSessions,
       reportsModelDownload: () => hub.agrees(toolModelProvisioningFeature),
       outbound: hub,

@@ -298,7 +298,18 @@ export const connectorToServerSchema: object = {
           "type": "array"
         },
         "runtime": {"$ref": "#/$defs/AgentRuntime", "default": "acp"},
-        "status": {"$ref": "#/$defs/AgentStatus"}
+        "status": {
+          "$ref": "#/$defs/AgentStatus",
+          "description": "The status of the agent's default setup, the one the Connectors page shows."
+        },
+        "status_by_setup": {
+          "anyOf": [
+            {"$ref": "#/$defs/AgentStatusBySetup"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`null` from connectors that predate it (0.1.15 and older): `status` then holds for\nevery setup."
+        }
       },
       "required": [
         "agent_id",
@@ -505,6 +516,16 @@ export const connectorToServerSchema: object = {
       "enum": ["ready", "not_installed", "not_logged_in", "failed"],
       "title": "AgentStatus",
       "type": "string"
+    },
+    "AgentStatusBySetup": {
+      "description": "The status a turn with each setup meets (agent-profiles.md AP-1): an agent on the\nperson's profile has a login of its own for each (connector.md TA-5b).",
+      "properties": {
+        "dmw_only": {"$ref": "#/$defs/AgentStatus"},
+        "extend": {"$ref": "#/$defs/AgentStatus"}
+      },
+      "required": ["extend", "dmw_only"],
+      "title": "AgentStatusBySetup",
+      "type": "object"
     },
     "ApiKind": {
       "description": "The provider of an API-key route; GTA calls its newest native API (ADR-0020).",
