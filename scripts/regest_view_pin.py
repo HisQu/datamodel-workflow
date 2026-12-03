@@ -48,7 +48,7 @@ class Pin:
     files: dict[str, str]
 
 
-def _git(*arguments: str, cwd: Path) -> str:
+def git(*arguments: str, cwd: Path) -> str:
     return subprocess.run(  # noqa: S603 - git with this script's own arguments
         ["git", *arguments],  # noqa: S607 - git from PATH, as every DMW script runs it
         cwd=cwd,
@@ -140,27 +140,40 @@ def check(root: Path = ROOT) -> int:
     return 0
 
 
+def hand_edits(folder: Path, current: Pin | None) -> list[str]:
+    """What in `folder` its pin does not account for: every file of a folder that has no pin at all."""
+    if not folder.exists():
+        return []
+    found = blob_ids(folder)
+    if current is None:
+        return [f"no pin: {path}" for path in found]
+    if tree_id(found) == current.tree:
+        return []
+    return changed(found, current.files) or ["(a pin without its file list)"]
+
+
+def refuse(edits: list[str]) -> int:
+    sys.stderr.write(
+        f"{VENDORED.as_posix()} holds files its pin does not account for; nothing was replaced. Move these changes "
+        "to the view's repository first, or restore them from Git:\n" + "".join(f"  {line}\n" for line in edits)
+    )
+    return 1
+
+
 def pin(commit: str, fetch_from: str | None, root: Path = ROOT) -> int:
     target = root / VENDORED
     current = read_pin(root) if (root / PIN).exists() else None
-    if current is not None and target.exists():
-        found = blob_ids(target)
-        if tree_id(found) != current.tree:
-            edits = changed(found, current.files) or ["(a pin without its file list)"]
-            sys.stderr.write(
-                f"{VENDORED.as_posix()} was edited by hand; nothing was replaced. Move these changes to the "
-                "view's repository first, or restore them from Git:\n" + "".join(f"  {line}\n" for line in edits)
-            )
-            return 1
+    if edits := hand_edits(target, current):
+        return refuse(edits)
     repository = current.repository if current is not None else DEFAULT_REPOSITORY
     source = fetch_from or repository
     with tempfile.TemporaryDirectory(prefix="dmw-regest-view-") as private:
         fetched = Path(private) / "fetched"
-        _git("init", "--quiet", str(fetched), cwd=Path(private))
-        _git("fetch", "--quiet", "--depth", "1", source, commit, cwd=fetched)
-        full = _git("rev-parse", "FETCH_HEAD", cwd=fetched)
-        tree = _git("rev-parse", f"FETCH_HEAD:{PACKAGE_SOURCE}", cwd=fetched)
-        _git("checkout", "--quiet", "FETCH_HEAD", "--", PACKAGE_SOURCE, cwd=fetched)
+        git("init", "--quiet", str(fetched), cwd=Path(private))
+        git("fetch", "--quiet", "--depth", "1", source, commit, cwd=fetched)
+        full = git("rev-parse", "FETCH_HEAD", cwd=fetched)
+        tree = git("rev-parse", f"FETCH_HEAD:{PACKAGE_SOURCE}", cwd=fetched)
+        git("checkout", "--quiet", "FETCH_HEAD", "--", PACKAGE_SOURCE, cwd=fetched)
         staged = fetched / PACKAGE_SOURCE
         files = blob_ids(staged)
         if tree_id(files) != tree:
@@ -172,6 +185,10 @@ def pin(commit: str, fetch_from: str | None, root: Path = ROOT) -> int:
         kept = Path(private) / "kept"
         if target.exists():
             shutil.move(str(target), kept)
+            # Checked again once moved aside: a file saved there while the commit was fetched is kept, not replaced.
+            if edits := hand_edits(kept, current):
+                shutil.move(str(kept), target)
+                return refuse(edits)
         try:
             shutil.copytree(staged, target)
             write_pin(root, Pin(repository, full, tree, files))

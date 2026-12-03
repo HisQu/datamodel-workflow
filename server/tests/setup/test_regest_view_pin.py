@@ -140,6 +140,47 @@ def test_pin_never_replaces_a_hand_edit(
     assert (dmw / pinning.PIN).read_bytes() == pinned
 
 
+def test_pin_keeps_a_file_saved_while_it_fetched(
+    pinning: ModuleType,
+    clone: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Spec: Sol fix check 1, R3: a file saved in the vendored folder between the edit check and the
+    # replacement is not lost; the pin refuses and names it.
+    dmw = _checkout(pinning, tmp_path)
+    assert pinning.pin("main", str(clone), root=dmw) == 0
+    pinned = (dmw / pinning.PIN).read_bytes()
+    saved = dmw / pinning.VENDORED / "view" / "Saved.tsx"
+    fetch = pinning.git
+
+    def saving_while_fetching(*arguments: str, cwd: Path) -> str:
+        if arguments[0] == "checkout":
+            saved.write_bytes(b"export {};\n")
+        return str(fetch(*arguments, cwd=cwd))
+
+    monkeypatch.setattr(pinning, "git", saving_while_fetching)
+    capsys.readouterr()
+    assert pinning.pin("main", str(clone), root=dmw) == 1
+    assert "added: view/Saved.tsx" in capsys.readouterr().err
+    assert saved.read_bytes() == b"export {};\n"
+    assert (dmw / pinning.PIN).read_bytes() == pinned
+
+
+def test_pin_refuses_a_folder_without_a_pin(
+    pinning: ModuleType, clone: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dmw = _checkout(pinning, tmp_path)
+    stray = dmw / pinning.VENDORED / "Stray.tsx"
+    stray.parent.mkdir(parents=True)
+    stray.write_bytes(b"export {};\n")
+    assert pinning.pin("main", str(clone), root=dmw) == 1
+    assert "no pin: Stray.tsx" in capsys.readouterr().err
+    assert stray.exists()
+    assert not (dmw / pinning.PIN).exists()
+
+
 def test_check_without_a_pin_says_so(
     pinning: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
