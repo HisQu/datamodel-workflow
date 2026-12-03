@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
+import type { ThreadStateMessage } from "../../../api/threads/liveMessages";
 import type { ProjectThreadList } from "../list/projectThreads";
 import type { LiveConnectionState } from "./liveConnection";
-import type { LiveThreadSnapshot, ThreadLiveClient } from "./threadLiveClient";
+import type { LiveThreadEntries } from "./liveThread";
+import type { ThreadLiveClient } from "./threadLiveClient";
+import type { TurnProgressView } from "./turnProgress";
 
 export const ThreadLiveContext = createContext<ThreadLiveClient | null>(null);
 
@@ -13,31 +16,48 @@ export function useThreadLiveClient(): ThreadLiveClient {
   return client;
 }
 
+/** One slice of the live client: the component renders again only when that slice's value changes (M4 P3). */
+function useLiveSlice<T>(read: (client: ThreadLiveClient) => T): T {
+  const client = useThreadLiveClient();
+  return useSyncExternalStore(
+    useCallback((listener) => client.subscribe(listener), [client]),
+    () => read(client),
+  );
+}
+
 /**
  * Follow a Thread while the component is mounted. A page starts with recent entries, the
  * sidebar and the run graph with the last one; a later watcher that wants earlier entries has
  * them read in, and older ones are read on request (`loadEarlier`). `null` waits, for example
  * for the overview.
  */
-export function useLiveThread(threadId: string, startAfter: number | null): LiveThreadSnapshot | undefined {
+export function useWatchThread(threadId: string, startAfter: number | null): void {
   const client = useThreadLiveClient();
   useEffect(() => (startAfter === null ? undefined : client.watch(threadId, startAfter)), [client, threadId, startAfter]);
-  const read = useCallback(() => client.thread(threadId), [client, threadId]);
-  return useSyncExternalStore(useCallback((listener) => client.subscribe(listener), [client]), read);
+}
+
+/** A watched Thread's log and its delivery; `undefined` while it is not watched. */
+export function useLiveEntries(threadId: string): LiveThreadEntries | undefined {
+  return useLiveSlice((client) => client.thread(threadId)?.entries);
+}
+
+/** A watched Thread's latest `thread_state`: module C's facts of it now. */
+export function useLiveRunFacts(threadId: string): ThreadStateMessage | null {
+  return useLiveSlice((client) => client.thread(threadId)?.state ?? null);
+}
+
+/** One open turn's progress; only its own updates render the reader. */
+export function useTurnProgress(threadId: string, turnId: string | null): TurnProgressView | undefined {
+  return useLiveSlice((client) => (turnId === null ? undefined : client.thread(threadId)?.progress.get(turnId)));
 }
 
 /** Follow a project's Thread list while the component is mounted (Q-62). */
 export function useLiveProject(projectId: string, limit: number): ProjectThreadList | undefined {
   const client = useThreadLiveClient();
   useEffect(() => client.watchProject(projectId, limit), [client, projectId, limit]);
-  const read = useCallback(() => client.project(projectId), [client, projectId]);
-  return useSyncExternalStore(useCallback((listener) => client.subscribe(listener), [client]), read);
+  return useLiveSlice((found) => found.project(projectId));
 }
 
 export function useLiveConnectionState(): LiveConnectionState {
-  const client = useThreadLiveClient();
-  return useSyncExternalStore(
-    useCallback((listener) => client.subscribe(listener), [client]),
-    () => client.connectionState(),
-  );
+  return useLiveSlice((client) => client.connectionState());
 }

@@ -9,9 +9,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../i18n";
 import { ThreadLiveContext } from "../live/threadLiveContext";
 import type { LiveConnectionState } from "../live/liveConnection";
-import type { LiveThreadSnapshot, ThreadLiveClient } from "../live/threadLiveClient";
+import type { LiveThreadEntries } from "../live/liveThread";
+import type { ThreadLiveClient } from "../live/threadLiveClient";
 import { appendEntries, emptyThreadLog } from "../live/threadLog";
-import { NO_PROGRESS } from "../live/turnProgress";
 import { entryAnchor } from "./entryAnchors";
 import EntryLog from "./EntryLog";
 import { entry, message, THREAD } from "./logFixtures";
@@ -29,12 +29,12 @@ const pane = { top: 600, height: 1000 };
 let scroll: ReturnType<typeof vi.fn<HTMLElement["scrollIntoView"]>>;
 // The log has loaded, so its live socket is open; one state object, as the client keeps it between reads.
 const OPEN: LiveConnectionState = { status: "open" };
-const client = { loadEarlier: vi.fn(() => Promise.resolve()), connectionState: () => OPEN, subscribe: () => () => undefined } as unknown as ThreadLiveClient;
+const client = { loadEarlier: vi.fn(() => Promise.resolve()), connectionState: () => OPEN, thread: () => undefined, subscribe: () => () => undefined } as unknown as ThreadLiveClient;
 
-function live(first: number, last: number, problemAt: number | null = null): LiveThreadSnapshot {
+function live(first: number, last: number, problemAt: number | null = null): LiveThreadEntries {
   const numbers = Array.from({ length: last - first + 1 }, (_, index) => first + index);
   const entries = numbers.map((number) => (number === problemAt ? problem(number) : message(number)));
-  return { log: appendEntries(emptyThreadLog(THREAD, first - 1), entries).log, state: null, progress: NO_PROGRESS, delivery: "following", error: null, loadingEarlier: false };
+  return { log: appendEntries(emptyThreadLog(THREAD, first - 1), entries).log, delivery: "following", error: null, loadingEarlier: false };
 }
 
 /** A step's recorded failure, as the runner writes it. */
@@ -50,7 +50,7 @@ async function readerMovesUp(pixels: number, reported: boolean): Promise<void> {
 
 const offers = (text: RegExp) => [...host.querySelectorAll("button")].filter((button) => text.test(button.textContent));
 
-async function show(snapshot: LiveThreadSnapshot | undefined, highlightedEntry: number | null, addressKey: string, follow: LogFollowPlace = "held", sentEntry: number | null = null): Promise<void> {
+async function show(snapshot: LiveThreadEntries | undefined, highlightedEntry: number | null, addressKey: string, follow: LogFollowPlace = "held", sentEntry: number | null = null): Promise<void> {
   await act(async () => {
     root.render(createElement(ThreadLiveContext.Provider, { value: client }, createElement(EntryLog, { threadId: THREAD, live: snapshot, highlightedEntry, addressKey, follow, sentEntry })));
     await Promise.resolve();

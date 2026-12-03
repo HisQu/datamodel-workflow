@@ -20,14 +20,12 @@ import EntryLog from "../entries/EntryLog";
 import { changeSetOutputs, changeSetReviews } from "../entries/changeSetReviews";
 import { startInputsDeclared } from "../entries/startInputs";
 import { awaitedToolApproval } from "../entries/toolApproval";
-import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
+import { useLiveEntries, useLiveRunFacts, useThreadLiveClient, useWatchThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
-import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import type { StepDetail } from "../../../api/threads/liveMessages";
 import { lastNumberOf } from "../live/threadLog";
-import { NO_PROGRESS } from "../live/turnProgress";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { useThreadForks } from "./threadForks";
@@ -51,6 +49,7 @@ import { useAcknowledgeWoke } from "../data/useThreadPlacements";
 /** Entries read when a Thread opens; earlier ones on request. */
 const INITIAL_ENTRIES = 100;
 const NO_ATTEMPTS: readonly StepDetail[] = [];
+const NO_WAITS: NonNullable<ThreadOverview["projection"]["waits"]> = [];
 
 export interface ThreadViewProps {
   threadId: string;
@@ -65,8 +64,8 @@ export interface ThreadViewProps {
 export default function ThreadView(props: ThreadViewProps) {
   const { t } = useTranslation();
   const [startAfter, setStartAfter] = useState<number | null>(null);
-  const live = useLiveThread(props.threadId, startAfter);
-  const { state: overview, reload } = useThreadOverview(props.threadId, live);
+  useWatchThread(props.threadId, startAfter);
+  const { state: overview, reload } = useThreadOverview(props.threadId, useLiveRunFacts(props.threadId));
 
   // Start following once the last number is known: recent entries, or from the cited one.
   if (startAfter === null && overview.status === "loaded") {
@@ -78,14 +77,16 @@ export default function ThreadView(props: ThreadViewProps) {
   // start is still being written answers "not found" too, marked `starting`: it stays, to try again.
   if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found") && overview.error.kind === "problem" && overview.error.problem.details["starting"] !== true) return <Navigate to={appPaths.threads()} replace />;
   if (overview.status !== "loaded") return <LoadStatus state={overview} loadingLabel={t("threads.page.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="p-4" />;
-  return <LoadedThreadView {...props} overview={overview.value} live={live} />;
+  return <LoadedThreadView {...props} overview={overview.value} />;
 }
 
-function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
+/** The Run page reads the live entries and run facts, never a turn's progress: progress renders only its own rows (M4 P3). */
+function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview }: ThreadViewProps & { overview: ThreadOverview }) {
   // Step names and input labels in the reader's language.
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const client = useThreadLiveClient();
+  const live = useLiveEntries(threadId);
   const people = useMemberNames(overview.projectId);
   useAcknowledgeWoke(overview.projectId, threadId);
   const preparation = useThreadPreparation();
@@ -123,7 +124,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const log = useRef<HTMLDivElement>(null);
   // Module C's status of the Thread now (W-22): the overview holds the newer facts of its read and the live state.
   const { projection, detail } = overview;
-  const waits = projection.waits ?? [];
+  const waits = projection.waits ?? NO_WAITS;
   const openHumanStepEntry = projection.open_human_step?.request_entry ?? null;
   // The current step's section, which entries bring into view: this Thread's own (ADR-0039).
   const currentStep = useRef<HTMLElement>(null);
@@ -133,36 +134,32 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const mayFork = allows(overview.viewer, "fork");
   const forks = useThreadForks(threadId);
   // A branch is prepared beside this Thread, so its history stays in view (SB-22, WA-11).
-  const forkAt = (atEntry: number) => {
+  const forkAt = useCallback((atEntry: number) => {
     preparation.prepare({ kind: "fork", projectId: overview.projectId, returnTo: appPaths.thread(threadId), threadId, atEntry });
-  };
+  }, [preparation, overview.projectId, threadId]);
   const state = overview.state;
-  const progress = live?.progress ?? NO_PROGRESS;
   const shownTurn = detail.open_turn ?? null;
-  const shownProgress = shownTurn === null ? undefined : progress.get(shownTurn.turn_id);
-  const slotWait = shownTurn === null ? undefined : waits.find((wait) => wait.kind === "slot" && wait.turn_id === shownTurn.turn_id);
-  const openTurn: OpenTurnView | null =
-    shownTurn === null
-      ? null
-      : {
-          turnId: shownTurn.turn_id,
-          state: shownTurn.state,
-          executor: shownTurn.executor,
-          runsOnServer: shownTurn.runs_on_server,
-          stepKey: shownTurn.step_key,
-          requestedAt: shownTurn.requested_at,
-          work: shownProgress?.work ?? null,
-          modelBytes: shownProgress?.modelBytes ?? null,
-          displayState: shownTurn.display_state,
-          waitingForSlotSince: slotWait?.since ?? null,
-        };
+  const openTurn = useMemo((): OpenTurnView | null => {
+    if (shownTurn === null) return null;
+    const slotWait = waits.find((wait) => wait.kind === "slot" && wait.turn_id === shownTurn.turn_id);
+    return {
+      turnId: shownTurn.turn_id,
+      state: shownTurn.state,
+      executor: shownTurn.executor,
+      runsOnServer: shownTurn.runs_on_server,
+      stepKey: shownTurn.step_key,
+      requestedAt: shownTurn.requested_at,
+      displayState: shownTurn.display_state,
+      waitingForSlotSince: slotWait?.since ?? null,
+    };
+  }, [shownTurn, waits]);
   // Every turn waiting for its tool's approval, with the request the host may answer here (TA-6).
-  const runApprovals: RunApprovals = new Map(
+  const runApprovals: RunApprovals = useMemo(() => new Map(
     waits.flatMap((wait) => {
       const approval = wait.kind === "approval" ? awaitedToolApproval(wait, threadId, window.location.origin) : null;
       return approval === null ? [] : [[wait.turn_id, approval] as const];
     }),
-  );
+  ), [waits, threadId]);
   const openRuns = useMemo(
     () => new Map([...(detail.open_runs ?? []).map((run) => [run.turn_id, run.display_state] as const), ...(shownTurn === null ? [] : [[shownTurn.turn_id, shownTurn.display_state] as const])]),
     [detail.open_runs, shownTurn],
@@ -182,7 +179,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   // A memory an agent saves here shows in the Thread's memories at once (ADR-0031 D5).
   const memorySaves = useMemo(() => entries.filter((entry) => entry.payload.kind === "tool_call" && agentMemorySave(entry.payload) !== null).length, [entries]);
   const followsWorkflow = overview.workflow !== null;
-  const plans = useStepPlans(threadId, lastEntryNumber, followsWorkflow);
+  const plans = useStepPlans(threadId, detail.plan_revision ?? null, followsWorkflow);
   const workflowProgress = useMemo(() => stepProgressOf(detail), [detail]);
   const order = useMemo(() => Object.keys(workflowProgress), [workflowProgress]);
   // Module C names the step the Run is at, and none once its Workflow was left or completed (W-22).
@@ -217,7 +214,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   // While a review waits, the review has the room: the message box comes back as `useReviewComposer` says (#255).
   const reviewComposer = useReviewComposer(requestInStep, overview.needs.llm, overview.projectId, page, composer);
-  const context: ThreadContextValue = {
+  const stepName = useCallback((stepKey: string | null, step: string | null = null) => nameOfStep(stepNames, stepKey, step), [stepNames]);
+  const context = useMemo((): ThreadContextValue => ({
     threadId,
     overview,
     nameOf: people.nameOf,
@@ -234,9 +232,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     supersededRequests: superseded,
     openTurn,
     openRuns,
-    turnProgress: progress,
     runApprovals,
-    stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
+    stepName,
     workflowName: loadedProcess?.workflow.name ?? null,
     workflowNameOf,
     workflowInputsOf,
@@ -246,7 +243,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     stepNameIn,
     currentStep,
     showComposer: reviewComposer.open,
-  };
+  }), [threadId, overview, people.nameOf, people.currentUserId, viewerIsHost, highlightedEntry, logFollow, hostOfferId, mayFork, forkAt, forks, openHumanStepEntry, requestInStep, outputsInStep, superseded, openTurn, openRuns, runApprovals, stepName, loadedProcess, workflowNameOf, workflowInputsOf, stepInputIn, changeSetReviewAt, changeSetOutputAt, stepNameIn, reviewComposer.open]);
 
   // Margins beside the steps, while a step asks for them: the steps then span the pane, as margin, column, margin,
   // the column narrowed so both fit (Johannes, 4 Nov 11:11); in a pane too narrow for that, the column as it is.

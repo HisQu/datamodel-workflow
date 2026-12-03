@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepDisplayState, StepOutputPayload } from "../../../api/threads/liveMessages";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
+import { useTurnProgress } from "../live/threadLiveContext";
 import { useThreadContext } from "../page/threadPageContext";
 import { EntryHeading } from "./EntryFrame";
 import { entriesOfBlock, type ToolStepBlock } from "./logBlocks";
@@ -31,7 +32,7 @@ const ACTIVITY_WORDS: Partial<Readonly<Record<StepDisplayState, string>>> = {
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, viewerIsHost, overview, openRuns, turnProgress } = useThreadContext();
+  const { threadId, highlightedEntry, stepName, viewerIsHost, overview, openRuns } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -59,7 +60,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const activity = shown === undefined ? undefined : ACTIVITY_WORDS[shown];
   // Its own live line while it works: the model it fetches first (V-4), then its count of its work (F67), as its run reports
   // them under its own turn, an agent's `run_tool` call too (R3-2).
-  const live = shown === "running" ? turnProgress.get(turnId) : undefined;
+  const live = useTurnProgress(threadId, shown === "running" ? turnId : null);
   const liveLine =
     live?.modelBytes != null
       ? `${t("threads.turnActivity.fetchingModel")} · ${t("threads.turnActivity.modelReceived", { megabytes: Math.round(live.modelBytes / 1_000_000) })}`

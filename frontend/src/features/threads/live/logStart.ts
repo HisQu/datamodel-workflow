@@ -1,5 +1,5 @@
 import type { LiveConnectionState } from "./liveConnection";
-import type { LiveThreadSnapshot } from "./threadLiveClient";
+import type { LiveThreadEntries } from "./liveThread";
 
 /** What a Run's log shows before its first entries: still loading, no live connection, or the log itself. */
 export type LogStart = "loading" | "noConnection" | "started";
@@ -10,7 +10,7 @@ export type LogStart = "loading" | "noConnection" | "started";
  * server. A refused origin is one: the server answers its upgrade with HTTP 403, which the browser reports as a
  * drop, so the client tries again and the log would otherwise load for good (usability round 4, P1).
  */
-export function logStartOf(snapshot: LiveThreadSnapshot | undefined, connection: LiveConnectionState): LogStart {
+export function logStartOf(snapshot: LiveThreadEntries | undefined, connection: LiveConnectionState): LogStart {
   if (snapshot !== undefined && (snapshot.log.entries.length > 0 || snapshot.delivery !== "subscribing")) return "started";
   return connectionFailed(connection) ? "noConnection" : "loading";
 }

@@ -26,7 +26,8 @@ export function formatElapsed(milliseconds: number): string {
  * name as `pc`. A busy connector doesn't say which of its limits is full, so the slot is named no
  * further (Sol r3 S2). A built-in tool the server claimed runs (`runsOnServer`).
  */
-export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "displayState" | "modelBytes" | "runsOnServer">): string {
+/** `modelBytes`: what the turn's live progress says it fetched of a local model so far (V-4), `null` without a fetch. */
+export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "displayState" | "runsOnServer"> & { readonly modelBytes: number | null }): string {
   const waiting = WAITING_WORDS[turn.displayState];
   if (waiting !== undefined) return waiting;
   if (turn.modelBytes !== null) return "threads.turnActivity.fetchingModel";

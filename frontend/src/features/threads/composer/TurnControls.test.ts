@@ -27,6 +27,8 @@ vi.mock("../page/threadPageContext", () => ({
     stepName: () => "Prepare the entry",
   }),
 }));
+// No live progress: the work count and the model fetch are the progress slice's (M4 P3).
+vi.mock("../live/threadLiveContext", () => ({ useTurnProgress: () => undefined }));
 vi.mock("../entries/useApprovalPage", () => ({ useApprovalTarget: (connector: string | null) => connector === null ? null : ({ connectorId: connector, pc: "Desk PC", pageServed: false, elsewhere: true }) }));
 
 const approval: ToolApproval = {
@@ -48,7 +50,7 @@ beforeEach(async () => {
   context.viewerIsHost = true;
   context.cancelRefusal = null;
   context.needsConnector = true;
-  context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: false, state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "approval", waitingForSlotSince: null };
+  context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: false, state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", displayState: "approval", waitingForSlotSince: null };
   context.runApprovals = new Map([["tool-turn", approval]]);
 });
 
@@ -75,7 +77,7 @@ it("leaves the answer to the host when another participant sees the activity", (
 // Spec: X-2. A turn the host's PC has no free slot for waits, says where, and can be cancelled.
 it("says a turn waiting for a free slot waits on the host's PC, never that the agent works", () => {
   context.runApprovals = new Map();
-  context.openTurn = { turnId: "agent-turn", executor: "agent", runsOnServer: false, state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "slot", waitingForSlotSince: "2026-10-29T00:00:05Z" };
+  context.openTurn = { turnId: "agent-turn", executor: "agent", runsOnServer: false, state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", displayState: "slot", waitingForSlotSince: "2026-10-29T00:00:05Z" };
   const markup = renderToStaticMarkup(createElement(TurnControls));
   expect(markup).toContain("Waiting for free capacity on Desk PC");
   expect(markup).not.toContain("Agent working");
@@ -90,14 +92,14 @@ it("says a turn waiting for a free slot waits on the host's PC, never that the a
 // publishes, isn't working: no spinner beside it.
 it("shows no spinner for a turn C says ended, as a cancelled one before its result arrives", () => {
   context.runApprovals = new Map();
-  context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: false, state: "cancelled", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "failed", waitingForSlotSince: null };
+  context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: false, state: "cancelled", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", displayState: "failed", waitingForSlotSince: null };
   expect(renderToStaticMarkup(createElement(TurnControls))).not.toContain("animate-spin");
 });
 
 // Spec: taste r1 T1-2 (WD-4 L-2a): with the host's PC offline, the turn waits for it to reconnect, as module C says, before any slot.
 it("says a turn of a Run whose host's PC is offline waits for it to reconnect, without a spinner", () => {
   context.runApprovals = new Map();
-  context.openTurn = { turnId: "agent-turn", executor: "agent", runsOnServer: false, state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "offline", waitingForSlotSince: "2026-10-29T00:00:05Z" };
+  context.openTurn = { turnId: "agent-turn", executor: "agent", runsOnServer: false, state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", displayState: "offline", waitingForSlotSince: "2026-10-29T00:00:05Z" };
   const markup = renderToStaticMarkup(createElement(TurnControls));
   expect(markup).toContain("Waiting for the PC this Run runs on to reconnect");
   expect(markup).not.toContain("Waiting for free capacity");
@@ -110,7 +112,7 @@ it("says whose Run it is, not that it is unconnected, when Cancel is refused in 
   context.viewerIsHost = false;
   context.runApprovals = new Map();
   context.cancelRefusal = "saved_not_host";
-  context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: true, state: "dispatched", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "running", waitingForSlotSince: null };
+  context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: true, state: "dispatched", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", displayState: "running", waitingForSlotSince: null };
   context.needsConnector = false;
   const noPc = renderToStaticMarkup(createElement(TurnControls));
   expect(noPc).toContain("Only Bruno can run the steps of this Run.");

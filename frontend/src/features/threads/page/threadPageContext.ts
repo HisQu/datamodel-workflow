@@ -6,7 +6,6 @@ import type { ChangeSetOutput } from "../entries/changeSetReviews";
 import type { DeclaredStepInput } from "../entries/startInputs";
 import type { ToolApproval } from "../entries/toolApproval";
 import type { LogFollowPlace } from "../entries/logFollow";
-import type { TurnProgressMap, WorkProgress } from "../live/turnProgress";
 
 /** The open turn, from the live state (or the overview before it). */
 export interface OpenTurnView {
@@ -20,10 +19,6 @@ export interface OpenTurnView {
   readonly stepKey: string | null;
   /** When it was requested: what its elapsed time counts from. */
   readonly requestedAt: string;
-  /** A tool's latest count of its work, from the live progress; `null` before or without one. */
-  readonly work: WorkProgress | null;
-  /** The bytes of the local model fetched for the tool's run so far, before its work starts (V-4); `null` without a fetch. */
-  readonly modelBytes: number | null;
   /** What it shows, as module C decides by its one turn rule (WD-4 L-2a, D2-6): an approval, the host offline, a slot, queued or running. */
   readonly displayState: StepDisplayState;
   /** The host's PC has had no free slot for it since then (X-2); `null` while it doesn't wait for one. */
@@ -64,8 +59,6 @@ export interface ThreadContextValue {
   readonly openTurn: OpenTurnView | null;
   /** The turns open now, as module C says (W-22): the open turn and its agent's tool runs, each with C's display state (D2-6). */
   readonly openRuns: ReadonlyMap<string, StepDisplayState>;
-  /** Each open turn's live progress, by turn ID: what a tool block's own line shows while its run works (R3-2). */
-  readonly turnProgress: TurnProgressMap;
   readonly runApprovals: RunApprovals;
   /** A step's name from the Thread's Workflow; the key while it isn't known. */
   readonly stepName: (stepKey: string | null, step?: string | null) => string;

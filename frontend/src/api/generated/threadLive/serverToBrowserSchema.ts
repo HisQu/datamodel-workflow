@@ -2590,6 +2590,15 @@ export const serverToBrowserSchema: object = {
           ],
           "default": null
         },
+        "plan_revision": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What the step plans are made of (`plan_revision`): read them again when it moves (M4 P3).\n`None` for a free Thread.",
+          "title": "Plan Revision"
+        },
         "run_skips": {
           "additionalProperties": {
             "items": {"type": "string"},

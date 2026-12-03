@@ -23,6 +23,7 @@ from dmw.content.public.process import (
     as_destinations,
     needed_steps,
 )
+from dmw.kernel.json_forms import jcs_digest
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.projected_values import projected_value
@@ -109,6 +110,45 @@ def wiring_facts(view: PathView, retried: RetriedValues, *, previews: bool = Fal
             }
         ),
     )
+
+
+def plan_revision(view: PathView, retried: RetriedValues) -> str:
+    """What the step plans a person reads are made of (`ThreadReads.step_plans`), as one
+    digest: the bindings, the Workflow, the settings (each step's route), the start's and the
+    retries' values, which entry holds each output and carried input (an entry never
+    changes), which steps settled, and the hand-ons. Equal revisions, equal plans: the Run
+    page reads the plans again only when it moves (M4 P3). Pure."""
+    outputs: dict[str, JsonValue] = {
+        _wire_key(wire): output.entry for wire, output in view.outputs.items()
+    }
+    carried: dict[str, JsonValue] = {
+        destination: [found.workflow, found.output.entry]
+        for destination, found in view.carried.items()
+    }
+    settled: dict[str, JsonValue] = {
+        key: True for key, progress in view.step_progress.items() if progress.state in _SETTLED
+    }
+    handed_on: dict[str, JsonValue] = {
+        _wire_key(result): _wire_key(part) for result, part in view.handed_on.items()
+    }
+    return jcs_digest(
+        {
+            "bindings": view.bindings.model_dump(mode="json"),
+            "workflow": view.workflow,
+            "settings": view.settings.model_dump(mode="json"),
+            "values": dict(view.start_values),
+            "retried": {key: dict(values) for key, values in retried.items()},
+            "outputs": outputs,
+            "carried": carried,
+            "settled": settled,
+            "handed_on": handed_on,
+        }
+    )
+
+
+def _wire_key(wire: tuple[str, str]) -> str:
+    """A step part as one key: its step and part, which hold no tab."""
+    return "\t".join(wire)
 
 
 def person_inputs(planner: WorkflowPlanner, view: PathView, retried: RetriedValues) -> PersonInputs:

@@ -10,7 +10,7 @@ vi.mock("./threadPageContext", () => ({ useThreadContext: () => ({ ...context, o
 // The open turn's state, progress and Cancel are TurnControls' own; here only whether the panel keeps them.
 vi.mock("../composer/TurnControls", () => ({ default: () => "turn-controls" }));
 
-const RELEASE_RUNNING: OpenTurnView = { turnId: "release-turn", executor: "tool", runsOnServer: true, state: "dispatched", stepKey: "release", requestedAt: "2026-11-16T22:00:00Z", work: null, modelBytes: null, displayState: "running", waitingForSlotSince: null };
+const RELEASE_RUNNING: OpenTurnView = { turnId: "release-turn", executor: "tool", runsOnServer: true, state: "dispatched", stepKey: "release", requestedAt: "2026-11-16T22:00:00Z", displayState: "running", waitingForSlotSince: null };
 
 function panel(viewer: { host: boolean; mayFork: boolean; turn: OpenTurnView | null; held?: boolean; latest?: Record<string, unknown> }): string {
   context.viewerIsHost = viewer.host;
