@@ -46,6 +46,8 @@ export const toolModelProvisioningFeature = "tool_model_provisioning/1";
 export const stepInstructionsFeature = "step_instructions/1";
 /** A step whose output is instance data writes it into a draft file this connector keeps and reads back for the server (threads.md T-3b). */
 export const runBoxesFeature = "run_boxes/1";
+/** Each turn runs in the agent's mode of the Run's permission mode (`turn.start` `permission_mode`), and the report lists each agent's offered kinds (connector.md TA-3). */
+export const runPermissionModesFeature = "run_permission_modes/1";
 /** The owner's Update on the Connectors page reaches this PC's tray, which installs the newer signed release itself (F159). Listed only under a tray (`run --tray`). */
 export const updatesFeature = "updates/1";
 

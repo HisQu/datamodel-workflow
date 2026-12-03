@@ -17,6 +17,7 @@ import {
   currentModelIdOf,
   currentReasoningEffortOf,
   isAuthenticationRequired,
+  currentModeOf,
   LoginRefusedError,
   modeConfigOption,
   modelConfigOption,
@@ -205,9 +206,16 @@ export class AcpTurnRoute implements TurnRoute {
       return false;
     }
     if (!("select" in choice)) return true;
-    if (modeOption === undefined) await session.connection.setMode(session.acpSessionId, choice.select, limit);
-    else if (modeOption.currentValue !== choice.select) await session.connection.setConfigOption(session.acpSessionId, modeOption.id, choice.select, limit);
-    return true;
+    if (modeOption === undefined) {
+      await session.connection.setMode(session.acpSessionId, choice.select, limit);
+      return true;
+    }
+    // The agent may take a mode and fall back to another, as Claude Code's Auto does for an LLM without it (Sol R1 F2):
+    // the turn runs only in the mode the agent then states.
+    const stated = modeOption.currentValue === choice.select ? session.configOptions : await session.connection.setConfigOption(session.acpSessionId, modeOption.id, choice.select, limit);
+    if (currentModeOf(stated) === choice.select) return true;
+    this.fail(execution, "agent_unavailable", "The agent did not take the permission mode this Run chose.", { reason: "permission_mode_unavailable", agent_id: session.agentId });
+    return false;
   }
 
   /** What the Run is told of the agent that ran, its usage too: checked identity (D-4); the agent's own text goes to the PC's log. */
