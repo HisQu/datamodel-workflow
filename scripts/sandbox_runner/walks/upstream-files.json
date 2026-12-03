@@ -4,7 +4,8 @@
     {
       "actions": [
         {"full": true, "goto": "@review", "shot": "de-360-1-proposal", "wait": 6000},
-        {"shot": "de-360-2-rule", "until": "/Rule 2/", "within": 15000}
+        {"click": "Extraction guide", "nth": 0, "role": "button", "wait": 2000},
+        {"full": true, "shot": "de-360-2-rule", "until": "/Rule 2/", "within": 15000}
       ],
       "as": "administrator",
       "height": 900,
@@ -14,7 +15,10 @@
     {
       "actions": [
         {"full": true, "goto": "@review", "shot": "en-360-3-proposal", "wait": 6000},
-        {"shot": "en-360-4-rule", "until": "/Rule 2/", "within": 15000},
+        {"click": "Extraction guide", "nth": 0, "role": "button", "wait": 2000},
+        {"full": true, "shot": "en-360-4-rule", "until": "/Rule 2/", "within": 15000},
+        {"click": "Ortwin Fabelmann's provision", "nth": 0, "role": "button", "wait": 2000},
+        {"full": true, "shot": "en-360-4b-example", "until": "/supplic/", "within": 15000},
         {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
         {"fill": "The new rule and its worked example.", "label": "Why merge this version?"},
         {
