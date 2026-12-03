@@ -28,21 +28,20 @@ from dmw.content.project.project_repository import held_derivations, ontology_mo
 from dmw.content.services.change_sets.pin_admission import require_admitted_edits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
-from dmw.content.services.process.process_listing import ListedModule, module_workflows
+from dmw.content.services.process.process_listing import module_workflows
 from dmw.content.services.process.project_libraries import (
     bindings_closure,
     library_closure,
     read_bindings,
-    searched_modules,
-    searched_modules_with,
 )
+from dmw.content.services.process.version_catalog import searched_modules, searched_modules_with
 from dmw.content.term_alignment.upstream_modules import require_admissible_pin_edits
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable, Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.process.bindings import ProjectBindings
     from dmw.content.process.workflow_offers import ListedWorkflow
@@ -173,9 +172,6 @@ def _tree_workflows(
     """The Workflows of the tree at `version` and of the libraries `pinned`, the bindings the
     commit leaves, pin; each read only when the commit writes a Workflow. Synchronous."""
 
-    def listed(modules: Iterable[ListedModule]) -> list[ListedWorkflow]:
-        return [named for named, _ in module_workflows(context, modules)]
-
     def libraries() -> list[ListedWorkflow]:
         """A library that can't be read holds no name here: the definition checks report it at
         each reference that needs it (PG-5), which a name never does."""
@@ -186,12 +182,12 @@ def _tree_workflows(
         found: list[ListedWorkflow] = []
         for library in closure:
             try:
-                found.extend(listed((ListedModule(library.version, library.project_id),)))
+                found.extend(module_workflows(context, library.version, library))
             except DmwError:
                 continue
         return found
 
-    return TreeWorkflows(own=lambda: listed((ListedModule(version, None),)), libraries=libraries)
+    return TreeWorkflows(own=lambda: module_workflows(context, version, None), libraries=libraries)
 
 
 def _origins(edits: Sequence[ProjectEdit], expanded: int) -> tuple[int, ...]:

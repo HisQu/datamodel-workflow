@@ -49,6 +49,19 @@ class MaintainedVerdict:
 
 
 @dataclass(frozen=True, slots=True)
+class MaintainOffer:
+    """An artifact a change set leaves out of date that a tool step builds, bound to a role no
+    step keeps up to date yet: what its review offers to keep up to date from now on, in the
+    change set (ADR-0044; IM-THREAD, 3 Nov 09:42), or why that step can't."""
+
+    item_id: ItemId
+    role: str
+    declaration: MaintainedItem
+    problem: str | None
+    """Why the step cannot keep it up to date (`declaration_problems`, P-5); `None` if it can."""
+
+
+@dataclass(frozen=True, slots=True)
 class MaintainedItemsAt:
     version: CollectionVersionRef
     verdicts: tuple[MaintainedVerdict, ...]

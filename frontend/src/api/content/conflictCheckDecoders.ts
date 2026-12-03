@@ -89,6 +89,14 @@ export function readTermChange(value: unknown): TermChange {
   };
 }
 
+/** An artifact the change leaves out of date that a tool step builds: the offer to keep it up to date in this change set (ADR-0044), or why that step can't. */
+export interface MaintainOffer {
+  readonly itemId: string;
+  readonly role: string;
+  readonly step: string;
+  readonly problem: string | null;
+}
+
 export interface ConflictCheck {
   readonly conflictCheckId: string;
   readonly rulesVersion: string;
@@ -96,6 +104,7 @@ export interface ConflictCheck {
   readonly counts: Readonly<Record<ConflictLevel, number>>;
   readonly findings: readonly ConflictFinding[];
   readonly dependents: readonly DependentFinding[];
+  readonly maintainOffers: readonly MaintainOffer[];
   /** Labels of changed terms by IRI, each with its language, for plain-language names (`conflictTermNames`). */
   readonly termLabels: Readonly<Record<string, readonly TermLabel[]>>;
 }
@@ -158,6 +167,16 @@ export function readConflictCheck(value: unknown): ConflictCheck {
         term: readString(dependent, "term"),
         termChangeKinds: readArray(dependent["term_change_kinds"], "term change kinds", (kind) => readOneOf({ kind }, "kind", TERM_CHANGE_KINDS)),
         renamedTo: readNullableString(dependent, "renamed_to"),
+      };
+    }),
+    // A server from before ADR-0044's offer sends none: nothing was offered with its check.
+    maintainOffers: run["maintain_offers"] === undefined ? [] : readArray(run["maintain_offers"], "maintain offers", (item) => {
+      const offer = readObject(item, "maintain offer");
+      return {
+        itemId: readString(offer, "item_id"),
+        role: readString(offer, "role"),
+        step: readString(offer, "step"),
+        problem: readNullableString(offer, "problem"),
       };
     }),
   };

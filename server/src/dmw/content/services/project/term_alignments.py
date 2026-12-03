@@ -26,7 +26,7 @@ from dmw.content.process.term_properties import TermProperties
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import bindings_at, searched_modules
+from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.project.ontology import read_model_graph
 from dmw.content.term_alignment.alignments import ReferenceVocabularyModel, term_alignments
 from dmw.content.term_alignment.context_graphs import (
@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.version_catalog import SearchedModules
     from dmw.content.term_alignment.alignments import TermAlignment
     from dmw.kernel.checks import ContextGraph
     from dmw.kernel.ids import ChangeSetId
@@ -182,13 +183,17 @@ def bound_vocabularies(
         )
     project_triggers: tuple[str, ...] | None = None
     vocabularies: list[BoundVocabulary] = []
+    modules = searched_modules(context, version)
     for described_vocabulary in described.vocabularies:
         triggers = described_vocabulary.trigger_properties
         if triggers is None:
             if project_triggers is None:
                 project_triggers = project_trigger_properties(context, version)
             triggers = project_triggers
-        found = _artifact(context, version, ItemId.parse(described_vocabulary.artifact))
+        artifact = modules.stored_item(
+            (ProjectItemKind.ARTIFACT,), ItemId.parse(described_vocabulary.artifact)
+        )
+        found = _artifact(modules, artifact)
         if isinstance(found, _Unreadable):
             vocabularies.append(
                 BoundVocabulary(
@@ -319,17 +324,15 @@ def _bound_artifact(
     context: ContentContext, version: CollectionVersionRef, role: str
 ) -> tuple[VersionRef, StoredArtifact] | _Unreadable | None:
     """The artifact bound to `role`; `None` only if the project binds nothing to it."""
-    found = bindings_at(context, version)
-    item_id = None if found is None else found.bindings.bound_item(role)
-    return None if item_id is None else _artifact(context, version, item_id)
+    modules = searched_modules(context, version)
+    bound = modules.role_item(role, (ProjectItemKind.ARTIFACT,))
+    return None if bound is None else _artifact(modules, bound.reference)
 
 
 def _artifact(
-    context: ContentContext, version: CollectionVersionRef, item_id: ItemId
+    modules: SearchedModules, reference: VersionRef | None
 ) -> tuple[VersionRef, StoredArtifact] | _Unreadable:
-    """The artifact at `version`, or in a library version it pins, nearest first."""
-    modules = searched_modules(context, version)
-    reference = modules.stored_item((ProjectItemKind.ARTIFACT,), item_id)
+    """The artifact at `reference`, where the catalogue found it; `None`: it found none."""
     content = None if reference is None else modules.read_blob(reference.version)
     if reference is None or content is None:
         return _Unreadable("does not exist")

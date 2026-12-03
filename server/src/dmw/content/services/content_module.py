@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from dmw.content.services.corpus.source_scopes import SourceScopeService
     from dmw.content.services.corpus.version_preparation import SearchPreparation
     from dmw.content.services.process.library_updates import LibraryUpdates
+    from dmw.content.services.process.maintain_offers import MaintainOfferService
     from dmw.content.services.process.maintained_items import MaintainedItemService
     from dmw.content.services.process.model_closure import ModelClosureService
     from dmw.content.services.process.process_contracts import ProcessContractService
@@ -87,6 +88,7 @@ class ContentModule:
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
     maintained_items: MaintainedItemService
+    maintain_offers: MaintainOfferService
     """Items a tool step keeps up to date, their rebuilds and merge gate (ADR-0044)."""
     process_contracts: ProcessContractService
     """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
