@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from dmw.content.public.process import TalkStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import ChangeSetResult, TurnRequestedPayload
@@ -83,7 +83,9 @@ async def planned_talk(
             "The review's talk names no talk step.",
             details={"field": "talk", "step": offered},
         )
-    await content.process_lifecycles.require_step_runnable(talk_step, definition, workflow=None)
+    await content.process_lifecycles.require_step_runnable(
+        talk_step, CollectionVersionRef.parse(loaded.view.bindings.content_version), workflow=None
+    )
     shown = review.reviewed_input()
     reviewed = sent
     if shown is not None and isinstance(shown.value, ChangeSetResult):

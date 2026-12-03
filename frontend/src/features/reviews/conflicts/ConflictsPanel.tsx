@@ -1,6 +1,7 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { ArrowPathIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
+import type { MaintainOffer } from "../../../api/content/conflictCheckDecoders";
 import { CONFLICT_LEVELS, type Review } from "../../../api/content/reviewDecoders";
 import { rerunConflictCheck } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -9,8 +10,9 @@ import AppButton from "../../../ui/buttons/AppButton";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
 import { allows } from "../state/decisionRules";
 import ConflictRowView from "./ConflictRowView";
+import KeepUpToDate from "./KeepUpToDate";
 import { useReviewTermNames } from "./conflictTermNames";
-import { conflictRows } from "./conflictRows";
+import { conflictRows, type ConflictRow } from "./conflictRows";
 
 /**
  * What the change conflicts with (FR-VERSION-5, requirements §6.10), grouped by level,
@@ -33,6 +35,7 @@ export default function ConflictsPanel({
   const check = review.conflictCheck;
   const termNames = useReviewTermNames(review);
   const changedIds = new Set(review.items.map((item) => item.itemId));
+  const offers = new Map((check?.maintainOffers ?? []).map((offer) => [offer.itemId, offer]));
   return (
     <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center gap-2">
@@ -78,6 +81,7 @@ export default function ConflictsPanel({
                       labels={termNames}
                       changedItemIds={changedIds}
                       onFocusItem={onFocusItem}
+                      action={offerFor(row, offers, (offer) => <KeepUpToDate review={review} offer={offer} onChanged={onChanged} />)}
                     />
                   ))}
                 </ul>
@@ -87,4 +91,11 @@ export default function ConflictsPanel({
         : null}
     </section>
   );
+}
+
+/** The offer for a single "built from what this change changes" finding's artifact, rendered; `undefined` without one. */
+function offerFor(row: ConflictRow, offers: ReadonlyMap<string, MaintainOffer>, render: (offer: MaintainOffer) => ReactNode): ReactNode {
+  if (row.kind !== "single" || row.finding.kind !== "derived_source_changed" || row.finding.item === null) return undefined;
+  const offer = offers.get(row.finding.item.itemId);
+  return offer === undefined ? undefined : render(offer);
 }

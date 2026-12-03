@@ -35,49 +35,28 @@ from dmw.content.process.workflow_offers import (
 )
 from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files
+from dmw.content.project.project_repository import item_versions
 from dmw.content.services.process.run_versions import definition_reader, flatten_in
-from dmw.content.versioning.blob_reads import required_blob
+from dmw.content.services.process.version_catalog import CatalogItem
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Iterable, Mapping
 
     from pydantic import JsonValue
 
     from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
     from dmw.content.process.declarations.step_axes import StepKind
-    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
     from dmw.content.process.translations import Translation
     from dmw.content.process.workflow_purposes import WorkflowPurpose
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process.project_libraries import SearchedModules
+    from dmw.content.services.process.project_libraries import LibraryVersion
+    from dmw.content.services.process.version_catalog import SearchedModules
     from dmw.kernel.ids import ProjectId
-
-
-@dataclass(frozen=True, slots=True)
-class ListedModule:
-    """A module version whose items a listing reads: the project's content version, or a
-    library version it pins."""
-
-    version: CollectionVersionRef
-    library: ProjectId | None
-    """`None` for the project's own content."""
-
-
-@dataclass(frozen=True, slots=True)
-class ListingScope:
-    """What a listing at one content version reads."""
-
-    version: CollectionVersionRef
-    modules: tuple[ListedModule, ...]
-    """The content version first, then each pinned library version."""
-    named_workflows: frozenset[str]
-    """The library Workflows the project's bindings say it runs (`workflows`, PG-5)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,41 +203,42 @@ class StepListing:
     steps: tuple[StepListingEntry, ...]
 
 
-def listed_definitions(
-    context: ContentContext, module: ListedModule, kind: ProjectItemKind
-) -> Iterator[tuple[VersionRef, ProcessContent]]:
-    """Every item of `kind` in the module version, in creation order, with its version."""
-    store = context.open_store(module.version.collection_id)
-    for item_file in list_item_files(store, module.version.commit):
-        if item_file.location.kind is not kind:
-            continue
-        content = parse_definition(required_blob(store, item_file.file.blob)).content
-        yield VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob), content
-
-
 def _matches_any(needle: str, texts: tuple[str, ...]) -> bool:
     """Every word of `needle` is in the texts, ignoring case, as every list's search reads it."""
     joined = "\n".join(texts).casefold()
     return all(word in joined for word in needle.split())
 
 
+def _workflows(items: Iterable[CatalogItem]) -> list[tuple[ListedWorkflow, WorkflowContent]]:
+    """The Workflows among catalogue items, in their order, with where each is listed."""
+    found: list[tuple[ListedWorkflow, WorkflowContent]] = []
+    for item in items:
+        workflow = parse_definition(item.content).content
+        if isinstance(workflow, WorkflowContent):
+            library = None if item.library is None else item.library.project_id
+            found.append((ListedWorkflow(item.reference, workflow.name, library), workflow))
+    return found
+
+
 def module_workflows(
-    context: ContentContext, modules: Iterable[ListedModule]
-) -> list[tuple[ListedWorkflow, WorkflowContent]]:
-    """Every Workflow of the modules, module by module in the order given, each in creation
-    order, with where it is listed."""
+    context: ContentContext, version: CollectionVersionRef, library: LibraryVersion | None
+) -> list[ListedWorkflow]:
+    """The Workflows one module version holds, in creation order: a tree a commit leaves, or
+    one pinned library version (`library`) on its own."""
+    store = context.open_store(version.collection_id)
+    files = item_versions(store, version.commit, ProjectItemKind.WORKFLOW)
     return [
-        (ListedWorkflow(reference, workflow.name, module.library), workflow)
-        for module in modules
-        for reference, workflow in listed_definitions(context, module, ProjectItemKind.WORKFLOW)
-        if isinstance(workflow, WorkflowContent)
+        named
+        for named, _ in _workflows(
+            CatalogItem(reference, library, content) for reference, content in files.items()
+        )
     ]
 
 
 def workflow_entries(
     context: ContentContext,
     searched: SearchedModules,
-    scope: ListingScope,
+    named_workflows: frozenset[str],
     *,
     needle: str,
     offered_only: bool = True,
@@ -267,7 +247,7 @@ def workflow_entries(
     library's) that `needle` finds (`search_texts`), each with the listed Workflows that run
     it, whether or not those match. Without `offered_only`, every Workflow it can use: what a
     reference to an exact version, such as a Run's, is looked up in (WN-4, Sol r1 S3)."""
-    every = module_workflows(context, scope.modules)
+    every = _workflows(searched.items(ProjectItemKind.WORKFLOW))
     offered = offered_workflows(named for named, _ in every) if offered_only else None
     listed = [
         (named, workflow)
@@ -284,9 +264,7 @@ def workflow_entries(
             reference,
             workflow,
             library=named.library,
-            runs_in_project=(
-                named.library is None or str(reference.item_id) in scope.named_workflows
-            ),
+            runs_in_project=(named.library is None or str(reference.item_id) in named_workflows),
             part_of=parents.get(str(reference.item_id), ()),
         )
         if _matches_any(needle, search_texts(entry)):
@@ -395,30 +373,29 @@ PLACED_STEP_KINDS: Final[frozenset[StepKind]] = frozenset({"agent", "human", "to
 def step_entries(
     context: ContentContext,
     searched: SearchedModules,
-    scope: ListingScope,
     *,
     needle: str,
     kinds: frozenset[StepKind],
 ) -> list[StepListingEntry]:
-    """The steps of `kinds` in every listed module whose name or description holds `needle`,
-    with their declarations; a tool step's tool resolves as a run at the version resolves it."""
+    """The steps of `kinds` the version sees whose name or description holds `needle`, with
+    their declarations; a tool step's tool resolves as a run at the version resolves it."""
     read = definition_reader(searched, context.item_files)
     entries: list[StepListingEntry] = []
-    for module in scope.modules:
-        for reference, step in listed_definitions(context, module, ProjectItemKind.STEP):
-            if not isinstance(step, StepContent) or step.definition.kind not in kinds:
-                continue
-            definition = step.definition
-            entries.append(
-                StepListingEntry(
-                    reference=reference,
-                    name=definition.name,
-                    description=definition.description,
-                    definition=definition,
-                    declarations=_declarations_of(context, definition, read),
-                    library=module.library,
-                )
+    for item in searched.items(ProjectItemKind.STEP):
+        step = parse_definition(item.content).content
+        if not isinstance(step, StepContent) or step.definition.kind not in kinds:
+            continue
+        definition = step.definition
+        entries.append(
+            StepListingEntry(
+                reference=item.reference,
+                name=definition.name,
+                description=definition.description,
+                definition=definition,
+                declarations=_declarations_of(context, definition, read),
+                library=None if item.library is None else item.library.project_id,
             )
+        )
     return [entry for entry in entries if _matches_any(needle, search_texts(entry))]
 
 

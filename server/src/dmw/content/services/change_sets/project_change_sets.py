@@ -268,7 +268,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         by `MaintainedItemService.commit_rebuilt` (ADR-0044). `message` says what the commit
         is for; by default, what the edits do. `exact_items`: as `propose` takes it."""
         record, _ = await self.project_change_set(change_set_id)
-        await self._require_head(record, expected_head)
+        await self.require_head(record, expected_head)
         plan = await self._planned(
             record.collection_id,
             expected_head,
@@ -320,7 +320,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         """Fold competency questions at `reviewed_head` into one (D6 fold): one commit at a
         new head, checked again. Who may fold is the caller's to admit (ADR-0026-D6)."""
         record, collection = await self.project_change_set(change_set_id)
-        await self._require_head(record, reviewed_head)
+        await self.require_head(record, reviewed_head)
 
         def read() -> tuple[StoredCompetencyQuestion, tuple[StoredCompetencyQuestion, ...]]:
             store = self._context.open_store(collection.collection_id)
@@ -337,7 +337,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             message=fold_message(fold, comment),
         )
 
-    async def _require_head(self, record: ChangeSetRecord, expected_head: GitObjectId) -> None:
+    async def require_head(self, record: ChangeSetRecord, expected_head: GitObjectId) -> None:
+        """`CONTENT_VERSION_CONFLICT` unless `expected_head` is the change set's head and it
+        takes commits."""
         if await self._change_sets.change_set_head(record.change_set_id) != expected_head:
             raise DmwError(
                 ErrorCode.CONTENT_VERSION_CONFLICT,

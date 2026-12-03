@@ -59,6 +59,7 @@ from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
 from dmw.content.services.corpus.version_preparation import SearchPreparation
 from dmw.content.services.process.library_updates import LibraryUpdates
+from dmw.content.services.process.maintain_offers import MaintainOfferService
 from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.model_closure import ModelClosureService
 from dmw.content.services.process.process_contracts import ProcessContractService
@@ -386,6 +387,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_change_sets=project_change_sets,
         process_items=process_items,
         maintained_items=maintained_items,
+        maintain_offers=MaintainOfferService(
+            context,
+            maintained=maintained_items,
+            process_items=process_items,
+            libraries=project_libraries,
+            change_sets=project_change_sets,
+        ),
         process_contracts=process_contracts,
         type_contracts=TypeContractService(context, process_contracts),
         model_closures=ModelClosureService(context),

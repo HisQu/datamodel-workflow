@@ -33,7 +33,7 @@ from dmw.content.reviews.units import (
 )
 from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import library_blob_reader_at
+from dmw.content.services.process.version_catalog import library_blob_reader_at
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef

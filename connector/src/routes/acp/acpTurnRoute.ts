@@ -29,6 +29,7 @@ import {
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
+import { effectiveAgentSetup } from "./adapterLaunch.js";
 import { AgentAnswerTimeoutError, type AnswerLimit } from "./acpAgentConnection.js";
 import type { SessionOpenStage } from "../../protocol/problems.js";
 import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan } from "./agentFailure.js";
@@ -85,7 +86,8 @@ export class AcpTurnRoute implements TurnRoute {
     }
     const { agentObservations } = this.dependencies;
     // Begun before the request; an open session alone shows no login, a refusal for one does.
-    const login = agentObservations.beginLoginCheck(route.agent_id);
+    const agent = this.dependencies.configuration.agents[route.agent_id];
+    const login = agentObservations.beginLoginCheck(route.agent_id, agent === undefined ? undefined : effectiveAgentSetup(agent, turn.agent_setup));
     try {
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box);
       this.dependencies.registry.add(session);
@@ -282,7 +284,7 @@ export class AcpTurnRoute implements TurnRoute {
     }
     await events.beforeProviderContact();
     result.raiseProviderContact("possible");
-    const login = this.dependencies.agentObservations.beginLoginCheck(session.agentId);
+    const login = this.dependencies.agentObservations.beginLoginCheck(session.agentId, session.agentSetup.setup);
     try {
       const response = await connection.prompt(acpSessionId, promptTexts(execution).map((text) => ({ type: "text", text })));
       login.observe({ call: "session/prompt", outcome: response.stopReason === "cancelled" ? "cancelled" : "answered" });

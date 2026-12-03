@@ -21,6 +21,7 @@ from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, TurnId, UserId
 from dmw.kernel.keyed_locks import KeyedLocks
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
@@ -439,7 +440,7 @@ class Runner:
         definition = (await content.process_items.open_step(reference)).definition
         await content.process_lifecycles.require_step_runnable(
             reference,
-            definition,
+            CollectionVersionRef.parse(loaded.view.bindings.content_version),
             workflow=loaded.outline.workflow if loaded.outline is not None else None,
         )
         return definition
