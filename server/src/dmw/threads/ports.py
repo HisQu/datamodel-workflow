@@ -129,7 +129,7 @@ class DraftPullRequest:
     """What a built-in step asks module A's GitHub App to propose: files on a new branch."""
 
     repository: str
-    """`owner/name` on GitHub."""
+    """`owner/name`, or a Git address, on the App's GitHub host; module A resolves it."""
     base_branch: str
     branch: str
     files: tuple[DraftFile, ...]

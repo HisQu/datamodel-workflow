@@ -3,9 +3,9 @@
 What a splice needs to change one statement and keep every other byte, comments included:
 each statement's span and whether it is a directive (`@prefix`, `@base`, `PREFIX`, `BASE`).
 The text between spans (whitespace and comments) belongs to no statement. A statement ends
-at a `.` outside strings, IRIs, comments and brackets that is followed by whitespace, a
-comment or the end, so `ex:a.b` and `1.5` never end one. It parses nothing: a span that is
-not valid Turtle is found when the caller parses it.
+at a `.` outside strings, IRIs, comments and brackets unless it stands between two characters
+of a name or number, so `ex:a.b` and `1.5` never end one and `"x" .ex:b` does. It parses
+nothing: a span that is not valid Turtle is found when the caller parses it.
 """
 
 from __future__ import annotations
@@ -84,14 +84,22 @@ def _statement_end(text: str, position: int) -> int:
             depth -= 1
             if depth < 0:
                 raise UnsplittableTurtleError
-        elif character == "." and depth == 0 and _ends_here(text, position + 1):
+        elif character == "." and depth == 0 and not _inside_a_name(text, position):
             return position + 1
         position += 1
     raise UnsplittableTurtleError
 
 
-def _ends_here(text: str, after: int) -> bool:
-    return after >= len(text) or text[after].isspace() or text[after] == "#"
+def _inside_a_name(text: str, dot: int) -> bool:
+    return (
+        0 < dot < len(text) - 1
+        and _name_character(text[dot - 1])
+        and _name_character(text[dot + 1])
+    )
+
+
+def _name_character(character: str) -> bool:
+    return character.isalnum() or character in "_-:%"
 
 
 def _string_end(text: str, position: int) -> int:

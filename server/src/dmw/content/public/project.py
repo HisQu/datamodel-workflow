@@ -103,7 +103,7 @@ from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.services.project.example_eligibility import AnnotationSetChoice
 from dmw.content.services.project.ontology_releases import PreparedRelease
-from dmw.content.term_alignment.upstream_proposals import PreparedUpstreamChange, github_name
+from dmw.content.term_alignment.upstream_proposals import PreparedUpstreamChange
 
 __all__ = [
     "CURATABLE_ITEM_KINDS",
@@ -198,7 +198,6 @@ __all__ = [
     "annotation_set_basis",
     "canonical_graph",
     "fitted_name",
-    "github_name",
     "n_triples_line",
     "output_value_problems",
     "picked_annotation_set",

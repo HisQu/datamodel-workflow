@@ -17,6 +17,7 @@ import pytest
 from pydantic import SecretStr
 
 from dmw.accounts import FileToWrite, GitHubRepositoryWriter, PullRequestDraft
+from dmw.accounts.external_connections.github.adapter import locate_repository
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.provider_http import ProviderResponse
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 API: Final = "https://api.github.invalid"
+WEB: Final = "https://github.invalid"
 REPOSITORY: Final = "fictional-org/site"
 APP_JWT: Final = "app-jwt-fictional"
 TOKEN: Final = "installation-token-fictional"  # noqa: S105 - fictional
@@ -82,7 +84,7 @@ class FakeGitHub:
     token_requests: list[dict[str, JsonValue]] = field(default_factory=list)
     calls: list[tuple[str, str, str]] = field(default_factory=list)
 
-    async def send(  # noqa: PLR0911 - one fake endpoint per branch
+    async def send(  # noqa: PLR0911, PLR0912 - one fake endpoint per branch
         self, method: str, url: str, *, headers: Mapping[str, str], body: bytes | None = None
     ) -> ProviderResponse:
         path = url.removeprefix(API)
@@ -106,6 +108,9 @@ class FakeGitHub:
         if path.startswith(f"{repo}/git/ref/heads/"):
             sha = self.refs.get(path.removeprefix(f"{repo}/git/ref/heads/"))
             return _answer(200, {"object": {"sha": sha}}) if sha else _answer(404, {})
+        if path.startswith(f"{repo}/compare/"):
+            base, head = path.removeprefix(f"{repo}/compare/").split("...")
+            return _answer(200, {"status": self._compared(base, head)})
         if path.startswith(f"{repo}/git/commits/"):
             sha = path.removeprefix(f"{repo}/git/commits/")
             tree, parents = self.commits[sha]
@@ -147,6 +152,18 @@ class FakeGitHub:
             return _answer(201, self.pulls[-1])
         return _answer(404, {})
 
+    def _compared(self, base: str, head: str) -> str:
+        """GitHub's comparison status of `head` against `base`."""
+        pending, seen = [head], set()
+        while pending:
+            sha = pending.pop()
+            if sha == base:
+                return "identical" if sha == head else "ahead"
+            if sha not in seen:
+                seen.add(sha)
+                pending.extend(self.commits[sha][1])
+        return "diverged"
+
 
 def _object_name(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()[:40]
@@ -161,6 +178,7 @@ def _writer(github: FakeGitHub) -> GitHubRepositoryWriter:
         api_url=API,
         http=github,
         app_jwt=lambda: SecretStr(APP_JWT),
+        locate=lambda remote: locate_repository(WEB, remote),
     )
 
 
@@ -302,6 +320,18 @@ async def test_a_missing_app_permission_is_named_and_nothing_is_asked_or_written
 
 
 @pytest.mark.asyncio
+async def test_a_token_github_refuses_for_its_permissions_names_them() -> None:
+    # GitHub may name no grants on the installation and refuse the scoped token instead.
+    github = FakeGitHub(grants_write=False)
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(_draft())
+
+    assert refused.value.details["rule"] == "app_permission"
+    assert refused.value.details["missing"] == ["contents: write", "pull_requests: write"]
+
+
+@pytest.mark.asyncio
 async def test_a_change_made_on_one_commit_is_cut_from_that_commit_not_the_moved_head() -> None:
     github = FakeGitHub()
     moved = "c" * 40
@@ -317,3 +347,61 @@ async def test_a_change_made_on_one_commit_is_cut_from_that_commit_not_the_moved
     assert github.refs["main"] == moved, "the base branch never moves"
     assert set(github.trees[tree_sha]) == {"public/onto.ttl", "public/onto/index.html"}
     assert github.pulls[0]["base"] == {"ref": "main"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("base_branch", ["main", "v1"], ids=["rewritten branch", "tag"])
+async def test_a_base_commit_the_base_branch_does_not_hold_is_refused(base_branch: str) -> None:
+    # The followed branch was rewritten past the imported commit, or the pins follow a tag:
+    # a pull request from that commit would carry changes the branch no longer has.
+    github = FakeGitHub()
+    rewritten = "d" * 40
+    github.commits[rewritten] = ("u" * 40, ())
+    github.refs["main"] = rewritten
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(
+            replace(_draft(), base_branch=base_branch, base_commit=BASE_COMMIT)
+        )
+
+    assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
+    assert refused.value.details["rule"] == "base_branch"
+    assert not github.blobs
+    assert not github.pulls
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_pull_request", [True, False], ids=["open", "branch only"])
+async def test_a_branch_rebased_onto_another_commit_is_not_this_proposal(
+    *, with_pull_request: bool
+) -> None:
+    # Someone rebased DMW's branch onto the moved head, keeping its files.
+    github = FakeGitHub()
+    moved = "c" * 40
+    github.commits[moved] = ("u" * 40, (BASE_COMMIT,))
+    github.refs["main"] = moved
+    rebased = await _writer(github).open_draft_pull_request(_draft())
+    if not with_pull_request:
+        github.pulls.clear()
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(replace(_draft(), base_commit=BASE_COMMIT))
+
+    assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
+    assert github.refs["dmw-release/onto-2.1.0"] == rebased.commit
+
+
+@pytest.mark.asyncio
+async def test_a_git_address_names_the_repository_on_the_apps_host_only() -> None:
+    github = FakeGitHub()
+
+    opened = await _writer(github).open_draft_pull_request(
+        replace(_draft(), repository=f"{WEB}/{REPOSITORY}.git")
+    )
+    with pytest.raises(DmwError) as refused:
+        await _writer(FakeGitHub()).open_draft_pull_request(
+            replace(_draft(), repository=f"https://github.com/{REPOSITORY}")
+        )
+
+    assert opened.number == 1
+    assert refused.value.code is ErrorCode.INVALID_VALUE

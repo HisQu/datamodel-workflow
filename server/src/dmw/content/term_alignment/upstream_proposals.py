@@ -11,10 +11,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
-from urllib.parse import urlsplit
-
-from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.remote_addresses import GITHUB_HOST, github_repository, shown_remote
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -65,21 +61,6 @@ class PreparedUpstreamChange:
     @property
     def moved_paths(self) -> tuple[str, ...]:
         return tuple(file.path for file in self.files if file.moved)
-
-
-def github_name(repository: str) -> str:
-    """`owner/name` of a GitHub repository address, for module A's GitHub App;
-    `INVALID_VALUE` for any other address: DMW opens pull requests on GitHub only."""
-    parts = urlsplit(repository)
-    named = github_repository(parts.path) if parts.hostname == GITHUB_HOST else None
-    if named is None:
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            f"{shown_remote(repository)} is not a GitHub repository; DMW opens pull requests on "
-            "GitHub only.",
-            details={"rule": "github_repository"},
-        )
-    return "/".join(named)
 
 
 def proposal_branch(change_set_id: str) -> str:

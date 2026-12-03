@@ -347,16 +347,23 @@ and the pinned files at the imported commit and at the head of the followed bran
 the change set's graph delta to each file as a statement splice (`term_alignment/upstream_patches.py`,
 `rdf/turtle_statements.py`): untouched statements keep their bytes and comments, the result
 must parse to exactly the expected graph, and where the splice cannot keep the text the file is
-rewritten canonically and the pull request says so. Line ends stay as the file had them. The
-branch `dmw/change-set-<id>` is cut from the imported commit (`base_commit` of module A's
-`GitHubRepositoryWriter`), so a file the branch changed since is named as moved on the Run and
-in the pull request, and Git shows the conflict: never an overwrite. The body names the Thread,
-the change set and its competency questions (the CQ Manager ID where one was imported). One
-pull request carries one repository's modules imported at one commit; the pins must follow a
-branch. Module A reads the installation's grants first and refuses with `PERMISSION_DENIED`,
-rule `app_permission`, naming what is missing (`contents: write`). The Run records the pull
-request in the step's text; a rerun finds the same one by its content. After the upstream
-merges, the import of that commit takes the same graph, so `lost_local_edits` lets it pass.
+rewritten canonically and the pull request says so. Line ends stay as the file had them. A
+change that removes statements the file does not hold rests on an earlier DMW change upstream
+lacks, and is refused (`CONTENT_VERSION_CONFLICT`, rule `earlier_change_not_upstream`) until
+that change is upstream and imported again. The branch `dmw/change-set-<id>` is cut from the
+imported commit (`base_commit` of module A's `GitHubRepositoryWriter`), which module A first
+finds in the history of the followed branch (a tag or a rewritten branch is refused, rule
+`base_branch`), so a file the branch changed since is named as moved on the Run and in the pull
+request, and Git shows the conflict: never an overwrite. A branch or pull request found again
+counts only on that commit. The body names the Thread, the change set and its competency
+questions (the CQ Manager ID where one was imported). One pull request carries one
+repository's modules imported at one commit from one branch, one module per file. Module A
+resolves the pinned address on the App's own GitHub host (`locate_repository`), reads the
+installation's grants first and refuses with `PERMISSION_DENIED`, rule `app_permission`,
+naming what is missing (`contents: write`), also when GitHub refuses the token for its
+permissions. The Run records the pull request in the step's text; a rerun finds the same one by
+its content. After the upstream merges, the import of that commit takes the same graph, so
+`lost_local_edits` lets it pass.
 
 **Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
 the project's data model request, as its process checks already do (PG-5), so a generic shape is

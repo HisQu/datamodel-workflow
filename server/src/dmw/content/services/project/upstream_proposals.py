@@ -195,7 +195,7 @@ class UpstreamProposals:
                     details={"rule": "pinned_file_differs", "module": module.pin.module},
                 )
             patched = patched_source(
-                text,
+                raw.decode("utf-8"),  # its own line endings, which the pin's hash leaves out
                 base=module.base,
                 head=module.head,
                 syntax=rdf.syntax,
@@ -203,11 +203,10 @@ class UpstreamProposals:
             )
             if patched is None:
                 continue
-            content = patched.text.replace("\n", "\r\n") if b"\r\n" in raw else patched.text
             files.append(
                 ProposedFile(
                     path=module.pin.path,
-                    content=content.encode(),
+                    content=patched.text.encode(),
                     rewritten=patched.rewritten,
                     moved=followed.get(module.pin.path) != raw,
                 )
@@ -239,16 +238,25 @@ class UpstreamProposals:
 
 
 def _one_source(modules: tuple[_ChangedModule, ...]) -> tuple[UpstreamModule, str]:
-    """The one repository and commit the changed modules were imported from, and the branch
-    their pins follow: one pull request carries one repository's change, cut from one commit,
-    onto that branch."""
+    """The one repository, commit and branch the changed modules were imported from: one pull
+    request carries one repository's change, cut from one commit, onto that branch, with one
+    change per file."""
     first = modules[0].pin
-    if any((m.pin.repository, m.pin.commit) != (first.repository, first.commit) for m in modules):
+    source = (first.repository, first.commit, first.ref)
+    if any((m.pin.repository, m.pin.commit, m.pin.ref) != source for m in modules):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
-            "The change set changes modules imported from several repositories or commits; "
-            "propose each repository's change in its own change set.",
+            "The change set changes modules imported from several repositories, commits or "
+            "branches; propose each source's change in its own change set.",
             details={"rule": "one_upstream_source"},
+        )
+    paths = [m.pin.path for m in modules]
+    if len(set(paths)) != len(paths):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "The change set changes several modules imported from one file; DMW proposes one "
+            "change per file, so propose them in separate change sets.",
+            details={"rule": "one_module_per_file"},
         )
     if first.ref is None or COMMIT.fullmatch(first.ref):
         raise DmwError(

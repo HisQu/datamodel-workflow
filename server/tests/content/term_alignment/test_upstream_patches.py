@@ -14,6 +14,7 @@ from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.turtle_statements import UnsplittableTurtleError, turtle_statements
 from dmw.content.term_alignment.upstream_patches import PatchedSource, patched_source
+from dmw.kernel.errors import DmwError, ErrorCode
 
 SYNTAX: Final = OxigraphRdfSyntax()
 MAXIMUM: Final = 10_000
@@ -125,6 +126,62 @@ def test_where_the_text_cannot_be_kept_the_whole_file_is_rewritten_and_marked() 
     assert _graph(patched.text) == _graph(head)
 
 
+def test_a_change_that_rests_on_an_earlier_dmw_change_upstream_lacks_is_refused() -> None:
+    # Upstream says 1; an earlier DMW change made it 2, not proposed; this one makes it 3.
+    # Applied alone, the removal of 2 would miss and the file would say both 1 and 3.
+    restriction = """\
+@prefix ex: <https://example.invalid/onto#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+ex:Benefice a owl:Class ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty ex:holder ;
+        owl:cardinality {} ] .
+"""
+    upstream, base, head = (restriction.replace("{}", count) for count in ("1", "2", "3"))
+
+    with pytest.raises(DmwError) as refused:
+        _patched(base, head, upstream)
+
+    assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+    assert refused.value.details["subjects"] == ["https://example.invalid/onto#Benefice"]
+
+
+def test_a_crlf_file_keeps_its_line_endings_and_an_untouched_multiline_literal() -> None:
+    upstream = (
+        "@prefix ex: <https://example.invalid/onto#> .\r\n"
+        "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\r\n\r\n"
+        'ex:Office rdfs:comment """First line\nsecond line""" .\n\r\n'
+        'ex:Benefice rdfs:label "Benefice"@en .\r\n'
+    )
+    head = _with(
+        upstream, old='"Benefice"@en .', new='"Church benefice"@en ; rdfs:comment "A living" .'
+    )
+
+    patched = _patched(upstream, head, upstream)
+
+    assert patched is not None
+    assert not patched.rewritten
+    assert _graph(patched.text) == _graph(head)
+    assert 'ex:Office rdfs:comment """First line\nsecond line""" .\n\r\n' in patched.text
+    replaced = patched.text[patched.text.index("ex:Benefice") :]
+    assert replaced.count("\n") > 1
+    assert "\n" not in replaced.replace("\r\n", "")
+
+
+def test_a_prefix_declared_after_the_changed_statement_still_gives_the_expected_graph() -> None:
+    upstream = (
+        '<https://example.invalid/onto#Office> <http://www.w3.org/2000/01/rdf-schema#label> "O" .\n'
+        "PREFIX ex: <https://example.invalid/onto#>\n"
+        "ex:Benefice a ex:Class .\n"
+    )
+    head = _with(upstream, old='"O"', new='"Office"')
+
+    patched = _patched(upstream, head, upstream)
+
+    assert patched is not None
+    assert _graph(patched.text) == _graph(head)
+
+
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
@@ -133,6 +190,8 @@ def test_where_the_text_cannot_be_kept_the_whole_file_is_rewritten_and_marked() 
         ('ex:a ex:p """long. "quoted" ."""" .', 1),
         ("PREFIX ex: <https://example.invalid/>\nex:a ex:p [ ex:q ( 1 2 ) ] .", 2),
         ("ex:a ex:p <https://example.invalid/x.y> . # a comment . here\nex:b ex:p ex:c.", 2),
+        ('ex:a ex:p "old" .ex:b ex:q 1 .', 2),
+        ('ex:a ex:p "old".ex:b ex:q 1 .', 2),
     ],
 )
 def test_statements_end_only_at_a_full_stop_outside_names_numbers_strings_and_iris(

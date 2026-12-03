@@ -7,15 +7,20 @@ the change set's base to its head, applied to the file at the commit the module 
 from. The file keeps every statement the change does not touch, byte for byte. The
 statements of a subject the change touches are replaced by that subject's statements in
 canonical Turtle, at the place the first of them stood; a subject the change removes loses
-its statements; a new subject is appended. The result must parse to exactly the expected
-graph. When it does not, or the file cannot be split into statements, or a change reaches no
-named subject, the whole file is the expected graph in canonical Turtle (`rewritten`), which
-the pull request says.
+its statements; a new subject is appended, each in the file's own line endings. The result
+must parse to exactly the expected graph. When it does not, or the file cannot be split into
+statements, or a change reaches no named subject, the whole file is the expected graph in
+canonical Turtle (`rewritten`), which the pull request says.
+
+A change that removes statements the file does not hold rests on an earlier DMW change that
+upstream lacks (a cardinality DMW changed from 1 to 2, now 2 to 3): applied alone it would
+leave both 1 and 3, so it is refused until upstream holds the earlier change.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -23,10 +28,12 @@ from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.terms import BlankNode, Iri
 from dmw.content.rdf.turtle_statements import UnsplittableTurtleError, turtle_statements
 from dmw.content.rdf.turtle_writer import subject_blocks, turtle_text
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
+
+    from pydantic import JsonValue
 
     from dmw.content.rdf.ports import RdfSyntax
     from dmw.content.rdf.terms import RdfTriple, Subject
@@ -59,18 +66,22 @@ def patched_source(
     maximum_triples: int,
 ) -> PatchedSource | None:
     """`source`, the upstream file, with the change from `base` to `head`; `None` when the file
-    holds that change already. `RDF_SYNTAX_INVALID` when `source` is no Turtle."""
+    holds that change already. `RDF_SYNTAX_INVALID` when `source` is no Turtle;
+    `CONTENT_VERSION_CONFLICT` when the change removes statements the file does not hold."""
     turtle = _Turtle(syntax, maximum_triples)
     parsed = syntax.parse_turtle(source.encode(), maximum_triples=maximum_triples)
     upstream = canonical_graph(parsed.triples, syntax)
-    target = CanonicalGraph(
-        (upstream.triples - (base.triples - head.triples)) | (head.triples - base.triples)
-    )
+    removed = base.triples - head.triples
+    target = CanonicalGraph((upstream.triples - removed) | (head.triples - base.triples))
     if target == upstream:
         return None
+    if not removed <= upstream.triples:
+        owners = _owners(removed - upstream.triples, base.triples) or set()
+        raise _earlier_change_missing(sorted(owner.value for owner in owners))
     spliced = _spliced(source, parsed.prefixes, upstream, target, turtle)
-    if spliced is not None and turtle.graph(spliced) == target:
-        return PatchedSource(spliced, rewritten=False)
+    with suppress(DmwError):  # a splice that is no Turtle (a prefix declared after it)
+        if spliced is not None and turtle.graph(spliced) == target:
+            return PatchedSource(spliced, rewritten=False)
     canonical = turtle_text(target, header_lines=(), prefixes=parsed.prefixes)
     return PatchedSource(canonical, rewritten=True)
 
@@ -83,6 +94,7 @@ def _spliced(
     turtle: _Turtle,
 ) -> str | None:
     """The splice, or `None` where it cannot keep the file's text."""
+    newline = "\r\n" if "\r\n" in source else "\n"
     try:
         statements = turtle_statements(source)
     except UnsplittableTurtleError:
@@ -114,17 +126,17 @@ def _spliced(
         if owner in placed or not (block := _block(owner, target, prefixes)):
             kept_until = _next_content(source, statement.end)
         else:
-            pieces.append(block)
+            pieces.append(block.replace("\n", newline))
             kept_until = statement.end
         placed.add(owner)
     pieces.append(source[kept_until:])
     added = [
-        block
+        block.replace("\n", newline)
         for owner in sorted(owners - placed, key=lambda iri: iri.value)
         if (block := _block(owner, target, prefixes))
     ]
-    text = "".join(pieces)
-    return f"{text.rstrip()}\n\n{'\n\n'.join(added)}\n" if added else text
+    text, gap = "".join(pieces), newline * 2
+    return f"{text.rstrip()}{gap}{gap.join(added)}{newline}" if added else text
 
 
 def _owners(changed: Collection[RdfTriple], triples: Collection[RdfTriple]) -> set[Iri] | None:
@@ -164,6 +176,17 @@ def _block(owner: Iri, graph: CanonicalGraph, prefixes: Mapping[str, str]) -> st
             if isinstance(triple.object, BlankNode):
                 pending.append(triple.object)
     return "\n\n".join(subject_blocks(CanonicalGraph(frozenset(closure)), prefixes=prefixes))
+
+
+def _earlier_change_missing(subjects: list[str]) -> DmwError:
+    named: list[JsonValue] = [*subjects[:20]]
+    return DmwError(
+        ErrorCode.CONTENT_VERSION_CONFLICT,
+        "The change replaces statements an earlier DMW change made, which the upstream file "
+        f"does not hold yet ({', '.join(subjects[:3]) or 'unnamed nodes'}): bring that change "
+        "upstream and import the module again first.",
+        details={"rule": "earlier_change_not_upstream", "subjects": named},
+    )
 
 
 def _next_content(source: str, position: int) -> int:

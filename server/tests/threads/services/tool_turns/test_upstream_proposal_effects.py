@@ -122,7 +122,10 @@ async def test_the_reviewed_change_goes_upstream_cut_from_the_imported_commit(
     assert asked["person"] == CURATOR
     (draft,) = pull_requests.drafts
     assert draft.base_commit == IMPORTED
-    assert (draft.repository, draft.base_branch) == ("fictional-org/ontology", "main")
+    assert (draft.repository, draft.base_branch) == (
+        "https://github.com/fictional-org/ontology",
+        "main",
+    ), "the address as imported, which module A resolves on its own host"
     assert str(CHANGE_SET) in draft.commit_message
     assert "https://github.invalid/fictional-org/ontology/pull/5" in text
     assert upstream_proposal_status(text) == "draft opened"

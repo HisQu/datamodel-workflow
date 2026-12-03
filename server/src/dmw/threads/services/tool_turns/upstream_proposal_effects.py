@@ -14,7 +14,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import ValueKind
-from dmw.content.public.project import github_name
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.threads.ports import DraftFile, DraftPullRequest
@@ -92,7 +91,7 @@ class UpstreamProposalEffects:
                 )
             opened = await self._pull_requests.open_draft_pull_request(
                 DraftPullRequest(
-                    repository=github_name(prepared.repository),
+                    repository=prepared.repository,
                     base_branch=prepared.base_branch,
                     branch=prepared.branch,
                     files=tuple(DraftFile(file.path, file.content) for file in prepared.files),
