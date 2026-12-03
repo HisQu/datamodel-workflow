@@ -182,6 +182,10 @@
       "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen.",
       "title": "Dieser Schritt ist gerade nicht möglich"
     },
+    "import_kind_mismatch": {
+      "message": "Alle Uploads in ein Korpus laufen durch das Import-Prozessschema, das sein erster Upload gewählt hat, und dieses nimmt entweder Dokumente oder eine JSON-Lines-Datei mit Dokumentdatensätzen. Importieren Sie diese Dateien in ein anderes Korpus.",
+      "title": "Dieses Korpus nimmt die andere Art von Datei"
+    },
     "internal_error": {
       "message": "Das liegt nicht an Ihnen. Versuchen Sie es erneut und melden Sie den Fehler, wenn er bestehen bleibt.",
       "title": "Auf dem Server ist ein Fehler aufgetreten"

@@ -23,6 +23,10 @@ writes nothing itself, so it is run again after a stop.
 version and proposes the changed modules and pins as a change set under its step's key
 (`upstream_import_tool.py`), so a run after a stop finds the same one.
 
+`builtin:import_document_records@1` reads the uploaded document records file of the bound
+source version and hands it on as the step's corpus import, which the step proposes
+(`document_records_tool.py`); it writes nothing itself, so it is run again after a stop.
+
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
 
@@ -74,6 +78,9 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
     PUBLISH_DERIVED_RECORDS,
 )
+from dmw.threads.preparation.step_catalogue.document_records_catalogue import (
+    IMPORT_DOCUMENT_RECORDS,
+)
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
     ONTOLOGY_RELEASE_TOOLS,
 )
@@ -94,6 +101,7 @@ from dmw.threads.services.tool_turns.check_tool import check_outputs
 from dmw.threads.services.tool_turns.derived_records_tool import (
     publish_derived_records_outputs,
 )
+from dmw.threads.services.tool_turns.document_records_tool import DocumentRecordsTool
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
@@ -125,6 +133,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
+    from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
     from dmw.threads.services.turns.turn_results import TurnResults
 
 _logger: Final = logging.getLogger(__name__)
@@ -135,6 +144,7 @@ _RECONCILED_BY_OWNER: Final = frozenset(
         CHECK_ANNOTATIONS,
         SAVE_ANNOTATIONS,
         IMPORT_UPSTREAM_MODULES,
+        IMPORT_DOCUMENT_RECORDS,
         MERGE_CHANGE_SET,
         SELECT_ONTOLOGY_SLICE,
         RUN_PLAN_UNITS,
@@ -158,6 +168,7 @@ class BuiltinToolRunner:
         "_merges",
         "_now",
         "_ontology_releases",
+        "_records",
         "_releases",
         "_results",
         "_server_version",
@@ -173,6 +184,7 @@ class BuiltinToolRunner:
         content: ContentModule,
         results: ToolTurnResults,
         turn_results: TurnResults,
+        uploads: ToolUploads,
         log: ThreadLog,
         curation: ChangeSetCuration | None,
         claims: BuiltinTurnClaims,
@@ -185,6 +197,7 @@ class BuiltinToolRunner:
         self._batch = BatchTools(content, storage, source_inputs)
         self._claims = claims
         self._merges = ChangeSetMerges(content, storage, log, curation)
+        self._records = DocumentRecordsTool(content, uploads)
         self._releases = ReleaseEffects(storage, log, releases, run_permissions)
         self._ontology_releases = OntologyReleaseEffects(
             storage, log, content, run_permissions, release_publisher
@@ -372,6 +385,8 @@ class BuiltinToolRunner:
             )
         if tool == MERGE_CHANGE_SET:
             return await self._merges.run(claim, request)
+        if tool == IMPORT_DOCUMENT_RECORDS:
+            return await self._records.run(turn, request)
         if tool in RELEASE_TOOLS:
             return await self._releases.run(tool, claim.turn, request)
         if tool in ONTOLOGY_RELEASE_TOOLS:

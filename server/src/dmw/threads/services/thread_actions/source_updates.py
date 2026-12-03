@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.git_host import SourceConnection, UpdateRequest
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
     from dmw.threads.ports import RemovedProjects
     from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -156,6 +156,35 @@ class SourceUpdates:
             await self._guarded(self._start, connection, request)
         for connection, request in await connections.all_started():
             await self._guarded(self._follow, connection, request)
+
+    async def start_now(
+        self, source_id: CollectionId, connection_id: str, commit: GitObjectId | None
+    ) -> UpdateRequest | None:
+        """An upload's import Run, started now rather than at the next sweep, so the upload's
+        answer names it instead of the web app guessing it (M2-2). The sweep's own start, under
+        the same creation key, so neither starts a second Run. `commit` `None`: the source's
+        head, whose import an upload of files it held already asked for again. The request
+        as it stands then: started with its Thread, failed with why, or still pending, which
+        the next sweep takes up; `None` if there is no such request."""
+        connections = self._content.source_connections
+        await connections.process_events(source_id)
+        if commit is None:
+            view = next(
+                (
+                    v
+                    for v in await connections.views(source_id)
+                    if v.connection.connection_id == connection_id
+                ),
+                None,
+            )
+            commit = None if view is None else view.upstream
+        for connection, request in await connections.pending(source_id):
+            if connection.connection_id == connection_id and request.new_commit == commit:
+                await self._guarded(self._start, connection, request)
+        for view in await connections.views(source_id):
+            if view.connection.connection_id == connection_id:
+                return next((r for r in view.connection.requests if r.new_commit == commit), None)
+        return None
 
     async def _start(self, connection: SourceConnection, request: UpdateRequest) -> None:
         content = self._content

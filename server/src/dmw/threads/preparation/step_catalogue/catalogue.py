@@ -35,6 +35,10 @@ from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
     DERIVED_RECORDS_DESCRIPTIONS,
     DERIVED_RECORDS_TOOLS,
 )
+from dmw.threads.preparation.step_catalogue.document_records_catalogue import (
+    DOCUMENT_RECORDS_DESCRIPTIONS,
+    DOCUMENT_RECORDS_TOOLS,
+)
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     cleanup_interface,
@@ -373,6 +377,7 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
         **ONTOLOGY_SLICE_TOOLS,
         **DERIVED_RECORDS_TOOLS,
         **UPSTREAM_IMPORT_TOOLS,
+        **DOCUMENT_RECORDS_TOOLS,
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
@@ -404,6 +409,7 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         **ONTOLOGY_SLICE_DESCRIPTIONS,
         **DERIVED_RECORDS_DESCRIPTIONS,
         **UPSTREAM_IMPORT_DESCRIPTIONS,
+        **DOCUMENT_RECORDS_DESCRIPTIONS,
     }
 )
 

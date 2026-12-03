@@ -44,6 +44,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "rate_limited",
   "content_version_conflict",
   "corpus_import_invalid",
+  "import_kind_mismatch",
   "segmentation_configuration_invalid",
   "content_limit_exceeded",
   "stored_content_invalid",

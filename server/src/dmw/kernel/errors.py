@@ -19,7 +19,12 @@ from http import HTTPStatus
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, override
 
-from dmw.kernel.problem_causes import AgentFailedCause, ErrorCodeSpecification, retryable
+from dmw.kernel.problem_causes import (
+    AgentFailedCause,
+    ErrorCodeSpecification,
+    ImportKindMismatchCause,
+    retryable,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -162,6 +167,9 @@ class ErrorCode(Enum):
     )
     CORPUS_IMPORT_INVALID = ErrorCodeSpecification(
         "corpus_import_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid corpus import"
+    )
+    IMPORT_KIND_MISMATCH = ErrorCodeSpecification(
+        "import_kind_mismatch", HTTPStatus.CONFLICT, "Kind mismatch", cause=ImportKindMismatchCause
     )
     SEGMENTATION_CONFIGURATION_INVALID = ErrorCodeSpecification(
         "segmentation_configuration_invalid",

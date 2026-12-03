@@ -248,6 +248,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         content=content,
         results=tool_results,
         turn_results=results,
+        uploads=tool_uploads,
         log=log,
         curation=change_set_curation,
         claims=builtin_claims,

@@ -54,6 +54,7 @@ export const processVocabulary = {
     "FewShotExample",
     "HtmlPage",
     "HumanStepDefinition",
+    "ImportDocumentRecordsWorkflow",
     "ImportMode",
     "InputStep",
     "IsolatedSession",

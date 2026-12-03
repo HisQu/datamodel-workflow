@@ -59,6 +59,7 @@
         "FewShotExample",
         "HtmlPage",
         "HumanStepDefinition",
+        "ImportDocumentRecordsWorkflow",
         "ImportMode",
         "InputStep",
         "IsolatedSession",

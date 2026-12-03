@@ -11,17 +11,16 @@ import { listSourceConnections } from "../connections/sourceConnectionsApi";
 const POLL_MILLISECONDS = 3000;
 
 /**
- * The import as a Workflow run (F16): waits for the Thread the source's connection starts
- * for the new commit, and hands it to `onStarted` as soon as it exists, so the preparation
- * turns into that Thread instead of making a second one (WA-12). Without `onStarted` it only
- * shows the Run and links to it. `commit` `null` follows the connection's newest request, as
- * after a Cloud repository's first fetch or an upload of files the source held already. With
- * `firstFetch` it watches the server's first fetch of a Cloud repository and says how it ended:
+ * A Cloud import as a Workflow run (F16): waits for the Thread the source's connection starts
+ * for the commit the server's first fetch brings, and hands it to `onStarted` as soon as it
+ * exists, so the preparation turns into that Thread instead of making a second one (WA-12). An
+ * upload needs no wait: its answer names its Run (M2-2). It follows the connection's newest
+ * request. With `firstFetch` it watches the server's first fetch and says how it ended:
  * `asked` when the server answered the ask, so a connection that is no longer fetching and has
  * no commit found none; `unanswered` when no answer came, so the wait ends once a read made
  * `patienceMinutes` after the start still finds no commit on the source branch.
  */
-export default function ImportRunStatus({ projectId, sourceId, commit, onStarted, firstFetch = null, patienceMinutes = 0 }: { projectId: string; sourceId: string; commit: string | null; onStarted?: (threadId: string) => void; firstFetch?: "asked" | "unanswered" | null; patienceMinutes?: number }) {
+export default function ImportRunStatus({ projectId, sourceId, onStarted, firstFetch = null, patienceMinutes = 0 }: { projectId: string; sourceId: string; onStarted?: (threadId: string) => void; firstFetch?: "asked" | "unanswered" | null; patienceMinutes?: number }) {
   const { t } = useTranslation();
   // Each read keeps the time it started, so neither a value kept while the page was hidden nor a read begun before the deadline ends the wait.
   const load = useCallback((signal: AbortSignal) => {
@@ -35,7 +34,7 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   const awaiting = firstFetch !== null && read !== null && view?.connection.upstream == null;
   const fetchState = awaiting ? view?.connection.state ?? null : null;
   const ended = fetchState === "fetch_failed" ? "fetchFailed" : fetchState === "up_to_date" && firstFetch === "asked" ? "empty" : null;
-  const request = view === null ? null : commit === null ? latestUpdateRequest(view.connection) : view.connection.requests.find((candidate) => candidate.newCommit === commit) ?? null;
+  const request = view === null ? null : latestUpdateRequest(view.connection);
   // A request asked again names its failed Run until a new one starts.
   const thread = request === null || request.state === "pending" ? null : request.thread;
   const overdue = awaiting && firstFetch === "unanswered" && ended === null && fetchState !== "fetching" && read.readAt >= watchedSince + patienceMinutes * 60_000;
@@ -61,7 +60,7 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
       </p>
     );
   }
-  const status = commit === null || request.newCommit === view.connection.upstream ? connectionStatus(view.connection, view.thread) : null;
+  const status = request.newCommit === view.connection.upstream ? connectionStatus(view.connection, view.thread) : null;
   return (
     <p role="status">
       {t("sources.import.run.started")}{" "}
