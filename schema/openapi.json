@@ -13552,6 +13552,12 @@
         "title": "NewReviewRequestBody",
         "type": "object"
       },
+      "NextStep": {
+        "description": "What to do now at a head, in the order merge admission refuses (R-1 to R-3).",
+        "enum": ["blocked", "approvals", "confirm", "merge"],
+        "title": "NextStep",
+        "type": "string"
+      },
       "NothingToChangeBody": {
         "additionalProperties": false,
         "description": "A proposal whose every edit would store what the version holds: no change set\nopened, and none waits for a review.",
@@ -13855,6 +13861,41 @@
         },
         "required": ["kind", "version", "term_kinds", "modules", "filter", "render"],
         "title": "OntologyTermsSelector",
+        "type": "object"
+      },
+      "OpenDecisionsBody": {
+        "additionalProperties": false,
+        "description": "The decisions merge admission leaves the caller at this head (module B's count; the\nweb renders it, never recounts it).",
+        "properties": {
+          "approval_items": {
+            "description": "Items that still need another curator's approval once the caller merges.",
+            "items": {"$ref": "#/components/schemas/ItemLocationBody"},
+            "title": "Approval Items",
+            "type": "array"
+          },
+          "blocked": {"title": "Blocked", "type": "boolean"},
+          "confirmation": {
+            "description": "The merge asks the one acknowledgement.",
+            "title": "Confirmation",
+            "type": "boolean"
+          },
+          "count": {"title": "Count", "type": "integer"},
+          "covered_findings": {
+            "description": "The open findings that confirmation covers.",
+            "title": "Covered Findings",
+            "type": "integer"
+          },
+          "next_step": {"$ref": "#/components/schemas/NextStep"}
+        },
+        "required": [
+          "blocked",
+          "confirmation",
+          "covered_findings",
+          "approval_items",
+          "count",
+          "next_step"
+        ],
+        "title": "OpenDecisionsBody",
         "type": "object"
       },
       "OpenFindingsBody": {
@@ -19265,6 +19306,7 @@
             "title": "Module Updates",
             "type": "array"
           },
+          "open_decisions": {"$ref": "#/components/schemas/OpenDecisionsBody"},
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "proposer_name": {
             "anyOf": [
@@ -19291,7 +19333,8 @@
           "open_findings",
           "maximum_comment_characters",
           "merge_blocks",
-          "actions"
+          "actions",
+          "open_decisions"
         ],
         "title": "ReviewViewBody",
         "type": "object"

@@ -16,6 +16,8 @@ from dmw.content.reviews.model import (
     NO_MERGE_BLOCKS,
     ItemCoverage,
     MergeBlocks,
+    NextStep,
+    OpenDecisions,
     OpenFindings,
     ReviewDecisionKind,
     ReviewSummary,
@@ -236,6 +238,9 @@ def review_summary(  # noqa: PLR0913, PLR0917 - the review, and the caller's cov
     uncovered = uncovered_items(
         touched, decisions, head, merger_covered=frozenset(), restrictions=restrictions
     )
+    left = uncovered_items(
+        touched, decisions, head, merger_covered=counted | own_work, restrictions=restrictions
+    )
     return ReviewSummary(
         head=head,
         coverage=coverage,
@@ -243,15 +248,38 @@ def review_summary(  # noqa: PLR0913, PLR0917 - the review, and the caller's cov
         latest_by_reviewer=tuple(latest.values()),
         caller_curates=curates,
         caller_covered=counted,
-        caller_can_merge=bool(curates | own_work)
-        and not uncovered_items(
-            touched,
-            decisions,
-            head,
-            merger_covered=counted | own_work,
-            restrictions=restrictions,
-        ),
+        caller_can_merge=bool(curates | own_work) and not left,
         caller_own_work=own_work,
+        caller_uncovered=tuple(left),
+    )
+
+
+def open_decisions(
+    summary: ReviewSummary, findings: OpenFindings, *, blocked: bool
+) -> OpenDecisions:
+    """What the caller must still decide before this head merges, as admission refuses it:
+    a block, the approvals of other curators, the one confirmation (`blocked`: the served
+    merge blocks, maintained items included)."""
+    if blocked:
+        step = NextStep.BLOCKED
+    elif not summary.caller_can_merge:
+        step = NextStep.APPROVALS
+    else:
+        step = NextStep.CONFIRM if findings.any else NextStep.MERGE
+    return OpenDecisions(
+        blocked=blocked,
+        confirmation=findings.any,
+        covered_findings=(
+            findings.conflict_finding_count
+            + len(findings.failing_check_ids)
+            + len(findings.not_runnable_check_ids)
+            + len(findings.unchecked_question_ids)
+            + findings.open_candidate_count
+            + int(findings.check_run_missing)
+            + int(findings.conflict_check_missing)
+        ),
+        approval_items=summary.caller_uncovered,
+        next_step=step,
     )
 
 

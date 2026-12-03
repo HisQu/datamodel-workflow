@@ -51,7 +51,7 @@ ex:Prebend a owl:Class ; rdfs:label "prebend"@en ;
 MODULE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
 
 
-def _model(turtle: str) -> ModelGraph:
+def model_of(turtle: str) -> ModelGraph:
     syntax = OxigraphRdfSyntax()
     content = (PREFIXES + turtle).encode()
     parsed = syntax.parse_turtle(content, maximum_triples=10_000)
@@ -73,7 +73,9 @@ def _named(name: str) -> ClassExpression:
 
 
 def test_a_widened_definition_reads_whole_before_and_after_with_labels() -> None:
-    changes = definition_changes(_model(BEFORE), _model(AFTER), [EX + "Prebend", EX + "Chapter"])
+    changes = definition_changes(
+        model_of(BEFORE), model_of(AFTER), [EX + "Prebend", EX + "Chapter"]
+    )
 
     assert list(changes) == [EX + "Prebend"]  # an unchanged class is not listed
     change = changes[EX + "Prebend"]
@@ -118,7 +120,7 @@ def test_a_widened_definition_reads_whole_before_and_after_with_labels() -> None
 
 def test_a_new_class_has_no_definition_before_and_properties_are_not_classes() -> None:
     added = TERMS + "ex:Dean a owl:Class ; rdfs:subClassOf ex:Office .\n"
-    changes = definition_changes(_model(TERMS), _model(added), [EX + "Dean", EX + "hasOffice"])
+    changes = definition_changes(model_of(TERMS), model_of(added), [EX + "Dean", EX + "hasOffice"])
 
     assert list(changes) == [EX + "Dean"]
     assert changes[EX + "Dean"].before is None
@@ -138,7 +140,7 @@ ex:Holder a owl:Class ;
                       owl:someValuesFrom ex:Office ] .
 """
     )
-    changes = definition_changes(_model(TERMS), _model(inverse), [EX + "Holder"])
+    changes = definition_changes(model_of(TERMS), model_of(inverse), [EX + "Holder"])
 
     after = changes[EX + "Holder"].after
     assert after is not None
@@ -152,7 +154,7 @@ def test_an_equivalence_written_from_the_expression_defines_the_class_too() -> N
         "[ a owl:Restriction ; owl:onProperty ex:hasOffice ; owl:hasValue ex:canon ]"
         " owl:equivalentClass ex:Prebend .\n"
     )
-    changes = definition_changes(_model(reversed_before), _model(AFTER), [EX + "Prebend"])
+    changes = definition_changes(model_of(reversed_before), model_of(AFTER), [EX + "Prebend"])
 
     before = changes[EX + "Prebend"].before
     assert before is not None
@@ -171,7 +173,7 @@ def test_a_literal_whose_language_alone_changes_is_a_changed_definition() -> Non
             f' owl:onProperty ex:title ; owl:hasValue "Propst"@{language} ] .\n'
         )
 
-    changes = definition_changes(_model(titled("de")), _model(titled("nl")), [EX + "Provost"])
+    changes = definition_changes(model_of(titled("de")), model_of(titled("nl")), [EX + "Provost"])
 
     after = changes[EX + "Provost"].after
     assert after is not None

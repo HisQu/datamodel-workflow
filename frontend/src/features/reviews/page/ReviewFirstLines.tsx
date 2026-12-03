@@ -2,19 +2,18 @@ import { useTranslation } from "react-i18next";
 import type { ModuleUpdate, Review } from "../../../api/content/reviewDecoders";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { upstreamLink } from "../../sources";
-import { nextStep, openMergeDecisions } from "../state/reviewPageState";
 import ChangeDependents from "./ChangeDependents";
 
 /**
  * The review's first lines (3 Dec, IM-DATA-MODEL; Johannes, 11:08: "first: What to do here now"): for an upstream import,
  * where it comes from, each module's release before and after, as its file names it, and what depends on the modules;
- * then one sentence on what to do now, from the decisions merge admission leaves (`openMergeDecisions`). A decided review
+ * then one sentence on what to do now, module B's next step (`open_decisions`). A decided review
  * says nothing here.
  */
 export default function ReviewFirstLines({ review }: { review: Review }) {
   const { t } = useTranslation();
   if (review.changeSet.state !== "open") return null;
-  const decisions = openMergeDecisions(review);
+  const decisions = review.openDecisions;
   const sources = [...new Map(review.moduleUpdates.map((update) => [transition(update), update])).values()];
   return (
     <section className="space-y-1 text-sm" aria-label={t("reviews.firstLines.label")}>
@@ -34,7 +33,7 @@ export default function ReviewFirstLines({ review }: { review: Review }) {
         </ul>
       )}
       {review.moduleUpdates.length === 0 ? null : <ChangeDependents review={review} />}
-      <p className="font-semibold">{t(`reviews.firstLines.next.${nextStep(decisions)}`, { count: decisions.approvals })}</p>
+      <p className="font-semibold">{t(`reviews.firstLines.next.${decisions.nextStep}`, { count: decisions.approvalItems.length })}</p>
     </section>
   );
 }

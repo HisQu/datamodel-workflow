@@ -14037,6 +14037,12 @@ export interface components {
             unit_keys?: string[];
         };
         /**
+         * NextStep
+         * @description What to do now at a head, in the order merge admission refuses (R-1 to R-3).
+         * @enum {string}
+         */
+        NextStep: "blocked" | "approvals" | "confirm" | "merge";
+        /**
          * NothingToChangeBody
          * @description A proposal whose every edit would store what the version holds: no change set
          *     opened, and none waits for a review.
@@ -14232,6 +14238,33 @@ export interface components {
             term_kinds: components["schemas"]["OntologyTermKind"][];
             /** Version */
             version: number;
+        };
+        /**
+         * OpenDecisionsBody
+         * @description The decisions merge admission leaves the caller at this head (module B's count; the
+         *     web renders it, never recounts it).
+         */
+        OpenDecisionsBody: {
+            /**
+             * Approval Items
+             * @description Items that still need another curator's approval once the caller merges.
+             */
+            approval_items: components["schemas"]["ItemLocationBody"][];
+            /** Blocked */
+            blocked: boolean;
+            /**
+             * Confirmation
+             * @description The merge asks the one acknowledgement.
+             */
+            confirmation: boolean;
+            /** Count */
+            count: number;
+            /**
+             * Covered Findings
+             * @description The open findings that confirmation covers.
+             */
+            covered_findings: number;
+            next_step: components["schemas"]["NextStep"];
         };
         /** OpenFindingsBody */
         OpenFindingsBody: {
@@ -17634,6 +17667,7 @@ export interface components {
              * @description The upstream modules this change moves to another file (an import), with commits and releases before and after; empty for any other change.
              */
             module_updates?: components["schemas"]["ModuleUpdateBody"][];
+            open_decisions: components["schemas"]["OpenDecisionsBody"];
             open_findings: components["schemas"]["OpenFindingsBody"];
             /**
              * Proposer Name

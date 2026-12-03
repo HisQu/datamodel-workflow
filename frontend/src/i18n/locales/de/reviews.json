@@ -447,10 +447,11 @@
       "max": "{{property}} höchstens {{count}} {{filler}}",
       "min": "{{property}} mindestens {{count}} {{filler}}",
       "not": "nicht {{operand}}",
-      "one_of": "{{members}}",
+      "one_of": "eines von {{members}}",
       "only": "{{property}} nur {{filler}}",
       "or": "oder",
-      "some": "{{property}} mit mindestens einem aus {{filler}}",
+      "some": "{{property}} mindestens ein {{filler}}",
+      "some_of": "{{property}} mit mindestens einem aus {{members}}",
       "unreadable": "(ein Teil, den DMW nicht in Worte fassen kann; siehe die technischen Details)",
       "value": "{{property}} mit Wert {{filler}}"
     }
@@ -460,10 +461,10 @@
     "dependents": {
       "blocking": "Wird aktuell gehalten; das Übernehmen wartet, bis Sie es aktualisieren, wie der Hinweis unter diesen Zeilen sagt: {{names}}.",
       "none": "Nichts anderes liest die geänderten Module.",
-      "readers": "Von diesem Import nicht geändert. Bitte vor dem Übernehmen ansehen; nach dem Übernehmen führen Sie erneut aus, was eines erstellt hat, um es anzupassen:",
+      "readersLook": "Andere Elemente, die einen geänderten Begriff lesen, von diesem Import nicht geändert. Bitte vor dem Übernehmen ansehen:",
+      "readersRerun": "Angenommene Ergebnisse, die dieser Import nicht ändert. Bitte vor dem Übernehmen ansehen; danach führen Sie ihren Durchlauf erneut aus, um sie anzupassen:",
       "rebuilt": "Wird in dieser Änderung vor dem Übernehmen neu erstellt: {{names}}.",
-      "title": "Was davon abhängt",
-      "updatedHere": "Ebenfalls in dieser Änderung aktualisiert: {{names}}."
+      "title": "Was davon abhängt"
     },
     "from": "Aus",
     "label": "Was diese Änderung ist und was jetzt zu tun ist",
@@ -544,19 +545,19 @@
   "kinds": {"corpus": "Korpus", "knowledge_data": "Wissensdaten"},
   "levels": {
     "blocks": "Verhindert das Übernehmen",
-    "blocksMeaning": "Eine Konsistenzprüfung des Datenmodells schlägt fehl, eine Shape wird neu verletzt, oder Testdaten, die vorher stimmten, schlagen jetzt fehl. Beheben Sie das zuerst; keine Bestätigung hebt es auf.",
+    "blocksMeaning": "Hält das Übernehmen auf, bis es behoben ist; keine Bestätigung hebt es auf.",
     "check": "Bitte ansehen",
     "checkExplained_one": "{{count}} zum Ansehen: etwas, worauf es sich stützt, hat seine Bedeutung geändert",
     "checkExplained_other": "{{count}} zum Ansehen: etwas, worauf sie sich stützen, hat seine Bedeutung geändert",
-    "checkMeaning": "Sehen Sie es sich vor dem Übernehmen an; es braucht keine Bestätigung. Jeder Befund sagt, warum er gezeigt wird.",
+    "checkMeaning": "Zum Ansehen gezeigt; das Übernehmen verlangt dafür nichts.",
     "conflict": "Konflikt",
     "conflictExplained_one": "{{count}} stützt sich auf etwas, das fehlt oder ihm jetzt widerspricht",
     "conflictExplained_other": "{{count}} stützen sich auf etwas, das fehlt oder ihnen jetzt widerspricht",
-    "conflictMeaning": "Etwas stützt sich auf das, was diese Änderung entfernt oder widerlegt; jeder Befund sagt, warum. Sehen Sie es sich vor dem Übernehmen an. Ein Konflikt, den die Prüfungen fanden, braucht eine Bestätigung mit Begründung; ein angenommenes Ergebnis im Konflikt braucht keine, denn das Übernehmen lässt es, wie es ist.",
+    "conflictMeaning": "Fällt unter die eine Bestätigung beim Übernehmen, mit Begründung; bei einem angenommenen Ergebnis zum Ansehen gezeigt. Jeder Befund nennt seinen Grund.",
     "info": "Info",
     "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
     "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie",
-    "infoMeaning": "Nur zur Information; das Übernehmen verlangt dafür nichts.",
+    "infoMeaning": "Zur Information.",
     "meanings": "Was die Arten bedeuten"
   },
   "lifecycle": {
@@ -657,15 +658,13 @@
   "summary": {
     "approvalsMissing_one": "{{count}} Element braucht noch die Freigabe einer Kuratorin oder eines Kurators",
     "approvalsMissing_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren",
-    "blocking_one": "{{count}} Befund braucht Aufmerksamkeit vor dem Übernehmen",
-    "blocking_other": "{{count}} Befunde brauchen Aufmerksamkeit vor dem Übernehmen",
+    "blocking_one": "{{count}} Befund braucht vor dem Übernehmen Ihre eine Bestätigung",
+    "blocking_other": "{{count}} Befunde brauchen vor dem Übernehmen Ihre eine Bestätigung",
     "closed": {
       "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
       "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
     },
-    "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen",
-    "toLook_one": "{{count}} Befund zum Ansehen; er hält das Übernehmen nicht auf",
-    "toLook_other": "{{count}} Befunde zum Ansehen; sie halten das Übernehmen nicht auf"
+    "nothingStops": "Nichts hält das Übernehmen auf"
   },
   "termChanges": {
     "added": "neu",

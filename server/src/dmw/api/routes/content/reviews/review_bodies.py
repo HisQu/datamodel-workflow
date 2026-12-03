@@ -21,11 +21,13 @@ from dmw.content.public.reviews import (
     AcknowledgementRequest,
     ConflictCheckId,
     ConflictLevel,
+    NextStep,
     ReleaseNote,
     ReviewAction,
     ReviewDecisionKind,
     VersionBump,
     merge_approvers,
+    open_decisions,
 )
 from dmw.content.public.services import NO_MAINTAINED_BLOCKS
 from dmw.kernel.checks import CheckStatus
@@ -301,6 +303,20 @@ class ModuleUpdateBody(_Body):
         )
 
 
+class OpenDecisionsBody(_Body):
+    """The decisions merge admission leaves the caller at this head (module B's count; the
+    web renders it, never recounts it)."""
+
+    blocked: bool
+    confirmation: bool = Field(description="The merge asks the one acknowledgement.")
+    covered_findings: int = Field(description="The open findings that confirmation covers.")
+    approval_items: list[ItemLocationBody] = Field(
+        description="Items that still need another curator's approval once the caller merges."
+    )
+    count: int
+    next_step: NextStep
+
+
 class ReviewViewBody(_Body):
     proposer_name: str | None = Field(
         default=None,
@@ -321,6 +337,7 @@ class ReviewViewBody(_Body):
         description="What blocks a merge of the head; null when the reader asked without."
     )
     actions: list[ReviewAction] = Field(description="What the caller may do now, and why not.")
+    open_decisions: OpenDecisionsBody
     module_updates: list[ModuleUpdateBody] = Field(
         default_factory=list,
         description="The upstream modules this change moves to another file (an import), "
@@ -346,6 +363,14 @@ class ReviewViewBody(_Body):
         `maintain_offers`, what it could keep up to date from now on."""
         head = str(view.change_set.diff.head)
         summary = view.summary
+        blocks = (
+            MergeBlocksBody.of(view.merge_blocks, maintained, rebuild)
+            if view.merge_blocks is not None
+            else None
+        )
+        decisions = open_decisions(
+            summary, view.open_findings, blocked=blocks is not None and blocks.blocked
+        )
         return cls(
             actions=actions,
             proposer_name=proposer_name,
@@ -375,10 +400,14 @@ class ReviewViewBody(_Body):
             open_findings=OpenFindingsBody.of(view.open_findings),
             review_subject=ReviewSubjectBody.of(view.subject),
             maximum_comment_characters=view.maximum_comment_characters,
-            merge_blocks=(
-                MergeBlocksBody.of(view.merge_blocks, maintained, rebuild)
-                if view.merge_blocks is not None
-                else None
+            merge_blocks=blocks,
+            open_decisions=OpenDecisionsBody(
+                blocked=decisions.blocked,
+                confirmation=decisions.confirmation,
+                covered_findings=decisions.covered_findings,
+                approval_items=[ItemLocationBody.of(item) for item in decisions.approval_items],
+                count=decisions.count,
+                next_step=decisions.next_step,
             ),
             module_updates=[ModuleUpdateBody.of(update) for update in module_updates],
         )

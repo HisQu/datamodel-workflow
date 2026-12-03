@@ -434,10 +434,11 @@
       "max": "{{property}} at most {{count}} {{filler}}",
       "min": "{{property}} at least {{count}} {{filler}}",
       "not": "not {{operand}}",
-      "one_of": "{{members}}",
+      "one_of": "one of {{members}}",
       "only": "{{property}} only {{filler}}",
       "or": "or",
-      "some": "{{property}} at least one of {{filler}}",
+      "some": "{{property}} at least one {{filler}}",
+      "some_of": "{{property}} at least one of {{members}}",
       "unreadable": "(a part DMW can't put into words; see the technical details)",
       "value": "{{property}} value {{filler}}"
     }
@@ -447,10 +448,10 @@
     "dependents": {
       "blocking": "Kept up to date; the merge waits until you update them as the notice under these lines says: {{names}}.",
       "none": "Nothing else reads the changed modules.",
-      "readers": "Not changed by this import. Look at each before you merge; after the merge, run again what made one to bring it up to date:",
+      "readersLook": "Other items that read a changed term, not changed by this import. Look at them before you merge:",
+      "readersRerun": "Accepted results this import does not change. Look at each before you merge; after the merge, run its Run again to bring it up to date:",
       "rebuilt": "Rebuilt in this change before the merge: {{names}}.",
-      "title": "What depends on it",
-      "updatedHere": "Also updated in this change: {{names}}."
+      "title": "What depends on it"
     },
     "from": "From",
     "label": "What this change is and what to do now",
@@ -531,19 +532,19 @@
   "kinds": {"corpus": "Corpus", "knowledge_data": "Knowledge data"},
   "levels": {
     "blocks": "Blocks the merge",
-    "blocksMeaning": "A consistency check of the data model fails, a shape is newly violated, or test data that held before fails now. Fix it first; no confirmation overrides it.",
+    "blocksMeaning": "Stops the merge until it is fixed; no confirmation overrides it.",
     "check": "Needs inspection",
     "checkExplained_one": "{{count}} relies on something whose meaning changed",
     "checkExplained_other": "{{count}} rely on something whose meaning changed",
-    "checkMeaning": "Look at it before merging; it needs no confirmation. Each finding says why it is shown.",
+    "checkMeaning": "Shown to look at; the merge asks nothing for it.",
     "conflict": "Conflict",
     "conflictExplained_one": "{{count}} relies on something that is gone or now contradicts it",
     "conflictExplained_other": "{{count}} rely on something that is gone or now contradicts them",
-    "conflictMeaning": "Something relies on what this change removes or contradicts; each finding says why. Look at it before merging. A conflict the checks found needs one confirmation with a reason; an accepted result in conflict needs none, as the merge leaves it as it is.",
+    "conflictMeaning": "Covered by the merge's one confirmation, with a reason; on an accepted result, shown to look at. Each finding says its cause.",
     "info": "Info",
     "infoExplained_one": "{{count}} for information: nothing connected uses it",
     "infoExplained_other": "{{count}} for information: nothing connected uses them",
-    "infoMeaning": "Shown for information only; the merge asks nothing for it.",
+    "infoMeaning": "For information.",
     "meanings": "What these kinds mean"
   },
   "lifecycle": {
@@ -644,15 +645,13 @@
   "summary": {
     "approvalsMissing_one": "{{count}} item still needs a curator's approval",
     "approvalsMissing_other": "{{count}} items still need a curator's approval",
-    "blocking_one": "{{count}} finding needs attention before merging",
-    "blocking_other": "{{count}} findings need attention before merging",
+    "blocking_one": "{{count}} finding needs your one confirmation before merging",
+    "blocking_other": "{{count}} findings need your one confirmation before merging",
     "closed": {
       "merged": "Findings below are as they were at the merge.",
       "scrapped": "A contributor can reopen it."
     },
-    "nothingBlocking": "No conflicts and no failing checks",
-    "toLook_one": "{{count}} finding to look at; it doesn't stop the merge",
-    "toLook_other": "{{count}} findings to look at; they don't stop the merge"
+    "nothingStops": "Nothing stops the merge"
   },
   "termChanges": {
     "added": "new",

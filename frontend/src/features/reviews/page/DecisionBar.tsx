@@ -6,7 +6,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { actionAvailable, curatesNone, offeredActions, primaryAction, servedAction, type DecisionAction } from "../state/decisionRules";
-import { blockingCount, openMergeDecisions, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
+import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import DecisionForm from "./DecisionForm";
 import Chip from "../../../ui/feedback/Chip";
@@ -60,22 +60,20 @@ export default function DecisionBar({
   if (changeSet.state === "merged" || changeSet.state === "scrapped") {
     return <p className="app-text-muted text-sm">{t(`reviews.summary.closed.${changeSet.state}`)}</p>;
   }
-  const decisions = openMergeDecisions(review);
+  // Module B's count of what admission still requires; findings only to look at never count (3 Dec).
+  const decisions = review.openDecisions;
   const primary = primaryAction(actions, review, state);
-  const blocking = blockingCount(review);
-  // A finding stops the merge only where module B asks the one confirmation for it; an accepted result in conflict alone
-  // is to look at (3 Dec: no count that overstates the decisions left).
-  const headline = review.mergeBlocks.blocked
+  const headline = decisions.blocked
     ? t("reviews.mergeBlocks.title")
-    : blocking === 0
-      ? t("reviews.summary.nothingBlocking")
-      : t(decisions.confirmation ? "reviews.summary.blocking" : "reviews.summary.toLook", { count: blocking });
+    : decisions.confirmation
+      ? t("reviews.summary.blocking", { count: decisions.coveredFindings })
+      : t("reviews.summary.nothingStops");
+  const approvals = decisions.approvalItems.length;
   const busy = submission.state.status === "submitting";
-  const uncovered = review.summary.uncovered.length;
   // Merge says the reason its command refuses with first (module B's order).
   const mergeRefusal = servedAction(review, "merge")?.refusal;
   const mergeReason =
-    mergeRefusal === "merge_blocked" ? t("reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: uncovered }) : undefined;
+    mergeRefusal === "merge_blocked" ? t("reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: approvals }) : undefined;
 
   return (
     // The bar is its own size container: the summary sits beside the buttons only where the bar itself is wide, and never
@@ -84,11 +82,11 @@ export default function DecisionBar({
     <section data-decision-bar className="app-card sticky top-0 z-20 space-y-2 p-3 shadow-md [container-type:inline-size]" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 basis-full text-sm pane-lg:min-w-[18rem] pane-lg:basis-0 pane-lg:flex-1" role="status">
-          <span className={classNames("font-semibold", decisions.blocked || decisions.confirmation ? "app-status-text-error" : blocking > 0 ? "app-status-text-warning" : "app-status-text-success")}>
+          <span className={classNames("font-semibold", decisions.blocked || decisions.confirmation ? "app-status-text-error" : "app-status-text-success")}>
             {headline}
           </span>
           {/* Where each counted finding is shown and cleared (#241): counted with no way to it, it read as a stuck count. */}
-          {blocking > 0
+          {decisions.confirmation
             ? findings.map((finding, index) => (
                 <span key={finding.key}>
                   {index === 0 ? ": " : ", "}
@@ -104,10 +102,10 @@ export default function DecisionBar({
                 </span>
               ))
             : null}
-          {decisions.approvals > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: decisions.approvals })}</span> : null}
+          {approvals > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: approvals })}</span> : null}
           {/* Only what merge admission requires counts (3 Dec: "do i need to go through 62 manually"). */}
-          <Chip tone={decisions.total === 0 ? "success" : "warning"} className="ml-2 whitespace-nowrap">
-            {t("reviews.curation.openDecisions", { count: decisions.total })}
+          <Chip tone={decisions.count === 0 ? "success" : "warning"} className="ml-2 whitespace-nowrap">
+            {t("reviews.curation.openDecisions", { count: decisions.count })}
           </Chip>
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">

@@ -71,6 +71,8 @@ from dmw.content.reviews.model import (
     ItemCoverage,
     MergeAcknowledgement,
     MergeBlocks,
+    NextStep,
+    OpenDecisions,
     OpenFindings,
     ReleaseNote,
     ReviewDecision,
@@ -89,6 +91,7 @@ from dmw.content.reviews.rules import (
     every_author,
     merge_approvers,
     no_author,
+    open_decisions,
 )
 from dmw.content.reviews.shape_violations import ShapeViolation, ShapeViolations
 from dmw.content.reviews.subjects import ReviewSubject
@@ -162,6 +165,8 @@ __all__ = [
     "MergeAcknowledgement",
     "MergeBlocks",
     "ModuleUpdate",
+    "NextStep",
+    "OpenDecisions",
     "OpenFindings",
     "Presence",
     "ReferenceConcept",
@@ -211,6 +216,7 @@ __all__ = [
     "findings_beside",
     "merge_approvers",
     "no_author",
+    "open_decisions",
     "pinned_repositories",
     "review_actions",
     "shown_artifact",

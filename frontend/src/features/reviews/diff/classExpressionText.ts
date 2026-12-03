@@ -11,6 +11,7 @@ export function classExpressionText(expression: ClassExpression, name: (iri: str
   const part = (operand: ClassExpression) => (COMPOUND.has(operand.kind) ? `(${classExpressionText(operand, name, words)})` : classExpressionText(operand, name, words));
   const filler = () => (expression.operands[0] === undefined ? "" : part(expression.operands[0]));
   const property = expression.onProperty === null ? "" : name(expression.onProperty);
+  const members = (listed: ClassExpression) => `{${listed.operands.map(part).join(", ")}}`;
   switch (expression.kind) {
     case "named":
       return name(expression.iri ?? "");
@@ -25,8 +26,13 @@ export function classExpressionText(expression: ClassExpression, name: (iri: str
     case "not":
       return words("not", { operand: filler() });
     case "one_of":
-      return words("one_of", { members: `{${expression.operands.map(part).join(", ")}}` });
-    case "some":
+      return words("one_of", { members: members(expression) });
+    case "some": {
+      // Some of an enumeration reads as its members ("at least one of {…}"), some of a class as membership ("at least one office").
+      const filled = expression.operands[0];
+      if (filled?.kind === "one_of") return words("some_of", { property, members: members(filled) });
+      return words("some", { property, filler: filler() });
+    }
     case "only":
     case "value":
       return words(expression.kind, { property, filler: filler() });

@@ -16,11 +16,13 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.ontology.model_graph import RDFS_SUBCLASS_OF
-from dmw.content.ontology.schema_graph import list_items
 from dmw.content.process.selectors import OntologyTermKind
 from dmw.content.rdf.terms import (
     OWL_NAMESPACE,
+    RDF_FIRST,
     RDF_LANG_STRING,
+    RDF_NIL,
+    RDF_REST,
     XSD_STRING,
     BlankNode,
     Iri,
@@ -280,3 +282,18 @@ def _restriction(
 
 def _single(values: list[Term] | None) -> Term | None:
     return values[0] if values is not None and len(values) == 1 else None
+
+
+def list_items(head: Term, index: BlankIndex) -> Iterator[Term]:
+    """The items of the RDF list starting at `head`, in order; a cycle ends it."""
+    seen: set[Term] = set()
+    node = head
+    while isinstance(node, BlankNode) and node not in seen:
+        seen.add(node)
+        rest: Term = RDF_NIL
+        for triple in index.get(node, []):
+            if triple.predicate == RDF_FIRST:
+                yield triple.object
+            elif triple.predicate == RDF_REST:
+                rest = triple.object
+        node = rest

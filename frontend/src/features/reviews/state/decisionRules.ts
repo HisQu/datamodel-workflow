@@ -75,7 +75,7 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
 }
 
 /**
- * The action that settles the next decision merge admission leaves (`openMergeDecisions`; Johannes, 4 Nov 19:22: Daniel
+ * The action that settles the next decision merge admission leaves (module B's `open_decisions`; Johannes, 4 Nov 19:22: Daniel
  * must be guided clearly): a blocked head leads with send-back; an uncovered item my approval counts for leads with
  * approval; then merge, whose form takes the one confirmation. Unmarked units decide nothing, so they lead nowhere.
  */

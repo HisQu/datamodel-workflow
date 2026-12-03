@@ -231,6 +231,34 @@ export interface Review {
   readonly actions: readonly ReviewAction[];
   /** The upstream modules this change moves to another file; empty for any other change. */
   readonly moduleUpdates: readonly ModuleUpdate[];
+  readonly openDecisions: OpenDecisions;
+}
+
+/** The decisions merge admission leaves the viewer at this head, as module B counts them (`rules.open_decisions`): the
+ * web renders them and never recounts them. */
+export interface OpenDecisions {
+  readonly blocked: boolean;
+  readonly confirmation: boolean;
+  /** The open findings the one confirmation covers. */
+  readonly coveredFindings: number;
+  /** Items still waiting for another curator's approval once the viewer merges. */
+  readonly approvalItems: readonly ItemLocation[];
+  readonly count: number;
+  readonly nextStep: ApiSchema<"NextStep">;
+}
+
+const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({ blocked: true, approvals: true, confirm: true, merge: true });
+
+function readOpenDecisions(value: unknown): OpenDecisions {
+  const decisions = readObject(value, "open decisions");
+  return {
+    blocked: readBoolean(decisions, "blocked"),
+    confirmation: readBoolean(decisions, "confirmation"),
+    coveredFindings: readInteger(decisions, "covered_findings"),
+    approvalItems: readArray(decisions["approval_items"], "approval items", readItemLocation),
+    count: readInteger(decisions, "count"),
+    nextStep: readOneOf(decisions, "next_step", NEXT_STEPS),
+  };
 }
 
 export function readItemLocation(value: unknown): ItemLocation {
@@ -432,6 +460,7 @@ export function readReview(value: unknown): Review {
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
     actions: readArray(body["actions"], "review actions", readReviewAction),
     moduleUpdates: body["module_updates"] === undefined ? [] : readArray(body["module_updates"], "module updates", readModuleUpdate),
+    openDecisions: readOpenDecisions(body["open_decisions"]),
   };
 }
 

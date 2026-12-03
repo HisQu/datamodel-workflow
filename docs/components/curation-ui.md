@@ -520,9 +520,10 @@ request or decide in bulk are provisional too.
   list it in the same commit, and a test holds the two together.
 - **Web app:** `/reviews/<change set>?unit=<unit key>` (a query parameter, not a path segment:
   unit keys hold IRIs). `outline/` (`reviewOutline.ts`: groups, order, filters, next
-  unresolved), `state/reviewPageState.ts` (`openMergeDecisions`: the open-decisions counter
-  counts only what merge admission requires, a block, the one confirmation and missing
-  approvals, never unmarked units; 3 Dec), `focus/` (term, item, affected and check units, a
+  unresolved), the open-decisions chip, first-lines sentence and bar headline (they render
+  module B's served `open_decisions`, `content/reviews/rules.py`: a block, the one
+  confirmation with the findings it covers, the approvals other curators still owe once the
+  viewer merges; never unmarked units or findings shown only to look at; 3 Dec), `focus/` (term, item, affected and check units, a
   changed class's definition before and after, the Turtle editor, rename, technical details),
   `candidates/` (targets with the score
   breakdown and evidence, the side-by-side comparison, keep · merge into · drop with field
