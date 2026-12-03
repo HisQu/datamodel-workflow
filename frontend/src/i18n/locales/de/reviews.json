@@ -460,7 +460,7 @@
     "dependents": {
       "blocking": "Wird aktuell gehalten; das Übernehmen wartet, bis Sie es aktualisieren, wie der Hinweis unter diesen Zeilen sagt: {{names}}.",
       "none": "Nichts anderes liest die geänderten Module.",
-      "readers": "Von diesem Import nicht geändert. Bitte nach dem Übernehmen ansehen; um eines anzupassen, führen Sie erneut aus, was es erstellt hat:",
+      "readers": "Von diesem Import nicht geändert. Bitte vor dem Übernehmen ansehen; nach dem Übernehmen führen Sie erneut aus, was eines erstellt hat, um es anzupassen:",
       "rebuilt": "Wird in dieser Änderung vor dem Übernehmen neu erstellt: {{names}}.",
       "title": "Was davon abhängt",
       "updatedHere": "Ebenfalls in dieser Änderung aktualisiert: {{names}}."
@@ -552,7 +552,7 @@
     "conflict": "Konflikt",
     "conflictExplained_one": "{{count}} stützt sich auf etwas, das fehlt oder ihm jetzt widerspricht",
     "conflictExplained_other": "{{count}} stützen sich auf etwas, das fehlt oder ihnen jetzt widerspricht",
-    "conflictMeaning": "Vor dem Übernehmen bestätigen Sie einmal, mit einer Begründung, dass Sie die offenen Konflikte gesehen haben. Jeder Befund sagt, warum er einer ist.",
+    "conflictMeaning": "Etwas stützt sich auf das, was diese Änderung entfernt oder widerlegt; jeder Befund sagt, warum. Sehen Sie es sich vor dem Übernehmen an. Ein Konflikt, den die Prüfungen fanden, braucht eine Bestätigung mit Begründung; ein angenommenes Ergebnis im Konflikt braucht keine, denn das Übernehmen lässt es, wie es ist.",
     "info": "Info",
     "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
     "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie",

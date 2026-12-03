@@ -447,7 +447,7 @@
     "dependents": {
       "blocking": "Kept up to date; the merge waits until you update them as the notice under these lines says: {{names}}.",
       "none": "Nothing else reads the changed modules.",
-      "readers": "Not changed by this import. Look at each after the merge; to bring one up to date, run again what made it:",
+      "readers": "Not changed by this import. Look at each before you merge; after the merge, run again what made one to bring it up to date:",
       "rebuilt": "Rebuilt in this change before the merge: {{names}}.",
       "title": "What depends on it",
       "updatedHere": "Also updated in this change: {{names}}."
@@ -539,7 +539,7 @@
     "conflict": "Conflict",
     "conflictExplained_one": "{{count}} relies on something that is gone or now contradicts it",
     "conflictExplained_other": "{{count}} rely on something that is gone or now contradicts them",
-    "conflictMeaning": "Before merging, confirm once, with a reason, that you have seen the open conflicts. Each finding says why it is one.",
+    "conflictMeaning": "Something relies on what this change removes or contradicts; each finding says why. Look at it before merging. A conflict the checks found needs one confirmation with a reason; an accepted result in conflict needs none, as the merge leaves it as it is.",
     "info": "Info",
     "infoExplained_one": "{{count}} for information: nothing connected uses it",
     "infoExplained_other": "{{count}} for information: nothing connected uses them",
