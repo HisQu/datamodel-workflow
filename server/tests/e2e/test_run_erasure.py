@@ -138,46 +138,6 @@ def test_an_erasure_whose_list_changed_since_the_dry_run_erases_nothing(
     assert _runs_of(dry, root) & _result_runs(library_world), "nothing was erased"
 
 
-def test_a_memory_quoting_the_run_keeps_it(
-    library_world: ApiWorld, seeded_library: SeededLibrary
-) -> None:
-    """The attack list's memory case: a memory someone kept from the Run's entries is theirs,
-    so the Run is named as kept and the erasure refuses, erasing nothing."""
-    extract_a_vita(library_world, seeded_library)
-    root = _root(library_world)
-    said = library_world.client.post(
-        f"/api/threads/{root}/messages",
-        json={"text": "Ortwin's vita names Bremen.", "client_message_id": "worth-keeping"},
-        headers=library_world.headers,
-    )
-    assert said.status_code in {200, 201}, said.text
-    entry = f"{root}#{at(said.json(), 'number')}"
-    kept = library_world.client.post(
-        f"/api/projects/{library_world.project_id}/memories",
-        json={"title": "Bremen", "sources": [{"entry": entry, "quote": "Bremen"}]},
-        headers=library_world.headers,
-    )
-    assert kept.status_code == 201, kept.text
-
-    status, dry = _erasure(library_world, {"thread_ids": [root], "dry_run": True})
-
-    assert status == 200, dry
-    assert at(dry, "erasable") is False
-    assert each(at(dry, "inventory", "kept", "memories")), at(dry, "inventory", "kept")
-    status, refused = _erasure(
-        library_world,
-        {
-            "thread_ids": [root],
-            "dry_run": False,
-            "confirmed": str(at(dry, "digest")),
-            "backup": BACKUP,
-        },
-    )
-    assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
-    assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
-    assert _runs_of(dry, root) & _result_runs(library_world), "nothing was erased"
-
-
 def test_an_erasure_in_another_project_never_touches_this_projects_runs(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:

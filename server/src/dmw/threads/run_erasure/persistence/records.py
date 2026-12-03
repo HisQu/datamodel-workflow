@@ -1,11 +1,10 @@
 """The stored records the erasure of Runs reads and removes beyond those `RunRecords` removes
 (F158 part 3): the sub-Runs their batches started, the batches themselves, the Runs' live
-hosting records, what names them elsewhere, and each erasure's operation record, its audit
-(operation.py)."""
+hosting records, the records that name their scrapped proposals, and each erasure's operation
+record, its audit (operation.py). What people built on the Runs is `RunRecords.built_on`."""
 
 from __future__ import annotations
 
-import re
 import uuid
 from dataclasses import replace
 from datetime import datetime
@@ -19,11 +18,8 @@ from dmw.kernel.persistence.documents import InsertOutcome, SortDirection
 from dmw.threads.batches.persistence.batches import BATCHES_COLLECTION_NAME
 from dmw.threads.batches.persistence.chunks import CHUNKS_COLLECTION_NAME
 from dmw.threads.batches.persistence.items import ITEMS_COLLECTION_NAME
-from dmw.threads.memories.persistence.memories import MEMORIES_COLLECTION_NAME
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
-from dmw.threads.persistence.last_hosts import LAST_HOSTS_COLLECTION_NAME, LAST_PCS_COLLECTION_NAME
 from dmw.threads.persistence.maintained_rebuilds import MAINTAINED_REBUILDS_COLLECTION_NAME
-from dmw.threads.persistence.sessions_offers import OFFERS_COLLECTION_NAME, SESSIONS_COLLECTION_NAME
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
 from dmw.threads.run_erasure.operation import (
@@ -32,7 +28,7 @@ from dmw.threads.run_erasure.operation import (
     ErasureState,
     require_transition,
 )
-from dmw.threads.run_removal.persistence.records import OWN_RECORDS, named_elsewhere
+from dmw.threads.run_removal.persistence.records import LIVE_RECORDS, OWN_RECORDS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -42,13 +38,6 @@ if TYPE_CHECKING:
     from dmw.threads.run_erasure.operation import Kept
 
 ERASURES_COLLECTION_NAME: Final = "threads_run_erasures"
-LIVE_RECORDS: Final = (
-    LAST_HOSTS_COLLECTION_NAME,
-    LAST_PCS_COLLECTION_NAME,
-    SESSIONS_COLLECTION_NAME,
-    OFFERS_COLLECTION_NAME,
-)
-"""A Run's own live hosting records, by `thread_id`: who hosted it last, its agent sessions."""
 
 
 @final
@@ -127,37 +116,6 @@ class ErasureRecords:
             fields=("_id",),
         )
         return [str(document["_id"]) for document in found]
-
-    async def built_on(
-        self, thread_ids: Sequence[ThreadId], batches: Sequence[BatchId]
-    ) -> dict[ErasureKeptKind, list[str]]:
-        """What people or agents built on these Runs from outside them, by kind, each by ID:
-        a fork, a memory kept from them or quoting them, and a record that names them, as
-        `<collection>/<id>`."""
-        values = [thread_id.value for thread_id in thread_ids]
-        texts = "|".join(re.escape(str(thread_id)) for thread_id in thread_ids)
-        entry_of_them = re.compile(f"^(?:{texts})#")
-        found = {
-            ErasureKeptKind.FORKS: await self._ids(
-                THREADS_COLLECTION_NAME,
-                {"parent_thread_id": {"$in": values}, "_id": {"$nin": values}},
-            ),
-            ErasureKeptKind.MEMORIES: await self._ids(
-                MEMORIES_COLLECTION_NAME,
-                {
-                    "$or": [
-                        {"attached_to.thread_id": {"$in": values}},
-                        {"sources.entry": entry_of_them},
-                    ]
-                },
-            ),
-            ErasureKeptKind.NAMED_ELSEWHERE: [
-                f"{name}/{found_id}"
-                for name, query in named_elsewhere(thread_ids, own_batches=batches)
-                for found_id in await self._ids(name, query)
-            ],
-        }
-        return {kind: ids for kind, ids in found.items() if ids}
 
     async def naming_proposals(
         self,
@@ -279,19 +237,6 @@ class ErasureRecords:
             {"_id": operation.digest}, {"$set": {f"fenced.{run}": last_entry}}
         )
         return replace(operation, fenced={**operation.fenced, run: last_entry})
-
-    async def entry_numbers(self, thread_ids: Sequence[ThreadId]) -> list[tuple[str, int]]:
-        found = await self._collection(ENTRIES_COLLECTION_NAME).find_many(
-            {"thread_id": {"$in": [thread_id.value for thread_id in thread_ids]}},
-            sort=(("thread_id", SortDirection.ASCENDING), ("number", SortDirection.ASCENDING)),
-            limit=None,
-            fields=("thread_id", "number"),
-        )
-        return [
-            (str(entry["thread_id"]), number)
-            for entry in found
-            if isinstance(number := entry.get("number"), int)
-        ]
 
     def _collection(self, name: str) -> DocumentCollection:
         return self._connection.document_collection(name)
