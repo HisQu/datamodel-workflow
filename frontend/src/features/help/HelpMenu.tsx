@@ -6,7 +6,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { shortReference } from "../../shared/references/shortReferences";
 import TopbarControl from "../../ui/buttons/TopbarControl";
 import MenuButton, { type MenuSection } from "../../ui/overlays/MenuButton";
-import { useIssueReport } from "../issueReports/issueReportContext";
+import { useIssueReport } from "../../errors/issueReportContext";
 import { HELP_ARTICLES, HELP_GLOSSARY, HELP_START, type HelpArticleId } from "./helpArticles";
 import { useHelpOpener } from "./opening/helpOpening";
 

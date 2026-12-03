@@ -146,8 +146,8 @@ Owner: DMW server.
 Owner: Web app.
 
 - **`api/`** The typed client of the DMW server: HTTP and WebSocket plumbing in `http/`, response decoders, and one file per resource. `content/` is module B, `threads/` module C and `knowledgeData/` module D; accounts, connectors and health sit at the top. `generated/` holds the OpenAPI types.
-- **`app/`** The composition root: the root component, the route tree (`appRoutes.tsx`), the session gate, and the not-found and route-error pages. Only `main.tsx` imports it (layers.json).
-- **`errors/`** The app's error model (`UiError`), the text that describes each error, and the `ErrorNotice` component.
+- **`app/`** The composition root: the root component, the route tree (`appRoutes.tsx`), the session gate, the remedies the working app gives the shared notices (`WorkingAppRemedies.tsx`), and the not-found and route-error pages. Only `main.tsx` imports it (layers.json).
+- **`errors/`** The app's error model (`UiError`), the text that describes each error, and the `ErrorNotice` component. What a notice reads from the working app (a project's or PC's name, opening "Report a problem") comes through its ports, `noticeParts.ts` and `issueReportContext.ts`, which `app/WorkingAppRemedies.tsx` and the issue reports feature fill.
 - **`features/`** One folder per product area: its pages, panels and their logic.
 - **`i18n/`** The i18next setup and the English and German texts, one JSON file per area.
 - **`projects/`** The chosen project and everything about one project (web-app.md WA-5): its context, the project menu in the top bar (`menu/`), all projects (`list/`), creating one (`create/`), its members as sentences name them (`members/`), and a project's settings (`settings/`): members, roles and curations, rules and defaults, and the permission history.
@@ -156,7 +156,7 @@ Owner: Web app.
 - **`shared/`** Non-visual helpers shared across features: formatting, loading, references and IDs, a stable text hash (`hashing/`), the route table (`routing/`), the state-machine engine, local storage, the line and field diffs (`diff/`), a text file download (`files/`), and the scroll pane an element is seen in (`layout/`).
 - **`shell/`** The app shell: the one top bar, the sections and each pane's sidebar. `workspace/` is the workspace owner (web-app.md WA-10): it places every page, holds the split view and is the only code that writes layout state. Features import it through `workspace/index.ts`. Layout primitives for pages are in `ui/layout/`.
 - **`theme/`** The theme provider and context, and all CSS: tokens, base styles and the themes.
-- **`ui/`** Reusable presentational components: a person's avatar (`avatars/`, its generated default in `avatars/generated/`), buttons, content renderers, controls, feedback, form fields and sections (`forms/`), layout primitives, overlays and Tailwind class constants. Which job each one owns, and the lint check that keeps hand-built copies out, is in `../../shared-components.json`.
+- **`ui/`** Reusable presentational components: a person's avatar (`avatars/`, its generated default in `avatars/generated/`), buttons, content renderers, controls, feedback, form fields and sections (`forms/`), layout primitives, overlays and Tailwind class constants. Which job each one owns, and the lint check that keeps hand-built copies out, is in `../../shared-components.json`. None loads a feature, the session or a call to the server: the app supplies such remedies (`npm run check:ui-boundary`).
 
 ### Connector: `connector/src/`
 
@@ -273,7 +273,7 @@ The web app's top-level folders under src/, highest layer first. app/ composes f
 | 2 | `features/`, `projects/`, `shell/` |
 | 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `testBrowserSetup.ts/`, `theme/`, `ui/`, `vite-env.d.ts/` |
 
-Baseline: 13 imports against the order, each with its reason. It only shrinks.
+Baseline: 10 imports against the order, each with its reason. It only shrinks.
 
 | File | Imports | Reason |
 |---|---|---|
@@ -284,14 +284,11 @@ Baseline: 13 imports against the order, each with its reason. It only shrinks.
 | `api/content/historicalReview.test.ts` | `features/` | import HistoricalDecisions from "../../features/reviews/page/HistoricalDecisions"; move the shared bindings below features or move this caller to the feature layer. |
 | `api/content/processItemsApi.test.ts` | `features/` | import { newStepDefinition } from "../../features/processAuthoring/steps/stepDefinitions"; move the shared bindings below features or move this caller to the feature layer. |
 | `api/invitationsApi.test.ts` | `features/` | import { itemKindText } from "../features/workflows/inputCards/typeWords"; move the shared bindings below features or move this caller to the feature layer. |
-| `errors/ErrorNotice.test.ts` | `projects/` | import { ProjectContext, type ProjectContextValue } from "../projects/projectContext"; move the shared bindings below features or move this caller to the feature layer. |
-| `errors/ErrorNotice.tsx` | `features/` | import { useIssueReport } from "../features/issueReports/issueReportContext"; move the shared bindings below features or move this caller to the feature layer. |
-| `errors/ErrorNotice.tsx` | `projects/` | import { ProjectContext } from "../projects/projectContext"; move the shared bindings below features or move this caller to the feature layer. |
 | `i18n/locales.test.ts` | `features/` | import type { ClosedAuthorizationState } from "../features/connectors/pairing/pairingFlow"; import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport"; import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft"; import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches"; import type { AgentOutlook } from "../features/threads/composer/answeringState"; import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus"; import { STEP_STATE_WORDS } from "../features/threads/status/stepStateWords"; import { PROFILE_PAGES } from "../features/profile/profilePages"; import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay"; import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields"; import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions"; import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs"; import { NEW_ITEMS } from "../features/workflows/library/newItems"; import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts"; move the shared bindings below features or move this caller to the feature layer. |
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 379 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 377 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

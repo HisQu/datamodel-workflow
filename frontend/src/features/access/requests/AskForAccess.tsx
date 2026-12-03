@@ -1,15 +1,15 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { askForAccess, listOwnRequests, withdrawRequest, type AccessRequest } from "../../api/access/accessRequestsApi";
-import ErrorNotice from "../../errors/ErrorNotice";
-import { formatDateTime } from "../../shared/formatting/dateTimes";
-import { useLoad } from "../../shared/loading/useLoad";
-import { useSubmission } from "../../shared/state/useSubmission";
-import AppButton from "../buttons/AppButton";
-import Field from "../forms/Field";
-import { FORM_CONTROL_CLASS } from "../styles/formStyles";
-import LoadStatus from "./LoadStatus";
-import TextArea from "../forms/TextArea";
+import { askForAccess, listOwnRequests, withdrawRequest, type AccessRequest } from "../../../api/access/accessRequestsApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { formatDateTime } from "../../../shared/formatting/dateTimes";
+import { useLoad } from "../../../shared/loading/useLoad";
+import { useSubmission } from "../../../shared/state/useSubmission";
+import AppButton from "../../../ui/buttons/AppButton";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import Field from "../../../ui/forms/Field";
+import TextArea from "../../../ui/forms/TextArea";
+import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 
 /**
  * Ask for a missing permission, with an optional reason (accounts.md GS-8, redesign R3-5); once
