@@ -4,15 +4,54 @@
     {
       "actions": [
         {"goto": "@data-model", "wait": 6000},
-        {"click": "Fictional demo", "exact": true, "role": "button", "wait": 5000},
-        {"click": "What this version holds", "wait": 5000},
-        {"dump": true, "full": true, "shot": "en-desktop-1-overview-repository-row", "wait": 500},
-        {"fill": "main", "label": "/^Branch$/"},
-        {"click": "Check for a new version", "role": "button", "wait": 5000},
-        {"dump": true, "full": true, "shot": "en-desktop-2-run-preparation", "wait": 500},
-        {"fill": "Import pinned ontology", "label": "Search process schemas", "wait": 1500},
-        {"click": "/^Import pinned ontology modules/", "optional": true, "wait": 3000},
-        {"dump": true, "full": true, "shot": "en-desktop-3-import-version-filled", "wait": 500}
+        {"click": "Fictional demo", "exact": true, "role": "button", "wait": 6000},
+        {"dump": true, "shot": "en-desktop-1-empty-follows-main", "wait": 1500},
+        {
+          "fill": "https://github.com/valdoria-fictional/petitions-ontology",
+          "label": "Repository link or branch",
+          "wait": 1500
+        },
+        {"shot": "en-desktop-2-https", "wait": 300},
+        {
+          "fill": "git@github.com:valdoria-fictional/petitions-ontology.git",
+          "label": "Repository link or branch",
+          "wait": 1500
+        },
+        {"shot": "en-desktop-3-ssh", "wait": 300},
+        {
+          "fill": "https://github.com/valdoria-fictional/petitions-ontology/tree/offices-and-status",
+          "label": "Repository link or branch",
+          "wait": 1500
+        },
+        {"shot": "en-desktop-4-tree-link", "wait": 300},
+        {
+          "fill": "https://github.com/valdoria-fictional/petitions-ontology/commit/2222222222222222222222222222222222222222",
+          "label": "Repository link or branch",
+          "wait": 1500
+        },
+        {"shot": "en-desktop-5-commit-link", "wait": 300},
+        {
+          "fill": "https://github.com/valdoria-fictional/petitions-ontology/releases/tag/v0.3.0",
+          "label": "Repository link or branch",
+          "wait": 1500
+        },
+        {"shot": "en-desktop-6-release-link", "wait": 300},
+        {
+          "fill": "https://github.com/valdoria-fictional/petitions-ontology/blob/main/src/petitions-core.ttl",
+          "label": "Repository link or branch",
+          "wait": 1500
+        },
+        {"dump": true, "shot": "en-desktop-7-refused-file-link", "wait": 300},
+        {
+          "fill": "github.com/valdoria-fictional/petitions-ontology/offices-and-status",
+          "label": "Repository link or branch",
+          "wait": 1500
+        },
+        {"dump": true, "shot": "en-desktop-8-as-typed-on-3-dec", "wait": 300},
+        {"click": "Check for a new version", "role": "button", "wait": 6000},
+        {"dump": true, "full": true, "shot": "en-desktop-9-run-preparation", "wait": 1000},
+        {"click": "/^Start/", "role": "button", "wait": 10000},
+        {"dump": true, "full": true, "shot": "en-desktop-10-started", "wait": 1000}
       ],
       "as": "administrator",
       "locale": "en-GB",
@@ -21,19 +60,30 @@
     {
       "actions": [
         {"goto": "@data-model", "wait": 6000},
-        {"click": "Fictional demo", "exact": true, "role": "button", "wait": 5000},
-        {"click": "Was diese Version enthält", "wait": 5000},
-        {"dump": true, "full": true, "shot": "de-380-1-overview-repository-row", "wait": 500},
-        {"fill": "main", "label": "/^Branch$/"},
-        {"click": "Nach neuer Version suchen", "role": "button", "wait": 5000},
-        {"dump": true, "full": true, "shot": "de-380-2-run-preparation", "wait": 500},
-        {"fill": "Gepinnte Ontologiemodule", "label": "Prozessschemata durchsuchen", "wait": 1500},
-        {"click": "/^Gepinnte Ontologiemodule importieren/", "optional": true, "wait": 3000},
-        {"dump": true, "full": true, "shot": "de-380-3-import-version-filled", "wait": 500}
+        {"click": "Fictional demo", "exact": true, "role": "button", "wait": 6000},
+        {
+          "fill": "git@github.com:valdoria-fictional/petitions-ontology.git",
+          "label": "Repository-Link oder Branch",
+          "wait": 1500
+        },
+        {"dump": true, "full": true, "shot": "de-360-1-ssh", "wait": 300},
+        {
+          "fill": "github.com/valdoria-fictional/petitions-ontology/blob/main",
+          "label": "Repository-Link oder Branch",
+          "wait": 1500
+        },
+        {"shot": "de-360-2-refused", "wait": 300},
+        {
+          "fill": "https://github.com/valdoria-fictional/petitions-ontology/tree/offices-and-status",
+          "label": "Repository-Link oder Branch",
+          "wait": 1500
+        },
+        {"click": "Nach neuer Version suchen", "role": "button", "wait": 6000},
+        {"dump": true, "full": true, "shot": "de-360-3-run-preparation", "wait": 1000}
       ],
       "as": "administrator",
       "locale": "de-DE",
-      "width": 380
+      "width": 360
     }
   ]
 }
