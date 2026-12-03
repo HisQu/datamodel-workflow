@@ -183,6 +183,7 @@
     "corpus": "Korpus",
     "corpusName": "Name des Korpus",
     "customImport": "DMW liefert dieses Prozessschema nicht mit. Der erste Upload in ein Korpus richtet damit einen eigenen Import ein, und der braucht das Recht, Personen zu verwalten. Wählen Sie eines, das DMW mitliefert, etwa „Textdokumente einlesen“, um ohne dieses Recht hochzuladen.",
+    "customRecordsImport": "Dieses Projekt führt DMWs Import von Dokumentdatensätzen noch nicht aus, daher braucht der erste Upload eines Korpus damit das Recht, Personen zu verwalten.",
     "files": "Datei oder Ordner",
     "filesHint": "Eine JSON-Lines-Datei oder Textdokumente: TXT, Markdown, HTML, DOCX, PDF.",
     "gitFolderLeftOut_one": "{{count}} Datei im Ordner .git wird nicht hochgeladen: Darin verwaltet Git seine eigenen Daten, keine Dokumente.",

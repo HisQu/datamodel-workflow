@@ -14,7 +14,7 @@
           "wait": 1500
         },
         {"click": "Upload and run the import", "role": "button"},
-        {"shot": "en-03-first-upload-names-its-run", "until": "import Run", "within": 30000},
+        {"shot": "en-03-first-upload-names-its-run", "until": "Open the Run", "within": 30000},
         {"goto": "@import", "wait": 2000},
         {"until": "Ingest text documents", "within": 60000},
         {"label": "Corpus", "select": "Letters"},
@@ -47,7 +47,7 @@
           "within": 20000
         },
         {"click": "Upload and run the import", "role": "button"},
-        {"shot": "en-06-records-upload-names-its-run", "until": "import Run", "within": 30000}
+        {"shot": "en-06-records-upload-names-its-run", "until": "Open the Run", "within": 30000}
       ],
       "as": "administrator",
       "locale": "en-GB"

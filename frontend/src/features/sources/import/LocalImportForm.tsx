@@ -95,11 +95,12 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
         <Field label={t("sources.import.files")} actions={<HelpArticleLink article="localImport" />}>
           {(control) => <FileDropzone control={control} picked={picked} onPick={pick} hint={t("sources.import.filesHint")} />}
         </Field>
-        {picked === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}</p>}
+        {/* Files this corpus can't take promise no import and offer no segmentation: the reason is beside the button. */}
+        {picked === null || otherKind !== null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}</p>}
         {uploaded.leftOut === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.gitFolderLeftOut", { count: uploaded.leftOut })}</p>}
-        <CorpusTargetFields {...corpus.fields} jsonLines={jsonLines} />
+        <CorpusTargetFields {...corpus.fields} jsonLines={jsonLines && otherKind === null} />
         <ImportWorkflowField projectId={projectId} choice={update} pinned={pinnedWorkflow} />
-        {customImport ? <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.customImport")}</p> : null}
+        {customImport ? <p className={FORM_HELP_TEXT_CLASS}>{t(jsonLines ? "sources.import.customRecordsImport" : "sources.import.customImport")}</p> : null}
       </fieldset>
       {state.status === "failed" ? (
         // A body that arrived too slowly is not too large: it gets its own reason, not "split it".

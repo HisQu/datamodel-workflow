@@ -183,6 +183,7 @@
     "corpus": "Corpus",
     "corpusName": "Corpus name",
     "customImport": "DMW doesn't ship this process schema, so a corpus's first upload with it sets up a custom import, which needs the right to manage people. Choose one DMW ships, such as “Ingest text documents”, to upload without it.",
+    "customRecordsImport": "This project doesn't run DMW's import of document records yet, so a corpus's first upload with it needs the right to manage people.",
     "files": "File or folder",
     "filesHint": "A JSON Lines file, or text documents: TXT, Markdown, HTML, DOCX, PDF.",
     "gitFolderLeftOut_one": "{{count}} file in the .git folder is not uploaded: Git keeps its own data there, not documents.",

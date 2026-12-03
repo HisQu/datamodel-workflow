@@ -227,7 +227,7 @@ describe("Lokal", () => {
   it("follows the Run of the upload's commit when the server could not start it yet, and says why when it never can", async () => {
     vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_pending", fileCount: 1, threadId: null, runFailure: null, importCommit: "e".repeat(40) });
     // Another upload landed meanwhile: the source's head is its commit, whose Run is not this upload's.
-    vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{ thread: { status: "working", connectorOnline: true }, connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "f".repeat(40), upstreamAt: null, imported: null, importedAt: null,
+    vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{ thread: { status: "working", threadState: "live", connectorOnline: true }, connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "f".repeat(40), upstreamAt: null, imported: null, importedAt: null,
       requests: [{ newCommit: "e".repeat(40), state: "started", thread: "thread-2" }, { newCommit: "f".repeat(40), state: "started", thread: "thread-3" }], state: "update_running" } }]);
     const onStarted = vi.fn();
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
@@ -351,6 +351,7 @@ describe("Lokal", () => {
     await pick([file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n")], false);
 
     expect(reasonBeside("Upload and run the import")).toBe(i18n.t("sources.import.blockers.corpusTakesDocuments"));
+    expect([document.body.textContent.includes(i18n.t("sources.import.asJsonLines")), document.body.querySelector("input[type=checkbox]")]).toEqual([false, null]);
     expect(hostingApi.uploadDocuments).not.toHaveBeenCalled();
   });
 
