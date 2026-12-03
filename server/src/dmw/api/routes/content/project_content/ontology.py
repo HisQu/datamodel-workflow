@@ -18,10 +18,12 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     OntologyTermListingBody,
     TermDetailsBody,
     TermSearchResultBody,
+    UpstreamRepositoryBody,
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.services import ClosureView
 from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.remote_addresses import public_remote
 
 DEFAULT_SEARCH_RESULTS: Final = 20
 ALL_TERM_KINDS: Final = frozenset(OntologyTermKind)
@@ -57,6 +59,31 @@ async def list_ontology_terms(
     )
     pins = await caller.content.term_alignments.upstream_pins(model_version)
     return OntologyTermListingBody.of(listing, pins)
+
+
+@ontology_router.get(
+    "/projects/{project_id}/content/ontology/upstream-version",
+    summary="The repository and branch, tag or commit a line names, as the import of the "
+    "pinned modules reads it",
+    description="Any usual form of a repository address or link (`version_references`), "
+    "completed from the pins at the model version. `repository_reference_unreadable` names "
+    "the part it can't read; `invalid_value` says what the pins leave open.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_upstream_version(
+    project_id: str,
+    caller: Caller,
+    named: Annotated[str, Query(max_length=2000)] = "",
+    version: ModelVersion = None,
+) -> UpstreamRepositoryBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    understood = await caller.content.upstream_imports.requested(
+        await caller.model_version(project, version), named
+    )
+    return UpstreamRepositoryBody(
+        repository=public_remote(understood.repository), ref=understood.ref
+    )
 
 
 @ontology_router.get(

@@ -23,6 +23,17 @@ describe("a change that does not merge or parse (REV-02, review of 10 Nov)", () 
   });
 });
 
+describe("a repository line DMW can't read (3 Dec, Daniel's session)", () => {
+  // Spec: the reader's language quotes the part DMW could not read, so the person sees what to change.
+  it("quotes the unread part in its own words", () => {
+    const refused = { ...problem("repository_reference_unreadable", 422), details: { unread: "blob/main/core.ttl" } };
+    expect(describeUiError({ kind: "problem", problem: refused })).toMatchObject({
+      titleKey: "errors.problem.repository_reference_unreadable.title",
+      messageValues: { unread: "blob/main/core.ttl" },
+    });
+  });
+});
+
 describe("describeUiError", () => {
   it("keys a known problem's text on its code, not on the server's English detail", () => {
     const description = describeUiError({ kind: "problem", problem: problem("dependency_unavailable", 503, "fictional-request") });

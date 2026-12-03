@@ -23,8 +23,9 @@ UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
                         accepts=(ValueKind.TEXT,),
                         required=False,
                         description=(
-                            "A GitHub link, or a repository and a branch, tag or commit; "
-                            "empty: the branch or tag the pins follow."
+                            "A repository link in any usual form (https or ssh, with or "
+                            "without .git, a branch, tag or commit link), or a branch, tag "
+                            "or commit; empty: the branch or tag the pins follow."
                         ),
                     ),
                 }

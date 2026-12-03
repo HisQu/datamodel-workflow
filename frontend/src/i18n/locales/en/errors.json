@@ -330,6 +330,10 @@
       "message": "This text is not valid Turtle, so it was not taken. Correct it where the details say, and try again.",
       "title": "The Turtle does not parse"
     },
+    "repository_reference_unreadable": {
+      "message": "DMW can't read “{{unread}}” as a repository link, branch, tag or commit. Paste the repository's link as GitHub shows it, or a link to a branch, tag or commit.",
+      "title": "DMW can't read this link"
+    },
     "request_validation_failed": {
       "message": "Some values are missing or have the wrong form. Check the input and try again.",
       "title": "The input was not accepted"

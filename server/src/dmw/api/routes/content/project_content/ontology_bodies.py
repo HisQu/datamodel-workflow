@@ -117,7 +117,10 @@ class NamespaceBody(_Body):
 
 class UpstreamRepositoryBody(_Body):
     repository: str
-    ref: str | None = Field(description="The branch or tag its pins follow; none for none.")
+    ref: str | None = Field(
+        description="The branch or tag its pins follow, or the branch, tag or commit a line "
+        "names; none for none."
+    )
 
 
 class OntologyTermListingBody(_Body):

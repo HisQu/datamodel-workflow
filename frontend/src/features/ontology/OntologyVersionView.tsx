@@ -7,6 +7,7 @@ import NoDataModelYet from "./NoDataModelYet";
 import { moduleShowing } from "./browse/moduleGroups";
 import ModuleTurtle from "./browse/ModuleTurtle";
 import TermSearch from "./browse/TermSearch";
+import UpstreamImport from "./browse/UpstreamImport";
 import type { OntologySelection } from "./ontologySelection";
 import TermDetailCard from "./term/TermDetailCard";
 import SliceBar from "./slice/SliceBar";
@@ -101,6 +102,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
             onSelectionChange({ ...selection, version: commit, module });
           }}
         />
+        {isLatest && whole.upstreamRepositories.length > 0 ? <UpstreamImport projectId={projectId} commit={commit} /> : null}
       </div>
       {model === null ? (
         <NoDataModelYet projectId={projectId} />

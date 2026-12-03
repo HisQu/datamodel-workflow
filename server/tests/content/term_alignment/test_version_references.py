@@ -1,0 +1,112 @@
+"""What a person's line names of an upstream repository (3 Dec, Daniel's and Johannes's
+session): every usual repository form reads as one repository, a link into it names its ref
+too, and anything else is refused naming the part DMW could not read. Pure; fictional
+repositories."""
+
+from __future__ import annotations
+
+import pytest
+
+from dmw.content.term_alignment.version_references import VersionReference, version_reference
+from dmw.kernel.errors import DmwError, ErrorCode
+
+REPOSITORY = "https://github.com/Fictional/Ontology"
+SHA = "b" * 40
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "https://github.com/Fictional/Ontology",
+        "https://github.com/Fictional/Ontology.git",
+        "https://github.com/Fictional/Ontology/",
+        "http://github.com/Fictional/Ontology",
+        "https://www.github.com/Fictional/Ontology",
+        "github.com/Fictional/Ontology",
+        "www.github.com/Fictional/Ontology.git",
+        "git@github.com:Fictional/Ontology.git",
+        "git@github.com:Fictional/Ontology",
+        "ssh://git@github.com/Fictional/Ontology.git",
+        "git://github.com/Fictional/Ontology.git",
+    ],
+)
+def test_every_usual_form_of_a_github_repository_names_it(text: str) -> None:
+    assert version_reference(text) == VersionReference(REPOSITORY, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "ref"),
+    [
+        ("https://github.com/Fictional/Ontology/tree/offices-and-status", "offices-and-status"),
+        ("github.com/Fictional/Ontology/tree/feature/offices/", "feature/offices"),
+        (f"https://github.com/Fictional/Ontology/commit/{SHA}", SHA),
+        ("https://github.com/Fictional/Ontology/commits/main", "main"),
+        ("https://github.com/Fictional/Ontology/releases/tag/v1.2.0", "v1.2.0"),
+        ("https://github.com/Fictional/Ontology/archive/v1.2.0.zip", "v1.2.0"),
+        ("https://github.com/Fictional/Ontology/archive/refs/tags/v1.2.0.tar.gz", "v1.2.0"),
+        ("https://github.com/Fictional/Ontology/archive/refs/heads/main.zip", "main"),
+        # As Johannes typed it on 3 Dec: one segment that is no GitHub page is the branch.
+        ("github.com/Fictional/Ontology/offices-and-status", "offices-and-status"),
+    ],
+)
+def test_a_link_into_a_github_repository_names_its_branch_tag_or_commit(
+    text: str, ref: str
+) -> None:
+    assert version_reference(text) == VersionReference(REPOSITORY, ref)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("", VersionReference(None, None)),
+        ("v0.7.0", VersionReference(None, "v0.7.0")),
+        ("feature/offices", VersionReference(None, "feature/offices")),
+        ("git@github.com:Fictional/Ontology.git main", VersionReference(REPOSITORY, "main")),
+        (
+            "https://github.com/Fictional/Ontology/tree/old main",
+            VersionReference(REPOSITORY, "main"),
+        ),
+        (
+            "git@git.example.org:team/ontology.git",
+            VersionReference("https://git.example.org/team/ontology.git", None),
+        ),
+        (
+            "ssh://git@git.example.org:2222/team/ontology.git",
+            VersionReference("https://git.example.org/team/ontology.git", None),
+        ),
+        (
+            "https://git.example.org:8443/team/ontology/ v2",
+            VersionReference("https://git.example.org:8443/team/ontology", "v2"),
+        ),
+    ],
+)
+def test_a_ref_alone_another_host_or_an_address_and_a_ref(
+    text: str, expected: VersionReference
+) -> None:
+    assert version_reference(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "unread"),
+    [
+        ("https://github.com/Fictional/Ontology/blob/main/core.ttl", "blob/main/core.ttl"),
+        ("https://github.com/Fictional/Ontology/pulls", "pulls"),
+        ("https://github.com/Fictional", "github.com/Fictional"),
+        ("main:refs/heads/x", "main:refs/heads/x"),
+        ("main https://github.com/Fictional/Ontology", "main"),
+        (
+            "https://github.com/Fictional/Ontology https://github.com/Fictional/Other",
+            "https://github.com/Fictional/Other",
+        ),
+        ("a b c", "c"),
+        # An address that carries a credential is refused without repeating it.
+        ("https://git.example.org/team/ontology?token=x", "git.example.org/team/ontology"),
+        ("https://someone:secret@github.com/Fictional/Ontology", "github.com/Fictional/Ontology"),
+    ],
+)
+def test_what_cannot_be_read_is_refused_naming_the_part(text: str, unread: str) -> None:
+    with pytest.raises(DmwError) as refused:
+        version_reference(text)
+
+    assert refused.value.code is ErrorCode.REPOSITORY_REFERENCE_UNREADABLE
+    assert refused.value.details == {"unread": unread}

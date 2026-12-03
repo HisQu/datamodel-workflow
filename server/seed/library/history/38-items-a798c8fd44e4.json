@@ -1,0 +1,26 @@
+{
+  "change_sets": [
+    {
+      "acknowledged_conflicts": null,
+      "items": [
+        {
+          "file": "{\n  \"declared_inputs\": [\n    {\n      \"accepts\": [\n        {\"type\": \"http://www.w3.org/2001/XMLSchema#string\"}\n      ],\n      \"default\": null,\n      \"description\": \"Paste the repository's link as GitHub shows it, with https or ssh, with or without .git, or a link to a branch, tag or commit (/tree/…, /commit/…, /releases/tag/…). A branch, tag or commit alone reads the pinned repository; empty takes the branch or tag the pins follow.\",\n      \"destination\": \"import.version\",\n      \"label\": \"Repository link or branch\",\n      \"name\": \"version\",\n      \"required\": false\n    }\n  ],\n  \"derived_from\": null,\n  \"description\": \"Import a newer version of another team’s ontology files straight from their repository, pinned by commit and file checksums, for curator review.\",\n  \"exports\": {\n    \"proposal\": {\"from_step\": \"import\", \"part\": \"change_set\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a15b43-5293-75c7-aaba-5d84084f72a8\",\n  \"name\": \"Import pinned ontology modules\",\n  \"outcome_conditions\": [\n    {\"kind\": \"check_passes\", \"part\": \"report\", \"step\": \"check\"},\n    {\"kind\": \"change_set_merged\", \"part\": \"result\", \"step\": \"review\"}\n  ],\n  \"purpose\": \"import_upstream\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"import\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a15b43-5293-75c7-aaba-5d82f2e42b36@5cccf42636b51dc18de0af7542a1b5b091ae1175\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"import\", \"part\": \"change_set\"}\n      },\n      \"key\": \"check\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"import\", \"part\": \"change_set\"}\n      },\n      \"key\": \"review\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"review\", \"part\": \"result\"}\n      },\n      \"key\": \"merge\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"},\n  \"theme\": \"ontology\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Importiert eine neuere Version der Ontologiedateien eines anderen Teams direkt aus ihrem Repository, gebunden an Commit und Dateiprüfsummen, zur Prüfung.\",\n      \"input_labels\": {\"version\": \"Repository-Link oder Branch\"},\n      \"name\": \"Gepinnte Ontologiemodule importieren\"\n    }\n  }\n}\n",
+          "item_id": "01a15b43-5293-75c7-aaba-5d84084f72a8",
+          "kind": "workflow",
+          "operation": "replace"
+        }
+      ],
+      "library_pins": null,
+      "merge_reason": "The versions items/ held at the seed folder, recorded by dmw-seed-history.",
+      "merged": true,
+      "recorded_change_set_id": "a798c8fd-44e4-5436-8621-a4c7352bea8c",
+      "review_history": null,
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "Seed library: items"
+    }
+  ],
+  "exported_from": {"model_version": "items-a798c8fd44e4", "project": "library"},
+  "format": "dmw-change-set-history/1"
+}

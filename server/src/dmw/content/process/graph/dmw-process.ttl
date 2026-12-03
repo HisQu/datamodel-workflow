@@ -536,6 +536,15 @@ dmwp:PresentDocumentsWorkflow a owl:Class ;
         "ex:items/wf-regest-pages/v3 a dmwp:PresentDocumentsWorkflow . Die Regestenseiten."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:ImportUpstreamWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "upstream import Workflow"@en , "Workflow zum Import aus dem Upstream"@de ;
+    obo:IAO_0000115 "A Workflow that proposes a newer version of the files a project's ontology modules are pinned to, for review."@en ,
+        "Ein Workflow, der eine neuere Version der Dateien, an die die Ontologiemodule eines Projekts gepinnt sind, zur Prüfung vorschlägt."@de ;
+    obo:IAO_0000112 "ex:items/wf-import-pinned/v2 a dmwp:ImportUpstreamWorkflow . Import pinned ontology modules."@en ,
+        "ex:items/wf-import-pinned/v2 a dmwp:ImportUpstreamWorkflow . Gepinnte Ontologiemodule importieren."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 # ---------------------------------------------------------------- what a Workflow is for (F123)
 #
 # The work areas every Workflow list groups by (F97, F123; the five accepted by Johannes on
@@ -1736,6 +1745,8 @@ dmwp:DraftQuestionsWorkflow skos:prefLabel "question drafting process schema"@en
 dmwp:AcceptResultsWorkflow skos:prefLabel "result acceptance process schema"@en , "Prozessschema zur Annahme von Ergebnissen"@de .
 
 dmwp:PresentDocumentsWorkflow skos:prefLabel "document presentation process schema"@en , "Prozessschema zur Präsentation von Dokumenten"@de .
+
+dmwp:ImportUpstreamWorkflow skos:prefLabel "upstream import process schema"@en , "Prozessschema zum Import aus dem Upstream"@de .
 
 dmwp:bindsWorkflow skos:prefLabel "binds library process schema"@en , "bindet Bibliotheks-Prozessschema"@de .
 

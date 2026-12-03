@@ -58,6 +58,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "merge_blocked_by_inconsistency",
   "change_set_merge_conflict",
   "rdf_syntax_invalid",
+  "repository_reference_unreadable",
   "maintained_item_edited",
   "acceptance_blocked_by_checks",
   "dataset_version_conflict",
@@ -289,10 +290,11 @@ export function describeUiError(error: UiError): UiErrorDescription {
       const project = details["owning_project_id"];
       const connector = details["connector_id"];
       const agentMessage = causeOf(error.problem, "agent_failed")?.agent_message;
+      const unread = causeOf(error.problem, "repository_reference_unreadable")?.unread;
       return {
         titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
         messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
-        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}), ...limitValues(details) },
+        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}), ...limitValues(details), ...(unread === undefined ? {} : { unread }) },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRY_HELPS_CODES.has(code),
         ownReason: reason !== null,

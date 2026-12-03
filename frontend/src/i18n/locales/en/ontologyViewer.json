@@ -203,9 +203,13 @@
   "termTurtle": "Turtle of this term",
   "title": "Data model",
   "upstream": {
-    "branch": "Branch",
-    "branchHint": "The branch or tag these modules follow. DMW reads it every hour and proposes a newer version for review; choosing another one is proposed the same way.",
-    "check": "Check for a new version"
+    "check": "Check for a new version",
+    "understoodCommit": "commit {{ref}}",
+    "understoodRef": "branch or tag {{ref}}",
+    "understoodRepository": "Repository",
+    "version": "Repository link or branch",
+    "versionExample": "https://github.com/team/ontology/tree/main",
+    "versionHint": "Paste the repository's link as GitHub shows it: https or ssh, with or without .git, or a link to a branch, tag or commit (/tree/…, /commit/…, /releases/tag/…). A branch, tag or commit alone reads the pinned repository; empty, the branch or tag the modules follow. DMW also reads that branch every hour and proposes a newer version for review."
   },
   "usage": {
     "inTheData": "In the data",

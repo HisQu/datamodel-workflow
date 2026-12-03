@@ -65,6 +65,8 @@ PINS = UpstreamModules(
         ("v0.7.0", RequestedVersion(REPOSITORY, "v0.7.0")),
         (f"https://github.com/fictional/ontology/tree/{NEW}", RequestedVersion(REPOSITORY, NEW)),
         (f"{STANDARD}.git main", RequestedVersion(STANDARD, "main")),
+        # A link without a scheme and a branch after the repository, as on 3 Dec.
+        ("github.com/Fictional/Ontology/offices", RequestedVersion(REPOSITORY, "offices")),
     ],
 )
 def test_the_version_comes_from_the_line_and_else_from_the_pins(
@@ -78,11 +80,11 @@ def test_the_version_comes_from_the_line_and_else_from_the_pins(
     [
         STANDARD,  # its pin follows no branch or tag
         "https://github.com/Fictional/Other",  # no module is pinned to it
-        "main:refs/heads/x",  # a refspec, not a ref
-        "a b c",
+        "git@github.com:Fictional/Other.git main",  # in any of its forms
     ],
 )
-def test_a_line_that_names_too_little_or_too_much_is_refused(text: str) -> None:
+def test_a_line_that_names_too_little_or_another_repository_is_refused(text: str) -> None:
+    """What the line can't be read as is `test_version_references`'s."""
     with pytest.raises(DmwError) as refused:
         requested_version(text, PINS)
 

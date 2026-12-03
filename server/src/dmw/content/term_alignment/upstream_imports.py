@@ -1,9 +1,10 @@
 """Importing a newer upstream version of a project's pinned modules (open work E3, built
 provisionally 2026-11-26, awaiting Johannes; the pins are `upstream_modules.py`'s).
 
-The person names a version in one line (`requested_version`): a GitHub link, a repository
-and a branch, tag or commit, a branch, tag or commit of the pinned repository, or nothing,
-which takes the repository and the branch or tag its pins follow. DMW reads each pinned
+The person names a version in one line (`requested_version`), as `version_reference` reads
+it: a repository link in any usual form, which may name a branch, tag or commit; a
+repository and a branch, tag or commit; a branch, tag or commit of the pinned repository; or
+nothing, which takes the repository and the branch or tag its pins follow. DMW reads each pinned
 path at that version itself; `planned_import` then says what changes: the module items whose
 source file changed, and the pins, which name the new commit for every module of that
 repository. A module of another repository keeps its pin.
@@ -18,22 +19,16 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, NoReturn
 
-from dmw.content.term_alignment.upstream_modules import (
-    UpstreamModule,
-    UpstreamModules,
-    is_upstream_ref,
-)
+from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
+
 COMMIT: Final = re.compile(r"[0-9a-f]{40}")
-_GITHUB_LINK: Final = re.compile(
-    r"https://github\.com/(?P<owner>[^/\s]+)/(?P<name>[^/\s]+?)(?:\.git)?"
-    r"(?:/(?:tree|commit|releases/tag)/(?P<ref>\S+?))?/?"
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,22 +63,16 @@ class PlannedImport:
 
 
 def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
-    """The version `text` names, completed from the pins; `INVALID_VALUE` saying what is
-    missing when it names too little."""
-    words = text.split()
-    if len(words) > 2:
-        _refuse("Name one link, or a repository and a branch, tag or commit.")
-    address = next((word for word in words if "://" in word), None)
-    named_ref = next((word for word in words if "://" not in word), None)
-    linked_ref = None
-    if address is None:
-        repository = _default_repository(pins)
-    else:
-        repository, linked_ref = _repository_of(address, pins)
-    ref = named_ref or linked_ref or _followed_ref(pins, repository)
-    if not is_upstream_ref(ref):
-        _refuse(f"“{ref}” is no branch, tag or commit name.")
-    return RequestedVersion(repository=repository, ref=ref)
+    """The version `text` names (`version_reference`), completed from the pins;
+    `INVALID_VALUE` saying what is missing when it names too little or a repository no
+    module is pinned to."""
+    named = version_reference(text)
+    repository = (
+        _default_repository(pins)
+        if named.repository is None
+        else _pinned_repository(named.repository, pins)
+    )
+    return RequestedVersion(repository=repository, ref=named.ref or _followed_ref(pins, repository))
 
 
 def pins_of(pins: UpstreamModules, repository: str) -> tuple[UpstreamModule, ...]:
@@ -208,18 +197,12 @@ def lost_local_edits(
     return tuple(lost)
 
 
-def _repository_of(address: str, pins: UpstreamModules) -> tuple[str, str | None]:
-    """The pinned repository `address` names, and the ref a GitHub link names in it."""
-    link = _GITHUB_LINK.fullmatch(address)
-    named, ref = (
-        (f"https://github.com/{link['owner']}/{link['name']}", link["ref"])
-        if link is not None
-        else (address, None)
-    )
+def _pinned_repository(named: str, pins: UpstreamModules) -> str:
+    """The repository `named` is, as its first pin writes it."""
     repository = next((pin.repository for pin in pins_of(pins, named)), None)
     if repository is None:
         _refuse(f"No module of the project is pinned to {shown_remote(named)}.")
-    return repository, ref
+    return repository
 
 
 def _default_repository(pins: UpstreamModules) -> str:

@@ -19,6 +19,7 @@ from http import HTTPStatus
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, override
 
+from dmw.kernel import problem_causes
 from dmw.kernel.problem_causes import AgentFailedCause, ErrorCodeSpecification, retryable
 
 if TYPE_CHECKING:
@@ -167,6 +168,12 @@ class ErrorCode(Enum):
         "segmentation_configuration_invalid",
         HTTPStatus.UNPROCESSABLE_CONTENT,
         "Invalid segmentation configuration",
+    )
+    REPOSITORY_REFERENCE_UNREADABLE = ErrorCodeSpecification(
+        "repository_reference_unreadable",
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        "Repository link unreadable",
+        cause=problem_causes.RepositoryReferenceUnreadableCause,
     )
     RDF_SYNTAX_INVALID = ErrorCodeSpecification(
         "rdf_syntax_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid RDF"

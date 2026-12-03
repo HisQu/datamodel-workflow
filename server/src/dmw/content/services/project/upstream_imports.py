@@ -109,6 +109,14 @@ class UpstreamImports:
             if found.follows is not None
         )
 
+    async def requested(self, version: CollectionVersionRef, named: str) -> RequestedVersion:
+        """The repository and the branch, tag or commit a person's line `named` names at
+        `version`, completed from the pins as an import reads it (`requested_version`), for
+        the page to say what it understood before a Run starts. Refused as the import
+        would refuse the line."""
+        pins = await in_worker_thread(lambda: self._bound(version)[2])
+        return requested_version(named, pins)
+
     async def proposed_update(  # noqa: PLR0913 - one check, by keyword
         self,
         project_id: ProjectId,
@@ -260,6 +268,18 @@ class UpstreamImports:
         """The pins at `version`, the version `requested` names (a person's line is read by
         `requested_version`), and the module items the pins of its repository name.
         Synchronous."""
+        reference, artifact, pins = self._bound(version)
+        wanted = requested_version(requested, pins) if isinstance(requested, str) else requested
+        modules = {
+            pin.module: self._module(version, pin) for pin in pins_of(pins, wanted.repository)
+        }
+        pinned = _Pinned(reference=reference, artifact=artifact, pins=pins, modules=modules)
+        return pinned, wanted
+
+    def _bound(
+        self, version: CollectionVersionRef
+    ) -> tuple[VersionRef, StoredArtifact, UpstreamModules]:
+        """The project's pins at `version`, with their artifact. Synchronous."""
         bound = bound_upstream_modules(self._context, version)
         if bound is None:
             raise DmwError(
@@ -267,13 +287,7 @@ class UpstreamImports:
                 "The project pins no upstream modules: it binds no artifact to the role "
                 "upstream_modules.",
             )
-        reference, artifact, pins = bound
-        wanted = requested_version(requested, pins) if isinstance(requested, str) else requested
-        modules = {
-            pin.module: self._module(version, pin) for pin in pins_of(pins, wanted.repository)
-        }
-        pinned = _Pinned(reference=reference, artifact=artifact, pins=pins, modules=modules)
-        return pinned, wanted
+        return bound
 
     def _module(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedModule:
         """The module item a pin names, as stored at `version`. Synchronous."""

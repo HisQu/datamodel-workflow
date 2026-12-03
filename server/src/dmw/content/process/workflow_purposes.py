@@ -33,3 +33,7 @@ class WorkflowPurpose(StrEnum):
     """A project's presentation of a document with what was added to it, as the hosted HTML
     page its `page` output renders: an export run on request (F84 K-07, PC-2). Documents
     shows the document's regest itself (F94)."""
+    IMPORT_UPSTREAM = "import_upstream"
+    """"Import pinned ontology modules": a newer version of the files the project's ontology
+    modules are pinned to, proposed for review; what "Check for a new version" on the Data
+    model page starts (built provisionally 3 Dec, awaiting acceptance)."""

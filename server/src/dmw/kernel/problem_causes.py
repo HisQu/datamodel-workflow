@@ -107,6 +107,13 @@ class AgentFailedCause(ProblemCause):
     """The agent's own words, redacted and bounded by the server (D-4)."""
 
 
+class RepositoryReferenceUnreadableCause(ProblemCause):
+    """The details of `repository_reference_unreadable`: the part of a person's line that
+    names no repository, branch, tag or commit DMW reads, so the page can quote it."""
+
+    unread: str
+
+
 @dataclass(frozen=True, slots=True)
 class ErrorCodeSpecification:
     """What a code means on every surface: its stable identifier, HTTP status and title,
