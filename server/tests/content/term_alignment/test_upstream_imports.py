@@ -26,7 +26,6 @@ from dmw.content.term_alignment.upstream_modules import (
     require_one_pin_per_module,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.remote_addresses import remote_identity
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
 STANDARD = "https://github.com/fictional-w3c/time"
@@ -207,25 +206,28 @@ def test_one_proposal_per_repository_and_commit_and_a_new_branch_is_its_own() ->
     ), "choosing another branch is a change of its own, even at a commit proposed before"
 
 
-def test_a_file_bound_after_an_import_opens_its_own_change_set_at_a_commit_imported_before() -> (
-    None
-):
-    """A pin added for a file the item holds from an older commit (a guide copied once) makes
-    the commit the others name new again: what it proposes differs from the change set that
-    commit opened, so it gets a key of its own, whoever asks, and the pins are not current."""
+def test_a_file_bound_after_a_proposal_opens_its_own_change_set_for_that_commit() -> None:
+    """What one key proposes is the repository's binding (which item follows which file) at
+    one commit: a file bound later, from any commit, gets a key of its own, so a change set
+    proposed or merged before never stands for it; moving the pins to other commits keeps the
+    binding and the key, so an open proposal for a commit is resumed, not doubled."""
     guide = _pin(4, REPOSITORY, "src/guide/extraction.md", "guide\n", "core")
-    bound = PINS.model_copy(
-        update={"modules": (*PINS.modules, guide.model_copy(update={"commit": "d" * 40}))}
-    )
     core = RequestedVersion(REPOSITORY, "core")
-
-    assert follow_key(bound, core, OLD) != follow_key(PINS, core, OLD)
-    assert follow_key(bound, core, OLD) == follow_key(bound, core, OLD)
-    assert not is_current(bound, core, OLD)
-    stored_key = f"upstream-follow:{_sha(remote_identity(REPOSITORY))[:16]}:{NEW}"
-    assert follow_key(PINS, core, NEW) == stored_key, (
-        "pins at one commit keep the key stored change sets hold"
+    for commit in (OLD, "d" * 40):
+        bound = PINS.model_copy(
+            update={"modules": (*PINS.modules, guide.model_copy(update={"commit": commit}))}
+        )
+        assert follow_key(bound, core, NEW) != follow_key(PINS, core, NEW), commit
+    moved = PINS.model_copy(
+        update={"modules": tuple(pin.model_copy(update={"commit": NEW}) for pin in PINS.modules)}
     )
+    held_older = bound.model_copy(
+        update={"modules": tuple(pin.model_copy(update={"commit": OLD}) for pin in bound.modules)}
+    )
+
+    assert follow_key(moved, core, "e" * 40) == follow_key(PINS, core, "e" * 40)
+    assert not is_current(bound, core, OLD), "a pin at another commit makes it new"
+    assert is_current(held_older, core, OLD)
 
 
 def test_each_pinned_repository_is_listed_once_with_the_branch_a_check_reads() -> None:

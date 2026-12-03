@@ -165,15 +165,14 @@ def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
     set per repository and commit, however the pins write its address. A
     branch or tag the pins don't follow yet (`switches_ref`) is a change of its own, so the
     key names it too, and a change set of that commit made before does not stand for it. So
-    do pins of the repository that name several commits: a file bound to its item after an
-    import names the commit the item holds it from (built provisionally 2026-12-03), and
-    what the import proposes then differs from the change set the others' commit opened."""
+    does the repository's binding, which item follows which file (built provisionally
+    2026-12-03): a file bound to its item later proposes something no earlier change set of
+    that commit held, while pins moved to other commits keep their key."""
     identity = remote_identity(version.repository)
     if switches_ref(pins, version):
         identity = f"{identity}\n{version.ref}"
-    pinned_commits = sorted({pin.commit for pin in pins_of(pins, version.repository)})
-    if len(pinned_commits) > 1:
-        identity = "\n".join((identity, *pinned_commits))
+    binding = sorted(f"{pin.module} {pin.path}" for pin in pins_of(pins, version.repository))
+    identity = "\n".join((identity, *binding))
     repository = hashlib.sha256(identity.encode()).hexdigest()
     return f"upstream-follow:{repository[:16]}:{commit}"
 

@@ -279,7 +279,7 @@ class UpstreamImports:
     def _item(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedItem:
         """The item a pin names, as stored at `version`. Synchronous."""
         items = searched_modules(self._context, version)
-        reference = items.stored_item(PINNED_KINDS, ItemId.parse(pin.module))
+        reference = items.own_item(PINNED_KINDS, ItemId.parse(pin.module))
         stored = None if reference is None else items.read_blob(reference.version)
         if reference is None or stored is None:
             raise DmwError(

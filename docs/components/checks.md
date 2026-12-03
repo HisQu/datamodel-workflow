@@ -311,10 +311,12 @@ way (`content/term_alignment/upstream_items.py`). A Markdown artifact (a guide, 
 takes the file as its text, and a few-shot example (a worked example) as its output Turtle.
 Everything else the item holds stays as the project wrote it. A pin's `module` names that
 item; the field, the schema and the role keep the word from when only modules were pinned.
-Any other kind takes no file and is refused by its ID (rule `pinned_kind`). A file bound
-after an import names the commit its item holds it from. While the pins of one repository name
-several commits, the import's key names them too, so a commit imported before opens a change
-set of its own for the newly bound file.
+Any other kind takes no file and is refused by its ID (rule `pinned_kind`); only an item in the
+project's own tree is replaced. A file bound after an import names the commit its item holds it
+from. The import's key also names the repository's binding (which item follows which file), so
+a commit proposed or imported before opens a change set of its own for a newly bound file. Pins
+moved to other commits keep their key. Keys stored before 3 Dec name no binding: a proposal
+still open from before gets a second one at the next check.
 
 **Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design
 "Daniel's ontology loop", gap 4). A repository whose pins all follow one branch or tag (`ref`;

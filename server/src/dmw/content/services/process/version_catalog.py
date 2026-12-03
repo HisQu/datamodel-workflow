@@ -126,8 +126,7 @@ class SearchedModules:
         """The version an item of one of `kinds` has in the first module whose tree holds it:
         a floating reference."""
         searched = tuple(kinds)
-        version, store = self.own
-        found = _stored_item(store, version.commit, searched, item_id)
+        found = self.own_item(searched, item_id)
         if found is not None:
             return found
         for library, library_store in self._libraries():
@@ -137,6 +136,12 @@ class SearchedModules:
             if found is not None:
                 return found
         return None
+
+    def own_item(self, kinds: Iterable[ProjectItemKind], item_id: ItemId) -> VersionRef | None:
+        """The version an item of one of `kinds` has in the content version's own tree, never
+        a library's: what a change set of the project can replace."""
+        version, store = self.own
+        return _stored_item(store, version.commit, tuple(kinds), item_id)
 
     def modules(self) -> Iterator[tuple[CollectionVersionRef, LibraryVersion | None]]:
         """The content version, then each library version it pins, nearest first, each
