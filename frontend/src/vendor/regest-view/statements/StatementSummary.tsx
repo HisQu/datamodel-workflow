@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { DetailLevelContext } from "./detailLevel";
+import { DetailLevelContext, foldAt } from "./detailLevel";
 import { useCardMore } from "./useCardMore";
 import { statementCard, type StatementCard } from "./statementCard";
 import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
@@ -84,7 +84,6 @@ export default function StatementSummary({ readings = NO_READINGS, references = 
 
 function Summary({ layout, note, modelCommit, cards, number, shape, colour, inferred = false, namedIn, numberAction, quote }: Omit<StatementSummaryProps, "readings" | "references">) {
   const { t } = useTranslation();
-  const globalLevel = useContext(DetailLevelContext);
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
   // Its card is the first part that reads as one, as the reader numbers it; the rest follows from Details on.
   const roots = nestSaid(layout.said);
@@ -104,10 +103,11 @@ function Summary({ layout, note, modelCommit, cards, number, shape, colour, infe
   // it; technical opens the fold. The note is the agent's reasoning, not what the data says, so it never stands open
   // beside the claim (usability round 4: "Move it under Evidence (Details) or Technical"); a statement without evidence
   // shows its note at the technical level only.
-  // The Essentials show the rows the view names for them; More opens this card to the rest (Daniel's per-card fold).
+  // The Essentials show the rows the view names for them; More opens this card to the rest (Daniel's per-card fold), its
+  // evidence closed as the details show it (#264). Every fold follows `foldAt`.
   const essentials = shape?.essentials ?? null;
   const rowsHidden = card !== null && essentials !== null && card.rows.some((row) => !essentials.has(row.property));
-  const { level, more, button: moreButton } = useCardMore(layout.evidence.length > 0 || rowsHidden);
+  const { level, button: moreButton } = useCardMore(layout.evidence.length > 0 || rowsHidden);
   const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
   const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
   const shown = card === null || essentials === null || !rowsHidden || level !== "essentials" ? card : { ...card, rows: card.rows.filter((row) => essentials.has(row.property)) };
@@ -117,11 +117,11 @@ function Summary({ layout, note, modelCommit, cards, number, shape, colour, infe
         : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {card !== null && level === "essentials" ? null : others.map(separated)}
       {shown === null ? moreButton : null}
-      {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (level === "essentials" && main !== undefined) ? null : main === undefined ? (
+      {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (foldAt(level) === "hidden" && main !== undefined) ? null : main === undefined ? (
         // A line that is only evidence sits in its part's one evidence fold (PartStatements): shown as it is, no label.
         <div className="space-y-1 text-xs">{evidence}</div>
       ) : (
-        <details className="space-y-1 text-xs" open={level === "technical" || (globalLevel === "essentials" && more)}>
+        <details className="space-y-1 text-xs" open={foldAt(level) === "open"}>
           <summary className="app-text-muted w-fit cursor-pointer">{t("data.abox.evidence")}</summary>
           {evidence}
         </details>

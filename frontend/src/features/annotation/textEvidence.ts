@@ -15,6 +15,8 @@ export interface EvidenceMark {
   readonly tone?: string;
   /** Its bar's colour as the project's view gives its family (`#rrggbb`); absent, its tone's own. */
   readonly colour?: string;
+  /** How its bar is drawn: a line (the default), or a bracket for a passage read as a whole, such as a clause (A5). */
+  readonly shape?: "bracket";
 }
 
 /**

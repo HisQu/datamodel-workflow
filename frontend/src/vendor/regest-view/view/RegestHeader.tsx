@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { RegestSummary, TextFacts } from "./regestFacts";
-import { Chip, OptionLabel, SegmentedControl } from "../parts";
+import type { EntityPartsShown } from "./useRegestReadability";
+import { AppButton, Chip, OptionLabel, SegmentedControl } from "../parts";
 import { DETAIL_LEVELS, type DetailLevel } from "../statements/detailLevel";
 
 interface RegestHeaderProps {
@@ -13,10 +14,14 @@ interface RegestHeaderProps {
   readonly summary: RegestSummary | null;
   readonly level: DetailLevel;
   readonly onLevel: (level: DetailLevel) => void;
-  readonly entities: boolean;
-  readonly onEntities: (shown: boolean) => void;
+  /** Whether the parts' entities are marked: the master box over every part's box (#265). */
+  readonly entities: EntityPartsShown;
+  readonly onEntities: () => void;
   /** The project's name for its entity marks, the switch's label; `undefined`: DMW's own word. */
   readonly entityLayer?: string | undefined;
+  /** Whether the text stays in view while its cards are read (#261); the row stays with it. */
+  readonly pinned: boolean;
+  readonly onPinned: (pinned: boolean) => void;
 }
 
 /**
@@ -43,7 +48,7 @@ export function RegestCounts({ summary }: Pick<RegestHeaderProps, "summary">) {
  * The reading's one control row (the orchestrator, 24 Nov): what shows beside the text and its own actions
  * (`leading`), then the counts; with statements, the entity marks and the level, which act on statements only.
  */
-export default function RegestHeader({ leading, statements, summary, level, onLevel, entities, onEntities, entityLayer }: RegestHeaderProps) {
+export default function RegestHeader({ leading, statements, summary, level, onLevel, entities, onEntities, entityLayer, pinned, onPinned }: RegestHeaderProps) {
   const { t } = useTranslation();
   if (leading === null && !statements) return null;
   return (
@@ -54,9 +59,11 @@ export default function RegestHeader({ leading, statements, summary, level, onLe
           <RegestCounts summary={summary} />
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
             <OptionLabel size="small">
-              <input type="checkbox" checked={entities} onChange={(event) => { onEntities(event.target.checked); }} />
+              {/* Mixed while only some parts are marked; a click then marks them all. */}
+              <input type="checkbox" checked={entities === "all"} ref={(box) => { if (box !== null) box.indeterminate = entities === "some"; }} onChange={onEntities} />
               {entityLayer ?? t("sources.document.regest.entityAnnotations")}
             </OptionLabel>
+            <AppButton variant="ghost" size="xs" onClick={() => { onPinned(!pinned); }}>{t(pinned ? "sources.document.regest.unpinText" : "sources.document.regest.pinText")}</AppButton>
             <SegmentedControl<DetailLevel>
               label={t("data.abox.detailLevel")}
               options={DETAIL_LEVELS.map((key) => ({ key, label: t(`data.abox.levels.${key}`) }))}
@@ -98,12 +105,24 @@ export function TextHead({ facts, nameOf }: { facts: TextFacts; nameOf: (iri: st
     <>
       {kind === null ? null : <Chip>{nameOf(kind)}</Chip>}
       {/* Its date and archive on a line of their own under its name, the date tagged as the source's (Daniel's meta line). */}
-      {date === null && archive === null ? null : <span className="app-text-muted basis-full text-sm">
+      {date === null && archive === null ? null : <span className="app-text-muted order-last basis-full text-sm">
       {date === null ? null : <span className="app-source-tag mr-1">{t("sources.document.regest.sourceTag")}</span>}
       {date === null ? null : <span title={date.original ?? undefined}>{[date, ...(facts.alternatives ?? [])].map((each) => each.text).join(` ${t("sources.document.regest.or")} `)}{date.calendar === null ? null : ` (${date.calendar.kind === "term" ? nameOf(date.calendar.iri) : date.calendar.kind === "individual" ? (date.calendar.individual.name ?? nameOf(date.calendar.individual.iri)) : date.calendar.text})`}</span>}
       {date === null || archive === null ? null : " · "}
       {archive === null ? null : <span>{archive.title ?? nameOf(archive.property)} {archive.text}</span>}
       </span>}
     </>
+  );
+}
+
+/** A part's own entity box in its head (#265: "per subentry"), beside the row's box that ticks all parts. */
+export function PartEntityBox({ checked, onToggle, label, part }: { checked: boolean; onToggle: () => void; label: string | undefined; part: string | undefined }) {
+  const { t } = useTranslation();
+  const shown = label ?? t("sources.document.regest.entityAnnotations");
+  return (
+    <OptionLabel size="small" className="ml-auto font-normal">
+      <input type="checkbox" checked={checked} onChange={onToggle} aria-label={part === undefined ? shown : t("sources.document.regest.entityAnnotationsIn", { layer: shown, part })} />
+      {shown}
+    </OptionLabel>
   );
 }

@@ -8,7 +8,7 @@ import { useRegestActions } from "../actions";
 import { classNames, type EvidenceFocus, type InstanceStatement, type TermCards } from "../host";
 import { AppButton, IconButton } from "../parts";
 import StatementSummary, { type StatementReferences, type ValueReadings } from "../statements/StatementSummary";
-import { DetailLevelContext } from "../statements/detailLevel";
+import { DetailLevelContext, foldAt } from "../statements/detailLevel";
 import { type AboxViewProfile, type ShownStatement, type StatementCardShape } from "../statements/statementModel";
 
 interface PartStatementsProps {
@@ -56,8 +56,9 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ext
   // Only statements stand in the column, as in Daniel's viewer. The rest follow under one fold, after them: lines that
   // are only evidence, such as the entry's structure, and, where the profile shapes cards, lines that only describe an
   // entity, a date or an archive reference, which the entity cards and the text heads show (usability rounds 3 and 4).
-  // Daniel's levels: the essentials leave the fold out unless a line in it is chosen, technical opens it.
+  // Daniel's levels, by the one fold rule (`foldAt`): left out at the essentials unless a line in it is chosen.
   const level = useContext(DetailLevelContext);
+  const fold = foldAt(level);
   // Asking about a statement and, on a result waiting for acceptance, correcting it with the agent that made it (N-A):
   // the page's, where it offers them.
   const { ask, correct } = useRegestActions();
@@ -127,10 +128,10 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ext
     // its nested rows need.
     <ul className={classNames("grid items-start gap-2 text-sm", items.some((item) => viewOf(item).shape !== null) && "grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))]")}>
       {lines(items.filter(isStatement))}
-      {evidenceOnly.length === 0 || (level === "essentials" && !chosenInFold) ? null : (
+      {evidenceOnly.length === 0 || (fold === "hidden" && !chosenInFold) ? null : (
         // Apart from the cards, under a rule, so it reads as no card's part (usability round 5); it says what it holds.
         <li className="col-span-full mt-2 border-t border-[var(--app-border)] pt-1">
-          <details ref={evidenceFold} className="space-y-1" open={level === "technical" ? true : undefined}>
+          <details ref={evidenceFold} className="space-y-1" open={fold === "open" ? true : undefined}>
             <summary className="app-text-muted w-fit cursor-pointer text-xs">{t("sources.document.regest.moreLines", { count: evidenceOnly.length })}</summary>
             <ul className="space-y-1">{lines(evidenceOnly)}</ul>
           </details>

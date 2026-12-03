@@ -111,6 +111,8 @@ export interface EvidenceMark {
   readonly label?: string;
   readonly tone?: string;
   readonly colour?: string;
+  /** How its bar is drawn: a line (the default), or a bracket for a passage read as a whole, such as a clause (A5). */
+  readonly shape?: "bracket";
 }
 
 /** Which evidence shows highlighted, and how pointing at or choosing it is followed, on the words and the cards alike. */
@@ -150,6 +152,8 @@ export interface MarkedTextProps {
   readonly showEntityAnnotations: boolean;
   readonly evidence: (EvidenceFocus & { readonly marks: readonly EvidenceMark[] }) | null;
   readonly asides: ReadonlyMap<string, ReactNode> | undefined;
+  /** Whether each part's head and text stay at the top while its cards are read (#261); absent, they scroll. */
+  readonly pinned?: boolean;
 }
 
 export type ButtonVariant = "primary" | "secondary" | "danger" | "dangerSolid" | "ghost";

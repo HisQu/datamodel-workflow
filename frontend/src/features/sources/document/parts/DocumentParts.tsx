@@ -15,6 +15,7 @@ import AnnotationGroups from "../../../annotation/AnnotationGroups";
 import UnplacedAnnotations from "../../../annotation/UnplacedAnnotations";
 import { useSegmentNamer } from "../useSegmentNamer";
 import { pageMapOf, SOURCE_URL_METADATA_KEY } from "../pageMap";
+import { classNames } from "../../../../ui/styles/classNames";
 import SegmentPages from "../SegmentPages";
 import AskAboutSegment from "./AskAboutSegment";
 
@@ -54,6 +55,8 @@ interface DocumentPartsProps {
   readonly askInProject: string | undefined;
   /** What such a selection also sends: the annotation set on screen, so the agent reads the labels the reader saw (PC-6). */
   readonly askWith?: Omit<ChatReference, "quote"> | null;
+  /** Whether each part's head and text stay at the top while what follows it is read (#261). */
+  readonly pinned?: boolean;
 }
 
 const NO_ASIDES: ReadonlyMap<string, ReactNode> = new Map();
@@ -87,7 +90,7 @@ function markIn(root: HTMLElement | null, id: string): HTMLElement | null {
  * (Johannes, 25 Nov 02:23: "daniels layout makes most sense"). The Documents page's one view
  * of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, paths = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsListed = false, chosenSpan = null, onChooseSpan }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, paths = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsListed = false, chosenSpan = null, onChooseSpan, pinned = false }: DocumentPartsProps) {
   const { t } = useTranslation();
   const segmentDisplayName = useSegmentNamer(document.corpusId);
   const root = useRef<HTMLDivElement>(null);
@@ -148,7 +151,8 @@ export default function DocumentParts({ document, annotations, evidence, asides 
             {...{ [CHAT_SELECTION_ITEM]: "" }}
             className="py-3"
           >
-            <div className="min-w-0">
+            {/* Pinned, the part's head and text stay in view while its cards scroll under them (#261, Q1 A). */}
+            <div className={classNames("min-w-0", pinned && "app-pinned-text")}>
               {name === null ? null : (
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-1 text-xs">
                   {segmentPath === null ? <span className="text-base font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link text-base font-semibold">{name}</WorkspaceLink>}
