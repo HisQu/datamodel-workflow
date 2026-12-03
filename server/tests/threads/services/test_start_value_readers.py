@@ -61,6 +61,7 @@ def test_a_line_the_import_reads_starts(line: str) -> None:
     [
         "https://someone:secret@github.com/Fictional/Ontology",
         "https://github.com/Fictional/Ontology/blob/main/core.ttl",
+        "https://github.com/Fictional/Ontology ghp_" + "a1B2" * 9,
     ],
 )
 def test_a_line_the_import_refuses_stops_the_start(line: str) -> None:
@@ -69,6 +70,7 @@ def test_a_line_the_import_refuses_stops_the_start(line: str) -> None:
 
     assert refused.value.code is ErrorCode.REPOSITORY_REFERENCE_UNREADABLE
     assert "secret" not in str(refused.value)
+    assert "ghp_" not in str(refused.value)
 
 
 def test_another_step_or_input_is_not_read_as_a_repository_line() -> None:

@@ -46,7 +46,12 @@ _SSH_USER: Final = "git"
 """The forges' fixed SSH user (`git@github.com:`): no credential. Any other user part of an
 address is refused, never forwarded."""
 _WITHHELD: Final = "…"
-"""Stands in a refusal for address-like text DMW can't show safely."""
+"""Stands in a refusal for text DMW can't show safely: an address it can't show without its
+user part, or a word that may be a token (`_may_be_token`)."""
+_TOKEN_PREFIXES: Final = ("ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "glpat-")
+"""GitHub's and GitLab's access token prefixes."""
+_TOKEN_LENGTH: Final = 30
+"""A word this long with no `/` or `.` that is no commit reads as a token, not a ref."""
 _ARCHIVE_SUFFIXES: Final = (".tar.gz", ".zip")
 _PAGES: Final = frozenset(
     {
@@ -144,7 +149,9 @@ def _linked_ref(rest: list[str]) -> str:
 
 
 def _ref(text: str) -> str:
-    if not is_upstream_ref(text):
+    """`text` as a branch, tag or commit; refused when it is none, or starts as an access
+    token does, which a pasted line must never carry into a Run."""
+    if not is_upstream_ref(text) or text.startswith(_TOKEN_PREFIXES):
         _unreadable(text)
     return text
 
@@ -165,6 +172,14 @@ def _shown(word: str) -> str:
     if scp := _SCP_ADDRESS.fullmatch(word):
         word = f"ssh://{scp['user']}@{scp['host']}/{scp['path']}"
     if "://" not in word:
-        return _WITHHELD if "@" in word else word
+        return _WITHHELD if "@" in word or _may_be_token(word) else word
     shown = shown_remote(word)
     return _WITHHELD if shown in {UNREADABLE, ""} else shown
+
+
+def _may_be_token(word: str) -> bool:
+    """A word pasted beside a link that may be an access token: a known token prefix, or a
+    long run with no `/` or `.` that is no commit ID. Short refs and paths stay readable."""
+    return word.startswith(_TOKEN_PREFIXES) or (
+        len(word) >= _TOKEN_LENGTH and "/" not in word and "." not in word and not is_commit(word)
+    )

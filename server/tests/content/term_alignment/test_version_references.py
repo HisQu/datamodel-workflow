@@ -93,6 +93,12 @@ def test_a_ref_alone_another_host_or_an_address_and_a_ref(
     assert version_reference(text) == expected
 
 
+def test_a_long_branch_name_still_reads() -> None:
+    # Only a refusal withholds a long word; a long branch name is read as written.
+    branch = "offices-and-status-for-the-new-project"
+    assert version_reference(branch) == VersionReference(None, branch)
+
+
 @pytest.mark.parametrize(
     ("text", "unread"),
     [
@@ -120,6 +126,13 @@ def test_a_ref_alone_another_host_or_an_address_and_a_ref(
         ("https://user:tok@[unclosed/o/n", "…"),
         ("user:tok@host", "…"),
         ("main user:tok@host", "main"),  # the second word is never quoted
+        # A word that may be an access token is withheld, beside a link or alone.
+        ("https://github.com/Fictional/Ontology ghp_" + "a1B2" * 9, "…"),
+        ("github_pat_" + "A" * 22 + "_" + "b" * 59, "…"),
+        ("glpat-Abcdefghij0123456789", "…"),
+        ("a b " + "x" * 30, "…"),
+        # Short refs and paths stay readable.
+        ("https://github.com/Fictional/Ontology feature..x", "feature..x"),
         # SSH's fixed `git` user is no credential; any other user part is refused unquoted.
         ("deploy@git.example.org:team/ontology.git", "git.example.org/team/ontology.git"),
         ("ssh://deploy@github.com/Fictional/Ontology", "github.com/Fictional/Ontology"),
@@ -137,6 +150,8 @@ def test_what_cannot_be_read_is_refused_naming_the_part(text: str, unread: str) 
     assert refused.value.details == {"unread": unread}
     # The message is logged too: it quotes what the cause quotes, never a user part.
     assert f"“{unread}”" in str(refused.value)
+    assert "ghp_" not in str(refused.value)
+    assert "github_pat_" not in str(refused.value)
     assert not {"tok", "secret", "deploy", "someone"} & set(
         str(refused.value).replace("@", " ").replace(":", " ").split()
     )
