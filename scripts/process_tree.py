@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import contextlib
 import os
-import select
 import signal
 import subprocess
 import sys
@@ -36,6 +35,8 @@ TICKS_PER_SECOND: Final = 10_000_000
 STOP_GRACE_SECONDS: Final = 10
 """On POSIX, how long a stopped command has after SIGTERM to end before its session is killed:
 `docker stop`'s default, and the sandbox services' wait before this primitive killed them."""
+STOP_POLL_SECONDS: Final = 0.05
+"""How often a stop looks whether the command has ended within its grace."""
 
 
 type Stream = IO[str] | IO[bytes] | int | None
@@ -151,22 +152,17 @@ class ProcessTree:
 if sys.platform != "win32":
 
     def _await_end(pid: int, seconds: float) -> None:
-        """Until the process `pid` has ended, at most `seconds`, without reaping it: a pidfd
-        turns readable when it ends. Without pidfds (macOS, a Linux before 5.3) the whole
-        `seconds`."""
-        try:
-            handle = os.pidfd_open(pid)
-        except ProcessLookupError:
-            return  # ended and reaped already
-        except (AttributeError, OSError):
-            time.sleep(seconds)
-            return
-        try:
-            ended = select.poll()  # not select.select: a pidfd may be numbered past 1023
-            ended.register(handle, select.POLLIN)
-            ended.poll(seconds * 1000)
-        finally:
-            os.close(handle)
+        """Until our child `pid` has ended, at most `seconds`, without reaping it (WNOWAIT): its
+        owner's wait still gets its exit. Not a pidfd: a wait on one sat out the whole grace
+        on the fleet, for a command that had ended at once (3 Dec)."""
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            try:
+                if os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None:
+                    return
+            except ChildProcessError:
+                return  # reaped already, by its owner
+            time.sleep(STOP_POLL_SECONDS)
 
 
 # Windows only: mypy, run as linux too, skips this block (just check-scripts-types).
