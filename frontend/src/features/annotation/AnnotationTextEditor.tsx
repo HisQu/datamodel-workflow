@@ -336,9 +336,13 @@ export default function AnnotationTextEditor({
   };
 
   const continuations = new Map<SpannedAnnotationEntity<EditableAnnotationEntity>, number>();
-  // How many pieces each mark has, one per line it crosses: a bracket closes only at its words' first and last.
-  const pieceCounts = new Map<SpannedAnnotationEntity<EditableAnnotationEntity>, number>();
-  for (const { annotation } of pieces) pieceCounts.set(annotation, (pieceCounts.get(annotation) ?? 0) + 1);
+  // The first and last line each mark's words run over, by their tops (lanes reorder the pieces): a bracket closes only
+  // at its words' first and last piece.
+  const lineSpans = new Map<SpannedAnnotationEntity<EditableAnnotationEntity>, { readonly first: number; readonly last: number }>();
+  for (const { annotation, top } of pieces) {
+    const known = lineSpans.get(annotation);
+    lineSpans.set(annotation, { first: Math.min(known?.first ?? top, top), last: Math.max(known?.last ?? top, top) });
+  }
 
   const handleAddAnnotation = () => {
     if (!pendingSelection || !pendingSelection.type) {
@@ -399,7 +403,7 @@ export default function AnnotationTextEditor({
           const style = { ...markColorStyle(option), "--chip-shift": `${String(piece.shift ?? 0)}px`, left: piece.left, width: piece.right - piece.left, top: piece.bottom + MARK_OFFSET_PX + lane * MARK_LANE_PX };
           // A chip wider than its words would hide their line, so the line shows above it (`app-mark-short`).
           // A passage read as a whole, such as a clause, is bracketed rather than underlined (document-view.md A5).
-          const className = classNames("app-mark z-10 select-none appearance-none", mark?.shape === "bracket" && classNames("app-mark-bracket", continuation > 0 && "app-mark-bracket-from-before", continuation + 1 < (pieceCounts.get(annotation) ?? 1) && "app-mark-bracket-goes-on"), piece.chip > piece.right - piece.left && "app-mark-short", interactive && "cursor-pointer", highlighted && "app-mark-highlighted", (annotation.problems?.length ?? 0) > 0 && "app-mark-refused");
+          const className = classNames("app-mark z-10 select-none appearance-none", mark?.shape === "bracket" && classNames("app-mark-bracket", piece.top > (lineSpans.get(annotation)?.first ?? piece.top) && "app-mark-bracket-from-before", piece.top < (lineSpans.get(annotation)?.last ?? piece.top) && "app-mark-bracket-goes-on"), piece.chip > piece.right - piece.left && "app-mark-short", interactive && "cursor-pointer", highlighted && "app-mark-highlighted", (annotation.problems?.length ?? 0) > 0 && "app-mark-refused");
           const hover = tooltip.hoverProps([annotation]);
           if (!interactive) return <span key={`${annotation.id}-${continuation}`} data-annotation-id={annotation.id} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
           return <button

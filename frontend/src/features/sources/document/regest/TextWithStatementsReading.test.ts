@@ -162,6 +162,15 @@ it("brackets a clause's passage, naming its statement, and leaves its words clea
     // The bracket leads to its statement, as a statement's line does.
     await click(bracket);
     expect(container.querySelector('li[data-statements~="result-r#1"]')?.classList.contains("app-evidence-focused")).toBe(true);
+    // Over a line break the bracket closes only at its words' first and last piece, whatever order the lanes draw them in.
+    vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
+      const at = (start: number, end: number, line: number) => ({ left: start * 10, right: end * 10, top: line * 40, bottom: line * 40 + 16, width: (end - start) * 10, height: 16 });
+      const { startOffset: start, endOffset: end } = this;
+      return (end <= start ? [] : end - start > 5 ? [at(start, start + 5, 0), at(0, end - start - 5, 1)] : [at(start, end, 0)]) as unknown as DOMRectList;
+    });
+    await shown(root, "project-w", [owner, reading]);
+    const pieces = [...container.querySelectorAll<HTMLElement>(".app-mark-bracket")].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+    expect(pieces.map((piece) => [piece.classList.contains("app-mark-bracket-from-before"), piece.classList.contains("app-mark-bracket-goes-on")])).toEqual([[false, true], [true, false]]);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
