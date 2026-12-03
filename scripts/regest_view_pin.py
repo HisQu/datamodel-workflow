@@ -8,9 +8,10 @@
 is pushed; by default the pinned repository), checks that the fetched files hash to the commit's
 own tree, and only then replaces the vendored folder and records the repository, the commit, the
 folder's Git tree ID and each file's blob ID in `frontend/src/vendor/regest-view.pin.toml`. The
-recorded repository stays the view's own, wherever the files were fetched from. It refuses to
-replace a folder someone edited by hand, and names the files. A pin move is one commit whose
-diff is the view's own change, reviewed as any change to DMW.
+recorded repository stays the view's own, wherever the files were fetched from. It refuses while
+Git does not hold every file in the folder and its pin (a hand edit, a new or ignored file), and
+names them, so Git always holds the state it replaces. A pin move is one commit whose diff is the
+view's own change, reviewed as any change to DMW.
 
 `check` needs neither network nor a Git repository (the gate runs it on an archive): it hashes the
 vendored folder's files as Git does (text files with LF endings) and fails unless the tree ID is
@@ -140,31 +141,27 @@ def check(root: Path = ROOT) -> int:
     return 0
 
 
-def hand_edits(folder: Path, current: Pin | None) -> list[str]:
-    """What in `folder` its pin does not account for: every file of a folder that has no pin at all."""
-    if not folder.exists():
-        return []
-    found = blob_ids(folder)
-    if current is None:
-        return [f"no pin: {path}" for path in found]
-    if tree_id(found) == current.tree:
-        return []
-    return changed(found, current.files) or ["(a pin without its file list)"]
+def uncommitted(root: Path) -> list[str]:
+    """The pin's and the vendored folder's changes Git does not hold yet, ignored files included."""
+    status = git("status", "--porcelain", "--untracked-files=all", "--ignored", "--", str(VENDORED), str(PIN), cwd=root)
+    return status.splitlines()
 
 
-def refuse(edits: list[str]) -> int:
+def refuse(changes: list[str]) -> int:
     sys.stderr.write(
-        f"{VENDORED.as_posix()} holds files its pin does not account for; nothing was replaced. Move these changes "
-        "to the view's repository first, or restore them from Git:\n" + "".join(f"  {line}\n" for line in edits)
+        f"{VENDORED.as_posix()} or its pin has changes Git does not hold; nothing was replaced. Move them to the "
+        "view's repository, or restore them from Git, then pin:\n" + "".join(f"  {line}\n" for line in changes)
     )
     return 1
 
 
 def pin(commit: str, fetch_from: str | None, root: Path = ROOT) -> int:
+    """Replaces the vendored folder only while Git holds every file in it, so whatever happens after that check,
+    `git restore` brings the earlier state back; no copy of it is kept here."""
+    if changes := uncommitted(root):
+        return refuse(changes)
     target = root / VENDORED
     current = read_pin(root) if (root / PIN).exists() else None
-    if edits := hand_edits(target, current):
-        return refuse(edits)
     repository = current.repository if current is not None else DEFAULT_REPOSITORY
     source = fetch_from or repository
     with tempfile.TemporaryDirectory(prefix="dmw-regest-view-") as private:
@@ -182,25 +179,15 @@ def pin(commit: str, fetch_from: str | None, root: Path = ROOT) -> int:
                 "executable or linked?); nothing was replaced.\n"
             )
             return 1
-        kept = Path(private) / "kept"
+        # Asked again just before the replacement: a file saved while the commit was fetched is not Git's yet.
+        if changes := uncommitted(root):
+            return refuse(changes)
         if target.exists():
-            shutil.move(str(target), kept)
-            # Checked again once moved aside: a file saved there while the commit was fetched is kept, not replaced.
-            if edits := hand_edits(kept, current):
-                shutil.move(str(kept), target)
-                return refuse(edits)
-        try:
-            shutil.copytree(staged, target)
-            write_pin(root, Pin(repository, full, tree, files))
-            if check(root) != 0:
-                raise RuntimeError
-        except BaseException:
-            shutil.rmtree(target, ignore_errors=True)
-            if kept.exists():
-                shutil.move(str(kept), target)
-            if current is not None:
-                write_pin(root, current)
-            raise
+            shutil.rmtree(target)
+        shutil.copytree(staged, target)
+        write_pin(root, Pin(repository, full, tree, files))
+    if check(root) != 0:
+        return 1
     origin = "" if source == repository else f" (fetched from {source})"
     print(f"Pinned {VENDORED.as_posix()} to {repository} at {full[:12]}{origin}.")
     return 0
