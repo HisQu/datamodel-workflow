@@ -349,11 +349,14 @@ function TextWithStatements({ document, results, cards, views: aboxViews, action
   const withStatements = representation === "statements";
   // Each part with entity words has its own entity box in its head (#265: "per subentry"); the row's box is the master.
   const entityLayer = orderedLabels(profile?.entityLayer ?? [], language)[0]?.value;
-  const entityWordsIn = new Set(entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap((span) => { const part = partAt(span.start); return part === null ? [] : [part]; }))));
-  const heads = !withStatements || entityWordsIn.size === 0 ? textHeads : new Map([...new Set([...textHeads.keys(), ...entityWordsIn])].map((segmentPath) => [segmentPath, <Fragment key={segmentPath}>
-    {entityWordsIn.has(segmentPath) ? <PartEntityBox checked={readability.entityParts.has(segmentPath)} onToggle={() => { readability.onEntityParts({ kind: "part", part: segmentPath }); }} label={entityLayer} part={textNames.get(segmentPath)} /> : null}
-    {textHeads.get(segmentPath)}
-  </Fragment>] as const));
+  const { entityParts, onEntityParts } = readability;
+  const heads = useMemo(() => {
+    const entityWordsIn = new Set(entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap((span) => { const part = partAt(span.start); return part === null ? [] : [part]; }))));
+    return !withStatements || entityWordsIn.size === 0 ? textHeads : new Map([...new Set([...textHeads.keys(), ...entityWordsIn])].map((segmentPath) => [segmentPath, <Fragment key={segmentPath}>
+      {entityWordsIn.has(segmentPath) ? <PartEntityBox checked={entityParts.has(segmentPath)} onToggle={() => { onEntityParts({ kind: "part", part: segmentPath }); }} label={entityLayer} part={textNames.get(segmentPath)} /> : null}
+      {textHeads.get(segmentPath)}
+    </Fragment>] as const));
+  }, [entityGroupsShown, partAt, withStatements, textHeads, entityParts, onEntityParts, entityLayer, textNames]);
   const pinned = withStatements && readability.pinned;
   // The pinned text stands under the row, by the row's height as it wraps.
   const controlRow = useRef<HTMLDivElement>(null);
