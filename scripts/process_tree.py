@@ -72,6 +72,13 @@ class ProcessTree:
         )
         if sys.platform == "win32":
             self._job = _windows_join_new_job(self.process.pid)
+            if self._job is None:
+                self._end()
+                message = (
+                    f"`{argv[0]}` could not join a job of its own, so what it starts could not "
+                    "be stopped with it; it was ended before it ran"
+                )
+                raise OSError(message)
 
     def wait(self) -> int:
         """The exit code, once the command has ended; its tree's CPU seconds are then known."""
@@ -88,37 +95,51 @@ class ProcessTree:
 
     def communicate(self, seconds: float, given: bytes | None = None) -> tuple[bytes, bytes]:
         """What it wrote to its pipes, `given` sent to its stdin, once it ends within `seconds`.
-        Past them, or on any exception while it runs (a step's stop), the whole tree is stopped
-        and the command reaped first, its pipes closed unread; then subprocess.TimeoutExpired or
-        that exception goes on. Unmeasured: its CPU seconds stay None."""
+        Past them, or on any exception while it runs (a step's stop), the whole tree is killed
+        at once (no grace: its deadline was the grace) and the command reaped first, its pipes
+        closed unread; then subprocess.TimeoutExpired or that exception goes on. Unmeasured: its
+        CPU seconds stay None."""
         try:
             output, errors = self.process.communicate(given, timeout=seconds)
         except BaseException:
-            self.stop()
-            self.process.wait()
-            for pipe in (self.process.stdin, self.process.stdout, self.process.stderr):
-                if pipe is not None:
-                    pipe.close()
+            self._end()
             raise
         finally:
             self._close_job()
         return output or b"", errors or b""
 
     def stop(self) -> None:
-        """End the command and everything it started; quietly, if it has ended already. On
-        Windows its job is terminated. On POSIX its session is asked first (SIGTERM), as Docker
-        and systemd stop a service: once the command has ended, or STOP_GRACE_SECONDS have
-        passed, whatever is left of the session is killed (SIGKILL). The command itself is
-        never reaped here: its owner's wait does that, perhaps on another thread."""
+        """End the command and everything it started, as Docker and systemd stop a service;
+        quietly, if it has ended already. On POSIX its session is asked first (SIGTERM): once
+        the command has ended, or STOP_GRACE_SECONDS have passed, the tree is killed. The
+        command itself is never reaped here: its owner's wait does that, perhaps on another
+        thread."""
+        try:
+            if sys.platform != "win32":
+                with contextlib.suppress(OSError):
+                    os.killpg(self.process.pid, signal.SIGTERM)
+                    _await_end(self.process.pid, STOP_GRACE_SECONDS)
+        finally:
+            self.kill()
+
+    def kill(self) -> None:
+        """Kill the command and everything it started at once: its job on Windows, its session
+        on POSIX (SIGKILL). Quietly, if it has ended already."""
         with contextlib.suppress(OSError):
             if sys.platform != "win32":
-                os.killpg(self.process.pid, signal.SIGTERM)
-                _await_end(self.process.pid, STOP_GRACE_SECONDS)
                 os.killpg(self.process.pid, signal.SIGKILL)
             elif self._job is not None:
                 _windows().TerminateJobObject(self._job, 1)
             else:
                 self.process.kill()
+
+    def _end(self) -> None:
+        """Killed and reaped, its pipes closed unread (a survivor's too)."""
+        self.kill()
+        self.process.wait()
+        for pipe in (self.process.stdin, self.process.stdout, self.process.stderr):
+            if pipe is not None:
+                pipe.close()
 
     def _close_job(self) -> None:
         if sys.platform == "win32" and self._job is not None:
@@ -141,7 +162,9 @@ if sys.platform != "win32":
             time.sleep(seconds)
             return
         try:
-            select.select([handle], [], [], seconds)
+            ended = select.poll()  # not select.select: a pidfd may be numbered past 1023
+            ended.register(handle, select.POLLIN)
+            ended.poll(seconds * 1000)
         finally:
             os.close(handle)
 
@@ -171,22 +194,23 @@ if sys.platform == "win32":
 
 
     def _windows_join_new_job(pid: int) -> int | None:
-        """Put the suspended process in a new job and let it run; the job, or None if it could
-        not join one (the process runs unmeasured)."""
+        """Put the suspended process in a new job and only then let it run; the job, or None if
+        it could not join one: it then stays suspended for its caller to end."""
         kernel32 = _windows()
-        ntdll = ctypes.WinDLL("ntdll")
         access = PROCESS_TERMINATE | PROCESS_SET_QUOTA | PROCESS_SUSPEND_RESUME
         handle = kernel32.OpenProcess(access, False, pid)  # noqa: FBT003 - Win32 BOOL
         if not handle:
             return None
         try:
             job = kernel32.CreateJobObjectW(None, None)
-            if job and not kernel32.AssignProcessToJobObject(job, handle):
+            if not job:
+                return None
+            if not kernel32.AssignProcessToJobObject(job, handle):
                 kernel32.CloseHandle(job)
-                job = None
-            return int(job) if job else None
+                return None
+            ctypes.WinDLL("ntdll").NtResumeProcess(ctypes.c_void_p(handle))
+            return int(job)
         finally:
-            ntdll.NtResumeProcess(ctypes.c_void_p(handle))
             kernel32.CloseHandle(handle)
 
 

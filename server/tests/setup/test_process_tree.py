@@ -1,5 +1,5 @@
-"""How a process tree is stopped on POSIX (scripts/process_tree.py): asked first, then killed.
-Stand-ins only."""
+"""How a process tree is stopped (scripts/process_tree.py): on POSIX asked first, then
+killed; on Windows only once it is in a job of its own. Stand-ins only."""
 
 from __future__ import annotations
 
@@ -45,3 +45,19 @@ def test_a_stopped_tree_is_asked_to_end_before_it_is_killed(
 
         assert output.read() == b"term\n"
     assert tree.wait() == exit_code
+
+
+# Spec: Sol S1 on process-tree-stop (3 Dec 2026): on Windows a command that cannot join a job of
+# its own never runs, since what it would start could not be stopped with it.
+@pytest.mark.skipif(sys.platform != "win32", reason="a POSIX session needs no job")
+def test_a_command_that_cannot_join_a_job_never_runs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    processes = importlib.import_module("process_tree")  # scripts/, as conftest puts it
+    monkeypatch.setattr(processes, "_windows_join_new_job", lambda _pid: None)
+    ran = tmp_path / "ran"
+
+    with pytest.raises(OSError, match="job of its own"):
+        processes.ProcessTree([sys.executable, "-c", f"open({str(ran)!r}, 'w')"], tmp_path)
+
+    assert not ran.exists()

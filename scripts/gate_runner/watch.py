@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import json
 import re
+import subprocess
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -98,7 +99,8 @@ class ContainerWatch:
         for reader in (self._events, self._status):
             if reader is not None:
                 reader.stop()
-                reader.wait()
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    reader.process.wait(DOCKER_TIMEOUT_SECONDS)
         for thread in self._readers:
             thread.join(DOCKER_TIMEOUT_SECONDS)
         if self._observed and self.death is None:

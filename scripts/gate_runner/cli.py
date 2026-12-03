@@ -14,6 +14,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from docker_command import DockerUnanswered
+
 from . import confirm, fleet, fleet_set, levels, plan, proof
 from .common import (
     ROOT,
@@ -177,7 +179,7 @@ def job_unit(unknown: list[str]) -> plan.GateUnit:
 def verdict(gate: Callable[[], int]) -> int:
     try:
         return gate()
-    except GateError as error:
+    except (GateError, DockerUnanswered) as error:
         print(f"\nGATE FAILED: {error}", file=sys.stderr)
         return 1
 

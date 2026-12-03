@@ -412,7 +412,7 @@ def run_in_snapshot(  # noqa: PLR0913
                 install_node_packages(snapshot, phase)
         body(snapshot, phases)
         failure = None
-    except GateError as error:
+    except (GateError, DockerUnanswered) as error:
         failure = str(error)
         raise
     finally:
