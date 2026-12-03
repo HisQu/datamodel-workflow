@@ -39,7 +39,8 @@ ALTERNATIVE_LABEL_PREDICATES: Final = (
     Iri("http://purl.obolibrary.org/obo/IAO_0000118"),
 )
 """`skos:altLabel`, `skos:hiddenLabel` and OBO's alternative term."""
-DEFINITION_CONTEXT_CHARACTERS: Final = 240
+DEFINITION_LEAD_CHARACTERS: Final = 30
+"""How much of a long definition a hit keeps before the matched word."""
 
 
 class MatchedField(StrEnum):
@@ -286,9 +287,10 @@ def _starts_word(haystack: str, needle: str) -> bool:
 
 
 def _around(text: str, words: tuple[str, ...]) -> str:
-    """The part of a long text around the first query word, so a hit shows why it matched."""
+    """A long text from a word shortly before the first query word, so even a short excerpt
+    shows why it matched."""
     position = text.casefold().find(words[0]) if words else -1
-    if position < DEFINITION_CONTEXT_CHARACTERS // 2:
+    if position <= DEFINITION_LEAD_CHARACTERS:
         return text
-    start = position - DEFINITION_CONTEXT_CHARACTERS // 3
-    return "…" + text[start:]
+    start = text.rfind(" ", 0, position - DEFINITION_LEAD_CHARACTERS) + 1
+    return text if start == 0 else "…" + text[start:]

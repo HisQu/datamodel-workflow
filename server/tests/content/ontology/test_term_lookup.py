@@ -48,6 +48,8 @@ ex:OlderVacancy a owl:Class ; owl:deprecated true ; obo:IAO_0100001 ex:NewVacanc
 ex:Peter_House a owl:Class .
 ex:Alpha a owl:Class ; rdfs:label "Alpha"@en ; skos:definition "A holding place."@en .
 ex:Zeta a owl:Class ; rdfs:label "Zeta"@en ; skos:definition "Holding."@en .
+ex:Long a owl:Class ; skos:definition
+    "Kept in the chancery among the registers and minutes of every session, the scrivener copies."@en .
 """
 
 
@@ -116,6 +118,10 @@ def test_definitions_match_at_word_starts_and_rank_after_every_name() -> None:
     assert _iris("office death")[-1] == "Vacancy", "every word, after the names"
     assert _iris("office")[-1] == "Vacancy"
     assert _iris("holding") == ["Zeta", "Alpha"], "a whole definition before a word inside one"
+    (long,) = _hits("scrivener")
+    assert long.matched.text == "…minutes of every session, the scrivener copies.", (
+        "from a word start"
+    )
 
 
 def test_a_retired_term_follows_a_live_one_and_names_its_replacement() -> None:

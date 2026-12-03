@@ -52,7 +52,8 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
   const reason = ({ matched }: TermSearchHit, shown: string) => {
     if (matched.field === "iri" || (matched.field === "label" && matched.text === shown)) return null;
     const field = matched.field === "label" ? "alternative_label" : matched.field;
-    return t(`ontologyViewer.search.matched.${field}`, { text: matched.language === null ? matched.text : `${matched.text} (${matched.language})` });
+    const why = t(`ontologyViewer.search.matched.${field}`, { text: matched.text });
+    return matched.language === null ? why : `${why} (${matched.language})`;
   };
 
   return (
@@ -89,7 +90,7 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
                 const { term } = hit;
                 const shown = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
                 const replaced = hit.replacedBy.length === 0 ? null : `${t("reviews.lifecycle.replacedBy")} ${hit.replacedBy.map(compactIri).join(", ")}`;
-                const why = [replaced, reason(hit, shown), moduleName?.(term.module)].filter((part) => part != null && part !== "");
+                const why = [moduleName?.(term.module), replaced, reason(hit, shown)].filter((part) => part != null && part !== "");
                 return (
                   <li key={term.iri}>
                     <button
