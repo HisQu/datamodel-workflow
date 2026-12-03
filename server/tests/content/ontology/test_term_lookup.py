@@ -49,7 +49,7 @@ ex:Peter_House a owl:Class .
 ex:Alpha a owl:Class ; rdfs:label "Alpha"@en ; skos:definition "A holding place."@en .
 ex:Zeta a owl:Class ; rdfs:label "Zeta"@en ; skos:definition "Holding."@en .
 ex:Long a owl:Class ; skos:definition
-    "Kept in the chancery among the registers and minutes of every session, the scrivener copies."@en .
+    "Kept in the chancery among the minutes of every session, the scrivener copies."@en .
 """
 
 
