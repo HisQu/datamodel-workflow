@@ -162,7 +162,9 @@ class OfferedPermissionMode(ProtocolModel):
     """A permission mode an agent offers, by its kind, in the agent's own words (TA-3)."""
 
     kind: PermissionModeKind
-    display_name: ShortText
+    display_name: ShortText | None
+    """The agent's own name; `null` for an agent DMW carries no adapter for, whose own mode is
+    its Auto."""
     description: ShortText | None
     """The agent's own description; for `full_access`, the warning the agent shows."""
 

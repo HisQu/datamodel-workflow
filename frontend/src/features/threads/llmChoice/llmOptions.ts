@@ -174,6 +174,11 @@ export function picksLlm(llmRequirements: LlmRequirements): boolean {
   return resolvePresentation(lineageOf({ type: llmRequirements.routeType, many: false, segmentType: null, holds: [] }, []), "pick")?.presentation.view === "llmRoute";
 }
 
+/** The agent route the Run's one permission mode is shown for: its default, else the first step's own (Sol R1 F6). */
+export function permissionModeRoute(route: TurnRoute | null, stepRoutes: Readonly<Record<string, TurnRoute>>): TurnRoute | null {
+  return [route, ...Object.values(stepRoutes)].find((candidate) => candidate?.kind === "agent") ?? null;
+}
+
 /** What the chooser is told of a route's offered modes: `null` only where the PC's connector is too old to apply them. */
 export function offeredModes(option: RouteOption | undefined): readonly OfferedPermissionMode[] | null {
   return option?.permissionModes === null ? null : (option?.permissionModes ?? []);

@@ -23,6 +23,7 @@ from dmw.threads.batches.domain.states import BatchItemState, BatchState
 from dmw.threads.batches.persistence.batches import StoredBatch, scope_document
 from dmw.threads.batches.persistence.items import NO_USAGE, StoredItem
 from dmw.threads.batches.services.plan_sources import reviewed_plan
+from dmw.threads.capabilities.permission_modes import require_offered_permission_mode
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.preparation.preamble import check_preamble_method
 
@@ -290,6 +291,7 @@ class BatchPlanning:
                 "A batch runs on one of your connectors that has reported to this server.",
                 details={"resource_kind": "connector", "connector_id": str(request.connector_id)},
             )
+        require_offered_permission_mode(None, request.thread_settings, report.capability_report())
 
     async def _resolve(
         self, corpus_version: CollectionVersionRef, scope: SourceScope

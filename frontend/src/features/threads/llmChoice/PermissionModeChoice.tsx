@@ -35,6 +35,8 @@ export default function PermissionModeChoice({ selected, offered, pc, mayChoose,
   const known = offered === undefined || offered === null || offered.length === 0 ? null : offered;
   const own = (kind: PermissionModeKind) => known?.find((mode) => mode.kind === kind);
   const warning = selected === "full_access" ? (own("full_access")?.description ?? null) : null;
+  // Said in the text too, not only on hover over a disabled choice, so a keyboard reaches it (Sol R1 F7).
+  const withheld = known === null ? [] : KINDS.filter((kind) => own(kind) === undefined).map((kind) => t(`threads.permissionMode.${kind}`));
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -49,13 +51,14 @@ export default function PermissionModeChoice({ selected, offered, pc, mayChoose,
             return {
               key: kind,
               label: t(`threads.permissionMode.${kind}`),
-              title: mode === undefined ? t(`threads.permissionMode.${kind}Hint`) : [mode.displayName, mode.description].filter(Boolean).join(": "),
+              title: mode?.displayName == null ? t(`threads.permissionMode.${kind}Hint`) : [mode.displayName, mode.description].filter(Boolean).join(": "),
               disabled: !mayChoose || tooOld || busy || (known !== null && mode === undefined),
             };
           })}
         />
       </div>
       {tooOld && pc !== null ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.permissionMode.updateNeeded", { pc })}</p> : null}
+      {withheld.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.permissionMode.withheld", { modes: withheld.join(", ") })}</p>}
       {warning === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{warning}</p>}
       {error === null ? null : <ErrorNotice error={error} compact />}
     </div>

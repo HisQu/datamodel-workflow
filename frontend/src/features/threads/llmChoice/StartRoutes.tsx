@@ -5,7 +5,7 @@ import { listStartRouteOptions, type StartRouteQuestion } from "../../../api/thr
 import { readStartAutomaticHost } from "../../../api/threads/threadHostingApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { optionOf } from "../hosting/routeChoices";
-import { offeredModes, picksLlm, withoutEffort } from "./llmOptions";
+import { offeredModes, permissionModeRoute, picksLlm, withoutEffort } from "./llmOptions";
 import PermissionModeChoice from "./PermissionModeChoice";
 import RunsWithRow from "./RunsWithRow";
 import { draftWithDefault, draftWithStepRoute, type StartRouteDraft } from "./startRouteDraft";
@@ -51,6 +51,7 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
   }, [draft, host, onDraftChange]);
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
   const shown = choices.find((choice) => choice.connector.connectorId === draft?.connectorId);
+  const modeRoute = draft === null || draft === undefined ? null : permissionModeRoute(draft.route, draft.stepRoutes);
 
   return (
     <>
@@ -67,10 +68,10 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
       busy={false}
       error={state.status === "failed" ? state.error : null}
     />
-    {draft === null || draft === undefined || draft.route.kind !== "agent" ? null : (
+    {draft === null || draft === undefined || modeRoute === null ? null : (
       <PermissionModeChoice
         selected={draft.permissionMode ?? "auto_review"}
-        offered={state.status === "loaded" ? offeredModes(optionOf(shown?.listing.options ?? null, withoutEffort(draft.route))) : undefined}
+        offered={state.status === "loaded" ? offeredModes(optionOf(shown?.listing.options ?? null, withoutEffort(modeRoute))) : undefined}
         pc={shown?.connector.name ?? null}
         mayChoose={!value.disabled}
         onChoose={(kind) => { onDraftChange({ ...draft, permissionMode: kind }); }}

@@ -28,12 +28,13 @@ const permissionModeKinds: readonly PermissionModeKind[] = ["standard", "auto_re
 
 /**
  * The kinds of mode a Run may choose for the agent (TA-3), each in the agent's own words from its latest session:
- * the ceiling the server checks a Run's choice against. Empty before a session showed them, and for an agent DMW
- * carries no adapter for, whose modes it can't tell apart.
+ * the ceiling the server checks a Run's choice against. Empty before a session showed them. An agent DMW carries no
+ * adapter for, whose modes it can't tell apart, runs in its own mode, which a Run chooses as Auto (Sol R1 F5).
  */
 export function reportedPermissionModes(agent: Pick<AgentConfiguration, "adapter" | "command"> | undefined, offered: readonly PermissionMode[]): OfferedPermissionMode[] {
-  const modes = agent === undefined ? null : permissionModesOf(agent);
-  if (modes === null) return [];
+  if (agent === undefined) return [];
+  const modes = permissionModesOf(agent);
+  if (modes === null) return [{ kind: "auto_review", display_name: null, description: null }];
   return permissionModeKinds.flatMap((kind) => {
     const mode = offered.find((candidate) => candidate.value === modes[kind]);
     if (mode === undefined) return [];

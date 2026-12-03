@@ -4,7 +4,8 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, CapabilityFact, CapabilityReport, ProfileReport } from "../protocol/messages.js";
+import type { AgentReport, AgentSetupKind, CapabilityFact, CapabilityReport, ProfileReport } from "../protocol/messages.js";
+import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf } from "../routes/acp/acpSessionOpener.js";
 import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/acp/agentIdentity.js";
@@ -228,11 +229,15 @@ export class CapabilityReporter implements AgentObservations {
   /**
    * What any open session shows: the models it offers, the permission modes and the
    * model-keyed facts. Its current model is that session's own, perhaps a resumed one's, so it
-   * says nothing about the model a new session starts with (BA16-05).
+   * says nothing about the model a new session starts with (BA16-05). Its permission modes count
+   * only in the agent's own setup, the probe's: a DMW-only session of a user-profile agent reads
+   * another configuration folder, which may offer other modes (Sol R1 F4).
    */
-  observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
+  observeSession(agentId: string, configOptions: readonly SessionConfigOption[], setup: AgentSetupKind): void {
     const state = this.agents.get(agentId);
-    if (state !== undefined && this.recordSession(agentId, state, configOptions, false)) this.notifyChange();
+    const agent = this.dependencies.configuration.agents[agentId];
+    const ownSetup = agent !== undefined && setup === effectiveAgentSetup(agent);
+    if (state !== undefined && this.recordSession(agentId, state, configOptions, false, ownSetup)) this.notifyChange();
   }
 
   /**
@@ -247,11 +252,11 @@ export class CapabilityReporter implements AgentObservations {
     const changedDefault = state.defaultModelId !== defaultModelId || JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts);
     state.defaultModelId = defaultModelId;
     state.reasoningEfforts = reasoningEfforts;
-    if (this.recordSession(agentId, state, configOptions, true) || changedDefault) this.notifyChange();
+    if (this.recordSession(agentId, state, configOptions, true, true) || changedDefault) this.notifyChange();
   }
 
-  /** Records what a session shows, the default route's claims only from a `fresh` one; whether the report changed. */
-  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[], fresh: boolean): boolean {
+  /** Records what a session shows, the default route's claims only from a `fresh` one, its permission modes only from one in the agent's own setup; whether the report changed. */
+  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[], fresh: boolean, ownSetup: boolean): boolean {
     const models = offeredModelsOf(configOptions);
     const found = sessionConfigFacts(configOptions).filter((fact) => fresh || fact.modelId !== null);
     const sessionFacts = factsOf("agent", agentId, found, "reported");
@@ -263,7 +268,7 @@ export class CapabilityReporter implements AgentObservations {
       state.models = models;
       state.modelsObservedAt = protocolTimestamp();
     }
-    const permissionModes = offeredPermissionModesOf(configOptions);
+    const permissionModes = ownSetup ? offeredPermissionModesOf(configOptions) : [];
     const modesChanged = permissionModes.length > 0 && JSON.stringify(state.permissionModes) !== JSON.stringify(permissionModes);
     if (permissionModes.length > 0) state.permissionModes = permissionModes;
     state.sessionFacts = mergeFacts(state.sessionFacts, sessionFacts);

@@ -1360,10 +1360,12 @@ export const connectorToServerSchema: object = {
           "title": "Description"
         },
         "display_name": {
-          "maxLength": 200,
-          "minLength": 1,
-          "title": "Display Name",
-          "type": "string"
+          "anyOf": [
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "The agent's own name; `null` for an agent DMW carries no adapter for, whose own mode is\nits Auto.",
+          "title": "Display Name"
         },
         "kind": {"$ref": "#/$defs/PermissionModeKind"}
       },

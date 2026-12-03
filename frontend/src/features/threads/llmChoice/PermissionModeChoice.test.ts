@@ -50,6 +50,8 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
       await act(async () => { view.button("Ask first")?.click(); await Promise.resolve(); });
       expect(view.onChoose).toHaveBeenCalledWith("standard");
       expect(view.container.textContent).toContain("Manual: Always ask before making changes");
+      // Sol round 1, F7: why a choice is withheld is said in the text, which a keyboard reaches, not only on hover.
+      expect(view.container.textContent).toContain("Its agent doesn't offer this on this PC: Full access.");
     } finally {
       view.unmount();
     }

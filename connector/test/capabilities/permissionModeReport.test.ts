@@ -28,9 +28,14 @@ describe("the permission modes a Run may choose for an agent (TA-3)", () => {
     ]);
   });
 
-  it("reports none before a session showed them, or for an agent whose modes DMW can't tell apart", () => {
+  it("reports none before a session showed them", () => {
     expect(reportedPermissionModes({ adapter: claudeAdapter }, [])).toEqual([]);
-    expect(reportedPermissionModes({ command: ["my-acp"] }, claudeModes)).toEqual([]);
     expect(reportedPermissionModes(undefined, claudeModes)).toEqual([]);
+  });
+
+  // Spec: Sol round 1, F5: an agent whose modes DMW can't tell apart runs in its own mode, a Run's Auto, and nothing
+  // else; an empty list would leave all three open to a choice every turn then refuses.
+  it("reports Auto alone, without a name of its own, for an agent DMW carries no adapter for", () => {
+    expect(reportedPermissionModes({ command: ["my-acp"] }, claudeModes)).toEqual([{ kind: "auto_review", display_name: null, description: null }]);
   });
 });

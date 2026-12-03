@@ -3,7 +3,7 @@ import type { ListedConnector } from "../../../api/connectorsApi";
 import type { RouteUnavailability } from "../../../api/connectorStatus";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { RouteOption, RouteOptionListing } from "../../../api/threads/routeOptions";
-import { isStarred, llmOptionsOf, matchesSearch, offeredOn, withEffort, withoutEffort } from "./llmOptions";
+import { isStarred, llmOptionsOf, matchesSearch, offeredOn, permissionModeRoute, withEffort, withoutEffort } from "./llmOptions";
 import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
 
 function pc(connectorId: string, label: string): ListedConnector {
@@ -134,5 +134,18 @@ describe("a step's own LLM in the Thread's settings (F106, Design C)", () => {
     expect(stepsWithOwnRoute(own)).toBe(1);
     expect(back.step_routes).toEqual({});
     expect(back.route).toEqual(settings.route);
+  });
+});
+
+describe("the route the Run's permission mode is shown for (TA-3)", () => {
+  // Spec: Sol round 1, F6: one mode for the Run, shown while any of its routes runs on an agent; an API-key default with
+  // an agent step still shows it, judged by that step's agent.
+  it("is the default's agent route, else the first step's own agent route, else none", () => {
+    const agent = { kind: "agent", agent_id: "codex", model_id: null } as const;
+    const apiKey = { kind: "api_key", route_id: "fictional-key", model_id: "fictional-large" } as const;
+    expect(permissionModeRoute(agent, {})).toBe(agent);
+    expect(permissionModeRoute(apiKey, { extract: agent })).toBe(agent);
+    expect(permissionModeRoute(apiKey, { extract: apiKey })).toBeNull();
+    expect(permissionModeRoute(null, {})).toBeNull();
   });
 });

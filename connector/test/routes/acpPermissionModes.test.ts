@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type * as PermissionModes from "../../src/routes/acp/permissionModes.js";
 import { closeAcpRoutes, setUp } from "./acpRouteHarness.js";
 
 // The fake agent runs by a command, whose modes DMW can't tell apart; here its modes have kinds, as a carried adapter's do.
 vi.mock("../../src/routes/acp/permissionModes.js", async (original) => ({
-  ...(await original<typeof import("../../src/routes/acp/permissionModes.js")>()),
+  ...(await original<typeof PermissionModes>()),
   permissionModesOf: () => ({ standard: "fake-manual", auto_review: "fake-full-access", full_access: "fake-full-access" }),
 }));
 
@@ -24,7 +25,7 @@ describe("a turn in the Run's permission mode (connector.md TA-3)", () => {
     const test = setUp("permission_mode_fallback", { permission_mode: "auto_review" });
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
-    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake" });
+    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake", permission_mode: "auto_review" });
     expect(test.readRecord().prompt).toBeUndefined();
   });
 });

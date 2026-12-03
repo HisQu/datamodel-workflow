@@ -297,7 +297,7 @@ class RouteOptions:
                         if isinstance(route, AgentRoute)
                         else None
                     ),
-                    permission_modes=offered_permission_modes(route, report),
+                    permission_modes=offered_permission_modes(route, report, settings.agent_setup),
                 )
             )
         return RouteOptionListing(

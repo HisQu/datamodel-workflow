@@ -45,7 +45,8 @@ export const PERMISSION_MODE_KINDS = enumMembers<PermissionModeKind>({ standard:
 /** One of the agent's modes of a kind, in the agent's own words (TA-3). */
 export interface OfferedPermissionMode {
   readonly kind: PermissionModeKind;
-  readonly displayName: string;
+  /** `null` for an agent DMW carries no adapter for: its own mode, a Run's Auto. */
+  readonly displayName: string | null;
   /** The agent's own description; for Full access, the warning the agent shows. */
   readonly description: string | null;
 }
@@ -206,7 +207,7 @@ function decodeRouteOption(option: JsonObject): RouteOption {
     dropsDefaultReplyTools: readBoolean(option, "drops_default_reply_tools"),
     permissionModes: option["permission_modes"] == null ? null : readArray(option["permission_modes"], "permission modes", (item) => {
       const mode = readObject(item, "permission mode");
-      return { kind: readOneOf(mode, "kind", PERMISSION_MODE_KINDS), displayName: readString(mode, "display_name"), description: readNullableString(mode, "description") };
+      return { kind: readOneOf(mode, "kind", PERMISSION_MODE_KINDS), displayName: readNullableString(mode, "display_name"), description: readNullableString(mode, "description") };
     }),
   };
 }

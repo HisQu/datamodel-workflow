@@ -166,7 +166,7 @@ export class AcpTurnRoute implements TurnRoute {
   private async selectModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     const { connection, acpSessionId } = session;
     const limit: AnswerLimit = { milliseconds: this.dependencies.configuration.limits.agent_session_open_timeout_seconds * 1000, stopSignal: execution.stopSignal };
-    if (execution.turn.agent_session.mode !== "continue") this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
+    if (execution.turn.agent_session.mode !== "continue") this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions, session.agentSetup.setup);
     const modelOption = modelConfigOption(session.configOptions);
     if (route.model_id !== null) {
       const offered = modelOption !== undefined && selectOptionsOf(modelOption).some((choice) => choice.value === route.model_id);
@@ -200,9 +200,11 @@ export class AcpTurnRoute implements TurnRoute {
   private async selectPermissionMode(execution: TurnExecution, session: AcpLiveSession, limit: AnswerLimit): Promise<boolean> {
     const modeOption = modeConfigOption(session.configOptions);
     const offered = modeOption !== undefined ? selectOptionsOf(modeOption).map((choice) => choice.value) : (session.modes?.availableModes.map((mode) => mode.id) ?? []);
-    const choice = permissionModeChoice(execution.turn.permission_mode ?? "auto_review", session.permissionModes, offered);
+    // Named in a refusal: the web app tells it from a 0.1.14 or 0.1.15 connector's refusal of its owner's own mode.
+    const kind = execution.turn.permission_mode ?? "auto_review";
+    const choice = permissionModeChoice(kind, session.permissionModes, offered);
     if ("refuse" in choice) {
-      this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode this Run chose.", { reason: "permission_mode_unavailable", agent_id: session.agentId });
+      this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode this Run chose.", { reason: "permission_mode_unavailable", agent_id: session.agentId, permission_mode: kind });
       return false;
     }
     if (!("select" in choice)) return true;
@@ -214,7 +216,7 @@ export class AcpTurnRoute implements TurnRoute {
     // the turn runs only in the mode the agent then states.
     const stated = modeOption.currentValue === choice.select ? session.configOptions : await session.connection.setConfigOption(session.acpSessionId, modeOption.id, choice.select, limit);
     if (currentModeOf(stated) === choice.select) return true;
-    this.fail(execution, "agent_unavailable", "The agent did not take the permission mode this Run chose.", { reason: "permission_mode_unavailable", agent_id: session.agentId });
+    this.fail(execution, "agent_unavailable", "The agent did not take the permission mode this Run chose.", { reason: "permission_mode_unavailable", agent_id: session.agentId, permission_mode: kind });
     return false;
   }
 

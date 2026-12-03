@@ -1,6 +1,7 @@
 import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
+import type { AgentSetupKind } from "../protocol/messages.js";
 import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
 import type { LoginCheck } from "./agentAccounts.js";
 
@@ -13,7 +14,8 @@ export type { LoginCheck } from "./agentAccounts.js";
  * turn reported.
  */
 export interface AgentObservations {
-  observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void;
+  /** What a session in `setup` offered; its permission modes count only in the setup the probe sees (Sol R1 F4). */
+  observeSession(agentId: string, configOptions: readonly SessionConfigOption[], setup: AgentSetupKind): void;
   /** A check of the agent's login, begun before the request whose answer shows it (connector.md, agent account state). */
   beginLoginCheck(agentId: string): LoginCheck;
   observeStatus(agentId: string, status: "not_installed" | "failed", detail: string): void;

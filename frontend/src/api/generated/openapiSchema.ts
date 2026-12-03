@@ -14011,8 +14011,12 @@ export interface components {
              * @description The agent's own description; for `full_access`, the warning the agent shows.
              */
             description: string | null;
-            /** Display Name */
-            display_name: string;
+            /**
+             * Display Name
+             * @description The agent's own name; `null` for an agent DMW carries no adapter for, whose own mode is
+             *     its Auto.
+             */
+            display_name: string | null;
             kind: components["schemas"]["PermissionModeKind"];
         };
         /** OntologyModuleBody */

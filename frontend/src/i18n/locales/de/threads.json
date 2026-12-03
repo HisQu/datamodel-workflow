@@ -560,7 +560,8 @@
     "label": "Berechtigungen",
     "standard": "Erst fragen",
     "standardHint": "Der Agent fragt, bevor er handelt, und DMW antwortet nach dem Berechtigungsprofil dieses PCs.",
-    "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um das hier zu wählen. Bis dahin läuft dort jeder Agent in seinem eigenen Modus."
+    "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um das hier zu wählen. Bis dahin läuft dort jeder Agent in seinem eigenen Modus.",
+    "withheld": "Sein Agent bietet auf diesem PC nicht an: {{modes}}."
   },
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
@@ -819,6 +820,7 @@
     "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
     "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an.",
     "permission_mode_unavailable": "{{agent}} auf {{pc}} bietet die für diesen Lauf gewählten Berechtigungen nicht an und läuft deshalb nicht. Wählen Sie unter „Läuft mit“ andere für diesen Lauf.",
+    "permission_mode_unavailable_on_pc": "{{agent}} bietet den auf {{pc}} gewählten Berechtigungsmodus nicht mehr an und läuft deshalb nicht. Wählen Sie dort einen seiner aktuellen Modi.",
     "usage_limit": "Das Konto, das {{agent}} auf {{pc}} nutzt, hat sein {{limit}} erreicht. Melden Sie sich dort mit einem anderen Konto an, wählen Sie einen anderen Agenten für diesen Durchlauf, oder versuchen Sie es später erneut.",
     "usage_limit_until": "Das Konto, das {{agent}} auf {{pc}} nutzt, hat sein {{limit}} erreicht (wieder frei am {{time}}). Melden Sie sich dort mit einem anderen Konto an, wählen Sie einen anderen Agenten für diesen Durchlauf, oder versuchen Sie es dann erneut."
   },

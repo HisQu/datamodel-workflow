@@ -119,7 +119,11 @@ export type PermissionModes = OfferedPermissionMode[] | null;
  * The agent's own description; for `full_access`, the warning the agent shows.
  */
 export type Description = string | null;
-export type DisplayName1 = string;
+/**
+ * The agent's own name; `null` for an agent DMW carries no adapter for, whose own mode is
+ * its Auto.
+ */
+export type DisplayName1 = string | null;
 /**
  * What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,
  * 2 Dec 17:22: "run picks that ceiling but auto is standard"). The values are the kinds the

@@ -394,9 +394,9 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 | `think` | allow |
 | `switch_mode`, `other` | deny, except calls of the `dmw` MCP server and of allowed skill servers |
 
-- A Run's `permission_mode` (TA-3) the agent does not offer fails the turn with
-  `agent_unavailable` (reason `permission_mode_unavailable`, the agent's ID) before any
-  prompt, instead of running the agent in a mode the Run did not choose (security review
+- A Run's `permission_mode` (TA-3) the agent does not offer, or does not take, fails the
+  turn with `agent_unavailable` (reason `permission_mode_unavailable`, the agent's ID and the
+  Run's `permission_mode`) before any prompt, instead of running the agent in a mode the Run did not choose (security review
   M-8). The Run's host chooses another under **Runs with**. The mode decides what the agent
   asks about; what it asks is answered from the profile as below.
 - The answer uses the agent's own option IDs (T3 Code: "a display label is not
@@ -1237,17 +1237,20 @@ moved from the PC to the Run; the PC owner's own mode is no longer a second deci
   before it read as Auto, and Auto is not written, so they stay as they were.
 - **The ceiling is what DMW already lets the host do on the PC.** No list of DMW's caps it.
   The connector reports, per agent, the kinds its latest session offered
-  (`AgentReport.permission_modes`), in the agent's own words. The server refuses a newly
-  chosen kind the report doesn't list (`agent_unavailable`, `permission_mode_unavailable`,
-  naming the offered kinds) when the host chooses it; one it can't judge goes to the PC. What
-  the agent offers already follows the host's own setup: with `extend` their own settings
-  apply, so a setting that switches Bypass off withholds Full access. Whatever the agent asks,
+  (`AgentReport.permission_modes`), in the agent's own words. The server refuses a kind the
+  report doesn't list (`agent_unavailable`, `permission_mode_unavailable`, naming the offered
+  kinds) when the host chooses it, and on each PC the Run newly runs on: an attach, a
+  hand-off, a batch. One it can't judge goes to the PC. What the agent offers already follows
+  the host's own setup: with `extend` their own settings apply, so a setting that switches
+  Bypass off withholds Full access. The connector records a user-profile agent's modes only
+  from sessions in that setup, so a DMW-only Run's are unknown and its PC decides. Whatever the agent asks,
   the permission profile answers (CN-8), and below Full access the agent's own sandbox holds.
 - **Passed to the agent.** Every turn carries the Run's choice (`turn.start`
   `permission_mode`, feature `run_permission_modes/1`), and CN-5 step 4 selects the agent's mode
-  of that kind. A mode the session doesn't offer fails the turn before any prompt (CN-8). An
+  of that kind. A mode the session doesn't offer, or that the agent doesn't state after
+  taking it (Claude Code may fall back from Auto), fails the turn before any prompt (CN-8). An
   agent whose modes DMW can't tell apart (one without a carried adapter) runs Auto in its own
-  mode and no other choice. A connector without the feature (0.1.14, 0.1.15) gets no
+  mode and no other choice, and is reported so. A connector without the feature (0.1.14, 0.1.15) gets no
   `permission_mode` and runs the PC owner's own mode, as before; Run preparation then shows
   the choice greyed, with an update notice. The server is updated before connector 0.1.16 is
   offered (RE-3), so 0.1.16 never meets a server that sends no choice; if it did, it would run
