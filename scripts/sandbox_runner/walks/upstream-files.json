@@ -16,7 +16,7 @@
         {"full": true, "goto": "@review", "shot": "en-360-3-proposal", "wait": 6000},
         {"shot": "en-360-4-rule", "until": "/Rule 2/", "within": 15000},
         {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
-        {"fill": "Daniel's new rule and its worked example.", "label": "Why merge this version?"},
+        {"fill": "The new rule and its worked example.", "label": "Why merge this version?"},
         {
           "click": "Merge this version",
           "dump": true,
