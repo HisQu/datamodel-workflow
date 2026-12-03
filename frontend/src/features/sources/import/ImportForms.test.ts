@@ -227,11 +227,8 @@ describe("Lokal", () => {
   it("follows the Run of the upload's commit when the server could not start it yet, and says why when it never can", async () => {
     vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_pending", fileCount: 1, threadId: null, runFailure: null, importCommit: "e".repeat(40) });
     // Another upload landed meanwhile: the source's head is its commit, whose Run is not this upload's.
-    vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{
-      connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "f".repeat(40), upstreamAt: null, imported: null, importedAt: null,
-        requests: [{ newCommit: "e".repeat(40), state: "started", thread: "thread-2" }, { newCommit: "f".repeat(40), state: "started", thread: "thread-3" }], state: "update_running" },
-      thread: { status: "working", connectorOnline: true },
-    }]);
+    vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{ thread: { status: "working", connectorOnline: true }, connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "f".repeat(40), upstreamAt: null, imported: null, importedAt: null,
+      requests: [{ newCommit: "e".repeat(40), state: "started", thread: "thread-2" }, { newCommit: "f".repeat(40), state: "started", thread: "thread-3" }], state: "update_running" } }]);
     const onStarted = vi.fn();
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
     await pick([file("a.txt", "a")], false);
@@ -246,8 +243,7 @@ describe("Lokal", () => {
 
     expect(document.body.textContent).toContain(i18n.t("sources.import.run.failed"));
     expect(document.body.textContent).toContain(i18n.t("sources.connections.failures.workflow_unavailable"));
-    // Nothing further is handed over: a Run that never starts has no Thread.
-    expect(onStarted.mock.calls).toEqual([["thread-2"]]);
+    expect(onStarted.mock.calls).toEqual([["thread-2"]]); // a Run that never starts hands nothing over
   });
 
   // Spec: F16: the form shows the Workflow that runs; a corpus's later uploads run the one its first upload pinned.
