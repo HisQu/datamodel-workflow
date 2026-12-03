@@ -307,7 +307,7 @@
       "sendNote": "Senden",
       "short": {"needs_change": "braucht eine Änderung", "ok": "gesichtet"}
     },
-    "nextUnresolved": "Nächster offener",
+    "nextUnresolved": "Nächster offener Abschnitt",
     "openDecisions_one": "{{count}} offene Entscheidung",
     "openDecisions_other": "{{count}} offene Entscheidungen",
     "otherAdded_one": "{{count}} weitere Aussage hinzugefügt",
@@ -553,7 +553,7 @@
     "conflict": "Konflikt",
     "conflictExplained_one": "{{count}} stützt sich auf etwas, das fehlt oder ihm jetzt widerspricht",
     "conflictExplained_other": "{{count}} stützen sich auf etwas, das fehlt oder ihnen jetzt widerspricht",
-    "conflictMeaning": "Fällt unter die eine Bestätigung beim Übernehmen, mit Begründung; bei einem angenommenen Ergebnis zum Ansehen gezeigt. Jeder Befund nennt seinen Grund.",
+    "conflictMeaning": "Einen Konflikt, den die Prüfungen fanden, deckt die eine Bestätigung beim Übernehmen, mit Begründung. Ein Konflikt bei einem angenommenen Ergebnis wird nur zum Ansehen gezeigt; das Übernehmen verlangt dafür nichts.",
     "info": "Info",
     "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
     "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie",
