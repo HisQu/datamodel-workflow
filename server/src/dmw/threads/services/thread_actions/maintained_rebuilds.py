@@ -221,7 +221,13 @@ class MaintainedRebuilds:
                 await self._end_as(
                     record,
                     RebuildEvent.FAILED,
-                    RecordedProblem.of(DmwError(ErrorCode.THREAD_NOT_LIVE, "Its Run was closed.")),
+                    RecordedProblem.of(
+                        DmwError(
+                            ErrorCode.THREAD_NOT_LIVE,
+                            "Its Run was closed.",
+                            details={"reason": "run_closed"},
+                        )
+                    ),
                 )
                 return
             case ThreadState.SAVED:

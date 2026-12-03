@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import ErrorCode
+from dmw.threads.domain.turn_entries import without_echoed_words
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -62,7 +63,7 @@ def whole_problem(stored: Mapping[str, object], *, keep_step: bool) -> dict[str,
         "code": code.identifier,
         "title": code.title,
         "status": code.http_status.value,
-        "detail": detail if isinstance(detail, str) else "",
+        "detail": without_echoed_words(detail) if isinstance(detail, str) else "",
         "details": details,
     }
     step_key = stored.get("step_key")

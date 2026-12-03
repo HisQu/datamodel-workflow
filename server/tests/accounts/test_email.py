@@ -185,6 +185,28 @@ async def test_resend_refusal_never_repeats_a_link_from_the_email(
     assert "fictional-sign-in-token" not in raised.value.message
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("resend_stand_in", [HTTPStatus.UNPROCESSABLE_ENTITY], indirect=True)
+@pytest.mark.parametrize(
+    ("echo", "token"),
+    [
+        ("/reset-password?token=fictional-reset-token&lang=en", "fictional-reset-token"),
+        ("dmwr_F1ct10nalResetTokenF1ct10nal", "F1ct10nalResetTokenF1ct10nal"),
+    ],
+)
+async def test_resend_refusal_never_repeats_a_token_from_the_email(
+    resend_stand_in: _ResendStandIn, echo: str, token: str
+) -> None:
+    """A refusal may quote the link's path and query alone, or the token alone."""
+    resend_stand_in.answer = compact_json_text(
+        {"statusCode": 422, "message": f"Invalid html near {echo} in the body"}
+    ).encode()
+    with pytest.raises(DmwError) as raised:
+        await _resend(resend_stand_in).send(_rendered())
+    assert "HTTP 422: Invalid html near " in raised.value.message
+    assert token not in raised.value.message
+
+
 class _FailingSender:
     @property
     def delivers(self) -> bool:

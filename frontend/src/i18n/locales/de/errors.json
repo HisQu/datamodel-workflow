@@ -224,6 +224,10 @@
       "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines DMW Connectors. Der Grund des DMW Connectors steht unten.",
       "title": "Dieser PC lässt das Werkzeug nicht laufen"
     },
+    "item_withdrawn": {
+      "message": "Ein Element, das diese Arbeit ausführt, wurde als falsch oder unsicher zurückgezogen, deshalb führt es nichts mehr aus. Details nennen es; seine Ergebnisse stehen zur erneuten Prüfung bereit.",
+      "title": "Ein verwendetes Element wurde zurückgezogen"
+    },
     "last_administrator": {
       "message": "Die Installation braucht mindestens eine aktive Administration. Fügen Sie zuerst jemand anderen zu „Administrierende“ hinzu.",
       "title": "Die letzte Administration muss bleiben"
@@ -269,7 +273,7 @@
       "title": "Ergebnis ungültig"
     },
     "output_missing": {
-      "message": "Der Agent hat seinen Zug beendet, ohne das Ergebnis des Schritts abzugeben, vielleicht weil er vorzeitig aufgehört hat. Führen Sie den Schritt noch einmal aus.",
+      "message": "Der Zug wurde beendet, ohne das Ergebnis des Schritts abzugeben, vielleicht weil er vorzeitig aufgehört hat. Führen Sie den Schritt noch einmal aus.",
       "title": "Kein Ergebnis abgegeben"
     },
     "permission_denied": {
@@ -423,6 +427,12 @@
     },
     "thread_not_live": {
       "message": "Der DMW Connector des PCs, auf dem der Durchlauf läuft, ist offline, also kann gerade nur die Person schreiben, der dieser PC gehört. Forken Sie den Durchlauf, um selbst weiterzumachen.",
+      "reasons": {
+        "run_closed": {
+          "message": "Der Durchlauf, der diese Arbeit erledigte, wurde geschlossen, bevor er fertig war, deshalb hat die Arbeit aufgehört.",
+          "title": "Der Durchlauf wurde geschlossen"
+        }
+      },
       "title": "Der Durchlauf ist nicht verbunden"
     },
     "tool_call_limit_exceeded": {

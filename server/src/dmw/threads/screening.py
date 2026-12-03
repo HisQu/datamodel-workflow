@@ -9,7 +9,7 @@ RE2 runs in linear time, so no pattern can make screening hang.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 import re2
 
@@ -76,7 +76,22 @@ class SecretScreening:
         words = details.get("agent_message")
         if not isinstance(words, str):
             return dict(details)
-        screened = self.redact(words).text[:AGENT_MESSAGE_MAXIMUM]
+        screened = self.bounded(words, AGENT_MESSAGE_MAXIMUM)
         if not screened:
             return {key: value for key, value in details.items() if key != "agent_message"}
         return {**details, "agent_message": screened}
+
+    def bounded(self, text: str, maximum: int) -> str:
+        """`text` redacted and cut to `maximum` characters, in a form screening again keeps.
+        A marker is longer than what it hides, and the cut can leave a match a pattern anchors
+        at the end, so redact and cut until nothing changes; text that does not settle within
+        a few passes is dropped whole (empty), never kept half screened."""
+        for _ in range(_SETTLING_PASSES):
+            screened = self.redact(text).text[:maximum]
+            if screened == text:
+                return text
+            text = screened
+        return ""
+
+
+_SETTLING_PASSES: Final = 4

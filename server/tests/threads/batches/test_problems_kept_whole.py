@@ -27,10 +27,14 @@ from dmw.threads.persistence.maintained_rebuilds import (
 )
 from dmw.threads.protocol.turns import TurnOutcome
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
+from tests.support import at
 from tests.threads.log_builder import OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from dmw.kernel.persistence.documents import Document
+    from dmw.kernel.persistence.ports import DatabaseConnection
 
 _AT: Final = datetime(2026, 11, 20, tzinfo=UTC)
 _BATCH: Final = uuid.UUID("0192f0c1-0000-7000-8000-0000000000b1")
@@ -315,3 +319,96 @@ async def test_the_upgrade_rewrites_every_reduced_shape_once(tmp_path: Path) -> 
 
         assert again.nothing_to_upgrade
         assert again.unclassified == {}
+
+
+_WHOLE_ATTEMPT: Final = {
+    "code": "agent_failed",
+    "title": "Agent failed",
+    "status": 502,
+    "detail": "Already whole.",
+    "details": _RESETS,
+    "step_key": "annotate",
+}
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_the_upgrade_rewrites_only_the_reduced_attempts_among_whole_and_empty_ones(
+    tmp_path: Path,
+) -> None:
+    empty: dict[str, object] = {
+        "attempt": 3,
+        "thread_id": None,
+        "state": "cancelled",
+        "problem": None,
+    }
+    mixed = _item(0, None, [_attempt(_reduced("turn_failed")), _attempt(_WHOLE_ATTEMPT), empty])
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        items = connection.document_collection(ITEMS_COLLECTION_NAME)
+        await items.insert_one(mixed)
+
+        await ProblemsKeptWholeUpgrade(connection).run()
+
+        upgraded = await items.find_one({"_id": f"{_BATCH}#0"})
+        assert upgraded is not None
+        attempts = upgraded["earlier_attempts"]
+        assert isinstance(attempts, list)
+        assert at(attempts[0], "problem", "code") == "agent_failed"
+        assert at(attempts[0], "problem", "title") == "Agent failed"
+        assert attempts[1:] == [_attempt(_WHOLE_ATTEMPT), empty]
+
+
+class _RacingConnection:
+    """The test's database, where a retry writes the item between the upgrade's read and its
+    first write: the server takes requests while startup's upgrade runs (`application.py`,
+    `run_threads_in_background` waits one interval before `recover`)."""
+
+    def __init__(self, connection: DatabaseConnection, race: Document) -> None:
+        self._connection = connection
+        self._race: Document | None = race
+
+    def document_collection(self, name: str) -> object:
+        collection = self._connection.document_collection(name)
+        if name != ITEMS_COLLECTION_NAME:
+            return collection
+        racing = self
+
+        class _Racing:
+            def __getattr__(self, attribute: str) -> object:
+                return getattr(collection, attribute)
+
+            async def update_one(self, query: Document, update: Document) -> object:
+                if racing._race is not None:
+                    race, racing._race = racing._race, None
+                    await collection.update_one({"_id": query["_id"]}, race)
+                return await collection.update_one(query, update)
+
+        return _Racing()
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_a_retry_written_while_the_upgrade_runs_survives_it(tmp_path: Path) -> None:
+    """The upgrade writes only over the values it read; a retry's newer attempts stay, and
+    the next start upgrades what stayed reduced."""
+    retried = [_attempt(_reduced("turn_failed")), _attempt(_WHOLE_ATTEMPT)]
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        items = connection.document_collection(ITEMS_COLLECTION_NAME)
+        await items.insert_one(_item(0, _reduced("turn_failed"), [_attempt(_reduced("x"))]))
+        race: Document = {"$set": {"earlier_attempts": retried, "attempt": 3}}
+
+        await ProblemsKeptWholeUpgrade(_RacingConnection(connection, race)).run()  # type: ignore[arg-type]
+
+        raced = await items.find_one({"_id": f"{_BATCH}#0"})
+        assert raced is not None
+        assert raced["attempt"] == 3
+        assert at(raced["earlier_attempts"], 1) == _attempt(_WHOLE_ATTEMPT)
+        assert "title" not in _problem_of(raced), "not written over values it did not read"
+
+        await ProblemsKeptWholeUpgrade(connection).run()
+
+        upgraded = await items.find_one({"_id": f"{_BATCH}#0"})
+        assert upgraded is not None
+        assert _problem_of(upgraded)["code"] == "agent_failed"
+        assert at(upgraded["earlier_attempts"], 0, "problem", "code") == "agent_failed"
+        assert at(upgraded["earlier_attempts"], 1) == _attempt(_WHOLE_ATTEMPT)

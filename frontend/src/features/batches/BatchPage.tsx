@@ -22,7 +22,7 @@ import { servedProjectDecision, useProjects } from "../../projects/projectContex
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import ItemReferenceName from "../items/ItemReferenceName";
-import { recordedProblemError } from "../threads";
+import { RecordedProblemNotice, recordedProblemError } from "../threads";
 import { useSession } from "../../session/sessionContext";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -218,7 +218,7 @@ function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch
                 <td className="px-2 py-1">{item.segmentPath === null ? item.documentKey : `${item.documentKey} #${item.segmentPath}`}</td>
                 <td className="px-2 py-1">
                   {t(`batches.itemState.${item.state}`)}
-                  {item.problem === null ? null : <ErrorNotice error={recordedProblemError(item.problem)} compact={true} />}
+                  {item.problem === null ? null : <RecordedProblemNotice problem={item.problem} connectorId={batch.connectorId} compact={true} />}
                 </td>
                 <td className="px-2 py-1">{item.attempt}</td>
                 <td className="px-2 py-1">{usageText(item.usage, "–")}</td>

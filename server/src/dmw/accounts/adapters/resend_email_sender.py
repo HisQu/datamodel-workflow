@@ -24,6 +24,9 @@ _ERROR_BODY_LIMIT: Final = 4096
 _PROVIDER_MESSAGE_LIMIT: Final = 200
 _LINK: Final = re.compile(r"\b(?:https?|ftp)://\S+|\bwww\.\S+", re.IGNORECASE)
 """A link Resend may echo from the email it refused: a sign-in link carries its token."""
+_TOKEN: Final = re.compile(r"\bdmw[a-z]_[A-Za-z0-9_-]+|(?<=[?&]token=)[^\s&]+")
+"""A token Resend may echo without the link around it: a page's path and query alone, or the
+token itself (every family Accounts issues, `TokenPurpose`)."""
 
 
 @final
@@ -62,7 +65,8 @@ class ResendEmailSender:
             return ""
         key = self._settings.resend_api_key.get_secret_value()
         printable = "".join(character for character in message if character.isprintable())
-        return _LINK.sub("[link]", printable.replace(key, "[key]"))[:_PROVIDER_MESSAGE_LIMIT]
+        unlinked = _LINK.sub("[link]", printable.replace(key, "[key]"))
+        return _TOKEN.sub("[token]", unlinked)[:_PROVIDER_MESSAGE_LIMIT]
 
 
 def _resend_request(settings: EmailSettings, email: RenderedEmail) -> OutwardRequest:

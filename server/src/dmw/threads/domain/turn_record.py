@@ -21,11 +21,20 @@ if TYPE_CHECKING:
     from dmw.threads.domain.lifecycles import TurnState
     from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
     from dmw.threads.protocol.turns import AgentSessionMode
+    from dmw.threads.screening import SecretScreening
 
 type TurnCompletion = TurnFinishedPayload | ToolRunOutcome
 """A turn's result, kept on its record before any entry is written from it: an agent turn's
 `turn_finished` payload, or a tool turn's run (ADR-0026, option A). The connector's, a
 built-in tool's or the server's, which ends a turn itself."""
+
+
+def screened_completion(completion: TurnCompletion, screening: SecretScreening) -> TurnCompletion:
+    """`completion` with its problem as a Run may show it (D-4). A server before 3 Dec kept a
+    rejection's problem unscreened; it is screened as it enters the log."""
+    if completion.problem is None:
+        return completion
+    return completion.model_copy(update={"problem": completion.problem.screened(screening)})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

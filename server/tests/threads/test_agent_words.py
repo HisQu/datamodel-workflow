@@ -8,11 +8,18 @@ from __future__ import annotations
 
 from typing import Final
 
+import pytest
+
+from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.kernel.config import load_settings
+from dmw.kernel.config.threads import SecretPatternSetting
 from dmw.kernel.ids import ProjectId, TurnId
 from dmw.kernel.problem_causes import AGENT_MESSAGE_MAXIMUM
+from dmw.threads.connector_hub.turn_messages import error_from_problem
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnFinishedPayload
+from dmw.threads.domain.turn_record import screened_completion
 from dmw.threads.persistence.entries import stored_entry
+from dmw.threads.persistence.former_problems import upcast_problem
 from dmw.threads.protocol.turns import TurnOutcome
 from dmw.threads.protocol.values import Problem
 from dmw.threads.screening import SecretScreening
@@ -98,3 +105,80 @@ def test_an_entry_stored_with_unchecked_words_reads_them_screened() -> None:
     assert isinstance(words, str)
     assert FICTIONAL_KEY not in words
     assert len(words) == AGENT_MESSAGE_MAXIMUM
+
+
+@pytest.mark.parametrize("purpose", list(TokenPurpose))
+def test_every_token_family_accounts_issues_is_redacted(purpose: TokenPurpose) -> None:
+    """Sol round 1, P1-1: a join link's token was missed. The connector's list holds the same
+    families (`connector/test/logging/redaction.test.ts`)."""
+    token = SecretToken.issue(purpose).value
+
+    screened = SCREENING.screen_agent_words({"agent_message": f"Joined with {token} today."})
+
+    assert screened == {"agent_message": "Joined with [redacted: dmw_token] today."}
+
+
+@pytest.mark.parametrize(
+    ("detail", "shown"),
+    [
+        (
+            f'The agent stopped with an error. The agent said: "{WORDS}"',
+            "The agent stopped with an error.",
+        ),
+        (
+            f'The agent refused the session (ENOENT). The agent said: "{WORDS}" It ran the tested '
+            "Codex 0.63. The PC's owner can check the agent on the PC's page, then run the step "
+            "again.",
+            "The agent refused the session (ENOENT). It ran the tested Codex 0.63. The PC's owner "
+            "can check the agent on the PC's page, then run the step again.",
+        ),
+    ],
+)
+def test_the_words_october_connectors_copied_into_the_detail_go(detail: str, shown: str) -> None:
+    """Sol round 1, P1-2: connectors of 21 Oct to 15 Nov wrote the words, unscreened, into the
+    detail too, at its end or before the remedy. They go on write, on the log's read and in
+    the batch records' upcast; the screened words stay in `agent_message`."""
+    reported = _reported({"reason": "error", "agent_message": WORDS})
+    old = reported.model_copy(update={"detail": detail})
+
+    recorded = RecordedProblem.of_reported(old, SCREENING)
+    upcast = upcast_problem({"code": "turn_failed", "detail": detail})
+
+    assert recorded.detail == shown
+    assert recorded.details["agent_message"] == SCREENED
+    assert isinstance(upcast, dict)
+    assert upcast["detail"] == shown
+
+
+def test_words_screened_on_write_read_the_same_whatever_the_patterns() -> None:
+    """Sol round 1, P2-5: a marker is longer than what it hides, and the cut at the bound can
+    leave a match a pattern anchors at the end. What the log keeps reads back unchanged."""
+    expanding = SecretScreening(
+        (
+            SecretPatternSetting(name="hidden", pattern="secret"),
+            SecretPatternSetting(name="tail", pattern="[a-z]+$"),
+        )
+    )
+    words = "0" * (AGENT_MESSAGE_MAXIMUM - 9) + "secret"
+
+    written = RecordedProblem.of_reported(_reported({"agent_message": words}), expanding)
+
+    assert written.screened(expanding) == written
+    assert len(str(written.details.get("agent_message", ""))) <= AGENT_MESSAGE_MAXIMUM
+    assert "secret" not in str(written.details)
+
+
+def test_a_kept_result_is_screened_as_it_enters_the_log() -> None:
+    """Sol round 1, P1-3: a result an earlier server kept with the words unscreened."""
+    kept = RecordedProblem.of(error_from_problem(_reported({"agent_message": WORDS})))
+    log = LogBuilder().started(workflow=False)
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key=None), outcome=TurnOutcome.FAILED)
+    payload = log.entries[-1].payload
+    assert isinstance(payload, TurnFinishedPayload)
+    finished = payload.model_copy(update={"problem": kept})
+
+    screened = screened_completion(finished, SCREENING)
+
+    assert screened.problem is not None
+    assert screened.problem.details["agent_message"] == SCREENED

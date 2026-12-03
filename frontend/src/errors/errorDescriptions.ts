@@ -79,6 +79,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "output_missing",
   "predecessor_failed",
   "failure_unclassified",
+  "item_withdrawn",
   "thread_log_invalid",
   "connector_offline",
   "connector_lost",
@@ -137,7 +138,6 @@ export const UNDESCRIBED_PROBLEM_CODES = [
   "companion_edit_unsupported",
   "companion_publication_unknown",
   "item_retired",
-  "item_withdrawn",
   // Releases, exports and ResearchSpace: administrators' pages, still to word.
   "correction_base_stale",
   "export_target_changed",
@@ -194,6 +194,8 @@ export const REASONS_WITH_OWN_TEXT = {
   // A service that did not answer in time, such as GitHub in a Cloud import's check (live, 30 Nov):
   // it took too long, so waiting a minute helps; the server's sentence names the service.
   dependency_unavailable: ["timeout"],
+  // A maintained rebuild whose Run was closed: not a PC offline, which is the code's own text (Sol round 1 of #15, P2-6).
+  thread_not_live: ["run_closed"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
@@ -228,6 +230,9 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "context_limit_exceeded",
   "secret_detected",
   "output_invalid",
+  // The server names the output the turn did not hand in, and the withdrawn items (Sol round 1 of #15, P2-6).
+  "output_missing",
+  "item_withdrawn",
   "agent_failed",
   // The connector says why: not logged in, adapter missing, chosen permission mode not offered (F-2).
   "agent_unavailable",

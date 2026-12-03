@@ -68,14 +68,7 @@ class ItemProblem(RecordedProblem):
 
     @classmethod
     def at_step(cls, problem: RecordedProblem, step_key: str | None) -> ItemProblem:
-        return cls(
-            code=problem.code,
-            title=problem.title,
-            status=problem.status,
-            detail=problem.detail,
-            details=problem.details,
-            step_key=step_key,
-        )
+        return cls(**{**dict(problem), "step_key": step_key})
 
 
 @dataclass(frozen=True, slots=True)

@@ -13,8 +13,9 @@ import { useFollowedApprovalTarget } from "./useApprovalPage";
  * view when a step fails, rather than any other notice in the entry (EntryLog, #209 4.2). A session that failed while
  * the person's own install ran offers its PC's owner the tested program there (ADR-0046 D-5, #203). An agent the turn
  * found not signed in, not installed or without its chosen mode on its PC says so, with the fix there, as before a turn.
+ * A batch's item shows its Run's problem the same way, `compact` in its table (M1-4).
  */
-export default function RecordedProblemNotice({ problem, connectorId = null }: { problem: ProblemPayload["problem"]; connectorId?: string | null }) {
+export default function RecordedProblemNotice({ problem, connectorId = null, compact = false }: { problem: ProblemPayload["problem"]; connectorId?: string | null; compact?: boolean }) {
   const notReady = routeNotReadyOf(problem, connectorId);
   if (notReady !== null) {
     const words = causeOf(problem, "agent_failed")?.agent_message;
@@ -30,7 +31,7 @@ export default function RecordedProblemNotice({ problem, connectorId = null }: {
   const agentId = connectorId === null ? null : testedProgramAgent(problem);
   return (
     <div data-recorded-problem="" className="space-y-2">
-      <ErrorNotice error={recordedProblemError(problem)} />
+      <ErrorNotice error={recordedProblemError(problem)} compact={compact} />
       {agentId === null || connectorId === null ? null : <TestedProgramOnPc connectorId={connectorId} agentId={agentId} />}
     </div>
   );

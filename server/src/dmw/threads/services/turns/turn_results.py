@@ -47,6 +47,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.domain.turn_record import screened_completion
 from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.turns import (
     ProviderContact,
@@ -268,7 +269,8 @@ class TurnResults:
     ) -> TurnCompletion:
         """The result the server writes when it ends `turn` itself; its contact is the
         record's to decide."""
-        problem = RecordedProblem.of(error) if outcome is not TurnOutcome.CANCELLED else None
+        cancelled = outcome is TurnOutcome.CANCELLED
+        problem = None if cancelled else RecordedProblem.of(error).screened(self._screening)
         connector = str(turn.connector_id) if turn.connector_id is not None else None
         if turn.session_key is None:
             return ToolRunOutcome(
@@ -334,15 +336,14 @@ class TurnResults:
     async def _deliver_held(self, turn: TurnRecord) -> int | None:
         recorded = await self._recorded(turn)
         if recorded is None:
-            match turn.completion:
+            kept = turn.completion
+            match None if kept is None else screened_completion(kept, self._screening):
                 case None:
                     return None
-                case TurnFinishedPayload():
-                    recorded = await self._append(turn, turn.completion)
-                case ToolRunOutcome():
-                    recorded = await self._require_tool_entries().write_entries(
-                        turn, turn.completion
-                    )
+                case TurnFinishedPayload() as finished:
+                    recorded = await self._append(turn, finished)
+                case ToolRunOutcome() as run:
+                    recorded = await self._require_tool_entries().write_entries(turn, run)
         await self.finish(turn, recorded)
         return recorded.number
 

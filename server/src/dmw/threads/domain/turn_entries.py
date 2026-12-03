@@ -8,6 +8,7 @@ received, with no second definition.
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
@@ -81,8 +82,17 @@ class RecordedProblem(ThreadsModel):
             title=problem.title,
             status=problem.status,
             detail=problem.detail,
-            details=screening.screen_agent_words(problem.details),
-        )
+            details=problem.details,
+        ).screened(screening)
+
+    def screened(self, screening: SecretScreening) -> Self:
+        """This problem as a Run may show it (D-4): the agent's words only in
+        `details.agent_message`, redacted and bounded. Screening it again changes nothing."""
+        detail = without_echoed_words(self.detail)
+        details = screening.screen_agent_words(self.details)
+        if detail == self.detail and details == self.details:
+            return self
+        return self.model_copy(update={"detail": detail, "details": details})
 
     @classmethod
     def of(cls, error: DmwError) -> Self:
@@ -100,6 +110,16 @@ class RecordedProblem(ThreadsModel):
         return DmwError(
             ErrorCode.of_identifier(self.code) or unknown, self.detail, details=self.details
         )
+
+
+_ECHOED_WORDS: Final = re.compile(r' The agent said: ".*"', re.DOTALL)
+
+
+def without_echoed_words(detail: str) -> str:
+    """`detail` without the agent's words that connectors of 21 Oct to 15 Nov copied into it
+    unscreened (` The agent said: "…"`, at its end or before the remedy, which has no
+    quotes); the words themselves stay in `details.agent_message`, screened."""
+    return _ECHOED_WORDS.sub("", detail)
 
 
 class OutputKind(StrEnum):

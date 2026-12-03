@@ -19,6 +19,7 @@ from dmw.kernel.json_forms import JcsDigest, jcs_digest
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.entries import ThreadEntry
+from dmw.threads.domain.turn_entries import without_echoed_words
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -48,17 +49,21 @@ class StoredEntry(StoredDocument):
     """Set for entries about one turn, to count its tool calls."""
 
     def screened(self, screening: SecretScreening) -> StoredEntry:
-        """This entry with its problem's agent words redacted and bounded."""
+        """This entry with its problem as a Run may show it (`RecordedProblem.screened`)."""
         problem = self.payload.get("problem")
-        details = problem.get("details") if isinstance(problem, dict) else None
-        if not isinstance(problem, dict) or not isinstance(details, dict):
+        if not isinstance(problem, dict):
             return self
-        screened = screening.screen_agent_words(details)
-        if screened == details:
+        details, detail = problem.get("details"), problem.get("detail")
+        if not isinstance(details, dict) or not isinstance(detail, str):
             return self
-        return self.model_copy(
-            update={"payload": {**self.payload, "problem": {**problem, "details": screened}}}
-        )
+        screened = {
+            **problem,
+            "detail": without_echoed_words(detail),
+            "details": screening.screen_agent_words(details),
+        }
+        if screened == problem:
+            return self
+        return self.model_copy(update={"payload": {**self.payload, "problem": screened}})
 
     def entry(self) -> ThreadEntry:
         return ThreadEntry.model_validate(
