@@ -18,14 +18,20 @@ function sentBack(mayPropose: boolean): Review {
 }
 
 describe("decision rules", () => {
-  // Spec: 29 Oct review-page finding: an item awaiting this curator's approval leads before merge.
-  it("leads with approval while a covered item has no approval, even when self-merge is permitted", () => {
-    const ready = fictionalReview();
-    const review = fictionalReview({ summary: { ...ready.summary, uncovered: [{ kind: "ontology_module", itemId: "core" }] } });
-    expect(actionAvailable("merge", review, loaded)).toBe(true);
-    expect(primaryAction(offeredActions(review), review, loaded)).toBe("approve");
-    // The approval settles coverage; merge becomes the next action without changing its rule.
-    expect(primaryAction(offeredActions(ready), ready, loaded)).toBe("merge");
+  // Spec: Johannes, 4 Nov 19:22 ("he didn't get guided clearly") and 3 Dec 11:10 ("do i need to go through 62 manually"):
+  // the action that settles module B's next step leads, and the web keeps no rule of its own beside it.
+  it("leads with the action that settles module B's next step", () => {
+    const at = (nextStep: Review["openDecisions"]["nextStep"]) => {
+      const review = fictionalReview();
+      return fictionalReview({ openDecisions: { ...review.openDecisions, nextStep } });
+    };
+    expect(primaryAction(offeredActions(at("blocked")), at("blocked"), loaded)).toBe("request_changes");
+    expect(primaryAction(offeredActions(at("approvals")), at("approvals"), loaded)).toBe("approve");
+    expect(primaryAction(offeredActions(at("confirm")), at("confirm"), loaded)).toBe("merge");
+    // Uncovered items the viewer's own merge covers lead with merge, not with an approval (Sol r2, the image check of 3 Dec).
+    const covered = at("merge");
+    const ownMerge = { ...covered, summary: { ...covered.summary, uncovered: [{ kind: "ontology_module" as const, itemId: "core" }] } };
+    expect(primaryAction(offeredActions(ownMerge), ownMerge, loaded)).toBe("merge");
   });
   // Spec: Johannes, 4 Nov 19:22 ("he didn't get guided clearly") and 3 Dec 11:10 ("do i need to go through 62 manually"):
   // the action that settles the next admission decision leads; unmarked units decide nothing, so the one confirmation
