@@ -11,6 +11,7 @@
     ["cli"],
     ["runtime"],
     ["approvalPage", "capabilities", "turns"],
+    ["agentAccounts"],
     ["routes"],
     ["gta", "hubClient", "pairing", "agentPrograms"],
     ["tools"],
