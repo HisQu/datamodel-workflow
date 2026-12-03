@@ -17,3 +17,5 @@ export { default as WorkflowRunsLink } from "./list/WorkflowRunsLink";
 /** The window's live socket and its context, for a host that gives its own (a test's); the app's is `ThreadLiveProvider`. */
 export { ThreadLiveClient } from "./live/threadLiveClient";
 export { ThreadLiveContext } from "./live/threadLiveContext";
+/** A recorded problem (a Run's, a batch item's, a rebuild's) as the one error type `ErrorNotice` shows (NFR-5). */
+export { recordedProblemError } from "./entries/recordedProblems";

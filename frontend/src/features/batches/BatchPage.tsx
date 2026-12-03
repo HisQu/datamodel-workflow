@@ -22,6 +22,7 @@ import { servedProjectDecision, useProjects } from "../../projects/projectContex
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import ItemReferenceName from "../items/ItemReferenceName";
+import { recordedProblemError } from "../threads";
 import { useSession } from "../../session/sessionContext";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -137,7 +138,7 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
                 {chunk.changeSetId === null ? null : (
                   <> · <WorkspaceLink route={appPaths.review(chunk.changeSetId)} className="app-link underline">{t("batches.review")}</WorkspaceLink></>
                 )}
-                {chunk.problem === null ? null : ` · ${chunk.problem.detail}`}
+                {chunk.problem === null ? null : <ErrorNotice error={recordedProblemError(chunk.problem)} compact={true} />}
               </li>
             ))}
           </ul>
@@ -217,7 +218,7 @@ function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch
                 <td className="px-2 py-1">{item.segmentPath === null ? item.documentKey : `${item.documentKey} #${item.segmentPath}`}</td>
                 <td className="px-2 py-1">
                   {t(`batches.itemState.${item.state}`)}
-                  {item.problem === null ? null : <span className="app-text-muted block">{item.problem.code}: {item.problem.detail}</span>}
+                  {item.problem === null ? null : <ErrorNotice error={recordedProblemError(item.problem)} compact={true} />}
                 </td>
                 <td className="px-2 py-1">{item.attempt}</td>
                 <td className="px-2 py-1">{usageText(item.usage, "–")}</td>

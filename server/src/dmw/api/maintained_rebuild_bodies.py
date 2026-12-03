@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.threads import RebuildState
+from dmw.threads import RebuildState, RecordedProblem
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ChangeSetId
@@ -18,11 +18,6 @@ if TYPE_CHECKING:
 
 class _Body(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class RebuildProblemBody(_Body):
-    code: str
-    message: str
 
 
 class MaintainedRebuildBody(_Body):
@@ -35,7 +30,7 @@ class MaintainedRebuildBody(_Body):
     thread_id: str | None = Field(
         description="The Run it runs in; null until it starts on its host's PC."
     )
-    problem: RebuildProblemBody | None = Field(
+    problem: RecordedProblem | None = Field(
         default=None, description="Why it failed: the host PC's own reason, or the output's."
     )
 
@@ -47,16 +42,11 @@ class MaintainedRebuildBody(_Body):
             return cls(
                 change_set_id=str(change_set), head=str(head), state=None, host=None, thread_id=None
             )
-        problem = record.problem
         return cls(
             change_set_id=str(change_set),
             head=str(head),
             state=record.state,
             host=str(record.host),
             thread_id=str(record.thread_id) if record.thread_id is not None else None,
-            problem=(
-                RebuildProblemBody(code=problem.code, message=problem.message)
-                if problem is not None
-                else None
-            ),
+            problem=record.problem,
         )

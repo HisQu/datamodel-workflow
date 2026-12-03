@@ -154,9 +154,9 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
     mcp = settings.mcp_endpoint
-    storage = ThreadsStorage(connection)
-    log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     screening = SecretScreening(settings.secret_patterns)
+    storage = ThreadsStorage(connection, screening)
+    log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     results = TurnResults(storage, log, screening, events=events, now=now)
     access = TurnAccess(project_readers, storage, results, removed_projects)
     capabilities = CapabilityChecker(
@@ -233,6 +233,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         proposals=ToolProposals(content, tool_uploads, library_pin_permission),
         uploads=tool_uploads,
         upload_tokens=upload_tokens,
+        screening=screening,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
     )
     results.connect_tool_entries(tool_results)

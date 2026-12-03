@@ -2,6 +2,8 @@ import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "./acpAgent
 import { isAuthenticationRequired } from "./acpSessionOpener.js";
 import type { AgentFailedCause, AgentFailureReason, ProblemDetails, SessionOpenStage } from "../../protocol/problems.js";
 import { usageLimitOf } from "./usageLimit.js";
+import { redactText } from "../../logging/redaction.js";
+import { agentMessageMaximum } from "../../protocol/generated/problemSpecifications.js";
 
 /** A failure's facts, of the type the server's registry gives `agent_failed` (F-2, NFR-5): plain values only, so the turn's problem and the log line carry the same ones. */
 export type AgentFailureDetails = AgentFailedCause & ProblemDetails;
@@ -12,7 +14,7 @@ export interface AgentFailure {
   readonly details: AgentFailureDetails;
   /** The agent's JSON-RPC error code, for the log (CN-13 allows error codes). */
   readonly agentErrorCode: number | null;
-  /** The agent's own words, for the PC's log only, whose redaction holds keys and tokens; never sent (D-4). */
+  /** The agent's own words, whole, for the PC's log, whose redaction holds keys and tokens. The Run gets them redacted and bounded in `details.agent_message` (D-4). */
   readonly agentMessage: string | null;
 }
 
@@ -39,9 +41,10 @@ const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
 /**
  * Names the reason a prompt failed, from the agent's JSON-RPC error and whether its process
  * still runs. An error without a JSON-RPC code is the connection closing: the adapter
- * exited, often before Node reports it. The Run is told DMW's sentence for the reason and
- * checked fields only, never the agent's words (D-4 of the connector-setup draft, agreed
- * 15 Nov): those go to the PC's log as `agentMessage`.
+ * exited, often before Node reports it. The Run is told DMW's sentence for the reason, the
+ * checked fields and the agent's own words redacted and bounded (D-4; Johannes, 2 Dec 17:22:
+ * "Redacted and bounded"); the server redacts them again with its own patterns. The PC's log
+ * keeps them whole as `agentMessage`.
  */
 export function describeAgentFailure(error: unknown, adapterExited: boolean, now: Date = new Date()): AgentFailure {
   const { code, message, data } = errorParts(error);
@@ -55,15 +58,26 @@ export function describeAgentFailure(error: unknown, adapterExited: boolean, now
         : limit !== null
           ? "usage_limit"
           : (reasonPatterns.find(([, pattern]) => pattern.test(message))?.[0] ?? (adapterExited || code === null ? "exited" : "error"));
+  // Without a code the words are the connection's own ("ACP connection closed"), not the agent's.
+  const agentMessage = code === null || message === "" ? null : message;
+  const words = agentMessage === null ? "" : wordsForTheRun(agentMessage);
   const details: AgentFailureDetails = {
     reason,
     ...(code === null ? {} : { agent_error_code: code }),
     ...(limit === null ? {} : { limit: limit.limit, resets_at: limit.resetsAt }),
     ...(error instanceof AgentProgramNotStartedError && error.systemError !== null ? { system_error: error.systemError } : {}),
+    ...(words === "" ? {} : { agent_message: words }),
   };
-  // Without a code the words are the connection's own ("ACP connection closed"), not the agent's.
-  const agentMessage = code === null || message === "" ? null : message;
   return { reason, detail: reasonDetails[reason], details, agentErrorCode: code, agentMessage };
+}
+
+/** A user's folder in a path the agent names, up to the next separator: the PC owner's name stays on the PC. */
+const homeFolder = /([\\/](?:home|Users)[\\/])[^\\/\r\n]+(?=[\\/])|([\\/](?:home|Users)[\\/])[^\\/\s]+/gi;
+
+/** The agent's words as its Run may show them: keys, tokens and the owner's folder name redacted, then cut to the bound by character. */
+function wordsForTheRun(message: string): string {
+  const redacted = redactText(message).replace(homeFolder, (_match, before: string | undefined, end: string | undefined) => `${before ?? end ?? ""}[user]`);
+  return Array.from(redacted).slice(0, agentMessageMaximum).join("");
 }
 
 /** What the agent's program was doing at each stage after it started, and what it refused there. */

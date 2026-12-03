@@ -1,5 +1,6 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { readRecordedProblem, type RecordedProblem } from "../threads/recordedProblem";
 import { readStringList } from "./contentDecoders";
 
 /**
@@ -35,7 +36,7 @@ export interface MaintainedBlock {
 export interface MaintainedRebuildStatus {
   readonly state: ApiSchema<"RebuildState"> | null;
   readonly threadId: string | null;
-  readonly problem: string | null;
+  readonly problem: RecordedProblem | null;
 }
 export interface MergeBlocks {
   readonly blocked: boolean;
@@ -99,11 +100,10 @@ const REBUILD_STATES = enumMembers<ApiSchema<"RebuildState">>({ running: true, w
 function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
   if (value === undefined || value === null) return null;
   const rebuild = readObject(value, "maintained rebuild");
-  const problem = rebuild["problem"] === undefined || rebuild["problem"] === null ? null : readString(readObject(rebuild["problem"], "rebuild problem"), "message");
   return {
     state: rebuild["state"] === null ? null : readOneOf(rebuild, "state", REBUILD_STATES),
     threadId: readNullableString(rebuild, "thread_id"),
-    problem,
+    problem: readRecordedProblem(rebuild["problem"], "rebuild problem"),
   };
 }
 

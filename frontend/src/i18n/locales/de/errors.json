@@ -166,6 +166,10 @@
       "message": "Das Veröffentlichungsziel hat die Daten abgelehnt oder war nicht erreichbar. Das Veröffentlichen ist als fehlgeschlagen vermerkt; versuchen Sie es noch einmal.",
       "title": "Das Ziel hat die Daten nicht angenommen"
     },
+    "failure_unclassified": {
+      "message": "Das ist fehlgeschlagen, bevor DMW Ursachen so benannte wie heute, daher kann es nicht mehr dazu sagen. Wird es neu gestartet und schlägt wieder fehl, zeigt sich die heutige Ursache.",
+      "title": "Früherer Fehler"
+    },
     "first_administrator_setup_closed": {
       "message": "Diese Installation hat schon ihre erste Administration, oder es ist kein Einrichtungs-Token konfiguriert. Melden Sie sich stattdessen an.",
       "title": "Die Einrichtung ist geschlossen"
@@ -264,6 +268,10 @@
       "message": "Das Ergebnis passt nicht zum Ausgabeformat des Schritts. Die Details sagen, was falsch ist.",
       "title": "Ergebnis ungültig"
     },
+    "output_missing": {
+      "message": "Der Agent hat seinen Zug beendet, ohne das Ergebnis des Schritts abzugeben, vielleicht weil er vorzeitig aufgehört hat. Führen Sie den Schritt noch einmal aus.",
+      "title": "Kein Ergebnis abgegeben"
+    },
     "permission_denied": {
       "message": "Ihre Berechtigungen erlauben das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen.",
       "reasons": {
@@ -289,6 +297,10 @@
     "permission_profile_unknown": {
       "message": "Der DMW Connector des PCs, auf dem der Durchlauf läuft, hat kein Berechtigungsprofil dieses Namens. Die Person, der der PC gehört, kann eines wählen, das er meldet.",
       "title": "Unbekanntes Berechtigungsprofil"
+    },
+    "predecessor_failed": {
+      "message": "Dieser Teil der Stapelverarbeitung baut auf einem früheren Teil auf, der fehlgeschlagen ist oder nichts abgegeben hat, worauf er aufbauen kann. Sobald jener Teil gelingt, starten Sie diesen noch einmal.",
+      "title": "Ein früherer Teil ist fehlgeschlagen"
     },
     "project_creation_not_allowed": {
       "message": "Diese Installation lässt Mitglieder keine Projekte anlegen. Bitten Sie eine Administratorin oder einen Administrator, eines anzulegen und Sie aufzunehmen.",

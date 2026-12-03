@@ -3,7 +3,8 @@
 The unique index on (thread, number) is the sequencer: of two writers inserting the same
 number, one wins and the other sees a duplicate key. The partial unique index on (thread,
 idempotency key) makes a repeated write find the entry it made before. Entries are never
-updated or deleted.
+updated or deleted, so every read screens a recorded problem's agent words again (D-4):
+connectors of 21 Oct to 15 Nov sent them unchecked.
 """
 
 from __future__ import annotations
@@ -23,8 +24,9 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.kernel.ids import ProjectId, ThreadId, TurnId
-    from dmw.kernel.persistence.documents import DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.screening import SecretScreening
 
 ENTRIES_COLLECTION_NAME: Final = "threads_entries"
 
@@ -44,6 +46,19 @@ class StoredEntry(StoredDocument):
     search_text: str | None
     turn_id: uuid.UUID | None
     """Set for entries about one turn, to count its tool calls."""
+
+    def screened(self, screening: SecretScreening) -> StoredEntry:
+        """This entry with its problem's agent words redacted and bounded."""
+        problem = self.payload.get("problem")
+        details = problem.get("details") if isinstance(problem, dict) else None
+        if not isinstance(problem, dict) or not isinstance(details, dict):
+            return self
+        screened = screening.screen_agent_words(details)
+        if screened == details:
+            return self
+        return self.model_copy(
+            update={"payload": {**self.payload, "problem": {**problem, "details": screened}}}
+        )
 
     def entry(self) -> ThreadEntry:
         return ThreadEntry.model_validate(
@@ -105,12 +120,16 @@ def stored_entry(
 
 @final
 class EntryRepository:
-    __slots__ = ("_collection",)
+    __slots__ = ("_collection", "_screening")
 
-    def __init__(self, connection: DatabaseConnection) -> None:
+    def __init__(self, connection: DatabaseConnection, screening: SecretScreening) -> None:
         self._collection: DocumentCollection = connection.document_collection(
             ENTRIES_COLLECTION_NAME
         )
+        self._screening = screening
+
+    def _read(self, document: Document) -> StoredEntry:
+        return StoredEntry.from_document(document).screened(self._screening)
 
     async def ensure_indexes(self) -> None:
         await self._collection.ensure_indexes(
@@ -157,11 +176,11 @@ class EntryRepository:
         found = await self._collection.find_one(
             {"thread_id": thread_id.value, "idempotency_key": idempotency_key}
         )
-        return StoredEntry.from_document(found) if found is not None else None
+        return self._read(found) if found is not None else None
 
     async def find(self, thread_id: ThreadId, number: int) -> StoredEntry | None:
         found = await self._collection.find_one({"thread_id": thread_id.value, "number": number})
-        return StoredEntry.from_document(found) if found is not None else None
+        return self._read(found) if found is not None else None
 
     async def read_range(
         self, thread_id: ThreadId, *, after: int, up_to: int | None, limit: int | None
@@ -175,7 +194,7 @@ class EntryRepository:
             sort=[("number", SortDirection.ASCENDING)],
             limit=limit,
         )
-        return [StoredEntry.from_document(document) for document in found]
+        return [self._read(document) for document in found]
 
     async def last_of_turn(self, turn_id: TurnId, kind: str) -> StoredEntry | None:
         found = await self._collection.find_many(
@@ -183,7 +202,7 @@ class EntryRepository:
             sort=[("number", SortDirection.DESCENDING)],
             limit=1,
         )
-        return StoredEntry.from_document(found[0]) if found else None
+        return self._read(found[0]) if found else None
 
     async def count_of_turn(self, turn_id: TurnId, kind: str) -> int:
         return await self._collection.count({"turn_id": turn_id.value, "kind": kind})

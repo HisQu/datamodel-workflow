@@ -28,6 +28,10 @@ from dmw.threads.batches.domain.states import BatchItemState, BatchState, PauseR
 from dmw.threads.batches.persistence.batches import BatchRecord
 from dmw.threads.batches.persistence.chunks import ChunkRecord, ChunkState
 from dmw.threads.batches.persistence.items import BatchItemRecord, StoredAttempt
+from dmw.threads.batches.persistence.problems_kept_whole import (
+    ProblemsKeptWholeReport,
+    ProblemsKeptWholeUpgrade,
+)
 from dmw.threads.batches.persistence.storage import BatchStorage
 from dmw.threads.batches.services.acceptances import BatchAcceptances
 from dmw.threads.batches.services.chunks import ChunkProposals
@@ -66,6 +70,8 @@ class BatchRuns:
     background: BackgroundTasks
     """Step skips a round defers until the child's append has returned; shutdown waits
     for them before the database closes."""
+    problems_kept_whole: ProblemsKeptWholeUpgrade
+    """Rewrites reduced stored problems whole at every start (M1-4)."""
 
 
 def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
@@ -107,6 +113,7 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
         chunks=chunks,
         execution=PlanExecution(context, storage),
         background=background,
+        problems_kept_whole=ProblemsKeptWholeUpgrade(connection),
     )
 
 
@@ -133,6 +140,8 @@ __all__ = [
     "ParentFollower",
     "PauseReason",
     "PerItemChangeSets",
+    "ProblemsKeptWholeReport",
+    "ProblemsKeptWholeUpgrade",
     "RouteBudget",
     "RouteCondition",
     "StepTurn",

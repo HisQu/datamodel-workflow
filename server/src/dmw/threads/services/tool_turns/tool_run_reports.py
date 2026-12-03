@@ -27,10 +27,14 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.protocol.tool_runs import ToolRunFinished
+    from dmw.threads.screening import SecretScreening
 
 
 def reported_run(
-    result: ToolRunFinished, request: ToolTurnRequestedPayload, connector_id: ConnectorId
+    result: ToolRunFinished,
+    request: ToolTurnRequestedPayload,
+    connector_id: ConnectorId,
+    screening: SecretScreening,
 ) -> ToolRunOutcome:
     """The connector's report with the declared kinds applied; failed, with no outputs, when
     its outputs are not the declared ones or its SDK is not one this server sends."""
@@ -50,7 +54,9 @@ def reported_run(
         memoized=report.memoized,
         usage=report.usage,
         provider_contact=result.provider_contact,
-        problem=RecordedProblem.of_reported(result.problem) if result.problem is not None else None,
+        problem=RecordedProblem.of_reported(result.problem, screening)
+        if result.problem is not None
+        else None,
         connector_id=str(connector_id),
         started_at=result.started_at,
         finished_at=result.finished_at,

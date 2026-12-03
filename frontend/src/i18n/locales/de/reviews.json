@@ -552,7 +552,7 @@
     "preExistingCount_other": "{{count}} Verletzungen waren schon in der Ausgangsversion; sie verhindern das Übernehmen nicht.",
     "rebuildHere": "Auf meinem PC neu erstellen",
     "rebuildState": {
-      "failed": "Die Neuerstellung ist fehlgeschlagen: {{problem}}",
+      "failed": "Die Neuerstellung ist fehlgeschlagen",
       "running": "Die Neuerstellung läuft.",
       "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
     },

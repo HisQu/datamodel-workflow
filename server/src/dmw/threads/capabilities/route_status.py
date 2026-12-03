@@ -12,7 +12,7 @@ preparation refuses it and says why.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.capabilities.resolution import route_unavailability
@@ -28,6 +28,15 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.turns import TurnRoute
 
 type RouteRuns = Callable[[TurnRoute], bool]
+
+ROUTE_BLOCKING_PROBLEMS: Final = frozenset(
+    {
+        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
+        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
+    }
+)
+"""Problems after which the route's status blocks it (`ProviderRouteState.blocks_turns`): every
+further call on it would meet them too."""
 """Whether a fallback route can run the turn; preparation's capability check decides it."""
 
 

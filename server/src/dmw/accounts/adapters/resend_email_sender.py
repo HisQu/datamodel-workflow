@@ -8,6 +8,7 @@ line. The request goes through the kernel's outward HTTP client.
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -21,6 +22,8 @@ if TYPE_CHECKING:
 _ACCEPTED_STATUSES: Final = frozenset({200, 201, 202})
 _ERROR_BODY_LIMIT: Final = 4096
 _PROVIDER_MESSAGE_LIMIT: Final = 200
+_LINK: Final = re.compile(r"\b(?:https?|ftp)://\S+|\bwww\.\S+", re.IGNORECASE)
+"""A link Resend may echo from the email it refused: a sign-in link carries its token."""
 
 
 @final
@@ -49,8 +52,8 @@ class ResendEmailSender:
             )
 
     def _provider_message(self, body: bytes) -> str:
-        """What Resend says about a refusal ("The domain is not verified"), short and
-        without the key, for the operator who has to fix it."""
+        """What Resend says about a refusal ("The domain is not verified"), short, without
+        the key and without links, for the operator who has to fix it."""
         try:
             message = json.loads(body[:_ERROR_BODY_LIMIT])["message"]
         except (ValueError, KeyError, TypeError):
@@ -59,7 +62,7 @@ class ResendEmailSender:
             return ""
         key = self._settings.resend_api_key.get_secret_value()
         printable = "".join(character for character in message if character.isprintable())
-        return printable.replace(key, "[key]")[:_PROVIDER_MESSAGE_LIMIT]
+        return _LINK.sub("[link]", printable.replace(key, "[key]"))[:_PROVIDER_MESSAGE_LIMIT]
 
 
 def _resend_request(settings: EmailSettings, email: RenderedEmail) -> OutwardRequest:

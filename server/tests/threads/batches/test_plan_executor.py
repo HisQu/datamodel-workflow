@@ -266,12 +266,12 @@ async def test_units_dependencies_context_assemblies_and_resume(
             assert sum(entry.payload.kind == "turn_requested" for entry in path) == 1
 
 
-@pytest.mark.parametrize("failure", ["predecessor_failed", "context_over_budget"])
+@pytest.mark.parametrize("failure", ["predecessor_failed", "context_limit_exceeded"])
 async def test_failed_dependency_or_context_never_requests_a_turn(
     processes_world: World, failure: str
 ) -> None:
     world = processes_world
-    batch = await planned(world, budget=0 if failure == "context_over_budget" else 2000)
+    batch = await planned(world, budget=0 if failure == "context_limit_exceeded" else 2000)
     async with connected(world) as socket:
         await world.threads.batches.controls.start(batch.batch_id, world.host)
         await socket.wait_for("turn.start", count=2)

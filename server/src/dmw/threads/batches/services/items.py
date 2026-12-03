@@ -20,7 +20,6 @@ from dmw.kernel.refs import VersionRef
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.batches.domain.observation import (
     INTERRUPTIONS,
-    ROUTE_BLOCKING,
     WITHDRAWN,
     ChildStatus,
     ItemProblem,
@@ -38,11 +37,11 @@ from dmw.threads.batches.domain.states import (
 from dmw.threads.batches.persistence.items import (
     NO_USAGE,
     StoredAttempt,
-    StoredProblem,
     StoredUsage,
     stored_turns,
 )
 from dmw.threads.batches.services.plan_execution import PlanExecution
+from dmw.threads.capabilities.route_status import ROUTE_BLOCKING_PROBLEMS
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.protocol.turns import AgentSetupKind
 
@@ -263,9 +262,7 @@ class BatchItems:
     def _observed_fields(self, observed: ChildObservation) -> dict[str, object]:
         return {
             "problem": (
-                StoredProblem.of(observed.problem).model_dump(mode="python")
-                if observed.problem is not None
-                else None
+                observed.problem.model_dump(mode="python") if observed.problem is not None else None
             ),
             "turns": stored_turns(observed.turns),
             "usage": StoredUsage.of(observed.usage).model_dump(mode="python"),
@@ -290,7 +287,7 @@ class BatchItems:
         current = await self._storage.batches.find(batch.batch_id)
         if current is None:
             return
-        if problem.code in ROUTE_BLOCKING and current.state is BatchState.RUNNING:
+        if problem.code in ROUTE_BLOCKING_PROBLEMS and current.state is BatchState.RUNNING:
             await self._storage.batches.transition(
                 current,
                 BatchEvent.PAUSE,
@@ -367,7 +364,7 @@ class BatchItems:
         current = await self._storage.items.find(item.key)
         if current is None or current.state is not BatchItemState.RUNNING:
             return
-        problem = StoredProblem(code=error.code.identifier, detail=error.message, step_key=None)
+        problem = ItemProblem.of(error)
         failed = await self._storage.items.transition(
             current,
             BatchItemEvent.FAIL,
@@ -395,7 +392,7 @@ def next_attempt_fields(item: BatchItemRecord, problem: ItemProblem | None) -> d
         attempt=item.attempt,
         thread_id=item.thread_id.value if item.thread_id is not None else None,
         state=item.state,
-        problem=StoredProblem.of(problem) if problem is not None else None,
+        problem=problem,
     )
     return {
         "attempt": item.attempt + 1,

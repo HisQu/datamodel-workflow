@@ -25,7 +25,7 @@ from dmw.threads.preparation.turn_builder import FallbackTooLarge, PreparedTurn
 from dmw.threads.protocol.values import Problem
 from dmw.threads.services.turns.sessions import StoredReport, prepared_on_a_capable_route
 from dmw.threads.services.turns.turn_results import recorded_problem
-from tests.threads.fictional_threads import AGENT_ID, capability_report
+from tests.threads.fictional_threads import AGENT_ID, NO_SCREENING, capability_report
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
@@ -181,21 +181,23 @@ def _credits_problem() -> Problem:
 
 
 def test_a_turn_out_of_credit_names_the_next_allowed_route() -> None:
-    recorded = recorded_problem(_credits_problem(), KISSKI)
+    recorded = recorded_problem(_credits_problem(), KISSKI, NO_SCREENING)
     assert recorded.code == "provider_insufficient_credits"
     assert recorded.details["next_route"] == KISSKI.model_dump(mode="json")
     assert recorded.detail.endswith("is API route kisski (fictional-open-70b).")
 
-    alone = recorded_problem(_credits_problem(), None)
+    alone = recorded_problem(_credits_problem(), None, NO_SCREENING)
     assert alone.details["next_route"] is None
     assert "no other route" in alone.detail
 
 
 def test_a_refused_key_also_names_the_next_route_and_other_problems_do_not() -> None:
     refused = _credits_problem().model_copy(update={"code": "provider_authentication_failed"})
-    assert recorded_problem(refused, KISSKI).details["next_route"] == KISSKI.model_dump(mode="json")
+    assert recorded_problem(refused, KISSKI, NO_SCREENING).details[
+        "next_route"
+    ] == KISSKI.model_dump(mode="json")
     other = _credits_problem().model_copy(update={"code": "provider_request_failed"})
-    assert "next_route" not in recorded_problem(other, KISSKI).details
+    assert "next_route" not in recorded_problem(other, KISSKI, NO_SCREENING).details
 
 
 @pytest.mark.asyncio

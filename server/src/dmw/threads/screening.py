@@ -14,9 +14,12 @@ from typing import TYPE_CHECKING, final
 import re2
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.problem_causes import AGENT_MESSAGE_MAXIMUM
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.kernel.config import SecretPatternSetting
 
@@ -64,3 +67,16 @@ class SecretScreening:
                 names.append(name)
                 text = replaced
         return Redacted(text=text, pattern_names=tuple(names))
+
+    def screen_agent_words(self, details: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
+        """A problem's details with the agent's own words (`agent_message`) redacted and
+        bounded (D-4). Screening words already screened changes nothing, so a stored
+        problem is screened again on every read: connectors of 21 Oct to 15 Nov sent the
+        words unchecked, and log entries are never rewritten."""
+        words = details.get("agent_message")
+        if not isinstance(words, str):
+            return dict(details)
+        screened = self.redact(words).text[:AGENT_MESSAGE_MAXIMUM]
+        if not screened:
+            return {key: value for key, value in details.items() if key != "agent_message"}
+        return {**details, "agent_message": screened}

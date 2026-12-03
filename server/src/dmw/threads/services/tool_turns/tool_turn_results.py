@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ToolUploadTokens
     from dmw.threads.protocol.tool_runs import ToolRunFinished
     from dmw.threads.protocol.tool_turns import ToolValue
+    from dmw.threads.screening import SecretScreening
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
     from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
@@ -94,6 +95,7 @@ class ToolTurnResults:
         "_maximum_output_bytes",
         "_proposals",
         "_results",
+        "_screening",
         "_storage",
         "_upload_tokens",
         "_uploads",
@@ -109,6 +111,7 @@ class ToolTurnResults:
         proposals: ToolProposals,
         uploads: ToolUploads,
         upload_tokens: ToolUploadTokens,
+        screening: SecretScreening,
         maximum_output_bytes: int,
     ) -> None:
         self._storage = storage
@@ -118,6 +121,7 @@ class ToolTurnResults:
         self._proposals = proposals
         self._uploads = uploads
         self._upload_tokens = upload_tokens
+        self._screening = screening
         self._maximum_output_bytes = maximum_output_bytes
 
     async def accept_run(self, result: ToolRunFinished, connector_id: ConnectorId) -> int:
@@ -128,7 +132,9 @@ class ToolTurnResults:
         if turn.finished_entry is not None:
             return turn.finished_entry
         request = await tool_turn_request(self._storage, turn)
-        run = await self._checked(turn, reported_run(result, request, connector_id))
+        run = await self._checked(
+            turn, reported_run(result, request, connector_id, self._screening)
+        )
         return await self._keep_reported(turn, run, connector_id)
 
     async def _keep_reported(

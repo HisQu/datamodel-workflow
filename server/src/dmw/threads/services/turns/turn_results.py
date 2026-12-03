@@ -27,7 +27,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.capabilities.route_status import route_label
+from dmw.threads.capabilities.route_status import ROUTE_BLOCKING_PROBLEMS, route_label
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.tool_turn_entries import (
@@ -225,7 +225,7 @@ class TurnResults:
         the submission's own path (T-3b): the turn completed, stopped by its time limit.
         Without one it failed as the connector said, naming that nothing was handed in."""
         problem = (
-            recorded_problem(result.problem, request.next_route)
+            recorded_problem(result.problem, request.next_route, self._screening)
             if result.problem is not None
             else None
         )
@@ -473,19 +473,12 @@ class TurnResults:
         return payload
 
 
-ROUTE_BLOCKING_PROBLEMS: Final = frozenset(
-    {
-        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
-        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
-    }
-)
-"""Problems after which the route's status blocks it (`ProviderRouteState.blocks_turns`)."""
-
-
-def recorded_problem(problem: Problem, next_route: TurnRoute | None) -> RecordedProblem:
+def recorded_problem(
+    problem: Problem, next_route: TurnRoute | None, screening: SecretScreening
+) -> RecordedProblem:
     """The connector's problem as the log keeps it. A route out of credit, or whose key was
     refused, names the next route the Thread allows, which the next turn runs on (Q-93)."""
-    recorded = RecordedProblem.of_reported(problem)
+    recorded = RecordedProblem.of_reported(problem, screening)
     if problem.code not in ROUTE_BLOCKING_PROBLEMS:
         return recorded
     detail = recorded.detail + (

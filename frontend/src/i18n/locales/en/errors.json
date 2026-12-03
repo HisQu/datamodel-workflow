@@ -166,6 +166,10 @@
       "message": "The publishing target refused the data or could not be reached. Publishing is recorded as failed; try again.",
       "title": "The target did not take the data"
     },
+    "failure_unclassified": {
+      "message": "This failed before DMW named its causes the way it does now, so it can't say more about it. Starting it again shows today's cause if it fails again.",
+      "title": "Earlier failure"
+    },
     "first_administrator_setup_closed": {
       "message": "This installation has its first administrator already, or no setup token is configured. Sign in instead.",
       "title": "Setup is closed"
@@ -264,6 +268,10 @@
       "message": "The result does not fit the step's output format. The details say what is wrong.",
       "title": "Result not valid"
     },
+    "output_missing": {
+      "message": "The agent finished its turn without handing in the step's result, perhaps because it stopped short. Run the step again.",
+      "title": "No result handed in"
+    },
     "permission_denied": {
       "message": "Your permissions do not allow this in this project. Ask a project administrator if you need it.",
       "reasons": {
@@ -289,6 +297,10 @@
     "permission_profile_unknown": {
       "message": "The DMW Connector of the PC this Run runs on has no permission profile of that name. That PC's owner can choose one it reports.",
       "title": "Unknown permission profile"
+    },
+    "predecessor_failed": {
+      "message": "This part of the batch builds on an earlier part that failed or handed in nothing to build on. Once that part succeeds, start this one again.",
+      "title": "An earlier part failed"
     },
     "project_creation_not_allowed": {
       "message": "This installation does not let members create projects. Ask an administrator to create one and add you.",

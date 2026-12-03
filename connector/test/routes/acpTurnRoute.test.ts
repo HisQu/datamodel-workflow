@@ -314,10 +314,10 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.accounts.state("fake")).toEqual({ kind: "needs_sign_in" });
   });
 
-  // Spec: package codex-session-open step 3, and D-4 of the connector-setup draft (15 Nov 09:41): a failed
-  // session open tells the turn which stage failed, the ACP error's code and what to do, in DMW's words only;
-  // the agent's own message goes to the PC's log.
-  it("tells the turn a refused session's stage and ACP code, and keeps the agent's words for the log", async () => {
+  // Spec: package codex-session-open step 3, and D-4 (Johannes, 2 Dec 17:22: "Redacted and bounded"): a failed
+  // session open tells the turn which stage failed, the ACP error's code and what to do in DMW's words, and the
+  // agent's own words beside them, redacted; the PC's log keeps them whole.
+  it("tells the turn a refused session's stage and ACP code, and the agent's words redacted", async () => {
     const test = setUp("session_new_refused");
     await test.run();
     const problem = test.result.build().problem;
@@ -325,8 +325,9 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(problem).toMatchObject({ code: "agent_failed", details: { stage: "session_new", agent_error_code: -32603 } });
     expect(problem?.detail).toContain("refused to open a session (ACP error -32603)");
     expect(problem?.detail).toContain("PC's page");
+    expect(problem?.detail).not.toContain("invalid configuration");
+    expect(problem?.details["agent_message"]).toContain("invalid configuration");
     const shown = JSON.stringify(problem);
-    expect(shown).not.toContain("invalid configuration");
     expect(shown).not.toContain("dmwm_fictional");
     expect(shown).not.toContain("someone");
     expect(test.logger.lines).toContainEqual({
@@ -441,8 +442,8 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
   });
 
-  // Spec: F-2, and D-4 of the connector-setup draft (15 Nov 09:41): the provider's refusal is named in DMW's words.
-  it("names the provider's refusal in DMW's words and keeps the agent's for the PC's log (F-2)", async () => {
+  // Spec: F-2, and D-4 (Johannes, 2 Dec 17:22): the provider's refusal is named in DMW's words, the agent's beside them redacted.
+  it("names the provider's refusal in DMW's words and sends the agent's redacted (F-2)", async () => {
     const test = setUp("prompt_usage_limit");
     await test.run();
     const problem = test.result.build().problem;

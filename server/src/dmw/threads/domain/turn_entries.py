@@ -9,7 +9,7 @@ received, with no second definition.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import TYPE_CHECKING, Annotated, Final, Literal
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, JsonValue, StringConstraints, ValidationError
 
@@ -52,6 +52,7 @@ from dmw.threads.protocol.turns import (
 
 if TYPE_CHECKING:
     from dmw.threads.protocol.values import Problem
+    from dmw.threads.screening import SecretScreening
 
 MAXIMUM_ANNOTATION_NOTE: Final = 2000
 MAXIMUM_QUOTE: Final = 2000
@@ -72,18 +73,19 @@ class RecordedProblem(ThreadsModel):
     details: dict[str, JsonValue]
 
     @classmethod
-    def of_reported(cls, problem: Problem) -> RecordedProblem:
-        """A problem a connector reported."""
+    def of_reported(cls, problem: Problem, screening: SecretScreening) -> Self:
+        """A problem a connector reported, the agent's own words in it redacted and bounded
+        (D-4)."""
         return cls(
             code=problem.code,
             title=problem.title,
             status=problem.status,
             detail=problem.detail,
-            details=dict(problem.details),
+            details=screening.screen_agent_words(problem.details),
         )
 
     @classmethod
-    def of(cls, error: DmwError) -> RecordedProblem:
+    def of(cls, error: DmwError) -> Self:
         return cls(
             code=error.code.identifier,
             title=error.code.title,

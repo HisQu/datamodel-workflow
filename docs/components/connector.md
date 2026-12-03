@@ -521,9 +521,11 @@ flowchart TB
   `initialize`, `session_new`, or `session_config` for setting its LLM, effort and mode before
   the prompt), the reason, the ACP error's code and the program that ran
   (bundled or the PC owner's own, its version and the tested one). The detail names the next
-  action on the PC's page. A Run is told DMW's words only, never the agent's: its message
-  (`agent_message`) goes to the PC's log alone, as for a failed prompt (`acp_prompt_failed`),
-  whose redaction holds keys, tokens and a URL's credentials (agreed 15 Nov).
+  action on the PC's page. Beside DMW's words, a Run gets the agent's own words in
+  `details.agent_message`, as for a failed prompt (`acp_prompt_failed`), redacted and bounded
+  (D-4; Johannes, 2 Dec 17:22: "Redacted and bounded"): the connector redacts keys, tokens, a
+  URL's credentials and the user's folder in a home path, and cuts them to the registry's bound;
+  the server redacts them again with its secret patterns. The PC's log keeps them whole.
   Each request that opens it is bounded: `initialize` by `agent_initialize_timeout_seconds`,
   `session/new`, `session/resume`, `session/load`, `session/set_config_option` and
   `session/set_mode` by `agent_session_open_timeout_seconds` (default 60), each on its own. At the limit the adapter's process tree is stopped and the reason is
