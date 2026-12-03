@@ -1,0 +1,38 @@
+{
+  "derived_from": null,
+  "description": "Model from selected entries as Modelling mode does, then propose the reviewed change to the pinned modules' upstream repository as a draft pull request.",
+  "exports": {
+    "pull_request": {"from_step": "propose_upstream", "part": "pull_request"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a23b3a-1ac8-747d-82cf-d9d0f97b986f",
+  "name": "Model and propose upstream",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "reviewed", "step": "model"}
+  ],
+  "proven": false,
+  "steps": [
+    {
+      "key": "model",
+      "role": "main",
+      "workflow": "01a15806-d722-75c5-a78e-28ba8305c95a@669a30ad9bab7a1f5a98399dac9c8b7b98a3c47d"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "model", "part": "reviewed"}
+      },
+      "key": "propose_upstream",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a23b3a-1ac8-747d-82cf-d9cf5479dfd1@ba0a817f9309b2bdcfeaf4b44221833ed1a03105"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Modellieren Sie aus ausgewählten Einträgen wie im Modellierungsmodus und schlagen Sie die geprüfte Änderung dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.",
+      "name": "Modellieren und upstream vorschlagen"
+    }
+  }
+}

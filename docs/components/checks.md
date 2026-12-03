@@ -336,6 +336,28 @@ only it. A stopping server starts no further `git` (`GitNotStarted`, checked in 
 starts it) and cancels a running check: `git` is killed with what it started, within a
 30-second grace.
 
+**Proposing a reviewed change upstream** (M6, the ontology loop; Johannes, 3 Dec: "Draft PR
+now"; built provisionally 2026-12-03, awaiting Johannes). The library Workflow "Model and
+propose upstream" runs Modelling mode unchanged as its part `model`, which exports its reviewed
+change set (`reviewed`), then `builtin:propose_upstream_change@1`. The step acts as the curator
+who asked to merge in the review (`reviewed_merge`, shared with the merge step) and needs
+`make_release` (reused, awaiting Johannes), so only people who start this Workflow need it,
+never Modelling mode's. Module B (`UpstreamProposals`) reads the pins at the change set's base
+and the pinned files at the imported commit and at the head of the followed branch. It applies
+the change set's graph delta to each file as a statement splice (`term_alignment/upstream_patches.py`,
+`rdf/turtle_statements.py`): untouched statements keep their bytes and comments, the result
+must parse to exactly the expected graph, and where the splice cannot keep the text the file is
+rewritten canonically and the pull request says so. Line ends stay as the file had them. The
+branch `dmw/change-set-<id>` is cut from the imported commit (`base_commit` of module A's
+`GitHubRepositoryWriter`), so a file the branch changed since is named as moved on the Run and
+in the pull request, and Git shows the conflict: never an overwrite. The body names the Thread,
+the change set and its competency questions (the CQ Manager ID where one was imported). One
+pull request carries one repository's modules imported at one commit; the pins must follow a
+branch. Module A reads the installation's grants first and refuses with `PERMISSION_DENIED`,
+rule `app_permission`, naming what is missing (`contents: write`). The Run records the pull
+request in the step's text; a rerun finds the same one by its content. After the upstream
+merges, the import of that commit takes the same graph, so `lost_local_edits` lets it pass.
+
 **Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
 the project's data model request, as its process checks already do (PG-5), so a generic shape is
 written once in the library and checks every project that pins it.
