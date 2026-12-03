@@ -47,10 +47,14 @@ ex:Abbey a owl:Class ; rdfs:label "abbey"@en , "Abtei"@de ;
 ex:Priory a owl:Class ; rdfs:label "abbey"@en , "Priorat"@de ;
     skos:definition "A fictional priory."@en .
 """
-QUALITY: Final = (
-    (Path(__file__).resolve().parents[2] / "seed" / "library" / "items" / "shapes")
+QUALITY: Final = "".join(
+    line
+    for line in (Path(__file__).resolve().parents[2] / "seed" / "library" / "items" / "shapes")
     .joinpath("ontology-quality.ttl")
     .read_text(encoding="utf-8")
+    .splitlines(keepends=True)
+    # The library item's header names its item; the project's copy is an item of its own.
+    if not line.startswith(("# dmw-shapes/", "# item_id:", "# name:", "# inference:"))
 )
 NEW_CLASS: Final = 'ex:Grange a owl:Class ; rdfs:label "grange"@en , "Grangie"@de .\n'
 QUESTION: Final[dict[str, JsonValue]] = {
