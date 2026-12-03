@@ -54,6 +54,8 @@ export interface ThreadContextValue {
   readonly requestInStep: number | null;
   /** The entries whose outputs that request reads, which the current step shows: the log points there instead (F104). */
   readonly outputsInStep: ReadonlySet<number>;
+  /** The log's step output entries, which draw what they hold: a request links there instead (M4 P3). */
+  readonly stepOutputEntries: ReadonlySet<number>;
   /** Human step requests a newer output superseded: asked again, answers settle nothing. */
   readonly supersededRequests: ReadonlySet<number>;
   readonly openTurn: OpenTurnView | null;

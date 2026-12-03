@@ -114,7 +114,7 @@ def wiring_facts(view: PathView, retried: RetriedValues, *, previews: bool = Fal
 
 def plan_revision(view: PathView, retried: RetriedValues) -> str:
     """What the step plans a person reads are made of (`ThreadReads.step_plans`), as one
-    digest: the bindings, the Workflow, the settings (each step's route), the start's and the
+    digest: the bindings, the Workflow, each step's route (`step_route`), the start's and the
     retries' values, which entry holds each output and carried input (an entry never
     changes), which steps settled, and the hand-ons. Equal revisions, equal plans: the Run
     page reads the plans again only when it moves (M4 P3). Pure."""
@@ -135,7 +135,7 @@ def plan_revision(view: PathView, retried: RetriedValues) -> str:
         {
             "bindings": view.bindings.model_dump(mode="json"),
             "workflow": view.workflow,
-            "settings": view.settings.model_dump(mode="json"),
+            "routes": view.settings.model_dump(mode="json", include={"route", "step_routes"}),
             "values": dict(view.start_values),
             "retried": {key: dict(values) for key, values in retried.items()},
             "outputs": outputs,

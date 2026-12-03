@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import i18n from "../../../../i18n";
 import { useStepPlans } from "./useStepPlans";
 
 const readStepPlans = vi.fn();
@@ -48,5 +49,15 @@ it("reads the step plans again only when the plan revision moves", async () => {
   await act(async () => { root.render(createElement(Probe, { revision: "r1", entries: 13 })); await Promise.resolve(); });
   expect(readStepPlans).toHaveBeenCalledTimes(1);
   await act(async () => { root.render(createElement(Probe, { revision: "r2", entries: 14 })); await Promise.resolve(); });
+  expect(readStepPlans).toHaveBeenCalledTimes(2);
+});
+
+// Spec: M4 P3, Sol r1 P2-2: the server words the plans in the reader's language, so a change of language reads them
+// again although the revision stays.
+it("reads the step plans again in the reader's new language", async () => {
+  readStepPlans.mockResolvedValue([{ stepKey: "review" }]);
+  await act(async () => { await i18n.changeLanguage("de"); });
+  await act(async () => { root.render(createElement(Probe, { revision: "r1" })); await Promise.resolve(); });
+  await act(async () => { await i18n.changeLanguage("en"); });
   expect(readStepPlans).toHaveBeenCalledTimes(2);
 });

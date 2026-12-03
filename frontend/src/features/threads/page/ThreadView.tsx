@@ -204,6 +204,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const changeSetOutputByIds = useMemo(() => changeSetOutputs(entries), [entries]);
   const changeSetOutputAt = useCallback((changeSetId: string) => changeSetOutputByIds.get(changeSetId) ?? null, [changeSetOutputByIds]);
   const requestInStep = followsWorkflow && focus.current?.state === "waitingForYou" ? focus.waitingRequest : null;
+  const stepOutputEntries = useMemo(() => new Set(entries.flatMap((entry) => (entry.payload.kind === "step_output" ? [entry.number] : []))), [entries]);
   const outputsInStep = useMemo(() => new Set(requestInStep?.payload.kind === "human_step_requested" ? requestInStep.payload.inputs.flatMap((input) => input.from_entry ?? []) : []), [requestInStep]);
   // The entry this page's message box last posted, which the log follows to (WA-14 T9).
   const [sentEntry, setSentEntry] = useState<number | null>(null);
@@ -229,6 +230,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     openHumanStepEntry,
     requestInStep: requestInStep?.number ?? null,
     outputsInStep,
+    stepOutputEntries,
     supersededRequests: superseded,
     openTurn,
     openRuns,
@@ -243,7 +245,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     stepNameIn,
     currentStep,
     showComposer: reviewComposer.open,
-  }), [threadId, overview, people.nameOf, people.currentUserId, viewerIsHost, highlightedEntry, logFollow, hostOfferId, mayFork, forkAt, forks, openHumanStepEntry, requestInStep, outputsInStep, superseded, openTurn, openRuns, runApprovals, stepName, loadedProcess, workflowNameOf, workflowInputsOf, stepInputIn, changeSetReviewAt, changeSetOutputAt, stepNameIn, reviewComposer.open]);
+  }), [threadId, overview, people.nameOf, people.currentUserId, viewerIsHost, highlightedEntry, logFollow, hostOfferId, mayFork, forkAt, forks, openHumanStepEntry, requestInStep, outputsInStep, stepOutputEntries, superseded, openTurn, openRuns, runApprovals, stepName, loadedProcess, workflowNameOf, workflowInputsOf, stepInputIn, changeSetReviewAt, changeSetOutputAt, stepNameIn, reviewComposer.open]);
 
   // Margins beside the steps, while a step asks for them: the steps then span the pane, as margin, column, margin,
   // the column narrowed so both fit (Johannes, 4 Nov 11:11); in a pane too narrow for that, the column as it is.

@@ -5,6 +5,7 @@ moves; a new output or a retry's values move it. Pure, over a synthetic log; fic
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import MappingProxyType
 
 from dmw.kernel.ids import TurnId
@@ -37,3 +38,14 @@ def test_a_retrys_values_move_the_plan_revision() -> None:
     retried = MappingProxyType({"annotate": MappingProxyType({"text": "A fictional retry."})})
 
     assert plan_revision(view, retried) != plan_revision(view, NOTHING_RETRIED)
+
+
+def test_a_setting_the_plans_do_not_read_leaves_the_plan_revision() -> None:
+    """The plans read each step's route only (`ThreadReads.step_plans`): stopping before agent
+    steps changes no plan (Sol r1 P2-3)."""
+    view = fold_path(LogBuilder().started(workflow=True).entries, OUTLINE, first_own_number=1)
+    other = view.settings.model_copy(update={"stop_before_agent_steps": True})
+
+    assert plan_revision(replace(view, settings=other), NOTHING_RETRIED) == plan_revision(
+        view, NOTHING_RETRIED
+    )

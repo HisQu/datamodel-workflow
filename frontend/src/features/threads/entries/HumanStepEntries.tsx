@@ -102,14 +102,16 @@ function inputName(input: HumanStepInput, translation: RequestTranslation | null
 /**
  * A request's inputs, each folded but the only one and the one its step reviews (`reviewedInputOf`), which the person
  * reads first, and those `opened` asks for; `edited` draws one slot's input in its place. In the log (`inLog`), an
- * annotation set or instance data an earlier entry of this Run drew is not drawn again: the request names it and links
- * to it, so the log mounts one regest per result (F104; M4 P3).
+ * annotation set, or instance data a step output entry of this Run drew, is not drawn again: the request names it and
+ * links to it, so the log mounts one regest per result (F104; M4 P3). A fork's correction base is drawn here: its fork
+ * entry draws none (Sol r1 P2-1).
  */
 export function HumanStepInputs({ payload, edited, opened, inLog = false }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean; inLog?: boolean }) {
   const { t, i18n } = useTranslation();
   const { inputs } = payload;
   const reviewed = reviewedInputOf(payload)?.slot;
   const translation = requestTranslation(payload, i18n.resolvedLanguage);
+  const { stepOutputEntries } = useThreadContext();
   return inputs.map((input) => {
     const name = inputName(input, translation, t);
     const report = inputCheckReport(input);
@@ -117,7 +119,7 @@ export function HumanStepInputs({ payload, edited, opened, inLog = false }: { pa
     // An annotation set or instance data is drawn where it was made, an agent's result or a person's answer ("as sent"); other inputs
     // may come from an entry that only names them (a release part's answer), and a change set is drawn at its review
     // while the entry that made it links there (`changeSetReviews`).
-    if (inLog && from !== null && (input.value?.output_kind === "annotations" || input.value?.output_kind === "instance_data")) {
+    if (inLog && from !== null && (input.value?.output_kind === "annotations" || (input.value?.output_kind === "instance_data" && stepOutputEntries.has(from)))) {
       return (
         <p key={input.slot} className="app-text-muted text-xs">
           {name} · <EntryLink entry={from}>{t("threads.humanStep.inputFrom", { entry: from })}</EntryLink>
