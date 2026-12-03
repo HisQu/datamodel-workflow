@@ -1057,6 +1057,10 @@ export interface Problem {
   title: Title1;
   type: Type1;
 }
+/**
+ * Facts about this occurrence. A code the registry gives a cause type (`agent_failed`)
+ * must carry details of that type; they stay as sent, so the log keeps them unchanged.
+ */
 export interface Details {
   [k: string]: JsonValue | undefined;
 }

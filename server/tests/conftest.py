@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.config import TEST_MONGO_URL_ENVIRONMENT_VARIABLE
+from dmw.kernel.provider_http import ProviderHttp
 from dmw.kernel.structured_logging import JsonLogFormatter
 from tests.mongo_databases import (
     TEST_MONGO_CONFIGURED,
@@ -20,6 +21,7 @@ from tests.mongo_databases import (
     disposable_mongo_url,
     drop_leased_databases,
 )
+from tests.outward_http import OutwardHttpRecorder
 from tests.support import (
     LIBRARY_INSTALL_MARKER,
     MONGO_INTEGRATION_MARKER,
@@ -33,6 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderResponse
 
 pytest_plugins = ("tests.api.shipped_library", "tests.api.seeded_library")
 """Session fixtures that tests in several folders share. Only the root conftest may load them."""
@@ -144,3 +147,17 @@ def json_logs() -> Iterator[JsonLogCapture]:
     finally:
         root_logger.removeHandler(handler)
         root_logger.setLevel(previous_level)
+
+
+@pytest.fixture
+def outward_http(monkeypatch: pytest.MonkeyPatch) -> OutwardHttpRecorder:
+    """Records every outward request at `ProviderHttp.exchange` and answers from a script."""
+    recorder = OutwardHttpRecorder()
+
+    async def exchange(
+        http: ProviderHttp, request: OutwardRequest, *, read_body: bool = True
+    ) -> ProviderResponse | NoAnswer:
+        return await recorder.exchange(http, request, read_body=read_body)
+
+    monkeypatch.setattr(ProviderHttp, "exchange", exchange)
+    return recorder

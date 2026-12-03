@@ -46,24 +46,24 @@ class GraphStoreExporter:
         return "graph_store"
 
     async def read_back(self, graphs: Sequence[Iri]) -> dict[str, str | None]:
-        return {graph.value: await asyncio.to_thread(self._digest_of, graph) for graph in graphs}
+        return {graph.value: await self._digest_of(graph) for graph in graphs}
 
     async def export(self, package: ExportPackage) -> tuple[GraphReceipt, ...]:
         receipts: list[GraphReceipt] = []
         for graph, quads in sorted(package.graphs.items()):
-            receipt = await asyncio.to_thread(self._put, graph, quads)
-            held = await asyncio.to_thread(self._digest_of, graph)
+            receipt = await self._put(graph, quads)
+            held = await self._digest_of(graph)
             receipts.append(receipt.model_copy(update={"read_back": held}))
         return tuple(receipts)
 
-    def _digest_of(self, graph: Iri) -> str | None:
+    async def _digest_of(self, graph: Iri) -> str | None:
         """The graph as the target holds it, by value; `None` if it cannot be read."""
-        held = self._client.read(graph)
-        return comparison_digest(held) if held is not None else None
+        held = await self._client.read(graph)
+        return await asyncio.to_thread(comparison_digest, held) if held is not None else None
 
-    def _put(self, graph: Iri, quads: tuple[Quad, ...]) -> GraphReceipt:
-        body = canonical_n_triples(quads)
-        status = self._client.replace(graph, body)
+    async def _put(self, graph: Iri, quads: tuple[Quad, ...]) -> GraphReceipt:
+        body = await asyncio.to_thread(canonical_n_triples, quads)
+        status = await self._client.replace(graph, body)
         return GraphReceipt(
             graph=graph.value,
             digest=sha256_digest(body),

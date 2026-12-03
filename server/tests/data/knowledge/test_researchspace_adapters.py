@@ -17,16 +17,20 @@ from dmw.data import Configuration, ReleaseInput, RuntimeStatus
 from dmw.data.knowledge.exporters.graph_store_client import GraphStoreClient
 from dmw.data.knowledge.researchspace.compose_runtime import (
     ComposeResearchSpaceRuntime,
+    researchspace_answers,
     service_status,
 )
 from dmw.data.knowledge.researchspace.ports import ConfigurationGraph
 from dmw.data.knowledge.researchspace.tool_configurator import ToolConfigurator
 from dmw.kernel.config import GraphStoreTargetSettings, load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.provider_http import NoAnswer, ProviderResponse
+from dmw.kernel.rdf import Iri
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 
 if TYPE_CHECKING:
     from dmw.kernel.config import ResearchSpaceSettings
+    from tests.outward_http import OutwardHttpRecorder
 
 TOOL: Final = Path(__file__).parents[4] / "tools/researchspace-config"
 TOOL_PYTHON: Final = TOOL / (
@@ -178,3 +182,116 @@ async def test_without_a_store_target_nothing_is_installed(tmp_path: Path) -> No
             Configuration(digest="sha256:" + "0" * 64, projects=(), install=(), remove=())
         )
     assert missing.value.code is ErrorCode.RESEARCHSPACE_NOT_CONFIGURED
+
+
+STALLED: Final = NoAnswer("TimeoutError", timed_out=True)
+GRAPH_URL: Final = (
+    "http://127.0.0.1:8080/dataset/data?graph="
+    "http%3A%2F%2F127.0.0.1%3A8000%2Fid%2Ffictional%2Fmodel%23v1"
+)
+
+
+def _store(token: str = TOKEN) -> GraphStoreClient:
+    target = GraphStoreTargetSettings.model_validate(
+        {
+            "id": "researchspace-store",
+            "title": "ResearchSpace's store",
+            "kind": "graph_store",
+            "endpoint": "http://127.0.0.1:8080/dataset/data",
+            "bearer_token": token,
+        }
+    )
+    return GraphStoreClient(target, timeout_seconds=7)
+
+
+@pytest.mark.asyncio
+async def test_the_graph_store_names_one_graph_and_its_token_only_in_the_header(
+    outward_http: OutwardHttpRecorder,
+) -> None:
+    # Spec: K-7, the SPARQL 1.1 Graph Store HTTP Protocol: `?graph=<IRI>` per named graph,
+    # N-Triples bodies, within the export time limit; the bearer token goes only into the
+    # header. A write is answered by its status alone; only a read takes the body.
+    outward_http.answers += [ProviderResponse(200, b"<a> <b> <c> .\n"), ProviderResponse(201, b"")]
+    graph = Iri(EX + "model#v1")
+    store = _store()
+
+    assert await store.read(graph) == b"<a> <b> <c> .\n"
+    assert await store.replace(graph, b"<a> <b> <d> .\n") == 201
+    await store.delete(graph)
+    await _store(token="").delete(graph)
+
+    bearer = {"Authorization": f"Bearer {TOKEN}"}
+    n_triples = "application/n-triples"
+    assert [
+        (sent.timeout_seconds, sent.request.method, sent.request.url, sent.read_body)
+        for sent in outward_http.sent
+    ] == [
+        (7, "GET", GRAPH_URL, True),
+        (7, "PUT", GRAPH_URL, False),
+        (7, "DELETE", GRAPH_URL, False),
+        (7, "DELETE", GRAPH_URL, False),
+    ]
+    assert [(sent.request.headers, sent.request.body) for sent in outward_http.sent] == [
+        ({"Accept": n_triples, **bearer}, None),
+        ({"Content-Type": f"{n_triples}; charset=utf-8", **bearer}, b"<a> <b> <d> .\n"),
+        (bearer, None),
+        ({}, None),
+    ]
+    assert TOKEN not in repr(outward_http.sent)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "answer",
+    [ProviderResponse(200, b"", STALLED), ProviderResponse(404, b""), STALLED],
+)
+async def test_a_graph_the_target_cannot_hand_over_whole_reads_as_unread(
+    outward_http: OutwardHttpRecorder, answer: ProviderResponse | NoAnswer
+) -> None:
+    # Spec: a read-back that broke off is unread, never a shorter graph whose digest would
+    # let an export overwrite what the target holds beyond it.
+    outward_http.answers.append(answer)
+
+    assert await _store().read(Iri(EX + "model#v1")) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("answer", "status", "reason"),
+    [
+        (ProviderResponse(500, b""), 500, "refused"),
+        (NoAnswer("URLError", timed_out=False), None, "URLError"),
+    ],
+)
+async def test_a_graph_the_target_does_not_take_is_export_target_failed(
+    outward_http: OutwardHttpRecorder,
+    answer: ProviderResponse | NoAnswer,
+    status: int | None,
+    reason: str,
+) -> None:
+    outward_http.answers.append(answer)
+
+    with pytest.raises(DmwError) as raised:
+        await _store().replace(Iri(EX + "model#v1"), b"")
+
+    assert raised.value.code is ErrorCode.EXPORT_TARGET_FAILED
+    assert (raised.value.details["status"], raised.value.details["reason"]) == (status, reason)
+
+
+@pytest.mark.asyncio
+async def test_researchspace_counts_as_up_on_a_redirect_to_its_sign_in(
+    outward_http: OutwardHttpRecorder,
+) -> None:
+    # Spec: K-13's ready wait: any status below a server error means ResearchSpace answers;
+    # the probe takes the status alone, within five seconds per try.
+    outward_http.answers.append(ProviderResponse(302, b""))
+
+    assert await researchspace_answers("http://127.0.0.1:10217/", within_seconds=1)
+
+    [sent] = outward_http.sent
+    assert (sent.timeout_seconds, sent.request.method, sent.request.url, sent.read_body) == (
+        5,
+        "GET",
+        "http://127.0.0.1:10217/",
+        False,
+    )
