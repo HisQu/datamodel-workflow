@@ -1,12 +1,13 @@
-"""Importing a newer upstream version of the project's pinned modules, as one change set for
+"""Importing a newer upstream version of the project's pinned files, as one change set for
 review (open work E3; built provisionally 2026-11-26, awaiting Johannes).
 
-The project's pins (the artifact bound to `upstream_modules`) say which files to read; the
-Git host reads them at the version the person names, without a source or a clone
-(`UpstreamReads`); `planned_import` says what changed. Each changed module keeps its item,
-name and graph and takes the new file as its Turtle, which the edit path stores canonically,
-and the pins name the new commit, branch and hashes. All of it is proposed as one change set
-for review.
+The project's pins (the artifact bound to `upstream_modules`) say which files to read and
+which item holds each: an ontology module, a guide or a worked example (`upstream_items`,
+built provisionally 2026-12-03). The Git host reads them at the version the person names,
+without a source or a clone (`UpstreamReads`); `planned_import` says what changed. Each
+changed item keeps its ID, name and everything the file doesn't hold and takes the new file
+where its kind keeps it, which the edit path stores canonically, and the pins name the new
+commit, branch and hashes. All of it is proposed as one change set for review.
 
 The check in the background and a person's import (`builtin:import_upstream_modules@1`, which
 the data model page offers too) are one path (`proposed_update`): for the branch or tag the
@@ -25,9 +26,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.item_values import fitted_name
 from dmw.content.project.edit_bodies import ReplaceItemBody
-from dmw.content.project.item_contents import CheckedGraph, OntologyModuleContent
-from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.rdf_item_files import read_rdf_item_header
+from dmw.content.project.item_files import read_item_file
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
@@ -43,6 +42,7 @@ from dmw.content.term_alignment.upstream_imports import (
     planned_import,
     requested_version,
 )
+from dmw.content.term_alignment.upstream_items import PINNED_KINDS, with_upstream_file
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.remote_addresses import shown_remote
@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
     from dmw.content.process.artifacts import StoredArtifact
+    from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.term_alignment.upstream_imports import PlannedImport
@@ -67,19 +68,19 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class _Pinned:
-    """The project's pins at one version and the module items they name, by item ID."""
+    """The project's pins at one version and the items they name, by item ID."""
 
     reference: VersionRef
     artifact: StoredArtifact
     pins: UpstreamModules
-    modules: dict[str, _PinnedModule]
+    modules: dict[str, _PinnedItem]
 
 
 @dataclass(frozen=True, slots=True)
-class _PinnedModule:
+class _PinnedItem:
     reference: VersionRef
-    content: OntologyModuleContent
-    """Its name and graph; the Turtle is the import's."""
+    content: AnyItemContent
+    """As stored; the part its kind keeps the file in is the import's."""
     stored_sha256: str
     """Its stored file's, as a pin's `item_sha256` hashes it."""
 
@@ -149,7 +150,7 @@ class UpstreamImports:
                 ]
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
-                    f"Modules {', '.join(lost)} may hold changes made in DMW that "
+                    f"Items {', '.join(lost)} may hold changes made in DMW that "
                     f"{shown_remote(wanted.repository)} at {read.commit[:8]} lacks; "
                     "importing it could drop them.",
                     details={
@@ -203,7 +204,7 @@ class UpstreamImports:
         key: str,
     ) -> ChangeSetView:
         source = shown_remote(wanted.repository)
-        title = f"Upstream modules from {source} at {wanted.ref} ({commit[:8]})"
+        title = f"Upstream files from {source} at {wanted.ref} ({commit[:8]})"
         return await self._change_sets.propose_change_set(
             project_id=project_id,
             title=fitted_name(title),
@@ -221,9 +222,9 @@ class UpstreamImports:
         """What the read changes, and the edits that store it. Synchronous."""
 
         def item_sha256(pin: UpstreamModule, text: str) -> str:
-            module = pinned.modules[pin.module]
+            item = pinned.modules[pin.module]
             stored = self._context.item_files.serialise(
-                module.reference.item_id, _replaced(module.content, text)
+                item.reference.item_id, with_upstream_file(pin.module, item.content, text)
             )
             return hashlib.sha256(stored).hexdigest()
 
@@ -240,7 +241,9 @@ class UpstreamImports:
                 ReplaceItemBody(
                     operation="replace",
                     item_id=str(pinned.modules[source.pin.module].reference.item_id),
-                    content=_replaced(pinned.modules[source.pin.module].content, source.text),
+                    content=with_upstream_file(
+                        source.pin.module, pinned.modules[source.pin.module].content, source.text
+                    ),
                     based_on=str(pinned.modules[source.pin.module].reference.version),
                 )
                 for source in plan.changed
@@ -258,7 +261,7 @@ class UpstreamImports:
         self, version: CollectionVersionRef, requested: str | RequestedVersion
     ) -> tuple[_Pinned, RequestedVersion]:
         """The pins at `version`, the version `requested` names (a person's line is read by
-        `requested_version`), and the module items the pins of its repository name.
+        `requested_version`), and the items the pins of its repository name.
         Synchronous."""
         bound = bound_upstream_modules(self._context, version)
         if bound is None:
@@ -269,37 +272,22 @@ class UpstreamImports:
             )
         reference, artifact, pins = bound
         wanted = requested_version(requested, pins) if isinstance(requested, str) else requested
-        modules = {
-            pin.module: self._module(version, pin) for pin in pins_of(pins, wanted.repository)
-        }
+        modules = {pin.module: self._item(version, pin) for pin in pins_of(pins, wanted.repository)}
         pinned = _Pinned(reference=reference, artifact=artifact, pins=pins, modules=modules)
         return pinned, wanted
 
-    def _module(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedModule:
-        """The module item a pin names, as stored at `version`. Synchronous."""
-        modules = searched_modules(self._context, version)
-        reference = modules.stored_item(
-            (ProjectItemKind.ONTOLOGY_MODULE,), ItemId.parse(pin.module)
-        )
-        stored = None if reference is None else modules.read_blob(reference.version)
+    def _item(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedItem:
+        """The item a pin names, as stored at `version`. Synchronous."""
+        items = searched_modules(self._context, version)
+        reference = items.stored_item(PINNED_KINDS, ItemId.parse(pin.module))
+        stored = None if reference is None else items.read_blob(reference.version)
         if reference is None or stored is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                f"The pins name module {pin.module} for {pin.path}, which the project does "
-                "not hold.",
+                f"The pins name item {pin.module} for {pin.path}, which the project does not hold.",
             )
-        header = read_rdf_item_header(stored)
-        return _PinnedModule(
+        return _PinnedItem(
             reference=reference,
-            content=OntologyModuleContent(
-                kind="ontology_module",
-                name=header.name,
-                turtle="",
-                graph=header.graph or CheckedGraph.MODEL,
-            ),
+            content=read_item_file(stored).content,
             stored_sha256=hashlib.sha256(stored).hexdigest(),
         )
-
-
-def _replaced(module: OntologyModuleContent, turtle: str) -> OntologyModuleContent:
-    return module.model_copy(update={"turtle": turtle})

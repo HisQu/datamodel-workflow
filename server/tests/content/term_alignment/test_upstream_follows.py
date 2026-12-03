@@ -17,6 +17,8 @@ from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import (
     CreateItem,
+    FewShotExampleContent,
+    ItemContent,
     OntologyModuleContent,
     ProjectItemKind,
     ReplaceItem,
@@ -312,6 +314,109 @@ async def test_pins_without_an_item_hash_propose_nothing_that_could_drop_an_edit
 
     assert (refused.value.details or {}).get("rule") == "local_edits"
     assert await _followed(content_module, project) is not None, "upstream holds the edit"
+
+
+GUIDE_PATH: Final = "src/guide/extraction.md"
+EXAMPLE_PATH: Final = "src/mockup/vita.ttl"
+GUIDE: Final = "# Fictional extraction guide\n\nRule 1: quote the words.\n"
+RULE_TWO: Final = "\nRule 2: the head names the supplicant.\n"
+VITA: Final = (
+    "<https://example.invalid/fictional/data#Vita> "
+    "a <https://example.invalid/fictional/core#Office> .\n"
+)
+
+
+def _guide(text: str) -> ArtifactContent:
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": "Fictional extraction guide",
+            "media_type": "text/markdown",
+            "schema": "markdown",
+            "derived_from": [],
+            "content": text,
+        }
+    )
+
+
+def _example(turtle: str) -> FewShotExampleContent:
+    return FewShotExampleContent(
+        kind="few_shot_example",
+        name="A fictional vita",
+        input_text="Fictional head (supplic.).",
+        source=None,
+        output_turtle=turtle,
+        notes="Kept by the import.",
+        tags=(),
+    )
+
+
+async def test_one_import_proposes_every_pinned_file_that_changed_in_its_item(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    """A pin binds an upstream file to an item of any kind that takes one (Johannes, 3 Dec
+    10:20: "daniel can change things in his repo and it reaches the DMW"): a commit that
+    changes only the guide and a worked example proposes both, in their own items, in one
+    change set, and leaves the unchanged module alone."""
+    upstream = GitUpstream(tmp_path / "upstream")
+    files = {PATH: HEAD, GUIDE_PATH: GUIDE, EXAMPLE_PATH: VITA}
+    first = upstream.commit("main", {path: text.encode() for path, text in files.items()})
+    project = ProjectId.generate()
+    contents: dict[str, ItemContent] = {
+        PATH: _module(HEAD),
+        GUIDE_PATH: _guide(GUIDE),
+        EXAMPLE_PATH: _example(VITA),
+    }
+    ids = {path: ItemId.generate() for path in contents}
+    view = await merged(
+        content_module,
+        project,
+        [CreateItem(content, item_id=ids[path]) for path, content in contents.items()],
+    )
+    pins = []
+    for path in contents:
+        (created,) = (item.new for item in view.diff.items if item.item_id == ids[path])
+        assert created is not None
+        stored = await content_module.project_content.item_file(created)
+        pin = _pin(ids[path], upstream, str(first), hashlib.sha256(stored).hexdigest())
+        pins.append({**pin, "path": path, "sha256": _sha(files[path])})
+    pins_id = ItemId.generate()
+    await merged(content_module, project, [CreateItem(_pins(*pins), item_id=pins_id)])
+    roles = {UPSTREAM_MODULES_ROLE: str(pins_id)}
+    await merged(
+        content_module, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=roles))]
+    )
+
+    upstream.commit(
+        "main",
+        {
+            GUIDE_PATH: (GUIDE + RULE_TWO).encode(),
+            EXAMPLE_PATH: (VITA + VITA.replace("Vita", "Head")).encode(),
+        },
+    )
+    proposed = await _followed(content_module, project)
+
+    assert proposed is not None
+    changed = {item.item_id: item for item in proposed.diff.items}
+    assert set(changed) == {ids[GUIDE_PATH], ids[EXAMPLE_PATH], pins_id}, "the module stayed"
+    await _merge(content_module, proposed)
+    guide = await content_module.project_content.item_file(
+        VersionRef.parse(
+            new_reference(proposed, ProjectItemKind.ARTIFACT, "Fictional extraction guide")
+        )
+    )
+    example = await content_module.project_content.item_file(
+        VersionRef.parse(
+            new_reference(proposed, ProjectItemKind.FEW_SHOT_EXAMPLE, "A fictional vita")
+        )
+    )
+    assert guide.decode().endswith(GUIDE + RULE_TWO), "the guide is the file, as written"
+    assert "Head" in example.decode(), "the example's output is the new file"
+    assert "Kept by the import." in example.decode(), "what the file doesn't hold stays"
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 @pytest.mark.parametrize(

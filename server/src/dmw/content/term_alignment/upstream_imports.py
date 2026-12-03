@@ -1,12 +1,12 @@
-"""Importing a newer upstream version of a project's pinned modules (open work E3, built
+"""Importing a newer upstream version of a project's pinned files (open work E3, built
 provisionally 2026-11-26, awaiting Johannes; the pins are `upstream_modules.py`'s).
 
 The person names a version in one line (`requested_version`): a GitHub link, a repository
 and a branch, tag or commit, a branch, tag or commit of the pinned repository, or nothing,
 which takes the repository and the branch or tag its pins follow. DMW reads each pinned
-path at that version itself; `planned_import` then says what changes: the module items whose
-source file changed, and the pins, which name the new commit for every module of that
-repository. A module of another repository keeps its pin.
+path at that version itself; `planned_import` then says what changes: the pinned items
+(modules, guides, worked examples) whose source file changed, and the pins, which name the
+new commit for every item of that repository. An item of another repository keeps its pin.
 
 Pure: the rules. Reading the files and storing the items are the callers'.
 """
@@ -54,7 +54,7 @@ class PinnedRepository:
 
 @dataclass(frozen=True, slots=True)
 class ModuleSource:
-    """A pinned module's new source file: its text, as UTF-8 with LF line ends."""
+    """A pinned item's new source file: its text, as UTF-8 with LF line ends."""
 
     pin: UpstreamModule
     text: str
@@ -64,7 +64,7 @@ class ModuleSource:
 class PlannedImport:
     pins: UpstreamModules
     changed: tuple[ModuleSource, ...]
-    """The modules whose source file changed, in the pins' order."""
+    """The items whose source file changed, in the pins' order."""
 
 
 def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
@@ -164,10 +164,16 @@ def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
     asks (`ProjectChangeSetService.propose`'s `key_shared`, which no caller can set): one change
     set per repository and commit, however the pins write its address. A
     branch or tag the pins don't follow yet (`switches_ref`) is a change of its own, so the
-    key names it too, and a change set of that commit made before does not stand for it."""
+    key names it too, and a change set of that commit made before does not stand for it. So
+    do pins of the repository that name several commits: a file bound to its item after an
+    import names the commit the item holds it from (built provisionally 2026-12-03), and
+    what the import proposes then differs from the change set the others' commit opened."""
     identity = remote_identity(version.repository)
     if switches_ref(pins, version):
         identity = f"{identity}\n{version.ref}"
+    pinned_commits = sorted({pin.commit for pin in pins_of(pins, version.repository)})
+    if len(pinned_commits) > 1:
+        identity = "\n".join((identity, *pinned_commits))
     repository = hashlib.sha256(identity.encode()).hexdigest()
     return f"upstream-follow:{repository[:16]}:{commit}"
 

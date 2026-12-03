@@ -305,6 +305,17 @@ the ontology listing, the MCP module listing and every message. Only the exact-b
 (the item file and seed export) serve the stored file as it is. Stored pins that name a module twice are ambiguous:
 the bound-pin reader refuses them, so they exempt no term and no import plans on them.
 
+**Pinned files of other kinds** (built provisionally 2026-12-03, awaiting Johannes; M6). A pin
+may bind an upstream file to an item other than a module, and the import follows it the same
+way (`content/term_alignment/upstream_items.py`). A Markdown artifact (a guide, a profile)
+takes the file as its text, and a few-shot example (a worked example) as its output Turtle.
+Everything else the item holds stays as the project wrote it. A pin's `module` names that
+item; the field, the schema and the role keep the word from when only modules were pinned.
+Any other kind takes no file and is refused by its ID (rule `pinned_kind`). A file bound
+after an import names the commit its item holds it from. While the pins of one repository name
+several commits, the import's key names them too, so a commit imported before opens a change
+set of its own for the newly bound file.
+
 **Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design
 "Daniel's ontology loop", gap 4). A repository whose pins all follow one branch or tag (`ref`;
 a person's import naming a branch sets it) is read every `[content.hosting]
@@ -321,7 +332,7 @@ provisionally 2026-12-02).
 The newest version's overview on the data model page lists each pinned repository with the
 branch it follows, and "Check for a new version" prepares a Run with the repository and the
 branch filled in, where the person picks the import Workflow (ADR-0026 D6). It never merges. A private repository is read only through the project's
-binding of it. Before proposing, a three-way check per changed module compares the item as last
+binding of it. Before proposing, a three-way check per changed item compares the item as last
 imported (`item_sha256`), as stored, and as derived from the new file
 (`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
 with the rule `local_edits`; an edit the new file holds moves on. Pins without `item_sha256`

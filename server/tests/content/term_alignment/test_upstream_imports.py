@@ -26,6 +26,7 @@ from dmw.content.term_alignment.upstream_modules import (
     require_one_pin_per_module,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import remote_identity
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
 STANDARD = "https://github.com/fictional-w3c/time"
@@ -204,6 +205,27 @@ def test_one_proposal_per_repository_and_commit_and_a_new_branch_is_its_own() ->
     assert follow_key(PINS, RequestedVersion(REPOSITORY, "dev"), NEW) != follow_key(
         PINS, core, NEW
     ), "choosing another branch is a change of its own, even at a commit proposed before"
+
+
+def test_a_file_bound_after_an_import_opens_its_own_change_set_at_a_commit_imported_before() -> (
+    None
+):
+    """A pin added for a file the item holds from an older commit (a guide copied once) makes
+    the commit the others name new again: what it proposes differs from the change set that
+    commit opened, so it gets a key of its own, whoever asks, and the pins are not current."""
+    guide = _pin(4, REPOSITORY, "src/guide/extraction.md", "guide\n", "core")
+    bound = PINS.model_copy(
+        update={"modules": (*PINS.modules, guide.model_copy(update={"commit": "d" * 40}))}
+    )
+    core = RequestedVersion(REPOSITORY, "core")
+
+    assert follow_key(bound, core, OLD) != follow_key(PINS, core, OLD)
+    assert follow_key(bound, core, OLD) == follow_key(bound, core, OLD)
+    assert not is_current(bound, core, OLD)
+    stored_key = f"upstream-follow:{_sha(remote_identity(REPOSITORY))[:16]}:{NEW}"
+    assert follow_key(PINS, core, NEW) == stored_key, (
+        "pins at one commit keep the key stored change sets hold"
+    )
 
 
 def test_each_pinned_repository_is_listed_once_with_the_branch_a_check_reads() -> None:
