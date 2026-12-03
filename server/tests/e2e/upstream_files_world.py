@@ -159,6 +159,7 @@ def _stage(client: TestClient) -> Seed:
     pages = {
         "review": f"/reviews/{proposal.record.change_set_id}",
         "reviews": "/reviews",
+        "example": f"/reviews/{proposal.record.change_set_id}?unit=item%3A{EXAMPLE}",
         "guide": f"/items/{quote(str(proposed[GUIDE]), safe='@')}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the review

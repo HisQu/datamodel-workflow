@@ -52,18 +52,10 @@
           "shot": "en-360-4-rule"
         },
         {
-          "click": "Ortwin Fabelmann's provision",
-          "nth": 0,
-          "role": "button",
-          "wait": 2000
-        },
-        {
-          "click": "Next change",
-          "nth": 0,
-          "role": "button",
-          "wait": 1500,
           "full": true,
-          "shot": "en-360-4b-example"
+          "goto": "@example",
+          "shot": "en-360-4b-example",
+          "wait": 5000
         },
         {
           "click": "Merge this version",
