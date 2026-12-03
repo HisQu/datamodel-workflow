@@ -148,6 +148,8 @@ class OpenedDraftPullRequest:
     commit: str
     already_open: bool
     """True: an earlier run of the same step opened it."""
+    base_rewritten: bool = False
+    """True: the base branch no longer holds the base commit; the draft says so."""
 
 
 class DraftPullRequests(Protocol):

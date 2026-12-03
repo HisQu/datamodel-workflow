@@ -1,11 +1,12 @@
 """A Turtle document's top-level statements and directives, by their place in its text. Pure.
 
 What a splice needs to change one statement and keep every other byte, comments included:
-each statement's span and whether it is a directive (`@prefix`, `@base`, `PREFIX`, `BASE`).
-The text between spans (whitespace and comments) belongs to no statement. A statement ends
-at a `.` outside strings, IRIs, comments and brackets unless it stands between two characters
-of a name or number, so `ex:a.b` and `1.5` never end one and `"x" .ex:b` does. It parses
-nothing: a span that is not valid Turtle is found when the caller parses it.
+each statement's span, whether it is a directive (`@prefix`, `@base`, `PREFIX`, `BASE`) and
+whether a comment stands inside it. The text between spans (whitespace and comments) belongs
+to no statement. A statement ends at a `.` outside strings, IRIs, comments and brackets unless
+a digit follows it or it stands between two characters of a name, so `ex:a.b`, `1.5` and `.5`
+never end one and `"x" .ex:b` does. It parses nothing: a span that is not valid Turtle is found
+when the caller parses it.
 """
 
 from __future__ import annotations
@@ -25,6 +26,8 @@ class TurtleStatement:
     end: int
     """Exclusive: the `.` that ends it is inside, or the `>` of a SPARQL-style directive."""
     directive: bool
+    commented: bool = False
+    """A comment stands between its start and end."""
 
 
 class UnsplittableTurtleError(ValueError):
@@ -44,8 +47,8 @@ def turtle_statements(text: str) -> tuple[TurtleStatement, ...]:
                 raise UnsplittableTurtleError
             statements.append(TurtleStatement(position, end + 1, directive=True))
         else:
-            end = _statement_end(text, position)
-            statements.append(TurtleStatement(position, end, directive=directive))
+            end, commented = _statement_end(text, position)
+            statements.append(TurtleStatement(position, end, directive, commented))
         position = _skip_trivia(text, statements[-1].end)
     return tuple(statements)
 
@@ -62,8 +65,8 @@ def _skip_trivia(text: str, position: int) -> int:
     return position
 
 
-def _statement_end(text: str, position: int) -> int:
-    depth = 0
+def _statement_end(text: str, position: int) -> tuple[int, bool]:
+    depth, commented = 0, False
     while position < len(text):
         character = text[position]
         if character in "\"'":
@@ -76,6 +79,7 @@ def _statement_end(text: str, position: int) -> int:
             position = close + 1
             continue
         if character == "#":
+            commented = True
             position = _skip_trivia(text, position)
             continue
         if character in _OPENING:
@@ -85,21 +89,21 @@ def _statement_end(text: str, position: int) -> int:
             if depth < 0:
                 raise UnsplittableTurtleError
         elif character == "." and depth == 0 and not _inside_a_name(text, position):
-            return position + 1
+            return position + 1, commented
         position += 1
     raise UnsplittableTurtleError
 
 
 def _inside_a_name(text: str, dot: int) -> bool:
-    return (
-        0 < dot < len(text) - 1
-        and _name_character(text[dot - 1])
-        and _name_character(text[dot + 1])
+    """Inside a name or number: `ex:a.b`, `1.5`, `.5`."""
+    after = text[dot + 1 : dot + 2]
+    return after.isdigit() or (
+        dot > 0 and _name_character(text[dot - 1]) and _name_character(after)
     )
 
 
 def _name_character(character: str) -> bool:
-    return character.isalnum() or character in "_-:%"
+    return character.isalnum() or (character != "" and character in "_-:%")
 
 
 def _string_end(text: str, position: int) -> int:

@@ -19,6 +19,7 @@ from dmw.kernel.ids import UserId
 from dmw.threads.ports import DraftFile, DraftPullRequest
 from dmw.threads.preparation.step_catalogue.upstream_proposal_catalogue import (
     ALREADY_OPEN_MARK,
+    BASE_REWRITTEN_MARK,
     MOVED_MARK,
     NOTHING_UPSTREAM,
     PROPOSE_UPSTREAM_CHANGE,
@@ -113,8 +114,15 @@ class UpstreamProposalEffects:
 
 
 def proposed_text(prepared: PreparedUpstreamChange, opened: OpenedDraftPullRequest) -> str:
-    """The Run's record of the pull request; a moved file comes first, so the review sees it."""
-    if prepared.moved_paths:
+    """The Run's record of the pull request; a rewritten base, then a moved file, comes first,
+    so the review sees it."""
+    if opened.base_rewritten:
+        lead = (
+            f"{BASE_REWRITTEN_MARK}: `{prepared.base_branch}` no longer holds "
+            f"`{prepared.base_commit[:12]}` and the draft says so; import the module again and "
+            "propose the change again."
+        )
+    elif prepared.moved_paths:
         lead = (
             f"{MOVED_MARK}: `{prepared.base_branch}` changed "
             f"{', '.join(f'`{path}`' for path in prepared.moved_paths)} since the import; the "

@@ -1,8 +1,9 @@
-"""Spec: the ontology loop's draft pull request (M6; orchestrator's ruling of 3 Dec: "A PR
-that rewrites Daniel's whole file is unreviewable for him"). A reviewed change reaches the
-upstream file as its graph delta: every statement it does not touch keeps its bytes and
-comments, the result parses to exactly the expected graph, and where the file's text cannot
-be kept the whole file is rewritten canonically and marked so. All names are fictional."""
+"""Spec: the ontology loop's draft pull request (M6; orchestrator's rulings of 3 Dec: "A PR that
+rewrites Daniel's whole file is unreviewable for him"; round 3: Daniel writes his Turtle by hand,
+so DMW places a change exactly or refuses it). A reviewed change reaches the upstream file
+operation by operation: every byte outside a statement it touches stays, a touched statement is
+re-laid alone and named, an operation upstream holds already is skipped, and a change that cannot
+be placed exactly is refused with the statement named. All names are fictional."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 SYNTAX: Final = OxigraphRdfSyntax()
 MAXIMUM: Final = 10_000
+ONTO: Final = "https://example.invalid/onto#"
 
 UPSTREAM: Final = """\
 @prefix ex: <https://example.invalid/onto#> .
@@ -33,18 +35,33 @@ ex:Office a rdfs:Class ;
 
 ex:Expectancy a rdfs:Class .
 """
+OFFICE: Final = UPSTREAM[UPSTREAM.index("ex:Office") : UPSTREAM.index("\n\nex:Expectancy")]
 
 
 def _graph(text: str) -> CanonicalGraph:
+    """As the import reads a module: line endings made LF."""
+    lf = text.replace("\r\n", "\n")
     return canonical_graph(
-        SYNTAX.parse_turtle(text.encode(), maximum_triples=MAXIMUM).triples, SYNTAX
+        SYNTAX.parse_turtle(lf.encode(), maximum_triples=MAXIMUM).triples, SYNTAX
     )
 
 
 def _patched(base: str, head: str, source: str = UPSTREAM) -> PatchedSource | None:
     return patched_source(
-        source, base=_graph(base), head=_graph(head), syntax=SYNTAX, maximum_triples=MAXIMUM
+        source,
+        base=_graph(base),
+        head=_graph(head),
+        syntax=SYNTAX,
+        maximum_triples=MAXIMUM,
+        path="onto.ttl",
     )
+
+
+def _refused(base: str, head: str, source: str = UPSTREAM) -> DmwError:
+    with pytest.raises(DmwError) as refused:
+        _patched(base, head, source)
+    assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+    return refused.value
 
 
 def _with(text: str, *, old: str, new: str) -> str:
@@ -52,21 +69,33 @@ def _with(text: str, *, old: str, new: str) -> str:
     return text.replace(old, new)
 
 
-def test_only_the_changed_subject_is_rewritten_and_everything_else_keeps_its_bytes() -> None:
+def test_a_changed_value_re_lays_its_statement_alone_and_names_it() -> None:
     head = _with(UPSTREAM, old='rdfs:label "Office"@en ;', new='rdfs:label "Church office"@en ;')
 
     patched = _patched(UPSTREAM, head)
 
     assert patched is not None
-    assert not patched.rewritten
     assert _graph(patched.text) == _graph(head)
-    assert "# Benefices, as the fictional team models them." in patched.text
-    assert 'rdfs:label "Benefice"@en .   # kept as written' in patched.text
-    assert patched.text.index("Church office") < patched.text.index("ex:Expectancy")
-    assert patched.text.startswith(UPSTREAM.split("ex:Office", 1)[0])
+    before, after = UPSTREAM.split(OFFICE)
+    assert patched.text.startswith(before), "every byte before the statement stays"
+    assert patched.text.endswith(after), "every byte after it stays, its comments included"
+    assert patched.relaid == (f"{ONTO}Office (line 8)",)
 
 
-def test_a_removed_subject_loses_its_statement_and_a_new_one_is_appended() -> None:
+def test_a_value_added_to_a_term_is_a_new_statement_after_it_and_moves_nothing() -> None:
+    head = UPSTREAM + 'ex:Benefice rdfs:comment "A living."@en .\n'
+
+    patched = _patched(UPSTREAM, head)
+
+    assert patched is not None
+    assert _graph(patched.text) == _graph(head)
+    assert not patched.relaid
+    kept = 'rdfs:label "Benefice"@en .   # kept as written\n'
+    assert patched.text.replace('\nex:Benefice rdfs:comment "A living."@en .\n', "", 1) == UPSTREAM
+    assert patched.text.index(kept) < patched.text.index("A living") < patched.text.index("Office")
+
+
+def test_a_removed_term_loses_its_statement_and_a_new_term_is_appended() -> None:
     head = (
         _with(UPSTREAM, old="ex:Expectancy a rdfs:Class .\n", new="")
         + 'ex:Provision a rdfs:Class ; rdfs:label "Provision"@en .\n'
@@ -75,24 +104,22 @@ def test_a_removed_subject_loses_its_statement_and_a_new_one_is_appended() -> No
     patched = _patched(UPSTREAM, head)
 
     assert patched is not None
-    assert not patched.rewritten
     assert _graph(patched.text) == _graph(head)
     assert "Expectancy" not in patched.text
+    assert patched.text.startswith(UPSTREAM.split("ex:Expectancy", 1)[0].rstrip())
     assert patched.text.rstrip().endswith('rdfs:label "Provision"@en .')
-    assert "# kept as written" in patched.text
 
 
-def test_the_change_set_delta_is_applied_not_the_change_sets_whole_module() -> None:
-    # The upstream file moved on since DMW's base: a change on another subject stays.
-    base = UPSTREAM
+def test_the_change_sets_operations_apply_on_the_file_as_upstream_has_it() -> None:
+    # Upstream changed another term since DMW's base: that change stays.
     head = _with(
-        base,
+        UPSTREAM,
         old="ex:Expectancy a rdfs:Class .",
         new='ex:Expectancy a rdfs:Class ; rdfs:label "Expectancy"@en .',
     )
     upstream = _with(UPSTREAM, old='rdfs:label "Benefice"@en .', new='rdfs:label "Pfründe"@de .')
 
-    patched = _patched(base, head, upstream)
+    patched = _patched(UPSTREAM, head, upstream)
 
     assert patched is not None
     assert 'rdfs:label "Pfründe"@de .' in patched.text
@@ -105,7 +132,7 @@ def test_the_change_set_delta_is_applied_not_the_change_sets_whole_module() -> N
     )
 
 
-def test_a_file_that_already_holds_the_change_gives_nothing_to_write() -> None:
+def test_a_file_that_already_holds_every_operation_gives_nothing_to_write() -> None:
     head = _with(
         UPSTREAM,
         old="ex:Expectancy a rdfs:Class .",
@@ -115,15 +142,17 @@ def test_a_file_that_already_holds_the_change_gives_nothing_to_write() -> None:
     assert _patched(UPSTREAM, head, head) is None
 
 
-def test_where_the_text_cannot_be_kept_the_whole_file_is_rewritten_and_marked() -> None:
-    # A change on a blank node no named subject reaches: no statement owns it.
-    head = UPSTREAM + '[] rdfs:label "Anonymous"@en .\n'
+def test_an_operation_upstream_holds_is_skipped_and_the_others_still_apply() -> None:
+    # Upstream applied the label change itself; the change set also adds a separate term.
+    relabelled = _with(UPSTREAM, old='"Office"@en', new='"Church office"@en')
+    head = relabelled + "ex:Provision a rdfs:Class .\n"
 
-    patched = _patched(UPSTREAM, head)
+    patched = _patched(UPSTREAM, head, relabelled)
 
     assert patched is not None
-    assert patched.rewritten
     assert _graph(patched.text) == _graph(head)
+    assert not patched.relaid
+    assert patched.text.startswith(relabelled.rstrip())
 
 
 def test_a_change_that_rests_on_an_earlier_dmw_change_upstream_lacks_is_refused() -> None:
@@ -139,36 +168,48 @@ ex:Benefice a owl:Class ;
 """
     upstream, base, head = (restriction.replace("{}", count) for count in ("1", "2", "3"))
 
-    with pytest.raises(DmwError) as refused:
-        _patched(base, head, upstream)
+    refused = _refused(base, head, upstream)
 
-    assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
-    assert refused.value.details["subjects"] == ["https://example.invalid/onto#Benefice"]
+    assert refused.details["rule"] == "earlier_change_not_upstream"
+    assert refused.details["subject"] == f"{ONTO}Benefice"
 
 
-def test_a_crlf_file_keeps_its_line_endings_and_an_untouched_multiline_literal() -> None:
+def test_a_touched_statement_holding_a_comment_is_refused_and_named() -> None:
+    commented = _with(UPSTREAM, old='"Office"@en ;', new='"Office"@en ;  # Daniel: check\n   ')
+    head = _with(commented, old='"Office"@en', new='"Church office"@en')
+
+    refused = _refused(commented, head, commented)
+
+    assert refused.details["rule"] == "commented_statement"
+    assert (refused.details["subject"], refused.details["line"]) == (f"{ONTO}Office", 8)
+
+
+def test_a_change_no_named_term_owns_is_refused() -> None:
+    head = UPSTREAM + '[] rdfs:label "Anonymous"@en .\n'
+
+    assert _refused(UPSTREAM, head).details["rule"] == "no_named_owner"
+
+
+def test_a_crlf_file_keeps_its_bytes_and_its_multiline_literals_can_change() -> None:
     upstream = (
         "@prefix ex: <https://example.invalid/onto#> .\r\n"
         "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\r\n\r\n"
-        'ex:Office rdfs:comment """First line\nsecond line""" .\n\r\n'
+        'ex:Office rdfs:comment """First line\r\nsecond line""" .\r\n\r\n'
         'ex:Benefice rdfs:label "Benefice"@en .\r\n'
     )
-    head = _with(
-        upstream, old='"Benefice"@en .', new='"Church benefice"@en ; rdfs:comment "A living" .'
-    )
+    # The import read the literal with LF; DMW edits that literal and labels another term.
+    head = _with(upstream, old="second line", new="second, revised line")
+    head = _with(head, old='"Benefice"@en .', new='"Benefice"@en ; rdfs:comment "A living" .')
 
     patched = _patched(upstream, head, upstream)
 
     assert patched is not None
-    assert not patched.rewritten
     assert _graph(patched.text) == _graph(head)
-    assert 'ex:Office rdfs:comment """First line\nsecond line""" .\n\r\n' in patched.text
-    replaced = patched.text[patched.text.index("ex:Benefice") :]
-    assert replaced.count("\n") > 1
-    assert "\n" not in replaced.replace("\r\n", "")
+    assert patched.text.startswith(upstream.split("ex:Office", 1)[0])
+    assert "\n" not in patched.text.replace("\r\n", ""), "every line ends as the file's do"
 
 
-def test_a_prefix_declared_after_the_changed_statement_still_gives_the_expected_graph() -> None:
+def test_a_statement_before_a_late_prefix_is_re_laid_with_the_names_in_scope() -> None:
     upstream = (
         '<https://example.invalid/onto#Office> <http://www.w3.org/2000/01/rdf-schema#label> "O" .\n'
         "PREFIX ex: <https://example.invalid/onto#>\n"
@@ -180,6 +221,20 @@ def test_a_prefix_declared_after_the_changed_statement_still_gives_the_expected_
 
     assert patched is not None
     assert _graph(patched.text) == _graph(head)
+    assert patched.text.endswith(
+        "PREFIX ex: <https://example.invalid/onto#>\nex:Benefice a ex:Class .\n"
+    )
+
+
+def test_another_statement_of_the_same_term_keeps_its_bytes_and_comment() -> None:
+    upstream = UPSTREAM + "ex:Office rdfs:seeAlso ex:Benefice .  # added later by hand\n"
+    head = _with(upstream, old='"Office"@en', new='"Church office"@en')
+
+    patched = _patched(upstream, head, upstream)
+
+    assert patched is not None
+    assert patched.text.endswith("ex:Office rdfs:seeAlso ex:Benefice .  # added later by hand\n")
+    assert patched.relaid == (f"{ONTO}Office (line 8)",)
 
 
 @pytest.mark.parametrize(
@@ -192,12 +247,19 @@ def test_a_prefix_declared_after_the_changed_statement_still_gives_the_expected_
         ("ex:a ex:p <https://example.invalid/x.y> . # a comment . here\nex:b ex:p ex:c.", 2),
         ('ex:a ex:p "old" .ex:b ex:q 1 .', 2),
         ('ex:a ex:p "old".ex:b ex:q 1 .', 2),
+        ("ex:a ex:p .5 .\nex:b ex:p ex:c .", 2),
     ],
 )
 def test_statements_end_only_at_a_full_stop_outside_names_numbers_strings_and_iris(
     text: str, expected: int
 ) -> None:
     assert len(turtle_statements(text)) == expected
+
+
+def test_a_statement_says_whether_it_holds_a_comment() -> None:
+    first, second = turtle_statements('ex:a ex:p 1 ; # why\n  ex:q 2 .  # after\nex:b ex:p "#" .')
+
+    assert (first.commented, second.commented) == (True, False)
 
 
 def test_a_text_ending_inside_a_string_cannot_be_split() -> None:

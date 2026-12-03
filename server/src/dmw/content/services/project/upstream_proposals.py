@@ -200,6 +200,7 @@ class UpstreamProposals:
                 head=module.head,
                 syntax=rdf.syntax,
                 maximum_triples=rdf.limits.maximum_item_triples,
+                path=module.pin.path,
             )
             if patched is None:
                 continue
@@ -207,7 +208,7 @@ class UpstreamProposals:
                 ProposedFile(
                     path=module.pin.path,
                     content=patched.text.encode(),
-                    rewritten=patched.rewritten,
+                    relaid=patched.relaid,
                     moved=followed.get(module.pin.path) != raw,
                 )
             )

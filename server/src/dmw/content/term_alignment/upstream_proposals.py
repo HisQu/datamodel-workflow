@@ -22,8 +22,8 @@ BRANCH_PREFIX: Final = "dmw/change-set-"
 class ProposedFile:
     path: str
     content: bytes
-    rewritten: bool
-    """True: the whole file is rewritten in canonical Turtle (`PatchedSource.rewritten`)."""
+    relaid: tuple[str, ...]
+    """The statements re-laid in canonical layout (`PatchedSource.relaid`)."""
     moved: bool
     """True: the followed branch changed this file since the imported commit."""
 
@@ -77,12 +77,9 @@ def proposal_text(
 ) -> tuple[str, str]:
     """The pull request's title and description."""
     rows = [
-        f"| `{file.path}` | "
-        + ("whole file rewritten in canonical Turtle" if file.rewritten else "changed statements")
-        + (" | **moved since import**" if file.moved else " | ")
-        + " |"
-        for file in files
+        f"| `{file.path}` | {'**moved since import**' if file.moved else ''} |" for file in files
     ]
+    relaid = [f"`{file.path}`: {', '.join(file.relaid)}" for file in files if file.relaid]
     asked = [f"- **{q.identifier}**: {q.question}" for q in questions] or [
         "- The change set holds no competency question."
     ]
@@ -100,16 +97,12 @@ def proposal_text(
         "",
         "## Files",
         "",
-        "| Path | Change | Base |",
-        "| --- | --- | --- |",
+        "| Path | Base |",
+        "| --- | --- |",
         *rows,
     ]
-    if any(file.rewritten for file in files):
-        lines += [
-            "",
-            "A file marked as rewritten could not keep its own layout: DMW could not place the "
-            "change in its statements, so the file holds the whole module in canonical Turtle.",
-        ]
+    if relaid:
+        lines += ["", f"Re-laid in DMW's layout, each alone: {'; '.join(relaid)}."]
     if moved:
         lines += [
             "",

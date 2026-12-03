@@ -67,6 +67,7 @@ class FakeProposals:
 
 @dataclass
 class FakePullRequests:
+    base_rewritten: bool = False
     drafts: list[DraftPullRequest] = field(default_factory=list)
 
     async def open_draft_pull_request(self, draft: DraftPullRequest) -> OpenedDraftPullRequest:
@@ -77,6 +78,7 @@ class FakePullRequests:
             branch=draft.branch,
             commit="c" * 40,
             already_open=False,
+            base_rewritten=self.base_rewritten,
         )
 
 
@@ -85,6 +87,7 @@ async def _run(
     *,
     curator: UserId = CURATOR,
     prepared: PreparedUpstreamChange | None,
+    base_rewritten: bool = False,
 ) -> tuple[str, FakeProposals, FakePullRequests]:
     turn = SimpleNamespace(thread_id=ThreadId.generate(), project_id=ProjectId.generate())
 
@@ -97,7 +100,7 @@ async def _run(
         )
 
     monkeypatch.setattr(upstream_proposal_effects, "reviewed_merge", reviewed_merge)
-    proposals, pull_requests = FakeProposals(prepared), FakePullRequests()
+    proposals, pull_requests = FakeProposals(prepared), FakePullRequests(base_rewritten)
     effects = UpstreamProposalEffects(
         cast("ThreadsStorage", SimpleNamespace()),
         cast("ThreadLog", SimpleNamespace()),
@@ -140,6 +143,16 @@ async def test_a_file_the_branch_changed_since_the_import_is_shown_first(
     assert upstream_proposal_status(text) == "moved since import"
     assert "`src/onto.ttl`" in text.splitlines()[0]
     assert pull_requests.drafts[0].base_commit == IMPORTED, "never written on the moved head"
+
+
+@pytest.mark.asyncio
+async def test_a_base_rewritten_during_the_write_is_shown_before_anything_else(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    text, _, _ = await _run(monkeypatch, prepared=_prepared(moved=True), base_rewritten=True)
+
+    assert upstream_proposal_status(text) == "base rewritten"
+    assert IMPORTED[:12] in text.splitlines()[0]
 
 
 @pytest.mark.asyncio

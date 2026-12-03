@@ -19,12 +19,16 @@ NOTHING_UPSTREAM: Final = "Nothing to propose upstream"
 MOVED_MARK: Final = "**Moved since import**"
 """Starts the text when the followed branch changed a target file since the import."""
 ALREADY_OPEN_MARK: Final = "Already open:"
+BASE_REWRITTEN_MARK: Final = "**Base rewritten**"
+"""Starts the text when the base branch lost the imported commit while the draft opened."""
 
 
 def upstream_proposal_status(text: str) -> str:
     """The step's outcome for its call line."""
     if text.startswith(NOTHING_UPSTREAM):
         return "nothing upstream"
+    if text.startswith(BASE_REWRITTEN_MARK):
+        return "base rewritten"
     if text.startswith(MOVED_MARK):
         return "moved since import"
     if text.startswith(ALREADY_OPEN_MARK):

@@ -116,7 +116,7 @@ async def test_only_the_changed_statement_goes_upstream_cut_from_the_imported_co
     assert (prepared.base_branch, prepared.base_commit) == ("main", str(imported))
     (file,) = prepared.files
     text = file.content.decode()
-    assert (file.path, file.rewritten, file.moved) == (PATH, False, False)
+    assert (file.path, file.relaid, file.moved) == (PATH, (), False), "a new value moves nothing"
     assert text.startswith(UPSTREAM.split("ex:Benefice", 1)[0]), "untouched text keeps its bytes"
     assert _graph(text) == _graph(CHANGED)
     assert "Label the benefice" in prepared.body

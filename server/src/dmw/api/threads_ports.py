@@ -160,6 +160,7 @@ class GitHubDraftPullRequests:
             branch=opened.branch,
             commit=opened.commit,
             already_open=opened.already_open,
+            base_rewritten=opened.base_rewritten,
         )
 
 

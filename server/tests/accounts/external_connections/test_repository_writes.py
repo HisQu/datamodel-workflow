@@ -34,6 +34,7 @@ APP_JWT: Final = "app-jwt-fictional"
 TOKEN: Final = "installation-token-fictional"  # noqa: S105 - fictional
 BASE_COMMIT: Final = "b" * 40
 BASE_TREE: Final = "t" * 40
+NOT_GRANTED: Final = "The permissions requested are not granted to this installation."
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +70,10 @@ class FakeGitHub:
     """The REST endpoints the writer uses, with GitHub's answers."""
 
     installed: bool = True
-    grants_write: bool = True
+    token_refusal: str | None = None
+    """GitHub's message when it refuses the scoped token (422)."""
+    rewrite_after_opening: bool = False
+    """Someone rewrites `main` right after a pull request opens."""
     permissions: dict[str, str] = field(
         default_factory=lambda: {"contents": "write", "pull_requests": "write", "metadata": "read"}
     )
@@ -97,7 +101,9 @@ class FakeGitHub:
             return _answer(200, installation) if self.installed else _answer(404, {})
         if path == "/app/installations/7001/access_tokens":
             self.token_requests.append(sent.value)
-            return _answer(201, {"token": TOKEN}) if self.grants_write else _answer(422, {})
+            if self.token_refusal is not None:
+                return _answer(422, {"message": self.token_refusal})
+            return _answer(201, {"token": TOKEN})
         if bearer != TOKEN:
             return _answer(401, {})
         if method == "DELETE" and path == "/installation/token":
@@ -110,6 +116,8 @@ class FakeGitHub:
             return _answer(200, {"object": {"sha": sha}}) if sha else _answer(404, {})
         if path.startswith(f"{repo}/compare/"):
             base, head = path.removeprefix(f"{repo}/compare/").split("...")
+            if base not in self.commits:
+                return _answer(404, {})
             return _answer(200, {"status": self._compared(base, head)})
         if path.startswith(f"{repo}/git/commits/"):
             sha = path.removeprefix(f"{repo}/git/commits/")
@@ -147,9 +155,18 @@ class FakeGitHub:
                     "branch": sent.text("head"),
                     "draft": sent.value["draft"],
                     "base": {"ref": sent.text("base")},
+                    "title": sent.text("title"),
+                    "body": sent.text("body"),
                 }
             )
+            if self.rewrite_after_opening:
+                self.commits["e" * 40] = ("w" * 40, ())
+                self.refs["main"] = "e" * 40
             return _answer(201, self.pulls[-1])
+        if method == "PATCH" and path.startswith(f"{repo}/pulls/"):
+            pull = self.pulls[int(path.removeprefix(f"{repo}/pulls/")) - 1]
+            pull.update(sent.value)
+            return _answer(200, pull)
         return _answer(404, {})
 
     def _compared(self, base: str, head: str) -> str:
@@ -291,7 +308,7 @@ async def test_a_branch_that_holds_other_files_is_never_moved() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "github",
-    [FakeGitHub(installed=False), FakeGitHub(grants_write=False)],
+    [FakeGitHub(installed=False), FakeGitHub(token_refusal=NOT_GRANTED)],
     ids=["not installed", "no write permission"],
 )
 async def test_without_the_apps_write_access_nothing_is_written(github: FakeGitHub) -> None:
@@ -322,13 +339,26 @@ async def test_a_missing_app_permission_is_named_and_nothing_is_asked_or_written
 @pytest.mark.asyncio
 async def test_a_token_github_refuses_for_its_permissions_names_them() -> None:
     # GitHub may name no grants on the installation and refuse the scoped token instead.
-    github = FakeGitHub(grants_write=False)
+    github = FakeGitHub(token_refusal=NOT_GRANTED)
 
     with pytest.raises(DmwError) as refused:
         await _writer(github).open_draft_pull_request(_draft())
 
     assert refused.value.details["rule"] == "app_permission"
     assert refused.value.details["missing"] == ["contents: write", "pull_requests: write"]
+
+
+@pytest.mark.asyncio
+async def test_a_token_refused_for_another_reason_gives_githubs_own_message() -> None:
+    github = FakeGitHub(token_refusal="Validation Failed: fictional reason")  # noqa: S106
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(_draft())
+
+    assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert refused.value.details["provider_message"] == "Validation Failed: fictional reason"
+    assert "missing" not in refused.value.details
+    assert not github.blobs
 
 
 @pytest.mark.asyncio
@@ -405,3 +435,38 @@ async def test_a_git_address_names_the_repository_on_the_apps_host_only() -> Non
 
     assert opened.number == 1
     assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+@pytest.mark.asyncio
+async def test_a_draft_found_again_carries_the_text_of_this_run() -> None:
+    github = FakeGitHub()
+    await _writer(github).open_draft_pull_request(_draft())
+
+    again = await _writer(github).open_draft_pull_request(replace(_draft(), body="Moved since."))
+
+    assert again.already_open
+    assert github.pulls[0]["body"] == "Moved since."
+
+
+@pytest.mark.asyncio
+async def test_a_base_rewritten_while_the_draft_opens_marks_the_draft() -> None:
+    github = FakeGitHub(rewrite_after_opening=True)
+
+    opened = await _writer(github).open_draft_pull_request(
+        replace(_draft(), base_commit=BASE_COMMIT)
+    )
+
+    assert opened.base_rewritten
+    assert str(github.pulls[0]["title"]).startswith("[Base rewritten] ")
+    assert BASE_COMMIT[:12] in str(github.pulls[0]["body"])
+
+
+@pytest.mark.asyncio
+async def test_a_base_commit_github_no_longer_knows_is_refused_as_rewritten() -> None:
+    github = FakeGitHub()
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(replace(_draft(), base_commit="f" * 40))
+
+    assert refused.value.details["rule"] == "base_branch"
+    assert not github.blobs

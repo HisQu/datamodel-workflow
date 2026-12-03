@@ -1,196 +1,261 @@
-"""A reviewed change to a pinned module, carried into its upstream source file (M6, the
-ontology loop; built provisionally 2026-12-03, awaiting Johannes). Pure.
+"""A reviewed change to a pinned module, placed into its upstream source file (M6, the ontology
+loop; built provisionally 2026-12-03, awaiting Johannes). Pure.
 
-A module item is canonical Turtle, not the upstream file: the file's layout, order and
-comments live only upstream. So the change is not the item's text but its graph delta, from
-the change set's base to its head, applied to the file at the commit the module was imported
-from. The file keeps every statement the change does not touch, byte for byte. The
-statements of a subject the change touches are replaced by that subject's statements in
-canonical Turtle, at the place the first of them stood; a subject the change removes loses
-its statements; a new subject is appended, each in the file's own line endings. The result
-must parse to exactly the expected graph. When it does not, or the file cannot be split into
-statements, or a change reaches no named subject, the whole file is the expected graph in
-canonical Turtle (`rewritten`), which the pull request says.
+A module item is canonical Turtle, not the upstream file, which its people write by hand, with
+their own layout and comments. So the change is not the item's text but operations on values:
+in each slot (a named term and a predicate) the values the change set removes and adds, from
+its base to its head; a value is an IRI, a literal or a blank node with all it holds. Each is
+applied to the file as it is at the commit the module was imported from, compared as the
+import read it (line endings made LF):
 
-A change that removes statements the file does not hold rests on an earlier DMW change that
-upstream lacks (a cardinality DMW changed from 1 to 2, now 2 to 3): applied alone it would
-leave both 1 and 3, so it is refused until upstream holds the earlier change.
+- an operation the file holds already is skipped;
+- a removed value is taken out of the statement that holds it, which is re-laid alone in
+  canonical layout with its slot's added values, and named (`relaid`);
+- other added values of a term in the file are a new statement after its last one; those of a
+  new term are appended.
+
+Every byte outside a re-laid statement stays, line endings included. A change that cannot be
+placed exactly is refused (`CONTENT_VERSION_CONFLICT`, `_Refusal`) and its statement named, to
+be edited upstream by hand.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
-from contextlib import suppress
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
-from dmw.content.rdf.terms import BlankNode, Iri
+from dmw.content.rdf.terms import BlankNode, Iri, RdfTriple
 from dmw.content.rdf.turtle_statements import UnsplittableTurtleError, turtle_statements
-from dmw.content.rdf.turtle_writer import subject_blocks, turtle_text
+from dmw.content.rdf.turtle_writer import subject_blocks
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
-
-    from pydantic import JsonValue
+    from collections.abc import Iterable, Mapping
 
     from dmw.content.rdf.ports import RdfSyntax
-    from dmw.content.rdf.terms import RdfTriple, Subject
+    from dmw.content.rdf.terms import Subject, Term
+    from dmw.content.rdf.turtle_statements import TurtleStatement
+
+type _Value = Term | frozenset[RdfTriple]
+"""An IRI or literal, or a blank node object as all triples it holds, its own included."""
+type _Slot = tuple[Iri, Iri]
+type _Slots = defaultdict[_Slot, set[_Value]]
+
+
+class _Refusal(StrEnum):
+    """Why a change cannot be placed exactly; the member's name is the registry rule."""
+
+    NO_NAMED_OWNER = "no named term holds it"
+    EARLIER_CHANGE_NOT_UPSTREAM = (
+        "it replaces a value an earlier DMW change made, which upstream lacks"
+    )
+    UNSPLITTABLE = "its statements cannot be told apart"
+    COMMENTED_STATEMENT = "it holds a comment"
+    NOT_EXACT = "the result is not the expected graph"
 
 
 @dataclass(frozen=True, slots=True)
 class PatchedSource:
     text: str
-    rewritten: bool
-    """True: the file's own text could not be kept, so it is the expected graph in canonical
-    Turtle."""
+    relaid: tuple[str, ...]
+    """The statements re-laid in canonical layout, as `<term> (line N)`."""
 
 
 @dataclass(frozen=True, slots=True)
 class _Turtle:
     syntax: RdfSyntax
     maximum_triples: int
+    path: str
 
-    def graph(self, text: str) -> CanonicalGraph:
-        parsed = self.syntax.parse_turtle(text.encode(), maximum_triples=self.maximum_triples)
-        return canonical_graph(parsed.triples, self.syntax)
+    def parsed(self, text: str) -> tuple[CanonicalGraph, Mapping[str, str]]:
+        """As the import reads a file: line endings made LF."""
+        lf = text.replace("\r\n", "\n").replace("\r", "\n")
+        parsed = self.syntax.parse_turtle(lf.encode(), maximum_triples=self.maximum_triples)
+        return canonical_graph(parsed.triples, self.syntax), parsed.prefixes
+
+    def refused(self, refusal: _Refusal, slot: _Slot | None, line: int | None) -> DmwError:
+        where = "" if slot is None else f" to {slot[0].value} {slot[1].value}"
+        at = "" if line is None else f", line {line}"
+        return DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            f"DMW cannot place the change{where} in {self.path}{at} exactly: {refusal}. Edit that "
+            "statement upstream by hand.",
+            details={
+                "rule": refusal.name.lower(),
+                "path": self.path,
+                "subject": None if slot is None else slot[0].value,
+                "predicate": None if slot is None else slot[1].value,
+                "line": line,
+            },
+        )
 
 
-def patched_source(
+def patched_source(  # noqa: PLR0913 - the change and how to read it, by keyword
     source: str,
     *,
     base: CanonicalGraph,
     head: CanonicalGraph,
     syntax: RdfSyntax,
     maximum_triples: int,
+    path: str,
 ) -> PatchedSource | None:
-    """`source`, the upstream file, with the change from `base` to `head`; `None` when the file
-    holds that change already. `RDF_SYNTAX_INVALID` when `source` is no Turtle;
-    `CONTENT_VERSION_CONFLICT` when the change removes statements the file does not hold."""
-    turtle = _Turtle(syntax, maximum_triples)
-    parsed = syntax.parse_turtle(source.encode(), maximum_triples=maximum_triples)
-    upstream = canonical_graph(parsed.triples, syntax)
-    removed = base.triples - head.triples
-    target = CanonicalGraph((upstream.triples - removed) | (head.triples - base.triples))
-    if target == upstream:
+    """`source`, the upstream file at `path`, with the change from `base` to `head`; `None` when
+    it holds every operation already. `RDF_SYNTAX_INVALID` when `source` is no Turtle."""
+    turtle = _Turtle(syntax, maximum_triples, path)
+    upstream, _ = turtle.parsed(source)
+    removals, additions = _operations(base, head, upstream, turtle)
+    if not removals and not additions:
         return None
-    if not removed <= upstream.triples:
-        owners = _owners(removed - upstream.triples, base.triples) or set()
-        raise _earlier_change_missing(sorted(owner.value for owner in owners))
-    spliced = _spliced(source, parsed.prefixes, upstream, target, turtle)
-    with suppress(DmwError):  # a splice that is no Turtle (a prefix declared after it)
-        if spliced is not None and turtle.graph(spliced) == target:
-            return PatchedSource(spliced, rewritten=False)
-    canonical = turtle_text(target, header_lines=(), prefixes=parsed.prefixes)
-    return PatchedSource(canonical, rewritten=True)
+    target = CanonicalGraph((upstream.triples - _triples(removals)) | _triples(additions))
+    text, relaid = _placed(source, removals, additions, turtle)
+    if turtle.parsed(text)[0] != target:
+        first = next(iter(removals or additions))
+        raise turtle.refused(_Refusal.NOT_EXACT, first, None)
+    return PatchedSource(text, relaid)
 
 
-def _spliced(
-    source: str,
-    prefixes: Mapping[str, str],
-    upstream: CanonicalGraph,
-    target: CanonicalGraph,
-    turtle: _Turtle,
-) -> str | None:
-    """The splice, or `None` where it cannot keep the file's text."""
+def _operations(
+    base: CanonicalGraph, head: CanonicalGraph, upstream: CanonicalGraph, turtle: _Turtle
+) -> tuple[_Slots, _Slots]:
+    """The values to remove that upstream holds, and those to add it lacks, by slot."""
+    before, after, held = _slots(base), _slots(head), _slots(upstream)
+    if (base.triples ^ head.triples) - _triples(before) - _triples(after):
+        raise turtle.refused(_Refusal.NO_NAMED_OWNER, None, None)
+    removals: _Slots = defaultdict(set)
+    additions: _Slots = defaultdict(set)
+    for slot in sorted(before.keys() | after.keys(), key=lambda s: (s[0].value, s[1].value)):
+        removed, added = before[slot] - after[slot], after[slot] - before[slot]
+        if removed - held[slot] and added - held[slot]:
+            raise turtle.refused(_Refusal.EARLIER_CHANGE_NOT_UPSTREAM, slot, None)
+        if removed & held[slot]:
+            removals[slot] = removed & held[slot]
+        if added - held[slot]:
+            additions[slot] = added - held[slot]
+    return removals, additions
+
+
+def _placed(
+    source: str, removals: _Slots, additions: _Slots, turtle: _Turtle
+) -> tuple[str, tuple[str, ...]]:
+    """The file with the operations placed, and the statements it re-laid."""
     newline = "\r\n" if "\r\n" in source else "\n"
     try:
         statements = turtle_statements(source)
     except UnsplittableTurtleError:
-        return None
-    changed = upstream.triples ^ target.triples
-    owners = _owners(changed, upstream.triples | target.triples)
-    if owners is None:
-        return None
-    directives = "\n".join(source[s.start : s.end] for s in statements if s.directive)
-    pieces: list[str] = []
-    kept_until = 0
-    placed: set[Iri] = set()
+        raise turtle.refused(_Refusal.UNSPLITTABLE, None, None) from None
+    edits: list[tuple[int, int, str]] = []
+    relaid: list[str] = []
+    pending = {slot: set(values) for slot, values in additions.items()}
+    last_of: dict[Iri, TurtleStatement] = {}
+    directives: list[str] = []
     for statement in statements:
+        span = source[statement.start : statement.end]
         if statement.directive:
+            directives.append(span)
             continue
-        try:
-            graph = turtle.graph(f"{directives}\n{source[statement.start : statement.end]}\n")
-        except DmwError:
-            return None
-        hit = {t.subject for t in graph.triples if isinstance(t.subject, Iri)} & owners
+        graph, prefixes = turtle.parsed("\n".join([*directives, span]))
+        own = _slots(graph)
+        line = source.count("\n", 0, statement.start) + 1
+        last_of.update((slot[0], statement) for slot in own)
+        hit = [slot for slot, values in removals.items() if values & own.get(slot, set())]
         if not hit:
-            if graph.triples & changed:
-                return None
             continue
-        if len(hit) != 1:
-            return None
-        (owner,) = hit
-        pieces.append(source[kept_until : statement.start])
-        if owner in placed or not (block := _block(owner, target, prefixes)):
-            kept_until = _next_content(source, statement.end)
+        if statement.commented:
+            raise turtle.refused(_Refusal.COMMENTED_STATEMENT, hit[0], line)
+        owner = hit[0][0]
+        moved_in = {slot: pending.pop(slot) for slot in list(pending) if slot[0] == owner}
+        kept = (graph.triples - _triples(removals)) | _triples(moved_in)
+        if block := _block(kept, prefixes, newline):
+            edits.append((statement.start, statement.end, block))
+            relaid.append(f"{owner.value} (line {line})")
         else:
-            pieces.append(block.replace("\n", newline))
-            kept_until = statement.end
-        placed.add(owner)
-    pieces.append(source[kept_until:])
-    added = [
-        block.replace("\n", newline)
-        for owner in sorted(owners - placed, key=lambda iri: iri.value)
-        if (block := _block(owner, target, prefixes))
-    ]
-    text, gap = "".join(pieces), newline * 2
-    return f"{text.rstrip()}{gap}{gap.join(added)}{newline}" if added else text
+            edits.append((statement.start, _past_space(source, statement.end), ""))
+    by_owner: defaultdict[Iri, dict[_Slot, set[_Value]]] = defaultdict(dict)
+    for slot, values in pending.items():
+        by_owner[slot[0]][slot] = values
+    _, all_prefixes = turtle.parsed("\n".join(directives))
+    appended: list[str] = []
+    for owner, slots in sorted(by_owner.items(), key=lambda entry: entry[0].value):
+        block = _block(_triples(slots), all_prefixes, newline)
+        if (last := last_of.get(owner)) is None:
+            appended.append(block)
+        else:
+            at = _line_after(source, last.end)
+            edits.append((at, at, f"{newline}{block}{newline}"))
+    text = _edited(source, edits)
+    if appended:
+        gap = newline * 2
+        text = f"{text.rstrip()}{gap}{gap.join(appended)}{newline}"
+    return text, tuple(relaid)
 
 
-def _owners(changed: Collection[RdfTriple], triples: Collection[RdfTriple]) -> set[Iri] | None:
-    """The named subjects whose statements hold the changed triples, through the blank nodes
-    above them; `None` when one reaches no named subject."""
-    parents: defaultdict[BlankNode, set[Subject]] = defaultdict(set)
-    for triple in triples:
-        if isinstance(triple.object, BlankNode):
-            parents[triple.object].add(triple.subject)
-    owners: set[Iri] = set()
-    for triple in changed:
-        pending: list[Subject] = [triple.subject]
-        seen: set[BlankNode] = set()
-        while pending:
-            subject = pending.pop()
-            if isinstance(subject, Iri):
-                owners.add(subject)
-            elif subject not in seen:
-                seen.add(subject)
-                if not parents[subject]:
-                    return None
-                pending.extend(parents[subject])
-    return owners
-
-
-def _block(owner: Iri, graph: CanonicalGraph, prefixes: Mapping[str, str]) -> str:
-    """`owner`'s statements in `graph`, with the blank nodes below it; empty when it has
-    none."""
+def _slots(graph: CanonicalGraph) -> _Slots:
+    """The graph's values by slot: each named subject's objects, a blank node as all it holds."""
     by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
     for triple in graph.triples:
         by_subject[triple.subject].append(triple)
-    closure: set[RdfTriple] = set()
-    pending: list[Subject] = [owner]
+    slots: _Slots = defaultdict(set)
+    for triple in graph.triples:
+        if isinstance(triple.subject, Iri):
+            slots[triple.subject, triple.predicate].add(_value(triple, by_subject))
+    return slots
+
+
+def _value(triple: RdfTriple, by_subject: Mapping[Subject, list[RdfTriple]]) -> _Value:
+    if not isinstance(triple.object, BlankNode):
+        return triple.object
+    held = {triple}
+    pending: list[Subject] = [triple.object]
+    seen: set[Subject] = set()
     while pending:
-        for triple in by_subject.pop(pending.pop(), ()):
-            closure.add(triple)
-            if isinstance(triple.object, BlankNode):
-                pending.append(triple.object)
-    return "\n\n".join(subject_blocks(CanonicalGraph(frozenset(closure)), prefixes=prefixes))
+        if (node := pending.pop()) not in seen:
+            seen.add(node)
+            for inner in by_subject.get(node, ()):
+                held.add(inner)
+                if isinstance(inner.object, BlankNode):
+                    pending.append(inner.object)
+    return frozenset(held)
 
 
-def _earlier_change_missing(subjects: list[str]) -> DmwError:
-    named: list[JsonValue] = [*subjects[:20]]
-    return DmwError(
-        ErrorCode.CONTENT_VERSION_CONFLICT,
-        "The change replaces statements an earlier DMW change made, which the upstream file "
-        f"does not hold yet ({', '.join(subjects[:3]) or 'unnamed nodes'}): bring that change "
-        "upstream and import the module again first.",
-        details={"rule": "earlier_change_not_upstream", "subjects": named},
+def _triples(slots: Mapping[_Slot, Iterable[_Value]]) -> frozenset[RdfTriple]:
+    return frozenset(
+        triple
+        for (subject, predicate), values in slots.items()
+        for value in values
+        for triple in (
+            value if isinstance(value, frozenset) else (RdfTriple(subject, predicate, value),)
+        )
     )
 
 
-def _next_content(source: str, position: int) -> int:
-    """After a dropped statement: past the whitespace that follows it."""
+def _block(triples: frozenset[RdfTriple], prefixes: Mapping[str, str], newline: str) -> str:
+    blocks = subject_blocks(CanonicalGraph(triples), prefixes=prefixes)
+    return "\n\n".join(blocks).replace("\n", newline)
+
+
+def _line_after(source: str, position: int) -> int:
+    """Where a new statement goes after one ending at `position`: the next line, past a comment
+    that ends this one; at `position` itself when another statement follows on its line."""
+    newline = source.find("\n", position)
+    rest = source[position : len(source) if newline < 0 else newline].strip()
+    if rest and not rest.startswith("#"):
+        return position
+    return len(source) if newline < 0 else newline + 1
+
+
+def _past_space(source: str, position: int) -> int:
+    """After a removed statement: past the whitespace that follows it."""
     while position < len(source) and source[position].isspace():
         position += 1
     return position
+
+
+def _edited(source: str, edits: list[tuple[int, int, str]]) -> str:
+    pieces, kept_until = [], 0
+    for start, end, replacement in sorted(edits):
+        pieces += [source[kept_until:start], replacement]
+        kept_until = end
+    return "".join([*pieces, source[kept_until:]])

@@ -8,7 +8,9 @@ with `contents: write` and `pull_requests: write`, used for this write and revok
 Nothing is merged, nothing is force-pushed, and an existing branch is never moved. The write
 is idempotent by content: a branch, with or without an open pull request, counts as this
 release only if its head is exactly these files on the base it was cut from, and an open pull
-request's base branch must be the requested one; anything else is refused.
+request's base branch must be the requested one; anything else is refused. A pull request found
+again takes this run's body. A base commit is checked in the base branch's history before the
+write and again after it: rewritten since, the draft is marked so and says why.
 
 Endpoints follow GitHub's REST API, version 2022-11-28 (Git database and pulls).
 """
@@ -24,6 +26,15 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, RootModel, SecretStr
 
+from dmw.accounts.external_connections.github.write_refusals import (
+    WRITE_PERMISSIONS,
+    base_refused,
+    lacks_permissions,
+    missing_permissions,
+    not_writable,
+    other_release,
+    requested_permissions,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.provider_http import provider_unavailable
@@ -32,14 +43,11 @@ from dmw.kernel.remote_addresses import shown_remote
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from pydantic import JsonValue
-
     from dmw.accounts.external_connections.model import RepositoryLocator
     from dmw.kernel.provider_http import ProviderResponse
 
 PROVIDER_NAME: Final = "GitHub"
 _API_VERSION: Final = "2022-11-28"
-_WRITE_PERMISSIONS: Final = {"contents": "write", "pull_requests": "write"}
 _FULL_NAME: Final = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
 
@@ -82,6 +90,8 @@ class OpenedPullRequest:
     commit: str
     already_open: bool
     """True: the pull request was open from an earlier run of the same release."""
+    base_rewritten: bool = False
+    """True: the base branch no longer holds the base commit, and the draft says so."""
 
 
 class _Model(BaseModel):
@@ -135,6 +145,10 @@ class _Comparison(_Model):
     status: str
 
 
+class _Message(_Model):
+    message: str = ""
+
+
 @final
 class GitHubRepositoryWriter:
     __slots__ = ("_api_url", "_http", "_jwt", "_locate")
@@ -173,8 +187,31 @@ class GitHubRepositoryWriter:
         """One rule for "this release already exists": the branch's head is exactly these
         files on the base it was cut from, so a run again after a stop finds its own work even
         when the base branch moved on since, and anything else on the branch is refused."""
-        if draft.base_commit is not None:
-            await self._require_in_base_branch(repository, draft, token)
+        if draft.base_commit is not None and (
+            problem := await self._base_problem(repository, draft, token)
+        ):
+            raise base_refused(draft, problem)
+        number, url, head, already_open = await self._pull_request(draft, repository, token)
+        rewritten = draft.base_commit is not None and bool(
+            await self._base_problem(repository, draft, token)
+        )
+        if already_open or rewritten:
+            fields = {"body": draft.body}
+            if rewritten:
+                fields = {"title": f"[Base rewritten] {draft.title}", "body": _marked(draft)}
+            patched = await self._api(
+                "PATCH", f"{repository}/pulls/{number}", bearer=token, body={**fields}
+            )
+            _ok(patched, 200)
+        return OpenedPullRequest(
+            number, url, draft.branch, head, already_open=already_open, base_rewritten=rewritten
+        )
+
+    async def _pull_request(
+        self, draft: PullRequestDraft, repository: str, token: SecretStr
+    ) -> tuple[int, str, str, bool]:
+        """The open pull request of this release, else a new draft: number, address, head and
+        whether it was open already."""
         owner = draft.repository.split("/", 1)[0]
         pulls = await self._api(
             "GET",
@@ -185,11 +222,9 @@ class GitHubRepositoryWriter:
         if open_pulls:
             found = open_pulls[0]
             if found.base.ref != draft.base_branch:
-                raise _other_release(draft)
+                raise other_release(draft)
             await self._require_release(repository, found.head.sha, draft, token)
-            return OpenedPullRequest(
-                found.number, found.html_url, draft.branch, found.head.sha, already_open=True
-            )
+            return found.number, found.html_url, found.head.sha, True
         existing = await self._api(
             "GET", f"{repository}/git/ref/heads/{_ref(draft.branch)}", bearer=token
         )
@@ -215,9 +250,7 @@ class GitHubRepositoryWriter:
             ),
             201,
         ).parsed(_Pull, provider=PROVIDER_NAME)
-        return OpenedPullRequest(
-            opened.number, opened.html_url, draft.branch, head, already_open=False
-        )
+        return opened.number, opened.html_url, head, False
 
     async def _new_branch(self, repository: str, draft: PullRequestDraft, token: SecretStr) -> str:
         """One commit of the files on the draft's base commit, else on the base branch's head,
@@ -266,33 +299,31 @@ class GitHubRepositoryWriter:
         one."""
         commit = await self._commit(repository, head, token)
         if len(commit.parents) != 1 or draft.base_commit not in {None, commit.parents[0].sha}:
-            raise _other_release(draft)
+            raise other_release(draft)
         parent_tree = (await self._commit(repository, commit.parents[0].sha, token)).tree.sha
         if commit.tree.sha != await self._tree(repository, parent_tree, draft.files, token):
-            raise _other_release(draft)
+            raise other_release(draft)
 
-    async def _require_in_base_branch(
+    async def _base_problem(
         self, repository: str, draft: PullRequestDraft, token: SecretStr
-    ) -> None:
-        """`EXPORT_TARGET_FAILED` unless the base branch exists (a tag is no pull request's
-        base) and its history holds the base commit: after a rewrite of the branch, a pull
-        request from that commit would carry changes the branch no longer has."""
+    ) -> str | None:
+        """What keeps the base commit from being a base: the base branch is missing (a tag is no
+        pull request's base), or its history no longer holds the commit, so a pull request from
+        it would carry changes the branch no longer has."""
         found = await self._api(
             "GET", f"{repository}/git/ref/heads/{_ref(draft.base_branch)}", bearer=token
         )
         if found.status == 404:
-            raise _base_refused(draft, f"has no branch {draft.base_branch}")
+            return f"has no branch {draft.base_branch}"
         head = _ok(found, 200).parsed(_Ref, provider=PROVIDER_NAME).object.sha
-        compared = _ok(
-            await self._api(
-                "GET", f"{repository}/compare/{draft.base_commit}...{head}", bearer=token
-            ),
-            200,
-        ).parsed(_Comparison, provider=PROVIDER_NAME)
-        if compared.status not in {"ahead", "identical"}:
-            raise _base_refused(
-                draft, f"no longer holds commit {draft.base_commit} in {draft.base_branch}"
-            )
+        compared = await self._api(
+            "GET", f"{repository}/compare/{draft.base_commit}...{head}", bearer=token
+        )
+        if compared.status == 404 or _ok(compared, 200).parsed(
+            _Comparison, provider=PROVIDER_NAME
+        ).status not in {"ahead", "identical"}:
+            return f"no longer holds commit {draft.base_commit} in {draft.base_branch}"
+        return None
 
     def _full_name(self, repository: str) -> str:
         if _FULL_NAME.fullmatch(repository):
@@ -310,21 +341,32 @@ class GitHubRepositoryWriter:
     async def _installation_token(self, full_name: str, repository: str) -> SecretStr:
         found = await self._api("GET", f"{repository}/installation", bearer=self._jwt())
         if found.status == 404:
-            raise _not_writable(full_name)
+            raise not_writable(full_name)
         installation = _ok(found, 200).parsed(_Installation, provider=PROVIDER_NAME)
-        missing = _missing_permissions(installation.permissions)
+        missing = missing_permissions(installation.permissions)
         if missing:
-            raise _lacks_permissions(full_name, missing)
+            raise lacks_permissions(full_name, missing)
         response = await self._api(
             "POST",
             f"/app/installations/{installation.id}/access_tokens",
             bearer=self._jwt(),
-            body={"repositories": [full_name.split("/", 1)[1]], "permissions": _WRITE_PERMISSIONS},
+            body={"repositories": [full_name.split("/", 1)[1]], "permissions": WRITE_PERMISSIONS},
         )
-        if response.status == 422:  # GitHub: the requested permissions are not granted
-            raise _lacks_permissions(full_name, _requested_permissions(), exact=False)
+        if response.status == 422:
+            message = _provider_message(response)
+            if "not granted" in message:
+                raise lacks_permissions(full_name, requested_permissions(), exact=False)
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                f"GitHub refused DMW's installation token: {message or 'no reason given'}",
+                details={
+                    "provider": "github",
+                    "rule": "token_refused",
+                    "provider_message": message,
+                },
+            )
         if response.status in {403, 404}:
-            raise _not_writable(full_name)
+            raise not_writable(full_name)
         return _ok(response, 201).parsed(_Token, provider=PROVIDER_NAME).token
 
     async def _commit(self, repository: str, sha: str, token: SecretStr) -> _Commit:
@@ -401,60 +443,17 @@ def _ok(response: ProviderResponse, status: int) -> ProviderResponse:
     return response
 
 
-def _other_release(draft: PullRequestDraft) -> DmwError:
-    return DmwError(
-        ErrorCode.EXPORT_TARGET_FAILED,
-        f"The branch {draft.branch} in {draft.repository} already holds another release or "
-        f"base than this one; DMW never moves an existing branch or pull request.",
-        details={"repository": draft.repository, "branch": draft.branch},
+def _marked(draft: PullRequestDraft) -> str:
+    return (
+        f"{draft.body}\n**Base rewritten:** `{draft.base_branch}` no longer holds "
+        f"`{(draft.base_commit or '')[:12]}`, the commit this change was cut from, so this draft "
+        "carries changes the branch no longer has. Import the module again in DMW and propose "
+        "the change again.\n"
     )
 
 
-def _missing_permissions(granted: Mapping[str, str] | None) -> tuple[str, ...]:
-    """The write permissions the installation lacks, as GitHub names them (`contents: write`);
-    none when GitHub names no grants, so the token request decides."""
-    if granted is None:
-        return ()
-    return tuple(
-        f"{name}: {level}"
-        for name, level in _WRITE_PERMISSIONS.items()
-        if granted.get(name) not in {"write", "admin"}
-    )
-
-
-def _requested_permissions() -> tuple[str, ...]:
-    return tuple(f"{name}: {level}" for name, level in _WRITE_PERMISSIONS.items())
-
-
-def _lacks_permissions(full_name: str, missing: tuple[str, ...], *, exact: bool = True) -> DmwError:
-    missing_names: list[JsonValue] = [*missing]
-    lacked = ", ".join(missing) if exact else f"at least one of {', '.join(missing)}"
-    return DmwError(
-        ErrorCode.PERMISSION_DENIED,
-        f"DMW's GitHub App lacks {lacked} on this repository; an owner of the repository "
-        "grants it in the App's installation settings.",
-        details={
-            "provider": "github",
-            "repository": full_name,
-            "rule": "app_permission",
-            "missing": missing_names,
-        },
-    )
-
-
-def _base_refused(draft: PullRequestDraft, problem: str) -> DmwError:
-    return DmwError(
-        ErrorCode.EXPORT_TARGET_FAILED,
-        f"{draft.repository} {problem}, so DMW opens no pull request there: import the module "
-        "again from a branch.",
-        details={"repository": draft.repository, "rule": "base_branch"},
-    )
-
-
-def _not_writable(full_name: str) -> DmwError:
-    return DmwError(
-        ErrorCode.PERMISSION_DENIED,
-        "DMW's GitHub App is not installed on this repository with write access to contents "
-        "and pull requests.",
-        details={"provider": "github", "repository": full_name, "rule": "installed"},
-    )
+def _provider_message(response: ProviderResponse) -> str:
+    """GitHub's own reason, short; empty when it gives none."""
+    with suppress(DmwError):
+        return response.parsed(_Message, provider=PROVIDER_NAME).message[:200]
+    return ""
