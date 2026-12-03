@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { ItemChange, ShapeViolation } from "../../../api/content/reviewDecoders";
+import type { ItemChange, ResultFinding, ShapeViolation, ShapeViolations } from "../../../api/content/reviewDecoders";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { plainTriple, type PlainTerm } from "../diff/plainTriples";
 import { itemIdOf } from "../../../api/content/processDefinitions";
@@ -20,6 +20,55 @@ export function findingText(message: string): string {
     const trimmed = iri.replace(/[.;:]+$/u, "");
     return iriLocalName(trimmed) + iri.slice(trimmed.length);
   });
+}
+
+/** An RDF node in N-Triples syntax: an IRI or a blank node. */
+const RDF_NODE = /^(?:<[^<>\s]+>|_:\S+)$/u;
+
+/** Whether a finding's focus is an RDF node a list can name and link. */
+export function isRdfNode(focus: string | null | undefined): focus is string {
+  return focus != null && RDF_NODE.test(focus);
+}
+
+/**
+ * The lines a list of findings shows: each finding with its node where that is an RDF node (a tool report's focus,
+ * such as a consolidation's version reference, is no node to show, P-F), and equal lines once (29 Oct), so two
+ * nodes breaking one rule are two lines (3 Dec 12:05).
+ */
+export function shownFindings(findings: readonly ResultFinding[]): readonly ResultFinding[] {
+  const lines = new Map<string, ResultFinding>();
+  for (const finding of findings) {
+    const focus = isRdfNode(finding.focus) ? finding.focus : undefined;
+    const key = `${finding.severity ?? ""}:${focus ?? ""}:${finding.message}`;
+    if (!lines.has(key)) lines.set(key, { message: finding.message, severity: finding.severity, ...(focus === undefined ? {} : { focus }) });
+  }
+  return [...lines.values()];
+}
+
+/** One shapes check's listed findings as module B split them against the base: what the change brought, what was there. */
+export interface CheckSplit {
+  readonly introduced: readonly ShapeViolation[];
+  readonly preExisting: readonly ShapeViolation[];
+}
+
+/**
+ * B's split of the head's shapes findings (R-3), violations and the warnings and infos alike, by check: only the checks
+ * B compared with the base. The web never matches findings itself.
+ */
+export function splitByCheck(shapes: ShapeViolations): ReadonlyMap<string, CheckSplit> {
+  const uncompared = new Set([...shapes.uncomparedCheckIds, ...shapes.nonBlocking.uncomparedCheckIds]);
+  const split = new Map<string, { introduced: ShapeViolation[]; preExisting: ShapeViolation[] }>();
+  const add = (entries: readonly ShapeViolation[], side: "introduced" | "preExisting") => {
+    for (const entry of entries) {
+      if (uncompared.has(entry.checkId)) continue;
+      const check = split.get(entry.checkId) ?? { introduced: [], preExisting: [] };
+      check[side].push(entry);
+      split.set(entry.checkId, check);
+    }
+  };
+  add([...shapes.introduced, ...shapes.nonBlocking.introduced], "introduced");
+  add([...shapes.preExisting, ...shapes.nonBlocking.preExisting], "preExisting");
+  return split;
 }
 
 /** The item version a finding is about, as a version reference (`<item>@<version>`), if its focus is one. */

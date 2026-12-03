@@ -15,6 +15,8 @@
     "unreadable": "Could not read a reference vocabulary: {{problem}}"
   },
   "checks": {
+    "alreadyThere_one": "{{count}} finding was already there before this change",
+    "alreadyThere_other": "{{count}} findings were already there before this change",
     "answer": {"answered": "Answered", "not_runnable": "Could not run", "unanswered": "Unanswered"},
     "findingCounts": "{{shown}} shown · {{listed}} listed · {{total}} in total",
     "findings_one": "{{count}} finding",
@@ -34,6 +36,7 @@
     "moreFindings_one": "{{count}} more finding",
     "moreFindings_other": "{{count}} more findings",
     "notRun": "This version has not been checked.",
+    "nothingNew": "This change brings nothing new here.",
     "process": "Process checks",
     "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement.",
     "questionAnswers_one": "{{count}} question: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",

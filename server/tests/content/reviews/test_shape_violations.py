@@ -9,7 +9,7 @@ from typing import Final
 
 from dmw.content.domain.project_items import CheckRun, CheckRunId
 from dmw.content.reviews.rules import merge_blocks
-from dmw.content.reviews.shape_violations import shape_violations
+from dmw.content.reviews.shape_violations import compares_with_base, shape_violations
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckFinding,
@@ -147,6 +147,34 @@ def test_warnings_infos_and_checks_that_did_not_run_never_block() -> None:
 
     assert not split.blocks
     assert split.pre_existing == ()
+
+
+def test_warnings_are_split_into_new_and_already_there_and_never_block() -> None:
+    # Spec: Johannes, 3 Dec 12:05: an import that changed no module showed old warnings as if
+    # they were its own. What the base had is already there; only the rest is the change's.
+    old, new, other = _version(PROMPT, OLD), _version(PROMPT, NEW), _version(SHAPES, NEW)
+    head = _shapes(
+        _finding(new, severity=FindingSeverity.WARNING),
+        _finding(other, severity=FindingSeverity.WARNING),
+        shapes_version=NEW,
+        violation_count=0,
+    )
+    base = _shapes(_finding(old, severity=FindingSeverity.WARNING), violation_count=0)
+
+    split = shape_violations([head], [base], same_item=IRIS.without_versions)
+
+    assert [entry.finding.focus for entry in split.non_blocking.pre_existing] == [new]
+    assert [entry.finding.focus for entry in split.non_blocking.introduced] == [other]
+    assert not split.blocks
+    assert (split.introduced, split.pre_existing) == ((), ())
+
+
+def test_a_head_with_only_warnings_is_compared_with_its_base() -> None:
+    # Spec: 3 Dec 12:05: warnings alone must still say whether the change brought them.
+    head = _shapes(_finding(_version(PROMPT, NEW), severity=FindingSeverity.WARNING))
+
+    assert compares_with_base([head])
+    assert not compares_with_base([_shapes()])
 
 
 def test_a_violation_that_was_a_warning_at_the_base_is_new() -> None:

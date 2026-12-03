@@ -117,3 +117,18 @@ def test_another_vocabularys_terms_are_left_to_it() -> None:
     assert all(
         finding.focus != "<http://example.invalid/foreign#Bare>" for finding in result.findings
     )
+
+
+def test_a_finding_names_what_to_change() -> None:
+    # Spec: Johannes, 3 Dec 12:05: a finding that names only its rule "is not actionable"; a
+    # shared label names the other term, so the reviewer knows which two to tell apart.
+    result = _check(RdfGraphSource(name="faulty", turtle=FAULTY))
+
+    (shared,) = (
+        finding.message
+        for finding in result.findings
+        if _rule(finding.message) == "QP-4"
+        and finding.focus == "<http://example.invalid/quality#Abbey>"
+    )
+    assert "http://example.invalid/quality#TwoLabels" in shared
+    assert "{?value}" not in shared

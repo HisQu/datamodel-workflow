@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
-import type { CheckResult, QuestionAnswer } from "../../../api/content/reviewDecoders";
+import type { CheckResult, QuestionAnswer, ResultFinding } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
 import { severityCounts, statusText, statusTone } from "./checkRollup";
-import CheckFindingView from "./CheckFindingView";
+import CheckFindingView, { type CheckedTerms } from "./CheckFindingView";
+import { shownFindings, type CheckSplit } from "./checkFindings";
 import { checkKindText } from "./checkKinds";
 
 /** At most this many findings are listed per check; the review's diff shows where they are. */
@@ -26,12 +27,26 @@ function shownTitle(result: CheckResult): string | null {
  * The results of one check run (FR-MODEL-2 to 5): each check's status, kind, what it checked
  * (a question's text, a shapes item's or test data's name, H-01), its summary, the exact rule
  * set of a reasoning check, and first findings, each with its severity (violation, warning or
- * info, #236; only a violation fails a check), with how many are shown, listed and found;
- * above them, how many of the questions were checked. The one rendering of a check run, in
- * the review, in the Thread, on the Data model page and in a dataset version's release checks.
+ * info, #236; only a violation fails a check) and the node it concerns, with how many are shown,
+ * listed and found; above them, how many of the questions were checked. The one rendering of a
+ * check run, in the review, in the Thread, on the Data model page and in a dataset version's
+ * release checks. In the review, `split` holds B's comparison with the base: a compared check
+ * lists what the change brought and folds, counted, what was already there; `terms` links each
+ * term to the Data model at the checked version.
  */
-export default function CheckResultList({ results }: { results: readonly CheckResult[] }) {
+export default function CheckResultList({ results, split, terms = null }: {
+  results: readonly CheckResult[];
+  split?: ReadonlyMap<string, CheckSplit>;
+  terms?: CheckedTerms | null;
+}) {
   const { t } = useTranslation();
+  const listed = (findings: readonly ResultFinding[], limit = SHOWN_FINDINGS) => findings.length === 0 ? null : (
+    <ul className="app-text-muted list-disc pl-5 text-xs">
+      {findings.slice(0, limit).map((finding, index) => (
+        <li key={index}><CheckFindingView finding={finding} severity={finding.severity} terms={terms} /></li>
+      ))}
+    </ul>
+  );
   // The questions a query checked: a consolidation's row relates a question to the model's, and checks nothing.
   const questions = results.filter((result) => result.kind === QUESTION_KIND && result.consolidation === null);
   const notChecked = questions.filter((result) => result.status === "not_checked").length;
@@ -49,9 +64,12 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
       ) : null}
       <ul className="space-y-1">
         {results.map((result) => {
-          // Several focus nodes can break the same rule: the list groups equal findings, a warning apart from a violation.
-          const findings = [...new Map(result.findings.map((finding) => [`${finding.severity ?? ""}:${finding.message}`, finding])).entries()];
-          const shown = Math.min(findings.length, SHOWN_FINDINGS);
+          const compared = split?.get(result.checkId);
+          const brought = shownFindings(compared?.introduced.map((entry) => entry.finding) ?? []);
+          const already = shownFindings(compared?.preExisting.map((entry) => entry.finding) ?? []);
+          const lines = shownFindings(result.findings);
+          // A compared check lists all B listed, new and already there; the rest are only counted.
+          const shown = compared !== undefined ? brought.length + already.length : Math.min(lines.length, SHOWN_FINDINGS);
           const counts = severityCounts([result]);
           const title = shownTitle(result);
           return (
@@ -73,13 +91,19 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
                   </details>
                 </span>
               ) : null}
-              {findings.length > 0 ? (
-                <ul className="app-text-muted list-disc pl-5 text-xs">
-                  {findings.slice(0, SHOWN_FINDINGS).map(([key, finding]) => (
-                    <li key={key}><CheckFindingView finding={{ message: finding.message }} severity={finding.severity} /></li>
-                  ))}
-                </ul>
-              ) : null}
+              {compared !== undefined ? (
+                <>
+                  {listed(brought, Infinity)}
+                  {brought.length === 0 && compared.preExisting.length + compared.introduced.length === result.findingCount ? <span className="app-text-muted block text-xs">{t("reviews.checks.nothingNew")}</span> : null}
+                  {/* Already at the base: folded and counted apart, never read as this change's (3 Dec 12:05). */}
+                  {already.length > 0 ? (
+                    <details className="app-text-muted text-xs">
+                      <summary className="cursor-pointer">{t("reviews.checks.alreadyThere", { count: compared.preExisting.length })}</summary>
+                      {listed(already, Infinity)}
+                    </details>
+                  ) : null}
+                </>
+              ) : listed(lines)}
               {result.findingCount > shown ? (
                 <span className="app-text-muted block text-xs">
                   {t("reviews.checks.findingCounts", {

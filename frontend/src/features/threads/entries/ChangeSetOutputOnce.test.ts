@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Review } from "../../../api/content/reviewDecoders";
+import { NO_FINDINGS } from "../../../api/content/mergeBlockDecoders";
 import { getReview } from "../../../api/content/reviewsApi";
 import type { HumanStepRequestedPayload, StepDisplayState, ThreadEntry } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
@@ -38,6 +39,7 @@ const REVIEW = {
   items: [],
   checks: null,
   conflictCheck: null,
+  mergeBlocks: { shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS } },
   summary: { coverage: [], uncovered: [], callerCurates: [], callerCovered: [] },
 } as unknown as Review;
 

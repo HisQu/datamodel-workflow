@@ -4,6 +4,7 @@ import { readReview } from "./reviewDecoders";
 
 const finding = { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation", involved_triples: [] };
 const violation = { check_id: "shapes@b", check_title: "Fictional shapes", finding };
+const warning = { ...violation, finding: { ...finding, severity: "warning" } };
 function response() {
   return {
     review: {
@@ -15,13 +16,14 @@ function response() {
     actions: [{ action: "merge", allowed: false, refusal: "merge_blocked", concern: "prerequisite" }],
     open_findings: { check_run_missing: true, failing_check_ids: [], not_runnable_check_ids: [], conflict_check_missing: true, conflict_finding_count: 0, needs_acknowledgement: true },
     maximum_comment_characters: 10000,
-    merge_blocks: { blocked: true, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], unlisted_introduced: 3, uncompared_check_ids: ["shapes@1"] } },
+    merge_blocks: { blocked: true, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], unlisted_introduced: 3, uncompared_check_ids: ["shapes@1"], non_blocking: { introduced: [warning], pre_existing: [], unlisted_introduced: 0, uncompared_check_ids: [] } } },
   };
 }
 
 // Spec: reviews.md R-3 and MergeBlocksBody: decode the server's verdict and full listed finding.
 describe("review merge blocks", () => {
-  it("keeps introduced and pre-existing violations separate, including focus and omitted count", () => {
+  // Spec: 3 Dec 12:05: the warnings and infos come split by the same rule, beside the violations.
+  it("keeps introduced and pre-existing violations separate, including focus and omitted count, and the warnings beside them", () => {
     expect(readReview(response()).mergeBlocks).toEqual({
       blocked: true, inconsistencyCheckIds: ["consistency"],
       shapeViolations: {
@@ -29,6 +31,7 @@ describe("review merge blocks", () => {
         preExisting: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation" } }],
         unlistedIntroduced: 3,
         uncomparedCheckIds: ["shapes@1"],
+        nonBlocking: { introduced: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "warning" } }], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] },
       },
       maintainedItems: [], maintainedCycle: [], maintainedRebuild: null,
     });
@@ -39,7 +42,8 @@ describe("review merge blocks", () => {
     undefined,
     { ...response().merge_blocks, blocked: "true" },
     { ...response().merge_blocks, inconsistency_check_ids: [3] },
-    { ...response().merge_blocks, shape_violations: { introduced: [], pre_existing: [], unlisted_introduced: 1.5, uncompared_check_ids: [] } },
+    { ...response().merge_blocks, shape_violations: { ...response().merge_blocks.shape_violations, unlisted_introduced: 1.5 } },
+    { ...response().merge_blocks, shape_violations: { ...response().merge_blocks.shape_violations, non_blocking: undefined } },
     { ...response().merge_blocks, shape_violations: { ...response().merge_blocks.shape_violations, introduced: [{ ...violation, finding: { ...finding, focus: 7 } }] } },
     { ...response().merge_blocks, shape_violations: { ...response().merge_blocks.shape_violations, introduced: [{ ...violation, finding: { ...finding, severity: "other" } }] } },
   ])("rejects malformed merge blocks (%j)", (merge_blocks) => {

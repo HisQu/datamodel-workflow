@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it } from "vitest";
 import { MemoryRouter } from "react-router";
-import type { MaintainedBlock, MergeBlocks } from "../../../api/content/mergeBlockDecoders";
+import { NO_FINDINGS, type MaintainedBlock, type MergeBlocks } from "../../../api/content/mergeBlockDecoders";
 import i18n from "../../../i18n";
 import { EX, fictionalBlockedReview, fictionalReview } from "../state/reviewFixtures";
 import { INITIAL_REVIEW_PAGE_STATE } from "../state/reviewPageState";
@@ -98,7 +98,7 @@ it("shows the rebuild of the kept-up-to-date items, why it failed, and its Run",
 // Spec: R-3, Sol R1 S1: a check that lists only part of its violations is named as not compared.
 it("names checks that could not be compared with the base", () => {
   const blocks = fictionalBlockedReview().mergeBlocks;
-  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] } } });
+  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { ...NO_FINDINGS, uncomparedCheckIds: ["shapes@big"], nonBlocking: NO_FINDINGS } } });
   const markup = renderToStaticMarkup(withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged })));
   expect(markup).toContain("Not compared with the base version");
   expect(markup).toContain("shapes@big");

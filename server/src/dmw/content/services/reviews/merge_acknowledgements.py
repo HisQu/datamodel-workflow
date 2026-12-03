@@ -70,7 +70,7 @@ async def merge_blocks_at(
     context: ContentContext, record: ChangeSetRecord, check_run: CheckRun | None
 ) -> MergeBlocks:
     """What blocks a merge of the head `check_run` checked; nothing for a change set that
-    no longer takes decisions. The base is checked only for a head with shapes violations or
+    no longer takes decisions. The base is checked only for a head with shapes findings or
     failing test data, once per change set."""
     if record.state not in _DECIDING_STATES:
         return NO_MERGE_BLOCKS

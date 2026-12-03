@@ -15,6 +15,8 @@
     "unreadable": "Ein Referenzvokabular ließ sich nicht lesen: {{problem}}"
   },
   "checks": {
+    "alreadyThere_one": "{{count}} Befund gab es schon vor dieser Änderung",
+    "alreadyThere_other": "{{count}} Befunde gab es schon vor dieser Änderung",
     "answer": {
       "answered": "Beantwortet",
       "not_runnable": "Nicht ausführbar",
@@ -38,6 +40,7 @@
     "moreFindings_one": "{{count}} weiterer Befund",
     "moreFindings_other": "{{count}} weitere Befunde",
     "notRun": "Diese Version wurde nicht geprüft.",
+    "nothingNew": "Diese Änderung bringt hier nichts Neues.",
     "process": "Prozessprüfungen",
     "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Befunde müssen Sie bestätigen.",
     "questionAnswers_one": "{{count}} Frage: {{answered}} von diesen Daten beantwortet, {{unanswered}} unbeantwortet, {{notRunnable}} nicht ausführbar.",

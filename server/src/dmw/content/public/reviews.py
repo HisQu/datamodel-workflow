@@ -90,7 +90,7 @@ from dmw.content.reviews.rules import (
     merge_approvers,
     no_author,
 )
-from dmw.content.reviews.shape_violations import ShapeViolation, ShapeViolations
+from dmw.content.reviews.shape_violations import FindingSplit, ShapeViolation, ShapeViolations
 from dmw.content.reviews.subjects import ReviewSubject
 from dmw.content.reviews.units import ReviewUnit, UnitChange, UnitKind
 from dmw.content.term_alignment.alignments import (
@@ -140,6 +140,7 @@ __all__ = [
     "FieldValue",
     "FindingItem",
     "FindingKind",
+    "FindingSplit",
     "HistoricalActor",
     "HistoricalDecision",
     "HistoricalItem",

@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import type { Review } from "../../../api/content/reviewDecoders";
+import { NO_FINDINGS } from "../../../api/content/mergeBlockDecoders";
 import { getReview } from "../../../api/content/reviewsApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
@@ -35,6 +36,7 @@ const review = {
     results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findings: [{ message: FINDING, severity: "violation" }], findingCount: 1, ruleSet: null, consolidation: null }],
   },
   conflictCheck: null,
+  mergeBlocks: { shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS } },
   summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "competency_question", itemId: "q1" }], callerCovered: [] },
 } as unknown as Review;
 

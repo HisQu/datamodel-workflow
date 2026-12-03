@@ -1,5 +1,6 @@
 import type { ReviewAction, ReviewActionName, ReviewRefusal } from "../../../api/content/reviewActions";
 import type { ConflictFinding, Review } from "../../../api/content/reviewDecoders";
+import { NO_FINDINGS } from "../../../api/content/mergeBlockDecoders";
 import type { RefusalConcern } from "../../../api/threads/liveMessages";
 
 /** Fictional review data for tests of the review page. */
@@ -89,7 +90,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       needsAcknowledgement: true,
     },
     maximumCommentCharacters: 10000,
-    mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
+    mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
     actions: servedActions(),
     ...overrides,
   };
@@ -108,6 +109,7 @@ export function fictionalBlockedReview(): Review {
       preExisting: [{ ...violation, finding: { ...violation.finding, focus: `<${EX}Abbey>`, message: "Name a founder." } }],
       unlistedIntroduced: 2,
       uncomparedCheckIds: [],
+      nonBlocking: NO_FINDINGS,
     },
     maintainedItems: [],
     maintainedCycle: [],

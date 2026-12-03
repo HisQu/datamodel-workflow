@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { ShapeViolation, ShapeViolations } from "../../../api/content/mergeBlockDecoders";
+import { NO_FINDINGS, type ShapeViolation, type ShapeViolations } from "../../../api/content/mergeBlockDecoders";
 import { CheckSummary } from "./DefinitionPanel";
 import type { DefinitionCheck } from "./useDefinitionCheck";
 
@@ -22,6 +22,7 @@ const shapes = (introduced: readonly ShapeViolation[], preExisting: readonly Sha
   preExisting,
   unlistedIntroduced: 0,
   uncomparedCheckIds: [],
+  nonBlocking: NO_FINDINGS,
 });
 
 const shown = (check: DefinitionCheck) => renderToStaticMarkup(createElement(CheckSummary, { check }));
@@ -56,7 +57,7 @@ describe("CheckSummary", () => {
   });
 
   it("claims nothing about checks it could not compare (Sol R2 S4)", () => {
-    const html = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] } } });
+    const html = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: { ...NO_FINDINGS, uncomparedCheckIds: ["shapes@big"], nonBlocking: NO_FINDINGS } } });
 
     expect(html).not.toContain("authoring.check.passesShapes");
     expect(html).toContain("authoring.check.passes");
