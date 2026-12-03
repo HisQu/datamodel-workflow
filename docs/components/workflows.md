@@ -1533,7 +1533,11 @@ reviewed item, after any review step.
   talk step's, filled with what the review changed (`threads/preparation/review_changes.py`:
   against what the review showed: annotations by span, instance data by statement, a change
   set's saved commits item by item, other outputs whole; deterministic, no
-  model summary, E-3) and the request.
+  model summary, E-3) and the request. A talk never owes an output (M8 F1, 2 Dec): one that
+  ends with an answer only, such as a question back, leaves the step done with the result it
+  had (`path_view.fold_path`), and the review asks again on that result, showing the request
+  and the agent's answer. That talk then stands for the agent turn
+  (`reviewed_agent_turn`), so the next talk continues its session.
 - **TA-4 · The session.** It follows the earlier turn's:
   - a step in the Thread's session talks in that session, chosen as for any step (T-5);
   - an isolated step's own session is **resumed**: `{mode: "resume", key, resumes}` names
