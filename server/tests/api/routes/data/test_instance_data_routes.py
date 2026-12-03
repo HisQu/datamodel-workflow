@@ -166,6 +166,7 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
             ),
         )
         assert submitted["isError"] is False, submitted
+        draft = _draft_regest(world, submitted)
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
         receive_until(connector, "turn.finished.ack")
 
@@ -240,27 +241,56 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     assert at(accepted, "model") == at(extraction, "facts", "instance_data", "model")
     assert each(accepted, "statements") == each(extraction, "instance_statements")
 
-    _assert_recorded_regest(world, extraction, str(at(summary, "source")), path)
+    _assert_recorded_regest(world, extraction, str(at(summary, "source")), draft)
+
+
+def _draft_regest(world: ApiWorld, submitted: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    # Spec: M4 note §1: a Run's draft output reads in the one regest view before it is
+    # recorded, admitted by the Run's project; another project's route refuses it.
+    draft_key = f"{world.thread_id}#{at(submitted, 'structuredContent', 'output_entry')}"
+    document = _output_document(world, draft_key)
+    draft = _ok(_regest(world, world.project_id, document, [draft_key]))
+    created = world.client.post(
+        "/api/projects", headers=world.headers, json={"name": "Fictional other"}
+    )
+    refused = _regest(world, str(at(_ok(created, 201), "id")), document, [draft_key])
+    assert refused.status_code == 404, refused.text
+    return draft
+
+
+def _regest(world: ApiWorld, project: str, document: str, sources: list[str] | None) -> Response:
+    return world.client.get(
+        f"/api/projects/{project}/knowledge-data/regest-view",
+        headers=world.headers,
+        params={"document": document} | ({} if sources is None else {"sources": sources}),
+    )
+
+
+def _output_document(world: ApiWorld, entry_key: str) -> str:
+    """The document a step's submitted instance data is about, from its entry."""
+    thread_id, number = entry_key.split("#")
+    page = _ok(
+        world.client.get(
+            f"/api/threads/{thread_id}/entries", params={"after": 0}, headers=world.headers
+        )
+    )
+    (entry,) = [entry for entry in each(page, "entries") if at(entry, "number") == int(number)]
+    return str(at(entry, "payload", "output", "document"))
 
 
 def _assert_recorded_regest(
-    world: ApiWorld, extraction: object, source: str, record_path: str
+    world: ApiWorld, extraction: object, source: str, draft: dict[str, JsonValue]
 ) -> None:
     # Spec: IM-DOCUMENTS / R4 / #202 step 1: a recorded corpus document opens as a regest
     # read purely from its graph, with the statements the result's own page shows, so one
     # renderer draws both; corpus references are not project-content items.
     document = str(at(extraction, "facts", "document"))
-    regest = _ok(
-        world.client.get(
-            f"/api/projects/{world.project_id}/knowledge-data/regest-view",
-            headers=world.headers,
-            params={"document": document},
-        )
-    )
-    assert any(at(text, "text") == ENTRY for text in each(regest, "sources"))
-    # #104: each source that is one of the document's segments names its path, which opens
+    response = _regest(world, world.project_id, document, None)
+    regest = _ok(response)
+    assert any(at(text, "text") == ENTRY for text in each(regest, "parts"))
+    # #104: each part that is one of the document's segments names its path, which opens
     # that segment's own text; the document itself names none.
-    for text in each(regest, "sources"):
+    for text in each(regest, "parts"):
         path = at(text, "segment_path")
         if not each(text, "parents"):
             assert path is None
@@ -275,20 +305,15 @@ def _assert_recorded_regest(
     (result,) = each(regest, "results")
     assert at(result, "source") == source
     assert at(result, "model") == at(extraction, "facts", "instance_data", "model")
-    assert at(result, "accepted") is True
-    # IM-DOCUMENTS "There by default": a project's page older than this acceptance is stale.
-    decisions = each(_ok(world.client.get(record_path, headers=world.headers)), "decisions")
-    (acceptance,) = [decision for decision in decisions if at(decision, "kind") == "accept"]
-    assert at(result, "accepted_at") == at(acceptance, "at")
     recorded = each(extraction, "instance_statements")
     shown = each(result, "statements")
-    assert [[at(row, key) for key in ("number", "iri", "note", "triples")] for row in shown] == [
+    assert [[at(row, key) for key in ("number", "key", "note", "triples")] for row in shown] == [
         [at(row, key) for key in ("number", "iri", "note", "triples")] for row in recorded
     ]
     # Evidence comes from the OA anchors: the same words at the same document-wide offsets.
     assert [
         [
-            [at(span, key) for key in ("segment_iri", "start", "end", "quote")]
+            [at(span, key) for key in ("source", "start", "end", "quote")]
             for span in each(row, "evidence")
         ]
         for row in shown
@@ -299,8 +324,27 @@ def _assert_recorded_regest(
         ]
         for row in recorded
     ]
-    assert {at(span, "segment") for row in shown for span in each(row, "evidence")} == {document}
-    assert [[at(anchor, "status") for anchor in each(row, "anchors")] for row in shown] == [
-        ["placed"],
-        ["placed"],
+    # M4 note §1: individuals, rows and terms are served, not parsed in the browser.
+    ortwin, sonstwo = (
+        f"{IRI_BASE}/extractions/{source.replace('#', '/')}/entities/{n}"
+        for n in ("ortwin", "sonstwo")
+    )
+    assert {at(i, "key"): each(i, "classes") for i in each(regest, "individuals")} == {
+        ortwin: [f"{EX}Person"],
+        sonstwo: [f"{EX}Monastery"],
+    }
+    assert {"subject": ortwin, "predicate": f"{EX}livesIn", "value": {"individual": sonstwo}} in [
+        row for statement in shown for row in each(statement, "rows")
     ]
+    assert {at(term, "iri"): at(term, "label") for term in each(regest, "terms")}[
+        f"{EX}Person"
+    ] == "Person"
+    # A draft and the result recorded from it read alike: one projection, one body.
+    assert regest == draft
+    # The body is a function of what it names: a cache that holds it is told so.
+    cached = world.client.get(
+        f"/api/projects/{world.project_id}/knowledge-data/regest-view",
+        headers={**world.headers, "If-None-Match": response.headers["ETag"]},
+        params={"document": document},
+    )
+    assert cached.status_code == 304

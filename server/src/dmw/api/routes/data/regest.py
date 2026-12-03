@@ -1,18 +1,25 @@
-"""The shared regest's read projection, owned by D; no second evidence DTO path."""
+"""The regest view's one route (M4): module D's one projection, for recorded results and a
+Run's draft output alike, and for a worked example. The body is a pure function of what it
+names, so it carries a strong ETag; mutable facts (curation state) stay with their records."""
 
-from dataclasses import replace
-from datetime import datetime
-from typing import Annotated
+from dataclasses import dataclass, replace
+from typing import Annotated, Final, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.content_negotiation import RequestLanguage
 from dmw.api.content_reads import ContentReads
+from dmw.api.etag_responses import json_with_etag
 from dmw.api.release_sources import ContentReleaseSources
-from dmw.api.routes.data.bodies import DataBody, EvidenceBody, InstanceStatementBody
-from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller, ContentReader
+from dmw.api.routes.data.bodies import DataBody
+from dmw.api.routes.data.dependencies import (
+    DATA_READ_RESPONSES,
+    Caller,
+    ContentReader,
+    DataCaller,
+)
 from dmw.content.public.process import (
     ABOX_VIEW_SCHEMA,
     AboxView,
@@ -27,135 +34,176 @@ from dmw.content.public.project import (
     canonical_graph,
 )
 from dmw.data import (
-    CurationState,
-    RegestAnchor,
+    ExtractionRecord,
+    InstanceDataFacts,
+    RegestIndividual,
+    RegestResult,
+    RegestResultGraph,
     RegestSource,
+    RegestTerm,
     RegestView,
+    numbered_statements,
     project_regest,
-    recorded_statements,
+    project_regest_turtle,
     regest_sources,
     source_graph_quads,
     source_segment_paths,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.kernel.rdf import canonical_n_triples
+from dmw.kernel.rdf import Quad, canonical_n_triples
 from dmw.kernel.refs import CollectionVersionRef, ResultKey, VersionRef
 
 regest_router = APIRouter(tags=["knowledge data"])
 MAXIMUM_REGEST_TRIPLES = 100_000
+REGEST_VIEW_FORMAT: Final = "dmw-regest-view/2"
 
 
-class RegestResultBody(DataBody):
-    source: str | None
-    view: RegestView
+class RegestViewBody(DataBody):
+    """D's `RegestView`, named by its format (document-view.md §1 "Recorded data")."""
 
-
-class RegestDocumentBody(DataBody):
-    views: list[RegestResultBody]
-
-
-class RegestStatementBody(InstanceStatementBody):
-    """Placed anchors are its evidence; every outcome stays a diagnostic for Technical."""
-
-    anchors: list[RegestAnchor]
-
-
-class RegestRecordedResultBody(DataBody):
-    source: str = Field(description="The result key, which opens the result's own page.")
-    model: str = Field(description="The exact data-model version the data was written against.")
-    accepted: bool
-    accepted_at: datetime | None = Field(
-        description="When it was accepted, while it is: a page older than this is stale."
+    format: Literal["dmw-regest-view/2"] = Field(default=REGEST_VIEW_FORMAT)
+    document: str
+    parts: tuple[RegestSource, ...] = Field(description="The document's text, part by part.")
+    results: tuple[RegestResult, ...]
+    individuals: tuple[RegestIndividual, ...] = Field(
+        description="Each view's individuals, in the order their first words come in the text; "
+        "a key a row names that is not here is an individual the data only names."
     )
-    statements: list[RegestStatementBody] = Field(description="By their numbers in the result.")
+    terms: tuple[RegestTerm, ...] = Field(
+        description="Each class and property used, in the data-model version that reads it."
+    )
 
 
-class RegestRecordedBody(DataBody):
-    """The graphs' source text once, then each result's statements (IM-DOCUMENTS); the web
-    app's shared instance-data view decides which read as numbered statements."""
+@dataclass(frozen=True, slots=True)
+class _Data:
+    """A source's statements: recorded as a result, or a Run's draft output."""
 
-    sources: list[RegestSource]
-    results: list[RegestRecordedResultBody]
+    source: ResultKey
+    project_id: str
+    instance: InstanceDataFacts
+    quads: list[Quad]
 
 
 @regest_router.get(
     "/projects/{project_id}/knowledge-data/regest-view",
-    summary="A document's recorded statements, read from their graphs",
+    summary="A document's statements as the regest view reads them, recorded or a Run's draft",
+    response_model=RegestViewBody,
     responses=DATA_READ_RESPONSES,
 )
-async def read_regest(
+async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sources and language
     project_id: str,
     document: str,
+    request: Request,
     caller: Caller,
     content: ContentReader,
-    sources: Annotated[list[str] | None, Query(max_length=100)] = None,
-) -> RegestRecordedBody:
+    language: RequestLanguage,
+    sources: Annotated[
+        list[str] | None,
+        Query(
+            max_length=100,
+            description="Result keys, or `<thread>#<entry>` of a Run's draft output; without, "
+            "the results accepted on the document.",
+        ),
+    ] = None,
+) -> Response:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     reference = VersionRef.parse(document)
     # A source document may belong to a different project: admit it before reading text.
     await content.readable_corpus(reference)
     knowledge = caller.knowledge
-    records = (
-        [
-            await caller.extraction(ResultKey.parse(source), Action.READ_PROJECT)
-            for source in sources
-        ]
-        if sources is not None
-        else await knowledge.accepted_data.accepted_on_document(project, reference)
-    )
-    if any(record.facts.project_id != project_id for record in records):
-        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No result belongs to this project.")
     source = await ContentReleaseSources(content.content).source_document(reference)
     source_quads = source_graph_quads(source, knowledge.iris)
-    # Each source names the segment it is, so the reader opens and starts work on it (#104).
+    # Each part names the segment it is, so the reader opens and starts work on it (#104).
     paths = source_segment_paths(source, knowledge.iris)
-    texts = tuple(
+    parts = tuple(
         replace(text, segment_path=paths.get(text.key))
         for text in regest_sources(_graph(canonical_n_triples(source_quads)))
     )
-    bounds = {text.key: text for text in texts}
-    results: list[RegestRecordedResultBody] = []
-    for record in records:
-        instance = record.facts.instance_data
-        if instance is None:
-            continue
-        version = CollectionVersionRef.parse(instance.model)
-        # Resolve the exact recorded collection/commit through the project's admission.
-        admitted = await content.model_version(project, str(version.commit))
-        if admitted != version:
-            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
-        key = record.facts.key
-        quads = [*source_quads, *knowledge.accepted_data.assertions_on_document(record, reference)]
-        graph = _graph(canonical_n_triples(quads))
-        statements = recorded_statements(
-            graph, knowledge.iris, key, range(1, len(instance.statements) + 1)
+    if sources is None:
+        records = await knowledge.accepted_data.accepted_on_document(project, reference)
+        data = [_recorded(record, reference, caller) for record in records]
+    else:
+        data = [await _data(ResultKey.parse(key), reference, caller) for key in sources]
+    if any(item.project_id != project_id for item in data):
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No result belongs to this project.")
+    assertion_class = knowledge.extractions.statement_class(project_id)
+    models: dict[str, tuple[ModelGraph, str | None, AboxView]] = {}
+    graphs: list[RegestResultGraph] = []
+    for item in data:
+        model = item.instance.model
+        if model not in models:
+            models[model] = await _model(content, project, model, assertion_class)
+        _, view, profile = models[model]
+        graph = _graph(canonical_n_triples([*source_quads, *item.quads]))
+        statements = numbered_statements(
+            graph, knowledge.iris, item.source, len(item.instance.statements)
         )
-        results.append(
-            RegestRecordedResultBody(
-                source=str(key),
-                model=instance.model,
-                accepted=record.state is CurationState.ACCEPTED,
-                accepted_at=None if record.acceptance is None else record.acceptance.at,
-                statements=[
-                    RegestStatementBody(
-                        number=statement.number,
-                        iri=statement.key,
-                        note=statement.note,
-                        triples=list(statement.members),
-                        evidence=[
-                            _evidence(document, anchor, bounds)
-                            for anchor in statement.anchors
-                            if anchor.status == "placed"
-                        ],
-                        anchors=list(statement.anchors),
-                    )
-                    for statement in statements
-                ],
+        graphs.append(
+            RegestResultGraph(
+                str(item.source), model, view, graph, statements, profile.name_notes or ()
             )
         )
-    return RegestRecordedBody(sources=list(texts), results=results)
+    tboxes = {model: graph for model, (graph, _, _) in models.items()}
+    return _body(request, project_regest(document, parts, graphs, tboxes, language or "en"))
+
+
+def _recorded(record: ExtractionRecord, document: VersionRef, caller: DataCaller) -> _Data:
+    instance = record.facts.instance_data
+    if instance is None:
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This result holds no instance data.")
+    return _Data(
+        record.facts.key,
+        record.facts.project_id,
+        instance,
+        caller.knowledge.accepted_data.assertions_on_document(record, document),
+    )
+
+
+async def _data(source: ResultKey, document: VersionRef, caller: DataCaller) -> _Data:
+    """A recorded result in any curation state; else, for an entry, the draft output it
+    holds, read through C and written as recording it would be."""
+    try:
+        record = await caller.extraction(source, Action.READ_PROJECT)
+    except DmwError as error:
+        if source.revision or error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+            raise
+    else:
+        return _recorded(record, document, caller)
+    thread = await caller.threads.reads.record(source.thread_id)
+    if not await caller.may(Action.READ_PROJECT, thread.project_id):
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No Run entry has this reference.")
+    instance = await caller.threads.knowledge.handoff.instance_data_at(
+        source.thread_id, source.entry_number
+    )
+    project = str(thread.project_id)
+    quads = caller.knowledge.accepted_data.draft_on_document(project, source, instance, document)
+    return _Data(source, project, instance, quads)
+
+
+async def _model(
+    content: ContentReads, project: ProjectId, model: str, assertion_class: str
+) -> tuple[ModelGraph, str | None, AboxView]:
+    """The exact data-model version through the project's admission, its graph, and the view
+    it binds."""
+    version = CollectionVersionRef.parse(model)
+    if await content.model_version(project, str(version.commit)) != version:
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
+    view, profile = await _profile(content, version, assertion_class)
+    return await content.content.ontology.model_graph(version), view, profile
+
+
+def _body(request: Request, view: RegestView) -> Response:
+    body = RegestViewBody(
+        document=view.document,
+        parts=view.parts,
+        results=view.results,
+        individuals=view.individuals,
+        terms=view.terms,
+    )
+    # A project's data: asked again every time, so a kept copy can't skip the session check.
+    return json_with_etag(request, body.model_dump(mode="json"), cache_control="private, no-cache")
 
 
 def _graph(n_triples: bytes) -> CanonicalGraph:
@@ -164,27 +212,21 @@ def _graph(n_triples: bytes) -> CanonicalGraph:
     return canonical_graph(graph.triples, syntax)
 
 
-def _evidence(document: str, anchor: RegestAnchor, texts: dict[str, RegestSource]) -> EvidenceBody:
-    """Document-wide code points; without a quote, the source's own words."""
-    text = texts[anchor.source or ""]
-    start, end, offset = anchor.start or 0, anchor.end or 0, text.start or 0
-    words = anchor.quote or text.text[start - offset : end - offset]
-    return EvidenceBody(segment=document, segment_iri=text.key, start=start, end=end, quote=words)
-
-
 @regest_router.get(
     "/projects/{project_id}/knowledge-data/regest-view/examples/{example}",
-    summary="A pinned example's RDF paired with one exact data-model version",
+    summary="A pinned example's RDF read with one exact data-model version, as the regest view",
+    response_model=RegestViewBody,
     responses=DATA_READ_RESPONSES,
 )
 async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its version and language
     project_id: str,
     example: str,
     version: str,
+    request: Request,
     caller: Caller,
     content: ContentReader,
     language: RequestLanguage,
-) -> RegestDocumentBody:
+) -> Response:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     reference = VersionRef.parse(example)
@@ -196,27 +238,24 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No example matches this reference.")
     model = await content.model_version(project, version)
     assertion_class = caller.knowledge.extractions.statement_class(project_id)
-    profile = await _profile(content, model, assertion_class)
-    ontology = await content.content.ontology.model_graph(model)
-    return RegestDocumentBody(
-        views=[
-            RegestResultBody(
-                source=None,
-                view=_project(
-                    item.content.output_turtle.encode(),
-                    ontology,
-                    profile,
-                    language,
-                    assertion_class,
-                ),
-            )
-        ]
+    view, profile = await _profile(content, model, assertion_class)
+    regest = project_regest_turtle(
+        example,
+        str(model),
+        item.content.output_turtle.encode(),
+        await content.content.ontology.model_graph(model),
+        language or "en",
+        view=view,
+        name_notes=profile.name_notes or (),
+        maximum_triples=MAXIMUM_REGEST_TRIPLES,
     )
+    return _body(request, regest)
 
 
 async def _profile(
     content: ContentReads, version: CollectionVersionRef, assertion_class: str
-) -> AboxView:
+) -> tuple[str | None, AboxView]:
+    """The view the data-model version binds, by its item version; none: the neutral one."""
     items = content.content.process_items
     try:
         reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
@@ -226,32 +265,6 @@ async def _profile(
             or error.details.get("resource_kind") != "role"
         ):
             raise
-        profile = AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
-    else:
-        profile = artifact_content_as(
-            await items.open_artifact(reference), ABOX_VIEW_SCHEMA, AboxView
-        )
-    return profile
-
-
-def _project(
-    abox: bytes,
-    tbox: ModelGraph,
-    profile: AboxView,
-    language: str | None,
-    assertion_class: str | None = None,
-) -> RegestView:
-    """Provisional bridge until profiles declare roles and their D-7 migration lands.
-
-    Explicit roles win; fallback statements need the configured class and members, no parts.
-    """
-    inferred = profile.roles is None and assertion_class is not None
-    if inferred:
-        profile = AboxView.model_validate(
-            {**profile.model_dump(), "roles": {"statement": [assertion_class]}}
-        )
-    view = project_regest(_graph(abox), tbox, profile, language or "en")
-    if inferred:
-        # Shared assertion/fragment classes need members to distinguish statements.
-        return replace(view, nodes=tuple(node for node in view.nodes if node.members))
-    return view
+        return None, AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
+    profile = artifact_content_as(await items.open_artifact(reference), ABOX_VIEW_SCHEMA, AboxView)
+    return str(reference), profile

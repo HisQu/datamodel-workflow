@@ -99,17 +99,18 @@ from dmw.data.knowledge.graphs.instance_assertions import (
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.packages import PackageFormat
 from dmw.data.knowledge.graphs.regest_values import (
-    GraphStatement,
     RegestAnchor,
-    RegestNode,
-    RegestRelation,
+    RegestIndividual,
+    RegestResult,
     RegestSource,
+    RegestTerm,
     RegestView,
 )
 from dmw.data.knowledge.graphs.regest_view import (
+    RegestResultGraph,
+    numbered_statements,
     project_regest,
     project_regest_turtle,
-    recorded_statements,
     regest_sources,
 )
 from dmw.data.knowledge.graphs.release_graphs import (
@@ -189,7 +190,6 @@ __all__ = [
     "ExtractionRecord",
     "GraphDigests",
     "GraphReceipt",
-    "GraphStatement",
     "HumanGeneration",
     "InstanceDataCheck",
     "InstanceDataFacts",
@@ -219,9 +219,11 @@ __all__ = [
     "RecordedRoute",
     "RecordedStatement",
     "RegestAnchor",
-    "RegestNode",
-    "RegestRelation",
+    "RegestIndividual",
+    "RegestResult",
+    "RegestResultGraph",
     "RegestSource",
+    "RegestTerm",
     "RegestView",
     "ReleaseChecks",
     "ReleaseInput",
@@ -249,10 +251,10 @@ __all__ = [
     "evidence_spans",
     "load_provenance_mapping",
     "named_triples",
+    "numbered_statements",
     "open_data_module",
     "project_regest",
     "project_regest_turtle",
-    "recorded_statements",
     "regest_sources",
     "replay_refusal",
     "source_graph_quads",

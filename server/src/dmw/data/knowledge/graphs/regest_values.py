@@ -1,11 +1,12 @@
-"""Immutable render input: shared/cyclic references remain edges, unplaced data stays visible."""
+"""The regest view's data (`dmw-regest-view/2`, document-view.md §1 "Recorded data"): what a
+document's statements say, by individual, row and term, ready to draw. Render rules (cards,
+absorbing, nesting, marks by level) stay in the shared web view; mutable facts (curation
+state, decisions) stay with their records."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Literal
-
-from dmw.content.public.project import RdfTriple  # noqa: TC001 - TypeAdapter needs this at runtime.
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,38 +34,100 @@ class RegestAnchor:
 
 
 @dataclass(frozen=True, slots=True)
-class RegestNode:
-    key: str
-    roles: frozenset[Literal["statement", "part"]]
-    classes: tuple[str, ...]
-    label: str | None
-    anchors: tuple[RegestAnchor, ...]
-    members: tuple[RdfTriple, ...]
+class IndividualValue:
+    """An individual: one the data describes (in `individuals`) or one it only names."""
+
+    individual: str
 
 
 @dataclass(frozen=True, slots=True)
-class GraphStatement:
-    """Members as N-Triples lines in the writer's order; what it shows as is the view's call."""
+class TermValue:
+    """A term of the result's data model, read through `terms`."""
 
+    term: str
+
+
+@dataclass(frozen=True, slots=True)
+class LiteralValue:
+    literal: str
+    datatype: str
+    language: str | None = None
+
+
+type RegestValue = IndividualValue | TermValue | LiteralValue
+
+
+@dataclass(frozen=True, slots=True)
+class RegestRow:
+    """One thing a statement says about an individual; its classes and names are not rows."""
+
+    subject: str
+    predicate: str
+    value: RegestValue
+
+
+@dataclass(frozen=True, slots=True)
+class RegestStatement:
     number: int
     key: str
     note: str
-    members: tuple[str, ...]
+    subjects: tuple[str, ...]
+    """The individuals it describes, in the order it first names them, those it only types or
+    names included (a line that only names an individual reads with the line that uses it)."""
+    rows: tuple[RegestRow, ...]
+    """In its triples' order; a text given in several languages keeps the reader's."""
+    evidence: tuple[RegestAnchor, ...]
+    """Its placed anchors, each with its words."""
     anchors: tuple[RegestAnchor, ...]
+    """Every anchor outcome, for the Technical level."""
+    triples: tuple[str, ...]
+    """Its triples as N-Triples lines, for Turtle and download only."""
 
 
 @dataclass(frozen=True, slots=True)
-class RegestRelation:
+class RegestResult:
     source: str
-    predicate: str
-    target: str
+    """A result key, or the Thread entry whose draft output this is."""
+    model: str
+    """The data-model version (`<collection>@<commit>`) its terms are read in."""
+    view: str | None
+    """The view (`abox_view` item version) it reads with; results with the same one pool their
+    individuals. `None` for none."""
+    statements: tuple[RegestStatement, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RegestIndividual:
+    key: str
+    """Its IRI; a blank node's key is scoped to its result (`_:<result>/<label>`)."""
+    view: str | None
+    """The view its results read with: individuals pool per view, as their results do."""
+    classes: tuple[str, ...]
+    name: str | None
+    """Its label in the reader's language by D's one name rule, without the view's bookkeeping
+    notes; `None` without a label."""
+    words: str | None
+    """The words of the first statement that types it."""
+    mentions: tuple[RegestAnchor, ...]
+    """The placed anchors of the statements that describe it."""
+
+
+@dataclass(frozen=True, slots=True)
+class RegestTerm:
+    model: str
+    iri: str
     label: str | None
+    parents: tuple[str, ...]
+    """Its direct superclasses or superproperties in that data-model version."""
 
 
 @dataclass(frozen=True, slots=True)
 class RegestView:
-    sources: tuple[RegestSource, ...] = ()
-    nodes: tuple[RegestNode, ...] = ()
-    relations: tuple[RegestRelation, ...] = ()
-    triples: tuple[RdfTriple, ...] = ()
-    labels: tuple[tuple[str, str], ...] = ()
+    """The one regest projection (M4), for recorded results and a Run's draft output alike."""
+
+    document: str
+    parts: tuple[RegestSource, ...]
+    results: tuple[RegestResult, ...]
+    individuals: tuple[RegestIndividual, ...]
+    """Each view's individuals, in the order their first words come in the text."""
+    terms: tuple[RegestTerm, ...]

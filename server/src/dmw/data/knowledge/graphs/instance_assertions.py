@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
     from dmw.kernel.ids import ItemId
     from dmw.kernel.rdf import Term
+    from dmw.kernel.refs import ResultKey
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,17 +135,17 @@ def _statement_texts(triples: tuple[str, ...]) -> list[str]:
 def named_triples(facts: ExtractionFacts, iris: KnowledgeIris) -> list[list[tuple[Iri, Iri, Term]]]:
     """Each statement's triples, with every `entity:<local>` replaced by the stable IRI of
     its lineage's first result (Q-118 (b))."""
+    instance = _instance(facts)
     return [
-        _named_triples(facts, iris, number)
-        for number in range(1, len(_instance(facts).statements) + 1)
+        _named_triples(facts.source, instance, iris, number)
+        for number in range(1, len(instance.statements) + 1)
     ]
 
 
 def _named_triples(
-    facts: ExtractionFacts, iris: KnowledgeIris, number: int
+    source: ThreadEntryRef, instance: InstanceDataFacts, iris: KnowledgeIris, number: int
 ) -> list[tuple[Iri, Iri, Term]]:
-    instance = _instance(facts)
-    lineage = ThreadEntryRef.parse(instance.entity_root) if instance.entity_root else facts.source
+    lineage = ThreadEntryRef.parse(instance.entity_root) if instance.entity_root else source
 
     def named(term: Term) -> Term:
         if isinstance(term, Iri) and term.value.startswith(LOCAL_ENTITY_NAMESPACE):
@@ -194,7 +195,23 @@ def statement_quads(
     """One statement of the assertion graph, the graph's unit (K-9): its annotation, its
     targets (with `document`, those on that version; none there, nothing) and its triples,
     reified. The graph is the union of its statements."""
-    statement = _instance(facts).statements[number - 1]
+    return instance_statement_quads(
+        facts.key, _instance(facts), mapping, iris, number, document=document
+    )
+
+
+def instance_statement_quads(  # noqa: PLR0913 - the statement's result, its data and the writer's terms
+    source: ResultKey,
+    instance: InstanceDataFacts,
+    mapping: ProvenanceMapping,
+    iris: KnowledgeIris,
+    number: int,
+    *,
+    document: VersionRef | None = None,
+) -> list[Quad]:
+    """`statement_quads` of instance data under the result key `source`, recorded or not: a
+    Run's draft output is read with the IRIs recording it would give (M4)."""
+    statement = instance.statements[number - 1]
     evidence = [
         (index, span)
         for index, span in enumerate(statement.evidence, start=1)
@@ -202,7 +219,6 @@ def statement_quads(
     ]
     if not evidence:
         return []
-    source = facts.key
     graph = iris.extraction(source)
     quads: list[Quad] = []
 
@@ -232,7 +248,10 @@ def statement_quads(
         add(quote, RDF_TYPE, OA["TextQuoteSelector"])
         add(quote, OA["exact"], Literal(span.quote))
     for index, (subject, predicate, value) in enumerate(
-        _named_triples(facts, iris, number), start=1
+        _named_triples(
+            ThreadEntryRef(source.thread_id, source.entry_number), instance, iris, number
+        ),
+        start=1,
     ):
         add(subject, predicate, value)
         triple = iris.statement_triple(source, number, index)
