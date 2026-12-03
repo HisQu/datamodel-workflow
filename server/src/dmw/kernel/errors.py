@@ -14,11 +14,12 @@ Rules:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from enum import Enum, unique
 from http import HTTPStatus
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, override
+
+from dmw.kernel.problem_causes import AgentFailedCause, ErrorCodeSpecification, retryable
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -35,15 +36,6 @@ INTERNAL_ERROR_MESSAGE: Final = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class ErrorCodeSpecification:
-    """What a code means on every surface: its stable identifier, HTTP status and title."""
-
-    identifier: str
-    http_status: HTTPStatus
-    title: str
-
-
 @unique
 class ErrorCode(Enum):
     """The central registry of error codes. Identifiers are stable: clients may key on them.
@@ -53,13 +45,11 @@ class ErrorCode(Enum):
 
     _value_: ErrorCodeSpecification
 
-    INTERNAL_ERROR = ErrorCodeSpecification(
-        "internal_error", HTTPStatus.INTERNAL_SERVER_ERROR, "Internal error"
-    )
+    INTERNAL_ERROR = retryable("internal_error", HTTPStatus.INTERNAL_SERVER_ERROR, "Internal error")
     CONFIGURATION_INVALID = ErrorCodeSpecification(
         "configuration_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Invalid configuration"
     )
-    DEPENDENCY_UNAVAILABLE = ErrorCodeSpecification(
+    DEPENDENCY_UNAVAILABLE = retryable(
         "dependency_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Dependency unavailable"
     )
     INVALID_IDENTIFIER = ErrorCodeSpecification(
@@ -187,7 +177,7 @@ class ErrorCode(Enum):
     STORED_CONTENT_INVALID = ErrorCodeSpecification(
         "stored_content_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Stored content invalid"
     )
-    CONTENT_STORE_FAILED = ErrorCodeSpecification(
+    CONTENT_STORE_FAILED = retryable(
         "content_store_failed", HTTPStatus.INTERNAL_SERVER_ERROR, "Content store failed"
     )
     # Reviews (module B, docs/components/reviews.md R-1 to R-3).
@@ -225,7 +215,7 @@ class ErrorCode(Enum):
         "connector_limit_reached", HTTPStatus.CONFLICT, "Connector limit reached"
     )
     # Threads (module C, docs/components/threads.md).
-    THREAD_LOG_CONFLICT = ErrorCodeSpecification(
+    THREAD_LOG_CONFLICT = retryable(
         "thread_log_conflict", HTTPStatus.CONFLICT, "Thread log conflict"
     )
     IDEMPOTENCY_KEY_CONFLICT = ErrorCodeSpecification(
@@ -272,9 +262,7 @@ class ErrorCode(Enum):
     CONNECTOR_LOST = ErrorCodeSpecification(
         "connector_lost", HTTPStatus.SERVICE_UNAVAILABLE, "Connector lost"
     )
-    CONNECTOR_BUSY = ErrorCodeSpecification(
-        "connector_busy", HTTPStatus.SERVICE_UNAVAILABLE, "Connector busy"
-    )
+    CONNECTOR_BUSY = retryable("connector_busy", HTTPStatus.SERVICE_UNAVAILABLE, "Connector busy")
     AGENT_UNAVAILABLE = ErrorCodeSpecification(
         "agent_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Agent unavailable"
     )
@@ -284,7 +272,7 @@ class ErrorCode(Enum):
     PERMISSION_PROFILE_UNKNOWN = ErrorCodeSpecification(
         "permission_profile_unknown", HTTPStatus.UNPROCESSABLE_CONTENT, "Unknown permission profile"
     )
-    SKILL_SERVER_UNAVAILABLE = ErrorCodeSpecification(
+    SKILL_SERVER_UNAVAILABLE = retryable(
         "skill_server_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Skill server unavailable"
     )
     AGENT_SESSION_UNAVAILABLE = ErrorCodeSpecification(
@@ -293,7 +281,9 @@ class ErrorCode(Enum):
     TURN_INPUT_DIGEST_MISMATCH = ErrorCodeSpecification(
         "turn_input_digest_mismatch", HTTPStatus.BAD_REQUEST, "Turn input digest mismatch"
     )
-    AGENT_FAILED = ErrorCodeSpecification("agent_failed", HTTPStatus.BAD_GATEWAY, "Agent failed")
+    AGENT_FAILED = ErrorCodeSpecification(
+        "agent_failed", HTTPStatus.BAD_GATEWAY, "Agent failed", cause=AgentFailedCause
+    )
     TURN_INTERRUPTED = ErrorCodeSpecification(
         "turn_interrupted", HTTPStatus.SERVICE_UNAVAILABLE, "Turn interrupted"
     )
@@ -308,7 +298,7 @@ class ErrorCode(Enum):
         HTTPStatus.BAD_GATEWAY,
         "Provider authentication failed",
     )
-    PROVIDER_RATE_LIMITED = ErrorCodeSpecification(
+    PROVIDER_RATE_LIMITED = retryable(
         "provider_rate_limited", HTTPStatus.TOO_MANY_REQUESTS, "Provider rate limited"
     )
     PROVIDER_INSUFFICIENT_CREDITS = ErrorCodeSpecification(
@@ -356,7 +346,7 @@ class ErrorCode(Enum):
     TOOL_MODEL_UNAVAILABLE = ErrorCodeSpecification(
         "tool_model_unavailable", HTTPStatus.BAD_GATEWAY, "Embedding model not on the PC yet"
     )
-    TOOL_OUTPUT_UPLOAD_FAILED = ErrorCodeSpecification(
+    TOOL_OUTPUT_UPLOAD_FAILED = retryable(
         "tool_output_upload_failed", HTTPStatus.BAD_GATEWAY, "Tool output upload failed"
     )
     # MCP endpoint (docs/components/mcp-endpoint.md, Errors).

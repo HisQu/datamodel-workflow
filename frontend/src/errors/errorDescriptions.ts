@@ -1,5 +1,7 @@
 import type { ApiSchema } from "../api/apiSchema";
+import { RETRY_HELPS_CODES } from "../api/generated/problemCodes";
 import type { ProblemDetails } from "../api/http/problemDetails";
+import { causeOf } from "./problemCauses";
 import type { UiError } from "./uiError";
 
 /**
@@ -254,18 +256,6 @@ const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<Describ
   "tool_runtime_unavailable",
 ]);
 
-/** Codes where trying again can help: the cause is temporary or on the server's side. */
-const RETRYABLE_PROBLEM_CODES: ReadonlySet<string> = new Set<DescribedProblemCode>([
-  "internal_error",
-  "dependency_unavailable",
-  "content_store_failed",
-  "thread_log_conflict",
-  "connector_busy",
-  "provider_rate_limited",
-  "skill_server_unavailable",
-  "tool_output_upload_failed",
-]);
-
 export interface UiErrorDescription {
   readonly titleKey: string;
   readonly messageKey: string;
@@ -281,6 +271,8 @@ export interface UiErrorDescription {
   readonly technicalDetail: string | null;
   /** The explanation is technical, such as a tool's own message: it waits behind Details. */
   readonly technicalDetailFolded?: boolean;
+  /** The agent's own failure words, redacted and bounded by the server (D-4): behind Details, beside DMW's cause. */
+  readonly agentMessage?: string;
   /** A project the text names as `{{project}}`, by its ID: shown by its name (J2-09). */
   readonly namedProject?: string;
   /** The PC the text names as `{{pc}}`, by its connector's ID: shown by its name where it is the reader's own (TA-4). */
@@ -296,18 +288,20 @@ export function describeUiError(error: UiError): UiErrorDescription {
       const reason = ownReason(error.problem);
       const project = details["owning_project_id"];
       const connector = details["connector_id"];
+      const agentMessage = causeOf(error.problem, "agent_failed")?.agent_message;
       return {
         titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
         messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
         messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}), ...limitValues(details) },
         tone: status >= 500 ? "error" : "warning",
-        retryable: RETRYABLE_PROBLEM_CODES.has(code),
+        retryable: RETRY_HELPS_CODES.has(code),
         ownReason: reason !== null,
         requestId: requestId === "" ? null : requestId,
         technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? withNamedItems(detail, details["items"]) : null,
         technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
+        ...(agentMessage == null ? {} : { agentMessage }),
       };
     }
     case "serverUnreachable":

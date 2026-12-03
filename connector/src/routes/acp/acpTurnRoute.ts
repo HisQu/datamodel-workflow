@@ -30,7 +30,8 @@ import {
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
 import { AgentAnswerTimeoutError, type AnswerLimit } from "./acpAgentConnection.js";
-import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan, type SessionOpenStage } from "./agentFailure.js";
+import type { SessionOpenStage } from "../../protocol/problems.js";
+import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan } from "./agentFailure.js";
 import { checkedAgentIdentity, reportedProgram, type ReportedAgentIdentity } from "./agentIdentity.js";
 import { personalSetupRefusalDetail } from "./personalLayer/personalLayerInspector.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
