@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
-import { AgentAccounts } from "../../src/capabilities/agentAccounts.js";
+import { AgentAccounts } from "../../src/agentAccounts/agentAccounts.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import { agentProgramOf, claudeAdapter } from "../../src/config/agentCatalogue.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
@@ -30,7 +30,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({
       configuration,
-      configurationFile: file, accounts: new AgentAccounts(null),
+      configurationFile: file, accounts: new AgentAccounts(configuration.agents, null),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads: new PinnedDownloads({ logger: silentLogger }),
       logger: silentLogger,
@@ -86,7 +86,7 @@ program = "own"
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({
       configuration,
-      configurationFile: file, accounts: new AgentAccounts(null),
+      configurationFile: file, accounts: new AgentAccounts(configuration.agents, null),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads: new PinnedDownloads({ logger: silentLogger }),
       logger: silentLogger,
@@ -135,7 +135,7 @@ program = "own"
       const downloads = new PinnedDownloads({ logger: silentLogger });
       const control = new RuntimeAgentControl({
         configuration,
-        configurationFile: file, accounts: new AgentAccounts(null),
+        configurationFile: file, accounts: new AgentAccounts(configuration.agents, null),
         signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
         downloads,
         logger: silentLogger,
@@ -160,7 +160,7 @@ program = "own"
     const controlWith = (takeInSystemPath: () => Promise<readonly string[]>) => {
       const control = new RuntimeAgentControl({
         configuration: loadConfiguration(file),
-        configurationFile: file, accounts: new AgentAccounts(null),
+        configurationFile: file, accounts: new AgentAccounts({}, null),
         signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
         downloads: new PinnedDownloads({ logger: silentLogger }),
         logger: silentLogger,
@@ -200,7 +200,7 @@ program = "own"
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({
       configuration,
-      configurationFile: file, accounts: new AgentAccounts(null),
+      configurationFile: file, accounts: new AgentAccounts(configuration.agents, null),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads: new PinnedDownloads({ logger: silentLogger }),
       logger: silentLogger,
@@ -266,7 +266,7 @@ program = "own"
       const downloads = new PinnedDownloads({ logger: silentLogger });
       const control = new RuntimeAgentControl({
         configuration,
-        configurationFile: file, accounts: new AgentAccounts(null),
+        configurationFile: file, accounts: new AgentAccounts(configuration.agents, null),
         signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
         downloads,
         logger: silentLogger,
@@ -359,7 +359,7 @@ program = "bundled"`), "utf8");
     const downloads = new PinnedDownloads({ logger, fetch: vi.fn(() => Promise.reject(new Error("no network in tests"))) });
     const control = new RuntimeAgentControl({
       configuration,
-      configurationFile: file, accounts: new AgentAccounts(null),
+      configurationFile: file, accounts: new AgentAccounts(configuration.agents, null),
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
       downloads,
       logger: silentLogger,
