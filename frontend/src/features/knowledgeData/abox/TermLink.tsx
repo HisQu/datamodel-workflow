@@ -4,7 +4,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../shell/workspace";
 import type { TermCard } from "../../../api/content/ontologyApi";
 import { termName } from "../../ontology/terms/termNames";
-import { DetailLevelContext } from "../../../vendor/regest-view/statements/detailLevel";
+import { DetailLevelContext } from "../../../vendor/regest-view";
 
 /**
  * A term a statement uses, by its label in the data model at the version the data was written

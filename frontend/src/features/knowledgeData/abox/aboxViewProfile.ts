@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getRoleItem } from "../../../api/content/itemsApi";
 import { toUiError } from "../../../errors/uiError";
-import type { AboxViews, ViewRead } from "../../../vendor/regest-view/host";
-import { viewProfileOf } from "../../../vendor/regest-view/statements/statementModel";
+import { viewProfileOf, type AboxViews, type ViewRead } from "../../../vendor/regest-view";
 
 /** The role a project binds its document view to (PG-5, document-view.md DV-2). */
 const ABOX_VIEW_ROLE = "abox_view";

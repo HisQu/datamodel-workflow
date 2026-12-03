@@ -1,8 +1,5 @@
 import { memo, useCallback, useMemo, type ComponentProps } from "react";
-import type { RegestActions } from "../../../../vendor/regest-view/actions";
-import type { MarkedTextProps } from "../../../../vendor/regest-view/host";
-import SharedTextWithStatements from "../../../../vendor/regest-view/view/TextWithStatements";
-import { isLaidOut, modelCommits } from "../../../../vendor/regest-view/view/regestParts";
+import { isLaidOut, modelCommits, TextWithStatements as SharedTextWithStatements, type MarkedTextProps, type RegestActions } from "../../../../vendor/regest-view";
 import { useReportShown } from "../../../../shared/loading/shownToConfirm";
 import { AskInChatButton, CHAT_SELECTION_ITEM, SelectionToChat, useStatementCorrection, type ChatReference } from "../../../chatReferences";
 import TermLink from "../../../knowledgeData/abox/TermLink";
@@ -10,7 +7,6 @@ import { useAboxViews } from "../../../knowledgeData/abox/aboxViewProfile";
 import { useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { useSegmentNamer } from "../useSegmentNamer";
-import "./regestHost";
 
 type SharedProps = ComponentProps<typeof SharedTextWithStatements>;
 

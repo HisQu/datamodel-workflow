@@ -5,9 +5,35 @@
  * text (`text`); the view raises what a reader does (`actions`). DMW pins this folder (`just regest-view pin`).
  */
 export { RegestActionsContext, type AskSubject, type RegestActions, type TermLinkProps } from "./actions";
-export { provideRegestHost, type AboxViews, type MarkedTextProps, type RegestHost, type TermCards, type ViewDocument, type ViewRead } from "./host";
-export { servedResults, type ServedRegestView } from "./servedView";
-export { viewProfileOf, NO_VIEW_PROFILE, type AboxViewProfile } from "./statements/statementModel";
+export { isJsonObject, provideRegestHost, type AboxViews, type MarkedTextProps, type RegestHost, type TermCards, type ViewDocument, type ViewRead } from "./host";
+export { anchorProblems, servedResults, type ServedRegestView } from "./servedView";
+// The statement cards on their own, as an app shows them beside other data (DMW's knowledge data pages).
+export { DETAIL_LEVELS, DetailLevelContext, useDetailLevel, type DetailLevel } from "./statements/detailLevel";
+export {
+  absorbNamedIndividuals,
+  classesAbove,
+  describeStatement,
+  groupIndividuals,
+  isEvidenceIndividual,
+  layOutStatement,
+  mostSpecificClasses,
+  nestSaid,
+  NO_VIEW_PROFILE,
+  viewProfileOf,
+  type AboxViewProfile,
+  type EntityGroupShape,
+  type Individual,
+  type NestedDescription,
+  type ShownStatement,
+  type StatementCardShape,
+  type StatementDescription,
+  type StatementLayout,
+} from "./statements/statementModel";
+export { default as StatementRow } from "./statements/StatementRow";
+export { DescriptionRows, type StatementReferences, type ValueReadings } from "./statements/StatementSummary";
+export { useCardMore } from "./statements/useCardMore";
+export { readDate, type ReadDate } from "./statements/valueReadings";
+export { sharedProfile } from "./statements/viewReads";
 export { isLaidOut, modelCommits, type PlacedStatement, type RegestResult } from "./view/regestParts";
 export { regestDocument } from "./view/regestProjection";
 export { default as TextWithStatements } from "./view/TextWithStatements";

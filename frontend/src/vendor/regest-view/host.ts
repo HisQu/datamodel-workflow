@@ -220,7 +220,6 @@ export interface RegestHost {
   readonly documentOfSegmentRef: (text: string) => string | null;
   readonly formatDocumentVersionRef: (reference: DocumentVersionRef) => string;
   readonly parseNTriple: (line: string) => RdfTriple | null;
-  readonly isJsonObject: (value: unknown) => value is JsonObject;
   readonly useStoredString: (storageKey: string) => string | null;
   readonly setStoredString: (storageKey: string, value: string | null) => void;
 }
@@ -239,7 +238,7 @@ export interface RdfTriple {
 /** A JSON object, as a profile's fields are read. */
 export type JsonObject = Readonly<Record<string, unknown>>;
 
-export const RDF_TYPE ="http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+export const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
 let provided: RegestHost | null = null;
 
@@ -271,4 +270,5 @@ export const parseNTriple = (line: string) => host().parseNTriple(line);
 export const useStoredString = (storageKey: string) => host().useStoredString(storageKey);
 export const setStoredString = (storageKey: string, value: string | null) => { host().setStoredString(storageKey, value); };
 
-export const isJsonObject = (value: unknown): value is JsonObject => host().isJsonObject(value);
+/** Whether a value is a JSON object: a profile's fields are read with it before any app hosts the view, so it needs none. */
+export const isJsonObject = (value: unknown): value is JsonObject => typeof value === "object" && value !== null && !Array.isArray(value);

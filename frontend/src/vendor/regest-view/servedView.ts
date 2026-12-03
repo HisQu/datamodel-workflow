@@ -60,3 +60,21 @@ export function servedResults(body: ServedRegestView, accepted: boolean): { read
   }));
   return { results, anchors };
 }
+
+/**
+ * Each anchor that does not mark the words it quotes (I6): one the projection could not place (its `status`), or one
+ * whose offsets in the whole text hold other words than its quote, as in a body edited or shifted by hand. A reader is
+ * told, never shown a mark on the wrong words. A statement that names no words at all (no target, as a conclusion) has
+ * nothing to mark and is no problem.
+ */
+export function anchorProblems(body: ServedRegestView): string[] {
+  const whole = Array.from(body.parts.find((part) => part.parents.length === 0)?.text ?? "");
+  return body.results.flatMap((result) => result.statements.flatMap((statement) => statement.anchors.flatMap((anchor) => {
+    if (anchor.target == null) return [];
+    const where = `#${String(statement.number)} "${anchor.quote ?? ""}"`;
+    if (anchor.status !== undefined && anchor.status !== "placed") return [`${where}: ${anchor.status}`];
+    if (anchor.start == null || anchor.end == null || anchor.quote == null) return [];
+    const words = whole.slice(anchor.start, anchor.end).join("");
+    return words === anchor.quote ? [] : [`${where}: the text at ${String(anchor.start)}–${String(anchor.end)} reads "${words}"`];
+  })));
+}

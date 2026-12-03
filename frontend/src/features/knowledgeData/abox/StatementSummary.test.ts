@@ -8,8 +8,6 @@ import i18n from "../../../i18n";
 import { describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../vendor/regest-view/statements/statementModel";
 import { DetailLevelContext, type DetailLevel } from "../../../vendor/regest-view/statements/detailLevel";
 import StatementSummary from "../../../vendor/regest-view/statements/StatementSummary";
-// DMW hosts the shared regest view; the sources folder provides its host.
-import "../../sources";
 
 // A fictional model in the shape of a factoid ontology and a register's (factoid, event, participation, date
 // record, a role and a calendar as model individuals); no real person, source or term.

@@ -5,5 +5,5 @@ differs from it. Code here imports only itself and the npm packages `layers.json
 (`selfContained`); DMW hands it everything else through the folder's own seam.
 
 - `regest-view/`: the regest view, from HisQu's viewer repository (`dmw-view/src`), M4 P7.
-  `just regest-view pin <commit>` moves it; DMW hosts it in
-  `features/sources/document/regest/` (`regestHost.tsx`, `TextWithStatements.tsx`).
+  `just regest-view pin <commit>` moves it. DMW hosts it from `app/regestHost.tsx`, registered as
+  the app starts; each page reads its data (`features/sources/document/regest/TextWithStatements.tsx`).

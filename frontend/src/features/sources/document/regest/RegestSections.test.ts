@@ -7,7 +7,6 @@ import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStat
 import { documentEntities } from "../../../../vendor/regest-view/view/entities/regestEntities";
 import RegestSections from "../../../../vendor/regest-view/view/RegestSections";
 import { regestParts } from "../../../../vendor/regest-view/view/regestParts";
-import "./regestHost";
 
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 

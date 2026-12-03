@@ -7,7 +7,6 @@ import { AskInChatButton, CHAT_SELECTION_ITEM } from "../../../chatReferences";
 import { RegestActionsContext, type RegestActions } from "../../../../vendor/regest-view/actions";
 import { DetailLevelContext, type DetailLevel } from "../../../knowledgeData";
 import PartStatements from "../../../../vendor/regest-view/view/PartStatements";
-import "./regestHost";
 
 vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));

@@ -27,7 +27,7 @@ import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
 import { useProjectThreads } from "../../../threads";
 import DocumentVersionName from "../DocumentVersionName";
-import { regestDocument } from "../../../../vendor/regest-view/view/regestProjection";
+import { regestDocument } from "../../../../vendor/regest-view";
 import TextWithStatements from "../regest/TextWithStatements";
 import { DetailLevelContext } from "../../../knowledgeData";
 import ConnectedQuestions from "../representations/ConnectedQuestions";

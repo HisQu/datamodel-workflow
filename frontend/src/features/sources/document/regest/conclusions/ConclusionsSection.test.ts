@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
 import ConclusionsSection from "../../../../../vendor/regest-view/view/conclusions/ConclusionsSection";
-import "../regestHost";
 
 vi.mock("../../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));

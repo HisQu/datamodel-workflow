@@ -5,6 +5,7 @@ import AppShell from "../shell/AppShell";
 import type { WorkspaceWindow } from "../shell/workspace/workspaceController";
 import ThemeProvider from "../theme/ThemeProvider";
 import { TAB_ROUTES, WINDOW_ROUTES, WORKSPACE_ROUTE_ID } from "./appRoutes";
+import "./regestHost";
 import RequireSession from "./RequireSession";
 
 /** The window's one browser router: its own pages, and its history, which the workspace writes too (F90). */

@@ -7,7 +7,6 @@ import { DetailLevelContext } from "../../../../knowledgeData";
 import EntityCards from "../../../../../vendor/regest-view/view/entities/EntityCards";
 import { segmentDisplayName } from "../../../../../shared/formatting/segmentNames";
 import { RegestActionsContext } from "../../../../../vendor/regest-view/actions";
-import "../regestHost";
 
 vi.mock("../../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 

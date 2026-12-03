@@ -8,8 +8,6 @@ import type { AboxViews } from "../../../vendor/regest-view/host";
 import { NO_VIEW_PROFILE } from "../../../vendor/regest-view/statements/statementModel";
 import { sharedProfile } from "../../../vendor/regest-view/statements/viewReads";
 import { useAboxViews } from "./aboxViewProfile";
-// DMW hosts the shared regest view; the sources folder provides its host.
-import "../../sources";
 
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...(await original<object>()), getRoleItem: vi.fn() }));
 
