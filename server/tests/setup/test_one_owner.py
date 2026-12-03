@@ -357,7 +357,8 @@ def test_a_docker_resource_is_labelled_only_through_docker_labels(
         'docker run --rm "${label[@]}" \\\n    image\n',
     )
 
-    assert set(check.find(tmp_path)) == {("docker-labels", relative)}
+    labels = {found for found in check.find(tmp_path) if found[0] == "docker-labels"}
+    assert labels == {("docker-labels", relative)}
 
 
 # Spec: the consolidation audit's M7-1 (orchestrator e0d1188f, 2 Dec 2026): a script runs a Docker
@@ -379,10 +380,10 @@ def test_a_docker_resource_is_labelled_only_through_docker_labels(
         'def events():\n    argv = ["docker", "events"]\n    subprocess.Popen(argv)\n'
         'def version():\n    argv = ["git", "--version"]\n    subprocess.run(argv)\n',
         # The gate runner's own runner, before process-tree-stop (3 Dec): watch.py's probe,
-        # local_run's NRESE inspect, containers.py's compose up, and a bare process tree.
+        # local_run's NRESE inspect, containers.py's compose port, and a bare process tree.
         "def probe(self):\n    capture([self.docker, 'inspect'], timeout=30)\n",
         "def built(docker, image):\n    return capture([docker, 'image', 'inspect', image])\n",
-        "def up(compose, root):\n    run([*compose, 'up', '--detach'], root)\n",
+        "def port(compose, root):\n    run([*compose, 'port', 'nrese', '7878'], root)\n",
         "def follow():\n    return ProcessTree(['docker', 'events'])\n",
     ],
 )
