@@ -115,6 +115,13 @@ class NamespaceBody(_Body):
     namespace: str
 
 
+class UpstreamVersionLineBody(_Body):
+    """A person's line naming the version to import, in the body: a pasted address may hold a
+    credential, which a request line would carry into access logs."""
+
+    named: str = Field(default="", max_length=2000)
+
+
 class UpstreamRepositoryBody(_Body):
     repository: str
     ref: str | None = Field(

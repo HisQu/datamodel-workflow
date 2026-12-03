@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { requestJson, withQuery } from "../http/httpClient";
+import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
   readBoolean,
@@ -226,12 +226,14 @@ function readUpstreamRepository(value: unknown): UpstreamRepository {
 
 /**
  * The repository and the branch, tag or commit the line `named` names, as the import of the pinned modules reads it
- * at the model version `commit` (module B's one reader): any usual address or link, completed from the pins.
+ * at the model version `commit` (module B's one reader): any usual address or link, completed from the pins. The line
+ * goes in the body: a pasted address may hold a credential, which a request line would carry into access logs.
  */
 export function readUpstreamVersion(projectId: string, commit: string, named: string, signal?: AbortSignal): Promise<UpstreamRepository> {
   return requestJson({
-    method: "GET",
-    path: withQuery(ontologyPath(projectId, "upstream-version"), { named, version: commit }),
+    method: "POST",
+    path: withQuery(ontologyPath(projectId, "upstream-version"), { version: commit }),
+    body: jsonBody({ named } satisfies ApiSchema<"UpstreamVersionLineBody">),
     signal,
     decodeResponse: readUpstreamRepository,
   });

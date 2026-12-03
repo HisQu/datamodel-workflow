@@ -25894,6 +25894,15 @@
         "title": "UpstreamRepositoryBody",
         "type": "object"
       },
+      "UpstreamVersionLineBody": {
+        "additionalProperties": false,
+        "description": "A person's line naming the version to import, in the body: a pasted address may hold a\ncredential, which a request line would carry into access logs.",
+        "properties": {
+          "named": {"default": "", "maxLength": 2000, "title": "Named", "type": "string"}
+        },
+        "title": "UpstreamVersionLineBody",
+        "type": "object"
+      },
       "UsageBody": {
         "additionalProperties": false,
         "properties": {
@@ -45056,21 +45065,15 @@
       }
     },
     "/api/projects/{project_id}/content/ontology/upstream-version": {
-      "get": {
-        "description": "Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open.",
-        "operationId": "read_upstream_version_api_projects__project_id__content_ontology_upstream_version_get",
+      "post": {
+        "description": "Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential.",
+        "operationId": "read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post",
         "parameters": [
           {
             "in": "path",
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "query",
-            "name": "named",
-            "required": false,
-            "schema": {"default": "", "maxLength": 2000, "title": "Named", "type": "string"}
           },
           {
             "description": "Commit ID of the model version; the latest if none.",
@@ -45087,6 +45090,14 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/UpstreamVersionLineBody"}
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

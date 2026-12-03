@@ -204,7 +204,8 @@
   "title": "Data model",
   "upstream": {
     "check": "Check for a new version",
-    "understoodCommit": "commit {{ref}}",
+    "pinned": "Pinned repositories:",
+    "understoodCommit": "commit",
     "understoodRef": "branch or tag {{ref}}",
     "understoodRepository": "Repository",
     "version": "Repository link or branch",

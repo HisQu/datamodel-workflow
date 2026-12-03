@@ -323,7 +323,7 @@ import: a repository link in any usual form (https or ssh, `git@github.com:`, wi
 `.git`, a `/tree/`, `/commit/`, `/releases/tag/` or download link), a branch, tag or commit, or
 nothing for the branch the pins follow. Module B reads it once, in
 `term_alignment/version_references.py`, both for the page's "Repository …, branch or tag …"
-line (`GET …/content/ontology/upstream-version`) and for the import; a part it can't read is
+line (`POST …/content/ontology/upstream-version`, the line in the body) and for the import; a part it can't read is
 refused as `repository_reference_unreadable`, naming that part. "Check for a new version"
 prepares a Run of the Workflow whose purpose is `import_upstream`, with the line as written
 (ADR-0026 D6; built provisionally 2026-12-03, Daniel's and Johannes's session). It never merges. A private repository is read only through the project's

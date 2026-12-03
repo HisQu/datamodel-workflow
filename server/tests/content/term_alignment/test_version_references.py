@@ -39,6 +39,8 @@ def test_every_usual_form_of_a_github_repository_names_it(text: str) -> None:
     [
         ("https://github.com/Fictional/Ontology/tree/offices-and-status", "offices-and-status"),
         ("github.com/Fictional/Ontology/tree/feature/offices/", "feature/offices"),
+        ("https://github.com/Fictional/Ontology/tree/feature%2Foffices", "feature/offices"),
+        ("https://github.com/Fictional/Ontology/tree/issues", "issues"),
         (f"https://github.com/Fictional/Ontology/commit/{SHA}", SHA),
         ("https://github.com/Fictional/Ontology/commits/main", "main"),
         ("https://github.com/Fictional/Ontology/releases/tag/v1.2.0", "v1.2.0"),
@@ -66,13 +68,18 @@ def test_a_link_into_a_github_repository_names_its_branch_tag_or_commit(
             "https://github.com/Fictional/Ontology/tree/old main",
             VersionReference(REPOSITORY, "main"),
         ),
+        # Another host's address stays as written: its SSH and HTTPS forms are its own.
         (
             "git@git.example.org:team/ontology.git",
-            VersionReference("https://git.example.org/team/ontology.git", None),
+            VersionReference("ssh://git@git.example.org/team/ontology.git", None),
         ),
         (
             "ssh://git@git.example.org:2222/team/ontology.git",
-            VersionReference("https://git.example.org/team/ontology.git", None),
+            VersionReference("ssh://git@git.example.org:2222/team/ontology.git", None),
+        ),
+        (
+            "https://www.example.invalid/team/ontology.git",
+            VersionReference("https://www.example.invalid/team/ontology.git", None),
         ),
         (
             "https://git.example.org:8443/team/ontology/ v2",
@@ -96,12 +103,22 @@ def test_a_ref_alone_another_host_or_an_address_and_a_ref(
         ("main https://github.com/Fictional/Ontology", "main"),
         (
             "https://github.com/Fictional/Ontology https://github.com/Fictional/Other",
-            "https://github.com/Fictional/Other",
+            "github.com/Fictional/Other",
         ),
         ("a b c", "c"),
         # An address that carries a credential is refused without repeating it.
         ("https://git.example.org/team/ontology?token=x", "git.example.org/team/ontology"),
         ("https://someone:secret@github.com/Fictional/Ontology", "github.com/Fictional/Ontology"),
+        (
+            "x y https://someone:secret@github.com/Fictional/Ontology",
+            "github.com/Fictional/Ontology",
+        ),
+        ("main https://someone:secret@git.example.org/o", "git.example.org/o"),
+        ("git@github.com:Fictional/Ontology.git https://a:b@x.example/c", "x.example/c"),
+        # A commit link names a commit: a branch name there is no commit.
+        ("https://github.com/Fictional/Ontology/commit/review-v2", "commit/review-v2"),
+        # A page word alone could be the page or a branch: "/tree/issues" says which.
+        ("https://github.com/Fictional/Ontology/issues", "issues"),
     ],
 )
 def test_what_cannot_be_read_is_refused_naming_the_part(text: str, unread: str) -> None:

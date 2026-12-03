@@ -3500,13 +3500,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * The repository and branch, tag or commit a line names, as the import of the pinned modules reads it
-         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open.
+         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential.
          */
-        get: operations["read_upstream_version_api_projects__project_id__content_ontology_upstream_version_get"];
-        put?: never;
-        post?: never;
+        post: operations["read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21576,6 +21576,18 @@ export interface components {
             ref: string | null;
             /** Repository */
             repository: string;
+        };
+        /**
+         * UpstreamVersionLineBody
+         * @description A person's line naming the version to import, in the body: a pasted address may hold a
+         *     credential, which a request line would carry into access logs.
+         */
+        UpstreamVersionLineBody: {
+            /**
+             * Named
+             * @default
+             */
+            named: string;
         };
         /** UsageBody */
         UsageBody: {
@@ -39743,10 +39755,9 @@ export interface operations {
             };
         };
     };
-    read_upstream_version_api_projects__project_id__content_ontology_upstream_version_get: {
+    read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post: {
         parameters: {
             query?: {
-                named?: string;
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
             };
@@ -39756,7 +39767,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpstreamVersionLineBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

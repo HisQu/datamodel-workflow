@@ -87,9 +87,11 @@ ENTRY_POINTS: Final = {
     **BASICS,
     "draft_questions": "Draft competency questions",
     "change_process": "Improve this process",
+    "import_upstream": "Import pinned ontology modules",
 }
 """Every Workflow the web app finds by its purpose: the basics, the one a modelling Thread
-forks into at its reviewed annotations (D-05), and the one "Ask the agent" starts (F37)."""
+forks into at its reviewed annotations (D-05), the one "Ask the agent" starts (F37), and the
+one "Check for a new version" on the Data model page starts (3 Dec)."""
 SHAPES: Final = (
     LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl",
     LIBRARY / "items" / "shapes" / "dmw-process-cardinalities.ttl",

@@ -17,6 +17,11 @@ const SHORT_LENGTH: Readonly<Record<ShortReferenceKind, number>> = {
 
 const GIT_OBJECT_ID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 
+/** Whether `reference` is a Git object ID (a commit or blob), not a name such as a branch. */
+export function isGitObjectId(reference: string): boolean {
+  return GIT_OBJECT_ID.test(reference);
+}
+
 /** `reference` shortened for reading, by the policy of its kind. */
 export function shortReference(kind: ShortReferenceKind, reference: string): string {
   const length = SHORT_LENGTH[kind];
@@ -27,7 +32,7 @@ export function shortReference(kind: ShortReferenceKind, reference: string): str
     }
     case "gitObject":
       // Anything that is not a Git object ID (a branch name, say) is shown as it is.
-      return GIT_OBJECT_ID.test(reference) ? reference.slice(0, length) : reference;
+      return isGitObjectId(reference) ? reference.slice(0, length) : reference;
     case "itemId": {
       const at = reference.indexOf("@");
       return (at < 0 ? reference : reference.slice(0, at)).slice(0, length);

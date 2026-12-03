@@ -5,17 +5,19 @@ protocoll version as well, like .git or https ssh etc"). The one reader of such 
 
 - A GitHub repository in any address form: `https://`, `http://`, `git://`, `ssh://git@`,
   `git@github.com:`, or no scheme (`github.com/…`, `www.github.com/…`); with or without
-  `.git` and a trailing `/`. It reads as `https://github.com/<owner>/<name>`.
-- A GitHub link into it names the ref too: `/tree/<ref>`, `/commit/<sha>`, `/commits/<ref>`,
-  `/releases/tag/<tag>`, the download links old and new (`/archive/<ref>.zip`,
-  `/archive/refs/heads|tags/<ref>.tar.gz`), and one segment that is no GitHub page
-  (`github.com/<owner>/<name>/<branch>`), as people write a branch.
-- Another host's address, `scheme://` or `git@host:path`: SSH and Git's own protocol read as
-  `https://` at the same host and path; `http` and `https` stay as written.
+  `.git` and a trailing `/`. It reads as `https://github.com/<owner>/<name>`, owner and name
+  by the kernel's GitHub rule (`github_repository`).
+- A GitHub link into it names the ref too: `/tree/<ref>`, `/commits/<ref>`, `/commit/<sha>`
+  (a full commit), `/releases/tag/<tag>`, the download links old and new
+  (`/archive/<ref>.zip`, `/archive/refs/heads|tags/<ref>.tar.gz`), and one segment that is no
+  GitHub page (`github.com/<owner>/<name>/<branch>`), as people write a branch. A ref may be
+  written URL-encoded (`feature%2Foffices`).
+- Another host's address, `scheme://` or `git@host:path`, as written: whether its SSH and
+  HTTPS addresses name one repository is that host's, so the pins must name it alike.
 - A branch, tag or commit alone; or an address and then a branch, tag or commit.
 
 Pure. Anything it cannot read is refused with `REPOSITORY_REFERENCE_UNREADABLE`, its cause
-naming the part.
+naming the part, never an address's credentials (`shown_remote`).
 """
 
 from __future__ import annotations
@@ -23,17 +25,20 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Final, NoReturn
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from dmw.content.term_alignment.upstream_modules import is_upstream_ref
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.problem_causes import RepositoryReferenceUnreadableCause
-from dmw.kernel.remote_addresses import GITHUB_HOST, shown_remote
+from dmw.kernel.remote_addresses import GITHUB_HOST, github_repository, shown_remote
 
 _SCP_ADDRESS: Final = re.compile(r"(?P<user>[^@/\s]+)@(?P<host>[^:/\s]+):(?P<path>\S+)")
 """Git's `user@host:path`, as GitHub's "SSH" clone button writes it."""
 _SCHEMELESS_GITHUB: Final = re.compile(r"(?:www\.)?github\.com/\S*", re.IGNORECASE)
-_AS_HTTPS: Final = frozenset({"ssh", "git", "git+ssh", "ssh+git"})
+_GITHUB_HOSTS: Final = frozenset({GITHUB_HOST, f"www.{GITHUB_HOST}"})
+_SSH_SCHEMES: Final = frozenset({"ssh", "git+ssh", "ssh+git"})
+"""Whose user (`git@`) names the account SSH logs in as, not a credential."""
+_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
 _ARCHIVE_SUFFIXES: Final = (".tar.gz", ".zip")
 _PAGES: Final = frozenset(
     {
@@ -81,51 +86,51 @@ def _address(word: str) -> VersionReference | None:
         return None
     try:
         parts = urlsplit(word)
-        port = parts.port
+        _ = parts.port
     except ValueError:
-        _unreadable(shown_remote(word))
-    scheme = parts.scheme.lower()
-    host = (parts.hostname or "").lower().removeprefix("www.")
-    # Credentials come from external connections, never from an address (`plain_remote`);
-    # SSH's user (`git@`) is no credential. The refusal never repeats one.
-    credentials = parts.password is not None or (parts.username and scheme not in _AS_HTTPS)
+        _unreadable(word)
+    host = (parts.hostname or "").lower()
+    # Credentials come from external connections, never from an address (`plain_remote`).
+    credentials = parts.password is not None or (
+        parts.username is not None and parts.scheme.lower() not in _SSH_SCHEMES
+    )
     named = host or parts.path.strip("/")  # a host, or a path as `file://` names one
     if not named or parts.query or parts.fragment or credentials:
-        _unreadable(shown_remote(word))
-    if host == GITHUB_HOST:
+        _unreadable(word)
+    if host in _GITHUB_HOSTS:
         return _github(parts.path)
-    if scheme in _AS_HTTPS:  # the same repository over HTTPS, at that protocol's own port
-        scheme, port = "https", None
-    shown_port = "" if port is None else f":{port}"
-    return VersionReference(f"{scheme}://{host}{shown_port}{parts.path.rstrip('/')}", None)
+    return VersionReference(word.rstrip("/"), None)
 
 
 def _github(path: str) -> VersionReference:
     segments = [segment for segment in path.split("/") if segment]
-    if len(segments) < 2:
+    named = github_repository("/".join(segments[:2]))
+    if named is None:
         _unreadable(f"{GITHUB_HOST}{path}")
-    owner, name, *rest = segments
-    repository = f"https://{GITHUB_HOST}/{owner}/{name.removesuffix('.git')}"
-    return VersionReference(repository, _linked_ref(rest) if rest else None)
+    owner, name = named
+    rest = segments[2:]
+    return VersionReference(
+        f"https://{GITHUB_HOST}/{owner}/{name}", _linked_ref(rest) if rest else None
+    )
 
 
 def _linked_ref(rest: list[str]) -> str:
     """The ref a GitHub link names after `<owner>/<name>/`."""
     page, *after = rest
-    joined = "/".join(after)
+    joined = unquote("/".join(after))
     if page in {"tree", "commits"} and after:
         return _ref(joined)
-    if page == "commit" and len(after) == 1:
-        return _ref(after[0])
+    if page == "commit" and _COMMIT.fullmatch(joined):
+        return joined
     if page == "releases" and len(after) >= 2 and after[0] == "tag":
-        return _ref("/".join(after[1:]))
+        return _ref(unquote("/".join(after[1:])))
     if page == "archive" and joined.endswith(_ARCHIVE_SUFFIXES):
         named = next(
             joined.removesuffix(suffix) for suffix in _ARCHIVE_SUFFIXES if joined.endswith(suffix)
         )
         return _ref(named.removeprefix("refs/heads/").removeprefix("refs/tags/"))
     if page not in _PAGES and not after:
-        return _ref(page)
+        return _ref(unquote(page))
     return _unreadable("/".join(rest))
 
 
@@ -136,8 +141,17 @@ def _ref(text: str) -> str:
 
 
 def _unreadable(part: str) -> NoReturn:
+    """The refusal naming `part`, each address in it as `shown_remote` shows one: without a
+    user, password, query or fragment, whichever exit refuses."""
+    shown = " ".join(_shown(word) for word in part.split())
     raise DmwError(
         ErrorCode.REPOSITORY_REFERENCE_UNREADABLE,
-        f"DMW cannot read “{part}” as a repository link, branch, tag or commit.",
-        details=RepositoryReferenceUnreadableCause(unread=part).model_dump(),
+        f"DMW cannot read “{shown}” as a repository link, branch, tag or commit.",
+        details=RepositoryReferenceUnreadableCause(unread=shown).model_dump(),
     )
+
+
+def _shown(word: str) -> str:
+    if scp := _SCP_ADDRESS.fullmatch(word):
+        word = f"ssh://{scp['user']}@{scp['host']}/{scp['path']}"
+    return shown_remote(word) if "://" in word else word

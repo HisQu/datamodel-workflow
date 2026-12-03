@@ -102,7 +102,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
             onSelectionChange({ ...selection, version: commit, module });
           }}
         />
-        {isLatest && whole.upstreamRepositories.length > 0 ? <UpstreamImport projectId={projectId} commit={commit} /> : null}
+        {isLatest && whole.upstreamRepositories.length > 0 ? <UpstreamImport projectId={projectId} commit={commit} contentVersion={whole.version} repositories={whole.upstreamRepositories} /> : null}
       </div>
       {model === null ? (
         <NoDataModelYet projectId={projectId} />

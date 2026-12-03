@@ -207,7 +207,8 @@
   "title": "Datenmodell",
   "upstream": {
     "check": "Nach neuer Version suchen",
-    "understoodCommit": "Commit {{ref}}",
+    "pinned": "Gepinnte Repositorys:",
+    "understoodCommit": "Commit",
     "understoodRef": "Branch oder Tag {{ref}}",
     "understoodRepository": "Repository",
     "version": "Repository-Link oder Branch",
