@@ -1,7 +1,7 @@
 # The shared regest view's pin (scripts/regest_view_pin.py): never edit the vendored folder by hand.
 repository = "https://github.com/HisQu/fco-viewer.git"
-commit = "11f4ebcea77b80fe19a5a1727d8ad8aec85f9dfe"
-tree = "9e4cb0c8f5e6b577d73b538205bd83d0619ac89a"
+commit = "f0ed716a3f3f82bc4cf9a04613176e640d38ae73"
+tree = "47a620b8227365d43eff60b2ffbfe403460e4f4a"
 
 [files]
 "TermLink.tsx" = "f447b3d56dbe4d0d80856ae92523f7ee35c8d1d2"
@@ -28,8 +28,8 @@ tree = "9e4cb0c8f5e6b577d73b538205bd83d0619ac89a"
 "view/StatementLinks.tsx" = "6c7cfe9ec325a6baf059d592739de42a4ae21500"
 "view/TextFocusButton.tsx" = "e5b198974394a3f9abf16bf6f815242b86ae78a4"
 "view/TextWithStatements.tsx" = "b173261de363468dc1bfc54120a654802e2fc7dd"
-"view/clauseReadings.test.ts" = "b0855b94ba8e301a55136646097acb951e3229c9"
-"view/clauseReadings.ts" = "37a2e1b9d0b678e0dca341a86bccbfa36ddbeb34"
+"view/clauseReadings.test.ts" = "3036fd767dc99ded6dedff03a28ec7ea12cbe863"
+"view/clauseReadings.ts" = "6bd0d563972f79483b3909bc83b29c38c0dc8fb2"
 "view/conclusions/ConclusionsSection.tsx" = "bf49e74d7d68ee47fb239057ce90afbfa9b72d42"
 "view/conclusions/regestConclusions.test.ts" = "a57c3770cee276be4fb33c5773b36c88beeaa570"
 "view/conclusions/regestConclusions.ts" = "a7058a8d0e3af7474bfe1ee1acf2b75f79ac03c5"

@@ -1,5 +1,5 @@
 import type { PlacedStatement } from "./regestParts";
-import { type Individual, nestSaid, type ShownStatement } from "../statements/statementModel";
+import type { Individual, ShownStatement } from "../statements/statementModel";
 
 type Line = ShownStatement<PlacedStatement>;
 
@@ -18,14 +18,17 @@ export interface ClauseReading {
   readonly members: readonly string[];
 }
 
-const valuesOf = (line: Line, property: string): string[] => line.layout.said.flatMap((description) => description.rows
+// Said or set apart as evidence: a row that names the clause or a reading is the same link wherever the layout puts it.
+const valuesOf = (line: Line, property: string): string[] => [...line.layout.said, ...line.layout.evidence].flatMap((description) => description.rows
   .filter((row) => row.property === property)
   .flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : []))));
 
 /**
  * The passages read as clauses, by the view's `clause` property (what a statement's content names as its clause) and its
- * `premises` property (what a statement is drawn from): a line that is no statement whose own individual names such a
- * clause is its reading. Without either property, none.
+ * `premises` property (what a statement is drawn from). A line that is no statement is a clause's reading when an
+ * individual it describes or names is such a clause: Daniel's reading, an annotation whose body is the clause, or the
+ * clause standing for its reading, described in the reading's own statement, as an agent may write it. The statements
+ * drawn from any of those individuals are the reading's members. Without either property, none.
  */
 export function clauseReadings(lines: readonly Line[], isStatement: (line: Line) => boolean, clause: string | null, premises: string | null): ClauseReading[] {
   if (clause === null || premises === null) return [];
@@ -34,11 +37,13 @@ export function clauseReadings(lines: readonly Line[], isStatement: (line: Line)
   for (const line of statements) for (const iri of valuesOf(line, clause)) ownersOf.set(iri, [...(ownersOf.get(iri) ?? []), line.shown.key]);
   return lines.flatMap((line): ClauseReading[] => {
     if (isStatement(line)) return [];
-    const own = nestSaid(line.layout.said)[0];
-    const named = own?.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "nested" ? [value.description.individual] : value.kind === "individual" ? [value.individual] : []))) ?? [];
-    const read = named.find((individual) => ownersOf.has(individual.iri));
-    if (own === undefined || read === undefined) return [];
-    const members = statements.filter((other) => valuesOf(other, premises).includes(own.individual.iri)).map((other) => other.shown.key);
+    const descriptions = [...line.layout.said, ...line.layout.evidence];
+    const described = descriptions.map((description) => description.individual);
+    const named = descriptions.flatMap((description) => description.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual] : []))));
+    const read = [...described, ...named].find((individual) => ownersOf.has(individual.iri));
+    if (read === undefined) return [];
+    const own = new Set([...described.map((individual) => individual.iri), read.iri]);
+    const members = statements.filter((other) => valuesOf(other, premises).some((iri) => own.has(iri))).map((other) => other.shown.key);
     return [{ line, clause: read, owners: ownersOf.get(read.iri) ?? [], members }];
   });
 }
