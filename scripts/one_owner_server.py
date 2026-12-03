@@ -200,6 +200,40 @@ def write_route_sites(path: Path) -> Iterator[int]:
                 yield node.lineno
 
 
+_HTTP_CLIENT_MODULES: Final = frozenset({"http.client", "urllib.request"})
+_HTTP_CLIENT_PACKAGES: Final = frozenset({"httpx", "httpx2", "requests", "aiohttp", "urllib3"})
+
+
+def _http_client_module(name: str) -> bool:
+    return name in _HTTP_CLIENT_MODULES or name.split(".", maxsplit=1)[0] in _HTTP_CLIENT_PACKAGES
+
+
+def outward_http_sites(path: Path) -> Iterator[int]:
+    """An HTTP client imported in any form (`from http import (client)` over several lines
+    too), or `urllib.request.…` used, outside the kernel's outward HTTP client."""
+    tree = _tree(path)
+    if tree is None:
+        return
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            if any(_http_client_module(alias.name) for alias in node.names):
+                lines.add(node.lineno)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            if _http_client_module(node.module) or any(
+                _http_client_module(f"{node.module}.{alias.name}") for alias in node.names
+            ):
+                lines.add(node.lineno)
+        elif (
+            isinstance(node, ast.Attribute)
+            and node.attr == "request"
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "urllib"
+        ):
+            lines.add(node.lineno)
+    yield from sorted(lines)
+
+
 # These tuples become the check's existing Rule type; there is no parallel runner.
 SERVER_RULES: Final = (
     (
@@ -268,6 +302,14 @@ SERVER_RULES: Final = (
         ("server/src/dmw/api/routes/content/reviews/problem_reports.py",),
         "act through the step command (ADR-0026-D6), or list why the route writes beside it",
         write_route_sites,
+    ),
+    (
+        "outward-http",
+        ("server/src",),
+        ("server/src/dmw/kernel/provider_http.py",),
+        "send through dmw.kernel.provider_http (its time limit, user agent, no redirects, "
+        "bounded body); map its statuses and NoAnswer to your own error",
+        outward_http_sites,
     ),
     (
         "value-kind-fit",

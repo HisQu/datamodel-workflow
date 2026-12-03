@@ -467,3 +467,12 @@ rule = "example-ranking"
 path = "server/seed/processes/upcoming/tools/vector_query.py"
 count = 2
 reason = "CO-3's local re-implementation: cosine ranking with FAISS and NumPy called directly, in the fictional example seed's upcoming tools, which are not loaded. The library's vector_query already calls the pinned embedding package; goes when L1 switches the seed's tools to it (CO-3)."
+
+# outward-http: only dmw.kernel.provider_http sends HTTP from the server (consolidation X-H1,
+# 2 Dec). Hydra, Resend, the graph store and the ResearchSpace ready probe moved onto it.
+
+[[sites]]
+rule = "outward-http"
+path = "server/src/dmw/seeding/urllib_transport.py"
+count = 3
+reason = "The seed command's client of DMW's own API on this PC, not an outward call of the server: a blocking CLI call with a 120 s bound whose answers (seed exports) pass the kernel's 1 MiB default. Moves when the kernel offers a blocking call with a per-call body bound; until then it follows redirects with its bearer header (sent only to loopback or the DEPLOY_ORIGIN)."
