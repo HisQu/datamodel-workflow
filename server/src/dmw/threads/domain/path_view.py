@@ -36,9 +36,12 @@ def fold_path(
     corrections = PathCorrections()
     for entry in entries:
         if isinstance(entry.payload, TurnRequestedPayload):
+            # A talk never owes an output (M8 F1): one that ends with an answer only leaves
+            # its step done with the result it had, and the review asks again.
             fold.required_outputs[entry.number] = (
                 entry.payload.expected_output.required
                 and entry.payload.expected_output.kind is not OutputKind.TEXT
+                and entry.payload.talk is None
             )
             if entry.payload.talk is not None:
                 fold.talks.add(entry.number)

@@ -126,7 +126,7 @@ Owner: DMW server.
     - **`public/`** The public areas of Threads (module C), one module per area, as project content's (Q-132).
     - **`run_erasure/`** Erasing Runs with everything they produced, on a list a person confirmed (F158 part 3).
       - **`persistence/`** Stored records the erasure of Runs reads and removes, and its audit record.
-    - **`run_removal/`** Removing a Run with the records that are only its own, unless something keeps it: the one removal of Runs in module C. Its callers decide which Runs, and what keeps one.
+    - **`run_removal/`** Removing a Run with the records that are only its own, unless something keeps it: the one removal of Runs in module C, and what people built on Runs from outside them, which keeps them from every removal. Its callers decide which Runs, and what else their own policy keeps.
       - **`persistence/`** The stored records that belong only to one Run, which its removal deletes.
     - **`server_keys/`** Server hosts: LLM turns on administrator-held API keys, for the people each project's rule names (ADR-0023, MA-C4, provider-routes.md).
     - **`services/`** Threads' service layer: the use cases that start, run and answer Threads.
@@ -163,6 +163,7 @@ Owner: Web app.
 
 Owner: Connector.
 
+- **`agentAccounts/`** Each agent login's account state (connector.md TA-5b): the one state machine that runs every sign-in and sign-out and decides what a check of the agent's own answers proves.
 - **`agentPrograms/`** The agent programs (Claude Code, Codex, OpenCode): finding each, reading its version, and the one line shown when one is missing. For Claude Code and Codex the PC owner chooses the bundled program, the version the carried adapter's lockfile pins, or their own install (Johannes, 27 Oct). The connector's setup offers each bundled program to download with the connector, ticked unless the person's own install is found, whose own is then chosen (`programSetup.ts`: `agents offer` for the tray, `pair --program` writes the answers). A packaged connector downloads a chosen bundled program by itself (`downloadsByItself`); one nobody chose yet waits for Download on the PC's page. Each download is checked against the lockfile's sha512 and unpacked into `agent-programs/` (`bundledPrograms.ts`, through `packaged/pinnedDownloads.ts`; plan CI-5). The person's own install is the path they chose on the PC's page ("Choose the program…", kept in the agent's `env` as its adapter reads it), else the command on `PATH`, else the first of the program's `installPlaces` (`config/agentCatalogue.ts`): one list of folders per platform and installer, apps' version folders newest first (F117, 4 Nov). OpenCode is always the person's own (O-3). Newer versions are never flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.
 - **`approvalPage/`** The connector's local web page where the PC owner approves tool versions. It renders from the tool consent store.
 - **`capabilities/`** Finds what this PC can run (agents, API routes, GTA facts and the owner's overrides) and builds the capability report for the server.
@@ -301,9 +302,10 @@ The connector's top-level folders under src/, highest layer first. A folder impo
 
 | Layer | Folders |
 |---|---|
-| 9 | `cli/` |
-| 8 | `runtime/` |
-| 7 | `approvalPage/`, `capabilities/`, `turns/` |
+| 10 | `cli/` |
+| 9 | `runtime/` |
+| 8 | `approvalPage/`, `capabilities/`, `turns/` |
+| 7 | `agentAccounts/` |
 | 6 | `routes/` |
 | 5 | `gta/`, `hubClient/`, `pairing/`, `agentPrograms/` |
 | 4 | `tools/` |

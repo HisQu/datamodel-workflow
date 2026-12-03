@@ -26,10 +26,8 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ChangeSetId, ThreadId, TurnId
-from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.events import ThreadListingChanged
 from dmw.threads.run_erasure.inventory import ErasureInventory, ErasureReport
@@ -381,13 +379,20 @@ class RunErasure:
         *,
         own: Collection[ChangeSetId],
     ) -> Kept:
-        """What people or agents built on the Runs from outside them: what keeps a Run at
-        its removal, too. The Runs' `own` scrapped proposals go with them, so keep nothing."""
+        """What people or agents built on the Runs from outside them (module C's one answer,
+        `RunRemoval.built_on`): what keeps a Run at its removal, too. The Runs' `own` scrapped
+        proposals go with them, so keep nothing."""
+        built = await self._removal.built_on(project_id, runs, own_batches=batches)
         kept: Kept = {
-            kind: tuple(ids) for kind, ids in (await self._records.built_on(runs, batches)).items()
+            kind: ids
+            for kind, ids in (
+                (ErasureKeptKind.FORKS, built.forks),
+                (ErasureKeptKind.MEMORIES, built.memories),
+                (ErasureKeptKind.NAMED_ELSEWHERE, built.named_elsewhere),
+                (ErasureKeptKind.COMMENTS, built.comments),
+            )
+            if ids
         }
-        if discussed := await self._discussed(project_id, runs):
-            kept[ErasureKeptKind.COMMENTS] = discussed
         going = {str(proposal) for proposal in own}
         change_sets = [
             found
@@ -433,22 +438,6 @@ class RunErasure:
         if await self._context.storage.threads.find(run) is None:
             return False
         return (await self._context.runner.load(run)).view.open_turn is not None
-
-    async def _discussed(self, project_id: ProjectId, runs: Sequence[ThreadId]) -> tuple[str, ...]:
-        entries = [
-            ThreadEntryRef(ThreadId.parse(run), number)
-            for run, number in await self._records.entry_numbers(runs)
-        ]
-        if not entries:
-            return ()
-        discussion = await self._context.content.discussions.discussion_of(
-            project_id,
-            [DiscussionSubject(kind=SubjectKind.THREAD_ENTRY, value=str(e)) for e in entries],
-        )
-        return (
-            *(str(comment.comment_id) for comment in discussion.comments),
-            *(str(issue.issue_id) for issue in discussion.issues),
-        )
 
 
 def _refusal(operation: ErasureOperation) -> DmwError:
