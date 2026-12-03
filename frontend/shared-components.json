@@ -262,7 +262,7 @@
     },
     {
       "check": "reference-format",
-      "file": "features/sources/document/regest/entities/regestEntities.ts",
+      "file": "vendor/regest-view/view/entities/regestEntities.ts",
       "reason": "The regest entities keep the evidence spans on the shown document by cutting each segment reference at #. Audit package 9 (one regest projection, M4-1) replaces this graph building with the server's projection; until then the file belongs to that package, and documentOfSegmentRef is the reader it should use."
     },
     {
@@ -887,7 +887,7 @@
     },
     {
       "check": "fold",
-      "file": "features/knowledgeData/abox/StatementSummary.tsx",
+      "file": "vendor/regest-view/statements/StatementSummary.tsx",
       "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
     },
     {
@@ -952,7 +952,7 @@
     },
     {
       "check": "fold",
-      "file": "features/sources/document/regest/PartStatements.tsx",
+      "file": "vendor/regest-view/view/PartStatements.tsx",
       "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
     },
     {

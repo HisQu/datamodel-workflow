@@ -52,3 +52,15 @@ reason = "The ontology's publisher, decided by Johannes (VR-8); release metadata
 path = "server/src/dmw/kernel/dmw-terms.ttl"
 line = "dcterms:publisher <https://hisqu.de> ;"
 reason = "The DMW terms' publisher, as the process ontology's (VR-8); release metadata, not behaviour."
+
+# The shared regest view's repository is named fco-viewer (M4 P7). These lines name the
+# repository DMW pins; the view's code itself stays checked and names no project's terms.
+[[exceptions]]
+path = "frontend/src/vendor/regest-view.pin.toml"
+line = 'repository = "https://github.com/HisQu/fco-viewer.git"'
+reason = "The pinned repository's name (M4 P7), not project behaviour."
+
+[[exceptions]]
+path = "frontend/src/vendor/regest-view/index.ts"
+line = "* The regest view (HisQu/fco-viewer `dmw-view`): a source text part by part with its statements' marks, each"
+reason = "The view's repository named in its header (M4 P7), not project behaviour."

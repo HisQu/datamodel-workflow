@@ -14,11 +14,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.process import AboxView
-from dmw.content.public.project import RdfIri, RdfLiteral
-from dmw.data import project_regest_turtle
 from dmw.seeding import DmwApiClient, SeedingFailedError, read_process_seed, seed_processes
 from dmw.seeding.process_seed import git_blob_id
-from tests.data.knowledge.test_regest_view import ABOX, PREFIXES, TBOX
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 
 if TYPE_CHECKING:
@@ -40,32 +37,6 @@ def test_rg_profile_gives_words_by_the_attestation_and_not_by_the_evidence_set()
     )
     assert view.word_links == ("https://hisqu.de/fco#attestsEntity",)
     assert "https://hisqu.de/fco#evidencesEntity" in view.entity_links
-
-
-def test_rg_profile_projects_statement_members_sources_and_anchors_without_parts() -> None:
-    profile = json.loads((RG / "items/artifacts/abox-view.json").read_bytes())
-    view = project_regest_turtle(
-        (PREFIXES + ABOX.replace("e:Specific", "<https://hisqu.de/fco#ExtractedContent>")).encode(),
-        (PREFIXES + TBOX).encode(),
-        AboxView.model_validate(profile["content"]),
-        "en",
-        maximum_triples=1000,
-    )
-    assert [(node.key, node.roles) for node in view.nodes] == [
-        ("https://example.invalid/s", frozenset({"statement"}))
-    ]
-    node = view.nodes[0]
-    assert node.members[0].subject == RdfIri("https://example.invalid/person")
-    value = node.members[0].object
-    assert isinstance(value, RdfLiteral)
-    assert value.lexical_form == "Ada"
-    assert [(source.text, source.start, source.end) for source in view.sources] == [
-        ("A\U0001f600 echo echo", 0, 12),
-        ("echo echo", 3, 12),
-    ]
-    assert [(anchor.start, anchor.end, anchor.status) for anchor in node.anchors] == [
-        (8, 12, "placed")
-    ]
 
 
 @pytest.mark.mongo_integration

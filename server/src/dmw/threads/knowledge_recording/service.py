@@ -17,16 +17,23 @@ from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     EntryKind,
+    HumanInputPayload,
     ProblemConcern,
     ProblemPayload,
 )
-from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, RecordedProblem
+from dmw.threads.domain.turn_entries import (
+    AnnotationSet,
+    InstanceDataSet,
+    RecordedProblem,
+    StepOutputPayload,
+)
 from dmw.threads.knowledge_recording.facts import (
     AgentOutput,
     HumanOutput,
     agent_facts,
     data_output_at,
     human_facts,
+    instance_data_facts,
     reviewed_output_of,
 )
 from dmw.threads.ports import ResultDecisions
@@ -35,7 +42,7 @@ from dmw.threads.services.thread_log.log import EntryDraft
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data import ExtractionFacts, RecordedExtraction
+    from dmw.data import ExtractionFacts, InstanceDataFacts, RecordedExtraction
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
@@ -123,6 +130,25 @@ class KnowledgeHandoff:
             return entry
         instance = record.facts.instance_data
         return instance.entity_root or str(record.facts.source) if instance else entry
+
+    async def instance_data_at(self, thread_id: ThreadId, number: int) -> InstanceDataFacts:
+        """The instance data entry `number` on the Thread's path holds, recorded or not: a
+        step's submission or a person's reviewed set, as D reads a Run's draft output (M4).
+        Its individuals are named under the entry itself, from what the entry holds alone, so
+        the same entry always reads the same: a later recording elsewhere changes nothing."""
+        entry = await self._context.log.entry_on_path(await self._reads.record(thread_id), number)
+        match None if entry is None else entry.payload:
+            case (
+                StepOutputPayload(output=InstanceDataSet() as data)
+                | HumanInputPayload(result=InstanceDataSet() as data)
+            ):
+                return instance_data_facts(data, entity_root=None)
+            case _:
+                raise DmwError(
+                    ErrorCode.RESOURCE_NOT_FOUND,
+                    "This entry holds no instance data.",
+                    details={"resource_kind": "instance_data", "thread_id": str(thread_id)},
+                )
 
     async def require_facts_at(self, thread_id: ThreadId, number: int) -> ExtractionFacts:
         facts = await self.facts_at(thread_id, number)

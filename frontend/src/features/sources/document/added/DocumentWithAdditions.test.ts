@@ -70,7 +70,7 @@ const claim = (property: string, number = 1): InstanceStatement => ({
 });
 const MODEL = `fictional-model@${"c".repeat(40)}`;
 const recorded = (results: { source: string; statements: InstanceStatement[] }[], sources = SOURCES): RecordedRegest => ({
-  sources, results: results.map((result) => ({ ...result, model: MODEL, accepted: true, acceptedAt: "2026-11-05T12:00:00Z" })),
+  sources, results: results.map((result) => ({ ...result, model: MODEL, accepted: true })),
   anchors: new Map(results.flatMap((result) => result.statements.map((statement) => [`${result.source}#${String(statement.number)}`, [{ target: "urn:target", source: "urn:source:subentry.1", start: START, end: END, quote: null, status: "placed" as const }]] as const))),
 });
 const ACCEPTED = recorded([{ source: "thread#4", statements: [claim("in")] }]);

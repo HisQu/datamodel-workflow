@@ -14,17 +14,18 @@ from dmw.data.knowledge.domain.accepted_data import (
 )
 from dmw.data.knowledge.domain.curation import CurationState, ExtractionRecord
 from dmw.data.knowledge.domain.lineages import accepted_heads, lineage_of
+from dmw.data.knowledge.graphs.instance_assertions import instance_statement_quads
 from dmw.data.knowledge.services.encoding import resolve_encoding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import canonical_n_triples
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.data.knowledge.services.extractions import Extractions
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.rdf import Quad
-    from dmw.kernel.refs import VersionRef
+    from dmw.kernel.refs import ResultKey, VersionRef
 
 
 @final
@@ -97,6 +98,20 @@ class AcceptedData:
             quad
             for number in _statement_numbers(record.facts)
             for quad in encoding.statement(number, document)
+        ]
+
+    def draft_on_document(
+        self, project_id: str, source: ResultKey, instance: InstanceDataFacts, document: VersionRef
+    ) -> list[Quad]:
+        """A Run's draft output on this exact document, written as recording it under
+        `source` would write it (M4): the regest view reads drafts and results alike."""
+        mapping = self._context.mapping_for(project_id)
+        return [
+            quad
+            for number in range(1, len(instance.statements) + 1)
+            for quad in instance_statement_quads(
+                source, instance, mapping, self._context.iris, number, document=document
+            )
         ]
 
     async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:

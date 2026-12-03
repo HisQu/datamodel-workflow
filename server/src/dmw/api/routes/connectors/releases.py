@@ -6,17 +6,16 @@ no release folder is set.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-import hashlib
 from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import FileResponse
 
+from dmw.api.etag_responses import json_with_etag
 from dmw.api.paths import API_PATH_PREFIX
 from dmw.kernel.config.threads import ConnectorHubSettings
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import ReleaseChannel, is_release_version, nothing_newer
 
 _PREFIX = "/connectors/releases"
@@ -53,14 +52,14 @@ def connector_releases_router(hub: ConnectorHubSettings) -> APIRouter:
         manifest = channel.manifest(version, file_url_for(request))
         if manifest is None:
             return Response(status_code=204)
-        return _json_with_etag(request, manifest)
+        return json_with_etag(request, manifest)
 
     @router.get("/versions/{version}/latest.json", summary="One release's update manifest")
     async def version_manifest(request: Request, version: str) -> Response:
         manifest = channel.manifest(version, file_url_for(request)) if channel is not None else None
         if manifest is None:
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No such connector release here.")
-        return _json_with_etag(request, manifest)
+        return json_with_etag(request, manifest)
 
     @router.get(
         "/downloads",
@@ -131,13 +130,3 @@ def connector_install_router(hub: ConnectorHubSettings) -> APIRouter:
 
 def _channel(hub: ConnectorHubSettings) -> ReleaseChannel | None:
     return ReleaseChannel(Path(hub.release_folder)) if hub.release_folder else None
-
-
-def _json_with_etag(request: Request, document: dict[str, object]) -> Response:
-    """JSON with an ETag, and 304 for a cache that has it already."""
-    body = compact_json_text(document, sort_keys=True).encode("utf-8")
-    etag = f'"{hashlib.sha256(body).hexdigest()[:32]}"'
-    headers = {"ETag": etag, "Cache-Control": "no-cache"}
-    if request.headers.get("if-none-match") == etag:
-        return Response(status_code=304, headers=headers)
-    return Response(content=body, media_type="application/json", headers=headers)

@@ -5,9 +5,9 @@ import { expect, it, vi } from "vitest";
 import type { TermCard } from "../../../api/content/ontologyApi";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import i18n from "../../../i18n";
-import { describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "./aboxViewModel";
-import { DetailLevelContext, type DetailLevel } from "./detailLevel";
-import StatementSummary from "./StatementSummary";
+import { describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../vendor/regest-view/statements/statementModel";
+import { DetailLevelContext, type DetailLevel } from "../../../vendor/regest-view/statements/detailLevel";
+import StatementSummary from "../../../vendor/regest-view/statements/StatementSummary";
 
 // A fictional model in the shape of a factoid ontology and a register's (factoid, event, participation, date
 // record, a role and a calendar as model individuals); no real person, source or term.

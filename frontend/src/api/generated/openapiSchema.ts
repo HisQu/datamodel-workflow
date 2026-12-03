@@ -4003,7 +4003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A document's recorded statements, read from their graphs */
+        /** A document's statements as the regest view reads them, recorded or a Run's draft */
         get: operations["read_regest_api_projects__project_id__knowledge_data_regest_view_get"];
         put?: never;
         post?: never;
@@ -4020,7 +4020,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A pinned example's RDF paired with one exact data-model version */
+        /** A pinned example's RDF read with one exact data-model version, as the regest view */
         get: operations["read_example_regest_api_projects__project_id__knowledge_data_regest_view_examples__example__get"];
         put?: never;
         post?: never;
@@ -7045,11 +7045,6 @@ export interface components {
             regests: string[];
             /** Vita */
             vita: string;
-        };
-        /** BlankNode */
-        BlankNode: {
-            /** Label */
-            label: string;
         };
         /**
          * Block
@@ -11972,6 +11967,14 @@ export interface components {
             to_user: string;
         };
         /**
+         * IndividualValue
+         * @description An individual: one the data describes (in `individuals`) or one it only names.
+         */
+        IndividualValue: {
+            /** Individual */
+            individual: string;
+        };
+        /**
          * InferenceMode
          * @enum {string}
          */
@@ -12394,11 +12397,6 @@ export interface components {
             asserted: boolean;
             /** N Triples */
             n_triples: string;
-        };
-        /** Iri */
-        Iri: {
-            /** Value */
-            value: string;
         };
         /**
          * IriDescriptionBody
@@ -13276,17 +13274,14 @@ export interface components {
             /** User Id */
             user_id: string;
         };
-        /**
-         * Literal
-         * @description A literal with its exact lexical form. Language strings have datatype
-         *     `rdf:langString` and a language tag; all others have no tag.
-         */
-        Literal: {
-            datatype: components["schemas"]["Iri"];
+        /** LiteralValue */
+        LiteralValue: {
+            /** Datatype */
+            datatype: string;
             /** Language */
-            language: string | null;
-            /** Lexical Form */
-            lexical_form: string;
+            language?: string | null;
+            /** Literal */
+            literal: string;
         };
         /** LivenessReport */
         LivenessReport: {
@@ -16075,12 +16070,6 @@ export interface components {
              */
             turtle: string;
         };
-        /** RdfTriple */
-        RdfTriple: {
-            object: components["schemas"]["Term"];
-            predicate: components["schemas"]["Iri"];
-            subject: components["schemas"]["Subject"];
-        };
         /** ReadinessCaseBody */
         ReadinessCaseBody: {
             /**
@@ -16489,78 +16478,51 @@ export interface components {
             /** Target */
             target: string | null;
         };
-        /** RegestDocumentBody */
-        RegestDocumentBody: {
-            /** Views */
-            views: components["schemas"]["RegestResultBody"][];
+        /** RegestDocument */
+        RegestDocument: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string;
         };
-        /** RegestNode */
-        RegestNode: {
-            /** Anchors */
-            anchors: components["schemas"]["RegestAnchor"][];
+        /** RegestIndividual */
+        RegestIndividual: {
             /** Classes */
             classes: string[];
             /** Key */
             key: string;
-            /** Label */
-            label: string | null;
-            /** Members */
-            members: components["schemas"]["RdfTriple"][];
-            /** Roles */
-            roles: ("statement" | "part")[];
+            /** Mentions */
+            mentions: components["schemas"]["RegestAnchor"][];
+            /** Name */
+            name: string | null;
+            /** View */
+            view: string | null;
+            /** Words */
+            words: string | null;
+        };
+        /** RegestResult */
+        RegestResult: {
+            /** Model */
+            model: string;
+            /** Revision */
+            revision: string;
+            /** Source */
+            source: string;
+            /** Statements */
+            statements: components["schemas"]["RegestStatement"][];
+            /** View */
+            view: string | null;
         };
         /**
-         * RegestRecordedBody
-         * @description The graphs' source text once, then each result's statements (IM-DOCUMENTS); the web
-         *     app's shared instance-data view decides which read as numbered statements.
+         * RegestRow
+         * @description One thing a statement says about an individual; its classes and names are not rows.
          */
-        RegestRecordedBody: {
-            /** Results */
-            results: components["schemas"]["RegestRecordedResultBody"][];
-            /** Sources */
-            sources: components["schemas"]["RegestSource"][];
-        };
-        /** RegestRecordedResultBody */
-        RegestRecordedResultBody: {
-            /** Accepted */
-            accepted: boolean;
-            /**
-             * Accepted At
-             * @description When it was accepted, while it is: a page older than this is stale.
-             */
-            accepted_at: string | null;
-            /**
-             * Model
-             * @description The exact data-model version the data was written against.
-             */
-            model: string;
-            /**
-             * Source
-             * @description The result key, which opens the result's own page.
-             */
-            source: string;
-            /**
-             * Statements
-             * @description By their numbers in the result.
-             */
-            statements: components["schemas"]["RegestStatementBody"][];
-        };
-        /** RegestRelation */
-        RegestRelation: {
-            /** Label */
-            label: string | null;
+        RegestRow: {
             /** Predicate */
             predicate: string;
-            /** Source */
-            source: string;
-            /** Target */
-            target: string;
-        };
-        /** RegestResultBody */
-        RegestResultBody: {
-            /** Source */
-            source: string | null;
-            view: components["schemas"]["RegestView"];
+            /** Subject */
+            subject: string;
+            value: components["schemas"]["RegestValue"];
         };
         /** RegestSource */
         RegestSource: {
@@ -16581,57 +16543,66 @@ export interface components {
             /** Text */
             text: string;
         };
-        /**
-         * RegestStatementBody
-         * @description Placed anchors are its evidence; every outcome stays a diagnostic for Technical.
-         */
-        RegestStatementBody: {
+        /** RegestStatement */
+        RegestStatement: {
             /** Anchors */
             anchors: components["schemas"]["RegestAnchor"][];
             /** Evidence */
-            evidence: components["schemas"]["dmw__api__routes__data__bodies__EvidenceBody"][];
-            /** Iri */
-            iri: string;
+            evidence: components["schemas"]["RegestAnchor"][];
+            /** Key */
+            key: string;
             /** Note */
             note: string;
             /** Number */
             number: number;
-            /**
-             * Triples
-             * @description N-Triples lines with the individuals' stable IRIs.
-             */
+            /** Rows */
+            rows: components["schemas"]["RegestRow"][];
+            /** Subjects */
+            subjects: string[];
+            /** Triples */
             triples: string[];
         };
-        /** RegestView */
-        RegestView: {
+        /** RegestTerm */
+        RegestTerm: {
+            /** Iri */
+            iri: string;
+            /** Label */
+            label: string | null;
+            /** Model */
+            model: string;
+            /** Parents */
+            parents: string[];
+        };
+        RegestValue: components["schemas"]["IndividualValue"] | components["schemas"]["TermValue"] | components["schemas"]["LiteralValue"];
+        /**
+         * RegestViewBody
+         * @description D's `RegestView`, named by its format (document-view.md §1 "Recorded data").
+         */
+        RegestViewBody: {
+            document: components["schemas"]["RegestDocument"];
             /**
-             * Labels
-             * @default []
+             * Format
+             * @default dmw-regest-view/2
+             * @constant
              */
-            labels: [
-                string,
-                string
-            ][];
+            format: "dmw-regest-view/2";
             /**
-             * Nodes
-             * @default []
+             * Individuals
+             * @description Each view's individuals, in the order their first words come in the text; a key a row names that is not here is an individual the data only names.
              */
-            nodes: components["schemas"]["RegestNode"][];
+            individuals: components["schemas"]["RegestIndividual"][];
             /**
-             * Relations
-             * @default []
+             * Parts
+             * @description The document's text, part by part.
              */
-            relations: components["schemas"]["RegestRelation"][];
+            parts: components["schemas"]["RegestSource"][];
+            /** Results */
+            results: components["schemas"]["RegestResult"][];
             /**
-             * Sources
-             * @default []
+             * Terms
+             * @description Each class and property used, in the data-model version that reads it.
              */
-            sources: components["schemas"]["RegestSource"][];
-            /**
-             * Triples
-             * @default []
-             */
-            triples: components["schemas"]["RdfTriple"][];
+            terms: components["schemas"]["RegestTerm"][];
         };
         /** RegistrationBody */
         RegistrationBody: {
@@ -19242,7 +19213,6 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
-        Subject: components["schemas"]["Iri"] | components["schemas"]["BlankNode"];
         /**
          * SubjectKind
          * @enum {string}
@@ -19468,7 +19438,6 @@ export interface components {
              */
             talk_step: string;
         };
-        Term: components["schemas"]["Iri"] | components["schemas"]["BlankNode"] | components["schemas"]["Literal"];
         /** TermAlignmentBody */
         TermAlignmentBody: {
             /** Mappings */
@@ -19729,6 +19698,14 @@ export interface components {
              * @description Newest first.
              */
             items: components["schemas"]["TermUseBody"][];
+        };
+        /**
+         * TermValue
+         * @description A term of the result's data model, read through `terms`.
+         */
+        TermValue: {
+            /** Term */
+            term: string;
         };
         /** TermsOf */
         TermsOf: {
@@ -42397,9 +42374,12 @@ export interface operations {
         parameters: {
             query: {
                 document: string;
+                /** @description Result keys, or `<thread>#<entry>` of a Run's draft output; without, the results accepted on the document. */
                 sources?: string[] | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42413,7 +42393,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegestRecordedBody"];
+                    "application/json": components["schemas"]["RegestViewBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -42499,7 +42479,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegestDocumentBody"];
+                    "application/json": components["schemas"]["RegestViewBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

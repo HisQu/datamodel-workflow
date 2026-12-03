@@ -2474,15 +2474,6 @@
         "title": "BatchUnitVita",
         "type": "object"
       },
-      "BlankNode": {
-        "additionalProperties": false,
-        "properties": {
-          "label": {"title": "Label", "type": "string"}
-        },
-        "required": ["label"],
-        "title": "BlankNode",
-        "type": "object"
-      },
       "Block": {
         "description": "What stops an action whatever anyone holds: module A's own refusal codes, which only\nit serves (SOT-02 slice 3). A missing grant is the kernel's `PermissionRefusal`.",
         "enum": ["project_not_active", "not_deletable", "dmw_core"],
@@ -10329,6 +10320,16 @@
         "title": "IncomingHostOfferBody",
         "type": "object"
       },
+      "IndividualValue": {
+        "additionalProperties": false,
+        "description": "An individual: one the data describes (in `individuals`) or one it only names.",
+        "properties": {
+          "individual": {"title": "Individual", "type": "string"}
+        },
+        "required": ["individual"],
+        "title": "IndividualValue",
+        "type": "object"
+      },
       "InferenceMode": {
         "enum": ["none", "owl_2_rl"],
         "title": "InferenceMode",
@@ -10966,15 +10967,6 @@
         },
         "required": ["n_triples", "asserted"],
         "title": "InvolvedTripleBody",
-        "type": "object"
-      },
-      "Iri": {
-        "additionalProperties": false,
-        "properties": {
-          "value": {"title": "Value", "type": "string"}
-        },
-        "required": ["value"],
-        "title": "Iri",
         "type": "object"
       },
       "IriDescriptionBody": {
@@ -12361,11 +12353,10 @@
         "title": "ListedPersonBody",
         "type": "object"
       },
-      "Literal": {
+      "LiteralValue": {
         "additionalProperties": false,
-        "description": "A literal with its exact lexical form. Language strings have datatype\n`rdf:langString` and a language tag; all others have no tag.",
         "properties": {
-          "datatype": {"$ref": "#/components/schemas/Iri"},
+          "datatype": {"title": "Datatype", "type": "string"},
           "language": {
             "anyOf": [
               {"type": "string"},
@@ -12373,10 +12364,10 @@
             ],
             "title": "Language"
           },
-          "lexical_form": {"title": "Lexical Form", "type": "string"}
+          "literal": {"title": "Literal", "type": "string"}
         },
-        "required": ["lexical_form", "datatype", "language"],
-        "title": "Literal",
+        "required": ["literal", "datatype"],
+        "title": "LiteralValue",
         "type": "object"
       },
       "LivenessReport": {
@@ -16750,17 +16741,6 @@
         "title": "RdfItemBody",
         "type": "object"
       },
-      "RdfTriple": {
-        "additionalProperties": false,
-        "properties": {
-          "object": {"$ref": "#/components/schemas/Term"},
-          "predicate": {"$ref": "#/components/schemas/Iri"},
-          "subject": {"$ref": "#/components/schemas/Subject"}
-        },
-        "required": ["subject", "predicate", "object"],
-        "title": "RdfTriple",
-        "type": "object"
-      },
       "ReadinessCaseBody": {
         "additionalProperties": false,
         "properties": {
@@ -17363,143 +17343,89 @@
         "title": "RegestAnchor",
         "type": "object"
       },
-      "RegestDocumentBody": {
+      "RegestDocument": {
         "additionalProperties": false,
         "properties": {
-          "views": {
-            "items": {"$ref": "#/components/schemas/RegestResultBody"},
-            "title": "Views",
-            "type": "array"
-          }
+          "id": {"title": "Id", "type": "string"},
+          "version": {"title": "Version", "type": "string"}
         },
-        "required": ["views"],
-        "title": "RegestDocumentBody",
+        "required": ["id", "version"],
+        "title": "RegestDocument",
         "type": "object"
       },
-      "RegestNode": {
+      "RegestIndividual": {
         "additionalProperties": false,
         "properties": {
-          "anchors": {
-            "items": {"$ref": "#/components/schemas/RegestAnchor"},
-            "title": "Anchors",
-            "type": "array"
-          },
           "classes": {
             "items": {"type": "string"},
             "title": "Classes",
             "type": "array"
           },
           "key": {"title": "Key", "type": "string"},
-          "label": {
+          "mentions": {
+            "items": {"$ref": "#/components/schemas/RegestAnchor"},
+            "title": "Mentions",
+            "type": "array"
+          },
+          "name": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "title": "Label"
+            "title": "Name"
           },
-          "members": {
-            "items": {"$ref": "#/components/schemas/RdfTriple"},
-            "title": "Members",
-            "type": "array"
-          },
-          "roles": {
-            "items": {
-              "enum": ["statement", "part"],
-              "type": "string"
-            },
-            "title": "Roles",
-            "type": "array",
-            "uniqueItems": true
-          }
-        },
-        "required": ["key", "roles", "classes", "label", "anchors", "members"],
-        "title": "RegestNode",
-        "type": "object"
-      },
-      "RegestRecordedBody": {
-        "additionalProperties": false,
-        "description": "The graphs' source text once, then each result's statements (IM-DOCUMENTS); the web\napp's shared instance-data view decides which read as numbered statements.",
-        "properties": {
-          "results": {
-            "items": {"$ref": "#/components/schemas/RegestRecordedResultBody"},
-            "title": "Results",
-            "type": "array"
-          },
-          "sources": {
-            "items": {"$ref": "#/components/schemas/RegestSource"},
-            "title": "Sources",
-            "type": "array"
-          }
-        },
-        "required": ["sources", "results"],
-        "title": "RegestRecordedBody",
-        "type": "object"
-      },
-      "RegestRecordedResultBody": {
-        "additionalProperties": false,
-        "properties": {
-          "accepted": {"title": "Accepted", "type": "boolean"},
-          "accepted_at": {
+          "view": {
             "anyOf": [
-              {"format": "date-time", "type": "string"},
+              {"type": "string"},
               {"type": "null"}
             ],
-            "description": "When it was accepted, while it is: a page older than this is stale.",
-            "title": "Accepted At"
+            "title": "View"
           },
-          "model": {
-            "description": "The exact data-model version the data was written against.",
-            "title": "Model",
-            "type": "string"
-          },
-          "source": {
-            "description": "The result key, which opens the result's own page.",
-            "title": "Source",
-            "type": "string"
-          },
+          "words": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Words"
+          }
+        },
+        "required": ["key", "view", "classes", "name", "words", "mentions"],
+        "title": "RegestIndividual",
+        "type": "object"
+      },
+      "RegestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {"title": "Model", "type": "string"},
+          "revision": {"title": "Revision", "type": "string"},
+          "source": {"title": "Source", "type": "string"},
           "statements": {
-            "description": "By their numbers in the result.",
-            "items": {"$ref": "#/components/schemas/RegestStatementBody"},
+            "items": {"$ref": "#/components/schemas/RegestStatement"},
             "title": "Statements",
             "type": "array"
+          },
+          "view": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "View"
           }
         },
-        "required": ["source", "model", "accepted", "accepted_at", "statements"],
-        "title": "RegestRecordedResultBody",
+        "required": ["source", "revision", "model", "view", "statements"],
+        "title": "RegestResult",
         "type": "object"
       },
-      "RegestRelation": {
+      "RegestRow": {
         "additionalProperties": false,
+        "description": "One thing a statement says about an individual; its classes and names are not rows.",
         "properties": {
-          "label": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Label"
-          },
           "predicate": {"title": "Predicate", "type": "string"},
-          "source": {"title": "Source", "type": "string"},
-          "target": {"title": "Target", "type": "string"}
+          "subject": {"title": "Subject", "type": "string"},
+          "value": {"$ref": "#/components/schemas/RegestValue"}
         },
-        "required": ["source", "predicate", "target", "label"],
-        "title": "RegestRelation",
-        "type": "object"
-      },
-      "RegestResultBody": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Source"
-          },
-          "view": {"$ref": "#/components/schemas/RegestView"}
-        },
-        "required": ["source", "view"],
-        "title": "RegestResultBody",
+        "required": ["subject", "predicate", "value"],
+        "title": "RegestRow",
         "type": "object"
       },
       "RegestSource": {
@@ -17552,9 +17478,8 @@
         "title": "RegestSource",
         "type": "object"
       },
-      "RegestStatementBody": {
+      "RegestStatement": {
         "additionalProperties": false,
-        "description": "Placed anchors are its evidence; every outcome stays a diagnostic for Technical.",
         "properties": {
           "anchors": {
             "items": {"$ref": "#/components/schemas/RegestAnchor"},
@@ -17562,67 +17487,99 @@
             "type": "array"
           },
           "evidence": {
-            "items": {"$ref": "#/components/schemas/dmw__api__routes__data__bodies__EvidenceBody"},
+            "items": {"$ref": "#/components/schemas/RegestAnchor"},
             "title": "Evidence",
             "type": "array"
           },
-          "iri": {"title": "Iri", "type": "string"},
+          "key": {"title": "Key", "type": "string"},
           "note": {"title": "Note", "type": "string"},
           "number": {"title": "Number", "type": "integer"},
+          "rows": {
+            "items": {"$ref": "#/components/schemas/RegestRow"},
+            "title": "Rows",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {"type": "string"},
+            "title": "Subjects",
+            "type": "array"
+          },
           "triples": {
-            "description": "N-Triples lines with the individuals' stable IRIs.",
             "items": {"type": "string"},
             "title": "Triples",
             "type": "array"
           }
         },
-        "required": ["number", "iri", "note", "triples", "evidence", "anchors"],
-        "title": "RegestStatementBody",
+        "required": ["number", "key", "note", "subjects", "rows", "evidence", "anchors", "triples"],
+        "title": "RegestStatement",
         "type": "object"
       },
-      "RegestView": {
+      "RegestTerm": {
         "additionalProperties": false,
         "properties": {
-          "labels": {
-            "default": [],
-            "items": {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {"type": "string"},
-                {"type": "string"}
-              ],
-              "type": "array"
-            },
-            "title": "Labels",
-            "type": "array"
+          "iri": {"title": "Iri", "type": "string"},
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Label"
           },
-          "nodes": {
-            "default": [],
-            "items": {"$ref": "#/components/schemas/RegestNode"},
-            "title": "Nodes",
-            "type": "array"
-          },
-          "relations": {
-            "default": [],
-            "items": {"$ref": "#/components/schemas/RegestRelation"},
-            "title": "Relations",
-            "type": "array"
-          },
-          "sources": {
-            "default": [],
-            "items": {"$ref": "#/components/schemas/RegestSource"},
-            "title": "Sources",
-            "type": "array"
-          },
-          "triples": {
-            "default": [],
-            "items": {"$ref": "#/components/schemas/RdfTriple"},
-            "title": "Triples",
+          "model": {"title": "Model", "type": "string"},
+          "parents": {
+            "items": {"type": "string"},
+            "title": "Parents",
             "type": "array"
           }
         },
-        "title": "RegestView",
+        "required": ["model", "iri", "label", "parents"],
+        "title": "RegestTerm",
+        "type": "object"
+      },
+      "RegestValue": {
+        "anyOf": [
+          {"$ref": "#/components/schemas/IndividualValue"},
+          {"$ref": "#/components/schemas/TermValue"},
+          {"$ref": "#/components/schemas/LiteralValue"}
+        ]
+      },
+      "RegestViewBody": {
+        "additionalProperties": false,
+        "description": "D's `RegestView`, named by its format (document-view.md §1 \"Recorded data\").",
+        "properties": {
+          "document": {"$ref": "#/components/schemas/RegestDocument"},
+          "format": {
+            "const": "dmw-regest-view/2",
+            "default": "dmw-regest-view/2",
+            "title": "Format",
+            "type": "string"
+          },
+          "individuals": {
+            "description": "Each view's individuals, in the order their first words come in the text; a key a row names that is not here is an individual the data only names.",
+            "items": {"$ref": "#/components/schemas/RegestIndividual"},
+            "title": "Individuals",
+            "type": "array"
+          },
+          "parts": {
+            "description": "The document's text, part by part.",
+            "items": {"$ref": "#/components/schemas/RegestSource"},
+            "title": "Parts",
+            "type": "array"
+          },
+          "results": {
+            "items": {"$ref": "#/components/schemas/RegestResult"},
+            "title": "Results",
+            "type": "array"
+          },
+          "terms": {
+            "description": "Each class and property used, in the data-model version that reads it.",
+            "items": {"$ref": "#/components/schemas/RegestTerm"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["document", "parts", "results", "individuals", "terms"],
+        "title": "RegestViewBody",
         "type": "object"
       },
       "RegistrationBody": {
@@ -21834,12 +21791,6 @@
         "title": "SubWorkflowUse",
         "type": "object"
       },
-      "Subject": {
-        "anyOf": [
-          {"$ref": "#/components/schemas/Iri"},
-          {"$ref": "#/components/schemas/BlankNode"}
-        ]
-      },
       "SubjectKind": {
         "enum": ["change_set", "item", "ontology_term", "thread_entry", "collection_version"],
         "title": "SubjectKind",
@@ -22232,13 +22183,6 @@
         ],
         "title": "TalkUse",
         "type": "object"
-      },
-      "Term": {
-        "anyOf": [
-          {"$ref": "#/components/schemas/Iri"},
-          {"$ref": "#/components/schemas/BlankNode"},
-          {"$ref": "#/components/schemas/Literal"}
-        ]
       },
       "TermAlignmentBody": {
         "additionalProperties": false,
@@ -22701,6 +22645,16 @@
         },
         "required": ["items"],
         "title": "TermUseListBody",
+        "type": "object"
+      },
+      "TermValue": {
+        "additionalProperties": false,
+        "description": "A term of the result's data model, read through `terms`.",
+        "properties": {
+          "term": {"title": "Term", "type": "string"}
+        },
+        "required": ["term"],
+        "title": "TermValue",
         "type": "object"
       },
       "TermsOf": {
@@ -48075,6 +48029,7 @@
             "schema": {"title": "Document", "type": "string"}
           },
           {
+            "description": "Result keys, or `<thread>#<entry>` of a Run's draft output; without, the results accepted on the document.",
             "in": "query",
             "name": "sources",
             "required": false,
@@ -48087,7 +48042,20 @@
                 },
                 {"type": "null"}
               ],
+              "description": "Result keys, or `<thread>#<entry>` of a Run's draft output; without, the results accepted on the document.",
               "title": "Sources"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
             }
           }
         ],
@@ -48095,7 +48063,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/RegestRecordedBody"}
+                "schema": {"$ref": "#/components/schemas/RegestViewBody"}
               }
             },
             "description": "Successful Response"
@@ -48154,7 +48122,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A document's recorded statements, read from their graphs",
+        "summary": "A document's statements as the regest view reads them, recorded or a Run's draft",
         "tags": ["knowledge data"]
       }
     },
@@ -48197,7 +48165,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/RegestDocumentBody"}
+                "schema": {"$ref": "#/components/schemas/RegestViewBody"}
               }
             },
             "description": "Successful Response"
@@ -48256,7 +48224,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A pinned example's RDF paired with one exact data-model version",
+        "summary": "A pinned example's RDF read with one exact data-model version, as the regest view",
         "tags": ["knowledge data"]
       }
     },
