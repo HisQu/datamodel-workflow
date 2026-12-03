@@ -15,12 +15,13 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads import AgentRoute, CapabilityReport, RouteUnavailability
-from dmw.threads.capabilities.resolution import route_unavailability
+from dmw.threads.capabilities.resolution import agent_unavailability, route_unavailability
 from dmw.threads.capabilities.route_check import CapabilityChecker
 from dmw.threads.capabilities.route_status import turn_route_unavailability
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.preparation.talk_turns import planned_agent_setup
 from dmw.threads.protocol.turns import AgentSetupKind
-from dmw.threads.services.turns.sessions import StoredReport, ensure_capable
+from dmw.threads.services.turns.sessions import StoredReport, ensure_capable, fallback_runs
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.log_builder import CONTENT_VERSION, LogBuilder
 
@@ -29,7 +30,11 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
+    from dmw.threads.preparation.talk_turns import TalkPlan
+    from dmw.threads.preparation.turn_builder import TurnPlan
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 AGENT: Final = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None)
 EXTEND: Final = AgentSetupKind.EXTEND
@@ -78,7 +83,8 @@ def test_a_turn_is_admitted_by_the_login_of_its_own_setup() -> None:
 
 def test_the_connectors_page_shows_the_default_setups_status() -> None:
     """Without a setup, the agent's own `status`: what the PC's card and the page show."""
-    assert route_unavailability(AGENT, _own_login_signed_out()) is RouteUnavailability.NOT_LOGGED_IN
+    agent = _own_login_signed_out().agents[0]
+    assert agent_unavailability(agent) is RouteUnavailability.NOT_LOGGED_IN
 
 
 def _checker() -> CapabilityChecker:
@@ -115,3 +121,57 @@ async def test_dispatch_checks_the_requested_turns_own_setup() -> None:
         await ensure_capable(stored, view, _request(EXTEND), (), _checker())
     assert refused.value.code is ErrorCode.CAPABILITY_MISMATCH
     assert refused.value.details["missing"] == ["not_logged_in"]
+
+
+def _path_with_a_dmw_only_turn() -> tuple[list[ThreadEntry], int]:
+    log = LogBuilder()
+    log.message("Annotate the fictional charter of Sonstwo.")
+    number = log.requested(TurnId.generate(), step_key="annotate")
+    entry = log.entries[-1]
+    assert isinstance(entry.payload, TurnRequestedPayload)
+    payload = entry.payload.model_copy(update={"agent_setup": DMW_ONLY})
+    log.entries[-1] = entry.model_copy(update={"payload": payload})
+    return log.entries, number
+
+
+def test_a_talk_runs_with_its_earlier_turns_setup_and_dmw_only_always_wins() -> None:
+    path, earlier = _path_with_a_dmw_only_turn()
+    talk = cast("TalkPlan", SimpleNamespace(earlier_request=earlier))
+    assert planned_agent_setup(path, EXTEND, talk, EXTEND) is DMW_ONLY
+    assert planned_agent_setup(path, EXTEND, None, EXTEND) is EXTEND
+    assert planned_agent_setup(path, EXTEND, None, DMW_ONLY) is DMW_ONLY
+    assert planned_agent_setup(path, DMW_ONLY, None, EXTEND) is DMW_ONLY
+
+
+@pytest.mark.asyncio
+async def test_a_talks_fallback_is_checked_with_the_talks_own_setup() -> None:
+    """Sol r1 P1: a talk about a DMW-only turn, in a Thread set to the person's setup, may fall
+    back to the agent whose own login is signed out: it runs with DMW's login."""
+    path, earlier = _path_with_a_dmw_only_turn()
+    stored = StoredReport(
+        report=_own_login_signed_out(), received_at=datetime(2026, 12, 3, tzinfo=UTC)
+    )
+    settings = SimpleNamespace(agent_setup=EXTEND, reply_tools=SimpleNamespace(dmw=()))
+    loaded = cast(
+        "LoadedThread",
+        SimpleNamespace(
+            path=tuple(path),
+            outline=None,
+            view=SimpleNamespace(
+                settings=settings,
+                bindings=SimpleNamespace(content_version=str(CONTENT_VERSION)),
+            ),
+        ),
+    )
+    plan = cast(
+        "TurnPlan",
+        SimpleNamespace(
+            talk=SimpleNamespace(earlier_request=earlier),
+            agent_setup=EXTEND,
+            turn_kind=None,
+            step_key=None,
+        ),
+    )
+    runs = await fallback_runs(stored, loaded, plan, _checker())
+    assert runs is not None
+    assert runs(AGENT)

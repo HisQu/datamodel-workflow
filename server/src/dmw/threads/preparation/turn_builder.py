@@ -45,6 +45,7 @@ from dmw.threads.preparation.talk_turns import (
     CORRECTION_LINE,
     EARLIER_EXCHANGE,
     correctable_review,
+    planned_agent_setup,
     talk_body,
 )
 from dmw.threads.preparation.turn_bodies import TurnBody, reply_turn_body
@@ -62,7 +63,6 @@ from dmw.threads.preparation.turn_policy import (
     effective_dmw_tools,
     reply_context_requirement,
     reply_requirements,
-    turn_agent_setup,
     with_read_reach,
     with_saving_requirement,
 )
@@ -207,6 +207,8 @@ class TurnBuilder:
         """`report`: the host connector's latest, whose route statuses decide the route;
         `runs`: whether a fallback route can run this turn (Q-93)."""
         settings = view.settings
+        # A talk keeps its earlier turn's setup; a retry asking for DMW only is rebuilt with it.
+        agent_setup = planned_agent_setup(path, settings.agent_setup, plan.talk, plan.agent_setup)
         candidates = settings.routes_for(plan.step_key)
         choice = choose_route(candidates, report, runs)
         if plan.talk is not None:
@@ -217,14 +219,14 @@ class TurnBuilder:
             body = await self._step_body(view, outline, path, plan)
         else:
             correctable = correctable_review(view, path) is not None and _may_call_tools(
-                choice.route, report
+                choice.route, report, agent_setup
             )
             body = reply_turn_body(view, self._policy, correctable=correctable)
         # "Standard" runs with the host's preferred level, before the session is chosen: a
         # session continues only on the route it was opened with, level included.
         route, next_route = await self._with_levels(view.host, choice, report, body.session)
         tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
-        tools = with_read_reach(tools, may_call_tools=_may_call_tools(route, report))
+        tools = with_read_reach(tools, may_call_tools=_may_call_tools(route, report, agent_setup))
         personal_policy = (
             await self._memory_permissions.personal_policy(UserId.parse(view.host))
             if self._memory_permissions is not None
@@ -243,9 +245,6 @@ class TurnBuilder:
         else:
             body = replace(body, requirements=with_saving_requirement(body.requirements, tools.dmw))
         body = replace(body, tools=tools)
-        # A talk keeps its earlier turn's setup; a retry asking for DMW only is rebuilt with it.
-        setup = body.agent_setup or settings.agent_setup
-        agent_setup = turn_agent_setup(setup, plan.agent_setup)
         session = body.session or await plan.choose_session(
             body.isolated, route, tuple(body.tools.skill_servers), agent_setup
         )
@@ -483,10 +482,12 @@ class TurnBuilder:
         return await self._prompts.parts(view, outline, path, plan, step)
 
 
-def _may_call_tools(route: TurnRoute, report: CapabilityReport | None) -> bool:
+def _may_call_tools(
+    route: TurnRoute, report: CapabilityReport | None, setup: AgentSetupKind
+) -> bool:
     """The route is not reported to lack tool calls; an unknown one may call them (D17). The
     report's own facts decide: a project override is not read here, so it never adds a tool."""
     if report is None:
         return True
-    tools = route_capabilities(route, report, ()).resolved("tools")
+    tools = route_capabilities(route, report, (), setup).resolved("tools")
     return tools is None or tools.value is not False

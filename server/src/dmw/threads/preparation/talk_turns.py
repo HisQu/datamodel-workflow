@@ -55,6 +55,7 @@ from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.review_changes import change_set_changes, review_changes, span_of
 from dmw.threads.preparation.step_drafts import talk_draft
 from dmw.threads.preparation.turn_bodies import TurnBody
+from dmw.threads.preparation.turn_policy import turn_agent_setup
 from dmw.threads.protocol.turns import (
     AgentRoute,
     AgentSessionMode,
@@ -74,7 +75,7 @@ if TYPE_CHECKING:
     from dmw.threads.preparation.instruction_blocks import StepInstructions
     from dmw.threads.preparation.review_changes import Span
     from dmw.threads.protocol.draft_messages import StepDraft
-    from dmw.threads.protocol.turns import TurnRoute
+    from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
 
 EARLIER_EXCHANGE: Final = "earlier_exchange@1"
 """The history method of a rebuilt talk, as `versions_used.history_preamble` names it."""
@@ -263,7 +264,6 @@ async def talk_body(
         item_tools=tuple(VersionRef.parse(tool) for tool in request.item_tools),
         history=history,
         session=session,
-        agent_setup=request.agent_setup,
         instructions=_step_instructions(path, request),
         draft=await _draft(content, path, talk, earlier, attached),
         talk=TalkUse(
@@ -288,6 +288,22 @@ def _step_instructions(
         request = earlier_turn(path, request.talk.earlier_request).request
         found = reviewed_instructions(request)
     return found
+
+
+def planned_agent_setup(
+    path: Sequence[ThreadEntry],
+    thread_setup: AgentSetupKind,
+    talk: TalkPlan | None,
+    requested: AgentSetupKind,
+) -> AgentSetupKind:
+    """The setup a planned turn runs with, before its route is chosen (AP-6): a talk keeps its
+    earlier turn's, which a resumed session was made with; DMW only wins."""
+    setup = (
+        thread_setup
+        if talk is None
+        else earlier_turn(path, talk.earlier_request).request.agent_setup
+    )
+    return turn_agent_setup(setup, requested)
 
 
 def earlier_turn(path: Sequence[ThreadEntry], request_entry: int) -> EarlierTurn:

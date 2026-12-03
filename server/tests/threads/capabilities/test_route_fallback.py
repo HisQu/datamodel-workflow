@@ -141,7 +141,7 @@ def test_a_fallback_skips_an_allowed_route_that_cannot_run_the_turn() -> None:
     report = _signed_out_agent(_report(openai="insufficient_credits", kisski="ok"))
 
     def ready(route: ApiKeyRoute | AgentRoute) -> bool:
-        return route_unavailability(route, report) is None
+        return route_unavailability(route, report, EXTEND) is None
 
     choice = choose_route((OPENAI, AGENT, KISSKI), report, ready)
     assert choice.route == KISSKI
@@ -155,7 +155,9 @@ def test_no_runnable_fallback_refuses_before_the_turn_and_names_each_route() -> 
     report = _signed_out_agent(_report(openai="invalid_key"))
     with pytest.raises(DmwError) as raised:
         choose_route(
-            (OPENAI, AGENT), report, lambda route: route_unavailability(route, report) is None
+            (OPENAI, AGENT),
+            report,
+            lambda route: route_unavailability(route, report, EXTEND) is None,
         )
     assert raised.value.code is ErrorCode.CAPABILITY_MISMATCH
     assert raised.value.details["blocked"] == ["API route openai (fictional-chat-a): invalid_key"]

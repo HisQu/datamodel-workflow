@@ -1418,8 +1418,7 @@ the account. A turn's session opener names the call a login request came from
 - A refusal of a `dmw_only` session moves only the `dmw` login: the card of an agent on the
   person's profile keeps its own login's state, and that turn fails with its own
   `not_logged_in` problem. Signing in DMW's own folder of such an agent is not offered
-  (known limit): once a DMW-only turn found it signed out, its DMW-only turns are refused
-  until the connector starts again. A check names the setup its session opened with, so a profile changed
+  (known limit). A check names the setup its session opened with, so a profile changed
   meanwhile does not move the other login; turning the agent off ends its operation on
   either login.
 - The report carries the status a turn meets for each setup it may ask for
@@ -1427,7 +1426,11 @@ the account. A turn's session opener names the call a login request came from
   the default setup's, which the card shows. The connector's admission (`turnAdmission.ts`)
   and the server's route resolution (`route_unavailability`) decide a turn by its own setup,
   so a signed-out own login refuses no DMW-only turn, and the hourly probe checks the default
-  login like any probe. The keys are setups, not logins: which login a setup uses stays the
+  login like any probe. A setup reports its login's state only when that login is the
+  default one, which checks and sign-ins act on. The other login, DMW's own of an agent on the
+  person's profile, is neither probed nor signed in here, and `agents login --dmw-only` runs in
+  another process. So a setup that uses it reports the program's status, and its turns meet a
+  refusal themselves, as before; a refusal no check could clear never blocks them. The keys are setups, not logins: which login a setup uses stays the
   connector's `effectiveAgentSetup` (AP-1), never a copy on the server. A report from 0.1.15
   or older has no `status_by_setup`, and its `status` decides every setup, as before. The
   server that reads it runs before 0.1.16 is offered (connector-release.md RE-3).

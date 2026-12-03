@@ -107,7 +107,8 @@ def route_capabilities(
     rules: Sequence[OverrideRule],
     setup: AgentSetupKind | None = None,
 ) -> RouteCapabilities:
-    """`setup`: the turn's effective agent setup, whose login decides (connector.md TA-5b)."""
+    """`setup`: the turn's agent setup, whose login decides (connector.md TA-5b); `None`, the
+    agent's default setup, as the Connectors page shows it."""
     unavailable = route_unavailability(route, report, setup)
     if unavailable is not None:
         return RouteCapabilities(
@@ -236,8 +237,8 @@ def api_route_unavailability(api_route: ApiRouteReport | None) -> RouteUnavailab
 def route_unavailability(
     route: TurnRoute, report: CapabilityReport, setup: AgentSetupKind | None = None
 ) -> RouteUnavailability | None:
-    """Why `report`'s connector can't run `route` for a turn with agent `setup` now, by
-    default the agent's default setup; `None` when it can."""
+    """Why `report`'s connector can't run `route` for a turn with agent `setup` now (`None`:
+    the agent's default setup); `None` when it can."""
     match route:
         case AgentRoute():
             agent = next((a for a in report.agents if a.agent_id == route.agent_id), None)

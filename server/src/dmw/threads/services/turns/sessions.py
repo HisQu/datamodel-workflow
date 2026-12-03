@@ -18,8 +18,9 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
+from dmw.threads.preparation.talk_turns import planned_agent_setup
 from dmw.threads.preparation.turn_builder import FallbackTooLarge
-from dmw.threads.preparation.turn_policy import reply_requirements, turn_agent_setup
+from dmw.threads.preparation.turn_policy import reply_requirements
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest, TurnKind
 
@@ -160,7 +161,9 @@ async def fallback_runs(
         if step is not None and step.requirements is not None
         else reply_requirements(loaded.view.settings.reply_tools.dmw)
     )
-    setup = turn_agent_setup(loaded.view.settings.agent_setup, plan.agent_setup)
+    setup = planned_agent_setup(
+        loaded.path, loaded.view.settings.agent_setup, plan.talk, plan.agent_setup
+    )
     return lambda route: checker.check(route, report, overrides, requirements, setup).runs
 
 

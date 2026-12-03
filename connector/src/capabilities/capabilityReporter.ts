@@ -416,12 +416,13 @@ export class CapabilityReporter implements AgentObservations {
   agentStatus(agentId: string, setup?: AgentSetupKind): { readonly status: AgentReport["status"]; readonly detail: string | null; readonly title: string | null } {
     const state = this.agents.get(agentId);
     const agent = this.dependencies.configuration.agents[agentId];
-    const effective = setup === undefined || agent === undefined ? undefined : effectiveAgentSetup(agent, setup);
+    // Only the default login is checked again and signed in here; the other is left to its turns, which see a refusal (TA-5b).
+    const otherLogin = setup !== undefined && agent !== undefined && effectiveAgentSetup(agent, setup) !== effectiveAgentSetup(agent);
     const probe = state?.probe ?? null;
     const title = probe?.kind === "initialized" ? (probe.agentInfo?.title ?? probe.agentInfo?.name ?? null) : null;
     if (state?.observedStatus) return { status: state.observedStatus.status, detail: state.observedStatus.detail, title };
     // `initialize` shows no login: an agent never checked otherwise counts as ready (connector.md, agent account state).
-    if (probe?.kind === "initialized") return this.accounts.needsSignIn(agentId, effective) ? { status: "not_logged_in", detail: "The agent asks for a login.", title } : { status: "ready", detail: null, title };
+    if (probe?.kind === "initialized") return !otherLogin && this.accounts.needsSignIn(agentId) ? { status: "not_logged_in", detail: "The agent asks for a login.", title } : { status: "ready", detail: null, title };
     // A missing program is said in its one line, with its install page (O-3).
     if (probe?.kind === "not_installed") return { status: probe.kind, detail: agentProgramLine(state?.program ?? null) ?? probe.detail, title };
     if (probe !== null) return { status: probe.kind, detail: probe.detail, title };
