@@ -434,10 +434,10 @@
       "max": "{{property}} at most {{count}} {{filler}}",
       "min": "{{property}} at least {{count}} {{filler}}",
       "not": "not {{operand}}",
-      "one_of": "one of {{members}}",
+      "one_of": "{{members}}",
       "only": "{{property}} only {{filler}}",
       "or": "or",
-      "some": "{{property}} some {{filler}}",
+      "some": "{{property}} at least one of {{filler}}",
       "unreadable": "(a part DMW can't put into words; see the technical details)",
       "value": "{{property}} value {{filler}}"
     }

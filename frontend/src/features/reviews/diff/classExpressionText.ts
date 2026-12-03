@@ -1,7 +1,7 @@
 import type { ClassExpression } from "../../../api/content/classDefinitionDecoders";
 
 /**
- * A class expression in words, Manchester-like ("benefice and (has office some one of {canon, senior canon})"), every term
+ * A class expression in words ("benefice and (has office at least one of {canon, senior canon})"), every term
  * by its label (3 Dec, IM-DATA-MODEL: a changed definition reads as the definition, never as statements about "ein
  * Axiom"). Pure: `words` translates the connectives (`reviews.definition.words.*`), `name` names a term.
  */

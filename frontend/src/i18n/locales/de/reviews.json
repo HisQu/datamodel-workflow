@@ -447,10 +447,10 @@
       "max": "{{property}} höchstens {{count}} {{filler}}",
       "min": "{{property}} mindestens {{count}} {{filler}}",
       "not": "nicht {{operand}}",
-      "one_of": "eines von {{members}}",
+      "one_of": "{{members}}",
       "only": "{{property}} nur {{filler}}",
       "or": "oder",
-      "some": "{{property}} mindestens ein {{filler}}",
+      "some": "{{property}} mit mindestens einem aus {{filler}}",
       "unreadable": "(ein Teil, den DMW nicht in Worte fassen kann; siehe die technischen Details)",
       "value": "{{property}} mit Wert {{filler}}"
     }
