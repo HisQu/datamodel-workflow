@@ -10,7 +10,7 @@ import TextWithStatements from "./TextWithStatements";
 // The reader's one reading state (M4 P4a): the pinned text, the entity boxes by part, the folds by level, and a clause's
 // bracket. The rest of the reader is TextWithStatements.test.ts and TextWithStatementsMarks.test.ts.
 const { readRole } = vi.hoisted(() => ({ readRole: vi.fn() }));
-vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project-reading" }) }));
+vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
 vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
 vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
@@ -43,10 +43,11 @@ const source = { ref: { documentId: "document", version: "version" }, fullText: 
 const profile = (content: Record<string, unknown>) => { readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content } })); };
 const petition = (number: number, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}e${String(number)}>`), triple(`e${String(number)}`, TYPE, `<${MODEL}Petition>`)], at(start, end));
 
-async function shown(root: Root, statements: InstanceStatement[]) {
+// Each test reads its own project, whose view the page keeps once read.
+async function shown(root: Root, project: string, statements: InstanceStatement[]) {
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-      document: source, project: "project-reading", results: [{ source: "result-r", model: `model@${"r".repeat(40)}`, accepted: true, statements }],
+      document: source, project, results: [{ source: "result-r", model: `model@${project.slice(-1).repeat(40)}`, accepted: true, statements }],
       annotations: null, askInProject: undefined, askWith: null,
     })));
     await Promise.resolve();
@@ -66,7 +67,7 @@ it("pins the text by default, unpins and pins it again, and remembers the reader
   let root = createRoot(container);
   const pinnedParts = () => container.querySelectorAll(".app-pinned-text").length;
   try {
-    await shown(root, [petition(1, 0, 3), petition(2, 15, 18)]);
+    await shown(root, "project-p", [petition(1, 0, 3), petition(2, 15, 18)]);
     expect(container.querySelector(".app-regest-controls")).not.toBeNull();
     expect(pinnedParts()).toBe(2);
     await click(button(container, "Unpin text"));
@@ -74,7 +75,7 @@ it("pins the text by default, unpins and pins it again, and remembers the reader
     expect(pinnedParts()).toBe(0);
     await act(async () => { root.unmount(); await Promise.resolve(); });
     root = createRoot(container);
-    await shown(root, [petition(1, 0, 3), petition(2, 15, 18)]);
+    await shown(root, "project-p", [petition(1, 0, 3), petition(2, 15, 18)]);
     expect(pinnedParts()).toBe(0);
     await click(button(container, "Pin text"));
     expect(pinnedParts()).toBe(2);
@@ -90,8 +91,11 @@ it("marks entities part by part, and the row's box ticks all parts, shows a mixe
   await i18n.changeLanguage("en");
   profile({
     evidence: { classes: [`${MODEL}Attestation`] }, mentions: [`${MODEL}Mention`], entity_links: [`${MODEL}attests`],
-    entities: [{ classes: [`${MODEL}Person`] }], statements: { content: [`${MODEL}asserts`] },
+    entities: [{ classes: [`${MODEL}Person`] }], statements: { content: [`${MODEL}asserts`], participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` } },
   });
+  // A petition by each person, who is attested on their own words (an entity has words only where a statement names it).
+  const by = (number: number, who: string, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}e${String(number)}>`), triple(`e${String(number)}`, TYPE, `<${MODEL}Petition>`),
+    triple(`e${String(number)}`, `${MODEL}participation`, `<${ENTITY}p${String(number)}>`), triple(`p${String(number)}`, `${MODEL}actor`, `<${ENTITY}${who}>`), triple(who, TYPE, `<${MODEL}Person>`)], at(start, end));
   const attested = (number: number, who: string, start: number, end: number) => statement(number, [triple(`a${String(number)}`, TYPE, `<${MODEL}Attestation>`), triple(`a${String(number)}`, `${MODEL}attests`, `<${ENTITY}${who}>`), triple(who, TYPE, `<${MODEL}Person>`)], at(start, end));
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -99,7 +103,7 @@ it("marks entities part by part, and the row's box ticks all parts, shows a mixe
   const master = () => container.querySelector<HTMLInputElement>(".app-regest-controls input[type=checkbox]");
   const partBoxes = () => [...container.querySelectorAll<HTMLInputElement>("section input[type=checkbox]")];
   try {
-    await shown(root, [petition(1, 4, 13), attested(2, "ada", 0, 3), attested(3, "bea", 15, 18)]);
+    await shown(root, "project-e", [by(1, "ada", 0, 14), by(2, "bea", 15, 27), attested(3, "ada", 0, 3), attested(4, "bea", 15, 18)]);
     expect(entityBars()).toEqual([]);
     expect(partBoxes().map((box) => box.checked)).toEqual([false, false]);
     await click(partBoxes()[1]);
@@ -127,7 +131,7 @@ it("folds a card's evidence closed when 'more' opens it at the essentials, and o
   const root = createRoot(container);
   const evidenceFold = () => container.querySelector<HTMLDetailsElement>("li[data-statements] details");
   try {
-    await shown(root, [claim]);
+    await shown(root, "project-f", [claim]);
     expect(evidenceFold()).toBeNull();
     await click(button(container, "more"));
     expect(evidenceFold()?.open).toBe(false);
@@ -144,12 +148,12 @@ it("brackets a clause's passage, naming its statement, and leaves its words clea
   // visible". A statement's own words keep the straight line.
   await i18n.changeLanguage("en");
   profile({ evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`], clause: `${MODEL}hasClause` }, conclusions: { premises: `${MODEL}derivedFrom` } });
-  const owner = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}e1>`), triple("e1", TYPE, `<${MODEL}Provision>`), triple("e1", `${MODEL}hasClause`, `<${ENTITY}c1>`)], at(0, 3));
+  const owner = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}e1>`), triple("e1", TYPE, `<${MODEL}Provision>`), triple("e1", `${MODEL}hasClause`, `<${ENTITY}c1>`), triple("c1", TYPE, `<${MODEL}NonObstance>`)], at(0, 3));
   const reading = statement(2, [triple("r1", TYPE, `<${MODEL}Reading>`), triple("r1", `${MODEL}hasBody`, `<${ENTITY}c1>`), triple("c1", TYPE, `<${MODEL}NonObstance>`)], at(4, 13));
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await shown(root, [owner, reading]);
+    await shown(root, "project-c", [owner, reading]);
     const bars = [...container.querySelectorAll("button[data-annotation-id][aria-pressed]")];
     const bracket = bars.find((bar) => bar.getAttribute("aria-label")?.includes("for statement #1") === true);
     expect(bracket?.classList.contains("app-mark-bracket")).toBe(true);
