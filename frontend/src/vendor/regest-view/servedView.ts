@@ -69,12 +69,13 @@ export function servedResults(body: ServedRegestView, accepted: boolean): { read
  */
 export function anchorProblems(body: ServedRegestView): string[] {
   const whole = Array.from(body.parts.find((part) => part.parents.length === 0)?.text ?? "");
-  return body.results.flatMap((result) => result.statements.flatMap((statement) => statement.anchors.flatMap((anchor) => {
+  // Both lists: the evidence is what the view draws, the anchors are every outcome; a hand edit may touch either.
+  return body.results.flatMap((result) => result.statements.flatMap((statement) => [...new Set([...statement.evidence, ...statement.anchors].flatMap((anchor) => {
     if (anchor.target == null) return [];
     const where = `#${String(statement.number)} "${anchor.quote ?? ""}"`;
     if (anchor.status !== undefined && anchor.status !== "placed") return [`${where}: ${anchor.status}`];
     if (anchor.start == null || anchor.end == null || anchor.quote == null) return [];
     const words = whole.slice(anchor.start, anchor.end).join("");
     return words === anchor.quote ? [] : [`${where}: the text at ${String(anchor.start)}–${String(anchor.end)} reads "${words}"`];
-  })));
+  }))]));
 }

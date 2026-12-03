@@ -1,7 +1,7 @@
 # The shared regest view's pin (scripts/regest_view_pin.py): never edit the vendored folder by hand.
 repository = "https://github.com/HisQu/fco-viewer.git"
-commit = "f0ed716a3f3f82bc4cf9a04613176e640d38ae73"
-tree = "47a620b8227365d43eff60b2ffbfe403460e4f4a"
+commit = "4db120410c66f1727c8b0ae3c5860829eccb43bd"
+tree = "cbef48f12912c3a494aae46080c9f2f571ece476"
 
 [files]
 "TermLink.tsx" = "f447b3d56dbe4d0d80856ae92523f7ee35c8d1d2"
@@ -9,7 +9,7 @@ tree = "47a620b8227365d43eff60b2ffbfe403460e4f4a"
 "host.ts" = "c3217832302a165358a95f06748e88cb1cf7afc1"
 "index.ts" = "6a685cb1b5282eb96de5f9a7492338c20f42b034"
 "parts.tsx" = "c29e27981b2f9463ccbd075f77c01f2e36bee156"
-"servedView.ts" = "89a56fe5728324fe09df1880d3dd7ced1d426ad5"
+"servedView.ts" = "c69b3302d3c3f1f416a121c1f3137095f2c700b5"
 "statements/StatementRow.tsx" = "8a31eec2235d28517b356398f40071191b75fb6f"
 "statements/StatementSummary.tsx" = "5a93542af169dd02d29b56d92b542e50725364ab"
 "statements/aboxLayout.test.ts" = "4b3e35ca24b5a12869bca91ffb49d6799aeac9cd"
