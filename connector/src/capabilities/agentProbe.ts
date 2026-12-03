@@ -11,7 +11,7 @@ import type { Logger } from "../logging/logger.js";
 import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
 import { withTimeout } from "../timing/timeouts.js";
 import { initializeFacts } from "./facts/acpFacts.js";
-import type { AccountEvidence } from "./agentAccounts.js";
+import type { AccountEvidence } from "../agentAccounts/agentAccounts.js";
 import type { FoundFact } from "./facts/capabilityFacts.js";
 
 /** What `initialize` told about an agent; never more (CN-4: health checks open no session). */

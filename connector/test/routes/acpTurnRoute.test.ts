@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { AgentAccounts } from "../../src/agentAccounts/agentAccounts.js";
 import type { LogFields } from "../../src/logging/logger.js";
 import type { PreferredReasoningEfforts } from "../../src/protocol/generated/serverToConnector.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
@@ -315,6 +316,20 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.accounts.state("fake")).toEqual({ kind: "needs_sign_in" });
   });
 
+  // Spec: connector.md TA-5b (orchestrator, 2 Dec, M5): a DMW-only turn uses DMW's own login, so its refusal, at the
+  // session's open or at its prompt, fails the turn and moves only that login; the person's own stays as it was.
+  it.each([["auth_required", "the session's open"], ["prompt_auth_required_late", "the prompt"]])(
+    "keeps the person's own login signed in when a DMW-only turn is refused for a login at %s (%s)",
+    async (scenario) => {
+      const test = setUp(scenario, { agent_setup: "dmw_only" }, 'profile_environment_variable = "FAKE_AGENT_HOME"');
+      test.accounts.beginCheck("fake").observe({ call: "session/prompt", outcome: "answered" });
+      await test.run();
+      expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+      expect(test.accounts.state("fake").kind).toBe("signed_in");
+      expect(test.accounts.state("fake", "dmw_only").kind).toBe("needs_sign_in");
+    },
+  );
+
   // Spec: package codex-session-open step 3, and D-4 of the connector-setup draft (15 Nov 09:41): a failed
   // session open tells the turn which stage failed, the ACP error's code and what to do, in DMW's words only;
   // the agent's own message goes to the PC's log.
@@ -413,8 +428,7 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("prompt_auth_required_late");
     const running = test.run();
     await eventually(() => test.contact.beforeCalls > 0, 15_000);
-    test.accounts.operationStarted("fake", "sign_out");
-    test.accounts.operationEnded("fake", "sign_out_failed");
+    await signOutFailed(test.accounts);
     await running;
     expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
     expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
@@ -424,8 +438,7 @@ describe("the ACP route against a scripted fake agent", () => {
   // nothing of the account, as for the probe; the turn still says the agent is not logged in.
   it("leaves a kept failed sign-out as it is when a turn's initialize is refused for a login", async () => {
     const test = setUp("initialize_auth_required");
-    test.accounts.operationStarted("fake", "sign_out");
-    test.accounts.operationEnded("fake", "sign_out_failed");
+    await signOutFailed(test.accounts);
     await test.run();
     expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
     expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
@@ -435,8 +448,7 @@ describe("the ACP route against a scripted fake agent", () => {
   // evidence of the account: a "401" in a prompt's failure leaves a failed sign-out as it is.
   it("names a 401 in the agent's words as a missing login for the turn, and leaves the account state to ACP's own code", async () => {
     const test = setUp("prompt_401_text");
-    test.accounts.operationStarted("fake", "sign_out");
-    test.accounts.operationEnded("fake", "sign_out_failed");
+    await signOutFailed(test.accounts);
     await test.run();
     expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
     expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
@@ -456,3 +468,9 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.logger.lines).toContainEqual({ event: "acp_prompt_failed", fields: expect.objectContaining({ reason: "usage_limit", agent_message: expect.any(String) as string }) as LogFields });
   });
 });
+
+/** A sign-out of the fake agent that failed, as the runtime's agent control runs one. */
+async function signOutFailed(accounts: AgentAccounts): Promise<void> {
+  const start = accounts.start("fake", { operation: "sign_out", run: () => Promise.resolve("sign_out_failed") });
+  if (start.kind === "started") await start.ended;
+}

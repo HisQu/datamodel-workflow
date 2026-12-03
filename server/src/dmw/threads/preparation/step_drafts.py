@@ -13,6 +13,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.protocol.draft_messages import StepDraft, StepDraftOutput
+from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -44,12 +45,15 @@ def talk_draft(
     file, started with `start`, the result the talk is about as draft lines, so the agent
     corrects it there and submits it again. It always continues the file, so a connector that
     cannot write the start keeps the step's last draft instead. Only where the step's last
-    turn ended without its output on `attached`, the connector that runs this talk (a talk
-    tried again after its time limit), is no start sent: that PC's file holds the turn's
-    unfinished corrections. `None` for any other talk."""
+    turn ended unfinished on `attached`, the connector that runs this talk (a talk tried again
+    after its time limit), is no start sent: that PC's file holds the turn's unfinished
+    corrections. A talk that completed with an answer only finished (M8 F1): the next talk
+    starts with the result it is about, the reviewer's edits included. `None` for any other
+    talk."""
     if step_key is None or expected.kind is not OutputKind.INSTANCE_DATA:
         return None
-    unfinished = _ended_without_output(path, step_key)
+    ended = _ended_without_output(path, step_key)
+    unfinished = ended if ended is not None and ended.outcome is not TurnOutcome.COMPLETED else None
     kept_on = unfinished.connector_id if unfinished is not None else None
     text = None if kept_on is not None and kept_on == attached else start
     return StepDraft(output=StepDraftOutput.INSTANCE_DATA, continues=True, text=text)
