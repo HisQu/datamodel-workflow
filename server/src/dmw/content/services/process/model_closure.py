@@ -50,7 +50,7 @@ from dmw.content.process.graph.ontology_core import (
 )
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.services.process.version_catalog import searched_modules
 from dmw.kernel.checks import RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -63,10 +63,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.rdf.canonical_graphs import CanonicalGraph
     from dmw.content.services.context import ContentContext, ModelCores
-    from dmw.content.services.process.project_libraries import (
-        OntologyModuleVersion,
-        SearchedModules,
-    )
+    from dmw.content.services.process.version_catalog import OntologyModuleVersion, SearchedModules
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

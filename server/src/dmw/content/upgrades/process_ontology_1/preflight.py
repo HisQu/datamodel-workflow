@@ -63,10 +63,8 @@ if TYPE_CHECKING:
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.project.project_repository import StoredItemFile
-    from dmw.content.services.process.project_libraries import (
-        LibraryVersion,
-        OntologyModuleVersion,
-    )
+    from dmw.content.services.process.project_libraries import LibraryVersion
+    from dmw.content.services.process.version_catalog import OntologyModuleVersion
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId

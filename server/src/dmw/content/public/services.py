@@ -42,6 +42,7 @@ from dmw.content.services.corpus.impact import (
     ImpactReportService,
     TermDependentSource,
 )
+from dmw.content.services.process.maintain_offers import MaintainOfferService
 from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.maintained_verdicts import (
     NO_MAINTAINED_BLOCKS,
@@ -50,6 +51,7 @@ from dmw.content.services.process.maintained_verdicts import (
     MaintainedFix,
     MaintainedState,
     MaintainedVerdict,
+    MaintainOffer,
     RebuildDue,
 )
 from dmw.content.services.process.model_closure import ClosureView
@@ -188,6 +190,8 @@ __all__ = [
     "KindAdmission",
     "LatestDocumentVersion",
     "MadeOutput",
+    "MaintainOffer",
+    "MaintainOfferService",
     "MaintainedBlock",
     "MaintainedBlocks",
     "MaintainedFix",

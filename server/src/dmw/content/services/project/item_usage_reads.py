@@ -32,6 +32,7 @@ from dmw.content.process.workflows import (
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.project.project_repository import list_item_files, read_item_version
 from dmw.content.services.process.process_repository import MAXIMUM_REVIEWED_HISTORY
+from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -95,24 +96,8 @@ def held_versions(
     store: VersionStore, main_head: GitObjectId, kind: ProjectItemKind, item_id: ItemId
 ) -> list[HeldVersion]:
     """Every version of the item `main` held, newest first, each once."""
-    paths = item_paths(kind, item_id)
-    versions: dict[GitObjectId, GitObjectId] = {}
-    run_blob: GitObjectId | None = None
-    run_counts = False
-    for commit in store.first_parent_history(main_head, MAXIMUM_REVIEWED_HISTORY):
-        blob = next(
-            (
-                stored.blob
-                for path in paths
-                if (stored := store.read_file(commit.commit, path)) is not None
-            ),
-            None,
-        )
-        if blob != run_blob:
-            run_blob = blob
-            run_counts = blob is not None and blob not in versions
-        if run_counts and blob is not None:
-            versions[blob] = commit.commit
+    history = FirstParentHistory(store, main_head, MAXIMUM_REVIEWED_HISTORY)
+    versions = history.held_blobs(item_paths(kind, item_id))
     return [
         HeldVersion(reference=VersionRef(item_id=item_id, version=blob), introduced_in=commit)
         for blob, commit in versions.items()

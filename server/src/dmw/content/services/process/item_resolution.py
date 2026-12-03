@@ -22,7 +22,7 @@ from dmw.content.process.value_kinds import ItemValue
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import item_version_from
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.term_alignment.upstream_modules import shown_artifact
 from dmw.kernel.errors import DmwError, ErrorCode
 

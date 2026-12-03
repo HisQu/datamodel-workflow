@@ -26,9 +26,9 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
+from dmw.api.routes.content.reviews.conflict_check_bodies import ConflictCheckBody
 from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
 from dmw.api.routes.content.reviews.review_bodies import (
-    ConflictCheckBody,
     DecisionRequestBody,
     MergeRequestBody,
     ReviewListEntryBody,
@@ -316,6 +316,13 @@ async def _review_body(
         dependents=(
             await caller.content.impact.term_dependents(view.change_set.project_id, check)
             if check is not None
+            else ()
+        ),
+        maintain_offers=(
+            await caller.content.maintain_offers.offers(
+                change_set, check.derived_artifacts, head=head
+            )
+            if check is not None and view.merge_blocks is not None
             else ()
         ),
     )

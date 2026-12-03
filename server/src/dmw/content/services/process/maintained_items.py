@@ -103,7 +103,7 @@ class MaintainedItemService:
         bindings = found.bindings
         verdicts = tuple(
             [
-                await self._verdict(version, role, declaration, bindings.roles[role])
+                await self.verdict(version, role, declaration, bindings.roles[role])
                 for role, declaration in sorted(bindings.maintained.items())
             ]
         )
@@ -301,7 +301,7 @@ class MaintainedItemService:
             rebuilt=frozenset(built),
         )
 
-    async def _verdict(
+    async def verdict(
         self,
         version: CollectionVersionRef,
         role: str,

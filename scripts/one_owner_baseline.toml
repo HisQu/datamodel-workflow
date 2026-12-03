@@ -234,36 +234,6 @@ count = 1
 reason = "C-07/X-09: the converter retypes maximum_document_characters as MAXIMUM_DOCUMENT_CHARACTERS; obtain this server limit through configuration."
 
 [[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/change_sets/change_set_reads.py"
-count = 1
-reason = "CP-12: collects change-set authors until a stop commit; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/process/process_repository.py"
-count = 2
-reason = "CP-12: tests reviewed membership and locates the merge introducing an item version; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/process/reference_admission.py"
-count = 1
-reason = "CP-12: checks a pinned library collection against its first-parent history; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/project/item_usage_reads.py"
-count = 1
-reason = "CP-12: enumerates the item versions held on main; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/versions/version_labels.py"
-count = 1
-reason = "CP-12: pages main commits to update the version-label index; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
 rule = "scope-grammar"
 path = "server/src/dmw/threads/frozen_scopes/resolution.py"
 count = 25

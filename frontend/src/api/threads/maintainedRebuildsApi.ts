@@ -3,7 +3,7 @@ import { readNullableString, readObject, readString } from "../http/jsonDecoding
 
 /**
  * A change set's rebuild of the items it keeps up to date, a Run of module C (ADR-0044): the
- * caller's PC takes it over, or the change set first takes what landed on main.
+ * caller's PC takes it over, the change set first takes what landed on main, or it starts keeping an artifact up to date.
  * Routes: `server/src/dmw/api/routes/threads/maintained_rebuilds.py`.
  */
 export interface MaintainedRebuild {
@@ -30,6 +30,16 @@ export function updateFromMain(changeSetId: string, expectedHead: string): Promi
   return requestJson({
     method: "POST",
     path: `${rebuildPath(changeSetId)}/update-from-main`,
+    body: jsonBody({ expected_head: expectedHead }),
+    decodeResponse: decodeRebuild,
+  });
+}
+
+/** "Keep it up to date", on the head the caller saw: the change set's bindings declare the step its review offers for the artifact, and its rebuild runs at the new head. */
+export function keepUpToDate(changeSetId: string, itemId: string, expectedHead: string): Promise<MaintainedRebuild> {
+  return requestJson({
+    method: "POST",
+    path: `${rebuildPath(changeSetId)}/keep/${encodeURIComponent(itemId)}`,
     body: jsonBody({ expected_head: expectedHead }),
     decodeResponse: decodeRebuild,
   });
