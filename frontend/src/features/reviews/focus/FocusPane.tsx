@@ -8,6 +8,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import TermAlignmentsPanel from "../alignment/TermAlignmentsPanel";
 import BulkDecisions from "../bulk/BulkDecisions";
 import CheckResultList from "../checks/CheckResultList";
+import { useReviewChecks } from "../checks/reviewChecks";
 import ConflictsPanel from "../conflicts/ConflictsPanel";
 import { conflictRows } from "../conflicts/conflictRows";
 import ConflictRowView from "../conflicts/ConflictRowView";
@@ -73,6 +74,7 @@ export default function FocusPane({
   const { t } = useTranslation();
   const headingId = useId();
   const termNames = useReviewTermNames(review);
+  const reviewChecks = useReviewChecks(review);
   const [note, setNote] = useState<string | null>(null);
   // `x` asks for the note; open it once per request (state adjusted while rendering).
   const [answeredRequests, setAnsweredRequests] = useState(noteRequests);
@@ -133,7 +135,7 @@ export default function FocusPane({
           </ul>
         </div>
       ) : null}
-      {unit.kind === "check" ? <CheckResultList results={[...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])].filter((result) => result.checkId === id)} /> : null}
+      {unit.kind === "check" ? <CheckResultList results={[...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])].filter((result) => result.checkId === id)} split={reviewChecks.split} terms={reviewChecks.terms} /> : null}
       <footer className="app-card sticky bottom-0 space-y-2 p-2" aria-label={t("reviews.curation.actionBar")}>
         <div className="flex flex-wrap items-center gap-2">
           {canMark ? (

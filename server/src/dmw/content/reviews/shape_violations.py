@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import CheckFinding, CheckResult
     from dmw.kernel.ids import ItemId
 
-type ViolationIdentity = tuple[ItemId | str, str, str, str]
+type ViolationIdentity = tuple[ItemId | str, str, str, str, FindingSeverity]
 
 _BLANK_NODE: Final = re.compile(r"_:[A-Za-z0-9_.\-]+")
 
@@ -266,16 +266,15 @@ def _listed(result: CheckResult, *, blocking: bool) -> tuple[CheckFinding, ...]:
 
 def _total(result: CheckResult, *, blocking: bool) -> int | None:
     """How many violations (`blocking`), or warnings and infos, a shapes check found: from
-    the engine's violation count, or, for a run stored before it counted, the listed ones
-    where the list is not cut (violations come first, so they are all listed while the list
-    still shows one other); `None` if unknown."""
+    the engine's violation count, or, for a run stored before it counted, from its list.
+    Violations come first, so a list that shows one other finding shows every violation;
+    only a cut list of violations alone leaves both totals unknown (`None`)."""
     if result.violation_count is not None:
         return result.violation_count if blocking else result.finding_count - result.violation_count
-    listed = _listed(result, blocking=blocking)
-    cut = result.finding_count > len(result.findings) and (
-        not blocking or len(listed) == len(result.findings)
-    )
-    return None if cut else len(listed)
+    listed_violations = len(_listed(result, blocking=True))
+    if result.finding_count > len(result.findings) and listed_violations == len(result.findings):
+        return None
+    return listed_violations if blocking else result.finding_count - listed_violations
 
 
 def _identity(
@@ -286,4 +285,5 @@ def _identity(
     if _BLANK_NODE.fullmatch(focus):
         message = message.replace(focus, "_:").replace(focus.removeprefix("_:"), "_:")
         focus = "_:"
-    return (key, same_item(focus), finding.rule or "", message)
+    # Severity too: a warning never takes the base match of an info on the same node (Sol r1).
+    return (key, same_item(focus), finding.rule or "", message, finding.severity)

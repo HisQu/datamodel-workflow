@@ -64,7 +64,10 @@ export default function CheckResultList({ results, split, terms = null }: {
       ) : null}
       <ul className="space-y-1">
         {results.map((result) => {
-          const compared = split?.get(result.checkId);
+          // B's split only where it placed every listed finding: a listed one it could not place (a cut list) is
+          // never hidden or claimed; the check then reads as the plain list (Sol r1).
+          const placed = split?.get(result.checkId);
+          const compared = placed !== undefined && placed.introduced.length + placed.preExisting.length === result.findings.length ? placed : undefined;
           const brought = shownFindings(compared?.introduced.map((entry) => entry.finding) ?? []);
           const already = shownFindings(compared?.preExisting.map((entry) => entry.finding) ?? []);
           const lines = shownFindings(result.findings);

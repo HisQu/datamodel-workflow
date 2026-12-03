@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { CheckResult, ResultFinding } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
 import CheckResultList from "./CheckResultList";
+import type { CheckSplit } from "./checkFindings";
 
 const text = (results: readonly CheckResult[]) =>
   renderToStaticMarkup(createElement(CheckResultList, { results }))
@@ -25,6 +26,8 @@ const question = (status: CheckResult["status"], title: string, summary: string)
 
 const violation = (message: string): ResultFinding => ({ message, severity: "violation" });
 const EX = "https://example.invalid/fictional/model#";
+const splitText = (result: CheckResult, split: ReadonlyMap<string, CheckSplit>) =>
+  renderToStaticMarkup(createElement(CheckResultList, { results: [result], split })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -48,8 +51,9 @@ describe("the one list of check results", () => {
   // apart, as module B split them.
   it.each(["en", "de"])("lists what the change brought and folds what was already there (%s)", async (language) => {
     await i18n.changeLanguage(language);
-    const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings: [], findingCount: 3 };
     const entry = (iri: string) => ({ checkId: "shapes@head", checkTitle: "Quality", finding: { message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null } });
+    const findings = ["Priory", "Abbey", "Grange"].map((iri) => entry(iri).finding);
+    const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings, findingCount: 3 };
     const split = new Map([["shapes@head", { introduced: [entry("Priory")], preExisting: [entry("Abbey"), entry("Grange")] }]]);
 
     const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [result], split }));
@@ -62,6 +66,19 @@ describe("the one list of check results", () => {
     expect(folded).toContain("Abbey");
     expect(folded).toContain("Grange");
     expect(markup).not.toContain(i18n.t("reviews.checks.nothingNew"));
+  });
+
+  // Spec: Sol r1 P2 witness: B placed one listed finding of two (a cut base list); the other is never hidden or
+  // claimed, so the check shows its plain list.
+  it("shows a check's plain list where B could not place every listed finding", () => {
+    const finding = (iri: string) => ({ message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null });
+    const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings: [finding("Abbey"), finding("Grange")], findingCount: 4 };
+    const split = new Map([["shapes@head", { introduced: [], preExisting: [{ checkId: "shapes@head", checkTitle: "Quality", finding: finding("Abbey") }] }]]);
+
+    const markup = splitText(result, split);
+
+    expect(markup).toContain("Grange");
+    expect(markup).not.toContain(i18n.t("reviews.checks.alreadyThere", { count: 1 }));
   });
   // Spec: Sol round 2 on Demo 1 (P3): a consolidation row relates a question to the data model's questions; its
   // pass is no query check, so the questions' count leaves it out ("1 checked" for a question nobody checked).

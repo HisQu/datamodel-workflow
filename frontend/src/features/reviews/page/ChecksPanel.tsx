@@ -1,9 +1,8 @@
-import { useId, useMemo } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { useTermCardsByCommit } from "../../ontology";
 import CheckResultList from "../checks/CheckResultList";
-import { isRdfNode, splitByCheck } from "../checks/checkFindings";
+import { useReviewChecks } from "../checks/reviewChecks";
 
 /** The checks of the head: shapes, competency questions, consistency (FR-MODEL-2 to 5), and
  * the process graph's shapes and questions when they ran (process-governance.md PG-3). Each
@@ -13,11 +12,7 @@ export default function ChecksPanel({ review }: { review: Review }) {
   const { t } = useTranslation();
   const headingId = useId();
   const checks = review.checks;
-  const split = useMemo(() => splitByCheck(review.mergeBlocks.shapeViolations), [review.mergeBlocks.shapeViolations]);
-  // The head's term cards name and link the nodes; read only where a finding names one.
-  const focused = [...(checks?.results ?? []), ...(checks?.processResults ?? [])].some((result) => result.findings.some((finding) => isRdfNode(finding.focus)));
-  const cards = useTermCardsByCommit(review.changeSet.projectId, focused ? [review.head] : []).get(review.head) ?? null;
-  const terms = { commit: review.head, cards };
+  const { split, terms } = useReviewChecks(review);
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
       <h3 id={headingId} className="app-title text-base font-semibold">{t("reviews.checks.title")}</h3>
