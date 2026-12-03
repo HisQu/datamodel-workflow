@@ -3,7 +3,8 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
-import ConclusionsSection from "./ConclusionsSection";
+import ConclusionsSection from "../../../../../vendor/regest-view/view/conclusions/ConclusionsSection";
+import "../regestHost";
 
 vi.mock("../../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
@@ -38,7 +39,7 @@ async function rendered(conclusions: Parameters<typeof ConclusionsSection>[0]["c
   await act(async () => {
     root.render(createElement(ConclusionsSection, {
       conclusions, shape: { premises: DERIVED_FROM }, labelOf: (key: string) => labels.get(key) ?? key, numbers: new Map([["r#4", 3]]),
-      cards: new Map(), askInProject: undefined, extra: undefined, statementShape: null, readings: undefined,
+      cards: new Map(), extra: undefined, statementShape: null, readings: undefined,
       focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect },
     }));
     await Promise.resolve();

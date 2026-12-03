@@ -9,7 +9,8 @@ import Tabs from "../../../ui/navigation/Tabs";
 import { TextWithStatements, useSourceDocument, type PlacedStatement, type RegestResult } from "../../sources";
 import ProvenancePanel from "../provenance/ProvenancePanel";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
-import { groupIndividuals, type UnrecordedInstanceData } from "./aboxViewModel";
+import { groupIndividuals } from "../../../vendor/regest-view/statements/statementModel";
+import type { UnrecordedInstanceData } from "./aboxViewModel";
 
 /** Instance data to show: a recorded result, or statements not recorded as one. */
 export type ABoxSubject = Extraction | UnrecordedInstanceData;

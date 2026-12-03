@@ -4,7 +4,10 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import i18n from "../../../../../i18n";
 import { DetailLevelContext } from "../../../../knowledgeData";
-import EntityCards from "./EntityCards";
+import EntityCards from "../../../../../vendor/regest-view/view/entities/EntityCards";
+import { segmentDisplayName } from "../../../../../shared/formatting/segmentNames";
+import { RegestActionsContext } from "../../../../../vendor/regest-view/actions";
+import "../regestHost";
 
 vi.mock("../../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 
@@ -30,7 +33,8 @@ async function rendered(groups: Parameters<typeof EntityCards>[0]["groups"], foc
   await act(async () => {
     const refOf = (key: string) => { const [number, ...kind] = labels.get(key)?.slice(1).split(" ") ?? []; return number === undefined ? undefined : { number: Number(number), kind: kind.join(" ") }; };
     const links = { rows: () => [], labelOf: (key: string) => labels.get(key) ?? key, refOf, colourOf: () => undefined };
-    root.render(createElement(EntityCards, { groups, labelOf: links.labelOf, links, classesAbove: () => new Set<string>(), focus, terms: { commit: null, cards: null } }));
+    // Parts named as DMW names them (its container gives the view `useSegmentNamer`).
+    root.render(createElement(RegestActionsContext.Provider, { value: { nameSegment: (path: string) => segmentDisplayName(path) } }, createElement(EntityCards, { groups, labelOf: links.labelOf, links, classesAbove: () => new Set<string>(), focus, terms: { commit: null, cards: null } })));
     await Promise.resolve();
   });
   return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };

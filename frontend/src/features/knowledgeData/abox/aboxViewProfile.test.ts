@@ -4,8 +4,12 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getRoleItem, type ItemVersion } from "../../../api/content/itemsApi";
 import { UiErrorException, type UiError } from "../../../errors/uiError";
-import { NO_VIEW_PROFILE } from "./aboxViewModel";
-import { sharedProfile, useAboxViews, type AboxViews } from "./aboxViewProfile";
+import type { AboxViews } from "../../../vendor/regest-view/host";
+import { NO_VIEW_PROFILE } from "../../../vendor/regest-view/statements/statementModel";
+import { sharedProfile } from "../../../vendor/regest-view/statements/viewReads";
+import { useAboxViews } from "./aboxViewProfile";
+// DMW hosts the shared regest view; the sources folder provides its host.
+import "../../sources";
 
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...(await original<object>()), getRoleItem: vi.fn() }));
 

@@ -23,7 +23,10 @@
     "noUnusedParameters": true,
     "noPropertyAccessFromIndexSignature": true,
     "forceConsistentCasingInFileNames": true,
-    "allowUnreachableCode": false
+    "allowUnreachableCode": false,
+
+    // The shared regest view's tests import the app that hosts it by this name (vendor/regest-view, vite.config.ts).
+    "paths": { "regest-view-host": ["./src/features/sources/document/regest/regestHost.tsx"] }
   },
   "include": ["src"]
 }

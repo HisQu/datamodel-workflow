@@ -1,0 +1,4 @@
+# The shared regest view's pin (scripts/regest_view_pin.py): never edit the vendored folder by hand.
+repository = "https://github.com/HisQu/fco-viewer.git"
+commit = "32cee03dfbb46485bb712e20b2e6acb52a80d0d3"
+tree = "3e5956ac1707eddd4e1a8a3a113452f8d73e8941"

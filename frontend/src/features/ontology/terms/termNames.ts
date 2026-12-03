@@ -97,7 +97,8 @@ export function useTermCardsByCommit(projectId: string | null, commits: readonly
 const NO_TERM_CARDS: ReadonlyMap<string, TermCards | null> = new Map();
 
 /** A term's name: its label in the reader's language from the data model, else the end of its IRI. */
-export function termName(iri: string, cards: TermCards | null, language: string): string {
+/** `cards` need only name their terms: the shared regest view hands its own (`vendor/regest-view`). */
+export function termName(iri: string, cards: ReadonlyMap<string, Pick<TermCard, "labels">> | null, language: string): string {
   const labels = cards?.get(iri)?.labels ?? [];
   return orderedLabels(labels, language)[0]?.value ?? iriLocalName(iri);
 }
