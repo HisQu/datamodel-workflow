@@ -3,9 +3,26 @@
   "segments": [
     {
       "actions": [
-        {"full": true, "goto": "@review", "shot": "de-360-1-proposal", "wait": 6000},
-        {"click": "Extraction guide", "nth": 0, "role": "button", "wait": 2000},
-        {"full": true, "shot": "de-360-2-rule", "until": "/Rule 2/", "within": 15000}
+        {
+          "full": true,
+          "goto": "@review",
+          "shot": "de-360-1-proposal",
+          "wait": 6000
+        },
+        {
+          "click": "Extraction guide",
+          "nth": 0,
+          "role": "button",
+          "wait": 2000
+        },
+        {
+          "click": "Nächste Änderung",
+          "nth": 0,
+          "role": "button",
+          "wait": 1500,
+          "full": true,
+          "shot": "de-360-2-rule"
+        }
       ],
       "as": "administrator",
       "height": 900,
@@ -14,13 +31,51 @@
     },
     {
       "actions": [
-        {"full": true, "goto": "@review", "shot": "en-360-3-proposal", "wait": 6000},
-        {"click": "Extraction guide", "nth": 0, "role": "button", "wait": 2000},
-        {"full": true, "shot": "en-360-4-rule", "until": "/Rule 2/", "within": 15000},
-        {"click": "Ortwin Fabelmann's provision", "nth": 0, "role": "button", "wait": 2000},
-        {"full": true, "shot": "en-360-4b-example", "until": "/supplic/", "within": 15000},
-        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
-        {"fill": "The new rule and its worked example.", "label": "Why merge this version?"},
+        {
+          "full": true,
+          "goto": "@review",
+          "shot": "en-360-3-proposal",
+          "wait": 6000
+        },
+        {
+          "click": "Extraction guide",
+          "nth": 0,
+          "role": "button",
+          "wait": 2000
+        },
+        {
+          "click": "Next change",
+          "nth": 0,
+          "role": "button",
+          "wait": 1500,
+          "full": true,
+          "shot": "en-360-4-rule"
+        },
+        {
+          "click": "Ortwin Fabelmann's provision",
+          "nth": 0,
+          "role": "button",
+          "wait": 2000
+        },
+        {
+          "click": "Next change",
+          "nth": 0,
+          "role": "button",
+          "wait": 1500,
+          "full": true,
+          "shot": "en-360-4b-example"
+        },
+        {
+          "click": "Merge this version",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 1500
+        },
+        {
+          "fill": "The new rule and its worked example.",
+          "label": "Why merge this version?"
+        },
         {
           "click": "Merge this version",
           "dump": true,
@@ -31,8 +86,12 @@
           "shot": "en-360-5-merged",
           "wait": 4000
         },
-        {"full": true, "goto": "@guide", "shot": "en-360-6-guide", "wait": 4000},
-        {"until": "/supplicant/", "within": 15000}
+        {
+          "full": true,
+          "goto": "@guide",
+          "shot": "en-360-6-guide",
+          "wait": 4000
+        }
       ],
       "as": "administrator",
       "height": 900,
@@ -40,7 +99,14 @@
       "width": 360
     },
     {
-      "actions": [{"full": true, "goto": "@guide", "shot": "de-360-7-guide", "wait": 4000}],
+      "actions": [
+        {
+          "full": true,
+          "goto": "@guide",
+          "shot": "de-360-7-guide",
+          "wait": 4000
+        }
+      ],
       "as": "administrator",
       "height": 900,
       "locale": "de-DE",
