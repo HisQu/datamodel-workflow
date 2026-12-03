@@ -126,7 +126,7 @@ Owner: DMW server.
     - **`public/`** The public areas of Threads (module C), one module per area, as project content's (Q-132).
     - **`run_erasure/`** Erasing Runs with everything they produced, on a list a person confirmed (F158 part 3).
       - **`persistence/`** Stored records the erasure of Runs reads and removes, and its audit record.
-    - **`run_removal/`** Removing a Run with the records that are only its own, unless something keeps it: the one removal of Runs in module C. Its callers decide which Runs, and what keeps one.
+    - **`run_removal/`** Removing a Run with the records that are only its own, unless something keeps it: the one removal of Runs in module C, and what people built on Runs from outside them, which keeps them from every removal. Its callers decide which Runs, and what else their own policy keeps.
       - **`persistence/`** The stored records that belong only to one Run, which its removal deletes.
     - **`server_keys/`** Server hosts: LLM turns on administrator-held API keys, for the people each project's rule names (ADR-0023, MA-C4, provider-routes.md).
     - **`services/`** Threads' service layer: the use cases that start, run and answer Threads.

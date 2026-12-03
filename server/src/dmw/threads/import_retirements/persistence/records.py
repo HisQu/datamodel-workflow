@@ -2,9 +2,9 @@
 retires the Runs a seed no longer ships. Only it uses this.
 
 A Run is found by its import record (`threads_imports`): the recording's provenance, stored
-exactly as the saved-run file gave it, in one project. What module C holds that a person or an
-agent added on top of a Run is read here too (`StoredAdditions`). Removing a Run's own records
-is `run_removal/persistence/records.py`'s.
+exactly as the saved-run file gave it, in one project. What module C holds that keeps an imported
+Run from its retirement alone is read here too (`StoredAdditions`). What people built on a Run
+from outside it, and removing a Run's own records, are `run_removal/persistence/records.py`'s.
 """
 
 from __future__ import annotations
@@ -16,14 +16,10 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.persistence.documents import SortDirection
 from dmw.threads.domain.entries import HostingChange
-from dmw.threads.memories.persistence.memories import MEMORIES_COLLECTION_NAME
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
 from dmw.threads.persistence.imports import IMPORTS_COLLECTION_NAME, StoredImport
-from dmw.threads.persistence.last_hosts import LAST_HOSTS_COLLECTION_NAME, LAST_PCS_COLLECTION_NAME
 from dmw.threads.persistence.placements import PLACEMENTS_COLLECTION_NAME
-from dmw.threads.persistence.sessions_offers import OFFERS_COLLECTION_NAME, SESSIONS_COLLECTION_NAME
-from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
-from dmw.threads.run_removal.persistence.records import named_elsewhere
+from dmw.threads.run_removal.persistence.records import LIVE_RECORDS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -37,30 +33,20 @@ IMPORTED_ENTRY_KEY: Final = re.compile(r"^import:\d+$")
 """The idempotency key the import gives each entry it writes (`imports.py`, `_draft`)."""
 _A_CLOSE: Final = {"kind": "hosting_changed", "payload.change": HostingChange.CLOSED.value}
 """A close adds nothing to a Run; the retirement closes one itself before it removes it."""
-_LIVE_RECORDS: Final = (
-    LAST_HOSTS_COLLECTION_NAME,
-    LAST_PCS_COLLECTION_NAME,
-    SESSIONS_COLLECTION_NAME,
-    OFFERS_COLLECTION_NAME,
-)
-"""Records a Thread gets only once someone hosts it live."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class StoredAdditions:
-    """What module C holds that people or agents added on top of one imported Run."""
+    """What module C holds on one imported Run that the retirement keeps it for, beyond what
+    people built on it from outside (`RunRecords.built_on`)."""
 
-    forks: int
-    """Threads forked from it: a fork reads its parent's entries."""
     added_entries: int
     """Entries in it the import did not write, but a close: a note, a message, an answer, a
     later step."""
-    memories: int
-    """Memories kept in it or quoting it."""
     pins: int
     """People's pins of it."""
-    references: int
-    """Other Threads' entries, batches and live records that name it or its entries."""
+    live_records: int
+    """Its live hosting records: someone hosted it live."""
 
 
 @final
@@ -94,26 +80,9 @@ class ImportedRunRecords:
         )
         return [ThreadId(StoredImport.from_document(record).thread_id) for record in found]
 
-    async def entry_numbers(self, thread_id: ThreadId) -> list[int]:
-        """The numbers of the Run's own entries."""
-        found = await self._collection(ENTRIES_COLLECTION_NAME).find_many(
-            {"thread_id": thread_id.value},
-            sort=(("number", SortDirection.ASCENDING),),
-            limit=None,
-            fields=("number",),
-        )
-        return [number for entry in found if isinstance(number := entry.get("number"), int)]
-
     async def added_on_top(self, thread_id: ThreadId) -> StoredAdditions:
-        value, text = thread_id.value, str(thread_id)
-        entry_of_it = re.compile(f"^{re.escape(text)}#")
-        live: Document = {"thread_id": value}
-        elsewhere = [
-            *named_elsewhere([thread_id]),
-            *((name, live) for name in _LIVE_RECORDS),
-        ]
+        value = thread_id.value
         return StoredAdditions(
-            forks=await self._count(THREADS_COLLECTION_NAME, {"parent_thread_id": value}),
             added_entries=await self._count(
                 ENTRIES_COLLECTION_NAME,
                 {
@@ -122,14 +91,12 @@ class ImportedRunRecords:
                     "$nor": [_A_CLOSE],
                 },
             ),
-            memories=await self._count(
-                MEMORIES_COLLECTION_NAME,
-                {"$or": [{"attached_to.thread_id": value}, {"sources.entry": entry_of_it}]},
-            ),
             pins=await self._count(
                 PLACEMENTS_COLLECTION_NAME, {"thread_id": value, "pinned_at": {"$ne": None}}
             ),
-            references=sum([await self._count(name, query) for name, query in elsewhere]),
+            live_records=sum(
+                [await self._count(name, {"thread_id": value}) for name in LIVE_RECORDS]
+            ),
         )
 
     def _collection(self, name: str) -> DocumentCollection:

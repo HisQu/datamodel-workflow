@@ -26,6 +26,7 @@ from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import MemoryDraft, SourceDraft
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.message_entries import EntryMention
 from dmw.threads.domain.placements import PlacementEvent
 from dmw.threads.run_removal.persistence.records import RunRecords
 from tests.threads.services.thread_actions.test_thread_import import (
@@ -192,6 +193,26 @@ async def test_a_retired_run_people_built_on_stays_whole_and_is_counted(world: W
     assert {thread_id: await _stored(world, thread_id) for thread_id in runs} == before
     for kept in runs:
         assert (await world.threads.runner.load(kept)).view.state is not ThreadState.CLOSED
+
+
+async def test_another_threads_reference_keeps_a_retired_run(world: World) -> None:
+    """A message in another Thread that names one of its entries is built on it: what keeps
+    a Run from every removal (`RunRemoval.built_on`), counted as a reference."""
+    first = await _finished_thread(world)
+    referenced = await _imported(world, first)
+    await world.threads.conversation.append_message(
+        first.thread.thread_id,
+        text="As the example shows.",
+        mentions=(EntryMention(kind="entry", entry=f"{referenced}#1"),),
+        client_key="reference",
+        actor=world.host,
+    )
+    before = await _stored(world, referenced)
+
+    report = await _retire(world)
+
+    assert (report.retired, report.kept, report.built_on.references) == (0, 1, 1)
+    assert await _stored(world, referenced) == before
 
 
 async def test_the_close_is_conditional_on_the_entry_its_check_read(world: World) -> None:
