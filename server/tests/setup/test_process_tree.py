@@ -1,0 +1,47 @@
+"""How a process tree is stopped on POSIX (scripts/process_tree.py): asked first, then killed.
+Stand-ins only."""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+KILLED: Final = 9
+"""SIGKILL's number on Linux and macOS; Windows has no such signal."""
+# A service that handles SIGTERM: it says so, and then ends (`ends`) or runs on (`stays`).
+TERM_HANDLING: Final = """
+import signal, sys, time
+def asked(*_):
+    print("term", flush=True)
+    if sys.argv[1] == "ends":
+        sys.exit(0)
+signal.signal(signal.SIGTERM, asked)
+print("ready", flush=True)
+time.sleep(60)
+"""
+
+
+# Spec: the orchestrator e0d1188f, 3 Dec 2026 (process-tree-stop): on POSIX a stop sends SIGTERM
+# to the command's session, waits a short named grace, and only then kills what is left, as
+# Docker and systemd stop a service; a service's own polite stop runs as before.
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows terminates the tree's job")
+@pytest.mark.parametrize(("behaviour", "exit_code"), [("ends", 0), ("stays", -KILLED)])
+def test_a_stopped_tree_is_asked_to_end_before_it_is_killed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, behaviour: str, exit_code: int
+) -> None:
+    processes = importlib.import_module("process_tree")  # scripts/, as conftest puts it
+    monkeypatch.setattr(processes, "STOP_GRACE_SECONDS", 1)
+    tree = processes.ProcessTree([sys.executable, "-c", TERM_HANDLING, behaviour], tmp_path)
+    with tree.process.stdout as output:
+        assert output.readline() == b"ready\n"
+
+        tree.stop()
+
+        assert output.read() == b"term\n"
+    assert tree.wait() == exit_code

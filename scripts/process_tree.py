@@ -12,10 +12,13 @@ that could not be measured reports None. Standard library only."""
 
 from __future__ import annotations
 
+import contextlib
 import os
+import select
 import signal
 import subprocess
 import sys
+import time
 from typing import IO, TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
@@ -30,6 +33,9 @@ JOB_BASIC_ACCOUNTING: Final = 1
 """JobObjectBasicAccountingInformation."""
 TICKS_PER_SECOND: Final = 10_000_000
 """Windows counts CPU time in 100 ns ticks."""
+STOP_GRACE_SECONDS: Final = 10
+"""On POSIX, how long a stopped command has after SIGTERM to end before its session is killed:
+`docker stop`'s default, and the sandbox services' wait before this primitive killed them."""
 
 
 type Stream = IO[str] | IO[bytes] | int | None
@@ -99,22 +105,45 @@ class ProcessTree:
         return output or b"", errors or b""
 
     def stop(self) -> None:
-        """Kill the command and everything it started, the same on both systems: the job on
-        Windows, the session on POSIX. Quietly, if it has ended already."""
-        try:
+        """End the command and everything it started; quietly, if it has ended already. On
+        Windows its job is terminated. On POSIX its session is asked first (SIGTERM), as Docker
+        and systemd stop a service: once the command has ended, or STOP_GRACE_SECONDS have
+        passed, whatever is left of the session is killed (SIGKILL). The command itself is
+        never reaped here: its owner's wait does that, perhaps on another thread."""
+        with contextlib.suppress(OSError):
             if sys.platform != "win32":
+                os.killpg(self.process.pid, signal.SIGTERM)
+                _await_end(self.process.pid, STOP_GRACE_SECONDS)
                 os.killpg(self.process.pid, signal.SIGKILL)
             elif self._job is not None:
                 _windows().TerminateJobObject(self._job, 1)
             else:
                 self.process.kill()
-        except OSError:
-            pass
 
     def _close_job(self) -> None:
         if sys.platform == "win32" and self._job is not None:
             _windows().CloseHandle(self._job)
             self._job = None
+
+
+# POSIX only: mypy, run as win32 too, skips this block (just check-scripts-types).
+if sys.platform != "win32":
+
+    def _await_end(pid: int, seconds: float) -> None:
+        """Until the process `pid` has ended, at most `seconds`, without reaping it: a pidfd
+        turns readable when it ends. Without pidfds (macOS, a Linux before 5.3) the whole
+        `seconds`."""
+        try:
+            handle = os.pidfd_open(pid)
+        except ProcessLookupError:
+            return  # ended and reaped already
+        except (AttributeError, OSError):
+            time.sleep(seconds)
+            return
+        try:
+            select.select([handle], [], [], seconds)
+        finally:
+            os.close(handle)
 
 
 # Windows only: mypy, run as linux too, skips this block (just check-scripts-types).

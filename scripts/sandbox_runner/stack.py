@@ -52,9 +52,8 @@ OWNER_LABEL: Final = "sandbox"
 READY_SECONDS: Final = 240
 # A held stack may need its first DMW library install before it answers.
 HELD_READY_SECONDS: Final = 900
-# Each service's wait after its tree is killed: a fleet stop sends SIGTERM and kills the step's
-# slice after systemd's stop timeout, so the whole teardown stays well under a minute (the
-# fleet's owner).
+# Each service's stop, then its kill: a fleet stop sends SIGTERM and kills the step's slice after
+# systemd's stop timeout, so the whole teardown stays well under a minute (the fleet's owner).
 STOP_SECONDS: Final = 10
 COPY_SECONDS: Final = 600
 PIPE_CHUNK_BYTES: Final = 65536
