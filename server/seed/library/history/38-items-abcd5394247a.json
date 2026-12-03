@@ -22,7 +22,7 @@
           "operation": "replace"
         },
         {
-          "file": "{\n  \"derived_from\": null,\n  \"description\": \"Model from selected entries as Modelling mode does, then propose the reviewed change to the pinned modules' upstream repository as a draft pull request.\",\n  \"exports\": {\n    \"pull_request\": {\"from_step\": \"propose_upstream\", \"part\": \"pull_request\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a23b3a-1ac8-747d-82cf-d9d0f97b986f\",\n  \"name\": \"Model and propose upstream\",\n  \"outcome_conditions\": [\n    {\"kind\": \"change_set_merged\", \"part\": \"reviewed\", \"step\": \"model\"}\n  ],\n  \"proven\": false,\n  \"steps\": [\n    {\n      \"key\": \"model\",\n      \"role\": \"main\",\n      \"workflow\": \"01a15806-d722-75c5-a78e-28ba8305c95a@669a30ad9bab7a1f5a98399dac9c8b7b98a3c47d\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"model\", \"part\": \"reviewed\"}\n      },\n      \"key\": \"propose_upstream\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a23b3a-1ac8-747d-82cf-d9cf5479dfd1@ba0a817f9309b2bdcfeaf4b44221833ed1a03105\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"},\n  \"theme\": \"ontology\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Modellieren Sie aus ausgewählten Einträgen wie im Modellierungsmodus und schlagen Sie die geprüfte Änderung dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.\",\n      \"name\": \"Modellieren und upstream vorschlagen\"\n    }\n  }\n}\n",
+          "file": "{\n  \"derived_from\": null,\n  \"description\": \"Runs data modelling on selected entries, then proposes the reviewed change to the pinned modules' upstream repository as a draft pull request.\",\n  \"exports\": {\n    \"pull_request\": {\"from_step\": \"propose_upstream\", \"part\": \"pull_request\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a23b3a-1ac8-747d-82cf-d9d0f97b986f\",\n  \"name\": \"Data modelling, proposed upstream\",\n  \"outcome_conditions\": [\n    {\"kind\": \"change_set_merged\", \"part\": \"reviewed\", \"step\": \"model\"}\n  ],\n  \"proven\": false,\n  \"steps\": [\n    {\n      \"key\": \"model\",\n      \"role\": \"main\",\n      \"workflow\": \"01a15806-d722-75c5-a78e-28ba8305c95a@669a30ad9bab7a1f5a98399dac9c8b7b98a3c47d\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"model\", \"part\": \"reviewed\"}\n      },\n      \"key\": \"propose_upstream\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a23b3a-1ac8-747d-82cf-d9cf5479dfd1@ba0a817f9309b2bdcfeaf4b44221833ed1a03105\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"},\n  \"theme\": \"ontology\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Führt die Datenmodellierung an ausgewählten Einträgen durch und schlägt die geprüfte Änderung dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.\",\n      \"name\": \"Datenmodellierung mit Upstream-Vorschlag\"\n    }\n  }\n}\n",
           "item_id": "01a23b3a-1ac8-747d-82cf-d9d0f97b986f",
           "kind": "workflow",
           "operation": "create"
@@ -31,7 +31,7 @@
       "library_pins": null,
       "merge_reason": "The versions items/ held at the seed folder, recorded by dmw-seed-history.",
       "merged": true,
-      "recorded_change_set_id": "1e2cba88-2c4d-5e82-8452-ec1dacf0785b",
+      "recorded_change_set_id": "abcd5394-247a-5f8c-8cfa-19c3880b1245",
       "review_history": null,
       "revisions": [],
       "scrap_reason": null,
@@ -39,6 +39,6 @@
       "title": "Seed library: items"
     }
   ],
-  "exported_from": {"model_version": "items-1e2cba882c4d", "project": "library"},
+  "exported_from": {"model_version": "items-abcd5394247a", "project": "library"},
   "format": "dmw-change-set-history/1"
 }

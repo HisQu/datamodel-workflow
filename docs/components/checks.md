@@ -337,8 +337,8 @@ starts it) and cancels a running check: `git` is killed with what it started, wi
 30-second grace.
 
 **Proposing a reviewed change upstream** (M6, the ontology loop; Johannes, 3 Dec: "Draft PR
-now"; built provisionally 2026-12-03, awaiting Johannes). The library Workflow "Model and
-propose upstream" runs Modelling mode unchanged as its part `model`, which exports its reviewed
+now"; built provisionally 2026-12-03, awaiting Johannes). The library Workflow "Data
+modelling, proposed upstream" runs Modelling mode unchanged as its part `model`, which exports its reviewed
 change set (`reviewed`), then `builtin:propose_upstream_change@1`. The step acts as the curator
 who asked to merge in the review (`reviewed_merge`, shared with the merge step) and needs
 `make_release` (reused, awaiting Johannes), so only people who start this Workflow need it,
