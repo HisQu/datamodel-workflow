@@ -187,7 +187,8 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("permission_modes", { permission_mode: "full_access" });
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
-    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake" });
+    // The refusal names the Run's mode, so the web app tells it from an older connector's refusal of its owner's own.
+    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake", permission_mode: "full_access" });
     expect(test.readRecord().prompt).toBeUndefined();
   });
 
