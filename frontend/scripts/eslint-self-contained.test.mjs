@@ -2,7 +2,7 @@ import { Linter } from "eslint";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 import { expect, it } from "vitest";
-import { selfContainedRule } from "../../scripts/eslint-layer-order.mjs";
+import { assertBaselineFilesExist, selfContainedRule } from "../../scripts/eslint-layer-order.mjs";
 
 const PACKAGE = fileURLToPath(new URL("../", import.meta.url));
 
@@ -13,14 +13,14 @@ function reported(file, code, baseline = []) {
     sourceRoot: "src",
     layers: [["vendor", "ui"]],
     baseline: [],
-    selfContained: [{ folder: "vendor/view", packages: ["react"], baseline }],
+    selfContained: [{ folder: "vendor/view", packages: ["react"], testPackages: ["app-host", "vitest"], baseline }],
   };
   return linter
     .verify(
       code,
       [
         {
-          files: ["**/*.tsx"],
+          files: ["**/*.ts", "**/*.tsx"],
           languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
           plugins: { dmw: { rules: { "self-contained": selfContainedRule } } },
           rules: { "dmw/self-contained": ["error", options] },
@@ -55,4 +55,17 @@ it("passes a baseline exception and reports it once it is no longer used", () =>
   const baseline = [{ file: "vendor/view/View.tsx", imports: "../../ui/AppButton", reason: "today's exception" }];
   expect(reported("vendor/view/View.tsx", CODE, baseline)).toEqual([[4, "outside"], [5, "outside"]]);
   expect(reported("vendor/view/View.tsx", `import { useState } from "react";`, baseline)).toEqual([[1, "stale"]]);
+});
+
+// Spec: Sol review 1 R4 (3 Dec): the app's test host is a test-only alias; a production file that imports it passes
+// the type check and then fails the app's build, so only the folder's tests may import it.
+it("lets only the folder's tests import its test packages", () => {
+  const code = [`import "app-host";`, `import { it } from "vitest";`].join("\n");
+  expect(reported("vendor/view/View.tsx", code)).toEqual([[1, "outside"], [2, "outside"]]);
+  expect(reported("vendor/view/View.test.ts", code)).toEqual([]);
+});
+
+it("refuses a baseline row outside its declared folder, which would never be checked", () => {
+  const declaration = { sourceRoot: "src", baseline: [], selfContained: [{ folder: "vendor/view", packages: [], baseline: [{ file: "features/page/Page.tsx", imports: "x", reason: "r" }] }] };
+  expect(() => { assertBaselineFilesExist(PACKAGE, declaration); }).toThrow(/outside its folder/u);
 });

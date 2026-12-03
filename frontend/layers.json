@@ -87,17 +87,10 @@
   "selfContained": [
     {
       "baseline": [],
-      "description": "The shared regest view, HisQu/fco-viewer's dmw-view/src pinned by `just regest-view pin` (M4 P7): it stands alone, and DMW gives it what it needs through its seam (host.ts, parts.tsx, actions.ts); regest-view-host is the app's host, which its rendering tests register.",
+      "description": "The shared regest view, HisQu/fco-viewer's dmw-view/src pinned by `just regest-view pin` (M4 P7): it stands alone, and DMW gives it what it needs through its seam (host.ts, parts.tsx, actions.ts); its tests may import the app's host (regest-view-host) and vitest, its code may not.",
       "folder": "vendor/regest-view",
-      "packages": [
-        "@heroicons/react",
-        "i18next",
-        "react",
-        "react-dom",
-        "react-i18next",
-        "regest-view-host",
-        "vitest"
-      ]
+      "packages": ["@heroicons/react", "i18next", "react", "react-dom", "react-i18next"],
+      "testPackages": ["regest-view-host", "vitest"]
     }
   ],
   "siblings": "free",

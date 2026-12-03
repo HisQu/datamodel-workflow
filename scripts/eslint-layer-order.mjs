@@ -22,6 +22,10 @@ export function readLayerDeclaration(packageDirectory) {
 }
 
 export function assertBaselineFilesExist(packageDirectory, { sourceRoot, baseline, surfaces, selfContained = [] }) {
+  const astray = selfContained.flatMap((entry) => entry.baseline.filter((row) => !row.file.startsWith(`${entry.folder}/`)));
+  if (astray.length > 0) {
+    throw new Error(`A self-contained baseline names files outside its folder: ${astray.map((row) => row.file).join(", ")}`);
+  }
   const missing = [...baseline, ...(surfaces?.baseline ?? []), ...selfContained.flatMap((entry) => entry.baseline)].filter((entry) => !fs.existsSync(path.join(packageDirectory, sourceRoot, entry.file)));
   if (missing.length > 0) {
     throw new Error(`Layer baseline names files that no longer exist; remove them: ${missing.map((entry) => entry.file).join(", ")}`);
@@ -53,7 +57,15 @@ const selfContainedSchema = {
     type: "object",
     additionalProperties: false,
     required: ["folder", "packages", "baseline"],
-    properties: { description: { type: "string" }, folder: { type: "string" }, packages: { type: "array", items: { type: "string" } }, baseline: baselineSchema },
+    properties: {
+      description: { type: "string" },
+      folder: { type: "string" },
+      packages: { type: "array", items: { type: "string" } },
+      // Packages only the folder's tests may import, such as the app's test host: a production file that imports one
+      // would pass the type check and then fail the app's build.
+      testPackages: { type: "array", items: { type: "string" } },
+      baseline: baselineSchema,
+    },
   },
 };
 
@@ -207,6 +219,8 @@ export const publicSurfaceRule = {
  * baseline lists today's exceptions by file and import, and only shrinks.
  * @type {import("eslint").Rule.RuleModule}
  */
+const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
+
 export const selfContainedRule = {
   meta: {
     type: "problem",
@@ -229,8 +243,9 @@ export const selfContainedRule = {
 
     function check(node, specifier) {
       if (typeof specifier !== "string") return;
+      const listed = (names) => names.some((name) => specifier === name || specifier.startsWith(`${name}/`));
       const inside = specifier.startsWith(".") ? !path.relative(folder, path.resolve(path.dirname(context.filename), specifier)).startsWith("..")
-        : declared.packages.some((name) => specifier === name || specifier.startsWith(`${name}/`));
+        : listed(declared.packages) || (TEST_FILE.test(context.filename) && listed(declared.testPackages ?? []));
       if (inside) return;
       if (allowed.has(specifier)) {
         used.add(specifier);
