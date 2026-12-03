@@ -48,10 +48,7 @@
           "wait": 1500
         },
         {"dump": true, "shot": "en-desktop-8-as-typed-on-3-dec", "wait": 300},
-        {"click": "Check for a new version", "role": "button", "wait": 6000},
-        {"dump": true, "full": true, "shot": "en-desktop-9-run-preparation", "wait": 1000},
-        {"click": "/^Start/", "role": "button", "wait": 10000},
-        {"dump": true, "full": true, "shot": "en-desktop-10-started", "wait": 1000}
+        {"dump": true, "full": true, "shot": "en-desktop-9-no-import-workflow", "wait": 500}
       ],
       "as": "administrator",
       "locale": "en-GB",
@@ -61,6 +58,7 @@
       "actions": [
         {"goto": "@data-model", "wait": 6000},
         {"click": "Fictional demo", "exact": true, "role": "button", "wait": 6000},
+        {"dump": true, "full": true, "shot": "de-360-0-empty-library-notice", "wait": 1500},
         {
           "fill": "git@github.com:valdoria-fictional/petitions-ontology.git",
           "label": "/^Repository-Link oder Branch$/",
@@ -78,8 +76,7 @@
           "label": "/^Repository-Link oder Branch$/",
           "wait": 1500
         },
-        {"click": "Nach neuer Version suchen", "role": "button", "wait": 6000},
-        {"dump": true, "full": true, "shot": "de-360-3-run-preparation", "wait": 1000}
+        {"dump": true, "full": true, "shot": "de-360-3-no-import-workflow", "wait": 500}
       ],
       "as": "administrator",
       "locale": "de-DE",
