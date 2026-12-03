@@ -15,7 +15,7 @@ REGEST_VIEW_FORMAT: Final = "dmw-regest-view/2"
 
 
 class RegestViewBody(BaseModel):
-    """D's `RegestView`, named by its format."""
+    """D's `RegestView`, named by its format (document-view.md §1 "Recorded data")."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
