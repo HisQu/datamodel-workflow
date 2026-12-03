@@ -4,9 +4,10 @@ A seed names the recordings it retired (`seed.json` `retired_runs`); its loader 
 over at the next load, through the project's API, as whoever runs the project. The project's
 Runs imported from them, found by their import record's provenance, equal in all three
 fields, are removed with the records that are only their own. One that people or agents built
-on is kept with all it has, and counted: a fork, an entry the import did not write, a memory,
-a pin, a reference from another Thread or a batch, a live session, a comment or issue on one of
-its entries (module B) or knowledge data recorded from one (module D).
+on is kept with all it has, and counted: what module C's one answer finds (`RunRemoval.built_on`:
+a fork, a memory, a reference from another Thread or a batch, a comment or issue on one of its
+entries), and, as this retirement's own policy, an entry the import did not write, a pin, a live
+session or knowledge data recorded from one of its entries (module D).
 
 It runs while the server serves; module C's one removal of Runs (`run_removal`) closes each
 Run, checks it again under the Run's own lock and removes it there. Forks, comments and issues,
@@ -21,15 +22,14 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import ThreadEntryRef
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
+    from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
     from dmw.threads.ports import ResultDecisions
     from dmw.threads.run_removal.service import RunRemoval
@@ -128,26 +128,19 @@ class ImportRetirements:
         )
 
     async def _added_on_top(self, thread_id: ThreadId, project_id: ProjectId) -> AddedOnTop:
+        # This order is deliberate. What other writers can add while the check reads is read
+        # last: the discussions after the stored counts, knowledge data after the discussions
+        # (Sol r1 P2).
         stored = await self._records.added_on_top(thread_id)
-        entries = [
-            ThreadEntryRef(thread_id, number)
-            for number in await self._records.entry_numbers(thread_id)
-        ]
-        discussion = await self._context.content.discussions.discussion_of(
-            project_id,
-            [
-                DiscussionSubject(kind=SubjectKind.THREAD_ENTRY, value=str(entry))
-                for entry in entries
-            ],
-        )
+        built = await self._removal.built_on(project_id, [thread_id])
         return AddedOnTop(
-            forks=stored.forks,
+            forks=len(built.forks),
             added_entries=stored.added_entries,
-            memories=stored.memories,
+            memories=len(built.memories),
             pins=stored.pins,
-            references=stored.references,
-            discussions=len(discussion.comments) + len(discussion.issues),
-            knowledge_data=sum([await self._is_data(entry) for entry in entries]),
+            references=len(built.named_elsewhere) + stored.live_records,
+            discussions=len(built.comments),
+            knowledge_data=sum([await self._is_data(entry) for entry in built.entries]),
         )
 
     async def _is_data(self, entry: ThreadEntryRef) -> bool:
