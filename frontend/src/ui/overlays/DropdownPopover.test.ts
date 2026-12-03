@@ -14,7 +14,10 @@ function openedAt(popover: DOMRect, sidebar: DOMRect | null = null): { translate
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(360);
   const host = document.createElement("div");
-  if (sidebar !== null) host.style.overflowX = "auto";
+  // The test DOM computes no layout style, so the sidebar's scrolling overflow is given here, as a browser computes it.
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, "getComputedStyle").mockImplementation((element) =>
+    element === host && sidebar !== null ? ({ overflowX: "auto" } as CSSStyleDeclaration) : computed(element));
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     return this === host && sidebar !== null ? sidebar : popover;
   });
