@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Final
 
-from dmw.api.routes.data.regest import MAXIMUM_REGEST_TRIPLES, RegestViewBody
+from dmw.api.regest_view_body import MAXIMUM_REGEST_TRIPLES, RegestViewBody
 from dmw.content.public.process import ABOX_VIEW_SCHEMA, AboxView
 from dmw.content.public.project import (
     ModelGraph,
