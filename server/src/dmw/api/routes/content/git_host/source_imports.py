@@ -120,6 +120,10 @@ class SourceUploadBody(ImportedSourceBody):
     run_failure: UpdateFailure | None = Field(
         description="Why the import's Run can never start by itself; null otherwise."
     )
+    import_commit: str | None = Field(
+        description="The commit whose import this upload asked for: the new one, or the head "
+        "the source held already. A Run that starts later is the one of this commit."
+    )
 
 
 @source_imports_router.post(
@@ -211,21 +215,20 @@ async def upload_documents(
 
     async def authorize(existing: ImportedSource | None) -> None:
         await caller.require(Action.PROPOSE_CHANGE, record.project_id)
+        if existing is None:
+            if workflow is None:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "The first upload names the Workflow that imports it.",
+                    details={"field": "workflow", "rule": "required"},
+                )
+            if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
+                await caller.require(Action.MANAGE_CURATORS, record.project_id)
         if manifest is not None:
             # Under the corpus's lock: the Workflow the upload will run takes its kind.
             runs = existing.connection.workflow if existing is not None else workflow
-            if runs is not None:
+            if runs is not None:  # a first upload without one was refused above
                 await _require_import_kind(caller, runs, manifest)
-        if existing is not None:
-            return
-        if workflow is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "The first upload names the Workflow that imports it.",
-                details={"field": "workflow", "rule": "required"},
-            )
-        if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
-            await caller.require(Action.MANAGE_CURATORS, record.project_id)
 
     # Decide before spooling up to 1 GiB to disk; `upload_archive` decides again under the
     # corpus's write lock, just before it writes.
@@ -243,10 +246,14 @@ async def upload_documents(
             actor=caller.principal.user_id,
             authorize=authorize,
         )
-    run = await application_resources(request).threads.source_updates.start_now(
-        upload.imported.source.collection_id,
-        upload.imported.connection.connection_id,
-        upload.commit,
+    run = (
+        None
+        if upload.requested is None
+        else await application_resources(request).threads.source_updates.start_now(
+            upload.imported.source.collection_id,
+            upload.imported.connection.connection_id,
+            upload.requested,
+        )
     )
     return SourceUploadBody(
         **ImportedSourceBody.of(upload.imported).model_dump(),
@@ -257,14 +264,22 @@ async def upload_documents(
         # A pending request asked again still names its failed Run; that is not this one.
         thread_id=None if run is None or run.state in _NOT_RUNNING else run.thread,
         run_failure=None if run is None else run.failure,
+        import_commit=None if upload.requested is None else str(upload.requested),
     )
 
 
 async def _require_import_kind(
     caller: ContentCaller, workflow: str, manifest: UploadManifest
 ) -> None:
-    """The upload is of the kind of file its import Workflow takes (`import_kinds.py`)."""
-    definition = await caller.content.process_items.open_workflow(VersionRef.parse(workflow))
+    """The upload is of the kind of file its import Workflow takes (`import_kinds.py`). A
+    Workflow that cannot be read takes no kind here: its Run's start says why it cannot run
+    (`run_failure`), as before an upload checked kinds."""
+    try:
+        definition = await caller.content.process_items.open_workflow(VersionRef.parse(workflow))
+    except DmwError as error:
+        if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+            raise
+        return
     require_import_kind(
         upload_kind([str(entry.path) for entry in manifest.entries]),
         workflow_import_kind(definition.purpose),

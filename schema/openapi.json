@@ -20738,6 +20738,14 @@
             "type": "boolean"
           },
           "file_count": {"title": "File Count", "type": "integer"},
+          "import_commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The commit whose import this upload asked for: the new one, or the head the source held already. A Run that starts later is the one of this commit.",
+            "title": "Import Commit"
+          },
           "import_state": {
             "anyOf": [
               {"$ref": "#/components/schemas/ConnectionState"},
@@ -20770,7 +20778,8 @@
           "import_state",
           "file_count",
           "thread_id",
-          "run_failure"
+          "run_failure",
+          "import_commit"
         ],
         "title": "SourceUploadBody",
         "type": "object"

@@ -47,6 +47,8 @@ export interface SourceUpload extends ImportedSource {
   readonly threadId: string | null;
   /** Why that Run can never start by itself; `null` otherwise, when the server starts it at its next round. */
   readonly runFailure: UpdateFailure | null;
+  /** The commit whose import the upload asked for; a Run that starts later is this commit's. */
+  readonly importCommit: string | null;
 }
 
 /** Why a source update's Run can never start by itself, so a person asks for it again. */
@@ -94,7 +96,8 @@ export function uploadDocuments(corpusId: string, archive: Blob, workflow: strin
       const body = readObject(value, "upload");
       return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"),
         importState: body["import_state"] == null ? null : readOneOf(body, "import_state", CONNECTION_STATES), fileCount: readInteger(body, "file_count"),
-        threadId: readNullableString(body, "thread_id"), runFailure: body["run_failure"] == null ? null : readOneOf(body, "run_failure", UPDATE_FAILURES) };
+        threadId: readNullableString(body, "thread_id"), runFailure: body["run_failure"] == null ? null : readOneOf(body, "run_failure", UPDATE_FAILURES),
+        importCommit: readNullableString(body, "import_commit") };
     },
   });
 }

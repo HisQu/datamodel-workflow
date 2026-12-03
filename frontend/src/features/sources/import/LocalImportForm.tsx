@@ -67,11 +67,14 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     submit(async () => {
       try {
         const opened = await openTargetCorpus(target);
-        const files: UploadFile[] = uploaded.documents.map((file) => ({ path: file.path, content: file.file }));
-        // A new segmentation for an existing corpus goes up beside the records; the Run brings it (D-6).
-        if (jsonLines && target.kind === "existingCorpus" && target.newSegmentation !== null) {
-          files.push({ path: SEGMENTATION_FILE, content: new Blob([segmentationText(target.newSegmentation)], { type: "application/json" }) });
-        }
+        const pickedFiles: UploadFile[] = uploaded.documents.map((file) => ({ path: file.path, content: file.file }));
+        // A new segmentation for an existing corpus goes up beside the records, in place of one among the picked files;
+        // the Run brings it (D-6).
+        const newSegmentation = jsonLines && target.kind === "existingCorpus" ? target.newSegmentation : null;
+        const files = newSegmentation === null ? pickedFiles : [
+          ...pickedFiles.filter((file) => file.path !== SEGMENTATION_FILE),
+          { path: SEGMENTATION_FILE, content: new Blob([segmentationText(newSegmentation)], { type: "application/json" }) },
+        ];
         const upload = await uploadDocuments(opened.corpusId, uploadArchive(files), workflow);
         setOutcome({ kind: "upload", corpusName: opened.name, upload });
         corpus.imported(opened.corpusId, jsonLines ? "flat" : "fromInput");

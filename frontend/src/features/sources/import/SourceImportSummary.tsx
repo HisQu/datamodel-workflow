@@ -42,7 +42,7 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
             <p>{upload.commit === null
               ? t("sources.import.result.uploadNotImported", { corpus: outcome.corpusName })
               : t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
-            <UploadRun upload={upload} onStarted={startsRun ? onStarted : undefined} />
+            <UploadRun projectId={projectId} upload={upload} onStarted={startsRun ? onStarted : undefined} />
           </>
         )}
       </StatusMessage>
@@ -63,10 +63,10 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
 
 /**
  * The upload's import Run, as the upload's answer names it (M2-2): handed to `onStarted` once, so the preparation turns
- * into it (WA-12); without `onStarted` only linked. No Run: why it can never start by itself, or that the server starts
- * it at its next round.
+ * into it (WA-12); without `onStarted` only linked. No Run: why it can never start by itself, or, while the server
+ * starts it at a next round, the Run of the upload's commit followed until it does.
  */
-function UploadRun({ upload, onStarted }: { upload: SourceUpload; onStarted?: (threadId: string) => void }) {
+function UploadRun({ projectId, upload, onStarted }: { projectId: string; upload: SourceUpload; onStarted?: (threadId: string) => void }) {
   const { t } = useTranslation();
   const { threadId, runFailure } = upload;
   // Once per Run: the caller may pass a new handler with each render.
@@ -77,10 +77,13 @@ function UploadRun({ upload, onStarted }: { upload: SourceUpload; onStarted?: (t
       onStarted(threadId);
     }
   }, [threadId, onStarted]);
+  if (threadId === null && runFailure === null) {
+    return <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.importCommit} onStarted={onStarted} />;
+  }
   if (threadId === null) {
     return (
       <p role="status" className="app-help-text">
-        {runFailure === null ? t("sources.import.run.starting") : <>{t("sources.import.run.failed")} {t(`sources.connections.failures.${runFailure}`)}</>}
+        {t("sources.import.run.failed")} {t(`sources.connections.failures.${runFailure}`)}
       </p>
     );
   }

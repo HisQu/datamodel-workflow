@@ -18546,6 +18546,11 @@ export interface components {
             created_source: boolean;
             /** File Count */
             file_count: number;
+            /**
+             * Import Commit
+             * @description The commit whose import this upload asked for: the new one, or the head the source held already. A Run that starts later is the one of this commit.
+             */
+            import_commit: string | null;
             /** @description With no new commit, how the import of these files stands: up_to_date only once the corpus holds them; a failed or missing import is asked for again. Null for a new commit. */
             import_state: components["schemas"]["ConnectionState"] | null;
             /** @description Why the import's Run can never start by itself; null otherwise. */

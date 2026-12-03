@@ -59,9 +59,11 @@ class DocumentRecordsTool:
         require_import_kind(upload_kind(list(files)), ImportFileKind.DOCUMENT_RECORDS)
         corpora = self._content.corpora
         records_file = files[str(records_file_of(list(files)))]
+        given = files.get(SEGMENTATION_FILE)
         limit = corpora.maximum_import_bytes
-        if records_file.size > limit:
-            # Not read beyond the limit, as an import body over HTTP is not (`request_body.py`).
+        if records_file.size + (0 if given is None else given.size) > limit:
+            # Neither is read beyond the limit, as an import body over HTTP is not
+            # (`request_body.py`): the segmentation comes with the import as a body's does.
             raise DmwError(
                 ErrorCode.CONTENT_LIMIT_EXCEEDED,
                 f"The import exceeds the limit content.maximum_import_bytes = {limit}.",
@@ -75,7 +77,6 @@ class DocumentRecordsTool:
                 "The document records file holds no records.",
                 details={"path": records_file.path},
             )
-        given = files.get(SEGMENTATION_FILE)
         segmentation = (
             None
             if given is None
