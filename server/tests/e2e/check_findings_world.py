@@ -5,8 +5,9 @@ concerns and whether the change brought it (Johannes, 3 Dec 12:05), staged for
     python -m tests.e2e.check_findings_world --sandbox-stage
 
 A merged fictional model whose terms the DMW library's "Ontology quality" shapes warn about
-(a benefice without a definition, two classes with the same English label); then two
-proposed changes:
+(a benefice without a definition, two classes with the same English label), with those
+shapes as the project's own item: a sandbox stack stops before its background install of the
+DMW library ends, so the library's file is staged as it is. Then two proposed changes:
 - "nothing-new": a new competency question; the model is unchanged, so every warning was
   already there;
 - "new-warning": a new class without a definition, so one warning is the change's own.
@@ -16,6 +17,7 @@ The stage's administrator, Ada Fictional, proposes both. Fictional people, texts
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from tests.api.threads_setup import _ok, build_api_world
@@ -45,6 +47,11 @@ ex:Abbey a owl:Class ; rdfs:label "abbey"@en , "Abtei"@de ;
 ex:Priory a owl:Class ; rdfs:label "abbey"@en , "Priorat"@de ;
     skos:definition "A fictional priory."@en .
 """
+QUALITY: Final = (
+    (Path(__file__).resolve().parents[2] / "seed" / "library" / "items" / "shapes")
+    .joinpath("ontology-quality.ttl")
+    .read_text(encoding="utf-8")
+)
 NEW_CLASS: Final = 'ex:Grange a owl:Class ; rdfs:label "grange"@en , "Grangie"@de .\n'
 QUESTION: Final[dict[str, JsonValue]] = {
     "kind": "competency_question",
@@ -80,7 +87,11 @@ def _merged_model(world: ApiWorld) -> str:
                     "name": "Fictional benefices",
                     "turtle": PREFIXES + MODEL,
                 },
-            }
+            },
+            {
+                "operation": "create",
+                "content": {"kind": "shapes", "name": "Ontology quality", "turtle": QUALITY},
+            },
         ],
     )
     change_set = f"/api/content/change-sets/{at(view, 'change_set', 'change_set_id')}"
@@ -95,7 +106,11 @@ def _merged_model(world: ApiWorld) -> str:
         }
         merged = world.client.post(f"{change_set}/merge", json=merge, headers=world.headers)
     _ok(merged)
-    [module] = [str(at(item, "new")) for item in each(view, "items")]
+    [module] = [
+        str(at(item, "new"))
+        for item in each(view, "items")
+        if at(item, "kind") == "ontology_module"
+    ]
     return module
 
 
