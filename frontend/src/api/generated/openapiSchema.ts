@@ -8069,6 +8069,54 @@ export interface components {
          * @enum {string}
          */
         ClaimKind: "explicit" | "interpretive" | "unresolved";
+        /**
+         * ClassAxiom
+         * @description How an expression relates to the class it defines.
+         * @enum {string}
+         */
+        ClassAxiom: "subclass_of" | "equivalent_class";
+        /** ClassDefinitionBody */
+        ClassDefinitionBody: {
+            /**
+             * Labels
+             * @description The labels of every term the statements name, by IRI.
+             */
+            labels: {
+                [key: string]: components["schemas"]["TermLabelBody"][];
+            };
+            /** Statements */
+            statements: components["schemas"]["DefinitionStatementBody"][];
+        };
+        /** ClassExpressionBody */
+        ClassExpressionBody: {
+            /**
+             * Cardinality
+             * @description For `min`, `max` and `exactly`.
+             */
+            cardinality: number | null;
+            /**
+             * Iri
+             * @description For `named`: a class or an individual.
+             */
+            iri: string | null;
+            /** @description `unreadable`: a part DMW can't put into words (shown as not readable). */
+            kind: components["schemas"]["ExpressionKind"];
+            /**
+             * On Property
+             * @description For a restriction.
+             */
+            on_property: string | null;
+            /**
+             * Operands
+             * @description The parts of `and`, `or`, `one_of`; the one of `not`; a restriction's filler.
+             */
+            operands: components["schemas"]["ClassExpressionBody"][];
+            /**
+             * Text
+             * @description For `literal`: its text as written.
+             */
+            text: string | null;
+        };
         /** CleanupReportBody */
         CleanupReportBody: {
             /** Expired */
@@ -9591,6 +9639,13 @@ export interface components {
                 [key: string]: components["schemas"]["InputBinding"];
             } | null;
         };
+        /** DefinitionChangeBody */
+        DefinitionChangeBody: {
+            /** @description Null: no axioms at the head. */
+            after: components["schemas"]["ClassDefinitionBody"] | null;
+            /** @description Null: no axioms at the base. */
+            before: components["schemas"]["ClassDefinitionBody"] | null;
+        };
         /** DefinitionProblemBody */
         DefinitionProblemBody: {
             /**
@@ -9610,6 +9665,11 @@ export interface components {
              * @description Where the problem is, such as `content.placeholders.text`.
              */
             path: string;
+        };
+        /** DefinitionStatementBody */
+        DefinitionStatementBody: {
+            axiom: components["schemas"]["ClassAxiom"];
+            expression: components["schemas"]["ClassExpressionBody"];
         };
         /** DefinitionValidationBody */
         DefinitionValidationBody: {
@@ -10427,6 +10487,11 @@ export interface components {
         ExportState: "requested" | "running" | "succeeded" | "failed";
         /** @enum {string} */
         ExportTargetKind: "graph_store" | "directory";
+        /**
+         * ExpressionKind
+         * @enum {string}
+         */
+        ExpressionKind: "named" | "literal" | "and" | "or" | "not" | "one_of" | "some" | "only" | "value" | "min" | "max" | "exactly" | "unreadable";
         /** ExternalConnectionBody */
         ExternalConnectionBody: {
             /**
@@ -13851,6 +13916,43 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ModuleUpdateBody */
+        ModuleUpdateBody: {
+            /**
+             * Module
+             * @description The ontology module item's ID.
+             */
+            module: string;
+            /** Name */
+            name: string;
+            /** New Commit */
+            new_commit: string;
+            /**
+             * New Release
+             * @description The head file's owl:versionInfo, if one.
+             */
+            new_release: string | null;
+            /**
+             * Old Commit
+             * @description Null: the module is pinned for the first time.
+             */
+            old_commit: string | null;
+            /**
+             * Old Release
+             * @description The base file's owl:versionInfo, if one.
+             */
+            old_release: string | null;
+            /**
+             * Ref
+             * @description The branch or tag the pin follows.
+             */
+            ref: string | null;
+            /**
+             * Repository
+             * @description Scheme, host and path only.
+             */
+            repository: string;
+        };
         /** MountBody */
         MountBody: {
             /**
@@ -17190,12 +17292,6 @@ export interface components {
             key: string;
         };
         /**
-         * RestrictionAxiom
-         * @description How a restriction relates to the term.
-         * @enum {string}
-         */
-        RestrictionAxiom: "subclass_of" | "equivalent_class";
-        /**
          * RestrictionConstraint
          * @enum {string}
          */
@@ -17513,6 +17609,11 @@ export interface components {
             maximum_comment_characters: number;
             /** @description What blocks a merge of the head; null when the reader asked without. */
             merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
+            /**
+             * Module Updates
+             * @description The upstream modules this change moves to another file (an import), with commits and releases before and after; empty for any other change.
+             */
+            module_updates?: components["schemas"]["ModuleUpdateBody"][];
             open_findings: components["schemas"]["OpenFindingsBody"];
             /**
              * Proposer Name
@@ -19601,7 +19702,7 @@ export interface components {
         };
         /** TermRestrictionBody */
         TermRestrictionBody: {
-            axiom: components["schemas"]["RestrictionAxiom"];
+            axiom: components["schemas"]["ClassAxiom"];
             /** Cardinality */
             cardinality: number | null;
             constraint: components["schemas"]["RestrictionConstraint"];
@@ -21469,6 +21570,13 @@ export interface components {
         UnitKind: "conversation" | "term" | "item" | "affected" | "check";
         /** UnitsBody */
         UnitsBody: {
+            /**
+             * Definitions
+             * @description By term IRI: the changed classes whose definition differs, before and after.
+             */
+            definitions: {
+                [key: string]: components["schemas"]["DefinitionChangeBody"];
+            };
             /** Head */
             head: string;
             /** Marks */

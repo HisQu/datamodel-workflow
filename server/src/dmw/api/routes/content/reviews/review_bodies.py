@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
         DependentFinding,
+        ModuleUpdate,
         OpenFindings,
         ReviewDecision,
         ReviewListEntry,
@@ -270,6 +271,30 @@ class ReviewSummaryBody(_Body):
     caller_can_merge: bool
 
 
+class ModuleUpdateBody(_Body):
+    module: str = Field(description="The ontology module item's ID.")
+    name: str
+    repository: str = Field(description="Scheme, host and path only.")
+    ref: str | None = Field(description="The branch or tag the pin follows.")
+    old_commit: str | None = Field(description="Null: the module is pinned for the first time.")
+    new_commit: str
+    old_release: str | None = Field(description="The base file's owl:versionInfo, if one.")
+    new_release: str | None = Field(description="The head file's owl:versionInfo, if one.")
+
+    @classmethod
+    def of(cls, update: ModuleUpdate) -> Self:
+        return cls(
+            module=update.module,
+            name=update.name,
+            repository=update.repository,
+            ref=update.ref,
+            old_commit=update.old_commit,
+            new_commit=update.new_commit,
+            old_release=update.old_release,
+            new_release=update.new_release,
+        )
+
+
 class ReviewViewBody(_Body):
     proposer_name: str | None = Field(
         default=None,
@@ -290,6 +315,11 @@ class ReviewViewBody(_Body):
         description="What blocks a merge of the head; null when the reader asked without."
     )
     actions: list[ReviewAction] = Field(description="What the caller may do now, and why not.")
+    module_updates: list[ModuleUpdateBody] = Field(
+        default_factory=list,
+        description="The upstream modules this change moves to another file (an import), "
+        "with commits and releases before and after; empty for any other change.",
+    )
 
     @classmethod
     def of(  # noqa: PLR0913 - the review's parts, each keyword-only and owned elsewhere
@@ -303,6 +333,7 @@ class ReviewViewBody(_Body):
         rebuild: MaintainedRebuildBody | None = None,
         dependents: Sequence[DependentFinding] = (),
         maintain_offers: Sequence[MaintainOffer] = (),
+        module_updates: Sequence[ModuleUpdate] = (),
     ) -> Self:
         """`maintained`: what blocks the merge for items the change keeps up to date (ADR-0044),
         shown with the other merge blocks, and `rebuild`, module C's rebuild of them;
@@ -343,6 +374,7 @@ class ReviewViewBody(_Body):
                 if view.merge_blocks is not None
                 else None
             ),
+            module_updates=[ModuleUpdateBody.of(update) for update in module_updates],
         )
 
 

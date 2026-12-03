@@ -52,7 +52,19 @@ export default function VersionOverviewPage() {
   const index = versions.value.findIndex((version) => version.commit === ontologyVersion);
   // A version older than the listed page has no listed predecessor to compare with.
   const previous = index < 0 ? null : (versions.value[index + 1] ?? null);
-  return <Overview key={ontologyVersion} projectId={projectId} commit={ontologyVersion} newest={index === 0} previous={previous} previousName={previous === null ? null : versionName(previous)} />;
+  // A tab left open on an older version says which is newer (3 Dec, IM-DATA-MODEL: "why does my version not update").
+  const newer = index > 0 ? (versions.value[0] ?? null) : null;
+  return (
+    <Overview
+      key={ontologyVersion}
+      projectId={projectId}
+      commit={ontologyVersion}
+      newest={index === 0}
+      newer={newer === null ? null : { commit: newer.commit, name: versionName(newer) }}
+      previous={previous}
+      previousName={previous === null ? null : versionName(previous)}
+    />
+  );
 }
 
 interface OverviewProps {
@@ -60,11 +72,13 @@ interface OverviewProps {
   readonly commit: string;
   /** Whether it is the project's newest version, whose pins a check for a newer upstream version moves. */
   readonly newest: boolean;
+  /** The newest version, when this one is older. */
+  readonly newer: { readonly commit: string; readonly name: string } | null;
   readonly previous: ContentVersion | null;
   readonly previousName: string | null;
 }
 
-function Overview({ projectId, commit, newest, previous, previousName }: OverviewProps) {
+function Overview({ projectId, commit, newest, newer, previous, previousName }: OverviewProps) {
   const { t } = useTranslation();
   const { name, reference } = useContentVersionName(projectId, commit);
   const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: reference === null ? [] : [reference] });
@@ -84,6 +98,15 @@ function Overview({ projectId, commit, newest, previous, previousName }: Overvie
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <Section title={title} hint={changeLine ?? undefined}>
+        {newer === null ? null : (
+          <p className="app-status-text-warning text-sm" role="status">
+            <Trans
+              i18nKey="ontologyViewer.overview.newer"
+              components={{ newest: <WorkspaceLink route={appPaths.ontologyVersionOverview(newer.commit)} className="app-link underline">{newer.name}</WorkspaceLink> }}
+              values={{ newest: newer.name }}
+            />
+          </p>
+        )}
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span>
             {previous === null || previousName === null ? (

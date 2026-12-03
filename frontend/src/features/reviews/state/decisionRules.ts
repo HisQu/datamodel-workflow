@@ -75,12 +75,11 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
 }
 
 /**
- * While decisions are open, none: the next open decision leads (the bar's "Next open"; Johannes, 4 Nov 19:22: with open
- * decisions, merge as the primary action left Daniel unguided). Then a blocked head leads with send-back; an uncovered
- * item my approval counts for leads with approval before merge.
+ * The action that settles the next decision merge admission leaves (`openMergeDecisions`; Johannes, 4 Nov 19:22: Daniel
+ * must be guided clearly): a blocked head leads with send-back; an uncovered item my approval counts for leads with
+ * approval; then merge, whose form takes the one confirmation. Unmarked units decide nothing, so they lead nowhere.
  */
-export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState, openDecisions: number): DecisionAction | null {
-  if (openDecisions > 0) return null;
+export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState): DecisionAction | null {
   if (review.mergeBlocks.blocked && actions.includes("request_changes") && actionAvailable("request_changes", review, state)) {
     return "request_changes";
   }

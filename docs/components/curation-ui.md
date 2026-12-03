@@ -519,9 +519,12 @@ request or decide in bulk are provisional too.
   registry: the step catalogue (`dmw.threads.preparation.step_catalogue.catalogue`, the engine lane's) must
   list it in the same commit, and a test holds the two together.
 - **Web app:** `/reviews/<change set>?unit=<unit key>` (a query parameter, not a path segment:
-  unit keys hold IRIs). `outline/` (`reviewOutline.ts`: groups, order, filters, the
-  open-decisions counter, next unresolved), `focus/` (term, item, affected and check units,
-  the Turtle editor, rename, technical details), `candidates/` (targets with the score
+  unit keys hold IRIs). `outline/` (`reviewOutline.ts`: groups, order, filters, next
+  unresolved), `state/reviewPageState.ts` (`openMergeDecisions`: the open-decisions counter
+  counts only what merge admission requires, a block, the one confirmation and missing
+  approvals, never unmarked units; 3 Dec), `focus/` (term, item, affected and check units, a
+  changed class's definition before and after, the Turtle editor, rename, technical details),
+  `candidates/` (targets with the score
   breakdown and evidence, the side-by-side comparison, keep · merge into · drop with field
   and module choices, dismiss, "may duplicate another term"), `context/` (who decides, marks,
   the unit's discussion), `decide/` (download), `state/keyboard.ts`. The conversation unit is

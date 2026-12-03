@@ -437,6 +437,45 @@
     "resubmitReason": "Änderungen wie erbeten vorgenommen.",
     "title": "Entscheidungen"
   },
+  "definition": {
+    "changed": "Die Definition von {{name}} hat sich geändert. Vergleichen Sie beide Seiten:",
+    "changedAs": "Die Definition von {{name}} hat sich geändert ({{changes}}). Vergleichen Sie beide Seiten:",
+    "none": "Keine Definition.",
+    "words": {
+      "and": "und",
+      "exactly": "{{property}} genau {{count}} {{filler}}",
+      "max": "{{property}} höchstens {{count}} {{filler}}",
+      "min": "{{property}} mindestens {{count}} {{filler}}",
+      "not": "nicht {{operand}}",
+      "one_of": "eines von {{members}}",
+      "only": "{{property}} nur {{filler}}",
+      "or": "oder",
+      "some": "{{property}} mindestens ein {{filler}}",
+      "unreadable": "(ein Teil, den DMW nicht in Worte fassen kann; siehe die technischen Details)",
+      "value": "{{property}} mit Wert {{filler}}"
+    }
+  },
+  "firstLines": {
+    "commits": "Commit {{commits}}",
+    "dependents": {
+      "none": "Nichts anderes liest die geänderten Module.",
+      "readers": "Von diesem Import nicht geändert; bitte ansehen:",
+      "rebuilt": "Wird in dieser Änderung vor dem Übernehmen neu erstellt: {{names}}.",
+      "title": "Was davon abhängt",
+      "updatedHere": "In dieser Änderung aktualisiert: {{names}}."
+    },
+    "from": "Aus",
+    "label": "Was diese Änderung ist und was jetzt zu tun ist",
+    "next": {
+      "approvals_one": "Jetzt: {{count}} Element wartet auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
+      "approvals_other": "Jetzt: {{count}} Elemente warten auf die Freigabe anderer Kuratorinnen oder Kuratoren.",
+      "blocked": "Jetzt: Beheben Sie, was das Übernehmen verhindert, und schicken Sie die Änderung zurück.",
+      "confirm": "Jetzt: Sehen Sie sich die Konflikte an und übernehmen Sie dann mit einer Bestätigung und einer Begründung.",
+      "merge": "Jetzt: Nichts braucht eine Entscheidung. Übernehmen Sie diese Version."
+    },
+    "none": "neu",
+    "ref": "Branch oder Tag {{ref}}"
+  },
   "fold": {
     "fold": "Darin zusammenfassen",
     "keep": "Behalten",
@@ -503,15 +542,21 @@
   },
   "kinds": {"corpus": "Korpus", "knowledge_data": "Wissensdaten"},
   "levels": {
+    "blocks": "Verhindert das Übernehmen",
+    "blocksMeaning": "Eine Konsistenzprüfung des Datenmodells schlägt fehl, eine Shape wird neu verletzt, oder Testdaten, die vorher stimmten, schlagen jetzt fehl. Beheben Sie das zuerst; keine Bestätigung hebt es auf.",
     "check": "Bitte ansehen",
     "checkExplained_one": "{{count}} zum Ansehen: etwas, worauf es sich stützt, hat seine Bedeutung geändert",
     "checkExplained_other": "{{count}} zum Ansehen: etwas, worauf sie sich stützen, hat seine Bedeutung geändert",
+    "checkMeaning": "Etwas, worauf sich ein Element stützt, hat seine Bedeutung geändert. Sehen Sie es sich an; das Übernehmen braucht dafür keine Bestätigung.",
     "conflict": "Konflikt",
     "conflictExplained_one": "{{count}} stützt sich auf etwas, das fehlt oder ihm jetzt widerspricht",
     "conflictExplained_other": "{{count}} stützen sich auf etwas, das fehlt oder ihnen jetzt widerspricht",
+    "conflictMeaning": "Etwas, worauf sich ein Element oder ein angenommenes Ergebnis stützt, fehlt oder widerspricht ihm jetzt. Vor dem Übernehmen bestätigen Sie einmal, mit einer Begründung, dass Sie alle gesehen haben.",
     "info": "Info",
     "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
-    "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie"
+    "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie",
+    "infoMeaning": "Nichts Verbundenes verwendet, was sich geändert hat. Nur zur Information.",
+    "meanings": "Was die Arten bedeuten"
   },
   "lifecycle": {
     "deprecatedNote": "Läuft noch, aber neue Pins werden gemeldet. Wechseln Sie zum Ersatz.",
@@ -563,6 +608,14 @@
     "title": "Diese Version kann nicht übernommen werden",
     "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
     "updateFromMain": "Aus der Hauptversion aktualisieren"
+  },
+  "merged": {
+    "module": "{{name}} hat jetzt die Version {{version}}",
+    "newRuns": "Neue Durchläufe lesen diese Version. Durchläufe, die vorher gestartet wurden, behalten ihre Version: Führen Sie sie erneut aus, um diese zu nutzen.",
+    "nothingToRedo": "Nichts Verbundenes wurde aus dem Geänderten erstellt.",
+    "open": "Diese Version öffnen",
+    "redo": "Aus dem Geänderten entstanden, zu prüfen oder neu zu erstellen:",
+    "version": "Übernommen: Der Inhalt hat jetzt die Version {{version}}."
   },
   "page": {
     "changes_one": "{{count}} geändertes Element",

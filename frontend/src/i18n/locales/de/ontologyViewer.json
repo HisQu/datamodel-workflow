@@ -95,6 +95,7 @@
     "changed": "Geändert seit {{previous}}",
     "comparedWith": "Verglichen mit <previous>{{previous}}</previous>",
     "copyPin": "Die genau gepinnte Datei kopieren",
+    "newer": "Dies ist nicht die neueste Inhaltsversion: <newest>{{newest}}</newest> ist neuer.",
     "noPrevious": "Keine frühere Version zum Vergleich aufgeführt.",
     "nothingChanged": "Kein weiteres Element hat sich geändert.",
     "open": "Was diese Version enthält",

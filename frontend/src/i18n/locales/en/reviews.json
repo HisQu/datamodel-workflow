@@ -424,6 +424,45 @@
     "resubmitReason": "Changes made as requested.",
     "title": "Decisions"
   },
+  "definition": {
+    "changed": "The definition of {{name}} changed. Compare both sides:",
+    "changedAs": "The definition of {{name}} changed ({{changes}}). Compare both sides:",
+    "none": "No definition.",
+    "words": {
+      "and": "and",
+      "exactly": "{{property}} exactly {{count}} {{filler}}",
+      "max": "{{property}} at most {{count}} {{filler}}",
+      "min": "{{property}} at least {{count}} {{filler}}",
+      "not": "not {{operand}}",
+      "one_of": "one of {{members}}",
+      "only": "{{property}} only {{filler}}",
+      "or": "or",
+      "some": "{{property}} some {{filler}}",
+      "unreadable": "(a part DMW can't put into words; see the technical details)",
+      "value": "{{property}} value {{filler}}"
+    }
+  },
+  "firstLines": {
+    "commits": "commit {{commits}}",
+    "dependents": {
+      "none": "Nothing else reads the changed modules.",
+      "readers": "Not changed by this import; look at them:",
+      "rebuilt": "Rebuilt in this change before the merge: {{names}}.",
+      "title": "What depends on it",
+      "updatedHere": "Updated in this change: {{names}}."
+    },
+    "from": "From",
+    "label": "What this change is and what to do now",
+    "next": {
+      "approvals_one": "Now: {{count}} item waits for another curator's approval.",
+      "approvals_other": "Now: {{count}} items wait for other curators' approval.",
+      "blocked": "Now: fix what blocks the merge, then send the change back.",
+      "confirm": "Now: look at the conflicts, then merge with one confirmation and a reason.",
+      "merge": "Now: nothing needs a decision. Merge this version."
+    },
+    "none": "new",
+    "ref": "branch or tag {{ref}}"
+  },
   "fold": {
     "fold": "Consolidate into it",
     "keep": "Keep",
@@ -490,15 +529,21 @@
   },
   "kinds": {"corpus": "Corpus", "knowledge_data": "Knowledge data"},
   "levels": {
+    "blocks": "Blocks the merge",
+    "blocksMeaning": "A consistency check of the data model fails, a shape is newly violated, or test data that held before fails now. Fix it first; no confirmation overrides it.",
     "check": "Needs inspection",
     "checkExplained_one": "{{count}} relies on something whose meaning changed",
     "checkExplained_other": "{{count}} rely on something whose meaning changed",
+    "checkMeaning": "Something an item relies on changed its meaning. Look at it; merging needs no confirmation for it.",
     "conflict": "Conflict",
     "conflictExplained_one": "{{count}} relies on something that is gone or now contradicts it",
     "conflictExplained_other": "{{count}} rely on something that is gone or now contradicts them",
+    "conflictMeaning": "Something an item or an accepted result relies on is gone or now contradicts it. Before merging, confirm once, with a reason, that you have seen them all.",
     "info": "Info",
     "infoExplained_one": "{{count}} for information: nothing connected uses it",
-    "infoExplained_other": "{{count}} for information: nothing connected uses them"
+    "infoExplained_other": "{{count}} for information: nothing connected uses them",
+    "infoMeaning": "Nothing connected uses what changed. Shown for information only.",
+    "meanings": "What these kinds mean"
   },
   "lifecycle": {
     "deprecatedNote": "Still runs, but new pins are flagged. Move to the replacement.",
@@ -550,6 +595,14 @@
     "title": "This version cannot be merged",
     "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
     "updateFromMain": "Update from main"
+  },
+  "merged": {
+    "module": "{{name}} is now {{version}}",
+    "newRuns": "New Runs read this version. Runs started before keep the version they started on: run them again to use it.",
+    "nothingToRedo": "Nothing connected was made from what changed.",
+    "open": "Open this version",
+    "redo": "Made from what changed, to check or make again:",
+    "version": "Merged: the content is now version {{version}}."
   },
   "page": {
     "changes_one": "{{count}} changed item",

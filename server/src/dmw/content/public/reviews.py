@@ -101,6 +101,7 @@ from dmw.content.term_alignment.alignments import (
 )
 from dmw.content.term_alignment.upstream_imports import pinned_repositories
 from dmw.content.term_alignment.upstream_modules import (
+    ModuleUpdate,
     UpstreamModule,
     UpstreamModules,
     shown_artifact,
@@ -160,6 +161,7 @@ __all__ = [
     "MarkView",
     "MergeAcknowledgement",
     "MergeBlocks",
+    "ModuleUpdate",
     "OpenFindings",
     "Presence",
     "ReferenceConcept",

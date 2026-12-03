@@ -7,6 +7,7 @@ import { useProjects } from "../../projects/projectContext";
 import { WorkspaceLink } from "../../shell/workspace";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad, type LoadState } from "../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../shared/loading/useRefreshWhileVisible";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import ReleaseButton from "../knowledgeData/releases/ReleaseButton";
 import ReleasesMenu from "../knowledgeData/releases/ReleasesMenu";
@@ -18,6 +19,8 @@ import { listModelVersions, resolveModelVersion } from "./modelVersions";
 import type { DataModelContext } from "./page/dataModelContext";
 import { dataModelPageOfPath, namesOneResource, pageShowsModelVersion } from "./page/dataModelPages";
 import ModelVersionPicker from "./page/ModelVersionPicker";
+
+const VERSIONS_REFRESH_MILLISECONDS = 60_000;
 
 /**
  * The Data model page (F19; the code keeps the name "ontology"), with one navigation level as
@@ -58,7 +61,9 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
   const { pathname } = useLocation();
   const { ontologyVersion } = useParams();
   const load = useCallback((signal: AbortSignal) => listModelVersions(projectId, signal), [projectId]);
-  const { state: versions, reload: reloadVersions } = useLoad(load);
+  const { state: versions, reload: reloadVersions, refresh: refreshVersions } = useLoad(load);
+  // A version merged elsewhere shows up in a tab left open, so an older version can say it is older (3 Dec, IM-DATA-MODEL).
+  useRefreshWhileVisible(refreshVersions, VERSIONS_REFRESH_MILLISECONDS);
   const labels = useVersionLabels(projectId, {
     itemVersions: [],
     collectionVersions: versions.status === "loaded" ? versions.value.map((version) => version.reference) : [],

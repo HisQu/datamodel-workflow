@@ -214,11 +214,6 @@ export function reviewOutline(inputs: OutlineInputs, filter: OutlineFilter = "al
   })).filter((group) => group.rows.length > 0);
 }
 
-/** Open decisions, as v1's counter: open proposals, and units I curate without my mark. */
-export function openDecisionCount(rows: readonly OutlineRow[]): number {
-  return rows.reduce((count, row) => count + row.candidatesToResolve + (row.needsMe && row.candidatesToResolve === 0 ? 1 : 0), 0);
-}
-
 /**
  * The next unresolved unit after `current` (needs me first, then the worst level), or
  * the one before with `direction` -1; wraps round; `null` if none is unresolved.

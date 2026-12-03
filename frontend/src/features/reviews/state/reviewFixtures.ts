@@ -50,6 +50,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       openedAt: "2026-10-19T10:00:00Z",
       history: [],
       originThreadEntries: [],
+      merge: null,
     },
     head: "h1",
     items: [
@@ -91,6 +92,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
     maximumCommentCharacters: 10000,
     mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
     actions: servedActions(),
+    moduleUpdates: [],
     ...overrides,
   };
 }

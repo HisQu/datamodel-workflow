@@ -55,7 +55,7 @@ it("names each kept-up-to-date item the merge waits for, with its fix", () => {
     { itemId: "summary-id", name: "Fictional summary", fix: "update_from_main", problem: null },
   ] } });
   const markup = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
-    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, openCount: 0, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
+    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, hasUnresolved: false, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
     createElement(MergeBlocksNotice, { review, technical: false, onChanged }))));
   expect(markup.match(/This version cannot be merged/g)).toHaveLength(1);
   expect(markup).toContain("Fictional guideline: waits for its rebuild.");

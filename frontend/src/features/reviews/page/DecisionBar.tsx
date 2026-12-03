@@ -6,7 +6,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { actionAvailable, curatesNone, offeredActions, primaryAction, servedAction, type DecisionAction } from "../state/decisionRules";
-import { blockingCount, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
+import { blockingCount, openMergeDecisions, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import DecisionForm from "./DecisionForm";
 import Chip from "../../../ui/feedback/Chip";
@@ -20,7 +20,7 @@ export default function DecisionBar({
   review,
   state,
   dispatch,
-  openCount,
+  hasUnresolved,
   unmarked,
   prefill,
   requested,
@@ -32,8 +32,8 @@ export default function DecisionBar({
   review: Review;
   state: ReviewPageState;
   dispatch: Dispatch<ReviewPageEvent>;
-  /** Open decisions, as v1's counter (curation-ui.md CU-2). */
-  openCount: number;
+  /** Whether "Next unresolved" has a unit to go to: reading aid, not a decision. */
+  hasUnresolved: boolean;
   unmarked: number;
   prefill: string;
   /** An action asked for by key (`a`, `r`, `m`), with a count so the same key opens it again. */
@@ -60,8 +60,8 @@ export default function DecisionBar({
   if (changeSet.state === "merged" || changeSet.state === "scrapped") {
     return <p className="app-text-muted text-sm">{t(`reviews.summary.closed.${changeSet.state}`)}</p>;
   }
-  const open = openCount;
-  const primary = primaryAction(actions, review, state, open);
+  const decisions = openMergeDecisions(review);
+  const primary = primaryAction(actions, review, state);
   const blocking = blockingCount(review);
   const busy = submission.state.status === "submitting";
   const uncovered = review.summary.uncovered.length;
@@ -98,15 +98,15 @@ export default function DecisionBar({
               ))
             : null}
           {uncovered > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: uncovered })}</span> : null}
-          {/* While decisions are open, their count stands on the way to them, below; once none is, here. */}
-          {open > 0 ? null : <Chip tone="success" className="ml-2 whitespace-nowrap">{t("reviews.curation.openDecisions", { count: open })}</Chip>}
+          {/* Only what merge admission requires counts (3 Dec: "do i need to go through 62 manually"). */}
+          <Chip tone={decisions.total === 0 ? "success" : "warning"} className="ml-2 whitespace-nowrap">
+            {t("reviews.curation.openDecisions", { count: decisions.total })}
+          </Chip>
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
-          {/* The one way to the next open decision (OW-10); `n` does the same. While decisions are open it is the primary
-              action, with their count, and no decision is (`primaryAction`; Johannes, 4 Nov 19:22: "guided clearly"). */}
-          <AppButton size="sm" variant={open > 0 ? "primary" : "ghost"} disabled={open === 0} aria-keyshortcuts="n" onClick={onNextOpen}>
+          {/* The way through the units worth reading (OW-10); `n` does the same. The decisions lead through the actions. */}
+          <AppButton size="sm" variant="ghost" disabled={!hasUnresolved} aria-keyshortcuts="n" onClick={onNextOpen}>
             {t("reviews.curation.nextUnresolved")}
-            {open > 0 ? <span className="tabular-nums">· {open}</span> : null}
           </AppButton>
           {actions.map((action) => (
             <AppButton

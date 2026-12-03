@@ -5,6 +5,8 @@ import {
   INITIAL_REVIEW_PAGE_STATE,
   blockingCount,
   mergeReady,
+  nextStep,
+  openMergeDecisions,
   reviewPageReducer,
 } from "./reviewPageState";
 import { EX, fictionalBlockedReview, fictionalReview as review, servedActions } from "./reviewFixtures";
@@ -52,6 +54,49 @@ describe("review page state", () => {
 
     expect(mergeReady(review({ actions: servedActions({ merge: "curates_none" }) }), state)).toBe(false);
     expect(mergeReady(review({ actions: servedActions({ merge: "change_set_state" }) }), state)).toBe(false);
+  });
+});
+
+/**
+ * Spec: 3 Dec 11:10 (IM-DATA-MODEL), "do i need to go through 62 manually": the count is the decisions merge admission
+ * requires, read from the facts module B serves for it (`content/reviews/rules.py`): `merge_blocks` (one send-back),
+ * `open_findings` (`OpenFindings.any`, the one acknowledgement `merge_acknowledgements` asks for, open possible
+ * duplicates included) and `uncovered_items` (each item still waiting for another curator). Nothing else counts.
+ */
+describe("open merge decisions", () => {
+  const none = { checkRunMissing: false, failingCheckIds: [], notRunnableCheckIds: [], conflictCheckMissing: false, conflictFindingCount: 0, openCandidateCount: 0, uncheckedQuestionIds: [], needsAcknowledgement: false };
+  const clear = () => review({ openFindings: none, conflictCheck: null });
+
+  it("counts nothing when admission needs nothing, however many units are unmarked", () => {
+    expect(openMergeDecisions(clear()).total).toBe(0);
+  });
+
+  it("counts every open finding, open possible duplicates included, as the one confirmation", () => {
+    const open = review({ openFindings: { ...none, conflictFindingCount: 7, openCandidateCount: 3, failingCheckIds: ["c"], needsAcknowledgement: true } });
+    expect(openMergeDecisions(open)).toEqual({ blocked: false, confirmation: true, approvals: 0, total: 1 });
+  });
+
+  it("counts a block once, however many violations it lists", () => {
+    const blocked = fictionalBlockedReview();
+    expect(openMergeDecisions({ ...blocked, openFindings: none }).total).toBe(1);
+  });
+
+  it("counts each item waiting for another curator, not one the viewer's own merge covers", () => {
+    const waiting = clear();
+    const summary = {
+      ...waiting.summary,
+      uncovered: [{ kind: "ontology_module" as const, itemId: "core" }, { kind: "ontology_module" as const, itemId: "events" }],
+      callerCovered: [{ kind: "ontology_module" as const, itemId: "core" }],
+    };
+    expect(openMergeDecisions({ ...waiting, summary })).toEqual({ blocked: false, confirmation: false, approvals: 1, total: 1 });
+  });
+
+  // Spec: 3 Dec 11:08, "first: What to do here now": one sentence, from the first decision admission leaves.
+  it("says to fix a block first, then to confirm, then who must approve, else to merge", () => {
+    expect(nextStep({ blocked: true, confirmation: true, approvals: 1, total: 3 })).toBe("blocked");
+    expect(nextStep({ blocked: false, confirmation: true, approvals: 1, total: 2 })).toBe("confirm");
+    expect(nextStep({ blocked: false, confirmation: false, approvals: 1, total: 1 })).toBe("approvals");
+    expect(nextStep(openMergeDecisions(clear()))).toBe("merge");
   });
 });
 

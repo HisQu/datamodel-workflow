@@ -30,6 +30,37 @@ export function reviewPageReducer(state: ReviewPageState, event: ReviewPageEvent
   }
 }
 
+/**
+ * The decisions left before this head merges, as module B admits a merge (reviews.md R-1 to R-3, `content/reviews/rules.py`):
+ * a block, fixed by sending the change back; the one confirmation that covers every open finding, open possible duplicates
+ * included; and each touched item still waiting for another curator's approval, which the viewer's own merge does not give.
+ * Unmarked units are reading, not decisions (3 Dec, IM-DATA-MODEL; Johannes, 11:10: "do i need to go through 62 manually").
+ */
+export interface OpenMergeDecisions {
+  readonly blocked: boolean;
+  readonly confirmation: boolean;
+  readonly approvals: number;
+  readonly total: number;
+}
+
+export function openMergeDecisions(review: Review): OpenMergeDecisions {
+  const key = (item: { readonly kind: string; readonly itemId: string }) => `${item.kind}:${item.itemId}`;
+  const mine = new Set(review.summary.callerCovered.map(key));
+  const approvals = review.summary.uncovered.filter((item) => !mine.has(key(item))).length;
+  const blocked = review.mergeBlocks.blocked;
+  const confirmation = review.openFindings.needsAcknowledgement;
+  return { blocked, confirmation, approvals, total: (blocked ? 1 : 0) + (confirmation ? 1 : 0) + approvals };
+}
+
+/** What to do now, the review's first sentence (3 Dec; Johannes, 11:08: "first: What to do here now"), from the decisions left. */
+export type NextStep = "blocked" | "confirm" | "approvals" | "merge";
+
+export function nextStep(decisions: OpenMergeDecisions): NextStep {
+  if (decisions.blocked) return "blocked";
+  if (decisions.confirmation) return "confirm";
+  return decisions.approvals > 0 ? "approvals" : "merge";
+}
+
 /** Findings that stand in the way of a silent merge: conflicts, failing or missing checks,
  * questions the change brings that check nothing, open possible duplicates over the review threshold. */
 export function blockingCount(review: Review): number {

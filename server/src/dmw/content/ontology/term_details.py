@@ -13,6 +13,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.ontology.class_expressions import (
+    CLASS_AXIOMS,
+    ClassAxiom,
+    ExpressionKind,
+    blank_index,
+    expression,
+)
 from dmw.content.ontology.model_graph import (
     DEFINITION_PREDICATES,
     LABEL_PREDICATES,
@@ -20,7 +27,6 @@ from dmw.content.ontology.model_graph import (
 )
 from dmw.content.ontology.reads import ontology_slice
 from dmw.content.rdf.terms import (
-    OWL_NAMESPACE,
     RDF_LANG_STRING,
     RDF_TYPE,
     XSD_STRING,
@@ -33,23 +39,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
-    from dmw.content.rdf.terms import RdfTriple, Subject, Term
+    from dmw.content.rdf.terms import RdfTriple
     from dmw.kernel.refs import VersionRef
-
-_OWL_RESTRICTION: Final = Iri(f"{OWL_NAMESPACE}Restriction")
-_OWL_ON_PROPERTY: Final = Iri(f"{OWL_NAMESPACE}onProperty")
-_OWL_ON_CLASS: Final = Iri(f"{OWL_NAMESPACE}onClass")
-_OWL_EQUIVALENT_CLASS: Final = Iri(f"{OWL_NAMESPACE}equivalentClass")
-_RDFS_SUBCLASS_OF: Final = Iri("http://www.w3.org/2000/01/rdf-schema#subClassOf")
-
-
-class RestrictionAxiom(StrEnum):
-    """How a restriction relates to the term."""
-
-    SUBCLASS_OF = "subclass_of"
-    """Every member of the term meets it."""
-    EQUIVALENT_CLASS = "equivalent_class"
-    """Being a member of the term means meeting it."""
 
 
 class RestrictionConstraint(StrEnum):
@@ -61,26 +52,16 @@ class RestrictionConstraint(StrEnum):
     EXACT_CARDINALITY = "exact_cardinality"
 
 
-_CONSTRAINT_OF_PREDICATE: Final = {
-    Iri(f"{OWL_NAMESPACE}someValuesFrom"): RestrictionConstraint.SOME_VALUES_FROM,
-    Iri(f"{OWL_NAMESPACE}allValuesFrom"): RestrictionConstraint.ALL_VALUES_FROM,
-    Iri(f"{OWL_NAMESPACE}hasValue"): RestrictionConstraint.HAS_VALUE,
-    Iri(f"{OWL_NAMESPACE}minCardinality"): RestrictionConstraint.MIN_CARDINALITY,
-    Iri(f"{OWL_NAMESPACE}minQualifiedCardinality"): RestrictionConstraint.MIN_CARDINALITY,
-    Iri(f"{OWL_NAMESPACE}maxCardinality"): RestrictionConstraint.MAX_CARDINALITY,
-    Iri(f"{OWL_NAMESPACE}maxQualifiedCardinality"): RestrictionConstraint.MAX_CARDINALITY,
-    Iri(f"{OWL_NAMESPACE}cardinality"): RestrictionConstraint.EXACT_CARDINALITY,
-    Iri(f"{OWL_NAMESPACE}qualifiedCardinality"): RestrictionConstraint.EXACT_CARDINALITY,
+_CONSTRAINT_OF_KIND: Final = {
+    ExpressionKind.SOME: RestrictionConstraint.SOME_VALUES_FROM,
+    ExpressionKind.ONLY: RestrictionConstraint.ALL_VALUES_FROM,
+    ExpressionKind.VALUE: RestrictionConstraint.HAS_VALUE,
+    ExpressionKind.MIN: RestrictionConstraint.MIN_CARDINALITY,
+    ExpressionKind.MAX: RestrictionConstraint.MAX_CARDINALITY,
+    ExpressionKind.EXACTLY: RestrictionConstraint.EXACT_CARDINALITY,
 }
-_AXIOM_ORDER: Final = tuple(RestrictionAxiom)
+_AXIOM_ORDER: Final = tuple(ClassAxiom)
 _CONSTRAINT_ORDER: Final = tuple(RestrictionConstraint)
-_CARDINALITY_CONSTRAINTS: Final = frozenset(
-    {
-        RestrictionConstraint.MIN_CARDINALITY,
-        RestrictionConstraint.MAX_CARDINALITY,
-        RestrictionConstraint.EXACT_CARDINALITY,
-    }
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,7 +81,7 @@ class TermStatement:
 class TermRestriction:
     """A named-property restriction on a class, e.g. "lives in some Monastery"."""
 
-    axiom: RestrictionAxiom
+    axiom: ClassAxiom
     on_property: str
     constraint: RestrictionConstraint
     filler: str | None
@@ -192,25 +173,28 @@ def _statements(
 def _restrictions(
     triples: frozenset[RdfTriple], own: list[RdfTriple]
 ) -> tuple[TermRestriction, ...]:
-    by_subject: dict[Subject, dict[Iri, list[Term]]] = {}
-    for triple in triples:
-        if isinstance(triple.subject, BlankNode):
-            by_subject.setdefault(triple.subject, {}).setdefault(triple.predicate, []).append(
-                triple.object
-            )
+    """The term's own named-property restrictions, read by the one class-expression reader."""
+    index = blank_index(triples)
     found: list[TermRestriction] = []
     for triple in own:
-        if not isinstance(triple.object, BlankNode):
+        axiom = CLASS_AXIOMS.get(triple.predicate)
+        if axiom is None or not isinstance(triple.object, BlankNode):
             continue
-        if triple.predicate == _RDFS_SUBCLASS_OF:
-            axiom = RestrictionAxiom.SUBCLASS_OF
-        elif triple.predicate == _OWL_EQUIVALENT_CLASS:
-            axiom = RestrictionAxiom.EQUIVALENT_CLASS
-        else:
+        read = expression(triple.object, index)
+        constraint = _CONSTRAINT_OF_KIND.get(read.kind)
+        if constraint is None or read.on_property is None:
             continue
-        restriction = _restriction(axiom, by_subject.get(triple.object, {}))
-        if restriction is not None:
-            found.append(restriction)
+        filler = read.operands[0] if read.operands else None
+        found.append(
+            TermRestriction(
+                axiom=axiom,
+                on_property=read.on_property,
+                constraint=constraint,
+                filler=None if filler is None else (filler.iri or filler.text),
+                filler_is_iri=filler is not None and filler.kind is ExpressionKind.NAMED,
+                cardinality=read.cardinality,
+            )
+        )
     found.sort(
         key=lambda r: (
             _AXIOM_ORDER.index(r.axiom),
@@ -220,48 +204,3 @@ def _restrictions(
         )
     )
     return tuple(found)
-
-
-def _restriction(axiom: RestrictionAxiom, objects: dict[Iri, list[Term]]) -> TermRestriction | None:
-    on_property = _single(objects.get(_OWL_ON_PROPERTY))
-    if _OWL_RESTRICTION not in objects.get(RDF_TYPE, []) or not isinstance(on_property, Iri):
-        return None
-    for predicate, constraint in _CONSTRAINT_OF_PREDICATE.items():
-        value = _single(objects.get(predicate))
-        if value is None:
-            continue
-        if constraint in _CARDINALITY_CONSTRAINTS:
-            if not isinstance(value, Literal) or not value.lexical_form.isdigit():
-                return None
-            on_class = _single(objects.get(_OWL_ON_CLASS))
-            return TermRestriction(
-                axiom=axiom,
-                on_property=on_property.value,
-                constraint=constraint,
-                filler=on_class.value if isinstance(on_class, Iri) else None,
-                filler_is_iri=isinstance(on_class, Iri),
-                cardinality=int(value.lexical_form),
-            )
-        return TermRestriction(
-            axiom=axiom,
-            on_property=on_property.value,
-            constraint=constraint,
-            filler=_filler_text(value),
-            filler_is_iri=isinstance(value, Iri),
-            cardinality=None,
-        )
-    return None
-
-
-def _single(values: list[Term] | None) -> Term | None:
-    return values[0] if values is not None and len(values) == 1 else None
-
-
-def _filler_text(value: Term) -> str | None:
-    match value:
-        case Iri(value=iri):
-            return iri
-        case Literal(lexical_form=text):
-            return text
-        case BlankNode():
-            return None

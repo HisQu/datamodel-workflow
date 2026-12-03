@@ -19,6 +19,13 @@ from dmw.content.domain.project_items import (
     ProjectItemVersion,
     RdfItemVersion,
 )
+from dmw.content.ontology.class_expressions import (
+    ClassAxiom,
+    ClassDefinition,
+    ClassExpression,
+    DefinitionChange,
+    ExpressionKind,
+)
 from dmw.content.ontology.model_graph import (
     ModelGraph,
     OntologyTerm,
@@ -34,7 +41,6 @@ from dmw.content.ontology.slice.model import (
 )
 from dmw.content.ontology.slice.surfaces import TextUnit
 from dmw.content.ontology.term_details import (
-    RestrictionAxiom,
     RestrictionConstraint,
     TermDetails,
     TermRestriction,
@@ -128,16 +134,21 @@ __all__ = [
     "CheckRun",
     "CheckRunId",
     "CheckedGraph",
+    "ClassAxiom",
+    "ClassDefinition",
+    "ClassExpression",
     "CompetencyQuestionContent",
     "CompetencyQuestionVersion",
     "CreateItem",
     "CreateItemBody",
+    "DefinitionChange",
     "DeriveItem",
     "DeriveItemBody",
     "Direction",
     "Edge",
     "ExampleEvidence",
     "ExpectedViolation",
+    "ExpressionKind",
     "FewShotExampleContent",
     "FewShotExampleVersion",
     "FieldDiff",
@@ -178,7 +189,6 @@ __all__ = [
     "RemoveItemBody",
     "ReplaceItem",
     "ReplaceItemBody",
-    "RestrictionAxiom",
     "RestrictionConstraint",
     "SaveIntent",
     "SelectedSlice",

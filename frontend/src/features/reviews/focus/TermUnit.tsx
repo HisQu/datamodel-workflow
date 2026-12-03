@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import type { DefinitionChange } from "../../../api/content/classDefinitionDecoders";
 import type { CandidateListing, ReviewUnit } from "../../../api/content/curationApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import CandidateBlock from "../candidates/CandidateBlock";
@@ -9,6 +10,7 @@ import ConflictRowView from "../conflicts/ConflictRowView";
 import type { OutlineGroupKey } from "../outline/reviewOutline";
 import TripleList from "../page/TripleList";
 import { allows } from "../state/decisionRules";
+import DefinitionChangeView from "./DefinitionChangeView";
 import RenameTerm from "./RenameTerm";
 import TechnicalDetails from "./TechnicalDetails";
 import { plainTermText, termFieldChanges } from "./termFieldChanges";
@@ -19,8 +21,9 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 
 /**
  * One term of the change set (curation-ui.md CU-3): a sentence first, then each field
- * before and after, its possible duplicates (CU-6), and the connected items that use it.
- * The N-Triples stay behind "Technical details".
+ * before and after, a changed class's whole definition before and after, its possible
+ * duplicates (CU-6), and the connected items and accepted results that use it. The
+ * N-Triples stay behind "Technical details".
  */
 export default function TermUnit({
   unit,
@@ -28,6 +31,7 @@ export default function TermUnit({
   name,
   review,
   candidates,
+  definition,
   canEdit,
   technical,
   onFocusItem,
@@ -38,6 +42,8 @@ export default function TermUnit({
   name: string;
   review: Review;
   candidates: CandidateListing | null;
+  /** A changed class's definition before and after, when it differs. */
+  definition: DefinitionChange | undefined;
   canEdit: boolean;
   technical: boolean;
   onFocusItem: (itemId: string) => void;
@@ -47,6 +53,8 @@ export default function TermUnit({
   const headingId = useId();
   const labels = useReviewTermNames(review);
   const changes = termFieldChanges(unit, labels);
+  // A shown definition says what its statements say, the named parents included.
+  const fields = definition === undefined ? changes.fields : changes.fields.filter((field) => !DEFINITION_FIELDS.has(field.predicateKey ?? ""));
   const term = unit.term ?? "";
   const kind = t(`reviews.curation.kinds.${group}`);
   const parents = changes.addedParents.map(plainTermText).join(", ");
@@ -62,7 +70,7 @@ export default function TermUnit({
         {parents !== "" ? t("reviews.curation.sentence.parents", { names: parents }) : null}
         <span className="app-text-muted block font-mono text-xs">{term}</span>
       </p>
-      {changes.fields.length > 0 ? (
+      {fields.length > 0 ? (
         <table className="app-table w-full table-fixed text-sm">
           <caption className="sr-only">{t("reviews.curation.fieldsCaption", { name })}</caption>
           <thead>
@@ -73,7 +81,7 @@ export default function TermUnit({
             </tr>
           </thead>
           <tbody>
-            {changes.fields.map((field) => (
+            {fields.map((field) => (
               <tr key={field.predicate} className="app-table-row align-top">
                 <th scope="row" className="app-table-cell px-2 py-1 text-left font-medium" title={field.predicate}>
                   {field.predicateKey !== null ? t(`reviews.predicates.${field.predicateKey}`) : field.predicateName}
@@ -89,8 +97,14 @@ export default function TermUnit({
           </tbody>
         </table>
       ) : null}
-      <TripleList title={t("reviews.curation.otherAdded", { count: changes.otherAdded.length })} lines={changes.otherAdded} labels={labels} tone="added" />
-      <TripleList title={t("reviews.curation.otherRemoved", { count: changes.otherRemoved.length })} lines={changes.otherRemoved} labels={labels} tone="removed" />
+      {definition === undefined ? (
+        <>
+          <TripleList title={t("reviews.curation.otherAdded", { count: changes.otherAdded.length })} lines={changes.otherAdded} labels={labels} tone="added" />
+          <TripleList title={t("reviews.curation.otherRemoved", { count: changes.otherRemoved.length })} lines={changes.otherRemoved} labels={labels} tone="removed" />
+        </>
+      ) : (
+        <DefinitionChangeView change={definition} term={term} name={name} review={review} />
+      )}
       {unit.change === "added" || views.length > 0 ? (
         <CandidateBlock
           key={`${review.head}:${term}`}
@@ -131,3 +145,5 @@ export default function TermUnit({
     </div>
   );
 }
+
+const DEFINITION_FIELDS: ReadonlySet<string> = new Set(["subClassOf", "equivalentClass"]);

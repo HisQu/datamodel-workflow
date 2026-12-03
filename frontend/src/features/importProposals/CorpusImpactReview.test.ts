@@ -12,7 +12,7 @@ vi.mock("./impactApi", () => ({ carryForwardImpact: vi.fn(), getImpactReport: vi
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: Record<string, unknown>) => values === undefined ? key : `${key} ${JSON.stringify(values)}` }) }));
 
 const proposal: ImportProposal = {
-  changeSet: { changeSetId: "fictional", projectId: "project", title: "Fictional import", description: "", state: "open", openedBy: "curator", openedAt: "2026-10-25T00:00:00Z", history: [], originThreadEntries: [] },
+  changeSet: { changeSetId: "fictional", projectId: "project", title: "Fictional import", description: "", state: "open", openedBy: "curator", openedAt: "2026-10-25T00:00:00Z", history: [], originThreadEntries: [], merge: null },
   corpusId: "corpus", corpusName: "Fictional", head: "reviewed", corpusMoved: false, segmentationChanged: false, provenance: null, documents: [], counts: { added: 0, modified: 1, removed: 0, unchanged: 0, total: 1 }, offset: 0, limit: 50, nextOffset: null, mayReview: true,
 };
 const report: ImpactReport = { head: "reviewed", documentsChanged: 1, findings: [

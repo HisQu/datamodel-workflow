@@ -11,12 +11,14 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ItemUnit from "../focus/ItemUnit";
 import ChecksPanel from "./ChecksPanel";
 import DecisionHistory from "./DecisionHistory";
+import MergedVersion from "./MergedVersion";
 
 /**
  * A change set where a step of its Run reviews it (ADR-0031 D4; IM-THREAD: "A review is a step of its Run and opens
  * there, never as a separate page"): what its author wrote it for, such as each drafted question's evidence; each
  * changed item as the review page shows it; then the checks of its head with their findings; once decided, first the
- * decisions. It only shows; the step's own answer confirms it or talks with the agent.
+ * decisions, and once merged, before them, the version the merge made and what to make again. It only shows; the
+ * step's own answer confirms it or talks with the agent.
  */
 export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string }) {
   const { t } = useTranslation();
@@ -27,8 +29,11 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const review = state.value;
   const decided = review.changeSet.state === "merged" || review.changeSet.state === "scrapped";
+  const merge = review.changeSet.state === "merged" ? review.changeSet.merge : null;
   return (
     <div className="mt-1 space-y-3">
+      {/* What the merge made and what to do next leads once merged (3 Dec: "why does my version not update"). */}
+      {merge === null ? null : <MergedVersion review={review} mergeCommit={merge.mergeCommit} />}
       {/* A decided review reads here, in its Run, with the decisions taken on it (#242; IM-THREAD, F143): read-only, as
           the review's own history shows them; the merge line of the Run's log leads here. */}
       {decided ? <DecidedHistory review={review} /> : null}
