@@ -1,10 +1,6 @@
-"""The built-in tool `propose_upstream_change@1` (M6, the ontology loop; Johannes, 3 Dec:
-"Draft PR now"; built provisionally 2026-12-03, awaiting Johannes): the change set a curator
-asked to merge in the review step before it, proposed to the upstream repository of the
-pinned modules it changes, as a draft pull request. Module B prepares the files from the
-commit the modules were imported from, module A's GitHub App writes them; the tool runs it
-as that curator, who must also hold `make_release` (reused, built provisionally, awaiting
-Johannes's acceptance: an outward write in the project's name)."""
+"""The built-in tool `propose_upstream_change@1` (M6, the ontology loop; built provisionally
+2026-12-03): its interface, permission and call-line status. It runs in
+`upstream_proposal_effects.py`."""
 
 from __future__ import annotations
 
