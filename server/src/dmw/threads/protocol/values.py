@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Final
+from typing import Annotated, Final, Self
 
 from pydantic import (
     AfterValidator,
@@ -21,7 +21,9 @@ from pydantic import (
     Field,
     JsonValue,
     StringConstraints,
+    ValidationError,
     WithJsonSchema,
+    model_validator,
 )
 
 from dmw.kernel.errors import ErrorCode
@@ -160,6 +162,25 @@ class Problem(ProtocolModel):
     code: ErrorCodeIdentifier
     request_id: UuidV7
     details: dict[str, JsonValue]
+    """Facts about this occurrence. A code the registry gives a cause type (`agent_failed`)
+    must carry details of that type; they stay as sent, so the log keeps them unchanged."""
+
+    @model_validator(mode="after")
+    def _details_fit_their_code(self) -> Self:
+        code = ErrorCode.of_identifier(self.code)
+        cause = None if code is None else code.value.cause
+        if cause is None:
+            return self
+        try:
+            cause.model_validate(self.details)
+        except ValidationError as error:
+            # Names the fields only: their values may be the agent's own words (D-4).
+            fields = sorted(
+                {".".join(str(part) for part in item["loc"]) for item in error.errors()}
+            )
+            message = f"details do not fit the cause of {self.code}: {', '.join(fields)}"
+            raise ValueError(message) from None
+        return self
 
 
 class EmptyPayload(ProtocolModel):

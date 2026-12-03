@@ -207,7 +207,9 @@ def _problem(
         detail = "The turn ended without a result."
         if contact is ProviderContact.POSSIBLE:
             detail += " The provider may have been reached, so it is not repeated by itself."
-        return ItemProblem(code="turn_failed", detail=detail, step_key=step_key)
+        # The registry's code for a turn that ended without a result, as the server records it
+        # (server_keys/turn_execution.py). Rows stored before 2 Dec keep "turn_failed".
+        return ItemProblem(code=ErrorCode.AGENT_FAILED.identifier, detail=detail, step_key=step_key)
     return ItemProblem(code=recorded.code, detail=recorded.detail, step_key=step_key)
 
 

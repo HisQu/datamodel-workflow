@@ -1,6 +1,9 @@
 import { problemCodeSpecifications } from "./generated/problemSpecifications.js";
 import type { Problem, ProblemCode } from "./messages.js";
 
+/** The typed causes the server's registry gives some codes' details (kernel/problem_causes.py). */
+export type { AgentFailedCause, AgentFailureReason, SessionOpenStage, UsageLimit } from "./generated/problemSpecifications.js";
+
 /** The codes this connector raises (connector-protocol.md "Errors"). */
 export type ConnectorProblemCode = Extract<
   ProblemCode,

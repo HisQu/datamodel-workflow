@@ -1,4 +1,5 @@
 {
+  "agentSaid": "The agent said: {{words}}",
   "anotherProject": "of another project",
   "appOutdated": {
     "message": "Reload the page to continue with the new version.",

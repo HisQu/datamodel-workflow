@@ -1,14 +1,10 @@
+import type { UsageLimit } from "../../protocol/problems.js";
+
 /**
  * Which limit of the LLM account behind an agent stopped a turn, and when it is free again, as
  * checked fields the Run can word: never the agent's words (D-4 of the connector-setup draft).
+ * The limits are the server registry's (`UsageLimit` of `agent_failed`'s cause).
  */
-
-/**
- * The account's limit: Claude Code's 5-hour session limit or its weekly limit (also the weekly
- * limit of one LLM, such as Opus), a provider's request rate limit, or a usage or credit limit
- * that names no window (Codex's usage limit, an account out of credit).
- */
-export type UsageLimit = "five_hour" | "weekly" | "rate" | "usage";
 
 export interface UsageLimitFacts {
   readonly limit: UsageLimit;

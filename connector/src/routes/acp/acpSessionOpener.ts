@@ -11,7 +11,7 @@ import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/wor
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import { AcpAgentConnection, AgentAnswerTimeoutError, AgentProgramNotStartedError, type AnswerLimit, type ReopenedSession } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
-import type { SessionOpenStage } from "./agentFailure.js";
+import type { SessionOpenStage } from "../../protocol/problems.js";
 import { adapterEnvironment, adapterLaunch, claudeAdapter, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
 import { claudeSessionMeta } from "./claudeSessionOptions.js";
 import { commandsAllowed, commandsSandboxed } from "./commandSandbox.js";

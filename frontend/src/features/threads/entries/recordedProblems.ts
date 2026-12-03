@@ -1,4 +1,5 @@
 import type { ProblemPayload, ThreadEntry } from "../../../api/threads/liveMessages";
+import { causeOf } from "../../../errors/problemCauses";
 import type { UiError } from "../../../errors/uiError";
 
 type RecordedProblem = ProblemPayload["problem"];
@@ -34,7 +35,7 @@ export function recordedProblemError(problem: RecordedProblem): UiError {
  * connectors that predate naming the agent in the failure. Whether and which tested version to
  * offer is the PC's now, not the failure's.
  */
-export function testedProgramAgent(problem: Pick<RecordedProblem, "details">): string | null {
-  const { agent_id: agentId, program_choice: choice } = problem.details;
-  return typeof agentId === "string" && choice === "own" ? agentId : null;
+export function testedProgramAgent(problem: Pick<RecordedProblem, "code" | "details">): string | null {
+  const failed = causeOf(problem, "agent_failed");
+  return failed?.program_choice === "own" && typeof failed.agent_id === "string" ? failed.agent_id : null;
 }

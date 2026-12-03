@@ -42,6 +42,23 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: problem("content_store_failed", 500) }).retryable).toBe(true);
   });
 
+  // Spec: M1, the server's error registry decides whether trying again helps; the web app keeps no list of its own.
+  it("offers a retry exactly where the server's registry says trying again helps", () => {
+    expect(describeUiError({ kind: "problem", problem: problem("connector_busy", 503) }).retryable).toBe(true);
+    expect(describeUiError({ kind: "problem", problem: problem("capability_mismatch", 422) }).retryable).toBe(false);
+  });
+
+  // Spec: D-4 (Johannes, 2 Dec 17:22): a Run shows the agent's own failure words, redacted and bounded by the server,
+  // beside DMW's classified cause; only for the code whose cause carries them.
+  it("carries an agent failure's own words beside DMW's text, and no other code's", () => {
+    const words = "Fictional provider error: overloaded.";
+    const failed = { ...problem("agent_failed", 502), details: { reason: "error", agent_message: words } };
+    const other = { ...problem("agent_unavailable", 503), details: { agent_message: words } };
+    expect(describeUiError({ kind: "problem", problem: failed })).toMatchObject({ messageKey: "errors.problem.agent_failed.message", agentMessage: words });
+    expect(describeUiError({ kind: "problem", problem: other }).agentMessage).toBeUndefined();
+    expect(describeUiError({ kind: "problem", problem: problem("agent_failed", 502) }).agentMessage).toBeUndefined();
+  });
+
   it("names an unknown code instead of passing it off as a known one", () => {
     const description = describeUiError({ kind: "problem", problem: problem("item_not_found", 404) });
     expect(description).toMatchObject({
