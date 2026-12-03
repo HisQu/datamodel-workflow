@@ -33,7 +33,7 @@ class Redacted:
 
 @final
 class SecretScreening:
-    __slots__ = ("_patterns",)
+    __slots__ = ("_markers", "_patterns")
 
     def __init__(self, patterns: Sequence[SecretPatternSetting]) -> None:
         compiled: list[tuple[str, re2._Regexp]] = []
@@ -48,6 +48,10 @@ class SecretScreening:
                     cause=error,
                 ) from error
         self._patterns = tuple(compiled)
+        # Only a marker this screening writes is kept whole: words may hold a look-alike
+        # (`[redacted: <a token>]`), which is screened like any other text.
+        written = "|".join(re.escape(f"[redacted: {name}]") for name, _pattern in compiled)
+        self._markers = re.compile(f"({written})" if written else "(?!)")
 
     def reject_secrets(self, text: str, *, field: str) -> None:
         """Raise `secret_detected` if `text` matches a pattern."""
@@ -61,11 +65,12 @@ class SecretScreening:
                 )
 
     def redact(self, text: str) -> Redacted:
-        """`text` with each match replaced by its pattern's marker. A marker is never screened
-        again, even by a pattern that matches it, so screening screened text changes nothing."""
+        """`text` with each match replaced by its pattern's marker. A marker of this screening
+        is never screened again, even by a pattern that matches it, so screening screened text
+        changes nothing."""
         names: list[str] = []
         for name, pattern in self._patterns:
-            pieces = _MARKER.split(text)  # markers at the odd places, kept whole
+            pieces = self._markers.split(text)  # markers at the odd places, kept whole
             replaced = "".join(
                 piece if place % 2 else pattern.sub(f"[redacted: {name}]", piece)
                 for place, piece in enumerate(pieces)
@@ -94,23 +99,20 @@ class SecretScreening:
         so redact and cut until nothing changes; text that does not settle within a few passes
         is dropped whole (empty), never kept half screened."""
         for _ in range(_SETTLING_PASSES):
-            screened = _cut(self.redact(text).text, maximum)
+            screened = self._cut(self.redact(text).text, maximum)
             if screened == text:
                 return text
             text = screened
         return ""
 
+    def _cut(self, text: str, maximum: int) -> str:
+        """`text` cut to at most `maximum` characters, before a marker the cut would split."""
+        for marker in self._markers.finditer(text):
+            if marker.start() >= maximum:
+                break
+            if maximum < marker.end():
+                return text[: marker.start()]
+        return text[:maximum]
+
 
 _SETTLING_PASSES: Final = 4
-_MARKER: Final = re.compile(r"(\[redacted: [a-z][a-z0-9_]{0,62}\])")
-"""A marker `redact` wrote: `[redacted: <pattern name>]`, as pattern names are spelled."""
-
-
-def _cut(text: str, maximum: int) -> str:
-    """`text` cut to at most `maximum` characters, before a marker the cut would split."""
-    for marker in _MARKER.finditer(text):
-        if marker.start() >= maximum:
-            break
-        if maximum < marker.end():
-            return text[: marker.start()]
-    return text[:maximum]

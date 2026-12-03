@@ -184,6 +184,22 @@ def test_a_pattern_matching_its_own_marker_keeps_the_rest_of_the_words() -> None
     assert written.screened(matching) == written
 
 
+@pytest.mark.parametrize(
+    "token",
+    [
+        # Lowercase only, as an issued token can be: it fits a pattern name's spelling.
+        TokenPurpose.JOIN_LINK.value + "fictional_join_token_0123456789",
+        SecretToken.issue(TokenPurpose.JOIN_LINK).value,
+    ],
+)
+def test_a_look_alike_marker_in_the_words_does_not_shield_a_token(token: str) -> None:
+    """Orchestrator, 3 Dec, on the P2-8 fix: only a marker this screening writes is kept
+    whole; the agent's words may hold `[redacted: <a token>]`."""
+    screened = SCREENING.screen_agent_words({"agent_message": f"See [redacted: {token}] now."})
+
+    assert screened == {"agent_message": "See [redacted: [redacted: dmw_token]] now."}
+
+
 def test_the_cut_at_the_bound_never_splits_a_marker() -> None:
     words = "0" * (AGENT_MESSAGE_MAXIMUM - 11) + " " + FICTIONAL_KEY
 
