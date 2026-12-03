@@ -133,21 +133,16 @@ class KnowledgeHandoff:
 
     async def instance_data_at(self, thread_id: ThreadId, number: int) -> InstanceDataFacts:
         """The instance data entry `number` on the Thread's path holds, recorded or not: a
-        step's submission or a person's reviewed set, as D reads a Run's draft output (M4)."""
+        step's submission or a person's reviewed set, as D reads a Run's draft output (M4).
+        Its individuals are named under the entry itself, from what the entry holds alone, so
+        the same entry always reads the same: a later recording elsewhere changes nothing."""
         entry = await self._context.log.entry_on_path(await self._reads.record(thread_id), number)
         match None if entry is None else entry.payload:
-            case StepOutputPayload(output=InstanceDataSet() as data):
+            case (
+                StepOutputPayload(output=InstanceDataSet() as data)
+                | HumanInputPayload(result=InstanceDataSet() as data)
+            ):
                 return instance_data_facts(data, entity_root=None)
-            case HumanInputPayload(result=InstanceDataSet() as data):
-                # A reviewed set keeps its lineage's individuals, as recording it does.
-                loaded = await self._context.runner.load(thread_id)
-                output = data_output_at(loaded.path, number)
-                root = (
-                    await self._entity_root(output, loaded.path)
-                    if isinstance(output, HumanOutput)
-                    else None
-                )
-                return instance_data_facts(data, entity_root=root)
             case _:
                 raise DmwError(
                     ErrorCode.RESOURCE_NOT_FOUND,

@@ -30,6 +30,7 @@ from dmw.data.knowledge.graphs.regest_values import (
     IndividualValue,
     LiteralValue,
     RegestAnchor,
+    RegestDocument,
     RegestIndividual,
     RegestResult,
     RegestRow,
@@ -43,15 +44,17 @@ from dmw.data.knowledge.graphs.regest_values import (
 from dmw.kernel.rdf_vocabularies import DCTERMS, RDF, RDF_TYPE, RDFS
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
-    from dmw.content.public.project import CanonicalGraph
+    from dmw.content.public.project import CanonicalGraph, OntologyTerm
+    from dmw.data.knowledge.domain.facts import InstanceDataFacts
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
+    from dmw.kernel.refs import VersionRef
+
 
 NAME_PREDICATES: Final = frozenset({RDFS["label"].value, SKOS_NAMESPACE + "prefLabel"})
 """Predicates that name an individual or a term: its name, not a row."""
-_PARENT_PREDICATES: Final = (RDFS["subClassOf"], RDFS["subPropertyOf"])
 _NOTE: Final = re.compile(r"\s*\(([^()]*)\)$")
 
 
@@ -70,6 +73,9 @@ class RegestResultGraph:
     """One result's graph on the document, its source text included, and how to read it."""
 
     source: str
+    revision: str
+    """The immutable name of these statements: a result key with its revision, or the entry
+    that holds a draft."""
     model: str
     view: str | None
     graph: CanonicalGraph
@@ -81,7 +87,11 @@ class RegestResultGraph:
 def preferred_text(texts: Iterable[RdfLiteral], language: str) -> RdfLiteral | None:
     """D's one language rule: the reader's language, else English, else untagged, else any
     other; the first given wins a tie."""
-    return min(texts, key=lambda text: _rank(text.language, language), default=None)
+    return _preferred(texts, language, lambda text: text.language)
+
+
+def _preferred[T](texts: Iterable[T], language: str, tag: Callable[[T], str | None]) -> T | None:
+    return min(texts, key=lambda text: _rank(tag(text), language), default=None)
 
 
 def _rank(tag: str | None, language: str) -> int:
@@ -106,29 +116,29 @@ def without_notes(name: str, notes: Sequence[str]) -> str:
 
 
 def numbered_statements(
-    graph: CanonicalGraph, iris: KnowledgeIris, result: ResultReference, count: int
+    graph: CanonicalGraph, iris: KnowledgeIris, result: ResultReference, data: InstanceDataFacts
 ) -> tuple[NumberedStatement, ...]:
-    """A result's statements 1 to `count`, keyed and their members and targets ordered by the
-    writer's `KnowledgeIris`; one without members in this graph is left out."""
+    """A result's statements as its writer numbered them, members and targets in the writer's
+    order (`KnowledgeIris`, one per recorded triple and span); one without members in this
+    graph, such as one with no words on the document, is left out."""
     index = GraphIndex(graph.triples)
     parts = _members_by_wrapper(index)
     statements: list[NumberedStatement] = []
-    for number in range(1, count + 1):
+    for number, recorded in enumerate(data.statements, start=1):
         key = iris.statement(result, number).value
         if found := parts.get(key):
-            targets = targets_of(index, key)
             members = _in_writers_order(
                 found,
                 (
                     iris.statement_triple(result, number, at).value
-                    for at in range(1, len(found) + 1)
+                    for at in range(1, len(recorded.triples) + 1)
                 ),
             )
             targets = _in_writers_order(
-                targets,
+                targets_of(index, key),
                 (
                     iris.statement_target(result, number, at).value
-                    for at in range(1, len(targets) + 1)
+                    for at in range(1, len(recorded.evidence) + 1)
                 ),
             )
             statements.append(NumberedStatement(number, key, members, targets))
@@ -163,7 +173,7 @@ def regest_sources(abox: CanonicalGraph) -> tuple[RegestSource, ...]:
 
 
 def project_regest_turtle(  # noqa: PLR0913 - an example's identity, its two graphs and view
-    example: str,
+    example: VersionRef,
     model: str,
     abox: bytes,
     tbox: ModelGraph,
@@ -173,17 +183,39 @@ def project_regest_turtle(  # noqa: PLR0913 - an example's identity, its two gra
     name_notes: tuple[str, ...] = (),
     maximum_triples: int,
 ) -> RegestView:
-    """A worked example's Turtle, read by B's parser, as the same view."""
+    """A worked example's Turtle, read by B's parser, as the same view. An example of plain
+    assertions, with no statements of its own, reads as one statement of them all."""
     syntax = OxigraphRdfSyntax()
     triples = syntax.parse_turtle(abox, maximum_triples=maximum_triples).triples
     graph = canonical_graph(triples, syntax)
+    if not wrapped_statements(graph):
+        graph = canonical_graph([*triples, *_one_statement(graph, str(example))], syntax)
     statements = wrapped_statements(graph)
-    result = RegestResultGraph(example, model, view, graph, statements, name_notes)
+    result = RegestResultGraph(
+        str(example), str(example), model, view, graph, statements, name_notes
+    )
     return project_regest(example, regest_sources(graph), (result,), {model: tbox}, language)
 
 
+def _one_statement(graph: CanonicalGraph, example: str) -> list[RdfTriple]:
+    """Plain assertions, the source texts aside, as members of one statement of the example."""
+    sources = sources_in(GraphIndex(graph.triples))
+    statement = RdfIri(f"urn:dmw:example:{example}")
+    reified: list[RdfTriple] = []
+    asserted = [t for t in graph.sorted_triples() if GraphIndex.key(t.subject) not in sources]
+    for at, triple in enumerate(asserted, start=1):
+        member = RdfIri(f"{statement.value}/triples/{at}")
+        reified += [
+            RdfTriple(member, RdfIri(RDF["subject"].value), triple.subject),
+            RdfTriple(member, RdfIri(RDF["predicate"].value), triple.predicate),
+            RdfTriple(member, RdfIri(RDF["object"].value), triple.object),
+            RdfTriple(member, RdfIri(DCTERMS["isPartOf"].value), statement),
+        ]
+    return reified
+
+
 def project_regest(
-    document: str,
+    document: VersionRef,
     parts: tuple[RegestSource, ...],
     results: Sequence[RegestResultGraph],
     models: Mapping[str, ModelGraph],
@@ -199,6 +231,7 @@ def project_regest(
     projected = tuple(
         RegestResult(
             item.result.source,
+            item.result.revision,
             item.result.model,
             item.result.view,
             tuple(item.statement(s, pools[item.result.view], language) for s in item.statements),
@@ -206,7 +239,7 @@ def project_regest(
         for item in read
     )
     return RegestView(
-        document,
+        RegestDocument(str(document.item_id), str(document.version)),
         parts,
         projected,
         tuple(found for pool in pools.values() for found in pool.individuals(language)),
@@ -230,7 +263,7 @@ class _ReadResult:
     def __init__(self, result: RegestResultGraph, model: ModelGraph | None) -> None:
         self.result = result
         index = GraphIndex(result.graph.triples)
-        self.wording = GraphIndex(model.triples if model is not None else ())
+        self.cards: Mapping[str, OntologyTerm] = model.terms if model is not None else {}
         sources = sources_in(index)
         self.statements = tuple(
             self._said(index, sources, statement) for statement in result.statements
@@ -260,7 +293,8 @@ class _ReadResult:
         return value.value
 
     def is_term(self, iri: str) -> bool:
-        return iri in self.wording.rows
+        """A term of the data model's whole closure, as B's term cards list it."""
+        return iri in self.cards
 
     def statement(self, said: _Said, pool: _Pool, language: str) -> RegestStatement:
         subjects: dict[str, None] = {}
@@ -363,36 +397,31 @@ def _in_one_language(rows: list[RegestRow], language: str) -> tuple[RegestRow, .
 
 
 def _terms(read: Sequence[_ReadResult], language: str) -> tuple[RegestTerm, ...]:
-    """Each class and property the results use, in the data-model version each is read in."""
+    """Each class and property the results use, and every term above one, in the data-model
+    version each is read in: the parents a view's class rules walk."""
     used: dict[tuple[str, str], _ReadResult] = {}
     for item in read:
+        pending: list[str] = []
         for said in item.statements:
             for triple in said.triples:
-                used.setdefault((item.result.model, triple.predicate.value), item)
+                pending.append(triple.predicate.value)
                 value = triple.object
                 if isinstance(value, RdfIri) and (
                     triple.predicate.value == RDF_TYPE.value or item.is_term(value.value)
                 ):
-                    used.setdefault((item.result.model, value.value), item)
+                    pending.append(value.value)
+        while pending:
+            iri = pending.pop()
+            if (item.result.model, iri) not in used:
+                used[item.result.model, iri] = item
+                card = item.cards.get(iri)
+                pending.extend(card.parents if card is not None else ())
     terms: list[RegestTerm] = []
     for (model, iri), item in sorted(used.items(), key=lambda pair: pair[0]):
-        wording = item.wording
-        names = [
-            v
-            for p in NAME_PREDICATES
-            for v in wording.rows.get(iri, {}).get(p, ())
-            if isinstance(v, RdfLiteral)
-        ]
-        label = preferred_text(
-            sorted(names, key=lambda v: (v.language or "", v.lexical_form)), language
-        )
-        parents = tuple(
-            v.value
-            for p in _PARENT_PREDICATES
-            for v in wording.objects(iri, p)
-            if isinstance(v, RdfIri)
-        )
-        terms.append(RegestTerm(model, iri, None if label is None else label.lexical_form, parents))
+        card = item.cards.get(iri)
+        label = None if card is None else _preferred(card.labels, language, lambda t: t.language)
+        parents = () if card is None else card.parents
+        terms.append(RegestTerm(model, iri, None if label is None else label.text, parents))
     return tuple(terms)
 
 

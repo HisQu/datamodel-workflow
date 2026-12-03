@@ -17343,6 +17343,16 @@
         "title": "RegestAnchor",
         "type": "object"
       },
+      "RegestDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {"title": "Id", "type": "string"},
+          "version": {"title": "Version", "type": "string"}
+        },
+        "required": ["id", "version"],
+        "title": "RegestDocument",
+        "type": "object"
+      },
       "RegestIndividual": {
         "additionalProperties": false,
         "properties": {
@@ -17387,6 +17397,7 @@
         "additionalProperties": false,
         "properties": {
           "model": {"title": "Model", "type": "string"},
+          "revision": {"title": "Revision", "type": "string"},
           "source": {"title": "Source", "type": "string"},
           "statements": {
             "items": {"$ref": "#/components/schemas/RegestStatement"},
@@ -17401,7 +17412,7 @@
             "title": "View"
           }
         },
-        "required": ["source", "model", "view", "statements"],
+        "required": ["source", "revision", "model", "view", "statements"],
         "title": "RegestResult",
         "type": "object"
       },
@@ -17536,7 +17547,7 @@
         "additionalProperties": false,
         "description": "D's `RegestView`, named by its format (document-view.md §1 \"Recorded data\").",
         "properties": {
-          "document": {"title": "Document", "type": "string"},
+          "document": {"$ref": "#/components/schemas/RegestDocument"},
           "format": {
             "const": "dmw-regest-view/2",
             "default": "dmw-regest-view/2",

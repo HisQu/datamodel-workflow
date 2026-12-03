@@ -304,6 +304,8 @@ def _assert_recorded_regest(
         assert at(opened, "text") == at(text, "text")
     (result,) = each(regest, "results")
     assert at(result, "source") == source
+    assert at(result, "revision") == source
+    assert f"{at(regest, 'document', 'id')}@{at(regest, 'document', 'version')}" == document
     assert at(result, "model") == at(extraction, "facts", "instance_data", "model")
     recorded = each(extraction, "instance_statements")
     shown = each(result, "statements")

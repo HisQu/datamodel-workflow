@@ -8,6 +8,7 @@ from typing import Final
 
 import pytest
 
+from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.public.project import (
     CanonicalGraph,
     ModelGraph,
@@ -15,7 +16,9 @@ from dmw.content.public.project import (
     canonical_graph,
 )
 from dmw.data import (
+    InstanceDataFacts,
     KnowledgeIris,
+    RecordedStatement,
     RegestResultGraph,
     RegestView,
     numbered_statements,
@@ -26,12 +29,13 @@ from dmw.data import (
 from dmw.data.knowledge.graphs.regest_values import IndividualValue, LiteralValue, TermValue
 from dmw.data.knowledge.graphs.regest_view import wrapped_statements
 from dmw.kernel.ids import ThreadId
-from dmw.kernel.refs import ThreadEntryRef
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 
 E: Final = "https://example.invalid/"
 PREFIXES: Final = """
 @prefix e: <https://example.invalid/> .
 @prefix oa: <http://www.w3.org/ns/oa#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -40,12 +44,13 @@ PREFIXES: Final = """
 @prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .
 """
 TBOX: Final = """
-e:Person rdfs:label "Person"@en, "Person"@de .
-e:Place rdfs:label "Place"@en, "Ort"@de .
-e:Abbey rdfs:subClassOf e:Place ; rdfs:label "Abbey"@en .
-e:livesIn rdfs:label "lives in"@en .
-e:amount rdfs:label "amount"@en .
-e:Grant rdfs:label "Grant"@en .
+e:Person a owl:Class ; rdfs:label "Person"@en, "Person"@de .
+e:Site a owl:Class ; rdfs:label "Site"@en .
+e:Place a owl:Class ; rdfs:subClassOf e:Site ; rdfs:label "Place"@en, "Ort"@de .
+e:Abbey a owl:Class ; rdfs:subClassOf e:Place ; rdfs:label "Abbey"@en .
+e:livesIn a owl:ObjectProperty ; rdfs:label "lives in"@en .
+e:amount a owl:ObjectProperty ; rdfs:label "amount"@en .
+e:Grant a owl:Class ; rdfs:label "Grant"@en .
 """
 ABOX: Final = """
 e:doc schema:text "A😀 echo echo" ; dmwt:start 0 ; dmwt:end 12 .
@@ -60,14 +65,21 @@ e:m3 rdf:subject e:person ; rdf:predicate e:livesIn ; rdf:object e:abbey ; dct:i
 e:m4 rdf:subject e:abbey ; rdf:predicate rdf:type ; rdf:object e:Abbey ; dct:isPartOf e:s .
 e:m5 rdf:subject e:person ; rdf:predicate e:kind ; rdf:object e:Grant ; dct:isPartOf e:s .
 """
-EXAMPLE: Final = "00000000-0000-7000-8000-000000000001@1"
-MODEL: Final = "fictional@abc"
+EXAMPLE: Final = VersionRef.parse("0190a8b4-0000-7000-8000-000000000001@" + "1" * 40)
+DOCUMENT: Final = VersionRef.parse("0190a8b4-0000-7000-8000-000000000002@" + "2" * 40)
+MODULE: Final = VersionRef.parse("0190a8b4-0000-7000-8000-000000000003@" + "3" * 40)
+MODEL: Final = "0190a8b4-0000-7000-8000-000000000004@" + "4" * 40
+
+
+def _graph(text: str) -> CanonicalGraph:
+    syntax = OxigraphRdfSyntax()
+    parsed = syntax.parse_turtle((PREFIXES + text).encode(), maximum_triples=1000)
+    return canonical_graph(parsed.triples, syntax)
 
 
 def _model(tbox: str = TBOX) -> ModelGraph:
-    syntax = OxigraphRdfSyntax()
-    parsed = syntax.parse_turtle((PREFIXES + tbox).encode(), maximum_triples=1000)
-    return ModelGraph(modules=(), triples=frozenset(parsed.triples), terms={})
+    """The data model as B reads it, with its term cards."""
+    return model_graph([ModuleGraph(MODULE, "Fictional terms", {}, _graph(tbox))])
 
 
 def project(text: str = ABOX, language: str = "en", notes: tuple[str, ...] = ()) -> RegestView:
@@ -82,14 +94,20 @@ def project(text: str = ABOX, language: str = "en", notes: tuple[str, ...] = ())
     )
 
 
-def _graph(text: str) -> CanonicalGraph:
-    syntax = OxigraphRdfSyntax()
-    parsed = syntax.parse_turtle((PREFIXES + text).encode(), maximum_triples=1000)
-    return canonical_graph(parsed.triples, syntax)
+def _recorded(triples: int, spans: int) -> RecordedStatement:
+    """A recorded statement of so many triples and spans: the writer's numbering of them."""
+    span = {"segment": f"{DOCUMENT}#head", "start": 0, "end": 1, "quote": "a"}
+    return RecordedStatement.model_validate(
+        {"triples": ["<urn:a> <urn:b> <urn:c> ."] * triples, "evidence": [span] * spans, "note": ""}
+    )
 
 
 def test_a_statement_reads_as_rows_by_individual_with_its_evidence() -> None:
     view = project()
+    assert (view.document.id, view.document.version) == (
+        str(EXAMPLE.item_id),
+        str(EXAMPLE.version),
+    )
     assert [(part.text, part.start, part.end) for part in view.parts] == [
         ("A😀 echo echo", 0, 12),
         ("echo echo", 3, 12),
@@ -115,10 +133,32 @@ def test_a_statement_reads_as_rows_by_individual_with_its_evidence() -> None:
     )
     assert [(m.start, m.end) for m in person.mentions] == [(8, 12)]
     assert (abbey.name, abbey.classes) == (None, (E + "Abbey",))
-    terms = {term.iri: term for term in view.terms}
+
+
+def test_terms_carry_the_whole_parent_chain_of_the_data_model() -> None:
+    # Spec: the view's class rules walk parents (an evidence class, a family): every term above
+    # a used one comes with it, from B's term cards of the whole closure (Sol review R1).
+    terms = {term.iri: term for term in project().terms}
     assert terms[E + "Abbey"].label == "Abbey"
     assert terms[E + "Abbey"].parents == (E + "Place",)
+    assert terms[E + "Place"].parents == (E + "Site",)
+    assert terms[E + "Site"].label == "Site"
     assert terms[E + "livesIn"].label == "lives in"
+    assert {term.model for term in terms.values()} == {MODEL}
+
+
+def test_an_example_of_plain_assertions_reads_as_one_statement() -> None:
+    # Spec: the examples route returns the same body; a worked example with no statements of
+    # its own (plain Turtle) keeps its data (Sol review R1).
+    view = project('e:person a e:Person ; rdfs:label "Ada" ; e:livesIn e:abbey .')
+    ((statement,),) = [result.statements for result in view.results]
+    assert statement.subjects == (E + "person",)
+    assert [(row.predicate, row.value) for row in statement.rows] == [
+        (E + "livesIn", IndividualValue(E + "abbey"))
+    ]
+    assert [(i.key, i.name, i.classes) for i in view.individuals] == [
+        (E + "person", "Ada", (E + "Person",))
+    ]
 
 
 def test_blank_nodes_are_individuals_scoped_to_their_result() -> None:
@@ -133,10 +173,10 @@ e:m7 rdf:subject _:n ; rdf:predicate rdf:value ; rdf:object "12" ; dct:isPartOf 
     )
     graph = _graph(text)
     results = [
-        RegestResultGraph(name, MODEL, None, graph, wrapped_statements(graph))
+        RegestResultGraph(name, name, MODEL, None, graph, wrapped_statements(graph))
         for name in ("thread#1", "thread#2")
     ]
-    view = project_regest("doc@1", regest_sources(graph), results, {MODEL: _model()}, "en")
+    view = project_regest(DOCUMENT, regest_sources(graph), results, {MODEL: _model()}, "en")
     blanks = [i.key for i in view.individuals if i.key.startswith("_:")]
     assert len(blanks) == 2
     assert blanks[0].startswith("_:thread#1/")
@@ -260,9 +300,10 @@ e:p2 a oa:TextPositionSelector ; oa:start 9 ; oa:end 40 .
 {at(2, 1)} rdf:subject e:bob ; rdf:predicate rdfs:label ; rdf:object "Bob" ; dct:isPartOf {at(2)} .
 {at(3)} oa:hasTarget e:t1 .
 """)
-    numbered = numbered_statements(graph, iris, key, 4)
-    result = RegestResultGraph(str(key), MODEL, None, graph, numbered)
-    view = project_regest("doc@1", (), (result,), {}, "en")
+    data = InstanceDataFacts(model=MODEL, statements=(_recorded(2, 1),) * 4)
+    numbered = numbered_statements(graph, iris, key, data)
+    result = RegestResultGraph(str(key), str(key), MODEL, None, graph, numbered)
+    view = project_regest(DOCUMENT, (), (result,), {}, "en")
     first, second = view.results[0].statements
     assert (first.number, first.key) == (1, at(1)[1:-1])
     assert first.triples == (
@@ -275,16 +316,18 @@ e:p2 a oa:TextPositionSelector ; oa:start 9 ; oa:end 40 .
     assert second.evidence == ()
 
 
-def test_evidence_keeps_the_writers_order_past_nine_spans() -> None:
+@pytest.mark.parametrize("kept", [range(1, 11), range(9, 11)], ids=["all", "sparse"])
+def test_evidence_keeps_the_writers_order_past_nine_spans(kept: range) -> None:
     # Spec: M4 parity with the browser (run-page-speed's fictional regest): an individual's
     # words join its statement's spans in the order the statement gives them, so target 10
-    # does not come before target 2 by its IRI's spelling.
+    # does not come before target 2 or 9 by its IRI's spelling, also when a document keeps
+    # only some of them (Sol review R1).
     key = ThreadEntryRef(ThreadId.generate(), 3)
     iris = KnowledgeIris("https://dmw.example.invalid/id")
     statement = iris.statement(key, 1).value
     member = iris.statement_triple(key, 1, 1).value
     spans = ""
-    for at in range(1, 11):
+    for at in kept:
         target = iris.statement_target(key, 1, at).value
         spans += f"<{statement}> oa:hasTarget <{target}> .\n"
         spans += f"<{target}> oa:hasSource e:doc ; oa:hasSelector e:p{at} .\n"
@@ -294,9 +337,9 @@ e:doc schema:text "abcdefghij" ; dmwt:start 0 ; dmwt:end 10 .
 <{member}> rdf:subject e:ada ; rdf:predicate rdf:type ; rdf:object e:Person ;
     dct:isPartOf <{statement}> .
 {spans}""")
-    result = RegestResultGraph(
-        str(key), MODEL, None, graph, numbered_statements(graph, iris, key, 1)
-    )
-    view = project_regest("doc@1", regest_sources(graph), (result,), {}, "en")
+    data = InstanceDataFacts(model=MODEL, statements=(_recorded(1, 10),))
+    numbered = numbered_statements(graph, iris, key, data)
+    result = RegestResultGraph(str(key), str(key), MODEL, None, graph, numbered)
+    view = project_regest(DOCUMENT, regest_sources(graph), (result,), {}, "en")
     (ada,) = view.individuals
-    assert ada.words == " … ".join("abcdefghij")
+    assert ada.words == " … ".join("abcdefghij"[at - 1] for at in kept)

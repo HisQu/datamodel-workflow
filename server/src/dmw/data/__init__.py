@@ -100,6 +100,7 @@ from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance
 from dmw.data.knowledge.graphs.packages import PackageFormat
 from dmw.data.knowledge.graphs.regest_values import (
     RegestAnchor,
+    RegestDocument,
     RegestIndividual,
     RegestResult,
     RegestSource,
@@ -219,6 +220,7 @@ __all__ = [
     "RecordedRoute",
     "RecordedStatement",
     "RegestAnchor",
+    "RegestDocument",
     "RegestIndividual",
     "RegestResult",
     "RegestResultGraph",

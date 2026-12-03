@@ -85,9 +85,18 @@ class RegestStatement:
 
 
 @dataclass(frozen=True, slots=True)
+class RegestDocument:
+    id: str
+    version: str
+
+
+@dataclass(frozen=True, slots=True)
 class RegestResult:
     source: str
     """A result key, or the Thread entry whose draft output this is."""
+    revision: str
+    """The immutable name of these statements: the result key with its revision, or the entry
+    that holds the draft. A correction is a new revision; a draft never changes."""
     model: str
     """The data-model version (`<collection>@<commit>`) its terms are read in."""
     view: str | None
@@ -125,7 +134,7 @@ class RegestTerm:
 class RegestView:
     """The one regest projection (M4), for recorded results and a Run's draft output alike."""
 
-    document: str
+    document: RegestDocument
     parts: tuple[RegestSource, ...]
     results: tuple[RegestResult, ...]
     individuals: tuple[RegestIndividual, ...]

@@ -33,9 +33,11 @@ from dmw.content.public.project import (
     OxigraphRdfSyntax,
     canonical_graph,
 )
+from dmw.content.public.services import ClosureView
 from dmw.data import (
     ExtractionRecord,
     InstanceDataFacts,
+    RegestDocument,
     RegestIndividual,
     RegestResult,
     RegestResultGraph,
@@ -63,7 +65,7 @@ class RegestViewBody(DataBody):
     """D's `RegestView`, named by its format (document-view.md §1 "Recorded data")."""
 
     format: Literal["dmw-regest-view/2"] = Field(default=REGEST_VIEW_FORMAT)
-    document: str
+    document: RegestDocument
     parts: tuple[RegestSource, ...] = Field(description="The document's text, part by part.")
     results: tuple[RegestResult, ...]
     individuals: tuple[RegestIndividual, ...] = Field(
@@ -80,6 +82,8 @@ class _Data:
     """A source's statements: recorded as a result, or a Run's draft output."""
 
     source: ResultKey
+    revision: str
+    """The immutable name of these statements (`RegestResult.revision`)."""
     project_id: str
     instance: InstanceDataFacts
     quads: list[Quad]
@@ -137,16 +141,15 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
             models[model] = await _model(content, project, model, assertion_class)
         _, view, profile = models[model]
         graph = _graph(canonical_n_triples([*source_quads, *item.quads]))
-        statements = numbered_statements(
-            graph, knowledge.iris, item.source, len(item.instance.statements)
-        )
+        statements = numbered_statements(graph, knowledge.iris, item.source, item.instance)
+        notes = profile.name_notes or ()
         graphs.append(
             RegestResultGraph(
-                str(item.source), model, view, graph, statements, profile.name_notes or ()
+                str(item.source), item.revision, model, view, graph, statements, notes
             )
         )
     tboxes = {model: graph for model, (graph, _, _) in models.items()}
-    return _body(request, project_regest(document, parts, graphs, tboxes, language or "en"))
+    return _body(request, project_regest(reference, parts, graphs, tboxes, language or "en"))
 
 
 def _recorded(record: ExtractionRecord, document: VersionRef, caller: DataCaller) -> _Data:
@@ -155,6 +158,7 @@ def _recorded(record: ExtractionRecord, document: VersionRef, caller: DataCaller
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This result holds no instance data.")
     return _Data(
         record.facts.key,
+        str(record.facts.key),
         record.facts.project_id,
         instance,
         caller.knowledge.accepted_data.assertions_on_document(record, document),
@@ -179,7 +183,7 @@ async def _data(source: ResultKey, document: VersionRef, caller: DataCaller) -> 
     )
     project = str(thread.project_id)
     quads = caller.knowledge.accepted_data.draft_on_document(project, source, instance, document)
-    return _Data(source, project, instance, quads)
+    return _Data(source, str(source), project, instance, quads)
 
 
 async def _model(
@@ -191,7 +195,12 @@ async def _model(
     if await content.model_version(project, str(version.commit)) != version:
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
     view, profile = await _profile(content, version, assertion_class)
-    return await content.content.ontology.model_graph(version), view, profile
+    return await _whole_model(content, version), view, profile
+
+
+async def _whole_model(content: ContentReads, version: CollectionVersionRef) -> ModelGraph:
+    """The version's whole closure, its pinned libraries' terms included, as its term cards."""
+    return await content.content.ontology.model_graph(version, ClosureView.WHOLE)
 
 
 def _body(request: Request, view: RegestView) -> Response:
@@ -240,10 +249,10 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
     assertion_class = caller.knowledge.extractions.statement_class(project_id)
     view, profile = await _profile(content, model, assertion_class)
     regest = project_regest_turtle(
-        example,
+        reference,
         str(model),
         item.content.output_turtle.encode(),
-        await content.content.ontology.model_graph(model),
+        await _whole_model(content, model),
         language or "en",
         view=view,
         name_notes=profile.name_notes or (),
@@ -255,8 +264,11 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
 async def _profile(
     content: ContentReads, version: CollectionVersionRef, assertion_class: str
 ) -> tuple[str | None, AboxView]:
-    """The view the data-model version binds, by its item version; none: the neutral one."""
+    """The view the data-model version binds, by its item version. None bound, or one that
+    cannot be read, gives the neutral view (DV-5): the text and statements still show, and the
+    web view reports the binding it could not read."""
     items = content.content.process_items
+    neutral = AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
     try:
         reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
     except DmwError as error:
@@ -265,6 +277,10 @@ async def _profile(
             or error.details.get("resource_kind") != "role"
         ):
             raise
-        return None, AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
-    profile = artifact_content_as(await items.open_artifact(reference), ABOX_VIEW_SCHEMA, AboxView)
+        return None, neutral
+    try:
+        artifact = await items.open_artifact(reference)
+        profile = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
+    except DmwError:
+        return None, neutral
     return str(reference), profile

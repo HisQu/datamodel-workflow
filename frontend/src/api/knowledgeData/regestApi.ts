@@ -33,7 +33,8 @@ function readAnchor(value: unknown): RegestAnchor {
 }
 export function readRecordedRegest(value: unknown, accepted: boolean): RecordedRegest {
   const body = readObject(value, "regest");
-  const document = readString(body, "document");
+  const named = readObject(body["document"], "document");
+  const document = `${readString(named, "id")}@${readString(named, "version")}`;
   const anchors = new Map<string, readonly RegestAnchor[]>();
   const results = readArray(body["results"], "results", (value) => {
     const result = readObject(value, "regest result");

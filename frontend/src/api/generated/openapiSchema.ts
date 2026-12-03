@@ -16478,6 +16478,13 @@ export interface components {
             /** Target */
             target: string | null;
         };
+        /** RegestDocument */
+        RegestDocument: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string;
+        };
         /** RegestIndividual */
         RegestIndividual: {
             /** Classes */
@@ -16497,6 +16504,8 @@ export interface components {
         RegestResult: {
             /** Model */
             model: string;
+            /** Revision */
+            revision: string;
             /** Source */
             source: string;
             /** Statements */
@@ -16570,8 +16579,7 @@ export interface components {
          * @description D's `RegestView`, named by its format (document-view.md §1 "Recorded data").
          */
         RegestViewBody: {
-            /** Document */
-            document: string;
+            document: components["schemas"]["RegestDocument"];
             /**
              * Format
              * @default dmw-regest-view/2
