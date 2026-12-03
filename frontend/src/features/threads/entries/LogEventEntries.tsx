@@ -26,6 +26,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import BoundVersions from "../../versions/labels/BoundVersions";
+import { MergedChangeSet } from "../../reviews";
 import { workflowEventKey } from "./workflowEventWords";
 import EntryLink from "./EntryLink";
 import { stepDisplayStatesOf } from "../../../api/threads/threadDecoders";
@@ -136,6 +137,8 @@ export function OutcomeNoticeBody({ payload }: { payload: OutcomeNoticePayload }
       {/* The viewer's own decision reads "Sie haben …", never "Sie hat …", as the log's other lines (F155). */}
       {t(`threads.events.outcome.${payload.outcome}`, { by: nameOf(payload.by), context: payload.by === currentUserId ? "you" : undefined })}
       {shownAt === null ? null : <> <EntryLink entry={shownAt}>{t("reviews.inThread.openDecided")}</EntryLink></>}
+      {/* What the merge made, where the Run ends (3 Dec, Johannes 11:21: "why does my version not update"). */}
+      {payload.outcome === "merge" ? <MergedChangeSet changeSetId={payload.change_set_id} /> : null}
     </>
   );
 }

@@ -109,7 +109,7 @@ def _stage(client: TestClient) -> Seed:
             "description": "The fictional offices team's module.",
             "modules": [upstream_pin(OFFICES, remote, commit, PATH, first)],
         }
-        pin_upstream_modules(project, PINS, pins, {OFFICES: first})
+        pin_upstream_modules(project, PINS, pins, {OFFICES: first}, module_name="Offices")
         older = demo.latest().split("@", 1)[1]
         canonry = f"<urn:dmw:entity:prebend> <{RDF_TYPE.value}> <{OF}Canonry> ."
         accepted_result(world, ada, (canonry,))

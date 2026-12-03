@@ -663,7 +663,9 @@
       "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
       "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
     },
-    "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen"
+    "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen",
+    "toLook_one": "{{count}} Befund zum Ansehen; er hält das Übernehmen nicht auf",
+    "toLook_other": "{{count}} Befunde zum Ansehen; sie halten das Übernehmen nicht auf"
   },
   "termChanges": {
     "added": "neu",

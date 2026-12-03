@@ -7,5 +7,6 @@ export { reviewAddress } from "./inbox/reviewAddress";
 export { default as ReviewInboxBadge } from "./inbox/ReviewInboxBadge";
 export { decidingRunOfResult, decidingRunOfReview, runOfEntry } from "./inbox/inboxRuns";
 export { default as ReviewedChangeSet } from "./page/ReviewedChangeSet";
+export { MergedChangeSet } from "./page/MergedVersion";
 export { default as CheckResultList } from "./checks/CheckResultList";
 export { default as CheckReportChip } from "./checks/CheckReportChip";

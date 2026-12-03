@@ -390,11 +390,15 @@ def upstream_pin(item_id: str, remote: str, commit: str, path: str, turtle: str)
 
 
 def pin_upstream_modules(
-    project: PinnedProject, pins_id: str, pins: JsonValue, modules: dict[str, str]
+    project: PinnedProject,
+    pins_id: str,
+    pins: JsonValue,
+    modules: dict[str, str],
+    module_name: str = "Upstream",
 ) -> None:
-    """A curator adds the upstream files as modules with their pins, binds the pins to
-    `upstream_modules`, then records each stored item's hash in its pin, as a first import
-    leaves them."""
+    """A curator adds the upstream files as modules named `module_name` with their pins, binds
+    the pins to `upstream_modules`, then records each stored item's hash in its pin, as a first
+    import leaves them."""
     demo = project.demo
     (reference,) = (
         str(at(item, "reference"))
@@ -407,7 +411,7 @@ def pin_upstream_modules(
         {
             "operation": "create",
             "item_id": item_id,
-            "content": {"kind": "ontology_module", "name": "Upstream", "turtle": turtle},
+            "content": {"kind": "ontology_module", "name": module_name, "turtle": turtle},
         }
         for item_id, turtle in modules.items()
     ]

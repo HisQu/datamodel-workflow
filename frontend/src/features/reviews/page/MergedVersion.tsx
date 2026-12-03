@@ -1,5 +1,9 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
+import { getReview } from "../../../api/content/reviewsApi";
+import { useLoad } from "../../../shared/loading/useLoad";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { WorkspaceLink } from "../../../shell/workspace";
 import { appPaths } from "../../../shared/routing/appPaths";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -38,6 +42,17 @@ function changedModules(review: Review): readonly MergedModule[] {
  * version label, with the release its upstream file names; that new Runs read it; and what was made from what changed,
  * from the merged change's conflict check: the accepted results and built artifacts to check or make again.
  */
+/** A merged change set's `MergedVersion`, where its Run's merge line says it was merged: where the Run ends, so a reader
+ * sees the version without opening the review step. Nothing while it isn't merged. */
+export function MergedChangeSet({ changeSetId }: { changeSetId: string }) {
+  const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
+  const { state, reload } = useLoad(load);
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  const merge = state.value.changeSet.state === "merged" ? state.value.changeSet.merge : null;
+  return merge === null ? null : <MergedVersion review={state.value} mergeCommit={merge.mergeCommit} />;
+}
+
 export default function MergedVersion({ review, mergeCommit }: { review: Review; mergeCommit: string }) {
   const { t } = useTranslation();
   const projectId = review.changeSet.projectId;

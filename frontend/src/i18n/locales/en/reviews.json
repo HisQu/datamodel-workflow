@@ -650,7 +650,9 @@
       "merged": "Findings below are as they were at the merge.",
       "scrapped": "A contributor can reopen it."
     },
-    "nothingBlocking": "No conflicts and no failing checks"
+    "nothingBlocking": "No conflicts and no failing checks",
+    "toLook_one": "{{count}} finding to look at; it doesn't stop the merge",
+    "toLook_other": "{{count}} findings to look at; they don't stop the merge"
   },
   "termChanges": {
     "added": "new",

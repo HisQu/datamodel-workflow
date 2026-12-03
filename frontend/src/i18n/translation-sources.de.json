@@ -2956,6 +2956,8 @@
   "reviews.summary.closed.merged": "236fa0bf57232fcc",
   "reviews.summary.closed.scrapped": "59dbcd30d68e7d32",
   "reviews.summary.nothingBlocking": "4f38d243a16f7aca",
+  "reviews.summary.toLook_one": "da379634af279ffa",
+  "reviews.summary.toLook_other": "0c88412215b1ceb9",
   "reviews.termChanges.added": "11507a0e2f5e69d5",
   "reviews.termChanges.definition_changed": "169315cda990f3ca",
   "reviews.termChanges.hierarchy_changed": "e97982de0c5585fa",
