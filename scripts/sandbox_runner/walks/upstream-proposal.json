@@ -1,0 +1,28 @@
+{
+  "seed": "staged:tests.e2e.upstream_proposal_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@run", "shot": "en-desktop-1-run", "wait": 6000},
+        {"shot": "en-desktop-2-proposed-upstream", "until": "Proposed upstream", "within": 15000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "full": true,
+          "goto": "@run",
+          "shot": "de-phone-3-run",
+          "until": "Upstream vorgeschlagen",
+          "within": 15000
+        }
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

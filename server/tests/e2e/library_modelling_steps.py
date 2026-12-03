@@ -11,12 +11,16 @@ from typing import TYPE_CHECKING, Final
 from tests.api.library_extraction import finish_tool
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
+    answer,
     call,
     finish_agent,
+    go_live,
     input_text,
+    merge_in_review,
     requested,
     step_outputs,
 )
+from tests.e2e.acceptance_script import mark
 from tests.e2e.library_project import (
     EXAMPLE,
     run_output_kinds,
@@ -201,3 +205,31 @@ def finish_empty(demo: Demo, connector: WebSocketTestSession, start: dict[str, J
     }
     kinds = run_output_kinds(demo, start)
     finish_tool(connector, start, {name: empty.get(kind, {}) for name, kind in kinds.items()})
+
+
+def model_through_the_review(
+    demo: Demo, connector: WebSocketTestSession, thread: str, folder: Path, prefix: str = ""
+) -> Drafted:
+    """A started Modelling mode Run, with its keys under `prefix` where a Workflow nests it, up
+    to the curator's merge in its review: the intent, the annotations, one drafted question, the
+    term candidates, the proposal into the questions' change set, its coverage and checks."""
+    go_live(demo, thread)
+    answer(demo, thread, f"{prefix}annotation.intent", comment=INTENT)
+    annotate = after_examples(demo, connector, f"{prefix}annotation.examples.")
+    mark(demo, connector, annotate, f"{prefix}annotation.annotate", MARKS)
+    drafted = draft_questions(demo, connector, thread, folder, prefix=prefix)
+    candidates = demo.next_start(connector)
+    assert at(candidates, "step_key") == f"{prefix}term_candidates"
+    finish_tool(connector, candidates, {"candidates": CANDIDATES})
+    propose = after_examples(demo, connector, f"{prefix}equivalent_terms.", f"{prefix}examples.")
+    propose_into(demo, connector, propose, drafted, prefix=prefix)
+    consolidate(demo, connector, f"{prefix}coverage", folder)
+    merge_in_review(
+        demo,
+        thread,
+        drafted.change_set,
+        "The model answers the question.",
+        f"{prefix}review",
+        unchecked_questions=True,
+    )
+    return drafted
