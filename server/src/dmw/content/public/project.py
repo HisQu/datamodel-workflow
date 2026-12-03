@@ -21,8 +21,10 @@ from dmw.content.domain.project_items import (
 )
 from dmw.content.ontology.model_graph import (
     ModelGraph,
+    ModuleGraph,
     OntologyTerm,
     TermLabel,
+    model_graph,
 )
 from dmw.content.ontology.reads import SliceContent, SliceWalk
 from dmw.content.ontology.schema_graph import Direction, Edge, Relation
@@ -150,6 +152,7 @@ __all__ = [
     "ItemLocation",
     "ListedTripleDiff",
     "ModelGraph",
+    "ModuleGraph",
     "NothingToChange",
     "OntologyModuleContent",
     "OntologyTerm",
@@ -196,6 +199,7 @@ __all__ = [
     "annotation_set_basis",
     "canonical_graph",
     "fitted_name",
+    "model_graph",
     "n_triples_line",
     "output_value_problems",
     "picked_annotation_set",
