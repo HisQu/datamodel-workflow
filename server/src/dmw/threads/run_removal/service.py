@@ -41,6 +41,8 @@ class BuiltOn:
     """Records outside them that name them or their entries, as `<collection>/<id>`."""
     comments: tuple[str, ...]
     """Comments and issues on their entries (module B)."""
+    entries: tuple[ThreadEntryRef, ...]
+    """The Runs' own entries that the comments were read on, for a caller's own keep reasons."""
 
 
 @final
@@ -114,8 +116,5 @@ class RunRemoval:
             memories=tuple(memories),
             named_elsewhere=tuple(named),
             comments=comments,
+            entries=tuple(entries),
         )
-
-    async def entries(self, thread_ids: Sequence[ThreadId]) -> list[ThreadEntryRef]:
-        """The Runs' own entries, for what a caller's own policy keeps on them."""
-        return await self._records.entries(thread_ids)

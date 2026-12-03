@@ -128,9 +128,11 @@ class ImportRetirements:
         )
 
     async def _added_on_top(self, thread_id: ThreadId, project_id: ProjectId) -> AddedOnTop:
-        built = await self._removal.built_on(project_id, [thread_id])
+        # This order is deliberate. What other writers can add while the check reads is read
+        # last: the discussions after the stored counts, knowledge data after the discussions
+        # (Sol r1 P2).
         stored = await self._records.added_on_top(thread_id)
-        entries = await self._removal.entries([thread_id])
+        built = await self._removal.built_on(project_id, [thread_id])
         return AddedOnTop(
             forks=len(built.forks),
             added_entries=stored.added_entries,
@@ -138,7 +140,7 @@ class ImportRetirements:
             pins=stored.pins,
             references=len(built.named_elsewhere) + stored.live_records,
             discussions=len(built.comments),
-            knowledge_data=sum([await self._is_data(entry) for entry in entries]),
+            knowledge_data=sum([await self._is_data(entry) for entry in built.entries]),
         )
 
     async def _is_data(self, entry: ThreadEntryRef) -> bool:
