@@ -97,6 +97,10 @@ runs, not what it does.
    a few minutes, the Connectors page offers its installer or its install command, and
    `/connector/install.sh` installs it. No restart is needed.
 
+A release whose report adds a field the server decides by is offered only once the server
+that reads it is live: an older server ignores the field and decides by what the release no
+longer guarantees. 0.1.16's `status_by_setup` (connector.md TA-5b) is the first such case.
+
 To withdraw a release, write the previous version into `current`. The release channel
 (`/api/connectors/releases/…`) is public: trays ask before anyone signs in.
 

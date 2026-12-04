@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
+from dmw.threads.preparation.talk_turns import planned_agent_setup
 from dmw.threads.preparation.turn_builder import FallbackTooLarge
 from dmw.threads.preparation.turn_policy import reply_requirements
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
@@ -110,7 +111,7 @@ async def ensure_capable(
         )
     report = stored.report
     overrides = await checker.overrides_for(view.bindings.content_version)
-    check = checker.check(request.route, report, overrides, requirements)
+    check = checker.check(request.route, report, overrides, requirements, request.agent_setup)
     if not check.capabilities.available:
         # Its agent and PC, so the Thread says which, and how to fix it there, later too (CW-1).
         raise _mismatch(
@@ -160,7 +161,10 @@ async def fallback_runs(
         if step is not None and step.requirements is not None
         else reply_requirements(loaded.view.settings.reply_tools.dmw)
     )
-    return lambda route: checker.check(route, report, overrides, requirements).runs
+    setup = planned_agent_setup(
+        loaded.path, loaded.view.settings.agent_setup, plan.talk, plan.agent_setup
+    )
+    return lambda route: checker.check(route, report, overrides, requirements, setup).runs
 
 
 async def prepared_on_a_capable_route(

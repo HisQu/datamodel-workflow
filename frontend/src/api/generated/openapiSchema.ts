@@ -6216,7 +6216,13 @@ export interface components {
             reasoning_efforts?: components["schemas"]["OfferedEffort"][];
             /** @default acp */
             runtime: components["schemas"]["AgentRuntime"];
+            /** @description The status of the agent's default setup, the one the Connectors page shows. */
             status: components["schemas"]["AgentStatus"];
+            /**
+             * @description `null` from connectors that predate it (0.1.15 and older): `status` then holds for
+             *     every setup.
+             */
+            status_by_setup?: components["schemas"]["AgentStatusBySetup"] | null;
         };
         /**
          * AgentRoute
@@ -6320,6 +6326,15 @@ export interface components {
          * @enum {string}
          */
         AgentStatus: "ready" | "not_installed" | "not_logged_in" | "failed";
+        /**
+         * AgentStatusBySetup
+         * @description The status a turn with each setup meets (agent-profiles.md AP-1): an agent on the
+         *     person's profile has a login of its own for each (connector.md TA-5b).
+         */
+        AgentStatusBySetup: {
+            dmw_only: components["schemas"]["AgentStatus"];
+            extend: components["schemas"]["AgentStatus"];
+        };
         /** AgentStepDefinition */
         AgentStepDefinition: {
             /** Agent Instructions */

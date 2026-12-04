@@ -31,7 +31,7 @@ import { resentResultOf } from "./resentResults.js";
 import { admitToolTurn } from "./toolTurnAdmission.js";
 import { interruptedToolTurnResult, runIdentity, toolTurnFinished } from "./toolTurnResult.js";
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
-import { admitTurn, takesAgentSlot, type TurnAdmission } from "./turnAdmission.js";
+import { admitTurn, takesAgentSlot, type AdmissionContext, type TurnAdmission } from "./turnAdmission.js";
 import { sessionUseOf, TurnResultBuilder } from "../routes/turnResultBuilder.js";
 import { BoxNotReady, type RunBoxes } from "../workspaces/runBoxes.js";
 
@@ -51,7 +51,7 @@ export interface TurnRunnerDependencies {
   /** The PC owner's consent to each tool version (security review H-1). */
   readonly toolConsent: ToolConsentGate;
   readonly sessions: SessionDirectory;
-  readonly agentIsReady: (agentId: string) => boolean;
+  readonly agentIsReady: AdmissionContext["agentIsReady"];
   /** The agent slots a turn needs (CN-14). */
   readonly agentSlots: AgentSlots;
   /** Whether the server agreed to `tool_model_provisioning/1`, so a model's download goes out as progress. */

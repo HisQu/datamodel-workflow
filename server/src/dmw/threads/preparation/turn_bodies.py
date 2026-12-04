@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.draft_messages import StepDraft
     from dmw.threads.protocol.turns import (
         AgentSessionRequest,
-        AgentSetupKind,
         InputBlock,
         TurnTools,
     )
@@ -61,9 +60,6 @@ class TurnBody:
     """A rebuilt talk's earlier exchange (`talk_turns.py`)."""
     session: AgentSessionRequest | None = None
     """A talk's session, decided by its earlier turn; `None` is chosen as for any turn."""
-    agent_setup: AgentSetupKind | None = None
-    """A talk's agent setup: its earlier turn's, which a resumed session was made with;
-    `None` follows the Thread's settings and the request."""
     talk: TalkUse | None = None
     instructions: StepInstructions | None = None
     """The step's own agent instructions, a block in its turn (D-2); a talk's are the reviewed
