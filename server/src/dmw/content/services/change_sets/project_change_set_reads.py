@@ -22,7 +22,7 @@ from dmw.content.services.change_sets.change_set_reads import (
     routine_changes_between,
 )
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import library_blob_reader_at
+from dmw.content.services.process.version_catalog import library_blob_reader_at
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:

@@ -162,8 +162,10 @@ def _word(node: ast.expr) -> str | None:
 
 
 def docker_command_sites(path: Path) -> Iterator[int]:
-    """`docker-command`: a `subprocess` call that runs a Docker command, given as a list whose
-    first word is Docker's (as above), or a name its function, or the module, binds to one."""
+    """`docker-command`: a call that starts a process (subprocess's, the gate's `run` and
+    `capture`, a `ProcessTree`), by name whatever it is called on, with a Docker command: a list
+    whose first word is Docker's (as above), or a name its function, or the module, binds to
+    one."""
     text = path.read_text(encoding="utf-8") if path.suffix == ".py" else ""
     if _DOCKER not in text and "compose" not in text:
         return
@@ -176,7 +178,9 @@ def docker_command_sites(path: Path) -> Iterator[int]:
     yield from sorted(sites)
 
 
-_SUBPROCESS_RUNS: Final = frozenset({"run", "Popen", "call", "check_call", "check_output"})
+_LAUNCHERS: Final = frozenset(
+    {"run", "Popen", "call", "check_call", "check_output", "capture", "ProcessTree"}
+)
 
 
 def _scan(scope: ast.AST, outer: dict[str, ast.expr], sites: set[int]) -> None:
@@ -193,9 +197,9 @@ def _scan(scope: ast.AST, outer: dict[str, ast.expr], sites: set[int]) -> None:
         match node:
             case ast.FunctionDef() | ast.AsyncFunctionDef():
                 _scan(node, bound, sites)
-            case ast.Call(
-                func=ast.Attribute(value=ast.Name(id="subprocess"), attr=attr), args=[command, *_]
-            ) if attr in _SUBPROCESS_RUNS and _runs_docker(command, bound):
+            case ast.Call(func=func, args=[command, *_]) if _identifier(
+                func
+            ) in _LAUNCHERS and _runs_docker(command, bound):
                 sites.add(node.lineno)
 
 

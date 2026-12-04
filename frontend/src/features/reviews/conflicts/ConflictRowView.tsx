@@ -19,11 +19,14 @@ export default function ConflictRowView({
   labels,
   changedItemIds,
   onFocusItem,
+  action,
 }: {
   row: ConflictRow;
   labels: TermLabels;
   changedItemIds: ReadonlySet<string>;
   onFocusItem: (itemId: string) => void;
+  /** What the reader can do about a single finding, below it. */
+  action?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const changes = (kinds: readonly TermChangeKind[]) => kinds.map((kind) => t(`reviews.termChanges.${kind}`)).join("; ");
@@ -82,7 +85,8 @@ export default function ConflictRowView({
   if (finding.kind === "possible_duplicate") {
     text = finding.message;
   } else if (finding.kind === "derived_source_changed") {
-    text = t("reviews.conflicts.derivedSourceChanged");
+    // With an offer to keep it up to date, nothing waits until after the merge.
+    text = t(action === undefined ? "reviews.conflicts.derivedSourceChanged" : "reviews.conflicts.derivedSourceBuilt");
   } else if (finding.kind === "check_regressed") {
     text = regressedText({ checkId: finding.checkId ?? "", hasItem: finding.item !== null }, t);
   } else if (finding.kind === "unused_term_changed") {
@@ -100,6 +104,7 @@ export default function ConflictRowView({
           {t("reviews.conflicts.renamed", { term: termName(finding.term), renamedTo: termName(finding.renamedTo) })}
         </span>
       ) : null}
+      {action}
     </li>
   );
 }

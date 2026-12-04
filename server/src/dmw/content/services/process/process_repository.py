@@ -27,6 +27,7 @@ from dmw.content.project.edit_operations import CreateItem
 from dmw.content.project.item_contents import ItemContent
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.project.project_repository import ontology_module_files
+from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 
@@ -42,7 +43,7 @@ if TYPE_CHECKING:
     from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
-    from dmw.content.services.process.project_libraries import SearchedModules
+    from dmw.content.services.process.version_catalog import SearchedModules
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
@@ -64,13 +65,8 @@ def is_reviewed(
 ) -> bool:
     """Whether the version is in `main`'s tree at its head or at an earlier commit of its
     first-parent history: merged by curators at some point (P-5)."""
-    paths = item_paths(kind, reference.item_id)
-    for commit in store.first_parent_history(main_head, MAXIMUM_REVIEWED_HISTORY):
-        for path in paths:
-            stored = store.read_file(commit.commit, path)
-            if stored is not None and stored.blob == reference.version:
-                return True
-    return False
+    history = FirstParentHistory(store, main_head, MAXIMUM_REVIEWED_HISTORY)
+    return history.held(item_paths(kind, reference.item_id), reference.version)
 
 
 def merge_that_introduced(
@@ -79,19 +75,8 @@ def merge_that_introduced(
     """The oldest commit of `main`'s first-parent history in the unbroken run, from the
     newest, whose tree holds this version: the merge that brought it (P-13). `None` if
     `main` never held it."""
-    paths = item_paths(kind, reference.item_id)
-    introduced: GitObjectId | None = None
-    for commit in store.first_parent_history(main_head, MAXIMUM_REVIEWED_HISTORY):
-        holds = any(
-            (stored := store.read_file(commit.commit, path)) is not None
-            and stored.blob == reference.version
-            for path in paths
-        )
-        if holds:
-            introduced = commit.commit
-        elif introduced is not None:
-            break
-    return introduced
+    history = FirstParentHistory(store, main_head, MAXIMUM_REVIEWED_HISTORY)
+    return history.introduced(item_paths(kind, reference.item_id), reference.version)
 
 
 def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads

@@ -119,6 +119,9 @@ class SessionBody(ResponseBody):
         description="Each installation action: allowed, or refused with why and what would "
         "open it (SOT-02)."
     )
+    lists_every_project: bool
+    """The project list holds every active project, so an empty one means there is none yet;
+    otherwise it holds only those the user's groups let them view."""
 
     @classmethod
     def of(
@@ -143,6 +146,7 @@ class SessionBody(ResponseBody):
             ),
             permitted_actions=sorted(decision.action for decision in decisions if decision.allowed),
             decisions=decisions,
+            lists_every_project=user.account_role.lists_every_project,
         )
 
 

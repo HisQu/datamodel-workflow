@@ -214,9 +214,8 @@ count = 1
 reason = "docker create of the pinned ResearchSpace image only to copy its ROOT.war out; removed in the same function. A development step, never run by a gate."
 
 # docker-command (M7-1): the Docker commands not run through docker_command.run_docker, counted
-# when the rule was added. The gate runner's own runner (gate_runner/common.py capture and stream,
-# watch.py's event streams) launches commands it is given, which the check doesn't see; it is a
-# second owner, listed for a later package.
+# when the rule was added. The gate runner's Docker commands moved onto run_docker and
+# follow_docker (process-tree-stop, 3 Dec), and the rule now sees its `run` and `capture` too.
 
 [[sites]]
 rule = "docker-command"
@@ -232,36 +231,6 @@ rule = "config-default-copy"
 path = "tools/text-corpus/dmw_text_corpus/conversion.py"
 count = 1
 reason = "C-07/X-09: the converter retypes maximum_document_characters as MAXIMUM_DOCUMENT_CHARACTERS; obtain this server limit through configuration."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/change_sets/change_set_reads.py"
-count = 1
-reason = "CP-12: collects change-set authors until a stop commit; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/process/process_repository.py"
-count = 2
-reason = "CP-12: tests reviewed membership and locates the merge introducing an item version; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/process/reference_admission.py"
-count = 1
-reason = "CP-12: checks a pinned library collection against its first-parent history; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/project/item_usage_reads.py"
-count = 1
-reason = "CP-12: enumerates the item versions held on main; delegate the merged-history walk to the project-content/version-listing owner."
-
-[[sites]]
-rule = "merged-history"
-path = "server/src/dmw/content/services/versions/version_labels.py"
-count = 1
-reason = "CP-12: pages main commits to update the version-label index; delegate the merged-history walk to the project-content/version-listing owner."
 
 [[sites]]
 rule = "scope-grammar"

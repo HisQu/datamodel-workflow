@@ -23,6 +23,7 @@ const SESSION: BrowserSession = {
   sessionTag: "fictional-session-tag",
   expiresAt: "2026-10-26T10:00:00Z",
   decisions: allowing(["create_project"]),
+  listsEveryProject: false,
 };
 const SIGNED_IN: SessionState = { status: "signedIn", session: SESSION };
 

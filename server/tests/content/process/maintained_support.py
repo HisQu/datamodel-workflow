@@ -231,12 +231,19 @@ async def producer(content: ContentModule, project: ProjectId) -> tuple[ChangeSe
 
 
 async def fictional_world(
-    content: ContentModule, *, rebuilt: bool = True, producer_merged: bool = True
+    content: ContentModule,
+    *,
+    rebuilt: bool = True,
+    producer_merged: bool = True,
+    maintained: bool = True,
+    project: ProjectId | None = None,
 ) -> World:
     """`main` holds the reviewed tool and its step (P-5), then the label list, one module,
     the term properties and a guideline the bindings keep up to date with that step; rebuilt,
-    so fresh. Without `producer_merged`, the producer and the rest are one change set."""
-    project = ProjectId.generate()
+    so fresh. Without `producer_merged`, the producer and the rest are one change set. Without
+    `maintained`, the bindings keep nothing up to date and `rebuilt` merges as it is. `project`
+    is an existing project's (a staged walk's); a new one's by default."""
+    project = project or ProjectId.generate()
     view, step = await producer(content, project)
     if producer_merged:
         await content.change_sets.merge_change_set(
@@ -268,13 +275,17 @@ async def fictional_world(
         "term_properties": str(items["Fictional term properties"]),
         "annotation_guideline": str(items["Fictional guideline"]),
     }
-    declared: dict[str, JsonValue] = {
-        "annotation_guideline": {
-            "step": step,
-            "output": "guideline",
-            "parameters": {"language": "de"},
+    declared: dict[str, JsonValue] = (
+        {}
+        if not maintained
+        else {
+            "annotation_guideline": {
+                "step": step,
+                "output": "guideline",
+                "parameters": {"language": "de"},
+            }
         }
-    }
+    )
     view = await commit_edits(content, view, [CreateItem(maintained_bindings(roles, declared))])
     names = {
         "label list": items[LABELS.name],
@@ -287,6 +298,7 @@ async def fictional_world(
     }
     world = World(content=content, project=project, step=step, items=names, setup=view)
     if rebuilt:
-        view = await world.rebuild(view, "# Built from the first label list")
+        if maintained:
+            view = await world.rebuild(view, "# Built from the first label list")
         await world.merge(view)
     return world

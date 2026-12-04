@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { applyConnectorSetupGuideEvent, type ConnectorSetupGuideEvent } from "../../../api/connectorSetupApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { reportUiError, toUiError } from "../../../errors/uiError";
-import { useSession } from "../../../session/sessionContext";
+import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import { HOME_PATH } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -35,8 +35,7 @@ export default function ConnectorSetupPage() {
 function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { session } = useSession();
-  const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
+  const isAdministrator = useIsAdministrator();
   const submission = useSubmission();
   const startedAt = guideStartOf(useLocation().state);
   const startedAtOnce = startedAt !== null;

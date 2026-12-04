@@ -54,6 +54,7 @@ function browserSession(userId: string): BrowserSession {
     sessionTag: `fictional-session-tag-${String(Math.random())}`,
     expiresAt: "2026-12-01T10:00:00Z",
     decisions: allowing([]),
+    listsEveryProject: false,
   };
 }
 

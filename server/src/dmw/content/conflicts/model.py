@@ -183,6 +183,16 @@ class ConflictCheckRun:
     base_checked: bool
     """Whether check results of the base were there to find regressions."""
 
+    @property
+    def derived_artifacts(self) -> tuple[ItemId, ...]:
+        """The artifacts it found built from what the change set changes: what a review
+        offers to keep up to date (`maintain_offers.py`)."""
+        return tuple(
+            finding.item.item_id
+            for finding in self.outcome.findings
+            if finding.kind is FindingKind.DERIVED_SOURCE_CHANGED and finding.item is not None
+        )
+
 
 def conflict_rules_of(settings: ConflictRuleSettings) -> ConflictRules:
     """The rules of `[content.conflict_rules]` as the conflict check's values."""

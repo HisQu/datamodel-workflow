@@ -31,6 +31,8 @@ export interface BrowserSession {
   readonly expiresAt: string;
   /** Each installation action, such as `create_project`: allowed, or refused with why (SOT-02). */
   readonly decisions: AccessDecisions;
+  /** The project list holds every active project, so an empty one means there is none yet. */
+  readonly listsEveryProject: boolean;
 }
 
 export interface SignInCredentials {
@@ -266,5 +268,6 @@ function decodeBrowserSession(session: JsonObject): BrowserSession {
     sessionTag: readString(session, "session_tag"),
     expiresAt: readString(session, "expires_at"),
     decisions: readAccessDecisions(session["decisions"], null),
+    listsEveryProject: readBoolean(session, "lists_every_project"),
   };
 }
