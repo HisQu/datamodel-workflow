@@ -1,13 +1,13 @@
-"""Importing a newer upstream version of a project's pinned modules (open work E3, built
+"""Importing a newer upstream version of a project's pinned files (open work E3, built
 provisionally 2026-11-26, awaiting Johannes; the pins are `upstream_modules.py`'s).
 
 The person names a version in one line (`requested_version`), as `version_reference` reads
 it: a repository link in any usual form, which may name a branch, tag or commit; a
 repository and a branch, tag or commit; a branch, tag or commit of the pinned repository; or
 nothing, which takes the repository and the branch or tag its pins follow. DMW reads each pinned
-path at that version itself; `planned_import` then says what changes: the module items whose
-source file changed, and the pins, which name the new commit for every module of that
-repository. A module of another repository keeps its pin.
+path at that version itself; `planned_import` then says what changes: the pinned items
+(modules, guides, worked examples) whose source file changed, and the pins, which name the
+new commit for every item of that repository. An item of another repository keeps its pin.
 
 Pure: the rules. Reading the files and storing the items are the callers'.
 """
@@ -21,10 +21,13 @@ from typing import TYPE_CHECKING, NoReturn
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import jcs_text
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+
+    from pydantic import JsonValue
 
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
 
@@ -47,7 +50,7 @@ class PinnedRepository:
 
 @dataclass(frozen=True, slots=True)
 class ModuleSource:
-    """A pinned module's new source file: its text, as UTF-8 with LF line ends."""
+    """A pinned item's new source file: its text, as UTF-8 with LF line ends."""
 
     pin: UpstreamModule
     text: str
@@ -57,7 +60,7 @@ class ModuleSource:
 class PlannedImport:
     pins: UpstreamModules
     changed: tuple[ModuleSource, ...]
-    """The modules whose source file changed, in the pins' order."""
+    """The items whose source file changed, in the pins' order."""
 
 
 def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
@@ -151,12 +154,34 @@ def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
     asks (`ProjectChangeSetService.propose`'s `key_shared`, which no caller can set): one change
     set per repository and commit, however the pins write its address. A
     branch or tag the pins don't follow yet (`switches_ref`) is a change of its own, so the
-    key names it too, and a change set of that commit made before does not stand for it."""
+    key names it too, and a change set of that commit made before does not stand for it. So
+    does the repository's binding (`binding_of`; built provisionally 2026-12-03): a file
+    bound to its item later proposes something no earlier change set of that commit held,
+    while pins moved to other commits keep their key. Canonical JSON (RFC 8785), hashed whole,
+    so no two bindings share a key whatever their paths hold."""
+    identity: JsonValue = {
+        "repository": remote_identity(version.repository),
+        "ref": version.ref if switches_ref(pins, version) else None,
+        "binding": [list(pair) for pair in binding_of(pins, version.repository)],
+    }
+    digest = hashlib.sha256(jcs_text(identity).encode()).hexdigest()
+    return f"upstream-follow:{digest}:{commit}"
+
+
+def legacy_follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) -> str:
+    """The key the same proposal had before keys named the binding (until 3 Dec): the
+    repository, a branch the pins switch to, and the commit. A proposal stored under it stands
+    for the import only while its binding is the one asked for."""
     identity = remote_identity(version.repository)
     if switches_ref(pins, version):
         identity = f"{identity}\n{version.ref}"
-    repository = hashlib.sha256(identity.encode()).hexdigest()
-    return f"upstream-follow:{repository[:16]}:{commit}"
+    return f"upstream-follow:{hashlib.sha256(identity.encode()).hexdigest()[:16]}:{commit}"
+
+
+def binding_of(pins: UpstreamModules, repository: str) -> tuple[tuple[str, str], ...]:
+    """Which item follows which path of `repository`, sorted: what one import proposes,
+    whatever commits the pins name."""
+    return tuple(sorted((pin.module, pin.path) for pin in pins_of(pins, repository)))
 
 
 def switches_ref(pins: UpstreamModules, version: RequestedVersion) -> bool:

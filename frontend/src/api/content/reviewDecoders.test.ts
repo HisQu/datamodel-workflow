@@ -16,8 +16,18 @@ function response() {
     open_findings: { check_run_missing: true, failing_check_ids: [], not_runnable_check_ids: [], conflict_check_missing: true, conflict_finding_count: 0, needs_acknowledgement: true },
     maximum_comment_characters: 10000,
     merge_blocks: { blocked: true, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], unlisted_introduced: 3, uncompared_check_ids: ["shapes@1"] } },
+    open_decisions: { blocked: true, confirmation: true, covered_findings: 2, approval_items: [{ kind: "workflow", item_id: "w" }], count: 3, next_step: "blocked" },
   };
 }
+
+// Spec: 3 Dec, module B counts the open decisions (`rules.open_decisions`); the web reads them as served.
+describe("review open decisions", () => {
+  it("reads module B's count, approvals and next step as served", () => {
+    expect(readReview(response()).openDecisions).toEqual({
+      blocked: true, confirmation: true, coveredFindings: 2, approvalItems: [{ kind: "workflow", itemId: "w" }], count: 3, nextStep: "blocked",
+    });
+  });
+});
 
 // Spec: reviews.md R-3 and MergeBlocksBody: decode the server's verdict and full listed finding.
 describe("review merge blocks", () => {

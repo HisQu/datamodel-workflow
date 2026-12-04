@@ -1,0 +1,49 @@
+{
+  "seed": "staged:tests.e2e.import_widening_world",
+  "segments": [
+    {
+      "actions": [
+        {"full": true, "goto": "@review", "shot": "en-1280-1-review-first-lines", "wait": 8000},
+        {"click": "What these kinds mean", "shot": "en-1280-2-kinds", "wait": 800},
+        {"click": "canonry", "nth": 0, "optional": true, "wait": 3000},
+        {"dump": true, "full": true, "shot": "en-1280-3-definition", "wait": 800},
+        {"full": true, "goto": "@merged", "shot": "en-1280-4-merged-run", "wait": 8000},
+        {"full": true, "goto": "@older", "shot": "en-1280-5-older-version", "wait": 6000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@review", "shot": "de-360-1-review-first-lines", "wait": 8000},
+        {"click": "Was die Arten bedeuten", "shot": "de-360-2-kinds", "wait": 800},
+        {"click": "Nächster offener", "optional": true, "role": "button", "wait": 3000},
+        {"dump": true, "full": true, "shot": "de-360-3-definition", "wait": 800},
+        {"full": true, "goto": "@merged", "shot": "de-360-4-merged-run", "wait": 8000},
+        {"full": true, "goto": "@older", "shot": "de-360-5-older-version", "wait": 6000}
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@review", "wait": 8000},
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "A regular canon holds a canonry too.", "label": "/Why merge/"},
+        {"click": "Merge this version", "nth": 1, "role": "button", "wait": 12000},
+        {
+          "full": true,
+          "shot": "en-1280-6-merged-in-ui",
+          "until": "/content is now version/",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    }
+  ]
+}

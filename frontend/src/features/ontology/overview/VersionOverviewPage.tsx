@@ -19,6 +19,7 @@ import { ItemReferenceName } from "../../items";
 import { upstreamLink } from "../../sources";
 import { labelOf, useContentVersionName, useVersionLabels } from "../../versions";
 import { classText, itemKindText } from "../../workflows";
+import { resolveModelVersion } from "../modelVersions";
 import { useDataModel } from "../page/dataModelContext";
 import { changedItems, compareModules, itemsByKind, pinSource, releaseMoved, type Compared } from "./versionComparison";
 
@@ -50,17 +51,31 @@ export default function VersionOverviewPage() {
   const index = versions.value.findIndex((version) => version.commit === ontologyVersion);
   // A version older than the listed page has no listed predecessor to compare with.
   const previous = index < 0 ? null : (versions.value[index + 1] ?? null);
-  return <Overview key={ontologyVersion} projectId={projectId} commit={ontologyVersion} previous={previous} previousName={previous === null ? null : versionName(previous)} />;
+  // A tab left open on an older version says which is newer (3 Dec, IM-DATA-MODEL: "why does my version not update").
+  // Also one older than the listed page, as the version picker resolves it (`resolveModelVersion`).
+  const newer = resolveModelVersion(versions.value, ontologyVersion)?.isLatest === false ? (versions.value[0] ?? null) : null;
+  return (
+    <Overview
+      key={ontologyVersion}
+      projectId={projectId}
+      commit={ontologyVersion}
+      newer={newer === null ? null : { commit: newer.commit, name: versionName(newer) }}
+      previous={previous}
+      previousName={previous === null ? null : versionName(previous)}
+    />
+  );
 }
 
 interface OverviewProps {
   readonly projectId: string;
   readonly commit: string;
+  /** The newest version, when this one is older. */
+  readonly newer: { readonly commit: string; readonly name: string } | null;
   readonly previous: ContentVersion | null;
   readonly previousName: string | null;
 }
 
-function Overview({ projectId, commit, previous, previousName }: OverviewProps) {
+function Overview({ projectId, commit, newer, previous, previousName }: OverviewProps) {
   const { t } = useTranslation();
   const { name, reference } = useContentVersionName(projectId, commit);
   const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: reference === null ? [] : [reference] });
@@ -80,6 +95,15 @@ function Overview({ projectId, commit, previous, previousName }: OverviewProps) 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <Section title={title} hint={changeLine ?? undefined}>
+        {newer === null ? null : (
+          <p className="app-status-text-warning text-sm" role="status">
+            <Trans
+              i18nKey="ontologyViewer.overview.newer"
+              components={{ newest: <WorkspaceLink route={appPaths.ontologyVersionOverview(newer.commit)} className="app-link underline">{newer.name}</WorkspaceLink> }}
+              values={{ newest: newer.name }}
+            />
+          </p>
+        )}
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span>
             {previous === null || previousName === null ? (

@@ -20,6 +20,7 @@ import TermUnit from "./TermUnit";
 import TurtleEditor from "./TurtleEditor";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import TextArea from "../../../ui/forms/TextArea";
+import type { DefinitionChange } from "../../../api/content/classDefinitionDecoders";
 
 /**
  * The unit in focus (curation-ui.md CU-1, CU-3), and the action bar every unit has: OK
@@ -32,6 +33,7 @@ export default function FocusPane({
   rows,
   review,
   candidates,
+  definitions,
   discussion,
   othersHere,
   canEdit,
@@ -51,6 +53,8 @@ export default function FocusPane({
   rows: readonly OutlineRow[];
   review: Review;
   candidates: CandidateListing | null;
+  /** By term IRI: the changed classes whose definition differs, before and after. */
+  definitions: Readonly<Record<string, DefinitionChange>>;
   discussion: Discussion | null;
   /** The others who look at this unit now (CU-10 presence). */
   othersHere: readonly string[];
@@ -109,7 +113,7 @@ export default function FocusPane({
         </div>
       ) : null}
       {unit.kind === "term" ? (
-        <TermUnit unit={unit} group={row.group} name={row.name} review={review} candidates={candidates} canEdit={canEdit} technical={technical} onFocusItem={onFocusItem} onChanged={onChanged} />
+        <TermUnit unit={unit} group={row.group} name={row.name} review={review} candidates={candidates} definition={unit.term === null ? undefined : definitions[unit.term]} canEdit={canEdit} technical={technical} onFocusItem={onFocusItem} onChanged={onChanged} />
       ) : null}
       {unit.kind === "item"
         ? (() => {

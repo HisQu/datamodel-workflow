@@ -50,6 +50,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       openedAt: "2026-10-19T10:00:00Z",
       history: [],
       originThreadEntries: [],
+      merge: null,
     },
     head: "h1",
     items: [
@@ -91,6 +92,9 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
     maximumCommentCharacters: 10000,
     mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
     actions: servedActions(),
+    moduleUpdates: [],
+    // As module B counts the fixture: its one open conflict asks the one confirmation.
+    openDecisions: { blocked: false, confirmation: true, coveredFindings: 1, approvalItems: [], count: 1, nextStep: "confirm" },
     ...overrides,
   };
 }
@@ -101,7 +105,7 @@ export function fictionalBlockedReview(): Review {
     checkId: "shapes@b", checkTitle: "Fictional shapes",
     finding: { message: "Name a diocese.", focus: `<${EX}Benefice>`, rule: null, severity: "violation" as const },
   };
-  return fictionalReview({ actions: servedActions({ merge: "merge_blocked" }), mergeBlocks: {
+  return fictionalReview({ actions: servedActions({ merge: "merge_blocked" }), openDecisions: { blocked: true, confirmation: true, coveredFindings: 1, approvalItems: [], count: 2, nextStep: "blocked" }, mergeBlocks: {
     blocked: true, inconsistencyCheckIds: ["consistency"],
     shapeViolations: {
       introduced: [violation],

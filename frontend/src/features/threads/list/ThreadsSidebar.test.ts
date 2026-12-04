@@ -142,7 +142,7 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
   chosen.waiting = [{
     review: {
       changeSet: { changeSetId: "shared-proposal", projectId: "project", title: "Review proposal", description: "",
-        state: "open", openedBy: "bo", openedAt: "2026-11-05T12:00:00Z", history: [], originThreadEntries: ["bo-review#7"] },
+        state: "open", openedBy: "bo", openedAt: "2026-11-05T12:00:00Z", history: [], originThreadEntries: ["bo-review#7"], merge: null },
       head: "head", touchedCount: 1, uncoveredCount: 1, checkStatus: null, conflictCounts: null,
       callerApprovedHead: false, lastDecisionAt: null, reviewSubject: null,
     },

@@ -298,7 +298,7 @@
       "sendNote": "Send",
       "short": {"needs_change": "needs change", "ok": "reviewed"}
     },
-    "nextUnresolved": "Next unresolved",
+    "nextUnresolved": "Next unresolved section",
     "openDecisions_one": "{{count}} open decision",
     "openDecisions_other": "{{count}} open decisions",
     "otherAdded_one": "{{count}} other statement added",
@@ -424,6 +424,47 @@
     "resubmitReason": "Changes made as requested.",
     "title": "Decisions"
   },
+  "definition": {
+    "changed": "The definition of {{name}} changed. Compare both sides:",
+    "changedAs": "The definition of {{name}} changed ({{changes}}). Compare both sides:",
+    "none": "No definition.",
+    "words": {
+      "and": "and",
+      "exactly": "{{property}} exactly {{count}} {{filler}}",
+      "max": "{{property}} at most {{count}} {{filler}}",
+      "min": "{{property}} at least {{count}} {{filler}}",
+      "not": "not {{operand}}",
+      "one_of": "one of {{members}}",
+      "only": "{{property}} only {{filler}}",
+      "or": "or",
+      "some": "{{property}} at least one {{filler}}",
+      "some_of": "{{property}} at least one of {{members}}",
+      "unreadable": "(a part DMW can't put into words; see the technical details)",
+      "value": "{{property}} value {{filler}}"
+    }
+  },
+  "firstLines": {
+    "commits": "commit {{commits}}",
+    "dependents": {
+      "blocking": "Kept up to date; the merge waits until you update them as the notice under these lines says: {{names}}.",
+      "none": "Nothing else reads the changed modules.",
+      "readersLook": "Other items that read a changed term, not changed by this import. Look at them before you merge:",
+      "readersRerun": "Accepted results this import does not change. Look at each before you merge; after the merge, run its Run again to bring it up to date:",
+      "rebuilt": "Rebuilt in this change before the merge: {{names}}.",
+      "title": "What depends on it"
+    },
+    "from": "From",
+    "label": "What this change is and what to do now",
+    "next": {
+      "approvals_one": "Now: {{count}} item waits for another curator's approval.",
+      "approvals_other": "Now: {{count}} items wait for other curators' approval.",
+      "blocked": "Now: fix what blocks the merge, then send the change back.",
+      "confirm": "Now: look at the conflicts, then merge with one confirmation and a reason.",
+      "merge": "Now: nothing needs a decision. Merge this version."
+    },
+    "none": "new",
+    "ref": "branch or tag {{ref}}"
+  },
   "fold": {
     "fold": "Consolidate into it",
     "keep": "Keep",
@@ -490,15 +531,21 @@
   },
   "kinds": {"corpus": "Corpus", "knowledge_data": "Knowledge data"},
   "levels": {
+    "blocks": "Blocks the merge",
+    "blocksMeaning": "Stops the merge until it is fixed; no confirmation overrides it.",
     "check": "Needs inspection",
     "checkExplained_one": "{{count}} relies on something whose meaning changed",
     "checkExplained_other": "{{count}} rely on something whose meaning changed",
+    "checkMeaning": "Shown to look at; the merge asks nothing for it.",
     "conflict": "Conflict",
     "conflictExplained_one": "{{count}} relies on something that is gone or now contradicts it",
     "conflictExplained_other": "{{count}} rely on something that is gone or now contradicts them",
+    "conflictMeaning": "A conflict the checks found is covered by the merge's one confirmation, with a reason. A conflict on an accepted result is only shown to look at; the merge asks nothing for it.",
     "info": "Info",
     "infoExplained_one": "{{count}} for information: nothing connected uses it",
-    "infoExplained_other": "{{count}} for information: nothing connected uses them"
+    "infoExplained_other": "{{count}} for information: nothing connected uses them",
+    "infoMeaning": "For information.",
+    "meanings": "What these kinds mean"
   },
   "lifecycle": {
     "deprecatedNote": "Still runs, but new pins are flagged. Move to the replacement.",
@@ -551,6 +598,14 @@
     "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
     "updateFromMain": "Update from main"
   },
+  "merged": {
+    "module": "{{name}} is now {{version}}",
+    "newRuns": "New Runs read this version. Runs started before keep the version they started on: run them again to use it.",
+    "nothingToRedo": "Nothing connected was made from what changed.",
+    "open": "Open this version",
+    "redo": "Made from what changed, to check or make again:",
+    "version": "Merged: the content is now version {{version}}."
+  },
   "page": {
     "changes_one": "{{count}} changed item",
     "changes_other": "{{count}} changed items",
@@ -590,13 +645,13 @@
   "summary": {
     "approvalsMissing_one": "{{count}} item still needs a curator's approval",
     "approvalsMissing_other": "{{count}} items still need a curator's approval",
-    "blocking_one": "{{count}} finding needs attention before merging",
-    "blocking_other": "{{count}} findings need attention before merging",
+    "blocking_one": "{{count}} finding needs your one confirmation before merging",
+    "blocking_other": "{{count}} findings need your one confirmation before merging",
     "closed": {
       "merged": "Findings below are as they were at the merge.",
       "scrapped": "A contributor can reopen it."
     },
-    "nothingBlocking": "No conflicts and no failing checks"
+    "nothingStops": "Nothing stops the merge"
   },
   "termChanges": {
     "added": "new",

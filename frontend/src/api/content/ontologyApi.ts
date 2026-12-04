@@ -21,7 +21,7 @@ import { CHECK_STATUSES, ITEM_KINDS, readCheckResults, type CheckResult, type Ch
  */
 
 export type TermKind = ApiSchema<"OntologyTermKind">;
-export type RestrictionAxiom = ApiSchema<"RestrictionAxiom">;
+export type RestrictionAxiom = ApiSchema<"ClassAxiom">;
 export type RestrictionConstraint = ApiSchema<"RestrictionConstraint">;
 
 export const TERM_KINDS = enumMembers<TermKind>({

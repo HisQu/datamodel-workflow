@@ -21,7 +21,7 @@ import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
-import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
+import { adjacentUnit, nextUnresolved, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
 import { allows, type DecisionAction } from "../state/decisionRules";
 import { findingUnits } from "../state/findingUnits";
 import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
@@ -32,6 +32,7 @@ import { showUnit } from "./showUnit";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 import ReviewPanes from "./ReviewPanes";
 import ReviewHeader from "./ReviewHeader";
+import ReviewFirstLines from "./ReviewFirstLines";
 import { chipClassName } from "../../../ui/styles/chipStyles";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -368,12 +369,13 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           </dl>
         </section>
       ) : null}
+      <ReviewFirstLines review={value} />
       <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
       <DecisionBar
         review={value}
         state={page}
         dispatch={dispatch}
-        openCount={openDecisionCount(rows)}
+        hasUnresolved={nextUnresolved(rows, null) !== null}
         unmarked={unmarked}
         prefill={prefill}
         requested={requested}
@@ -390,9 +392,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           <StatusMessage tone="info" className="px-3 py-2 text-sm">
             <p className="flex flex-wrap items-center gap-2">
               {t("reviews.collaboration.presence.newHead")}
-              <AppButton size="xs" onClick={reloadAll}>
-                {t("reviews.collaboration.presence.reload")}
-              </AppButton>
+              <AppButton size="xs" onClick={reloadAll}>{t("reviews.collaboration.presence.reload")}</AppButton>
             </p>
           </StatusMessage>
         </div>
@@ -440,6 +440,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
               rows={rows}
               review={value}
               candidates={listing}
+              definitions={unitsValue?.definitions ?? {}}
               discussion={preloaded}
               othersHere={presentAt(row.key)}
               canEdit={canEdit}

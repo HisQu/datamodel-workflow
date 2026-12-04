@@ -14,9 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import (
     CheckedGraph,
+    ClassAxiom,
     MatchedField,
     ProjectItemKind,
-    RestrictionAxiom,
     RestrictionConstraint,
 )
 from dmw.content.public.reviews import is_commit, pinned_repositories
@@ -264,7 +264,7 @@ class TermStatementBody(_Body):
 
 
 class TermRestrictionBody(_Body):
-    axiom: RestrictionAxiom
+    axiom: ClassAxiom
     on_property: str
     constraint: RestrictionConstraint
     filler: str | None = Field(

@@ -34,6 +34,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import TermChange, TermChangeKind
+from dmw.content.ontology.class_expressions import list_items
 from dmw.content.ontology.model_graph import (
     PARENT_PREDICATES,
     RDFS_COMMENT,
@@ -45,7 +46,6 @@ from dmw.content.ontology.model_graph import (
     model_graph,
     ontology_headers,
 )
-from dmw.content.ontology.schema_graph import list_items
 from dmw.content.rdf.terms import (
     OWL_NAMESPACE,
     RDF_TYPE,

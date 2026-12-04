@@ -5,6 +5,8 @@ from __future__ import annotations
 from dmw.content.ontology.reads import SliceWalk, ontology_slice
 from dmw.content.ontology.schema_graph import Direction, Edge, Relation, schema_graph
 from tests.content.ontology.register_fixture import EX, register_model
+from tests.content.ontology.test_class_expressions import TERMS, model_of
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 
 
 def test_edges_read_unions_restrictions_and_individuals() -> None:
@@ -65,3 +67,19 @@ def test_slice_walk_keeps_the_default_and_can_connect_terms() -> None:
         e.source in connected.included_iris and e.target in connected.included_iris
         for e in connected.edges
     )
+
+
+def test_an_equivalence_written_from_the_expression_restricts_the_class_too() -> None:
+    """Sol r2: the graph read `[ ... ] owl:equivalentClass ex:Prebend` as nothing; it reads
+    class expressions through module B's one reader now."""
+    reversed_definition = TERMS + (
+        "ex:Prebend a owl:Class .\n"
+        "[ a owl:Restriction ; owl:onProperty ex:hasOffice ; owl:hasValue ex:canon ]"
+        " owl:equivalentClass ex:Prebend .\n"
+    )
+    graph = schema_graph(model_of(reversed_definition))
+
+    prebend = f"{FICTIONAL_NAMESPACE}Prebend"
+    office, canon = f"{FICTIONAL_NAMESPACE}hasOffice", f"{FICTIONAL_NAMESPACE}canon"
+    assert Edge(prebend, Relation.RESTRICTS, office) in graph.outgoing[prebend]
+    assert Edge(prebend, Relation.RESTRICTS_TO, canon, via=office) in graph.outgoing[prebend]

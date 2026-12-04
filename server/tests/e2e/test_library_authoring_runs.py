@@ -18,7 +18,7 @@ import pytest
 from dmw.content.process.steps import AgentStepDefinition, ChangeSetOutput
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms import compact_json_text
-from tests.api.library_extraction import finish_tool, merge_reviewed, upload_output
+from tests.api.library_extraction import finish_tool, upload_output
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
@@ -40,10 +40,12 @@ from tests.e2e.library_project import (
     RELEASE_VERSION,
     current_connector,
     declared_outputs,
+    pin_upstream_modules,
     pinned_project,
     rdf_triples,
     recorded_kinds,
     step_definition,
+    upstream_pin,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.source_control.git_harness import GitUpstream
@@ -242,11 +244,11 @@ def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_move
     pinned: JsonValue = {
         "description": "The upstream team's modules.",
         "modules": [
-            _pin(UPSTREAM, remote, first, "src/upstream.ttl", older),
-            _pin(OTHER, remote, first, "src/other.ttl", _CELL),
+            upstream_pin(UPSTREAM, remote, first, "src/upstream.ttl", older),
+            upstream_pin(OTHER, remote, first, "src/other.ttl", _CELL),
         ],
     }
-    _pin_modules(project, pinned, {UPSTREAM: older, OTHER: _CELL})
+    pin_upstream_modules(project, PINS, pinned, {UPSTREAM: older, OTHER: _CELL})
     unchanged = demo.reference(OTHER)
     with current_connector(library_world):
         thread = project.start(IMPORT, "Import the upstream modules", version="main")
@@ -371,78 +373,6 @@ def _describe_propose_merge(
     )
     assert at(done, "workflow") == project.library_reference(workflow)
     return _Proposed(report, items)
-
-
-def _pin(item_id: str, remote: str, commit: str, path: str, turtle: str) -> JsonValue:
-    return {
-        "module": item_id,
-        "repository": remote,
-        "commit": commit,
-        "path": path,
-        "sha256": hashlib.sha256(turtle.encode()).hexdigest(),
-        "licence": "CC BY 4.0",
-        "ref": "main",
-    }
-
-
-def _pin_modules(project: PinnedProject, pins: JsonValue, modules: dict[str, str]) -> None:
-    """A curator adds the upstream files as modules with their pins, binds the pins to
-    `upstream_modules`, then records each stored item's hash in its pin, as a first import
-    leaves them."""
-    demo = project.demo
-    (reference,) = (
-        str(at(item, "reference"))
-        for item in each(demo.get(f"/projects/{demo.project_id}/content/items"), "items")
-        if at(item, "name") == "Fictional bindings"
-    )
-    bindings = as_object(at(demo.get(f"/content/items/{reference}"), "definition"))
-    roles = {**as_object(at(bindings, "content", "roles")), "upstream_modules": PINS}
-    edits: list[JsonValue] = [
-        {
-            "operation": "create",
-            "item_id": item_id,
-            "content": {"kind": "ontology_module", "name": "Upstream", "turtle": turtle},
-        }
-        for item_id, turtle in modules.items()
-    ]
-    pins_item: JsonValue = {
-        "kind": "artifact",
-        "name": "Upstream ontology modules",
-        "description": "The upstream team's modules, pinned.",
-        "derived_from": [],
-        "media_type": "application/json",
-        "schema": "dmw-upstream-modules/1",
-        "content": pins,
-    }
-    edits += [
-        {"operation": "create", "item_id": PINS, "content": pins_item},
-        {
-            "operation": "replace",
-            "item_id": reference.split("@", 1)[0],
-            "content": {**bindings, "content": {**as_object(bindings["content"]), "roles": roles}},
-        },
-    ]
-    merge_reviewed(demo.world, "Pin the upstream modules", edits)
-
-    def item_sha256(item_id: str) -> str:
-        stored = at(demo.get(f"/content/items/{demo.reference(item_id)}"), "rdf", "turtle")
-        return hashlib.sha256(str(stored).encode()).hexdigest()
-
-    hashed: list[JsonValue] = [
-        {**as_object(pin), "item_sha256": item_sha256(str(at(pin, "module")))}
-        for pin in each(pins, "modules")
-    ]
-    hashed_pins: JsonValue = {
-        **as_object(pins_item),
-        "content": {**as_object(pins), "modules": hashed},
-    }
-    recorded: JsonValue = {
-        "operation": "replace",
-        "item_id": PINS,
-        "content": hashed_pins,
-        "based_on": demo.reference(PINS).split("@", 1)[1],
-    }
-    merge_reviewed(demo.world, "Record the imported items' hashes", [recorded])
 
 
 RUNS: Final = {

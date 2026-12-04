@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.conflicts.term_changes import term_changes
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
+from dmw.content.ontology.class_expressions import definition_changes
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.library_edits import library_edits
 from dmw.content.project.project_repository import list_item_files
@@ -43,6 +44,7 @@ if TYPE_CHECKING:
 
     from dmw.content.conflicts.model import ConflictFinding
     from dmw.content.discussions.model import CommentId
+    from dmw.content.ontology.class_expressions import DefinitionChange
     from dmw.content.reviews.bulk import BulkRefusal
     from dmw.content.reviews.marks import MarkView
     from dmw.content.reviews.units import ReviewUnit
@@ -64,6 +66,8 @@ class ReviewUnitsState:
     units: tuple[ReviewUnit, ...]
     findings: tuple[ConflictFinding, ...]
     check_results: tuple[CheckResult, ...]
+    definitions: Mapping[str, DefinitionChange]
+    """The changed classes whose definition differs, before and after, by IRI."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +77,7 @@ class UnitsAndMarks:
     marks: tuple[MarkView, ...]
     bulk_refusals: Mapping[str, BulkRefusal]
     """By unit key, why a unit isn't marked OK in bulk; one not listed may be (CU-9)."""
+    definitions: Mapping[str, DefinitionChange]
 
 
 @final
@@ -110,6 +115,7 @@ class ReviewMarkService:
             units=units,
             marks=current_marks(marks, units_by_key(units), head),
             bulk_refusals=await self.bulk_refusals(change_set_id, state, units),
+            definitions=state.definitions,
         )
 
     async def bulk_refusals(
@@ -215,6 +221,9 @@ class ReviewMarkService:
             units=units,
             findings=tuple(findings),
             check_results=tuple(check_results),
+            definitions=await in_worker_thread(
+                lambda: definition_changes(base_model, head_model, [c.iri for c in changes])
+            ),
         )
 
     async def mark(  # noqa: PLR0913 - one mark, by keyword

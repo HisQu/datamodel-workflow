@@ -22,22 +22,20 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.rdf.terms import (
-    OWL_NAMESPACE,
-    RDF_FIRST,
-    RDF_NIL,
-    RDF_REST,
-    RDF_TYPE,
-    RDFS_NAMESPACE,
-    BlankNode,
-    Iri,
+from dmw.content.ontology.class_expressions import (
+    CLASS_AXIOMS,
+    ClassAxiom,
+    ExpressionKind,
+    blank_index,
+    expression,
 )
+from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, RDFS_NAMESPACE, BlankNode, Iri
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Iterator, Mapping
 
+    from dmw.content.ontology.class_expressions import ClassExpression
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
-    from dmw.content.rdf.terms import RdfTriple, Subject, Term
 
 
 class Relation(StrEnum):
@@ -83,16 +81,7 @@ _DIRECT: Final = {
     Iri(f"{_OWL}equivalentClass"): Relation.EQUIVALENT_TO,
     Iri(f"{_OWL}equivalentProperty"): Relation.EQUIVALENT_TO,
 }
-_CLASS_AXIOMS: Final = frozenset({Iri(f"{_RDFS}subClassOf"), Iri(f"{_OWL}equivalentClass")})
-_EXPRESSION_LISTS: Final = (Iri(f"{_OWL}unionOf"), Iri(f"{_OWL}intersectionOf"))
-_ON_PROPERTY: Final = Iri(f"{_OWL}onProperty")
-_FILLERS: Final = (
-    Iri(f"{_OWL}someValuesFrom"),
-    Iri(f"{_OWL}allValuesFrom"),
-    Iri(f"{_OWL}onClass"),
-    Iri(f"{_OWL}hasValue"),
-)
-_RESTRICTION: Final = Iri(f"{_OWL}Restriction")
+_LISTED: Final = frozenset({ExpressionKind.AND, ExpressionKind.OR})
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -179,20 +168,26 @@ def _log_degree(degree: int) -> float:
 
 
 def schema_graph(model: ModelGraph) -> SchemaGraph:
-    by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
-    for triple in model.triples:
-        by_subject[triple.subject].append(triple)
+    index = blank_index(model.triples)
     edges: set[Edge] = set()
     for triple in model.triples:
+        axiom = CLASS_AXIOMS.get(triple.predicate)
+        # An equivalence written from the expression's end defines the class all the same.
+        if (
+            axiom is ClassAxiom.EQUIVALENT_CLASS
+            and isinstance(triple.subject, BlankNode)
+            and isinstance(triple.object, Iri)
+        ):
+            edges.update(_restriction_edges(triple.object.value, expression(triple.subject, index)))
         if not isinstance(triple.subject, Iri):
             continue
         source = triple.subject.value
         relation = _DIRECT.get(triple.predicate)
         if relation is not None:
-            for target in _members(triple.object, by_subject):
+            for target in _members(expression(triple.object, index)):
                 edges.add(Edge(source, relation, target))
-        if triple.predicate in _CLASS_AXIOMS and isinstance(triple.object, BlankNode):
-            edges.update(_restriction_edges(source, triple.object, by_subject))
+        if axiom is not None and isinstance(triple.object, BlankNode):
+            edges.update(_restriction_edges(source, expression(triple.object, index)))
         if (
             triple.predicate == RDF_TYPE
             and isinstance(triple.object, Iri)
@@ -217,58 +212,24 @@ def schema_graph(model: ModelGraph) -> SchemaGraph:
     )
 
 
-def _restriction_edges(
-    source: str, node: BlankNode, by_subject: Mapping[Subject, list[RdfTriple]]
-) -> Iterable[Edge]:
-    objects = by_subject.get(node, [])
-    if not any(t.predicate == RDF_TYPE and t.object == _RESTRICTION for t in objects):
-        # An anonymous class expression (an intersection of restrictions, say): look inside.
-        for triple in objects:
-            if triple.predicate in _EXPRESSION_LISTS:
-                for item in list_items(triple.object, by_subject):
-                    if isinstance(item, BlankNode):
-                        yield from _restriction_edges(source, item, by_subject)
-        return
-    properties = [
-        t.object.value for t in objects if t.predicate == _ON_PROPERTY and isinstance(t.object, Iri)
-    ]
-    fillers = [
-        member
-        for t in objects
-        if t.predicate in _FILLERS
-        for member in _members(t.object, by_subject)
-    ]
-    for prop in properties:
-        yield Edge(source, Relation.RESTRICTS, prop)
-        for filler in fillers:
-            yield Edge(source, Relation.RESTRICTS_TO, filler, via=prop)
+def _restriction_edges(source: str, defined: ClassExpression) -> Iterator[Edge]:
+    """A class `restricts` each property a restriction of its definition names, `restricts_to`
+    the classes and individuals the filler names; inside an intersection or union, each part."""
+    if defined.on_property is not None:
+        yield Edge(source, Relation.RESTRICTS, defined.on_property)
+        for filler in defined.operands:
+            for target in _members(filler):
+                yield Edge(source, Relation.RESTRICTS_TO, target, via=defined.on_property)
+    elif defined.kind in _LISTED:
+        for part in defined.operands:
+            yield from _restriction_edges(source, part)
 
 
-def _members(term: Term, by_subject: Mapping[Subject, list[RdfTriple]]) -> tuple[str, ...]:
-    """The named classes a class expression names: itself, or the members of its union or
+def _members(named: ClassExpression) -> tuple[str, ...]:
+    """The named terms a class expression names: itself, or the members of its union or
     intersection, recursively."""
-    if isinstance(term, Iri):
-        return (term.value,)
-    if not isinstance(term, BlankNode):
+    if named.kind is ExpressionKind.NAMED and named.iri is not None:
+        return (named.iri,)
+    if named.kind not in _LISTED:
         return ()
-    found: list[str] = []
-    for triple in by_subject.get(term, []):
-        if triple.predicate in _EXPRESSION_LISTS:
-            for item in list_items(triple.object, by_subject):
-                found.extend(_members(item, by_subject))
-    return tuple(dict.fromkeys(found))
-
-
-def list_items(head: Term, by_subject: Mapping[Subject, list[RdfTriple]]) -> Iterator[Term]:
-    """The items of the RDF list starting at `head`, in order; a cycle ends it."""
-    seen: set[Term] = set()
-    node = head
-    while isinstance(node, BlankNode) and node not in seen:
-        seen.add(node)
-        rest: Term = RDF_NIL
-        for triple in by_subject.get(node, []):
-            if triple.predicate == RDF_FIRST:
-                yield triple.object
-            elif triple.predicate == RDF_REST:
-                rest = triple.object
-        node = rest
+    return tuple(dict.fromkeys(iri for part in named.operands for iri in _members(part)))

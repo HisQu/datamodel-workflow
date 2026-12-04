@@ -50,14 +50,17 @@ it("shows a non-blocking baseline alone, and no notice for a clean head", () => 
 // item is named with its fix, and the shapes advice to revise is not shown when only they block.
 // P2 / Johannes, 5 Nov17:01: the blocking title appears once across the real decision and reasons.
 it("names each kept-up-to-date item the merge waits for, with its fix", () => {
-  const review = fictionalReview({ mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
+  // The bar renders module B's served decisions as they come; it never recounts them.
+  const openDecisions = { ...fictionalReview().openDecisions, blocked: true, count: 2, nextStep: "blocked" as const };
+  const review = fictionalReview({ openDecisions, mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
     { itemId: "guideline-id", name: "Fictional guideline", fix: "rebuild", problem: null },
     { itemId: "summary-id", name: "Fictional summary", fix: "update_from_main", problem: null },
   ] } });
   const markup = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
-    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, openCount: 0, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
+    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, hasUnresolved: false, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
     createElement(MergeBlocksNotice, { review, technical: false, onChanged }))));
   expect(markup.match(/This version cannot be merged/g)).toHaveLength(1);
+  expect(markup).toContain("2 open decisions");
   expect(markup).toContain("Fictional guideline: waits for its rebuild.");
   expect(markup).toContain("Fictional summary: the main version changed what it is built from.");
   expect(markup).toContain("Rebuild on my PC");

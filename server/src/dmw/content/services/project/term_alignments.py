@@ -38,7 +38,9 @@ from dmw.content.term_alignment.context_graphs import (
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UpstreamModules,
+    changed_pins,
     imported_terms,
+    module_updates,
     moved_pins,
     require_one_pin_per_module,
 )
@@ -53,6 +55,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.version_catalog import SearchedModules
     from dmw.content.term_alignment.alignments import TermAlignment
+    from dmw.content.term_alignment.upstream_modules import ModuleUpdate
     from dmw.kernel.checks import ContextGraph
     from dmw.kernel.ids import ChangeSetId
     from dmw.kernel.refs import GitObjectId
@@ -249,6 +252,28 @@ class TermAlignmentService:
         pins none or the pins cannot be read."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(lambda: upstream_modules(self._context, version))
+
+    async def module_updates(self, change_set_id: ChangeSetId) -> tuple[ModuleUpdate, ...]:
+        """The upstream modules the change set moves to another file (an import or a repin),
+        with commits and releases before and after; empty for any other change set."""
+        compared = await self._change_sets.compared_versions(change_set_id)
+        await self._context.collection(compared.collection_id, CollectionKind.PROJECT_CONTENT)
+        head = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.head)
+        base = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.base)
+
+        def read() -> tuple[ModuleUpdate, ...]:
+            base_pins = upstream_modules(self._context, base)
+            head_pins = upstream_modules(self._context, head)
+            if not changed_pins(base_pins, head_pins):
+                return ()
+            return module_updates(
+                base_pins,
+                head_pins,
+                read_model_graph(self._context, base),
+                read_model_graph(self._context, head),
+            )
+
+        return await in_worker_thread(read)
 
     async def change_set_alignments(self, change_set_id: ChangeSetId) -> ChangeSetAlignments:
         compared = await self._change_sets.compared_versions(change_set_id)

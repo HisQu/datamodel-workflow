@@ -71,6 +71,8 @@ from dmw.content.reviews.model import (
     ItemCoverage,
     MergeAcknowledgement,
     MergeBlocks,
+    NextStep,
+    OpenDecisions,
     OpenFindings,
     ReleaseNote,
     ReviewDecision,
@@ -89,6 +91,7 @@ from dmw.content.reviews.rules import (
     every_author,
     merge_approvers,
     no_author,
+    open_decisions,
 )
 from dmw.content.reviews.shape_violations import ShapeViolation, ShapeViolations
 from dmw.content.reviews.subjects import ReviewSubject
@@ -101,6 +104,7 @@ from dmw.content.term_alignment.alignments import (
 )
 from dmw.content.term_alignment.upstream_imports import RequestedVersion, pinned_repositories
 from dmw.content.term_alignment.upstream_modules import (
+    ModuleUpdate,
     UpstreamModule,
     UpstreamModules,
     is_commit,
@@ -162,6 +166,9 @@ __all__ = [
     "MarkView",
     "MergeAcknowledgement",
     "MergeBlocks",
+    "ModuleUpdate",
+    "NextStep",
+    "OpenDecisions",
     "OpenFindings",
     "Presence",
     "ReferenceConcept",
@@ -213,6 +220,7 @@ __all__ = [
     "is_commit",
     "merge_approvers",
     "no_author",
+    "open_decisions",
     "pinned_repositories",
     "review_actions",
     "shown_artifact",

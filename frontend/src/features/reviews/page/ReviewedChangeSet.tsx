@@ -16,7 +16,8 @@ import DecisionHistory from "./DecisionHistory";
  * A change set where a step of its Run reviews it (ADR-0031 D4; IM-THREAD: "A review is a step of its Run and opens
  * there, never as a separate page"): what its author wrote it for, such as each drafted question's evidence; each
  * changed item as the review page shows it; then the checks of its head with their findings; once decided, first the
- * decisions. It only shows; the step's own answer confirms it or talks with the agent.
+ * decisions; what the merge made reads on the Run's merge line (`MergedChangeSet`). It only shows; the step's own answer
+ * confirms it or talks with the agent.
  */
 export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string }) {
   const { t } = useTranslation();

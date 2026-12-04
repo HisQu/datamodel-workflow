@@ -197,6 +197,39 @@ class ReviewSummary:
     caller_own_work: frozenset[ItemLocation] = frozenset()
     """The touched items the caller covers by merging their own routine process work (F-A),
     without curating them: a merge counts it, no approval or mark does."""
+    caller_uncovered: tuple[ItemLocation, ...] = ()
+    """The touched items still without a counted approval once the caller merges, with what
+    their coverage and own work count for: what other curators must approve first."""
+
+
+class NextStep(StrEnum):
+    """What to do now at a head, in the order merge admission refuses (R-1 to R-3)."""
+
+    BLOCKED = "blocked"
+    """Send it back: a block no confirmation overrides."""
+    APPROVALS = "approvals"
+    """Other curators approve first."""
+    CONFIRM = "confirm"
+    """Merge, confirming the open findings once with a reason."""
+    MERGE = "merge"
+
+
+@dataclass(frozen=True, slots=True)
+class OpenDecisions:
+    """The decisions merge admission leaves at a head for the caller, and only those: unmarked
+    units and findings shown only to look at are reading, not decisions (3 Dec)."""
+
+    blocked: bool
+    confirmation: bool
+    """The merge asks the one acknowledgement with a reason (`OpenFindings.any`)."""
+    covered_findings: int
+    """The open findings that one confirmation covers."""
+    approval_items: tuple[ItemLocation, ...]
+    next_step: NextStep
+
+    @property
+    def count(self) -> int:
+        return int(self.blocked) + int(self.confirmation) + len(self.approval_items)
 
 
 @dataclass(frozen=True, slots=True)
