@@ -156,7 +156,7 @@ tag `accounts`.
 | `connector_authentication.issue_challenge` · `authenticate` · `active_connector` | — · nonce, connector ID, signature → connector and principal · connector ID | `authentication_required`, `connector_revoked`, `rate_limited` | no; a challenge is used once |
 | `scoped_tokens.issue` · `authenticate` · `revoke` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
 
-All errors are `DmwError` with codes from `kernel/errors.py`, sent as problem details.
+All errors are `DmwError` with codes from `kernel/error_codes.py`, sent as problem details.
 401 `authentication_required` never says why (unknown, expired, ended or wrong transport),
 and login failure never says whether the email exists. A correct password on an account
 that waits for verification or approval gets `account_pending` with its state.
