@@ -21,6 +21,11 @@ violations than its base has at least that many new ones, whatever the lists sho
 neither can decide is named as not compared and blocks nothing; its failing check needs the
 acknowledgement, as before. So does a check whose base did not run.
 
+Warnings and infos are split by the same rule (`ShapeViolations.non_blocking`), so a review
+says which of them the change brought and which were already there (Johannes, 3 Dec 12:05,
+on warnings shown without their cause: "some of these warnigns do not make sense and are not
+actionable"). They never block. Their total is the check's finding count less its violations.
+
 Test data (checks.md X-05) is held to the same ratchet, by check (the orchestrator's D-3,
 30 Oct): an example whose expected violations held at the base and no longer hold at the head
 was broken by the change, so its findings block. One that already failed at the base is
@@ -31,8 +36,8 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Final, Self, override
 
 from dmw.content.project.check_requests import check_key
 from dmw.kernel.checks import CheckKind, CheckStatus, FindingSeverity
@@ -43,14 +48,15 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import CheckFinding, CheckResult
     from dmw.kernel.ids import ItemId
 
-type ViolationIdentity = tuple[ItemId | str, str, str, str]
+type ViolationIdentity = tuple[ItemId | str, str, str, str, FindingSeverity]
 
 _BLANK_NODE: Final = re.compile(r"_:[A-Za-z0-9_.\-]+")
 
 
 @dataclass(frozen=True, slots=True)
 class ShapeViolation:
-    """One violation at the head, with the shapes check that found it."""
+    """One finding at the head, with the shapes check that found it: a violation, or in
+    `ShapeViolations.non_blocking` a warning or info."""
 
     check_id: str
     check_title: str | None
@@ -58,26 +64,23 @@ class ShapeViolation:
 
 
 @dataclass(frozen=True, slots=True)
-class ShapeViolations:
-    """The head's shapes violations, split by whether its base had them."""
+class FindingSplit:
+    """The head's findings of one kind, split by whether its base had them."""
 
     introduced: tuple[ShapeViolation, ...]
-    """Not at the base: they block the merge."""
+    """Not at the base: the change brought them."""
     pre_existing: tuple[ShapeViolation, ...]
-    """At the base already: listed, never blocking."""
+    """At the base already."""
     unlisted_introduced: int = 0
-    """New violations the counts prove beyond the listed ones: they block too."""
+    """New findings the counts prove beyond the listed ones."""
     uncompared_check_ids: tuple[str, ...] = ()
     """Checks neither the lists nor the counts could compare with the base, or whose base did
-    not run: they block nothing."""
+    not run."""
 
-    @property
-    def blocks(self) -> bool:
-        return bool(self.introduced) or self.unlisted_introduced > 0
-
-    def __add__(self, other: ShapeViolations) -> ShapeViolations:
+    def __add__(self, other: Self) -> Self:
         """Both reports' splits: the model's and the process graph's."""
-        return ShapeViolations(
+        return replace(
+            self,
             introduced=(*self.introduced, *other.introduced),
             pre_existing=(*self.pre_existing, *other.pre_existing),
             unlisted_introduced=self.unlisted_introduced + other.unlisted_introduced,
@@ -85,14 +88,36 @@ class ShapeViolations:
         )
 
 
+NO_FINDINGS = FindingSplit(introduced=(), pre_existing=())
+
+
+@dataclass(frozen=True, slots=True)
+class ShapeViolations(FindingSplit):
+    """The head's shapes violations, split by whether its base had them: the new ones block
+    the merge, the ones already there never do. Beside them its warnings and infos, split by
+    the same rule, which never block."""
+
+    non_blocking: FindingSplit = NO_FINDINGS
+
+    @property
+    def blocks(self) -> bool:
+        return bool(self.introduced) or self.unlisted_introduced > 0
+
+    @override
+    def __add__(self, other: Self) -> Self:
+        return replace(
+            FindingSplit.__add__(self, other), non_blocking=self.non_blocking + other.non_blocking
+        )
+
+
 NO_SHAPE_VIOLATIONS = ShapeViolations(introduced=(), pre_existing=())
 
 
 def compares_with_base(results: Iterable[CheckResult]) -> bool:
-    """Whether a shapes check found a violation or test data failed: only then is the base
-    compared."""
+    """Whether a shapes check found anything, a warning or info included, or test data
+    failed: only then is the base compared."""
     return any(
-        (result.kind is CheckKind.SHAPES and _violation_total(result) != 0)
+        (result.kind is CheckKind.SHAPES and result.finding_count != 0)
         or (result.kind is CheckKind.TEST_DATA and result.status is CheckStatus.FAILED)
         for result in results
     )
@@ -114,12 +139,31 @@ def shape_violations(
     for result in base:
         if result.kind is CheckKind.SHAPES:
             base_by_check.setdefault(check_key(result.check_id), []).append(result)
+    violations = _split(head, base_by_check, base_stopped, same_item, blocking=True)
+    return ShapeViolations(
+        introduced=violations.introduced,
+        pre_existing=violations.pre_existing,
+        unlisted_introduced=violations.unlisted_introduced,
+        uncompared_check_ids=violations.uncompared_check_ids,
+        non_blocking=_split(head, base_by_check, base_stopped, same_item, blocking=False),
+    )
+
+
+def _split(
+    head: Sequence[CheckResult],
+    base_by_check: dict[ItemId | str, list[CheckResult]],
+    base_stopped: bool,  # noqa: FBT001 - read once from the base
+    same_item: Callable[[str], str],
+    *,
+    blocking: bool,
+) -> FindingSplit:
+    """The head's violations (`blocking`) or its warnings and infos, against the base's."""
     introduced: list[ShapeViolation] = []
     pre_existing: list[ShapeViolation] = []
     unlisted = 0
     uncompared: list[str] = []
     for result in head:
-        head_total = _violation_total(result)
+        head_total = _total(result, blocking=blocking)
         if result.kind is not CheckKind.SHAPES or head_total == 0:
             continue
         key = check_key(result.check_id)
@@ -127,9 +171,9 @@ def shape_violations(
         if base_stopped or any(r.status is CheckStatus.CANNOT_RUN for r in at_base):
             uncompared.append(result.check_id)
             continue
-        base_totals = [_violation_total(base_result) for base_result in at_base]
-        base_listed = sum(len(_listed_violations(r)) for r in at_base)
-        # How many base violations the base's lists do not show: where a head violation the
+        base_totals = [_total(base_result, blocking=blocking) for base_result in at_base]
+        base_listed = sum(len(_listed(r, blocking=blocking)) for r in at_base)
+        # How many base findings the base's lists do not show: where a head finding the
         # lists lack may hide. Unknown for a cut list stored before the engine counted.
         hidden_at_base = (
             sum(t for t in base_totals if t is not None) - base_listed
@@ -139,10 +183,10 @@ def shape_violations(
         remaining = Counter(
             _identity(key, finding, same_item)
             for base_result in at_base
-            for finding in _listed_violations(base_result)
+            for finding in _listed(base_result, blocking=blocking)
         )
         unmatched: list[ShapeViolation] = []
-        for finding in _listed_violations(result):
+        for finding in _listed(result, blocking=blocking):
             violation = ShapeViolation(result.check_id, result.title, finding)
             identity = _identity(key, finding, same_item)
             if remaining[identity] > 0:
@@ -161,14 +205,14 @@ def shape_violations(
         named = unmatched if hidden_at_base == 0 else []
         introduced.extend(named)
         unlisted += max(0, by_lists, by_counts) - len(named)
-        listed_whole = head_total == len(_listed_violations(result))
+        listed_whole = head_total == len(_listed(result, blocking=blocking))
         if (
             not named
             and max(by_lists, by_counts) <= 0
             and not (listed_whole and hidden_at_base == 0)
         ):
             uncompared.append(result.check_id)
-    return ShapeViolations(
+    return FindingSplit(
         introduced=tuple(introduced),
         pre_existing=tuple(pre_existing),
         unlisted_introduced=unlisted,
@@ -211,20 +255,26 @@ def broken_test_data(head: Sequence[CheckResult], base: Sequence[CheckResult]) -
     )
 
 
-def _listed_violations(result: CheckResult) -> tuple[CheckFinding, ...]:
+def _listed(result: CheckResult, *, blocking: bool) -> tuple[CheckFinding, ...]:
+    """A shapes check's listed violations (`blocking`), or its listed warnings and infos."""
     if result.kind is not CheckKind.SHAPES:
         return ()
-    return tuple(f for f in result.findings if f.severity is FindingSeverity.VIOLATION)
+    return tuple(
+        f for f in result.findings if (f.severity is FindingSeverity.VIOLATION) is blocking
+    )
 
 
-def _violation_total(result: CheckResult) -> int | None:
-    """How many violations a shapes check found: the engine's count, or, for a run stored
-    before it counted, the listed ones where the list is not cut; `None` if unknown."""
+def _total(result: CheckResult, *, blocking: bool) -> int | None:
+    """How many violations (`blocking`), or warnings and infos, a shapes check found: from
+    the engine's violation count, or, for a run stored before it counted, from its list.
+    Violations come first, so a list that shows one other finding shows every violation;
+    only a cut list of violations alone leaves both totals unknown (`None`)."""
     if result.violation_count is not None:
-        return result.violation_count
-    listed = _listed_violations(result)
-    cut = result.finding_count > len(result.findings) and len(listed) == len(result.findings)
-    return None if cut else len(listed)
+        return result.violation_count if blocking else result.finding_count - result.violation_count
+    listed_violations = len(_listed(result, blocking=True))
+    if result.finding_count > len(result.findings) and listed_violations == len(result.findings):
+        return None
+    return listed_violations if blocking else result.finding_count - listed_violations
 
 
 def _identity(
@@ -235,4 +285,5 @@ def _identity(
     if _BLANK_NODE.fullmatch(focus):
         message = message.replace(focus, "_:").replace(focus.removeprefix("_:"), "_:")
         focus = "_:"
-    return (key, same_item(focus), finding.rule or "", message)
+    # Severity too: a warning never takes the base match of an info on the same node (Sol r1).
+    return (key, same_item(focus), finding.rule or "", message, finding.severity)

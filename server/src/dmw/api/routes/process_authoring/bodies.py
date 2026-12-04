@@ -123,7 +123,7 @@ class DefinitionValidationResultBody(_Body):
                 )
                 for problem in problems
             ],
-            shapes=ShapeViolationsBody.of(shapes) if shapes is not None else None,
+            shapes=ShapeViolationsBody.of_violations(shapes) if shapes is not None else None,
             plans=None
             if draft is None
             else [StepPlanBody.of(plan, language) for plan in draft.plans],

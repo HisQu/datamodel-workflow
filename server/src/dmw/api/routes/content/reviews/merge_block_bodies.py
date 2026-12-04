@@ -10,7 +10,12 @@ from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckFindingBody
 
 if TYPE_CHECKING:
-    from dmw.content.public.reviews import MergeBlocks, ShapeViolation, ShapeViolations
+    from dmw.content.public.reviews import (
+        FindingSplit,
+        MergeBlocks,
+        ShapeViolation,
+        ShapeViolations,
+    )
     from dmw.content.public.services import MaintainedBlock, MaintainedBlocks
 
 
@@ -32,32 +37,47 @@ class ShapeViolationBody(_Body):
         )
 
 
-class ShapeViolationsBody(_Body):
+class FindingSplitBody(_Body):
+    """Findings of the head split by whether its base had them."""
+
     introduced: list[ShapeViolationBody] = Field(
-        description="Violations the change brings, which its base does not have: they block "
-        "the merge until the change set is revised (its model or its shapes)."
+        description="Findings the change brings, which its base does not have. New violations "
+        "block the merge until the change set is revised (its model or its shapes)."
     )
     pre_existing: list[ShapeViolationBody] = Field(
-        description="Violations the base already has: listed, never blocking."
+        description="Findings the base already has: listed, never blocking."
     )
     unlisted_introduced: int = Field(
-        description="New violations the engine's counts prove beyond the listed ones: they "
-        "block the merge too."
+        description="New findings the engine's counts prove beyond the listed ones; new "
+        "violations among them block the merge too."
     )
     uncompared_check_ids: list[str] = Field(
-        description="Checks whose violations are not all listed, at the head or the base: they "
-        "are not compared and block nothing; their failing check needs the acknowledgement."
+        description="Checks whose findings are not all listed, at the head or the base: they "
+        "are not compared and block nothing; a failing check needs the acknowledgement."
     )
 
     @classmethod
-    def of(cls, violations: ShapeViolations) -> Self:
+    def of(cls, split: FindingSplit) -> Self:
         return cls(
-            introduced=[ShapeViolationBody.of(violation) for violation in violations.introduced],
-            pre_existing=[
-                ShapeViolationBody.of(violation) for violation in violations.pre_existing
-            ],
-            unlisted_introduced=violations.unlisted_introduced,
-            uncompared_check_ids=list(violations.uncompared_check_ids),
+            introduced=[ShapeViolationBody.of(finding) for finding in split.introduced],
+            pre_existing=[ShapeViolationBody.of(finding) for finding in split.pre_existing],
+            unlisted_introduced=split.unlisted_introduced,
+            uncompared_check_ids=list(split.uncompared_check_ids),
+        )
+
+
+class ShapeViolationsBody(FindingSplitBody):
+    """The violations, and beside them the warnings and infos, split the same way."""
+
+    non_blocking: FindingSplitBody = Field(
+        description="The warnings and infos, split the same way; they never block."
+    )
+
+    @classmethod
+    def of_violations(cls, violations: ShapeViolations) -> Self:
+        return cls(
+            **dict(FindingSplitBody.of(violations)),
+            non_blocking=FindingSplitBody.of(violations.non_blocking),
         )
 
 
@@ -109,7 +129,7 @@ class MergeBlocksBody(_Body):
         return cls(
             blocked=blocks.any or maintained.any,
             inconsistency_check_ids=list(blocks.inconsistency_check_ids),
-            shape_violations=ShapeViolationsBody.of(blocks.shape_violations),
+            shape_violations=ShapeViolationsBody.of_violations(blocks.shape_violations),
             maintained_items=[MaintainedBlockBody.of(block) for block in maintained.items],
             maintained_cycle=[str(item) for item in maintained.cycle],
             maintained_rebuild=rebuild,

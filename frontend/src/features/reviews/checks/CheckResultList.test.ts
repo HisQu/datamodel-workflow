@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { CheckResult, ResultFinding } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
 import CheckResultList from "./CheckResultList";
+import type { CheckSplit } from "./checkFindings";
 
 const text = (results: readonly CheckResult[]) =>
   renderToStaticMarkup(createElement(CheckResultList, { results }))
@@ -24,19 +25,60 @@ const question = (status: CheckResult["status"], title: string, summary: string)
 });
 
 const violation = (message: string): ResultFinding => ({ message, severity: "violation" });
+const EX = "https://example.invalid/fictional/model#";
+const splitText = (result: CheckResult, split: ReadonlyMap<string, CheckSplit>) =>
+  renderToStaticMarkup(createElement(CheckResultList, { results: [result], split })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
 });
 
 describe("the one list of check results", () => {
-  // Spec: 29 Oct review-page QP-4 finding: repeat messages once; preserve the engine's total findings.
-  it("shows one warning when several focus nodes carry the same message, retaining the count", () => {
-    const warning = "QP-4: no two current terms share a label in the same language.";
-    const markup = text([{ ...question("fail", "Quality", "Label checks"), kind: "shapes", findings: [violation(warning), violation(warning)], findingCount: 2 }]);
-    // Shown without its shape's code (usability round 6, P1).
-    expect(markup.split("no two current terms share a label in the same language.")).toHaveLength(2);
-    expect(markup).toContain("1 shown · 2 listed · 2 in total");
+  // Spec: Johannes, 3 Dec 12:05 (replaces the 29 Oct "repeat messages once"): a finding shown only as its rule "is not
+  // actionable"; each finding names the node it concerns, so two nodes breaking one rule are two lines.
+  it("shows each finding with the node it concerns, retaining the count", () => {
+    const warning = "QP-3: add a definition to this term.";
+    const findings = [`${EX}Abbey`, `${EX}Priory`].map((iri) => ({ ...violation(warning), severity: "warning" as const, focus: `<${iri}>` }));
+    const markup = text([{ ...question("pass", "Quality", "Label checks"), kind: "shapes", findings, findingCount: 7 }]);
+
+    expect(markup).toContain("Abbey : add a definition to this term.");
+    expect(markup).toContain("Priory : add a definition to this term.");
+    expect(markup).not.toContain("QP-3");
+    expect(markup).toContain("2 shown · 2 listed · 7 in total");
+  });
+
+  // Spec: Johannes, 3 Dec 12:05: findings the base already had never read as the change's; they are folded and counted
+  // apart, as module B split them.
+  it.each(["en", "de"])("lists what the change brought and folds what was already there (%s)", async (language) => {
+    await i18n.changeLanguage(language);
+    const entry = (iri: string) => ({ checkId: "shapes@head", checkTitle: "Quality", finding: { message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null } });
+    const findings = ["Priory", "Abbey", "Grange"].map((iri) => entry(iri).finding);
+    const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings, findingCount: 3 };
+    const split = new Map([["shapes@head", { introduced: [entry("Priory")], preExisting: [entry("Abbey"), entry("Grange")] }]]);
+
+    const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [result], split }));
+    const folded = /<details[^>]*>.*<\/details>/su.exec(markup)?.[0] ?? "";
+    const visible = markup.replace(folded, "");
+
+    expect(visible).toContain("Priory");
+    expect(visible).not.toContain("Abbey");
+    expect(folded).toContain(i18n.t("reviews.checks.alreadyThere", { count: 2 }));
+    expect(folded).toContain("Abbey");
+    expect(folded).toContain("Grange");
+    expect(markup).not.toContain(i18n.t("reviews.checks.nothingNew"));
+  });
+
+  // Spec: Sol r1 P2 witness: B placed one listed finding of two (a cut base list); the other is never hidden or
+  // claimed, so the check shows its plain list.
+  it("shows a check's plain list where B could not place every listed finding", () => {
+    const finding = (iri: string) => ({ message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null });
+    const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings: [finding("Abbey"), finding("Grange")], findingCount: 4 };
+    const split = new Map([["shapes@head", { introduced: [], preExisting: [{ checkId: "shapes@head", checkTitle: "Quality", finding: finding("Abbey") }] }]]);
+
+    const markup = splitText(result, split);
+
+    expect(markup).toContain("Grange");
+    expect(markup).not.toContain(i18n.t("reviews.checks.alreadyThere", { count: 1 }));
   });
   // Spec: Sol round 2 on Demo 1 (P3): a consolidation row relates a question to the data model's questions; its
   // pass is no query check, so the questions' count leaves it out ("1 checked" for a question nobody checked).
