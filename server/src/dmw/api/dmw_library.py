@@ -388,5 +388,10 @@ async def keep_every_project_pinning(
         except DmwError as error:
             _logger.warning(
                 "The DMW library's pin was not kept in a project",
-                extra=log_fields(error_code=error.code.identifier, project=str(project.id)),
+                extra=log_fields(
+                    error_code=error.code.identifier,
+                    project=str(project.id),
+                    error_message=error.message,
+                    error_details=dict(error.details),
+                ),
             )
