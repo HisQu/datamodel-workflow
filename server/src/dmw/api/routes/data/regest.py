@@ -3,17 +3,16 @@ Run's draft output alike, and for a worked example. The body is a pure function 
 names, so it carries a strong ETag; mutable facts (curation state) stay with their records."""
 
 from dataclasses import dataclass, replace
-from typing import Annotated, Final, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
-from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.content_negotiation import RequestLanguage
 from dmw.api.content_reads import ContentReads
 from dmw.api.etag_responses import json_with_etag
+from dmw.api.regest_view_body import MAXIMUM_REGEST_TRIPLES, RegestViewBody
 from dmw.api.release_sources import ContentReleaseSources
-from dmw.api.routes.data.bodies import DataBody
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
     Caller,
@@ -37,12 +36,7 @@ from dmw.content.public.services import ClosureView
 from dmw.data import (
     ExtractionRecord,
     InstanceDataFacts,
-    RegestDocument,
-    RegestIndividual,
-    RegestResult,
     RegestResultGraph,
-    RegestSource,
-    RegestTerm,
     RegestView,
     numbered_statements,
     project_regest,
@@ -57,24 +51,6 @@ from dmw.kernel.rdf import Quad, canonical_n_triples
 from dmw.kernel.refs import CollectionVersionRef, ResultKey, VersionRef
 
 regest_router = APIRouter(tags=["knowledge data"])
-MAXIMUM_REGEST_TRIPLES = 100_000
-REGEST_VIEW_FORMAT: Final = "dmw-regest-view/2"
-
-
-class RegestViewBody(DataBody):
-    """D's `RegestView`, named by its format (document-view.md §1 "Recorded data")."""
-
-    format: Literal["dmw-regest-view/2"] = Field(default=REGEST_VIEW_FORMAT)
-    document: RegestDocument
-    parts: tuple[RegestSource, ...] = Field(description="The document's text, part by part.")
-    results: tuple[RegestResult, ...]
-    individuals: tuple[RegestIndividual, ...] = Field(
-        description="Each view's individuals, in the order their first words come in the text; "
-        "a key a row names that is not here is an individual the data only names."
-    )
-    terms: tuple[RegestTerm, ...] = Field(
-        description="Each class and property used, in the data-model version that reads it."
-    )
 
 
 @dataclass(frozen=True, slots=True)

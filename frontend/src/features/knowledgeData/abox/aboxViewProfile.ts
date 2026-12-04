@@ -1,27 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { getRoleItem } from "../../../api/content/itemsApi";
 import { toUiError } from "../../../errors/uiError";
-import { NO_VIEW_PROFILE, viewProfileOf, type AboxViewProfile } from "./aboxViewModel";
+import { viewProfileOf, type AboxViews, type ViewRead } from "../../../vendor/regest-view";
 
 /** The role a project binds its document view to (PG-5, document-view.md DV-2). */
 const ABOX_VIEW_ROLE = "abox_view";
-
-/**
- * The document view a result reads with (document-view.md DV-4, DV-5): `generic` where neither its
- * release nor the project binds one, a normal state; `unreadable` where the bound item is no
- * document view or could not be read, which reads generically too but says so once.
- */
-export type ViewRead =
-  | { readonly kind: "generic" }
-  | { readonly kind: "bound"; readonly reference: string; readonly profile: AboxViewProfile }
-  | { readonly kind: "unreadable" };
-
-/** The views of a page's releases, by model version, and the project's current one. */
-export interface AboxViews {
-  readonly releases: ReadonlyMap<string, ViewRead>;
-  /** `undefined` while it loads. */
-  readonly current: ViewRead | undefined;
-}
 
 const GENERIC: ViewRead = { kind: "generic" };
 const read = new Map<string, Promise<ViewRead>>();
@@ -92,25 +75,3 @@ export function useAboxViews(projectId: string | null, commits: readonly string[
 }
 
 const NO_VIEWS: AboxViews = { releases: new Map(), current: undefined };
-
-/** Which view a release reads with: results that read with the same one form one group on a page (document-view.md). */
-export function viewGroup(view: ViewRead | undefined): string {
-  return view?.kind === "bound" ? view.reference : (view?.kind ?? "");
-}
-
-/** The profile a view read lays statements out by: the generic one unless a view is bound. */
-export function profileOf(view: ViewRead | undefined): AboxViewProfile {
-  return view?.kind === "bound" ? view.profile : NO_VIEW_PROFILE;
-}
-
-/**
- * The one profile a page of several results lays its shared parts out by (its header, sections and
- * cards): the view all their releases read with, the same item version; where they differ, the
- * project's current one, as before views had releases.
- */
-export function sharedProfile({ releases, current }: AboxViews, commits: readonly string[]): AboxViewProfile {
-  const reads = [...new Set(commits)].map((commit) => releases.get(commit));
-  const [first] = reads;
-  const agree = first?.kind === "bound" && reads.every((view) => view?.kind === "bound" && view.reference === first.reference);
-  return agree ? first.profile : profileOf(current);
-}

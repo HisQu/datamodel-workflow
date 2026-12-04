@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import "../../../i18n";
-import { DetailLevelContext, type DetailLevel } from "./detailLevel";
+import { DetailLevelContext, type DetailLevel } from "../../../vendor/regest-view/statements/detailLevel";
 import TermLink from "./TermLink";
 
 it.each([["essentials", null], ["details", null], ["technical", "https://example.invalid/fictional#in"]] as const)("shows a term's address on hover at the %s level only where it is technical", (level: DetailLevel, title) => {

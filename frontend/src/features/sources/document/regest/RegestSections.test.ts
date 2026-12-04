@@ -4,9 +4,9 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, viewProfileOf } from "../../../knowledgeData";
-import { documentEntities } from "./entities/regestEntities";
-import RegestSections from "./RegestSections";
-import { regestParts } from "./regestParts";
+import { documentEntities } from "../../../../vendor/regest-view/view/entities/regestEntities";
+import RegestSections from "../../../../vendor/regest-view/view/RegestSections";
+import { regestParts } from "../../../../vendor/regest-view/view/regestParts";
 
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 
@@ -50,7 +50,7 @@ it("draws the profile's entity cards from the regest's lines: words reached thro
       root.render(createElement(RegestSections, {
         lines, conclusions: [], labels: new Map([["r#3", "#1 Provision"]]), numbers: new Map([["r#3", 1]]),
         focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() },
-        profile: PROFILE, cards: new Map([["commit", null]]), groups: documentEntities({ document: DOCUMENT, lines, individuals, placement, profile: PROFILE, parentsOf: () => [] }), askInProject: undefined, extra: undefined, readings: undefined,
+        profile: PROFILE, cards: new Map([["commit", null]]), groups: documentEntities({ document: DOCUMENT, lines, individuals, placement, profile: PROFILE, parentsOf: () => [] }), extra: undefined, readings: undefined,
       }));
       await Promise.resolve();
     });

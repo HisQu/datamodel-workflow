@@ -1,7 +1,7 @@
 [
   {
-    "features": ["knowledgeData", "processAuthoring", "reviews", "sources", "threads"],
-    "reason": "Found when the check started (28 Nov). knowledgeData's ABoxView imports sources' entry for TextWithStatements, which imports DetailLevelContext from knowledgeData's entry; reviews, threads and processAuthoring lead into the same loop through their entries (`npm run check:entry-cycles -- --list`). Shrink it from the knowledgeData-sources edge: DetailLevelContext below features, or given by the host."
+    "features": ["knowledgeData", "processAuthoring", "reviews", "threads"],
+    "reason": "Found when the check started (28 Nov); sources left it on 3 Dec, when the regest view moved below features (vendor/regest-view, M4 P7). knowledgeData's DocumentViewField imports processAuthoring's entry, whose tool form leads through threads' entry back to knowledgeData's (`npm run check:entry-cycles -- --list`). Shrink it from that edge: give DocumentViewField what it needs from processAuthoring through its host."
   },
   {
     "features": ["workflows"],

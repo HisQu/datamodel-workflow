@@ -357,7 +357,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-regest-view-pin check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -493,6 +493,26 @@ check-scripts-types:
 [group('quick')]
 check-one-owner:
     python scripts/check_one_owner.py
+
+# Fail unless frontend/src/vendor/regest-view is exactly the pinned commit of the shared regest view's repository (HisQu/fco-viewer, M4 P7): change the view there, then `just regest-view pin <commit>`. Offline: the folder's Git tree ID against frontend/src/vendor/regest-view.pin.toml (scripts/regest_view_pin.py). Bare Python and Git.
+[group('quick')]
+check-regest-view-pin:
+    python scripts/regest_view_pin.py check
+
+# Move the shared regest view's pin: `just regest-view pin <commit>` vendors HisQu/fco-viewer's dmw-view/src at that commit (`--repository <URL or path>` for another clone, such as a branch to try before it lands) and records it; the commit's diff is the view's change (scripts/regest_view_pin.py).
+[windows]
+[positional-arguments]
+regest-view *arguments:
+    #!python
+    # PowerShell would parse the arguments again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/regest_view_pin.py", *sys.argv[1:]]))
+
+# The shared regest view's pin on Linux and macOS: the shell forwards each argument as given.
+[unix]
+[positional-arguments]
+regest-view *arguments:
+    python scripts/regest_view_pin.py "$@"
 
 # Fail if DMW's process model and its ontology drift apart: a process concept in code with no dmwp: term, a term with no meaning in code (Johannes, 28 Oct; V22; today's gaps in the test's baseline beside it), or code or a seed naming a dmwp: term the vocabulary doesn't declare (V15). File reads only, no database.
 check-process-model:

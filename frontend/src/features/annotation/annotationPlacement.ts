@@ -122,6 +122,9 @@ export function placeEvidence(
       end: offsets[Math.min(mark.end, unit.end) - unit.start] ?? unit.text.length,
       ...(mark.label === undefined ? {} : { label: mark.label }),
       ...(mark.tone === undefined ? {} : { tone: mark.tone }),
+      ...(mark.shape === undefined ? {} : { shape: mark.shape }),
+      ...(mark.start < unit.start ? { runsFromBefore: true } : {}),
+      ...(mark.end > unit.end ? { runsOn: true } : {}),
     })));
   }
   return placed;

@@ -65,8 +65,18 @@
       "testBrowserSetup.ts",
       "theme",
       "ui",
+      "vendor",
       "vite-env.d.ts"
     ]
+  ],
+  "selfContained": [
+    {
+      "baseline": [],
+      "description": "The shared regest view, HisQu/fco-viewer's dmw-view/src pinned by `just regest-view pin` (M4 P7): it stands alone, and DMW gives it what it needs through its seam (host.ts, parts.tsx, actions.ts); its tests may import the app's host (regest-view-host) and vitest, its code may not.",
+      "folder": "vendor/regest-view",
+      "packages": ["@heroicons/react", "i18next", "react", "react-dom", "react-i18next"],
+      "testPackages": ["regest-view-host", "vitest"]
+    }
   ],
   "siblings": "free",
   "sourceRoot": "src",
@@ -383,19 +393,9 @@
         "reason": "import { READ_THROUGH } from \"../../sources/document/sourceDocumentCache\"; import { SourceDocumentContext } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
       },
       {
-        "file": "features/knowledgeData/abox/StatementSummary.tsx",
-        "imports": "features/ontology",
-        "reason": "import { termName, useTermCards, type TermCards } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
-      },
-      {
         "file": "features/knowledgeData/abox/TermLink.tsx",
         "imports": "features/ontology",
         "reason": "import { termName, type TermCards } from \"../../ontology/terms/termNames\"; export these bindings from features/ontology/index.ts."
-      },
-      {
-        "file": "features/knowledgeData/abox/aboxViewModel.ts",
-        "imports": "features/ontology",
-        "reason": "import { orderedLabels } from \"../../ontology/viewer/ontologyModel\"; export these bindings from features/ontology/index.ts."
       },
       {
         "file": "features/knowledgeData/datasets/ReleaseChecksPanel.tsx",
@@ -953,29 +953,9 @@
         "reason": "import type { AnnotationLabelOption } from \"../../../annotation/annotationLabels\"; import AnnotationTextEditor from \"../../../annotation/AnnotationTextEditor\"; import type { EvidenceLayer, EvidenceMark } from \"../../../annotation/textEvidence\"; import { placeAnnotations, placeEvidence, type IndexedAnnotation } from \"../../../annotation/annotationPlacement\"; import UnplacedAnnotations from \"../../../annotation/UnplacedAnnotations\"; export these bindings from features/annotation/index.ts."
       },
       {
-        "file": "features/sources/document/regest/PartStatements.tsx",
-        "imports": "features/annotation",
-        "reason": "import type { EvidenceFocus } from \"../../../annotation/textEvidence\"; export these bindings from features/annotation/index.ts."
-      },
-      {
-        "file": "features/sources/document/regest/PartStatements.tsx",
-        "imports": "features/knowledgeData",
-        "reason": "import type { Individual, ShownStatement } from \"../../../knowledgeData/abox/aboxViewModel\"; import StatementSummary from \"../../../knowledgeData/abox/StatementSummary\"; export these bindings from features/knowledgeData/index.ts."
-      },
-      {
-        "file": "features/sources/document/regest/TextWithStatements.tsx",
-        "imports": "features/annotation",
-        "reason": "import type { EvidenceMark } from \"../../../annotation/textEvidence\"; export these bindings from features/annotation/index.ts."
-      },
-      {
         "file": "features/sources/document/regest/TextWithStatements.tsx",
         "imports": "features/knowledgeData",
         "reason": "import { absorbNamedIndividuals, groupIndividuals } from \"../../../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
-      },
-      {
-        "file": "features/sources/document/regest/regestParts.ts",
-        "imports": "features/knowledgeData",
-        "reason": "import type { ShownStatement } from \"../../../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
       },
       {
         "file": "features/sources/import/CloudImportForm.tsx",

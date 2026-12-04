@@ -1,0 +1,24 @@
+/* #261 (Q1 A): the regest pinned while its cards are read. The reading's control row stays at the top, and under it the
+   text of the part whose cards are in view, at most about 40 % of the window with its own scroll; the cards scroll under
+   it. Sticky ends with its part, so the next part's text takes its place. */
+.app-regest-controls {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--app-surface);
+}
+
+.app-pinned-text {
+  position: sticky;
+  top: var(--regest-controls, 0px);
+  z-index: 20;
+  max-height: 40vh;
+  overflow-y: auto;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+/* A card revealed while its part's text is pinned comes into view below the row and that text, at its tallest. */
+.app-pinned-text ~ * .app-statement-card {
+  scroll-margin-top: calc(var(--regest-controls, 0px) + 40vh + 1rem);
+}

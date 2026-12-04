@@ -3,9 +3,10 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
-import { StatementCorrectionContext } from "../../../chatReferences";
+import { AskInChatButton, CHAT_SELECTION_ITEM } from "../../../chatReferences";
+import { RegestActionsContext, type RegestActions } from "../../../../vendor/regest-view/actions";
 import { DetailLevelContext, type DetailLevel } from "../../../knowledgeData";
-import PartStatements from "./PartStatements";
+import PartStatements from "../../../../vendor/regest-view/view/PartStatements";
 
 vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
@@ -34,7 +35,7 @@ it("opens the evidence without keeping the line, which a click elsewhere on it k
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(PartStatements, { items: [item], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect } }));
+      root.render(createElement(PartStatements, { items: [item], cards: new Map(), extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect } }));
       await Promise.resolve();
     });
     await act(async () => { container.querySelector("summary")?.click(); await Promise.resolve(); });
@@ -55,7 +56,7 @@ it("puts a part's lines that are only evidence under one fold, after the lines t
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(PartStatements, { items: [evidenceOnly, item], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() } }));
+      root.render(createElement(PartStatements, { items: [evidenceOnly, item], cards: new Map(), extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() } }));
       await Promise.resolve();
     });
     const top = [...container.querySelectorAll(":scope > ul > li")];
@@ -78,7 +79,7 @@ it("keeps a line chosen from its words in view at every level, its fold open", a
   const root = createRoot(container);
   const show = async (level: DetailLevel) => {
     await act(async () => {
-      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(PartStatements, { items: [item, evidenceOnly], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(["result#2"]), onPoint: vi.fn(), onSelect: vi.fn() } })));
+      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(PartStatements, { items: [item, evidenceOnly], cards: new Map(), extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(["result#2"]), onPoint: vi.fn(), onSelect: vi.fn() } })));
       await Promise.resolve();
     });
   };
@@ -104,7 +105,7 @@ it("keeps only statements in the column where the profile shapes cards; a line t
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(PartStatements, { items: [item, claim], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map([["r#9", 1]]), shape, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() } }));
+      root.render(createElement(PartStatements, { items: [item, claim], cards: new Map(), extra: undefined, numbers: new Map([["r#9", 1]]), shape, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() } }));
       await Promise.resolve();
     });
     const top = [...container.querySelectorAll(":scope > ul > li")];
@@ -121,17 +122,19 @@ it("offers a chosen statement's correction with the agent where a waiting result
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const attested = { ...item, shown: { ...item.shown, statement: { ...statement, evidence: [{ segment: "s", segmentIri: "urn:fictional:s", start: 0, end: 6, quote: "Ortwin" }] } } };
   const focus = { highlighted: new Set<string>(), selected: new Set<string>(["r#1"]), onPoint: vi.fn(), onSelect: vi.fn() };
-  const statements = createElement(PartStatements, { items: [attested], cards: new Map(), askInProject: "project", extra: undefined, numbers: new Map(), shape: null, focus });
+  const statements = createElement(PartStatements, { items: [attested], cards: new Map(), extra: undefined, numbers: new Map(), shape: null, focus });
   const correct = vi.fn();
+  // The page's actions, as DMW's container gives them (`TextWithStatements`): asking in chat, and correcting where a talk is open.
+  const asking: RegestActions = { nameSegment: (path) => path, ask: { selectable: (_subject, card) => card, button: (subject) => createElement(AskInChatButton, { projectId: "project", subject }), selectionItem: CHAT_SELECTION_ITEM } };
   const container = document.createElement("div");
   const root = createRoot(container);
   const buttons = () => [...container.querySelectorAll("button")].map((button) => button.textContent);
   try {
-    await act(async () => { root.render(statements); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(RegestActionsContext.Provider, { value: asking }, statements)); await Promise.resolve(); });
     expect(buttons()).toContain("chatReferences.ask");
     expect(buttons()).not.toContain("chatReferences.correct");
 
-    await act(async () => { root.render(createElement(StatementCorrectionContext.Provider, { value: { correct } }, statements)); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(RegestActionsContext.Provider, { value: { ...asking, correct } }, statements)); await Promise.resolve(); });
     expect(buttons()).not.toContain("chatReferences.ask");
     const button = [...container.querySelectorAll("button")].find((found) => found.textContent === "chatReferences.correct");
     await act(async () => { button?.click(); await Promise.resolve(); });

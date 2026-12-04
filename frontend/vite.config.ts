@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -46,8 +47,10 @@ export default defineConfig(({ command, mode }) => {
     build: { outDir: "dist", sourcemap: true },
     test: {
       environment: "node",
-      setupFiles: ["./src/testBrowserSetup.ts"],
+      setupFiles: ["./src/testBrowserSetup.ts", "./src/app/regestHostTestSetup.ts"],
       include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
+      // The shared regest view's own tests (vendor/regest-view) import their app's host by this name: here, DMW's.
+      alias: { "regest-view-host": fileURLToPath(new URL("./src/app/regestHost.tsx", import.meta.url)) },
       // No persistent module cache: its key doesn't cover the files an import.meta.glob finds
       // (localeResources.ts, helpContent.ts), so an added or removed locale or help file went
       // unseen until the cache was deleted (28 Oct, TermDetailCard.test.ts).

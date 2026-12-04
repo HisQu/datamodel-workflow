@@ -157,6 +157,7 @@ Owner: Web app.
 - **`shell/`** The app shell: the one top bar, the sections and each pane's sidebar. `workspace/` is the workspace owner (web-app.md WA-10): it places every page, holds the split view and is the only code that writes layout state. Features import it through `workspace/index.ts`. Layout primitives for pages are in `ui/layout/`.
 - **`theme/`** The theme provider and context, and all CSS: tokens, base styles and the themes.
 - **`ui/`** Reusable presentational components: a person's avatar (`avatars/`, its generated default in `avatars/generated/`), buttons, content renderers, controls, feedback, form fields and sections (`forms/`), layout primitives, overlays and Tailwind class constants. Which job each one owns, and the lint check that keeps hand-built copies out, is in `../../shared-components.json`. None loads a feature, the session or a call to the server: the app supplies such remedies (`npm run check:ui-boundary`).
+- **`vendor/`** Code another repository owns, pinned here at one commit and never edited by hand: change it in its repository, then move the pin. Each folder has a pin file beside it (`<folder>.pin.toml`) that records the repository, the commit and the folder's Git tree ID, and the gate fails when the folder differs from it. Code here imports only itself and the npm packages `layers.json` lists for it (`selfContained`); DMW hands it everything else through the folder's own seam.
 
 ### Connector: `connector/src/`
 
@@ -271,7 +272,7 @@ The web app's top-level folders under src/, highest layer first. app/ composes f
 |---|---|
 | 3 | `app/` |
 | 2 | `features/`, `projects/`, `shell/` |
-| 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `testBrowserSetup.ts/`, `theme/`, `ui/`, `vite-env.d.ts/` |
+| 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `testBrowserSetup.ts/`, `theme/`, `ui/`, `vendor/`, `vite-env.d.ts/` |
 
 Baseline: 10 imports against the order, each with its reason. It only shrinks.
 
@@ -288,7 +289,7 @@ Baseline: 10 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 377 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 371 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

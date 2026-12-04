@@ -56,6 +56,29 @@
   top: 3px;
 }
 
+/* A passage read as a whole, such as a non-obstance clause, is bracketed (document-view.md A5): the line's ends rise
+   toward its words, apart from the statements' straight lines, and the words stay clear (A2). A bracket closes only at
+   its words' first and last piece when they run over several lines. */
+.app-mark-bracket > .app-mark-line,
+.app-mark-short.app-mark-bracket > .app-mark-line {
+  top: 0;
+  height: 10px;
+  background: transparent;
+  border: 2px solid color-mix(in srgb, var(--mark-color) var(--app-mark-stroke), var(--app-text));
+  border-top: 0;
+  border-radius: 0 0 2px 2px;
+}
+
+.app-mark-bracket.app-mark-bracket-from-before > .app-mark-line {
+  border-left: 0;
+  border-bottom-left-radius: 0;
+}
+
+.app-mark-bracket.app-mark-bracket-goes-on > .app-mark-line {
+  border-right: 0;
+  border-bottom-right-radius: 0;
+}
+
 .app-mark:hover > .app-mark-chip,
 .app-mark-highlighted > .app-mark-chip {
   background: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
