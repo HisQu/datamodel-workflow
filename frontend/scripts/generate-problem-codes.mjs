@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates src/api/generated/problemCodes.ts from ../schema/error-codes.schema.json, which the
-// server exports from its error registry (kernel/errors.py, kernel/problem_causes.py): whether
+// server exports from its error registry (kernel/error_codes.py, kernel/problem_causes.py): whether
 // trying again helps, per code, and the typed causes some codes' details carry. The web app takes
 // both from here and decides neither itself (M1). `just check-generated` fails when it is stale.
 import fs from "node:fs";

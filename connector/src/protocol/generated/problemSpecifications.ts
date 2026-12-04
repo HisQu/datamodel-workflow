@@ -232,6 +232,12 @@ export const problemCodeSpecifications = {
   },
   "rate_limited": {"retry_helps": false, "status": 429, "title": "Rate limited"},
   "rdf_syntax_invalid": {"retry_helps": false, "status": 422, "title": "Invalid RDF"},
+  "repository_reference_unreadable": {
+    "cause": "RepositoryReferenceUnreadableCause",
+    "retry_helps": false,
+    "status": 422,
+    "title": "Repository link unreadable"
+  },
   "request_validation_failed": {
     "retry_helps": false,
     "status": 422,
@@ -425,9 +431,11 @@ export type SystemError = string | null;
  * The bundled program's version; `null` where DMW bundles none for this system.
  */
 export type TestedVersion = string | null;
+export type Unread = string;
 
 export interface ProblemCauses {
   agent_failed: AgentFailedCause;
+  repository_reference_unreadable: RepositoryReferenceUnreadableCause;
 }
 /**
  * The details of `agent_failed`. Every field is optional: a connector names only what it
@@ -451,4 +459,11 @@ export interface AgentFailedCause {
   stage?: SessionOpenStage | null;
   system_error?: SystemError;
   tested_version?: TestedVersion;
+}
+/**
+ * The details of `repository_reference_unreadable`: the part of a person's line that
+ * names no repository, branch, tag or commit DMW reads, so the page can quote it.
+ */
+export interface RepositoryReferenceUnreadableCause {
+  unread: Unread;
 }

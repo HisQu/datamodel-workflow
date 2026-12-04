@@ -188,6 +188,12 @@ def _outline_step(
             if placement is None
             else StepPlacement(workflow=str(placement[0]), key=placement[1])
         ),
+        builtin_tool=(
+            definition.tool_reference
+            if isinstance(definition, ToolStepDefinition)
+            and isinstance(definition.tool_reference, BuiltinToolRef)
+            else None
+        ),
         needs=(
             BUILTIN_TOOL_PERMISSIONS.get(definition.tool_reference)
             if isinstance(definition, ToolStepDefinition)

@@ -5,9 +5,9 @@
         {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
-      "description": "A GitHub link, or a branch, tag or commit; empty takes the branch or tag the pins follow.",
+      "description": "Paste the repository's link as GitHub shows it, with https or ssh, with or without .git, or a link to a branch, tag or commit (/tree/…, /commit/…, /releases/tag/…). A branch, tag or commit alone reads the pinned repository; empty takes the branch or tag the pins follow.",
       "destination": "import.version",
-      "label": "Version to import",
+      "label": "Repository link or branch",
       "name": "version",
       "required": false
     }
@@ -24,6 +24,7 @@
     {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
   ],
+  "purpose": "import_upstream",
   "steps": [
     {
       "input_bindings": {},
@@ -65,7 +66,7 @@
   "translations": {
     "de": {
       "description": "Importiert eine neuere Version der Ontologiedateien eines anderen Teams direkt aus ihrem Repository, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
-      "input_labels": {"version": "Zu importierende Version"},
+      "input_labels": {"version": "Repository-Link oder Branch"},
       "name": "Gepinnte Ontologiemodule importieren"
     }
   }

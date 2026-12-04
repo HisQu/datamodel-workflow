@@ -1,7 +1,7 @@
 import { isJsonObject, type JsonObject } from "./jsonDecoding";
 
 /**
- * RFC 9457 problem details as the DMW server sends them (`server/src/dmw/kernel/errors.py`,
+ * RFC 9457 problem details as the DMW server sends them (`server/src/dmw/kernel/problem_details.py`,
  * `ProblemDetails`): the standard members plus DMW's `code`, `request_id` and `details`.
  */
 export interface ProblemDetails {

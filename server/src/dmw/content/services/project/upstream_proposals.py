@@ -24,7 +24,8 @@ from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.project.term_alignments import bound_upstream_modules
-from dmw.content.term_alignment.upstream_imports import COMMIT, source_text
+from dmw.content.term_alignment.upstream_imports import source_text
+from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.upstream_patches import patched_source
 from dmw.content.term_alignment.upstream_proposals import (
     PreparedUpstreamChange,
@@ -259,7 +260,7 @@ def _one_source(modules: tuple[_ChangedModule, ...]) -> tuple[UpstreamModule, st
             "change per file, so propose them in separate change sets.",
             details={"rule": "one_module_per_file"},
         )
-    if first.ref is None or COMMIT.fullmatch(first.ref):
+    if first.ref is None or is_commit(first.ref):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             f"The pins of {shown_remote(first.repository)} follow no branch, so a pull request "

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.process import (
+        BuiltinToolRef,
         CapabilityRequirement,
         ResolvedOutcome,
         StepStart,
@@ -71,6 +72,9 @@ class OutlineStep:
     there (`FlatWorkflow.placement`)."""
     needs: RunPermission | None = None
     """A built-in tool step's: the permission its tool runs under, if any."""
+    builtin_tool: BuiltinToolRef | None = None
+    """A built-in tool step's tool, whose own input readers check a start's values
+    (`BUILTIN_START_READERS`); `None` for any other step."""
 
 
 type PersonInputs = Mapping[str, frozenset[str]]

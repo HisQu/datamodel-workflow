@@ -346,6 +346,10 @@
       "message": "Dieser Text ist kein gültiges Turtle und wurde deshalb nicht übernommen. Korrigieren Sie ihn an der Stelle, die die Details nennen, und versuchen Sie es erneut.",
       "title": "Das Turtle lässt sich nicht lesen"
     },
+    "repository_reference_unreadable": {
+      "message": "DMW kann „{{unread}}“ nicht als Repository-Link, Branch, Tag oder Commit lesen. Fügen Sie den Link des Repositorys ein, wie GitHub ihn zeigt, oder einen Link auf einen Branch, ein Tag oder einen Commit.",
+      "title": "DMW kann diesen Link nicht lesen"
+    },
     "request_validation_failed": {
       "message": "Einige Werte fehlen oder haben die falsche Form. Prüfen Sie die Eingabe und versuchen Sie es erneut.",
       "title": "Die Eingabe wurde nicht angenommen"

@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { listProjectItems, type ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
-import { listOntologyTerms, type OntologyModule, type UpstreamRepository } from "../../../api/content/ontologyApi";
+import { listOntologyTerms, type OntologyModule } from "../../../api/content/ontologyApi";
 import { processTerm } from "../../../api/content/processTerms";
 import type { ContentVersion } from "../../../api/content/workflowsApi";
 import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
@@ -21,18 +21,16 @@ import { labelOf, useContentVersionName, useVersionLabels } from "../../versions
 import { classText, itemKindText } from "../../workflows";
 import { resolveModelVersion } from "../modelVersions";
 import { useDataModel } from "../page/dataModelContext";
-import UpstreamFollows from "./UpstreamFollows";
 import { changedItems, compareModules, itemsByKind, pinSource, releaseMoved, type Compared } from "./versionComparison";
 
 interface VersionRecords {
   readonly items: readonly ListedProjectItem[];
   readonly modules: readonly OntologyModule[];
-  readonly repositories: readonly UpstreamRepository[];
 }
 
 async function readVersion(projectId: string, commit: string, signal: AbortSignal): Promise<VersionRecords> {
   const [items, listing] = await Promise.all([listProjectItems(projectId, commit, signal), listOntologyTerms(projectId, commit, null, signal)]);
-  return { items: items.items, modules: listing.modules, repositories: listing.upstreamRepositories };
+  return { items: items.items, modules: listing.modules };
 }
 
 /**
@@ -61,7 +59,6 @@ export default function VersionOverviewPage() {
       key={ontologyVersion}
       projectId={projectId}
       commit={ontologyVersion}
-      newest={index === 0}
       newer={newer === null ? null : { commit: newer.commit, name: versionName(newer) }}
       previous={previous}
       previousName={previous === null ? null : versionName(previous)}
@@ -72,15 +69,13 @@ export default function VersionOverviewPage() {
 interface OverviewProps {
   readonly projectId: string;
   readonly commit: string;
-  /** Whether it is the project's newest version, whose pins a check for a newer upstream version moves. */
-  readonly newest: boolean;
   /** The newest version, when this one is older. */
   readonly newer: { readonly commit: string; readonly name: string } | null;
   readonly previous: ContentVersion | null;
   readonly previousName: string | null;
 }
 
-function Overview({ projectId, commit, newest, newer, previous, previousName }: OverviewProps) {
+function Overview({ projectId, commit, newer, previous, previousName }: OverviewProps) {
   const { t } = useTranslation();
   const { name, reference } = useContentVersionName(projectId, commit);
   const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: reference === null ? [] : [reference] });
@@ -127,13 +122,13 @@ function Overview({ projectId, commit, newest, newer, previous, previousName }: 
       {records.state.status !== "loaded" ? (
         <LoadStatus state={records.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={records.reload} />
       ) : (
-        <Records projectId={projectId} newest={newest} current={records.state.value.current} before={records.state.value.before} previousName={previousName} />
+        <Records projectId={projectId} current={records.state.value.current} before={records.state.value.before} previousName={previousName} />
       )}
     </div>
   );
 }
 
-function Records({ projectId, newest, current, before, previousName }: { projectId: string; newest: boolean; current: VersionRecords; before: VersionRecords | null; previousName: string | null }) {
+function Records({ projectId, current, before, previousName }: { projectId: string; current: VersionRecords; before: VersionRecords | null; previousName: string | null }) {
   const { t } = useTranslation();
   const [allShown, setAllShown] = useState(false);
   const modules = compareModules(current.modules, before?.modules ?? null);
@@ -154,7 +149,6 @@ function Records({ projectId, newest, current, before, previousName }: { project
             {modules.map((compared) => <ModuleRow key={`${compared.change}-${compared.current.itemId}`} compared={compared} />)}
           </ul>
         )}
-        {newest ? <UpstreamFollows projectId={projectId} repositories={current.repositories} /> : null}
       </ListCard>
       {before === null ? null : (
         <ListCard title={t("ontologyViewer.overview.changed", { previous: previousName ?? "" })}>

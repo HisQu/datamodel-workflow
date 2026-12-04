@@ -36,7 +36,8 @@ PINS: Final = "01a1c0de-0247-7000-8000-000000000247"
 """The pins artifact's item ID, fictional."""
 BINDINGS: Final = "01a1c0de-0247-7000-8000-000000000248"
 ONTOLOGY_IRI: Final = "http://example.invalid/petitions"
-REPOSITORY: Final = "https://example.invalid/valdoria/petitions-ontology"
+REPOSITORY: Final = "https://github.com/valdoria-fictional/petitions-ontology"
+"""Fictional, on GitHub's host, so the import's line can be pasted in GitHub's forms."""
 FIRST_COMMIT: Final = "1" * 40
 SECOND_COMMIT: Final = "2" * 40
 
@@ -71,6 +72,7 @@ def _pins(commit: str) -> JsonValue:
                     "path": "src/petitions-core.ttl",
                     "sha256": commit[0] * 64,
                     "licence": "CC0 1.0",
+                    "ref": "main",
                 }
             ]
         },

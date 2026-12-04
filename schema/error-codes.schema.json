@@ -121,6 +121,15 @@
       "title": "ProgramChoice",
       "type": "string"
     },
+    "RepositoryReferenceUnreadableCause": {
+      "description": "The details of `repository_reference_unreadable`: the part of a person's line that\nnames no repository, branch, tag or commit DMW reads, so the page can quote it.",
+      "properties": {
+        "unread": {"title": "Unread", "type": "string"}
+      },
+      "required": ["unread"],
+      "title": "RepositoryReferenceUnreadableCause",
+      "type": "object"
+    },
     "SessionOpenStage": {
       "description": "Where opening a turn's agent session stopped (CN-5 step 4).",
       "enum": ["program_start", "initialize", "session_new", "session_config"],
@@ -383,6 +392,14 @@
     "rdf_syntax_invalid": {
       "const": {"retry_helps": false, "status": 422, "title": "Invalid RDF"}
     },
+    "repository_reference_unreadable": {
+      "const": {
+        "cause": "RepositoryReferenceUnreadableCause",
+        "retry_helps": false,
+        "status": 422,
+        "title": "Repository link unreadable"
+      }
+    },
     "request_validation_failed": {
       "const": {"retry_helps": false, "status": 422, "title": "Request validation failed"}
     },
@@ -551,6 +568,7 @@
     "change_set_merge_conflict",
     "corpus_import_invalid",
     "segmentation_configuration_invalid",
+    "repository_reference_unreadable",
     "rdf_syntax_invalid",
     "content_limit_exceeded",
     "stored_content_invalid",

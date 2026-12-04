@@ -213,9 +213,16 @@
   "termTurtle": "Turtle dieses Begriffs",
   "title": "Datenmodell",
   "upstream": {
-    "branch": "Branch",
-    "branchHint": "Der Branch oder das Tag, dem diese Module folgen. DMW liest ihn stündlich und schlägt eine neuere Version zur Prüfung vor; die Wahl eines anderen wird ebenso vorgeschlagen.",
-    "check": "Nach neuer Version suchen"
+    "check": "Nach neuer Version suchen",
+    "noWorkflowBody": "Die Bibliotheksversion dieses Projekts ist älter als das Prozessschema für den Import. Das Update der DMW-Bibliothek bringt es: Bestätigen Sie das Update, wenn es unter Durchläufe auf Sie wartet.",
+    "noWorkflowTitle": "Noch kein Prozessschema für den Import",
+    "pinned": "Gepinnte Repositorys:",
+    "understoodCommit": "Commit",
+    "understoodRef": "Branch oder Tag {{ref}}",
+    "understoodRepository": "Repository",
+    "version": "Repository-Link oder Branch",
+    "versionExample": "https://github.com/team/ontology/tree/main",
+    "versionHint": "Fügen Sie den Link des Repositorys ein, wie GitHub ihn zeigt: https oder ssh, mit oder ohne .git, oder einen Link auf einen Branch, ein Tag oder einen Commit (/tree/…, /commit/…, /releases/tag/…). Ein Branch, Tag oder Commit allein liest das gepinnte Repository; leer den Branch oder das Tag, dem die Module folgen. DMW liest diesen Branch außerdem stündlich und schlägt eine neuere Version zur Prüfung vor."
   },
   "usage": {
     "inTheData": "In den Daten",

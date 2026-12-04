@@ -15575,6 +15575,7 @@
               "change_set_merge_conflict",
               "corpus_import_invalid",
               "segmentation_configuration_invalid",
+              "repository_reference_unreadable",
               "rdf_syntax_invalid",
               "content_limit_exceeded",
               "stored_content_invalid",
@@ -26238,13 +26239,39 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The branch or tag its pins follow; none for none.",
+            "description": "The branch or tag its pins follow, or the branch, tag or commit a line names; none for none.",
             "title": "Ref"
           },
           "repository": {"title": "Repository", "type": "string"}
         },
         "required": ["repository", "ref"],
         "title": "UpstreamRepositoryBody",
+        "type": "object"
+      },
+      "UpstreamVersionBody": {
+        "additionalProperties": false,
+        "description": "What a line names, as the import reads it.",
+        "properties": {
+          "ref": {"title": "Ref", "type": "string"},
+          "ref_kind": {
+            "description": "`commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.",
+            "enum": ["commit", "branch_or_tag"],
+            "title": "Ref Kind",
+            "type": "string"
+          },
+          "repository": {"title": "Repository", "type": "string"}
+        },
+        "required": ["repository", "ref", "ref_kind"],
+        "title": "UpstreamVersionBody",
+        "type": "object"
+      },
+      "UpstreamVersionLineBody": {
+        "additionalProperties": false,
+        "description": "A person's line naming the version to import, in the body: a pasted address may hold a\ncredential, which a request line would carry into access logs.",
+        "properties": {
+          "named": {"default": "", "maxLength": 2000, "title": "Named", "type": "string"}
+        },
+        "title": "UpstreamVersionLineBody",
         "type": "object"
       },
       "UsageBody": {
@@ -27554,7 +27581,7 @@
               {"$ref": "#/components/schemas/WorkflowPurpose"},
               {"type": "null"}
             ],
-            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow."
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results`, `present_documents` or `import_upstream` (ADR-0031 D3, built provisionally); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
@@ -27659,7 +27686,8 @@
           "review_memories",
           "draft_questions",
           "accept_results",
-          "present_documents"
+          "present_documents",
+          "import_upstream"
         ],
         "title": "WorkflowPurpose",
         "type": "string"
@@ -45404,6 +45432,107 @@
           }
         },
         "summary": "Every term of the ontology modules a model version sees, with the modules read",
+        "tags": ["ontology"]
+      }
+    },
+    "/api/projects/{project_id}/content/ontology/upstream-version": {
+      "post": {
+        "description": "Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential.",
+        "operationId": "read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version; the latest if none.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version; the latest if none.",
+              "title": "Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/UpstreamVersionLineBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/UpstreamVersionBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The repository and branch, tag or commit a line names, as the import of the pinned modules reads it",
         "tags": ["ontology"]
       }
     },

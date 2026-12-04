@@ -7,7 +7,7 @@ canonical text forms.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,12 +19,17 @@ from dmw.content.public.project import (
     ProjectItemKind,
     RestrictionConstraint,
 )
-from dmw.content.public.reviews import pinned_repositories
+from dmw.content.public.reviews import is_commit, pinned_repositories
 from dmw.kernel.remote_addresses import public_remote
 
 if TYPE_CHECKING:
     from dmw.content.public.project import OntologyTerm, TermRestriction, TermStatement
-    from dmw.content.public.reviews import ItemUsage, UpstreamModule, UpstreamModules
+    from dmw.content.public.reviews import (
+        ItemUsage,
+        RequestedVersion,
+        UpstreamModule,
+        UpstreamModules,
+    )
     from dmw.content.public.services import (
         BoundVocabularies,
         OntologyTermDetails,
@@ -116,9 +121,38 @@ class NamespaceBody(_Body):
     namespace: str
 
 
+class UpstreamVersionLineBody(_Body):
+    """A person's line naming the version to import, in the body: a pasted address may hold a
+    credential, which a request line would carry into access logs."""
+
+    named: str = Field(default="", max_length=2000)
+
+
+class UpstreamVersionBody(_Body):
+    """What a line names, as the import reads it."""
+
+    repository: str
+    ref: str
+    ref_kind: Literal["commit", "branch_or_tag"] = Field(
+        description="`commit` for a full commit ID, by module B's one rule (`is_commit`); "
+        "else a branch or tag, which the pins then follow."
+    )
+
+    @classmethod
+    def of(cls, version: RequestedVersion) -> Self:
+        return cls(
+            repository=public_remote(version.repository),
+            ref=version.ref,
+            ref_kind="commit" if is_commit(version.ref) else "branch_or_tag",
+        )
+
+
 class UpstreamRepositoryBody(_Body):
     repository: str
-    ref: str | None = Field(description="The branch or tag its pins follow; none for none.")
+    ref: str | None = Field(
+        description="The branch or tag its pins follow, or the branch, tag or commit a line "
+        "names; none for none."
+    )
 
 
 class OntologyTermListingBody(_Body):

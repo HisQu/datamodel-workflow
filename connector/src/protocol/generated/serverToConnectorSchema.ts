@@ -999,6 +999,7 @@ export const serverToConnectorSchema: object = {
             "change_set_merge_conflict",
             "corpus_import_invalid",
             "segmentation_configuration_invalid",
+            "repository_reference_unreadable",
             "rdf_syntax_invalid",
             "content_limit_exceeded",
             "stored_content_invalid",

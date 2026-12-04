@@ -60,6 +60,7 @@
         "HtmlPage",
         "HumanStepDefinition",
         "ImportMode",
+        "ImportUpstreamWorkflow",
         "InputStep",
         "IsolatedSession",
         "Item",

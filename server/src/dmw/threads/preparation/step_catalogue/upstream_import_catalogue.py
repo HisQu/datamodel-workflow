@@ -9,6 +9,7 @@ from types import MappingProxyType
 from typing import Final
 
 from dmw.content.public.process import BuiltinToolRef, ModelUse, ToolInput, ToolInterface, ValueKind
+from dmw.content.public.reviews import version_reference
 
 IMPORT_UPSTREAM_MODULES: Final = BuiltinToolRef(name="import_upstream_modules", version=1)
 VERSION_INPUT: Final = "version"
@@ -23,8 +24,9 @@ UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
                         accepts=(ValueKind.TEXT,),
                         required=False,
                         description=(
-                            "A GitHub link, or a repository and a branch, tag or commit; "
-                            "empty: the branch or tag the pins follow."
+                            "A repository link in any usual form (https or ssh, with or "
+                            "without .git, a branch, tag or commit link), or a branch, tag "
+                            "or commit; empty: the branch or tag the pins follow."
                         ),
                     ),
                 }
@@ -45,3 +47,9 @@ UPSTREAM_IMPORT_DESCRIPTIONS: Final = MappingProxyType(
         "with the pins moved to that version, as one change set.",
     }
 )
+
+UPSTREAM_IMPORT_START_READERS: Final = MappingProxyType(
+    {(IMPORT_UPSTREAM_MODULES, VERSION_INPUT): version_reference}
+)
+"""The version line is read by module B's one reader before a Run's start stores it: a line
+it refuses, such as an address with a credential, never reaches the Thread's log."""
