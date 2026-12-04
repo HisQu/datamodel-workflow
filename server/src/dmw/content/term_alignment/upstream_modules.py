@@ -3,7 +3,10 @@ and OMQ-8, built provisionally 2026-10-20, awaiting Johannes).
 
 A project that builds on another team's ontology adds each of its files as a module item,
 unchanged, and records where it came from in an `artifact` of schema
-`dmw-upstream-modules/1` (`application/json`), bound by the role `upstream_modules`:
+`dmw-upstream-modules/1` (`application/json`), bound by the role `upstream_modules`. A pin
+may bind a file to another item too, a guide as a Markdown artifact or a worked example as a
+few-shot example (`upstream_items`, built provisionally 2026-12-03): `module` then names that
+item, and the import follows it as it follows a module.
 
     {"description": "…",
      "transformation": "…",
@@ -80,10 +83,15 @@ def _upstream_ref(text: str) -> str:
 
 class UpstreamModule(DefinitionModel):
     module: ItemIdText
-    """The ontology module item that holds the file's triples."""
+    """The item that holds the file: an ontology module's triples, or another kind's part
+    (`upstream_items`). The name is the field's from when only modules were pinned."""
     repository: AbsoluteIri
     commit: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$|^[0-9a-f]{64}$")]
-    path: Annotated[str, StringConstraints(pattern=r"^[^/\\:][^\\:]{0,499}$")]
+    path: Annotated[
+        str, StringConstraints(pattern=r"^[^/\\:\x00-\x1f\x7f][^\\:\x00-\x1f\x7f]{0,499}$")
+    ]
+    """Relative, without `\\`, `:` or a control character (a Git path may hold one; no pin
+    does, Sol round 2)."""
     sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
     """The upstream source file's."""
     item_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
@@ -102,7 +110,7 @@ class UpstreamModule(DefinitionModel):
 class UpstreamModules(DefinitionModel):
     description: DefinitionText | None = None
     transformation: DefinitionText | None = None
-    """How each module item was derived from its source file."""
+    """How each item was derived from its source file."""
     modules: tuple[UpstreamModule, ...] = Field(max_length=MAXIMUM_UPSTREAM_MODULES)
 
     def pin_of(self, module: str) -> UpstreamModule | None:
