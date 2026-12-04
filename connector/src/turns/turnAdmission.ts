@@ -1,7 +1,7 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
-import { isToolRunStart, type PendingToolApproval, type TurnStart, type TurnStartPayload } from "../protocol/messages.js";
+import { isToolRunStart, type AgentSetupKind, type PendingToolApproval, type TurnStart, type TurnStartPayload } from "../protocol/messages.js";
 import type { ConnectorProblemCode } from "../protocol/problems.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import type { LiveSessionSummary, SessionDirectory } from "../routes/sessionDirectory.js";
@@ -22,7 +22,8 @@ export interface AdmissionContext {
   /** The paired server: every URL a turn names must be on it. */
   readonly serverOrigin: ServerOrigin;
   readonly sessions: SessionDirectory;
-  readonly agentIsReady: (agentId: string) => boolean;
+  /** Whether a turn asking for `setup` can run on the agent now: the login that setup uses decides (TA-5b). */
+  readonly agentIsReady: (agentId: string, setup: AgentSetupKind | undefined) => boolean;
   /** A turn that needs an agent slot can have one now: one is free, or an idle session gives way (CN-14). */
   readonly agentSlotAvailable: boolean;
 }
@@ -49,7 +50,7 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
 
   if (turn.route.kind === "agent") {
     if (configuration.agents[turn.route.agent_id] === undefined) return reject("agent_unavailable", "No agent of that name on this PC.");
-    if (!context.agentIsReady(turn.route.agent_id)) return reject("agent_unavailable", "The agent is not ready on this PC.");
+    if (!context.agentIsReady(turn.route.agent_id, turn.agent_setup)) return reject("agent_unavailable", "The agent is not ready on this PC.");
   } else {
     const route = configuration.api_routes[turn.route.route_id];
     if (route === undefined) return reject("agent_unavailable", "No API route of that name on this PC.");

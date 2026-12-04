@@ -3449,7 +3449,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Terms whose label or IRI contains the query, best matches first */
+        /** Terms matching the query, best first, each with why it matched */
         get: operations["search_ontology_terms_api_projects__project_id__content_ontology_search_get"];
         put?: never;
         post?: never;
@@ -4003,7 +4003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A document's recorded statements, read from their graphs */
+        /** A document's statements as the regest view reads them, recorded or a Run's draft */
         get: operations["read_regest_api_projects__project_id__knowledge_data_regest_view_get"];
         put?: never;
         post?: never;
@@ -4020,7 +4020,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A pinned example's RDF paired with one exact data-model version */
+        /** A pinned example's RDF read with one exact data-model version, as the regest view */
         get: operations["read_example_regest_api_projects__project_id__knowledge_data_regest_view_examples__example__get"];
         put?: never;
         post?: never;
@@ -6216,7 +6216,13 @@ export interface components {
             reasoning_efforts?: components["schemas"]["OfferedEffort"][];
             /** @default acp */
             runtime: components["schemas"]["AgentRuntime"];
+            /** @description The status of the agent's default setup, the one the Connectors page shows. */
             status: components["schemas"]["AgentStatus"];
+            /**
+             * @description `null` from connectors that predate it (0.1.15 and older): `status` then holds for
+             *     every setup.
+             */
+            status_by_setup?: components["schemas"]["AgentStatusBySetup"] | null;
         };
         /**
          * AgentRoute
@@ -6320,6 +6326,15 @@ export interface components {
          * @enum {string}
          */
         AgentStatus: "ready" | "not_installed" | "not_logged_in" | "failed";
+        /**
+         * AgentStatusBySetup
+         * @description The status a turn with each setup meets (agent-profiles.md AP-1): an agent on the
+         *     person's profile has a login of its own for each (connector.md TA-5b).
+         */
+        AgentStatusBySetup: {
+            dmw_only: components["schemas"]["AgentStatus"];
+            extend: components["schemas"]["AgentStatus"];
+        };
         /** AgentStepDefinition */
         AgentStepDefinition: {
             /** Agent Instructions */
@@ -6947,7 +6962,7 @@ export interface components {
             /** Plan Digest */
             plan_digest: string | null;
             plan_unit: components["schemas"]["BatchUnit"] | null;
-            problem: components["schemas"]["ProblemBody"] | null;
+            problem: components["schemas"]["ItemProblem"] | null;
             /** Segment Path */
             segment_path: string | null;
             /** Started At */
@@ -7045,11 +7060,6 @@ export interface components {
             regests: string[];
             /** Vita */
             vita: string;
-        };
-        /** BlankNode */
-        BlankNode: {
-            /** Label */
-            label: string;
         };
         /**
          * Block
@@ -8026,7 +8036,7 @@ export interface components {
             item_count: number;
             /** Number */
             number: number;
-            problem: components["schemas"]["ProblemBody"] | null;
+            problem: components["schemas"]["RecordedProblem"] | null;
             state: components["schemas"]["ChunkState"];
         };
         /**
@@ -10193,7 +10203,7 @@ export interface components {
         EarlierAttemptBody: {
             /** Attempt */
             attempt: number;
-            problem: components["schemas"]["ProblemBody"] | null;
+            problem: components["schemas"]["ItemProblem"] | null;
             state: components["schemas"]["BatchItemState"];
             /** Thread Id */
             thread_id: string | null;
@@ -11972,6 +11982,14 @@ export interface components {
             to_user: string;
         };
         /**
+         * IndividualValue
+         * @description An individual: one the data describes (in `individuals`) or one it only names.
+         */
+        IndividualValue: {
+            /** Individual */
+            individual: string;
+        };
+        /**
          * InferenceMode
          * @enum {string}
          */
@@ -12395,11 +12413,6 @@ export interface components {
             /** N Triples */
             n_triples: string;
         };
-        /** Iri */
-        Iri: {
-            /** Value */
-            value: string;
-        };
         /**
          * IriDescriptionBody
          * @description What an IRI DMW issued names, and where its content is read (K-4).
@@ -12628,6 +12641,26 @@ export interface components {
             workflow: string | null;
         };
         ItemName: string;
+        /**
+         * ItemProblem
+         * @description An item's problem: the whole problem the log keeps (NFR-5), and the step it is about.
+         */
+        ItemProblem: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Details */
+            details: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Status */
+            status: number;
+            /** Step Key */
+            step_key?: string | null;
+            /** Title */
+            title: string;
+        };
         /** ItemProjectsBody */
         ItemProjectsBody: {
             /**
@@ -13276,17 +13309,14 @@ export interface components {
             /** User Id */
             user_id: string;
         };
-        /**
-         * Literal
-         * @description A literal with its exact lexical form. Language strings have datatype
-         *     `rdf:langString` and a language tag; all others have no tag.
-         */
-        Literal: {
-            datatype: components["schemas"]["Iri"];
+        /** LiteralValue */
+        LiteralValue: {
+            /** Datatype */
+            datatype: string;
             /** Language */
-            language: string | null;
-            /** Lexical Form */
-            lexical_form: string;
+            language?: string | null;
+            /** Literal */
+            literal: string;
         };
         /** LivenessReport */
         LivenessReport: {
@@ -13442,7 +13472,7 @@ export interface components {
              */
             host: string | null;
             /** @description Why it failed: the host PC's own reason, or the output's. */
-            problem?: components["schemas"]["RebuildProblemBody"] | null;
+            problem?: components["schemas"]["RecordedProblem"] | null;
             /** @description null: nothing at this head waits for a rebuild. */
             state: components["schemas"]["RebuildState"] | null;
             /**
@@ -13477,6 +13507,11 @@ export interface components {
          * @enum {string}
          */
         MarkVerdict: "ok" | "needs_change";
+        /**
+         * MatchedField
+         * @enum {string}
+         */
+        MatchedField: "iri" | "label" | "alternative_label" | "trigger_form" | "local_name" | "definition";
         /** McpTransports */
         McpTransports: {
             /** Http */
@@ -15072,7 +15107,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "merge_blocked_by_maintained_items" | "maintained_item_edited" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "merge_blocked_by_maintained_items" | "maintained_item_edited" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "output_missing" | "predecessor_failed" | "failure_unclassified" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /**
@@ -15093,15 +15128,6 @@ export interface components {
             title: string;
             /** Type */
             type: string;
-        };
-        /** ProblemBody */
-        ProblemBody: {
-            /** Code */
-            code: string;
-            /** Detail */
-            detail: string;
-            /** Step Key */
-            step_key: string | null;
         };
         /**
          * ProblemConcern
@@ -16075,12 +16101,6 @@ export interface components {
              */
             turtle: string;
         };
-        /** RdfTriple */
-        RdfTriple: {
-            object: components["schemas"]["Term"];
-            predicate: components["schemas"]["Iri"];
-            subject: components["schemas"]["Subject"];
-        };
         /** ReadinessCaseBody */
         ReadinessCaseBody: {
             /**
@@ -16150,13 +16170,6 @@ export interface components {
              * @description One of the levels the agent reports; `null` goes back to the installation's.
              */
             effort_id: string | null;
-        };
-        /** RebuildProblemBody */
-        RebuildProblemBody: {
-            /** Code */
-            code: string;
-            /** Message */
-            message: string;
         };
         /**
          * RebuildState
@@ -16489,78 +16502,51 @@ export interface components {
             /** Target */
             target: string | null;
         };
-        /** RegestDocumentBody */
-        RegestDocumentBody: {
-            /** Views */
-            views: components["schemas"]["RegestResultBody"][];
+        /** RegestDocument */
+        RegestDocument: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string;
         };
-        /** RegestNode */
-        RegestNode: {
-            /** Anchors */
-            anchors: components["schemas"]["RegestAnchor"][];
+        /** RegestIndividual */
+        RegestIndividual: {
             /** Classes */
             classes: string[];
             /** Key */
             key: string;
-            /** Label */
-            label: string | null;
-            /** Members */
-            members: components["schemas"]["RdfTriple"][];
-            /** Roles */
-            roles: ("statement" | "part")[];
+            /** Mentions */
+            mentions: components["schemas"]["RegestAnchor"][];
+            /** Name */
+            name: string | null;
+            /** View */
+            view: string | null;
+            /** Words */
+            words: string | null;
+        };
+        /** RegestResult */
+        RegestResult: {
+            /** Model */
+            model: string;
+            /** Revision */
+            revision: string;
+            /** Source */
+            source: string;
+            /** Statements */
+            statements: components["schemas"]["RegestStatement"][];
+            /** View */
+            view: string | null;
         };
         /**
-         * RegestRecordedBody
-         * @description The graphs' source text once, then each result's statements (IM-DOCUMENTS); the web
-         *     app's shared instance-data view decides which read as numbered statements.
+         * RegestRow
+         * @description One thing a statement says about an individual; its classes and names are not rows.
          */
-        RegestRecordedBody: {
-            /** Results */
-            results: components["schemas"]["RegestRecordedResultBody"][];
-            /** Sources */
-            sources: components["schemas"]["RegestSource"][];
-        };
-        /** RegestRecordedResultBody */
-        RegestRecordedResultBody: {
-            /** Accepted */
-            accepted: boolean;
-            /**
-             * Accepted At
-             * @description When it was accepted, while it is: a page older than this is stale.
-             */
-            accepted_at: string | null;
-            /**
-             * Model
-             * @description The exact data-model version the data was written against.
-             */
-            model: string;
-            /**
-             * Source
-             * @description The result key, which opens the result's own page.
-             */
-            source: string;
-            /**
-             * Statements
-             * @description By their numbers in the result.
-             */
-            statements: components["schemas"]["RegestStatementBody"][];
-        };
-        /** RegestRelation */
-        RegestRelation: {
-            /** Label */
-            label: string | null;
+        RegestRow: {
             /** Predicate */
             predicate: string;
-            /** Source */
-            source: string;
-            /** Target */
-            target: string;
-        };
-        /** RegestResultBody */
-        RegestResultBody: {
-            /** Source */
-            source: string | null;
-            view: components["schemas"]["RegestView"];
+            /** Subject */
+            subject: string;
+            value: components["schemas"]["RegestValue"];
         };
         /** RegestSource */
         RegestSource: {
@@ -16581,57 +16567,66 @@ export interface components {
             /** Text */
             text: string;
         };
-        /**
-         * RegestStatementBody
-         * @description Placed anchors are its evidence; every outcome stays a diagnostic for Technical.
-         */
-        RegestStatementBody: {
+        /** RegestStatement */
+        RegestStatement: {
             /** Anchors */
             anchors: components["schemas"]["RegestAnchor"][];
             /** Evidence */
-            evidence: components["schemas"]["dmw__api__routes__data__bodies__EvidenceBody"][];
-            /** Iri */
-            iri: string;
+            evidence: components["schemas"]["RegestAnchor"][];
+            /** Key */
+            key: string;
             /** Note */
             note: string;
             /** Number */
             number: number;
-            /**
-             * Triples
-             * @description N-Triples lines with the individuals' stable IRIs.
-             */
+            /** Rows */
+            rows: components["schemas"]["RegestRow"][];
+            /** Subjects */
+            subjects: string[];
+            /** Triples */
             triples: string[];
         };
-        /** RegestView */
-        RegestView: {
+        /** RegestTerm */
+        RegestTerm: {
+            /** Iri */
+            iri: string;
+            /** Label */
+            label: string | null;
+            /** Model */
+            model: string;
+            /** Parents */
+            parents: string[];
+        };
+        RegestValue: components["schemas"]["IndividualValue"] | components["schemas"]["TermValue"] | components["schemas"]["LiteralValue"];
+        /**
+         * RegestViewBody
+         * @description D's `RegestView`, named by its format (document-view.md §1 "Recorded data").
+         */
+        RegestViewBody: {
+            document: components["schemas"]["RegestDocument"];
             /**
-             * Labels
-             * @default []
+             * Format
+             * @default dmw-regest-view/2
+             * @constant
              */
-            labels: [
-                string,
-                string
-            ][];
+            format: "dmw-regest-view/2";
             /**
-             * Nodes
-             * @default []
+             * Individuals
+             * @description Each view's individuals, in the order their first words come in the text; a key a row names that is not here is an individual the data only names.
              */
-            nodes: components["schemas"]["RegestNode"][];
+            individuals: components["schemas"]["RegestIndividual"][];
             /**
-             * Relations
-             * @default []
+             * Parts
+             * @description The document's text, part by part.
              */
-            relations: components["schemas"]["RegestRelation"][];
+            parts: components["schemas"]["RegestSource"][];
+            /** Results */
+            results: components["schemas"]["RegestResult"][];
             /**
-             * Sources
-             * @default []
+             * Terms
+             * @description Each class and property used, in the data-model version that reads it.
              */
-            sources: components["schemas"]["RegestSource"][];
-            /**
-             * Triples
-             * @default []
-             */
-            triples: components["schemas"]["RdfTriple"][];
+            terms: components["schemas"]["RegestTerm"][];
         };
         /** RegistrationBody */
         RegistrationBody: {
@@ -19242,7 +19237,6 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
-        Subject: components["schemas"]["Iri"] | components["schemas"]["BlankNode"];
         /**
          * SubjectKind
          * @enum {string}
@@ -19468,7 +19462,6 @@ export interface components {
              */
             talk_step: string;
         };
-        Term: components["schemas"]["Iri"] | components["schemas"]["BlankNode"] | components["schemas"]["Literal"];
         /** TermAlignmentBody */
         TermAlignmentBody: {
             /** Mappings */
@@ -19599,6 +19592,17 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** TermMatchBody */
+        TermMatchBody: {
+            field: components["schemas"]["MatchedField"];
+            /** Language */
+            language: string | null;
+            /**
+             * Text
+             * @description The matched form; a long definition only around the query.
+             */
+            text: string;
+        };
         /** TermRestrictionBody */
         TermRestrictionBody: {
             axiom: components["schemas"]["RestrictionAxiom"];
@@ -19615,13 +19619,26 @@ export interface components {
             /** On Property */
             on_property: string;
         };
+        /** TermSearchHitBody */
+        TermSearchHitBody: {
+            /** Deprecated */
+            deprecated: boolean;
+            /** @description Why the term matched. */
+            matched: components["schemas"]["TermMatchBody"];
+            /**
+             * Replaced By
+             * @description The terms that replace a retired one.
+             */
+            replaced_by: string[];
+            term: components["schemas"]["TermCardBody"];
+        };
         /** TermSearchResultBody */
         TermSearchResultBody: {
             /**
-             * Terms
+             * Hits
              * @description Best matches first.
              */
-            terms: components["schemas"]["TermCardBody"][];
+            hits: components["schemas"]["TermSearchHitBody"][];
             /** Version */
             version: string;
         };
@@ -19729,6 +19746,14 @@ export interface components {
              * @description Newest first.
              */
             items: components["schemas"]["TermUseBody"][];
+        };
+        /**
+         * TermValue
+         * @description A term of the result's data model, read through `terms`.
+         */
+        TermValue: {
+            /** Term */
+            term: string;
         };
         /** TermsOf */
         TermsOf: {
@@ -19865,6 +19890,12 @@ export interface components {
             /** Open Runs */
             open_runs?: components["schemas"]["OpenRun"][];
             open_turn?: components["schemas"]["ProjectedTurn"] | null;
+            /**
+             * Plan Revision
+             * @description What the step plans are made of (`plan_revision`): read them again when it moves (M4 P3).
+             *     `None` for a free Thread.
+             */
+            plan_revision?: string | null;
             /**
              * Run Skips
              * @description For each step, the steps on request a run to it skips (PC-4).
@@ -42397,9 +42428,12 @@ export interface operations {
         parameters: {
             query: {
                 document: string;
+                /** @description Result keys, or `<thread>#<entry>` of a Run's draft output; without, the results accepted on the document. */
                 sources?: string[] | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42413,7 +42447,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegestRecordedBody"];
+                    "application/json": components["schemas"]["RegestViewBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -42499,7 +42533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegestDocumentBody"];
+                    "application/json": components["schemas"]["RegestViewBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

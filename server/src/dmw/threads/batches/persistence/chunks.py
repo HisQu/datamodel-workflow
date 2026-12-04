@@ -12,14 +12,15 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Annotated, Final, final
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 from dmw.kernel.ids import BatchId, ChangeSetId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.threads.batches.persistence.items import StoredProblem
+from dmw.threads.domain.turn_entries import RecordedProblem
+from dmw.threads.persistence.former_problems import upcast_problem
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import DocumentCollection
@@ -43,7 +44,8 @@ class StoredChunk(StoredDocument):
     item_indexes: list[int]
     state: ChunkState
     change_set_id: uuid.UUID | None
-    problem: StoredProblem | None
+    problem: Annotated[RecordedProblem | None, BeforeValidator(upcast_problem)]
+    """Whole; an older reduced one reads as whole (M1-4)."""
     created_at: datetime
     updated_at: datetime
 
@@ -55,7 +57,7 @@ class ChunkRecord:
     item_indexes: tuple[int, ...]
     state: ChunkState
     change_set_id: ChangeSetId | None
-    problem: StoredProblem | None
+    problem: RecordedProblem | None
     updated_at: datetime
 
     @classmethod
@@ -130,7 +132,7 @@ class BatchChunkRepository:
         state: ChunkState,
         *,
         change_set_id: ChangeSetId | None,
-        problem: StoredProblem | None,
+        problem: RecordedProblem | None,
         now: datetime,
     ) -> None:
         """Record how a `proposing` chunk ended; a chunk that already ended stays."""

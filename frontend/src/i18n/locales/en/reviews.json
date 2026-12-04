@@ -543,7 +543,7 @@
     "preExistingCount_other": "{{count}} violations were already in the base version; they do not block merging.",
     "rebuildHere": "Rebuild on my PC",
     "rebuildState": {
-      "failed": "The rebuild failed: {{problem}}",
+      "failed": "The rebuild failed",
       "running": "The rebuild is running.",
       "waiting_for_host": "The rebuild waits for its host's PC to come online."
     },

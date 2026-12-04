@@ -21,7 +21,7 @@ library has it; the project "DMW process ontology" binds its process ontology an
 | Check the release | tool, `builtin:run_checks@1` without a change set | module B's check of a merged version (`model_version_checks`), module D's engine: `reasonable` OWL 2 RL closure first, then consistency, unsatisfiable classes, SHACL and competency questions (F72) |
 | Render the ontology documentation | tool, library tool `render_ontology_documentation` | pyLODE 3.6.0 on the connector, pinned with all 36 packages it loads (OR-4) |
 | Review the ontology release | person, `review_output` on the page | whoever may `make_release` in the project (OR-5) |
-| Publish the ontology release | tool, `builtin:publish_ontology_release@1` | module B makes the files (`ontology_releases.prepare`), module A writes them (`GitHubRepositoryWriter`) |
+| Publish the ontology release | tool, `builtin:publish_ontology_release@1` | module B makes the files (`ontology_releases.prepare`), module A writes them (`GitHubRepositoryWriter`, through C's `DraftPullRequests` port, which a change proposed upstream shares: [checks.md](checks.md)) |
 
 The run is recorded like every run (V6): the Thread holds the check report, the page, the
 confirmation with its author, and the publication's text.

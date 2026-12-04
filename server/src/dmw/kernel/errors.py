@@ -240,6 +240,16 @@ class ErrorCode(Enum):
     OUTPUT_INVALID = ErrorCodeSpecification(
         "output_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid output"
     )
+    OUTPUT_MISSING = ErrorCodeSpecification(
+        "output_missing", HTTPStatus.UNPROCESSABLE_CONTENT, "Output missing"
+    )
+    PREDECESSOR_FAILED = ErrorCodeSpecification(
+        "predecessor_failed", HTTPStatus.FAILED_DEPENDENCY, "Predecessor failed"
+    )
+    # A failure stored under a code DMW no longer has; `details.former_code` keeps that code.
+    FAILURE_UNCLASSIFIED = ErrorCodeSpecification(
+        "failure_unclassified", HTTPStatus.INTERNAL_SERVER_ERROR, "Earlier failure"
+    )
     THREAD_LOG_INVALID = ErrorCodeSpecification(
         "thread_log_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Invalid Thread log"
     )

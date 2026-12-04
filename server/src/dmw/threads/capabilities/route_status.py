@@ -12,7 +12,7 @@ preparation refuses it and says why.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.capabilities.resolution import route_unavailability
@@ -25,9 +25,18 @@ if TYPE_CHECKING:
         CapabilityReport,
         ProviderRouteState,
     )
-    from dmw.threads.protocol.turns import TurnRoute
+    from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
 
 type RouteRuns = Callable[[TurnRoute], bool]
+
+ROUTE_BLOCKING_PROBLEMS: Final = frozenset(
+    {
+        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
+        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
+    }
+)
+"""Problems after which the route's status blocks it (`ProviderRouteState.blocks_turns`): every
+further call on it would meet them too."""
 """Whether a fallback route can run the turn; preparation's capability check decides it."""
 
 
@@ -111,7 +120,7 @@ def choose_route(
 
 
 def turn_route_unavailability(
-    candidates: Sequence[TurnRoute], report: CapabilityReport
+    candidates: Sequence[TurnRoute], report: CapabilityReport, setup: AgentSetupKind
 ) -> RouteUnavailability | None:
     """Why a turn allowed `candidates` can't run on `report`'s connector now: the route
     `choose_route` takes is unavailable as dispatch decides it (CP-11), or it has none because
@@ -119,10 +128,12 @@ def turn_route_unavailability(
     route is chosen yet."""
     if not candidates:
         return None
-    taken = _taken(candidates, report, lambda route: route_unavailability(route, report) is None)
+    taken = _taken(
+        candidates, report, lambda route: route_unavailability(route, report, setup) is None
+    )
     if taken is None:
         return RouteUnavailability.BLOCKED
-    return route_unavailability(candidates[taken], report)
+    return route_unavailability(candidates[taken], report, setup)
 
 
 def route_label(route: TurnRoute) -> str:

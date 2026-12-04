@@ -74,7 +74,7 @@ def _module(turtle: str) -> OntologyModuleContent:
 
 
 def _pin(
-    module: ItemId, upstream: GitUpstream, commit: str, item_sha256: str | None
+    module: ItemId, upstream: GitUpstream, commit: str, item_sha256: str | None, text: str = HEAD
 ) -> dict[str, str]:
     """A pin that follows `main` at `commit`, as an import writes it, with the stored item's
     hash, or as a pin written before item hashes, without."""
@@ -83,7 +83,7 @@ def _pin(
         "repository": Path(upstream.remote).as_uri(),
         "commit": commit,
         "path": PATH,
-        "sha256": hashlib.sha256(HEAD.encode()).hexdigest(),
+        "sha256": hashlib.sha256(text.encode()).hexdigest(),
         "ref": "main",
         **({} if item_sha256 is None else {"item_sha256": item_sha256}),
     }
@@ -104,12 +104,13 @@ def _pins(*pins: dict[str, str]) -> ArtifactContent:
 
 
 async def _pinned_project(
-    content: ContentModule, upstream: GitUpstream, *, item_hash: bool = True
+    content: ContentModule, upstream: GitUpstream, *, item_hash: bool = True, text: str = HEAD
 ) -> tuple[ProjectId, ItemId]:
-    """A project holding the upstream's file as a module, pinned to its first commit."""
-    first = upstream.commit("main", {PATH: HEAD.encode()})
+    """A project holding the upstream's file `text` as a module, pinned to its first
+    commit."""
+    first = upstream.commit("main", {PATH: text.encode()})
     project, module, pins = ProjectId.generate(), ItemId.generate(), ItemId.generate()
-    view = await merged(content, project, [CreateItem(_module(HEAD), item_id=module)])
+    view = await merged(content, project, [CreateItem(_module(text), item_id=module)])
     stored = await content.project_content.item_file(
         VersionRef.parse(new_reference(view, ProjectItemKind.ONTOLOGY_MODULE, "Fictional core"))
     )
@@ -117,7 +118,7 @@ async def _pinned_project(
     await merged(
         content,
         project,
-        [CreateItem(_pins(_pin(module, upstream, str(first), item_sha256)), item_id=pins)],
+        [CreateItem(_pins(_pin(module, upstream, str(first), item_sha256, text)), item_id=pins)],
     )
     roles = {UPSTREAM_MODULES_ROLE: str(pins)}
     await merged(content, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=roles))])

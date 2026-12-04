@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "../../src/routes/acp/acpAgentConnection.js";
 import { describeAgentFailure, describeSessionOpenFailure } from "../../src/routes/acp/agentFailure.js";
+import { agentMessageMaximum } from "../../src/protocol/generated/problemSpecifications.js";
 import { usageLimitOf } from "../../src/routes/acp/usageLimit.js";
 
 const agentError = (code: number, message: string, details?: string) => ({ code, message, data: details === undefined ? undefined : { details } });
@@ -82,9 +83,10 @@ describe("an agent's failure reason (F-2)", () => {
       expect(limitOf({ code: -32603, message: "Internal error", data: { codexErrorInfo: "contextWindowExceeded" } }).reason).toBe("error");
     });
 
-    it("sends the limit's fields, never the agent's words", () => {
+    it("sends the limit's fields, and the agent's words only as its words", () => {
       const failure = describeAgentFailure(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm (Europe/Berlin)"), false, now);
-      expect(failure.details).toEqual({ reason: "usage_limit", agent_error_code: -32603, limit: "weekly", resets_at: "2026-12-01T15:00:00.000Z" });
+      expect(failure.details).toMatchObject({ reason: "usage_limit", agent_error_code: -32603, limit: "weekly", resets_at: "2026-12-01T15:00:00.000Z" });
+      expect(failure.details.agent_message).toContain("hit your weekly limit");
       expect(failure.detail).not.toContain("hit your");
     });
   });
@@ -93,14 +95,27 @@ describe("an agent's failure reason (F-2)", () => {
     expect(describeAgentFailure(new Error("connection closed"), false)).toMatchObject({ reason: "exited", agentErrorCode: null });
   });
 
-  // Spec: D-4 of the connector-setup draft (Johannes, 15 Nov 09:41): a Run is told DMW's own words for the
-  // reason, never the agent's; the agent's words are kept for the PC's log only.
+  // Spec: D-4 (Johannes, 2 Dec 17:22: "Redacted and bounded (Recommended)"): a Run is told DMW's own sentence for the reason and,
+  // beside it, the agent's own words, redacted and bounded; the PC's log keeps them whole.
   const words = "failed:\n Bearer abcdefghijklmnop at /home/someone/.codex/auth.json and C:\\Users\\Faye O'Vale\\work";
   const failure = describeAgentFailure(agentError(-32603, "Internal error", words), false);
 
-  it("tells the Run DMW's sentence for the reason and checked fields only", () => {
+  it("tells the Run DMW's sentence for the reason, the checked fields and the agent's words redacted", () => {
     expect(failure.detail).toBe("The agent returned an error.");
-    expect(failure.details).toEqual({ reason: "error", agent_error_code: -32603 });
+    expect(failure.details).toEqual({ reason: "error", agent_error_code: -32603, agent_message: expect.stringContaining("[redacted:bearer]") as string });
+    expect(failure.details.agent_message).not.toContain("abcdefghijklmnop");
+  });
+
+  it("keeps the PC owner's folder name out of the Run, on any system", () => {
+    expect(failure.details.agent_message).toContain("/home/[user]/.codex/auth.json");
+    expect(failure.details.agent_message).toContain("C:\\Users\\[user]\\work");
+    expect(failure.details.agent_message).not.toContain("someone");
+    expect(failure.details.agent_message).not.toContain("Faye");
+  });
+
+  it("cuts the agent's words to the bound the server's registry gives them", () => {
+    const long = describeAgentFailure(agentError(-32603, "x".repeat(agentMessageMaximum * 2)), false);
+    expect(Array.from(long.details.agent_message ?? "")).toHaveLength(agentMessageMaximum);
   });
 
   it("keeps the agent's own words for the PC's log", () => {
@@ -123,7 +138,7 @@ describe("why an agent's session did not open", () => {
     expect(failure.detail).toContain("It ran Codex 0.167.2, the PC owner's own install");
     expect(failure.detail).toContain("choose the tested Codex 0.160.1 on the PC's page");
     expect(failure.detail).not.toContain("thread/start");
-    expect(JSON.stringify(failure.details)).not.toContain("thread/start");
+    expect(failure.details.agent_message).toContain("thread/start"); // the agent's words, as its words (D-4)
   });
 
   it("says the tested program ran when it was the bundled one", () => {

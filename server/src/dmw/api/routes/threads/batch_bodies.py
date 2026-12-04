@@ -15,7 +15,7 @@ from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
 from dmw.content.public.corpus import ResolvedScope, SourceScope
 from dmw.content.public.process import AboxBatchContent, BatchUnit
 from dmw.data import BulkDecisionRefusal
-from dmw.threads import ThreadSettings, TurnOutcome
+from dmw.threads import RecordedProblem, ThreadSettings, TurnOutcome
 from dmw.threads.public.batches import (
     BatchItemRecord,
     BatchItemState,
@@ -129,24 +129,12 @@ class UsageBody(_Body):
         )
 
 
-class ProblemBody(_Body):
-    code: str
-    detail: str
-    step_key: str | None
-
-    @classmethod
-    def of(cls, problem: ItemProblem | None) -> ProblemBody | None:
-        if problem is None:
-            return None
-        return cls(code=problem.code, detail=problem.detail, step_key=problem.step_key)
-
-
 class ChunkBody(_Body):
     number: int
     state: ChunkState
     item_count: int
     change_set_id: str | None
-    problem: ProblemBody | None
+    problem: RecordedProblem | None
 
 
 class BatchBody(_Body):
@@ -240,15 +228,7 @@ class BatchBody(_Body):
                     change_set_id=(
                         str(chunk.change_set_id) if chunk.change_set_id is not None else None
                     ),
-                    problem=(
-                        ProblemBody(
-                            code=chunk.problem.code,
-                            detail=chunk.problem.detail,
-                            step_key=chunk.problem.step_key,
-                        )
-                        if chunk.problem is not None
-                        else None
-                    ),
+                    problem=chunk.problem,
                 )
                 for chunk in view.chunks
             ],
@@ -296,7 +276,7 @@ class EarlierAttemptBody(_Body):
     attempt: int
     thread_id: str | None
     state: BatchItemState
-    problem: ProblemBody | None
+    problem: ItemProblem | None
 
 
 class BatchItemBody(_Body):
@@ -310,7 +290,8 @@ class BatchItemBody(_Body):
     state: BatchItemState
     attempt: int
     thread_id: str | None
-    problem: ProblemBody | None
+    problem: ItemProblem | None
+    """Whole, with the step it is about (NFR-5, M1)."""
     turns: list[StepTurnBody]
     usage: UsageBody
     """This item's calls over every attempt."""
@@ -333,7 +314,7 @@ class BatchItemBody(_Body):
             state=item.state,
             attempt=item.attempt,
             thread_id=str(item.thread_id) if item.thread_id is not None else None,
-            problem=ProblemBody.of(item.problem),
+            problem=item.problem,
             turns=[
                 StepTurnBody(
                     step_key=turn.step_key,
@@ -350,15 +331,7 @@ class BatchItemBody(_Body):
                     attempt=attempt.attempt,
                     thread_id=str(attempt.thread_id) if attempt.thread_id is not None else None,
                     state=attempt.state,
-                    problem=(
-                        ProblemBody(
-                            code=attempt.problem.code,
-                            detail=attempt.problem.detail,
-                            step_key=attempt.problem.step_key,
-                        )
-                        if attempt.problem is not None
-                        else None
-                    ),
+                    problem=attempt.problem,
                 )
                 for attempt in item.earlier_attempts
             ],

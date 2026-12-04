@@ -28,6 +28,7 @@ if TYPE_CHECKING:
         UserId,
     )
     from dmw.kernel.refs import GitObjectId
+    from dmw.threads.domain.turn_entries import RecordedProblem
 
 
 class RebuildState(StrEnum):
@@ -131,12 +132,6 @@ class RebuildItem:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class RebuildProblem:
-    code: str
-    message: str
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class MaintainedRebuild:
     change_set_id: ChangeSetId
     head: GitObjectId
@@ -149,7 +144,8 @@ class MaintainedRebuild:
     """In the order their turns run."""
     state: RebuildState
     thread_id: ThreadId | None
-    problem: RebuildProblem | None
+    problem: RecordedProblem | None
+    """Why it failed, whole (NFR-5): the host PC's own reason, or the output's."""
     created_at: datetime
     revision: int
     """1 when made; each write stores revision + 1 over the one it read."""
@@ -170,7 +166,7 @@ class MaintainedRebuild:
         return f"maintained:{self.key}"
 
     def moved(
-        self, event: RebuildEvent, problem: RebuildProblem | None = None
+        self, event: RebuildEvent, problem: RecordedProblem | None = None
     ) -> MaintainedRebuild:
         return replace(self, state=REBUILD_STATE_MACHINE.apply(self.state, event), problem=problem)
 

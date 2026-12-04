@@ -1,4 +1,5 @@
-"""Spec: R4 / IM-DOCUMENTS: read an exact example paired with its pinned TBox."""
+"""Spec: R4 / IM-DOCUMENTS: read an exact example paired with its pinned TBox; M4 note §1: the
+examples route returns the regest view's one body, with a strong ETag."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ import pytest
 from tests.api.routes.data.knowledge_world import ok
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_role_item_reads import _created
-from tests.data.knowledge.test_regest_view import ABOX, PREFIXES, PROFILE, TBOX
+from tests.data.knowledge.test_regest_view import ABOX, PREFIXES, TBOX, E
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -31,7 +32,7 @@ def test_a_pinned_example_is_readable_without_extraction_records(api_world: ApiW
                 {
                     "name": "View",
                     "schema": "dmw-abox-view/1",
-                    "content": PROFILE.model_dump(mode="json"),
+                    "content": {"evidence": {"classes": [E + "Grant"]}},
                 }
             )
         ],
@@ -82,20 +83,24 @@ def test_a_pinned_example_is_readable_without_extraction_records(api_world: ApiW
         for item in each(view, "items")
         if at(item, "kind") == "few_shot_example"
     )
-    response = client.get(
-        f"/api/projects/{project}/knowledge-data/regest-view/examples/{example}",
-        headers=headers,
+    path = f"/api/projects/{project}/knowledge-data/regest-view/examples/{example}"
+    response = client.get(path, headers=headers, params={"version": str(view["head"])})
+    body = ok(response)
+    assert at(body, "format") == "dmw-regest-view/2"
+    assert at(body, "parts", 0, "text") == "A😀 echo echo"
+    (result,) = each(body, "results")
+    assert at(result, "view") == profile_ref
+    (statement,) = each(result, "statements")
+    assert [at(row, "value") for row in each(statement, "rows")] == [
+        {"individual": E + "abbey"},
+        {"term": E + "Grant"},
+    ]
+    assert [at(i, "name") for i in each(body, "individuals")] == ["Ada", None]
+    # The same identity, the same body: a cache that holds it is told so.
+    etag = response.headers["ETag"]
+    again = client.get(
+        path,
+        headers={**headers, "If-None-Match": etag},
         params={"version": str(view["head"])},
     )
-    body = at(ok(response), "views", 0, "view")
-    assert at(body, "sources", 0, "text") == "A\U0001f600 echo echo"
-    assert [at(node, "label") for node in each(at(body, "nodes"))] == ["Clause", None, "Claim"]
-    assert {
-        (at(edge, "source"), at(edge, "target"))
-        for edge in each(at(body, "relations"))
-        if at(edge, "predicate") == "https://example.invalid/contains"
-    } == {
-        ("https://example.invalid/s", "https://example.invalid/p"),
-        ("https://example.invalid/t", "https://example.invalid/p"),
-        ("https://example.invalid/p", "https://example.invalid/s"),
-    }
+    assert again.status_code == 304

@@ -69,6 +69,9 @@ class GitUpstream:
         self._store.update_references([ReferenceUpdate(name, head, commit)])
         return commit
 
+    def head(self, branch: str) -> GitObjectId | None:
+        return self._store.read_reference(ReferenceName(f"refs/heads/{branch}"))
+
 
 # Every fetch in these tests is local and quick; a test of the bounds passes its own.
 TEST_FETCH_LIMITS = FetchLimits(

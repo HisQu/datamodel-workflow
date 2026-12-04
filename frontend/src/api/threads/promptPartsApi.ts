@@ -1,10 +1,7 @@
-import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { JsonContractError, readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { readArray, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readRecordedProblem, type RecordedProblem } from "./recordedProblem";
 import { threadPath } from "./threadsApi";
-
-/** A problem as the log keeps it: worded by code like every other error (NFR-5). */
-export type RecordedProblem = ApiSchema<"RecordedProblem">;
 
 /** One part an agent step's prompt fills itself, as its run would fill it now (F148). */
 export interface PromptPart {
@@ -60,18 +57,7 @@ function readPromptPart(value: unknown): PromptPart {
     text: readNullableString(object, "text"),
     referencesRead: readArray(use["references_read"], "references read", (item) => readString({ item }, "item")),
     referencesShown: readArray(object["references_shown"], "references shown", (item) => readString({ item }, "item")),
-    problem: object["problem"] === null || object["problem"] === undefined ? null : readProblem(readObject(object["problem"], "problem")),
+    problem: readRecordedProblem(object["problem"], "problem"),
   };
 }
 
-function readProblem(object: JsonObject): RecordedProblem {
-  const details = object["details"];
-  if (typeof details !== "object" || details === null || Array.isArray(details)) throw new JsonContractError("Expected a problem to have details.");
-  return {
-    code: readString(object, "code"),
-    title: readString(object, "title"),
-    status: readInteger(object, "status"),
-    detail: readString(object, "detail"),
-    details: details as RecordedProblem["details"],
-  };
-}

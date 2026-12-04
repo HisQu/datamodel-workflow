@@ -40,6 +40,7 @@ from dmw.content.ontology.term_details import (
     TermRestriction,
     TermStatement,
 )
+from dmw.content.ontology.term_lookup import MatchedField, TermHit
 from dmw.content.ontology_releases.release_documents import ReleaseRecord
 from dmw.content.ontology_releases.release_files import (
     PUBLICATION_TARGET_ROLE,
@@ -103,6 +104,7 @@ from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.services.project.example_eligibility import AnnotationSetChoice
 from dmw.content.services.project.ontology_releases import PreparedRelease
+from dmw.content.term_alignment.upstream_proposals import PreparedUpstreamChange
 
 __all__ = [
     "CURATABLE_ITEM_KINDS",
@@ -149,6 +151,7 @@ __all__ = [
     "ItemLifecycle",
     "ItemLocation",
     "ListedTripleDiff",
+    "MatchedField",
     "ModelGraph",
     "NothingToChange",
     "OntologyModuleContent",
@@ -157,6 +160,7 @@ __all__ = [
     "PatchRdfItem",
     "PatchRdfItemBody",
     "PreparedRelease",
+    "PreparedUpstreamChange",
     "ProcessItemVersion",
     "ProjectEdit",
     "ProjectItemEntry",
@@ -189,6 +193,7 @@ __all__ = [
     "SolutionsExpectedResult",
     "StagedChangeSetValue",
     "TermDetails",
+    "TermHit",
     "TermLabel",
     "TermRestriction",
     "TermStatement",

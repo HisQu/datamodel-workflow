@@ -31,6 +31,7 @@ from dmw.threads.ports import AutoSettlePolicy
 from dmw.threads.services.thread_actions.placements import AUTO_SETTLE_PAGE, ThreadPlacements
 from dmw.threads.services.thread_log.log import ThreadLog
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
+from tests.threads.fictional_threads import NO_SCREENING
 from tests.threads.services.thread_actions.placement_support import IDLE, NOW, placement_runner
 
 if TYPE_CHECKING:
@@ -376,7 +377,7 @@ async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_sta
     one waiting for input is not."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
-        storage = ThreadsStorage(connection)
+        storage = ThreadsStorage(connection, NO_SCREENING)
         await storage.ensure_ready()
         same_time = [
             *(_stored_thread(OLD) for _ in range(2)),

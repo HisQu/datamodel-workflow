@@ -94,6 +94,10 @@ connector-safety package.
 **D-4 Failure text.** As agreed on 15 Nov, a Run shows only DMW's wording of a cause. The
 connector sends reason codes and checked fields (stage, exit code, declared package and version,
 limit), never the agent's or the tool's words. The PC's log keeps the raw text.
+*Amended 2 Dec* (Johannes, 17:22, on D-4: "Redacted and bounded (Recommended)", recorded in
+`docs/sources/johannes-intent-2026-10-27-frontend.md`): a failed agent turn also carries the
+agent's own words in `details.agent_message`, redacted by the connector and the server and
+bounded; the tool's words stay out.
 "Copy diagnostics" in the app copies structured facts only: versions, programs, the probe,
 supplies and reason codes. A raw tail shows only on the connector's own page. This supersedes
 #207's box "from the log: … stderr".

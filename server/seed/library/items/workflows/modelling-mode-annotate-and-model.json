@@ -68,7 +68,9 @@
   ],
   "derived_from": null,
   "description": "Develop the data model from selected entries and the research intent: annotate them, draft the questions, propose a checked change that answers them, and merge it after curator review.",
-  "exports": {},
+  "exports": {
+    "reviewed": {"from_step": "review", "part": "result"}
+  },
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28ba8305c95a",
   "name": "Modelling mode: annotate and model",

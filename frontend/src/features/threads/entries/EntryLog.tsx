@@ -9,9 +9,9 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { jumpTo } from "../../../ui/navigation/jumpTarget";
 import { markRead } from "../data/readMarks";
 import { logStartOf } from "../live/logStart";
-import { useLiveConnectionState, useThreadLiveClient } from "../live/threadLiveContext";
+import { useLiveConnectionState, useLiveRunFacts, useThreadLiveClient, useTurnProgress } from "../live/threadLiveContext";
 import { lastNumberOf } from "../live/threadLog";
-import type { LiveThreadSnapshot } from "../live/threadLiveClient";
+import type { LiveThreadEntries } from "../live/liveThread";
 import type { TurnProgressView } from "../live/turnProgress";
 import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 import { entryAnchor } from "./entryAnchors";
@@ -24,7 +24,8 @@ import ToolStepBlockView from "./ToolStepBlockView";
 
 interface EntryLogProps {
   threadId: string;
-  live: LiveThreadSnapshot | undefined;
+  /** The log and its delivery (the live entries slice). */
+  live: LiveThreadEntries | undefined;
   /** The entry the address names, scrolled to once it is held. */
   highlightedEntry: number | null;
   /** This navigation to the address, new each time a link is followed, also to the same address (F164). */
@@ -72,8 +73,8 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   const entries = live?.log.entries;
   const view = useMemo(() => logView(entries ?? []), [entries]);
   // The open turn's own progress: the agent's text, plan and calls; its tool runs show theirs in their blocks (R3-2).
-  const openTurnId = live?.state?.facts.detail.open_turn?.turn_id;
-  const openProgress = openTurnId == null ? undefined : live?.progress.get(openTurnId);
+  const openTurnId = useLiveRunFacts(threadId)?.facts.detail.open_turn?.turn_id ?? null;
+  const openProgress = useTurnProgress(threadId, openTurnId);
   const previous = useRef({ lastNumber, base, openProgress });
   const start = logStartOf(live, connection);
 
@@ -159,6 +160,31 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     }
   }, [threadId, lastNumber]);
 
+  // The same element while the entries stay, so the running turn's progress renders only its own block (M4 P3).
+  const blocks = useMemo(
+    () => (
+      <ol className="space-y-2" aria-label={t("threads.log.label")}>
+        {view.blocks.map((block) =>
+          block.kind === "toolStep" ? (
+            <ToolStepBlockView key={block.request.number} block={block} />
+          ) : block.kind === "toolCalls" ? (
+            <ToolCallGroupView key={block.calls[0]?.number} block={block} threadId={threadId} highlightedEntry={highlightedEntry} />
+          ) : (
+            <ThreadEntryView
+              key={block.entry.number}
+              entry={block.entry}
+              turnStep={turnStepOf(block.entry, view.turnSteps)}
+              agentTurn={agentTurnOf(block.entry, view.agentTurns)}
+              reviewed={block.entry.payload.kind === "human_input" ? view.reviewed.get(block.entry.payload.answers_entry) : undefined}
+              request={block.entry.payload.kind === "human_input" ? entries?.find((entry) => block.entry.payload.kind === "human_input" && entry.number === block.entry.payload.answers_entry)?.payload : undefined}
+            />
+          ),
+        )}
+      </ol>
+    ),
+    [view, entries, threadId, highlightedEntry, t],
+  );
+
   if (live === undefined || start !== "started") {
     return start === "noConnection" ? (
       <StatusMessage tone="warning">
@@ -192,24 +218,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
         </StatusMessage>
       ) : null}
       {live.error === null ? null : <ErrorNotice error={live.error} />}
-      <ol className="space-y-2" aria-label={t("threads.log.label")}>
-        {view.blocks.map((block) =>
-          block.kind === "toolStep" ? (
-            <ToolStepBlockView key={block.request.number} block={block} />
-          ) : block.kind === "toolCalls" ? (
-            <ToolCallGroupView key={block.calls[0]?.number} block={block} threadId={threadId} highlightedEntry={highlightedEntry} />
-          ) : (
-            <ThreadEntryView
-              key={block.entry.number}
-              entry={block.entry}
-              turnStep={turnStepOf(block.entry, view.turnSteps)}
-              agentTurn={agentTurnOf(block.entry, view.agentTurns)}
-              reviewed={block.entry.payload.kind === "human_input" ? view.reviewed.get(block.entry.payload.answers_entry) : undefined}
-              request={block.entry.payload.kind === "human_input" ? entries?.find((entry) => block.entry.payload.kind === "human_input" && entry.number === block.entry.payload.answers_entry)?.payload : undefined}
-            />
-          ),
-        )}
-      </ol>
+      {blocks}
       {openProgress === undefined ? null : <LiveTurnProgress progress={openProgress} />}
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
       {offer === null ? null : (

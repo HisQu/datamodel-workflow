@@ -86,8 +86,10 @@ it("shows the rebuild of the kept-up-to-date items, why it failed, and its Run",
   ] };
   const markup = (maintainedRebuild: MergeBlocks["maintainedRebuild"]) => renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
     createElement(MergeBlocksNotice, { technical: false, onChanged, review: fictionalReview({ mergeBlocks: { ...blocks, maintainedRebuild } }) }))));
-  const failed = markup({ state: "failed", threadId: "rebuild-run", problem: "This PC runs no item tools." });
-  expect(failed).toContain("The rebuild failed: This PC runs no item tools.");
+  const problem = { code: "item_tools_denied", title: "Item tools denied", status: 403, detail: "This PC runs no item tools.", details: {} };
+  const failed = markup({ state: "failed", threadId: "rebuild-run", problem });
+  expect(failed).toContain("The rebuild failed");
+  expect(failed).toContain("This PC runs no item tools.");
   expect(failed).toContain("Open the rebuild");
   expect(failed).toContain("Rebuild on my PC");
   expect(markup({ state: "waiting_for_host", threadId: null, problem: null })).toContain("The rebuild waits for its host&#x27;s PC to come online.");

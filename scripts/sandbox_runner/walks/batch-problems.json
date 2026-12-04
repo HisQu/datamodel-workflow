@@ -1,0 +1,40 @@
+{
+  "seed": "staged:tests.e2e.batch_problem_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@batch", "wait": 3000},
+        {"click": "Technical details", "exact": true, "wait": 500},
+        {"until": "[redacted: openai_key]", "within": 5000},
+        {"gone": true, "until": "F1ct10nalKey", "within": 1000},
+        {"dump": true, "full": true, "shot": "batch-en", "wait": 300},
+        {"click": "Run", "exact": true, "role": "link", "wait": 3000},
+        {"full": true, "shot": "run-reference-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@batch", "wait": 3000},
+        {"click": "Technische Details", "exact": true, "wait": 500},
+        {"until": "[redacted: openai_key]", "within": 5000},
+        {"gone": true, "until": "F1ct10nalKey", "within": 1000},
+        {"full": true, "shot": "batch-de", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"goto": "@batch", "wait": 3000},
+        {"click": "Technical details", "exact": true, "wait": 500},
+        {"until": "[redacted: openai_key]", "within": 5000},
+        {"full": true, "shot": "batch-360", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    }
+  ]
+}

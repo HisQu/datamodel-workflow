@@ -17,12 +17,13 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.conflicts.item_usage import connected_item_usages
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph, module_release
-from dmw.content.ontology.reads import matching_terms, ontology_slice
+from dmw.content.ontology.reads import ontology_slice
 from dmw.content.ontology.schema_graph import schema_graph
 from dmw.content.ontology.slice.render import slice_text
 from dmw.content.ontology.slice.selection import select_ontology_slice, slice_index
 from dmw.content.ontology.term_cards import TermRelations, term_card_values, term_relations
 from dmw.content.ontology.term_details import term_details
+from dmw.content.ontology.term_lookup import closure_entries, ranked_hits, resolve_iri
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import ClosureView, model_closure, version_types
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from dmw.content.ontology.slice.model import SelectedSlice, SliceRequest
     from dmw.content.ontology.slice.selection import SliceIndex
     from dmw.content.ontology.term_details import TermDetails
+    from dmw.content.ontology.term_lookup import LexicalEntry, TermHit
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.project.item_contents import CheckedGraph
     from dmw.content.services.context import ContentContext
@@ -55,7 +57,8 @@ MAXIMUM_SLICE_DEPTH: Final = 3
 @dataclass(frozen=True, slots=True)
 class TermSearchResult:
     content_version: CollectionVersionRef
-    terms: tuple[OntologyTerm, ...]
+    hits: tuple[TermHit[OntologyTerm], ...]
+    """Best first, each with why it matched (`term_lookup`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,7 +155,7 @@ class EntrySlice:
 
 @final
 class OntologyService:
-    __slots__ = ("_context", "_models", "_schema_graphs", "_slice_indexes")
+    __slots__ = ("_context", "_models", "_schema_graphs", "_slice_indexes", "_term_entries")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
@@ -166,6 +169,10 @@ class OntologyService:
         self._slice_indexes: BoundedCache[
             tuple[CollectionVersionRef, tuple[str, ...]], SliceIndex
         ] = BoundedCache(CACHED_MODEL_VERSIONS)
+        self._term_entries: BoundedCache[
+            tuple[CollectionVersionRef, ClosureView, tuple[str, ...]],
+            tuple[LexicalEntry[OntologyTerm], ...],
+        ] = BoundedCache(CACHED_MODEL_VERSIONS)
 
     async def search_terms(  # noqa: PLR0913 - the query, its filters and the closure's view
         self,
@@ -173,25 +180,31 @@ class OntologyService:
         query: str,
         *,
         term_kinds: frozenset[OntologyTermKind] | None,
-        modules: Sequence[ItemId] | None,
+        triggers: tuple[str, ...],
         limit: int,
         view: ClosureView = ClosureView.DOMAIN,
     ) -> TermSearchResult:
-        """Terms whose label or IRI contains `query`, best matches first."""
+        """The one term lookup (`term_lookup`) over the view's terms, best first; the
+        trigger properties (the project's `term_properties` role `trigger`) give its
+        abbreviations and other trigger forms."""
         if not query.strip():
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "A term search needs a query.",
                 details={"field": "query", "rule": "required"},
             )
-        model = await self._model(content_version, modules, view)
-        terms = matching_terms(
-            model,
-            query.strip(),
-            term_kinds=term_kinds,
-            limit=self._context.checked_page_size(limit),
-        )
-        return TermSearchResult(content_version=content_version, terms=tuple(terms))
+        model = await self._model(content_version, None, view)
+        page_size = self._context.checked_page_size(limit)
+
+        def search() -> list[TermHit[OntologyTerm]]:
+            entries = self._term_entries.get_or_build(
+                (content_version, view, triggers), lambda: closure_entries(model, triggers)
+            )
+            wanted = (e for e in entries if term_kinds is None or e.term.kind in term_kinds)
+            return ranked_hits(wanted, query, model.prefixes)[:page_size]
+
+        hits = await in_worker_thread(search)
+        return TermSearchResult(content_version=content_version, hits=tuple(hits))
 
     async def terms(
         self,
@@ -229,7 +242,8 @@ class OntologyService:
         modules: Sequence[ItemId] | None,
         walk: SliceWalk | None = None,
     ) -> OntologySlice:
-        """The terms' triples, widened by `depth` steps of the walk (D-15)."""
+        """The terms' triples, widened by `depth` steps of the walk (D-15); a CURIE is
+        written out with the model's prefixes."""
         if not iris or not 0 <= depth <= MAXIMUM_SLICE_DEPTH:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -240,7 +254,9 @@ class OntologyService:
 
         def read() -> SliceContent:
             graph = None if modules is not None else self._schema_graph(content_version, model)
-            return ontology_slice(model, iris, depth=depth, graph=graph, walk=walk)
+            prefixes = model.prefixes
+            resolved = [resolve_iri(iri, prefixes) for iri in iris]
+            return ontology_slice(model, resolved, depth=depth, graph=graph, walk=walk)
 
         content = await in_worker_thread(read)
         return OntologySlice(
@@ -356,14 +372,19 @@ class OntologyService:
         annotation_properties: Sequence[str],
         modules: Sequence[ItemId] | None = None,
     ) -> TermCards:
-        """Cards for these IRIs, in the given order, with the annotation properties named."""
+        """Cards for these IRIs or CURIEs, in the given order, with the annotation properties
+        named."""
         model = await self._model(content_version, modules)
-        known = [model.terms[iri] for iri in dict.fromkeys(iris) if iri in model.terms]
+        prefixes = model.prefixes
+        requested = {iri: resolve_iri(iri, prefixes) for iri in dict.fromkeys(iris)}
+        known = [
+            model.terms[iri] for iri in dict.fromkeys(requested.values()) if iri in model.terms
+        ]
         return TermCards(
             content_version=content_version,
             modules_read=tuple(module.reference for module in model.modules),
             cards=tuple(term_card_values(model, known, annotation_properties)),
-            unknown_iris=tuple(iri for iri in dict.fromkeys(iris) if iri not in model.terms),
+            unknown_iris=tuple(text for text, iri in requested.items() if iri not in model.terms),
         )
 
     async def term_cards_of_terms(

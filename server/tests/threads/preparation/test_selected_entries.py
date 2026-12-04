@@ -28,6 +28,7 @@ from tests.support import at
 from tests.threads.fictional_threads import (
     ANNOTATION_PROMPT,
     LABELS,
+    NO_SCREENING,
     annotation_step,
     one_step_workflow,
 )
@@ -95,7 +96,7 @@ async def test_catalogue_text_eligibility_matches_selector_rendering(world: Worl
             "documents_of": "candidates",
         },
     }
-    reader = SelectorReader(world.content, ThreadsStorage(world.connection))
+    reader = SelectorReader(world.content, ThreadsStorage(world.connection, NO_SCREENING))
     subject = await reader.subject(world.bindings)
     for entry in ThreadsStepCatalogue().listing().selector_versions:
         selector = TypeAdapter(Selector).validate_python(

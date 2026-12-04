@@ -39,6 +39,7 @@ from tests.content.mongo_support import (
     mongo_test_connection,
     mongo_test_settings,
 )
+from tests.threads.fictional_threads import NO_SCREENING
 from tests.threads.log_builder import OUTLINE, LogBuilder
 from tests.threads.services.thread_actions.placement_support import (
     IDLE,
@@ -132,7 +133,7 @@ async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -
     fresh work for them doesn't stay hidden); a settle after the request stays."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
-        storage = ThreadsStorage(connection)
+        storage = ThreadsStorage(connection, NO_SCREENING)
         await storage.ensure_ready()
         thread, project = ThreadId.generate(), ProjectId.generate()
         ada, bea, cem, dan, eve = (UserId.generate() for _ in range(5))

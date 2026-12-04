@@ -33,7 +33,7 @@ def module(name: str) -> ModuleType:
 # Spec: PI-4: stopping a phase (the death watch stops the server tests') kills its running process
 # and its descendants, and a tree that attaches to it afterwards is stopped as it attaches.
 def test_a_phase_stop_kills_running_and_later_trees(tmp_path: Path) -> None:
-    processes, phase_module = module("process_tree"), module("phases")
+    processes, phase_module = importlib.import_module("process_tree"), module("phases")
     phases = phase_module.PhaseLog(RUN_ID, "0000abc", phase_module.Scope.FULL)
     command = [
         sys.executable,
@@ -179,12 +179,14 @@ def test_a_mongodb_that_dies_stops_the_server_tests_and_the_gate_names_it(
 
 
 class FakeEvents:
-    """`docker events` that has reported its lines."""
+    """`docker events`, followed as a process tree (docker_command.follow_docker), that has
+    reported its lines."""
 
     def __init__(self, lines: list[dict[str, object]]) -> None:
+        self.process = self
         self.stdout = io.StringIO("".join(compact_json_text(line) + "\n" for line in lines))
 
-    def terminate(self) -> None:
+    def stop(self) -> None:
         pass
 
     def wait(self, _timeout: float | None = None) -> int:
@@ -214,11 +216,9 @@ def test_the_watch_stops_the_tests_for_a_dead_database_or_any_oom_but_not_a_rest
     monkeypatch: pytest.MonkeyPatch, events: list[dict[str, object]], death: str | None
 ) -> None:
     watch_module, runs = module("watch"), module("runs")
-    monkeypatch.setattr(
-        watch_module.subprocess, "Popen", lambda *_args, **_kwargs: FakeEvents(events)
-    )
+    monkeypatch.setattr(watch_module, "follow_docker", lambda _argv: FakeEvents(events))
     monkeypatch.setattr(watch_module, "SAMPLE_SECONDS", 3600)
-    monkeypatch.setattr(watch_module, "capture", lambda *_args, **_kwargs: NO_CONTAINERS)
+    monkeypatch.setattr(watch_module, "run_docker", lambda *_args, **_kwargs: NO_CONTAINERS)
     stopped: list[str] = []
     watch = watch_module.ContainerWatch("docker", runs.GateRun(RUN_ID, 1))
     watch.on_death = stopped.append
@@ -250,7 +250,7 @@ class HeldEvents(FakeEvents):
         yield from self.reported
 
     @override
-    def terminate(self) -> None:
+    def stop(self) -> None:
         self.released.set()
 
 
@@ -261,9 +261,9 @@ def test_a_death_docker_reported_before_the_stop_still_counts(
 ) -> None:
     watch_module, runs = module("watch"), module("runs")
     held = HeldEvents([event("oom", f"{RUN_ID}-mongo")])
-    monkeypatch.setattr(watch_module.subprocess, "Popen", lambda *_args, **_kwargs: held)
+    monkeypatch.setattr(watch_module, "follow_docker", lambda _argv: held)
     monkeypatch.setattr(watch_module, "SAMPLE_SECONDS", 3600)
-    monkeypatch.setattr(watch_module, "capture", lambda *_args, **_kwargs: NO_CONTAINERS)
+    monkeypatch.setattr(watch_module, "run_docker", lambda *_args, **_kwargs: NO_CONTAINERS)
     watch = watch_module.ContainerWatch("docker", runs.GateRun(RUN_ID, 1))
 
     watch.start()
@@ -318,13 +318,13 @@ def test_a_stack_that_no_longer_runs_when_the_tests_end_is_a_death(
     death: str | None,
 ) -> None:
     watch_module, runs = module("watch"), module("runs")
-    monkeypatch.setattr(watch_module.subprocess, "Popen", lambda *_args, **_kwargs: FakeEvents([]))
+    monkeypatch.setattr(watch_module, "follow_docker", lambda _argv: FakeEvents([]))
     monkeypatch.setattr(watch_module, "SAMPLE_SECONDS", 3600)
 
-    def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+    def run_docker(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         return probe if argv[1] == "inspect" else NO_CONTAINERS
 
-    monkeypatch.setattr(watch_module, "capture", capture)
+    monkeypatch.setattr(watch_module, "run_docker", run_docker)
     watch = watch_module.ContainerWatch("docker", runs.GateRun(RUN_ID, 1))
 
     watch.start()

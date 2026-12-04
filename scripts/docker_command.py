@@ -3,24 +3,27 @@ killed, and DockerUnanswered names it. A Docker that stops answering otherwise h
 for good: a rehearsal's teardown, which no stop interrupts, ran past its step's deadline until
 it was cancelled (dmw-rehearse-rg-move-3-5899, 30 Nov). The words and the exit code are the
 fleet's own for its container check ("Docker didn't answer within its check", exit 125), so a
-job ends the same way whichever of the two saw it. Standard library only: mongo_search and the
-deploy scripts use it too.
+job ends the same way whichever of the two saw it. The scripts' one owner of a Docker command,
+the gate's included (`docker-command` in check_one_owner.py). Standard library only:
+mongo_search and the deploy scripts use it too.
 """
 
 from __future__ import annotations
 
-import os
-import signal
+import codecs
+import io
 import subprocess
-import sys
-from typing import IO, TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final
+
+from process_tree import ProcessTree
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-type Stream = IO[str] | IO[bytes] | int | None
-"""A stream as subprocess takes it: a file, PIPE, DEVNULL, STDOUT, or None for the caller's own."""
+    from process_tree import Stream
+
+UTF8: Final = codecs.getincrementaldecoder("utf-8")
 
 COMMAND_SECONDS: Final = 120
 """A command's deadline unless its caller gives another: listing, inspecting, removing, a log or
@@ -56,40 +59,29 @@ def run_docker(
 ) -> subprocess.CompletedProcess[str]:
     """Run `argv` within `seconds`; its outcome, whatever its exit code. The streams are
     subprocess's own: by default nothing goes in and both outputs are captured as text; a file
-    (a log, or a dump's binary archive) or None for the caller's terminal goes as given. It
-    leads a process group of its own on POSIX, so `docker compose`, a plugin process of
-    `docker`, goes with it. Any exception while it runs (a step's stop) kills it too, as
-    subprocess.run does."""
-    options: dict[str, object] = {"stdin": stdin, "stdout": stdout, "stderr": stderr}
-    if sys.platform != "win32":
-        options["start_new_session"] = True
-    with subprocess.Popen(  # noqa: S603 - argv built by the caller, no shell
-        list(argv),
-        cwd=cwd,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        env=None if env is None else dict(env),
-        **options,  # type: ignore[call-overload]
-    ) as process:
-        try:
-            output, errors = process.communicate(timeout=seconds)
-        except subprocess.TimeoutExpired:
-            _kill(process)
-            raise DockerUnanswered(seconds, argv) from None
-        except BaseException:
-            _kill(process)
-            raise
-    return subprocess.CompletedProcess(list(argv), process.returncode, output or "", errors or "")
-
-
-def _kill(process: subprocess.Popen[str]) -> None:
-    """The command and its group gone, then reaped; a pipe a survivor holds is closed unread."""
+    (a log, or a dump's binary archive) or None for the caller's terminal goes as given. Past
+    `seconds`, or on any exception while it runs (a step's stop), it is killed with every
+    process it started (process_tree.py), `docker compose`, a plugin process of `docker`, too."""
+    tree = ProcessTree(argv, cwd, env, stdin=stdin, stdout=stdout, stderr=stderr)
     try:
-        if sys.platform == "win32":
-            process.kill()
-        else:
-            os.killpg(process.pid, signal.SIGKILL)
-    except OSError:
-        pass
-    process.wait()
+        output, errors = tree.communicate(seconds)
+    except subprocess.TimeoutExpired:
+        raise DockerUnanswered(seconds, argv) from None
+    return subprocess.CompletedProcess(
+        list(argv), tree.process.returncode, _text(output), _text(errors)
+    )
+
+
+def follow_docker(argv: Sequence[str]) -> ProcessTree:
+    """A long-running Docker command (`docker events`, a status loop in a container) whose
+    output its caller reads as it comes, from `.process.stdout` in bytes; no deadline, so the
+    caller stops it, with all it started, by `.stop()`. Its errors go nowhere."""
+    return ProcessTree(argv, stderr=subprocess.DEVNULL)
+
+
+def _text(data: bytes) -> str:
+    """Output as subprocess's text mode reads it: UTF-8, unreadable bytes replaced, newlines
+    as \\n."""
+    return io.IncrementalNewlineDecoder(UTF8(errors="replace"), translate=True).decode(
+        data, final=True
+    )

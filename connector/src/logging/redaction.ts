@@ -1,9 +1,11 @@
 // The second line of defence (connector.md CN-13): values shaped like keys, DMW tokens or a
 // URL's credentials are replaced before anything is written. The first line is never passing
-// them to a log. A program's own words (an agent's, uv's) reach only this log, never a Run (D-4).
+// them to a log. A program's own words reach this log; an agent's failure words also reach its Run,
+// redacted here and again by the server, and bounded (D-4, `describeAgentFailure`).
 
 const redactionPatterns: readonly { readonly name: string; readonly pattern: RegExp }[] = [
-  { name: "dmw_token", pattern: /\bdmw[smid]_[A-Za-z0-9_-]{8,}/g },
+  // Every family Accounts issues (`TokenPurpose`: the prefix is dmw, one letter, an underscore).
+  { name: "dmw_token", pattern: /\bdmw[a-z]_[A-Za-z0-9_-]{8,}/g },
   // However short: a short token is still a credential (F2).
   { name: "bearer", pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi },
   // A URL's user and password, up to the authority's last @, so a password holding one goes whole (F1).

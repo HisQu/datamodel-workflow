@@ -14,7 +14,7 @@ vi.mock("../data/useThreadOverview", () => ({
     reload: () => undefined,
   }),
 }));
-vi.mock("../live/threadLiveContext", () => ({ useLiveThread: () => undefined, useThreadLiveClient: () => ({}) }));
+vi.mock("../live/threadLiveContext", () => ({ useWatchThread: () => undefined, useLiveRunFacts: () => null, useLiveEntries: () => undefined, useThreadLiveClient: () => ({}) }));
 
 async function shown(details: Record<string, unknown>): Promise<string> {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

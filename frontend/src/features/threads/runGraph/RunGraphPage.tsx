@@ -14,7 +14,7 @@ import { useProcessViewChoices } from "../../workflows/view/useProcessViewChoice
 import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useThreadProcess } from "../data/useThreadProcess";
-import { useLiveThread } from "../live/threadLiveContext";
+import { useLiveRunFacts, useWatchThread } from "../live/threadLiveContext";
 import { useStepPlans } from "../page/currentStep/useStepPlans";
 import { requestWaitText } from "../status/requestWaitWords";
 import RunGraphHeader from "./RunGraphHeader";
@@ -38,8 +38,8 @@ export default function RunGraphPage() {
 function RunGraph({ threadId }: { threadId: string }) {
   const { t } = useTranslation();
   const [startAfter, setStartAfter] = useState<number | null>(null);
-  const live = useLiveThread(threadId, startAfter);
-  const { state: overview, reload } = useThreadOverview(threadId, live);
+  useWatchThread(threadId, startAfter);
+  const { state: overview, reload } = useThreadOverview(threadId, useLiveRunFacts(threadId));
   // Follow from the overview's last entry: the graph shows the state, not the earlier entries.
   if (startAfter === null && overview.status === "loaded") {
     setStartAfter(overview.value.lastEntryNumber);
@@ -83,7 +83,7 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
   const { t } = useTranslation();
   const choices = useProcessViewChoices();
   const { threadId } = overview;
-  const { plans } = useStepPlans(threadId, overview.lastEntryNumber, overview.workflow !== null);
+  const { plans } = useStepPlans(threadId, overview.detail.plan_revision ?? null, overview.workflow !== null);
   const people = useMemberNames(overview.projectId);
   const waiting = overview.projection.open_human_step ?? null;
   const hostName = people.currentUserId === overview.host ? null : people.nameOf(overview.host);

@@ -1,25 +1,21 @@
 """Search the bound reference vocabularies and read one concept with its neighbourhood
 (mcp-endpoint.md, Reference vocabularies). Pure, no model.
 
-A query matches labels, alternative labels, trigger forms, the IRI's local name and
-definitions, in any language: case, accents and spacing are ignored. Matches rank by
-field (label first, definition last), then by how the text matches (whole, start, part,
-every word), then by label. Results come as compact cards within a character budget, so a
-search never puts more into an agent's context than the caller allowed.
+Matching and ranking are the one term lookup's (`ontology.term_lookup`), as for the
+closure's terms. Results come as compact cards within a character budget, so a search never
+puts more into an agent's context than the caller allowed.
 """
 
 from __future__ import annotations
 
-import unicodedata
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.term_alignment.vocabulary_index import local_name
+from dmw.content.ontology.term_lookup import MatchedField, lexical_entry, ranked_hits
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Sequence
 
     from pydantic import JsonValue
 
@@ -35,18 +31,6 @@ CARD_LIST_LIMIT: Final = 5
 """Alternative labels and trigger forms a card shows; the concept read shows all."""
 NEIGHBOUR_LIMIT: Final = 50
 FULL_TEXT_CHARACTERS: Final = 4000
-
-
-class MatchedField(StrEnum):
-    LABEL = "label"
-    ALTERNATIVE_LABEL = "alternative_label"
-    TRIGGER_FORM = "trigger_form"
-    LOCAL_NAME = "local_name"
-    DEFINITION = "definition"
-
-
-_FIELD_ORDER: Final = tuple(MatchedField)
-_WHOLE, _START, _PART, _EVERY_WORD = range(4)
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,36 +63,34 @@ class ReferenceSearchPage:
     """Fewer cards than the limit, because the next would exceed the budget."""
 
 
-def folded(text: str) -> str:
-    """Case, accents and runs of whitespace ignored: `Kuriales Amt` matches `kuriales amt`."""
-    decomposed = unicodedata.normalize("NFKD", text)
-    stripped = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return " ".join(stripped.casefold().split())
-
-
 def search_vocabularies(
     indexes: Sequence[VocabularyIndex], search: ReferenceSearch
 ) -> ReferenceSearchPage:
-    needle = folded(search.query)
-    words = tuple(needle.split())
-    ranked: list[tuple[tuple[int, int, str, str], ReferenceMatch]] = []
-    for index in indexes:
-        if search.vocabularies is not None and index.name not in search.vocabularies:
-            continue
-        for term in index.terms.values():
-            if search.kinds is not None and term.kind not in search.kinds:
-                continue
-            best = _best_match(term, needle, words)
-            if best is None:
-                continue
-            field, rank, text = best
-            key = (_FIELD_ORDER.index(field), rank, folded(term.display_label), term.iri)
-            ranked.append((key, ReferenceMatch(index, term, field, text)))
-    ranked.sort(key=lambda entry: entry[0])
+    searched = [i for i in indexes if search.vocabularies is None or i.name in search.vocabularies]
+    entries = (
+        lexical_entry(
+            term.iri,
+            (index, term),
+            labels=term.labels,
+            alternative_labels=term.alternative_labels,
+            trigger_forms=term.trigger_forms,
+            definitions=term.definitions,
+            deprecated=term.deprecated,
+        )
+        for index in searched
+        for term in index.terms.values()
+        if search.kinds is None or term.kind in search.kinds
+    )
+    # A prefix two vocabularies declare keeps the first vocabulary's namespace.
+    prefixes = {name: iri for index in reversed(searched) for name, iri in index.prefixes.items()}
+    ranked = [
+        ReferenceMatch(hit.term[0], hit.term[1], hit.field, hit.matched.tagged())
+        for hit in ranked_hits(entries, search.query, prefixes)
+    ]
     window = ranked[search.offset : search.offset + search.limit]
     cards: list[JsonValue] = []
     used = 0
-    for _, match in window:
+    for match in window:
         card = reference_card(match)
         size = len(compact_json_text(card))
         if cards and used + size > search.maximum_characters:
@@ -122,60 +104,6 @@ def search_vocabularies(
         next_offset=end if end < len(ranked) else None,
         cut_by_budget=len(cards) < len(window),
     )
-
-
-def _best_match(
-    term: ReferenceTerm, needle: str, words: tuple[str, ...]
-) -> tuple[MatchedField, int, str] | None:
-    fields: tuple[tuple[MatchedField, Iterable[str]], ...] = (
-        (MatchedField.LABEL, (label.tagged() for label in term.labels)),
-        (MatchedField.ALTERNATIVE_LABEL, (label.tagged() for label in term.alternative_labels)),
-        (MatchedField.TRIGGER_FORM, (form.tagged() for form in term.trigger_forms)),
-        (MatchedField.LOCAL_NAME, (local_name(term.iri),)),
-        (MatchedField.DEFINITION, (text.text for text in term.definitions)),
-    )
-    for field, texts in fields:
-        best: tuple[int, str] | None = None
-        for text in texts:
-            rank = _match_rank(_untagged(text, field), needle, words)
-            if rank is not None and (best is None or rank < best[0]):
-                best = (rank, text)
-        if best is not None:
-            text = best[1]
-            return (
-                field,
-                best[0],
-                _around(text, words) if field is MatchedField.DEFINITION else text,
-            )
-    return None
-
-
-def _around(text: str, words: tuple[str, ...]) -> str:
-    """The part of a long text around the first query word, so the card shows why it matched."""
-    position = text.casefold().find(words[0]) if words else -1
-    if position < DEFINITION_EXCERPT_CHARACTERS // 2:
-        return text
-    start = position - DEFINITION_EXCERPT_CHARACTERS // 3
-    return "…" + text[start:]
-
-
-def _untagged(text: str, field: MatchedField) -> str:
-    if field in {MatchedField.LOCAL_NAME, MatchedField.DEFINITION}:
-        return folded(text.replace("_", " "))
-    head, found, _tail = text.rpartition("@")
-    return folded(head if found else text)
-
-
-def _match_rank(haystack: str, needle: str, words: tuple[str, ...]) -> int | None:
-    if haystack == needle:
-        return _WHOLE
-    if haystack.startswith(needle):
-        return _START
-    if needle in haystack:
-        return _PART
-    if len(words) > 1 and all(word in haystack for word in words):
-        return _EVERY_WORD
-    return None
 
 
 def reference_card(match: ReferenceMatch) -> JsonValue:
@@ -201,13 +129,20 @@ def reference_card(match: ReferenceMatch) -> JsonValue:
             card[f"{key}_total"] = len(texts)
     if term.schemes:
         card["schemes"] = list(term.schemes)
+    if term.deprecated:
+        card["deprecated"] = True
+    if term.replaced_by:
+        card["replaced_by"] = list(term.replaced_by)
     return card
 
 
 def _matched(match: ReferenceMatch) -> JsonValue:
     """Which field matched, and its text unless the card's definition excerpt shows it."""
-    shown_in_definition = match.field is MatchedField.DEFINITION and not (
-        match.matched_text.startswith("…")
+    definitions = match.term.definitions
+    shown_in_definition = (
+        match.field is MatchedField.DEFINITION
+        and bool(definitions)
+        and match.matched_text == definitions[0].tagged()
     )
     if shown_in_definition:
         return {"field": match.field.value}

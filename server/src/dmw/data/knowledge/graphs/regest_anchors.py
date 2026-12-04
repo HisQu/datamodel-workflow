@@ -12,7 +12,7 @@ from dmw.kernel.dmw_terms import END, ORDINAL, SEGMENT_TYPE, START
 from dmw.kernel.rdf_vocabularies import DCTERMS, OA, RDF_TYPE, SCHEMA, XSD
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from dmw.content.public.project import RdfTriple
     from dmw.kernel.rdf import Iri
@@ -66,11 +66,16 @@ def sources_in(index: GraphIndex) -> dict[str, RegestSource]:
     return sources
 
 
+def targets_of(index: GraphIndex, node: str) -> tuple[str, ...]:
+    """A node's OA targets, by key."""
+    return tuple(index.key(t) for t in index.objects(node, OA["hasTarget"]))
+
+
 def anchors_for(
-    index: GraphIndex, node: str, sources: dict[str, RegestSource]
+    index: GraphIndex, targets: Sequence[str], sources: dict[str, RegestSource]
 ) -> tuple[RegestAnchor, ...]:
-    targets = index.objects(node, OA["hasTarget"])
-    return tuple(_anchor(index, index.key(t), sources) for t in targets) or (RegestAnchor(None),)
+    """Each target's anchor in the order given; none gives one missing anchor."""
+    return tuple(_anchor(index, t, sources) for t in targets) or (RegestAnchor(None),)
 
 
 def _source_valid(source: RegestSource, sources: dict[str, RegestSource]) -> bool:

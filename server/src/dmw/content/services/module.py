@@ -80,6 +80,7 @@ from dmw.content.services.project.project_content import ProjectContentService
 from dmw.content.services.project.reference_vocabularies import ReferenceVocabularyService
 from dmw.content.services.project.term_alignments import TermAlignmentService
 from dmw.content.services.project.upstream_imports import UpstreamImports
+from dmw.content.services.project.upstream_proposals import UpstreamProposals
 from dmw.content.services.reviews.bulk_decisions import BulkDecisionService
 from dmw.content.services.reviews.candidate_matching import CandidateMatcher
 from dmw.content.services.reviews.candidates import CandidateService
@@ -321,6 +322,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         deadline_seconds=settings.hosting.mirror_fetch_deadline_seconds,
         stall_seconds=settings.hosting.mirror_fetch_stall_seconds,
     )
+    upstream_reads = UpstreamReads(
+        repositories_root=settings.repositories_root_directory,
+        limits=fetch_limits,
+        credentials=upstream_credentials,
+        maximum_file_bytes=settings.maximum_item_bytes,
+        allow_local=settings.hosting.allow_local_mirrors,
+    )
     hosting = GitRepositoryHost(
         provider=provider,
         records=records,
@@ -464,17 +472,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
         ),
-        upstream_imports=UpstreamImports(
-            context,
-            UpstreamReads(
-                repositories_root=settings.repositories_root_directory,
-                limits=fetch_limits,
-                credentials=upstream_credentials,
-                maximum_file_bytes=settings.maximum_item_bytes,
-                allow_local=settings.hosting.allow_local_mirrors,
-            ),
-            project_change_sets,
-        ),
+        upstream_imports=UpstreamImports(context, upstream_reads, project_change_sets),
+        upstream_proposals=UpstreamProposals(context, upstream_reads, project_change_sets),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,
         mirror_jobs=mirror_jobs,

@@ -100,6 +100,7 @@ export const problemCodeSpecifications = {
   "export_interrupted": {"retry_helps": false, "status": 500, "title": "Export interrupted"},
   "export_target_changed": {"retry_helps": false, "status": 409, "title": "Export target changed"},
   "export_target_failed": {"retry_helps": false, "status": 502, "title": "Export target failed"},
+  "failure_unclassified": {"retry_helps": false, "status": 500, "title": "Earlier failure"},
   "first_administrator_setup_closed": {
     "retry_helps": false,
     "status": 409,
@@ -174,6 +175,7 @@ export const problemCodeSpecifications = {
     "title": "Ontology release checks failed"
   },
   "output_invalid": {"retry_helps": false, "status": 422, "title": "Invalid output"},
+  "output_missing": {"retry_helps": false, "status": 422, "title": "Output missing"},
   "permission_answer_impossible": {
     "retry_helps": false,
     "status": 502,
@@ -185,6 +187,7 @@ export const problemCodeSpecifications = {
     "status": 422,
     "title": "Unknown permission profile"
   },
+  "predecessor_failed": {"retry_helps": false, "status": 424, "title": "Predecessor failed"},
   "project_creation_not_allowed": {
     "retry_helps": false,
     "status": 403,
@@ -366,6 +369,9 @@ export const problemCodeSpecifications = {
     "title": "Workspace access denied"
   }
 } as const satisfies Readonly<Record<ProblemCode, { readonly status: number; readonly title: string; readonly retry_helps: boolean; readonly cause?: string }>>;
+
+/** The most characters of the agent's own failure words `agent_failed` carries (D-4); the server redacts them. */
+export const agentMessageMaximum = 1000;
 
 /**
  * The agent's JSON-RPC error code, as the connector forwards it: any JSON number, since

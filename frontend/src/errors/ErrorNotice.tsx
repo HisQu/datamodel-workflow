@@ -1,17 +1,13 @@
 import { useContext } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { refusalOfProblem } from "../api/access/decisions";
-import { listConnectors } from "../api/connectorsApi";
-import { useIssueReport } from "../features/issueReports/issueReportContext";
-import { ProjectContext } from "../projects/projectContext";
-import { useLoad } from "../shared/loading/useLoad";
-import { appPaths, placeAddress } from "../shared/routing/appPaths";
 import AppButton from "../ui/buttons/AppButton";
 import BlockedState from "../ui/feedback/BlockedState";
 import StatusMessage from "../ui/feedback/StatusMessage";
 import { decisionReason } from "../ui/feedback/refusalWords";
 import { describeUiError, type UiErrorDescription } from "./errorDescriptions";
+import { useIssueReport } from "./issueReportContext";
+import { NoticePartsContext } from "./noticeParts";
 import type { UiError } from "./uiError";
 
 interface ErrorNoticeProps {
@@ -34,6 +30,7 @@ interface ErrorNoticeProps {
  */
 export default function ErrorNotice({ error, onRetry, compact = false, className, title: failedWhat, message: remedy }: ErrorNoticeProps) {
   const { t } = useTranslation();
+  const parts = useContext(NoticePartsContext);
   // A call refused for a permission one lacks says what would open it, as every refusal does (GS-8).
   const refused = error.kind === "problem" ? refusalOfProblem(error.problem.details) : null;
   if (refused?.remedy != null) {
@@ -47,7 +44,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const description = describeUiError(error);
   const values = description.messageValues;
   const named = description.namedProject;
-  const title = failedWhat ?? (named === undefined ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: <NamedProject projectId={named} /> }} />);
+  const title = failedWhat ?? (named === undefined ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: parts === null ? <AnotherProject /> : <>{parts.projectName(named)}</> }} />);
   const pc = description.namedPc;
   // A refusal no grant opens (DMW's own project, a project not active) says its own reason, never "ask an administrator".
   const ownReason = refused === null || refused.refusal === "missing_permission" ? null : decisionReason(t, refused);
@@ -93,33 +90,22 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
 }
 
 /**
- * A project the text names, as the projects list has it (the web's one owner of project
- * names): a link to it where the reader may open it (P-B), its name otherwise, and "of
- * another project" outside the projects, as at sign-in. The name is the element's own text,
- * never parsed as markup (Sol B1). Only a notice that names a project reads the projects.
- */
-function NamedProject({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
-  const context = useContext(ProjectContext);
-  const listed = context?.projects.status === "loaded" ? context.projects.value.find((candidate) => candidate.projectId === projectId) : undefined;
-  if (context === null || listed === undefined) return <span>{t("errors.anotherProject")}</span>;
-  return context.mayChoose(listed) ? <Link to={placeAddress(listed.projectId, appPaths.projectSettings())} className="app-link">{listed.name}</Link> : <span>{listed.name}</span>;
-}
-
-/**
  * A text that names the PC a refusal happened on as `{{pc}}`: by its name where it is one of
  * the reader's own, online or not, as the Thread's hosting line names it; "the host's PC"
- * otherwise, since another person's PC stays unnamed (TA-4). Only a notice that names a PC
- * reads the reader's connectors.
+ * otherwise, since another person's PC stays unnamed (TA-4).
  */
 function NamedPcText({ connectorId, i18nKey, values }: { connectorId: string; i18nKey: string; values: UiErrorDescription["messageValues"] }) {
   const { t } = useTranslation();
-  const { state } = useLoad(readOwnConnectors);
-  const own = state.status === "loaded" ? state.value.find((connector) => connector.connectorId === connectorId) : undefined;
-  return <>{t(i18nKey, { ...values, pc: own?.name ?? t("threads.toolApproval.hostPc") })}</>;
+  const parts = useContext(NoticePartsContext);
+  const say = (name: string | null) => t(i18nKey, { ...values, pc: name ?? t("threads.toolApproval.hostPc") });
+  return <>{parts === null ? say(null) : parts.pcName(connectorId, say)}</>;
 }
 
-const readOwnConnectors = (signal: AbortSignal) => listConnectors(signal);
+/** A project the reader can't see named, or any project outside the working app: "of another project". */
+export function AnotherProject() {
+  const { t } = useTranslation();
+  return <span>{t("errors.anotherProject")}</span>;
+}
 
 /**
  * An agent's own failure words (D-4: redacted and bounded by the server), behind Details beside DMW's classified cause:

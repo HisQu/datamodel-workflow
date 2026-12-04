@@ -452,7 +452,8 @@ capability_overrides_file = ""
 # Text matching any of these RE2 patterns never enters a Thread's log (threads.md T-16).
 [[threads.secret_patterns]]
 name = "dmw_token"
-pattern = '\bdmw[siwmdvr]_[A-Za-z0-9_-]{20,}'
+# Every family Accounts issues (TokenPurpose: dmw, one letter, an underscore).
+pattern = '\bdmw[a-z]_[A-Za-z0-9_-]{20,}'
 [[threads.secret_patterns]]
 name = "openai_key"
 pattern = '\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}'

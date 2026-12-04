@@ -62,7 +62,8 @@ class ThreadsModule:
     """Everything other code may ask of Threads. Call `recover` once at startup, after
     `ensure_storage_ready`, `maintenance.sweep` every few seconds, and `shut_down` once
     the sweeps have stopped, before the database closes. `recover` also upgrades stored
-    memories (`memories.personal_only`)."""
+    memories (`memories.personal_only`) and stored problems
+    (`batches.problems_kept_whole`)."""
 
     settings: ThreadsSettings
     storage: ThreadsStorage
@@ -156,6 +157,7 @@ class ThreadsModule:
                 written += 1
         _logger.info("%s Threads written in shape %s", written, PROJECTION_VERSION)
         await self.memories.personal_only.run()
+        await self.batches.problems_kept_whole.run()
         await self.results.recover()
         await self.runner.take_over_server_turns()
         await self.review_outcomes.sweep()

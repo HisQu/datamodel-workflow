@@ -25,7 +25,7 @@
       "required": true
     }
   ],
-  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@56e8b06020b8b89f61aabded78186ba08bf58167"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@669a30ad9bab7a1f5a98399dac9c8b7b98a3c47d"],
   "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes questions and new terms in one checked change set, which waits only for the curator's final review.",
   "exports": {},
   "format": "dmw-workflow/2",

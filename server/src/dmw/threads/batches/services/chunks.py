@@ -25,8 +25,8 @@ from dmw.threads.batches.persistence.chunks import (
     StoredChunk,
     chunk_record_id,
 )
-from dmw.threads.batches.persistence.items import StoredProblem
 from dmw.threads.domain.content_annotations import all_due
+from dmw.threads.domain.turn_entries import RecordedProblem
 from dmw.threads.services.mcp_calls.annotation_proposals import proposal_key
 from dmw.threads.services.tool_turns.annotation_set_edits import annotation_set_edit
 
@@ -148,8 +148,7 @@ class ChunkProposals:
                 admit_pins=NO_LIBRARY_PINS,
             )
         except DmwError as error:
-            problem = StoredProblem(code=error.code.identifier, detail=error.message, step_key=None)
-            await self._finish(chunk, ChunkState.FAILED, problem=problem)
+            await self._finish(chunk, ChunkState.FAILED, problem=RecordedProblem.of(error))
             return
         await self._finish(chunk, ChunkState.PROPOSED, change_set_id=view.record.change_set_id)
 
@@ -201,7 +200,7 @@ class ChunkProposals:
         state: ChunkState,
         *,
         change_set_id: ChangeSetId | None = None,
-        problem: StoredProblem | None = None,
+        problem: RecordedProblem | None = None,
     ) -> None:
         await self._storage.chunks.finish(
             chunk, state, change_set_id=change_set_id, problem=problem, now=self._context.now()

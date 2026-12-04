@@ -1,9 +1,9 @@
 """Term cards as values, and how a term is used in the model (processes.md P-6, P-11).
 
 A card is what an agent or a tool needs of a term: its kind, labels, definition, parents,
-domain and range, the module that declares it, and the values of the annotation
-properties a step or a call names. Usage says which properties take the term as domain or
-range and which terms are its subclasses. Pure.
+domain and range, the module that declares it, what replaces a retired one, and the values
+of the annotation properties a step or a call names. Usage says which properties take the
+term as domain or range and which terms are its subclasses. Pure.
 """
 
 from __future__ import annotations
@@ -52,6 +52,7 @@ def term_card_values(
             "module": str(term.module),
             "annotations": {prop: annotations.get((term.iri, prop), []) for prop in wanted},
             **({"deprecated": True} if term.deprecated else {}),
+            **({"replaced_by": list(term.replaced_by)} if term.replaced_by else {}),
         }
         for term in terms
     ]

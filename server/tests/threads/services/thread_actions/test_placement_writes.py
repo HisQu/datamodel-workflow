@@ -22,6 +22,7 @@ from dmw.threads.domain.placements import (
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
+from tests.threads.fictional_threads import NO_SCREENING
 from tests.threads.services.thread_actions.placement_support import (
     LATER,
     NOW,
@@ -68,7 +69,7 @@ async def test_an_unpin_read_before_a_wake_does_not_put_the_snooze_back(tmp_path
     the woken placement again and unpins that: the Thread stays woken."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
-        storage = ThreadsStorage(connection)
+        storage = ThreadsStorage(connection, NO_SCREENING)
         await storage.ensure_ready()
         person, thread = UserId.generate(), ThreadId.generate()
         repository = storage.placements
@@ -113,7 +114,7 @@ async def test_a_write_reads_its_row_as_it_is_never_a_stale_absent_one(tmp_path:
     and deletes a row only as it read it."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
-        storage = ThreadsStorage(connection)
+        storage = ThreadsStorage(connection, NO_SCREENING)
         await storage.ensure_ready()
         repository: PlacementRepository = storage.placements
         person, thread = UserId.generate(), ThreadId.generate()

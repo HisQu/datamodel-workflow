@@ -62,6 +62,10 @@ _GERMAN_STATUSES: Final = {
     "skipped": "übersprungen",
     "dry run": "Probelauf",
     "draft opened": "Entwurf eröffnet",
+    "already open": "bereits offen",
+    "base rewritten": "Basis neu geschrieben",
+    "moved since import": "seit dem Import geändert",
+    "nothing upstream": "nichts vorzuschlagen",
 }
 
 

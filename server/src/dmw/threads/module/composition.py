@@ -102,13 +102,13 @@ if TYPE_CHECKING:
         AutoSettlePolicies,
         ChangeSetCuration,
         ConnectorIdentity,
+        DraftPullRequests,
         LibraryPinPermission,
         MemoryPermissions,
         ParticipantDirectory,
         PeoplePermissions,
         ProjectReaders,
         ReasoningLevelPreferences,
-        ReleasePublisher,
         RemovedProjects,
         ResultCuration,
         RunPermissions,
@@ -147,16 +147,16 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     auto_settle: AutoSettlePolicies | None = None,
     releases: KnowledgeReleases | None = None,
     run_permissions: RunPermissions | None = None,
-    release_publisher: ReleasePublisher | None = None,
+    draft_pull_requests: DraftPullRequests | None = None,
     accepted_instance_data: AcceptedInstanceDataReads | None = None,
     removed_projects: RemovedProjects | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
     mcp = settings.mcp_endpoint
-    storage = ThreadsStorage(connection)
-    log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     screening = SecretScreening(settings.secret_patterns)
+    storage = ThreadsStorage(connection, screening)
+    log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     results = TurnResults(storage, log, screening, events=events, now=now)
     access = TurnAccess(project_readers, storage, results, removed_projects)
     capabilities = CapabilityChecker(
@@ -233,6 +233,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         proposals=ToolProposals(content, tool_uploads, library_pin_permission),
         uploads=tool_uploads,
         upload_tokens=upload_tokens,
+        screening=screening,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
     )
     results.connect_tool_entries(tool_results)
@@ -253,7 +254,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         claims=builtin_claims,
         releases=releases,
         run_permissions=run_permissions,
-        release_publisher=release_publisher,
+        draft_pull_requests=draft_pull_requests,
         server_version=server_version,
         now=now,
     )

@@ -31,6 +31,7 @@ from tests.content.mongo_support import (
     mongo_test_connection,
     mongo_test_settings,
 )
+from tests.threads.fictional_threads import NO_SCREENING
 from tests.threads.services.thread_actions.placement_support import (
     LATER,
     NOW,
@@ -207,7 +208,7 @@ async def test_two_pin_orders_sent_at_once_end_as_one_of_them(tmp_path: Path) ->
     one record written whole: one of them wins entirely, each entry with its pin."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
-        storage = ThreadsStorage(connection)
+        storage = ThreadsStorage(connection, NO_SCREENING)
         await storage.ensure_ready()
         ada, bea = UserId.generate(), UserId.generate()
         for _ in range(3):

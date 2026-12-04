@@ -16,6 +16,12 @@ describe("log redaction (connector.md CN-13, second line of defence)", () => {
     expect(lines[0]).toContain("[redacted:dmw_token]");
     expect(lines[0]).not.toContain("dmwd_Zml");
   });
+
+  // Sol round 1 of package 15, P1-1: a join link's token was missed. One case per family Accounts issues
+  // (`TokenPurpose`, whose spec over the server's default patterns is `server/tests/threads/test_agent_words.py`).
+  it.each(["dmws_", "dmwi_", "dmwj_", "dmwd_", "dmwp_", "dmwm_", "dmwv_", "dmwr_"])("replaces a %s token", (prefix) => {
+    expect(redactText(`joined with ${prefix}ZmljdGlvbmFsLXRva2Vu today`)).toBe("joined with [redacted:dmw_token] today");
+  });
 });
 
 // Spec: D-4 of the connector-setup draft (agreed 15 Nov 09:41): a Run shows only DMW's words for a failure, so a

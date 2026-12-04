@@ -5,18 +5,14 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import type { ProblemDetails } from "../api/http/problemDetails";
-import { ProjectContext, type ProjectContextValue } from "../projects/projectContext";
 import ErrorNotice from "./ErrorNotice";
 
 const CONNECTOR_ID = "01a18ef4-0000-7000-8000-0000000000c1";
-/** The reader's own connectors, offline here, by the names their PCs report; a PC not listed is another person's (TA-4). */
-const ownConnectors: { connectorId: string; name: string; status: { online: boolean } }[] = [];
-vi.mock("../api/connectorsApi", () => ({ listConnectors: () => Promise.resolve(ownConnectors) }));
 
 /**
- * Spec: NFR-5 with J2-09: the one error presenter says a library's refusal in the reader's
- * language, naming the library by the name the projects list gives it, never its ID or the
- * server's English, with the request's reference. Fictional data only.
+ * Spec: NFR-5: the one error presenter says each error in the reader's language. Here as outside
+ * the working app, as at sign-in: the names the working app supplies (a project, one's own PC) and
+ * a refusal's ways on are app/WorkingAppRemedies.test.ts's. Fictional data only.
  */
 
 const LIBRARY_ID = "01a18ef4-0000-7000-8000-000000000001";
@@ -25,10 +21,6 @@ const REFUSAL: ProblemDetails = {
   detail: "This step belongs to the library …, which this project pins, so this project can't replace it.",
   details: { resource_kind: "item", item_kind: "step", reason: "held_by_library", owning_project_id: LIBRARY_ID },
 };
-/** The projects list; `opens` says whether this reader may open the library (the DMW core is administrators'). */
-const projects = (opens: boolean, name = "Fictional basis") => ({ projects: { status: "loaded", value: [{ projectId: LIBRARY_ID, name, installationOwned: true, basis: null }] }, mayChoose: () => opens }) as unknown as ProjectContextValue;
-const inProjects = (opens: boolean, element: ReactElement, name?: string) => createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects(opens, name) }, element));
-
 let container: HTMLDivElement;
 let root: Root;
 
@@ -67,33 +59,6 @@ it("says a request got no answer in time, in German and English, without claimin
 
 const notice = () => createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSAL } });
 
-it("names the library a refused item belongs to, in German and English, without its ID or the server's English", async () => {
-  const german = await show("de", inProjects(false, notice()));
-  expect(german).toContain("Gehört zur Bibliothek Fictional basis");
-  expect(german).toContain("Ändern Sie es in dieser Bibliothek.");
-  expect(german).not.toContain(LIBRARY_ID);
-  expect(german).not.toContain("which this project pins");
-  expect(container.querySelector("a")).toBeNull();
-  const english = await show("en", inProjects(false, notice()));
-  expect(english).toContain("Belongs to the library Fictional basis");
-});
-
-// Spec: P-B: where it can be done: the library's name opens it where the reader may open it.
-it("links the library's name to the library where the reader may open it", async () => {
-  await show("de", inProjects(true, notice()));
-  const link = container.querySelector("a");
-  expect(link?.textContent).toBe("Fictional basis");
-  expect(link?.getAttribute("href")).toBe(`/p/${LIBRARY_ID}/settings`);
-});
-
-// Spec: Sol B1: a project's name is text, never markup that could point the link elsewhere.
-it("shows a library name holding markup as text, with the link still to the library", async () => {
-  const name = '</project><project to="https://example.invalid">Fictional basis</project><project>';
-  await show("en", inProjects(true, notice(), name));
-  const links = [...container.querySelectorAll("a")];
-  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[name, `/p/${LIBRARY_ID}/settings`]]);
-});
-
 it("says another project's library where the projects list is not at hand, with the request's reference", async () => {
   const shown = await show("de", notice());
   expect(shown).toContain("Gehört zur Bibliothek eines anderen Projekts");
@@ -107,36 +72,17 @@ const OUTDATED: ProblemDetails = {
 };
 const outdated = () => createElement(ErrorNotice, { error: { kind: "problem", problem: OUTDATED } });
 
-/** The notice once the reader's connectors have loaded. */
-async function shownLoaded(language: string, element: ReactElement): Promise<string> {
-  await show(language, element);
-  await act(async () => { await Promise.resolve(); });
-  return container.textContent;
-}
-
-// Spec: PK2-T1 with TA-4: a connector older than the tool needs says the one remedy, naming the PC where it is the reader's own, online or not.
-it("tells the reader to update the connector on their own PC, by its name, in German and English", async () => {
-  ownConnectors.splice(0, ownConnectors.length, { connectorId: CONNECTOR_ID, name: "Fictional laptop", status: { online: false } });
-  const german = await shownLoaded("de", outdated());
-  expect(german).toContain("DMW Connector ist veraltet");
-  expect(german).toContain("Aktualisieren Sie den DMW Connector auf Fictional laptop und führen Sie den Schritt erneut aus.");
-  expect(german).not.toContain("Laufzeit des Werkzeugs");
-  const english = await shownLoaded("en", outdated());
-  expect(english).toContain("DMW Connector is out of date");
-  expect(english).toContain("Update the DMW Connector on Fictional laptop, then run the step again.");
-});
-
 // Spec: PK2-T1 taste round (P3): the server's technical explanation folds under its own label, never a second bare "Details" beside the step's.
 it("folds the server's explanation under its own label", async () => {
-  await shownLoaded("de", outdated());
+  await show("de", outdated());
   expect(container.querySelector("summary")?.textContent).toBe("Technische Details");
-  await shownLoaded("en", outdated());
+  await show("en", outdated());
   expect(container.querySelector("summary")?.textContent).toBe("Technical details");
 });
 
-it("says the PC the Run runs on where the connector isn't the reader's own", async () => {
-  ownConnectors.splice(0, ownConnectors.length);
-  expect(await shownLoaded("en", outdated())).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
+// Spec: TA-4: another person's PC stays unnamed; outside the working app no PC is named.
+it("says the PC the Run runs on where no PC of the reader's own is named", async () => {
+  expect(await show("en", outdated())).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
 });
 
 /** A write Accounts refused, as `AccessControl.require` sends it: the refusal's code and no remedy. */

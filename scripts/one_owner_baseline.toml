@@ -124,12 +124,6 @@ path = "server/src/dmw/content/upgrades/process_ontology_1/preflight.py"
 count = 1
 reason = "The preflight splits a pin at '@' for its item. Owner: B ontology upgrade 1, with currentness.py."
 
-[[sites]]
-rule = "version-reference"
-path = "server/src/dmw/content/term_alignment/vocabulary_search.py"
-count = 1
-reason = "Not a version reference: strips an RDF literal's language tag ('label@en') before matching. Stays."
-
 # Module C (threads).
 
 [[sites]]
@@ -214,9 +208,8 @@ count = 1
 reason = "docker create of the pinned ResearchSpace image only to copy its ROOT.war out; removed in the same function. A development step, never run by a gate."
 
 # docker-command (M7-1): the Docker commands not run through docker_command.run_docker, counted
-# when the rule was added. The gate runner's own runner (gate_runner/common.py capture and stream,
-# watch.py's event streams) launches commands it is given, which the check doesn't see; it is a
-# second owner, listed for a later package.
+# when the rule was added. The gate runner's Docker commands moved onto run_docker and
+# follow_docker (process-tree-stop, 3 Dec), and the rule now sees its `run` and `capture` too.
 
 [[sites]]
 rule = "docker-command"

@@ -19,7 +19,7 @@ from dmw.content.public.project import PublicationTarget, ReleaseArtefact, Relea
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
-from dmw.threads import ReleasePullRequest
+from dmw.threads import DraftPullRequest, OpenedDraftPullRequest
 from dmw.threads.domain.entries import UserAuthor
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.services.tool_turns import ontology_release_effects
@@ -83,14 +83,12 @@ class FakeReleases:
 class FakePublisher:
     opened: list[str] = field(default_factory=list)
 
-    async def open_draft_pull_request(
-        self, release: PreparedRelease, *, commit_message: str
-    ) -> ReleasePullRequest:
-        self.opened.append(commit_message)
-        return ReleasePullRequest(
+    async def open_draft_pull_request(self, draft: DraftPullRequest) -> OpenedDraftPullRequest:
+        self.opened.append(draft.commit_message)
+        return OpenedDraftPullRequest(
             number=24,
             url="https://github.invalid/fictional-org/site/pull/24",
-            branch=release.branch,
+            branch=draft.branch,
             commit="c" * 40,
             already_open=False,
         )
