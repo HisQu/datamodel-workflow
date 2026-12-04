@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.content.public.versioning import STATES_THAT_TAKE_COMMITS, CollectionKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.content.in_memory_derived_records import InMemoryDerivedRecordRecords
 from tests.content.in_memory_review_records import (
     InMemoryImpactDecisionRecords,

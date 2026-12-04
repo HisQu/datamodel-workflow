@@ -20,7 +20,8 @@ from dmw.content.public.corpus import (
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind, annotation_set_basis
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
 if TYPE_CHECKING:

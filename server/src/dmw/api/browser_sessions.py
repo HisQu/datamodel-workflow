@@ -24,7 +24,8 @@ from dmw.accounts import (
     SessionTransport,
     session_tag_for,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from starlette.requests import HTTPConnection

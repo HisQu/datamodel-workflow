@@ -14,7 +14,8 @@ from dmw.content.git_host.upstream_reads import (
     UpstreamFiles,
     UpstreamReads,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 from tests.source_control.git_harness import TEST_FETCH_LIMITS, GitUpstream
 

@@ -23,7 +23,8 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, RootModel, SecretStr
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.provider_http import provider_unavailable
 

@@ -14,7 +14,8 @@ from dmw.kernel.config import (
     LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE,
     load_settings,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:

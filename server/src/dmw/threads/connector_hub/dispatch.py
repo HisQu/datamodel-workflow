@@ -18,7 +18,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import AgentSessionKey, TurnId, generate_uuid7
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.input_features import unagreed_needs

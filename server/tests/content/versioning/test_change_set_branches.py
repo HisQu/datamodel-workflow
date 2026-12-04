@@ -28,7 +28,8 @@ from dmw.content.versioning.repository_layout import (
     change_set_archive_reference,
     change_set_branch_reference,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId
 from tests.content.support import (
     MAIN_BRANCH_NAME,

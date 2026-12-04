@@ -18,7 +18,8 @@ from dmw.accounts.domain.projects import Project
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.services.project_names import require_available_project_name
 from dmw.accounts.services.shared_lookups import existing_project
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 
 if TYPE_CHECKING:

@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from dmw.data import ResultKey
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, ThreadEntryRef, VersionRef
 from dmw.threads.domain.turn_entries import InstanceDataSet

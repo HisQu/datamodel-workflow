@@ -13,7 +13,8 @@ from dmw.content.versioning.repository_layout import (
     change_set_archive_reference,
     change_set_branch_reference,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord

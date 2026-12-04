@@ -12,7 +12,8 @@ import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
 from tests.content.fictional_definitions import new_reference, note_step
 from tests.content.process.library_derivation_support import (

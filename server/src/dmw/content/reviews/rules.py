@@ -22,7 +22,8 @@ from dmw.content.reviews.model import (
 )
 from dmw.content.reviews.shape_violations import broken_test_data, shape_violations
 from dmw.kernel.checks import CheckKind, CheckStatus
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Sequence

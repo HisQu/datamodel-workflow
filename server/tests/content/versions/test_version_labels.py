@@ -25,7 +25,8 @@ from dmw.content.services.versions.label_indexes import (
     VersionLabelIndexes,
 )
 from dmw.content.services.versions.version_labels import VersionLabelService
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import (

@@ -33,7 +33,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.git_host import RequestProgress, UpdateFailure, UpdateRequestState
 from dmw.content.public.versioning import ChangeSetState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.structured_logging import log_fields

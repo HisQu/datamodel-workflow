@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.process import ArtifactContent, PromptContent, StepContent, ValueSource
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind

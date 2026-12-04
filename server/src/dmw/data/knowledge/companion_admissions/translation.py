@@ -13,7 +13,8 @@ from dmw.data.knowledge.companion_admissions.models import (
 from dmw.data.knowledge.graphs.identifiers import ExtractionIri
 from dmw.data.knowledge.graphs.instance_assertions import named_triples
 from dmw.data.knowledge.graphs.ntriples import read_ntriples
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAMESPACE
 from dmw.kernel.rdf import Iri, Quad, Term, term_text
 from dmw.kernel.rdf_vocabularies import OWL, RDF, RDF_TYPE, RDFS

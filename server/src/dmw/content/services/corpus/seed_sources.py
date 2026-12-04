@@ -20,7 +20,8 @@ from dmw.content.git_host.mirror import read_host_state
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.digests import sha256_digest
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.kernel.remote_addresses import remote_identity
 

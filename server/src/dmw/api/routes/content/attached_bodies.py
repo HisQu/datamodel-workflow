@@ -19,7 +19,8 @@ from dmw.content.public.corpus import (
     LabelRef,
     NothingAttached,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 NOTHING_ATTACHED: Final = "none"
 

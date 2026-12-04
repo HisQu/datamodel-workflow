@@ -46,7 +46,8 @@ from dmw.content.process.translations import ToolPart, ToolTranslations, transla
 from dmw.content.process.value_kinds import ValueKind, tool_output_kinds
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import compact_json_text
 

@@ -10,7 +10,8 @@ from dmw.accounts import ProjectRole
 from dmw.accounts.domain.permission_sets import Permission, SystemGroup, grants_of
 from dmw.accounts.domain.values import ProjectName
 from dmw.accounts.persistence.projects import PROJECTS_COLLECTION_NAME
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (
     create_project,

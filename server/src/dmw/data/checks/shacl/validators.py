@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Protocol, final
 from dmw.data.checks.shacl.literal_forms import with_checked_string_literals
 from dmw.data.checks.shacl.pyshacl_validation import pyshacl_results
 from dmw.kernel.config import ShaclEngineName
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from rdflib import Graph

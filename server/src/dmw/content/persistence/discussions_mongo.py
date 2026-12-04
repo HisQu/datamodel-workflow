@@ -22,7 +22,8 @@ from dmw.content.discussions.model import (
     SubjectKind,
 )
 from dmw.content.persistence.record_support import require_inserted
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument

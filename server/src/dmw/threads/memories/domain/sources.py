@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.turn_entries import TurnFinishedPayload

@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet
 from dmw.threads.services.output_checks.annotations import AnnotationDraft, anchor_annotations

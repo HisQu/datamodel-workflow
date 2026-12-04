@@ -17,7 +17,8 @@ from dmw.content.public.process import (
     AgentStepDefinition,
     SessionMode,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.reasoning_levels import with_preferred_effort

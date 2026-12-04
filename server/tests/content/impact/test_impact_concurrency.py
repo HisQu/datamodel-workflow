@@ -10,7 +10,8 @@ import pytest
 from dmw.api.knowledge_impact import KnowledgeImpact
 from dmw.content.public.reviews import ImpactDecisionKind, ImpactDecisionRequest
 from dmw.data import CurationState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.content.impact.test_knowledge_impact import ACTOR, PROJECT, _accept, _facts, _sources
 
 if TYPE_CHECKING:

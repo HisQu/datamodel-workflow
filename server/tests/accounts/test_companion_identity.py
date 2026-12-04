@@ -12,7 +12,8 @@ import pytest_asyncio
 from dmw.accounts import build_accounts_module
 from dmw.accounts.domain.companion_links import CompanionAppId, CompanionLinkState
 from dmw.accounts.ports import EngineConsentRequest, EngineLoginRequest
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (

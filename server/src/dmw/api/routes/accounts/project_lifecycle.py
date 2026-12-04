@@ -20,7 +20,8 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ProjectBody, ResponseBody
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 
 project_deletion_router = APIRouter(prefix="/projects", tags=["projects"])

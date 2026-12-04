@@ -45,7 +45,8 @@ from dmw.content.public.process import (
     step_declarations,
 )
 from dmw.content.public.project import ProjectItemKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.kernel.refs import CollectionVersionRef

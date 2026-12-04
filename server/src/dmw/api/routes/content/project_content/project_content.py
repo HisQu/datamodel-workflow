@@ -39,7 +39,8 @@ from dmw.api.routes.content.project_content.project_bodies import (
 from dmw.content.public.process import RoleItemSelector, StepContent
 from dmw.content.public.project import ProcessItemVersion, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetRecord
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import GitObjectId, VersionRef
 

@@ -36,7 +36,8 @@ from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.reference_admission import may_reference_in
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:

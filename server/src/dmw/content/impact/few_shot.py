@@ -10,7 +10,8 @@ from dmw.content.impact.model import Dependent, ImpactDecisionKind
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:

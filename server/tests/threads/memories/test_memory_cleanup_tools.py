@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads import MemoryRights, MemoryState, PersonalMemoryPolicyName
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS, ThreadsStepCatalogue

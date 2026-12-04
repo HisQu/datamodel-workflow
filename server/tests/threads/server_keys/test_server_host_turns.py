@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId, generate_uuid7
 from dmw.kernel.secret_vault import KeyVault
 from dmw.threads.protocol.codec import turn_input_digest

@@ -29,7 +29,8 @@ from dmw.content.public.versioning import (
     CollectionRecord,
 )
 from dmw.data import build_check_engine
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef, ThreadEntryRef
 from dmw.threads import ThreadsStepCatalogue

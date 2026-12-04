@@ -24,7 +24,8 @@ from dmw.content.public.reviews import (
 from dmw.content.public.versioning import ChangeSetOrigin, ChangeSetState
 from dmw.content.services.corpus.impact import Dependent
 from dmw.kernel.anchor_impact import AnchorImpact
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef
 from tests.content.corpus.test_corpus_lookup_routes import _administrator, _outsider

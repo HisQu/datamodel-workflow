@@ -17,7 +17,8 @@ from dmw.data.knowledge.researchspace.ports import (
     ConfigurationGraph,
     ProjectFolder,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:

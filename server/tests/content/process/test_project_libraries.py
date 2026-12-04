@@ -12,7 +12,8 @@ from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
 from dmw.content.process.tools import ToolContent, parse_tool
 from dmw.content.public.process import ArtifactContent, RoleItemSelector, SkillContent, StepContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.fictional_definitions import (

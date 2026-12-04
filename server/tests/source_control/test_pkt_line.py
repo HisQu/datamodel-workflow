@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 
 from dmw.content.git_host.pkt_line import FLUSH, parse_push_commands, push_report
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 ZERO = "0" * 40
 NEW = "a" * 40

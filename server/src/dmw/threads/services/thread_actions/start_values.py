@@ -10,7 +10,8 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import DESTINATION_SEPARATOR
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_START_READERS
 from dmw.threads.preparation.wiring_facts import available_types

@@ -15,7 +15,8 @@ from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.public.project import CreateItem, OntologyModuleContent, ReplaceItem
 from dmw.content.services.process.maintained_verdicts import MaintainedState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.preparation.selector_values import SelectorValueReader

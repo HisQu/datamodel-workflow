@@ -16,7 +16,8 @@ import pytest
 from pydantic import BaseModel
 
 from dmw.kernel.checks import ClaimKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads import read_instance_data_draft
 from dmw.threads.connector_hub.input_features import unagreed_needs
 from dmw.threads.domain.instance_data_draft_lines import instance_data_draft_text

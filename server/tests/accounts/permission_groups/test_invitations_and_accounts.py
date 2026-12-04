@@ -18,7 +18,8 @@ from dmw.accounts import (
 )
 from dmw.accounts.domain.invitations import InvitationTerms
 from dmw.accounts.domain.permission_sets import Permission, SystemGroup, grants_of
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.permission_groups.support import leads, may, refusal_code
 from tests.accounts.support import (
     PASSWORD,

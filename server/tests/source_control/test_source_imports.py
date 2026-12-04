@@ -25,7 +25,8 @@ from dmw.content.public.git_host import (
     read_upload_archive,
 )
 from dmw.content.versioning.ports import RepositoryPath
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
 

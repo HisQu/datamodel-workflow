@@ -14,7 +14,8 @@ import logging
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.users import AccountState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.users import User

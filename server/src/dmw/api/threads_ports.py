@@ -19,7 +19,8 @@ from dmw.accounts import (
 )
 from dmw.api.routes.content.dependencies import ContentCaller
 from dmw.api.routes.data.dependencies import principal_curates
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import (
     AuthenticatedConnectorIdentity,

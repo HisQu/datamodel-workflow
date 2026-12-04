@@ -21,7 +21,8 @@ from typing import TYPE_CHECKING, final, override
 from dmw.data import BulkDecisionRefusal, bulk_refusal, checks_refusal
 from dmw.kernel.action_decisions import DecisionRefusal, RefusalConcern
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.services.thread_actions.human_responses import comment_rule_problem

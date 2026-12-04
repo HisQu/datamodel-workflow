@@ -21,7 +21,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.reviews import ReviewDecisionKind, ThreadAnswer
 from dmw.kernel.action_decisions import StepRefusal
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.action_rules import closed_refusal
 from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE

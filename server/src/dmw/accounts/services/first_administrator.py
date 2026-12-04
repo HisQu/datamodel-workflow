@@ -15,7 +15,8 @@ from dmw.accounts.domain.credentials import SecretToken
 from dmw.accounts.domain.users import AccountRole, AccountState, User
 from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.shared_lookups import ResourceKindName, already_exists
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:

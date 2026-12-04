@@ -35,7 +35,8 @@ from dmw.accounts.domain.permissions import (
 )
 from dmw.accounts.domain.project_lifecycle import ProjectState
 from dmw.kernel.action_decisions import DecisionRefusal, PermissionRefusal, RefusalConcern
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId

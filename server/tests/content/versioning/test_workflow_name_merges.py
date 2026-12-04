@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.project import CreateItem, ProjectItemKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from tests.content.project.test_exact_item_proposals import CHECK_STEP, _workflow
 from tests.support import admit_any_pins

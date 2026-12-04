@@ -24,7 +24,8 @@ from dmw.content.project.item_kinds import (
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import WriteFile
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

@@ -41,7 +41,8 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import CommitDescription, ReferenceUpdate
 from dmw.content.versioning.repository_layout import PROJECT_START_REFERENCE
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

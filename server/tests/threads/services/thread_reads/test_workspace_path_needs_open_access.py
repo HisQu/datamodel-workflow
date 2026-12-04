@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId
 from dmw.threads import CapabilityReport
 from dmw.threads.services.turns.sessions import require_workspace_open_to_tools

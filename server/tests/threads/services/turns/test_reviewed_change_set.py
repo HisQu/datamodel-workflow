@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.turns.review_subjects import proposed_change_set, reviewed_change_set

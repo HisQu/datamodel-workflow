@@ -16,7 +16,8 @@ from pydantic import Field, JsonValue, StringConstraints, ValidationError
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
 from dmw.kernel.checks import ClaimKind, is_explicit_claim
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.domain.capability_basis import TurnCapabilityBasis
 from dmw.threads.domain.values import (

@@ -16,7 +16,8 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
 from dmw.threads.preparation.talk_turns import planned_agent_setup
 from dmw.threads.preparation.turn_builder import FallbackTooLarge

@@ -4,12 +4,8 @@ from __future__ import annotations
 
 import re
 
-from dmw.kernel.errors import (
-    INTERNAL_ERROR_MESSAGE,
-    DmwError,
-    ErrorCode,
-    to_dmw_error,
-)
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, to_dmw_error
 from dmw.kernel.ids import RequestId
 from dmw.kernel.problem_details import problem_details_for
 

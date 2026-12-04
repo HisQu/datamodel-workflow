@@ -16,7 +16,8 @@ from dmw.accounts.adapters.hydra_engine import HydraEngine
 from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
 from dmw.accounts.email.messages import RenderedEmail
 from dmw.kernel.config import EmailSenderKind, EmailSettings
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.provider_http import NoAnswer, ProviderResponse
 
 if TYPE_CHECKING:

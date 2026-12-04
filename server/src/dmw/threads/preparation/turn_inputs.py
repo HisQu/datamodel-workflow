@@ -21,7 +21,8 @@ from dmw.content.public.process import (
     step_values,
 )
 from dmw.content.public.project import picked_annotation_set
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (

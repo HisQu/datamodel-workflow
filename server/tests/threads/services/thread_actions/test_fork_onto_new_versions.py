@@ -12,7 +12,8 @@ import pytest
 
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import ForkOriginPayload, RetainedStep
 from dmw.threads.domain.lifecycles import StepProgressState

@@ -49,7 +49,8 @@ from dmw.content.services.change_sets.question_imports import propose_question_i
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.versioning.ports import CommitDescription
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
@@ -289,10 +290,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
     async def update_from_main(
         self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId
     ) -> ChangeSetView:
-        """Merge `main` into the change set's branch, item by item (`main_updates`, ADR-0044):
-        what landed on `main` since joins the change set, which is then checked; its maintained
-        items are rebuilt there. Nothing to take, no commit. `CONTENT_VERSION_CONFLICT` if the
-        head moved."""
+        """Merge `main` into the change set's branch, item by item (`main_updates`, ADR-0044): what
+        landed on `main` since joins the change set, which is then checked; its maintained items
+        are rebuilt there. Nothing to take, no commit. `CONTENT_VERSION_CONFLICT` if head moved."""
         record, _ = await self.project_change_set(change_set_id)
         record.require_takes_commits()
         update = partial(

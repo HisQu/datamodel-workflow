@@ -19,7 +19,8 @@ from pymongo.errors import (
 )
 from pymongo.operations import SearchIndexModel
 
-from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError
 from dmw.kernel.persistence.documents import (
     SEARCH_SCORE_FIELD,
     InsertOutcome,

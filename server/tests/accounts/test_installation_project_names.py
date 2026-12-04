@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import ProjectName
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.support import create_project, principal_of, set_up_administrator
 
 if TYPE_CHECKING:

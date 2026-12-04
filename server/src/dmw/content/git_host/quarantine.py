@@ -22,7 +22,8 @@ import pygit2
 
 from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX
 from dmw.content.git_host.scratch_repositories import borrow_objects, remove_scratch
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -19,7 +19,8 @@ from dmw.content.public.project import (
 )
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import n_triples_line
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import CORE_TURTLE, FICTIONAL_NAMESPACE
 from tests.support import admit_any_pins

@@ -18,7 +18,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.search.attached import AttachedKind, AttachedWith, LabelNamed, NothingAttached
 from dmw.content.search.ports import SearchScoring
 from dmw.content.search.query_language import parse_search_query_directives
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

@@ -15,7 +15,8 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.project import fitted_name
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.batches.domain.observation import (

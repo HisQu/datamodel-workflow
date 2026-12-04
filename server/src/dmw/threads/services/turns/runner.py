@@ -18,7 +18,8 @@ from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition, 
 from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.services import RunScope
 from dmw.kernel.background_tasks import BackgroundTasks
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ThreadId, TurnId, UserId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.refs import CollectionVersionRef

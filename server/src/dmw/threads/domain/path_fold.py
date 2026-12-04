@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import OutputPartName, ValueKind
 from dmw.content.public.reviews import ReviewDecisionKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import PendingMessages, UncoveredMessage
 from dmw.threads.domain.entries import (

@@ -8,7 +8,8 @@ import pytest
 
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.public.process import SubjectTextSelector
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.preparation.rendering import subject_text

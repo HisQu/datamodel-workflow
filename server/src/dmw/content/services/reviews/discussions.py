@@ -26,7 +26,8 @@ from dmw.content.discussions.model import (
     too_many_images,
 )
 from dmw.content.domain.project_items import ListedTripleDiff
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import CollectionVersionRef
 

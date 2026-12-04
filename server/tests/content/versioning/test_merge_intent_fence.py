@@ -20,7 +20,8 @@ from dmw.content.public.reviews import (
 )
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.reviews.reviews import ReviewService
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.fencing import FencingToken
 from dmw.kernel.ids import UserId
 from tests.content.reviews.test_reviews import MODEL_CURATOR, _renaming_change_set

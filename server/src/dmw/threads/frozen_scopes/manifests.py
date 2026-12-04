@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.digests import sha256_digest
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.frozen_scopes.models import FrozenUnit, UnitKind, exceeds_its_unit
 

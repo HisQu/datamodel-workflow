@@ -35,7 +35,8 @@ from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import library_blob_reader_at
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:

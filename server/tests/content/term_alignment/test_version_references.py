@@ -8,7 +8,8 @@ from __future__ import annotations
 import pytest
 
 from dmw.content.term_alignment.version_references import VersionReference, version_reference
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
 SHA = "b" * 40

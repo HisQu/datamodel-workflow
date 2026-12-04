@@ -27,7 +27,8 @@ from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError
 from dmw.kernel.state_machine import StateMachine, Transition
 from dmw.kernel.structured_logging import log_fields
 

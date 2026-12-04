@@ -18,7 +18,8 @@ from dmw.accounts.email.messages import OutgoingEmail
 from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.email.templates import render_email
 from dmw.kernel.config import EmailSenderKind, EmailSettings
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:

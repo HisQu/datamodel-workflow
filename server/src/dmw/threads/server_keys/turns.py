@@ -20,7 +20,8 @@ import hashlib
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.protocol.codec import problem_about_message, turn_input_digest

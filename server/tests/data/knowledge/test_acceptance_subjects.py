@@ -12,7 +12,8 @@ import pytest_asyncio
 
 from dmw.data import CurationDecisionKind, CurationState, open_data_module
 from dmw.data.knowledge.persistence.extractions_mongo import EXTRACTIONS_COLLECTION_NAME
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.content.mongo_support import mongo_test_settings, release_test_database

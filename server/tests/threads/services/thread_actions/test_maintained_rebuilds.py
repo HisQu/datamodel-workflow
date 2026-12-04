@@ -15,7 +15,8 @@ import pytest
 
 from dmw.content.public.project import ReplaceItem
 from dmw.content.public.services import MaintainedState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.threads.domain.lifecycles import TurnState

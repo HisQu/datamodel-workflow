@@ -26,7 +26,8 @@ from dmw.api.routes.threads.batch_bodies import (
     ScopePreviewRequestBody,
 )
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.public.batches import BatchItemState, BatchRecord, BatchRequest, ChosenAcceptance

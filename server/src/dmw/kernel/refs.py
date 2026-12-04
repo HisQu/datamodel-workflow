@@ -27,7 +27,8 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Self, override
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ItemId, ThreadId
 
 if TYPE_CHECKING:

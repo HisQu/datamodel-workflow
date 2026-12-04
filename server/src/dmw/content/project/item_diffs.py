@@ -24,7 +24,8 @@ from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.triple_diff import diff_graphs
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

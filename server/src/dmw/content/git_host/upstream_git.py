@@ -21,7 +21,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.git_host.git_processes import git_process_environment, run_git
 from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX
 from dmw.content.git_host.model import FetchFailure
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:

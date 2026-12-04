@@ -27,7 +27,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.domain.corpus_imports import CORPUS_CURATION_KIND
 from dmw.content.versioning.ports import RepositoryPath
 from dmw.content.versioning.sharded_paths import item_id_of_sharded_path, sharded_item_path
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

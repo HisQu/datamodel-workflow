@@ -9,7 +9,8 @@ from contextlib import closing
 from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.kernel.background_tasks import finish_despite_cancellation
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload

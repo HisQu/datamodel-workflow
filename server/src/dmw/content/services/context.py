@@ -13,7 +13,8 @@ from dmw.content.process.graph.cache import ProcessGraphCache
 from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.services.change_sets.check_result_cache import CheckResultCache
 from dmw.content.services.versions.label_indexes import VersionLabelIndexes
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

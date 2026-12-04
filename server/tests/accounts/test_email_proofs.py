@@ -24,7 +24,8 @@ from dmw.accounts import (
 from dmw.accounts.persistence.email_tokens import EmailTokenRepository
 from dmw.accounts.persistence.users import UserRepository
 from dmw.accounts.services.email_links import EmailTokenIssuer
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.signup_support import (
     last_email,
     placeholder_in,

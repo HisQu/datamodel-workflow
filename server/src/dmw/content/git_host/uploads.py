@@ -24,7 +24,8 @@ from dmw.content.versioning.ports import (
     SourceFilePath,
     WriteSourceFile,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

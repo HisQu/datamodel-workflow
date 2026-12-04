@@ -23,7 +23,8 @@ from dmw.content.public.project import (
 from dmw.content.public.reviews import TermChangeKind
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.fictional_ontologies import (
     CORE_TURTLE,

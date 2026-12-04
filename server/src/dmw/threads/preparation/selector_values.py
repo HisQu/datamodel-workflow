@@ -55,7 +55,8 @@ from dmw.content.public.process import (
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.services import term_card_reads
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
 from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_units
 from dmw.threads.preparation.rendering import filtered_terms, text_unit

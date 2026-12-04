@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.candidates.model import CandidateState, ResolutionKind, ResolutionRequest
 from dmw.content.reviews.units import units_by_key
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

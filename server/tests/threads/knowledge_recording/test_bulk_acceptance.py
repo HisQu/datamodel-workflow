@@ -16,7 +16,8 @@ import pytest
 from dmw.content.public.process import StepContent
 from dmw.data import BulkDecisionRefusal, BulkMark, CurationDecisionKind, InstanceDataFacts
 from dmw.kernel.checks import ClaimKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.threads.batches.services.acceptances import bulk_mark
 from dmw.threads.knowledge_recording.bulk_acceptances import BulkStepRefusal

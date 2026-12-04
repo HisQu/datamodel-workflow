@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.project import ItemLocation, ProjectItemKind
 from dmw.content.public.reviews import ReviewDecisionKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.content.public.project import ChangeSetView, QuestionFold

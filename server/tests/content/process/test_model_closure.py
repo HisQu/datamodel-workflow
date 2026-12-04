@@ -29,7 +29,8 @@ from dmw.content.public.project import CheckedGraph, CreateItem, OntologyModuleC
 from dmw.content.public.reviews import ReferenceTermKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import ClosureView, model_closure
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import TurnId, UserId
 from tests.content.process.test_project_libraries import (
     fictional_library,

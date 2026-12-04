@@ -37,7 +37,8 @@ from dmw.content.public.reviews import (
     IssueId,
     SubjectKind,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.images import PICTURE_LIMIT_TEXT
 from dmw.kernel.refs import CollectionVersionRef

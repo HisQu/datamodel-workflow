@@ -43,7 +43,8 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.checks import CheckStatus, RdfGraphSource
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService

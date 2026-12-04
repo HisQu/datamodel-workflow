@@ -21,7 +21,8 @@ from dmw.accounts import (
     SystemGroup,
 )
 from dmw.accounts.domain.users import ACCOUNT_STATE_MACHINE, AccountEvent
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.signup_support import last_email, register, sent_emails, token_in
 from tests.accounts.support import (
     CLIENT_ADDRESS,

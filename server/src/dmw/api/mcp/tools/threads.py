@@ -22,7 +22,8 @@ from dmw.api.mcp.tools.thread_entry_values import (
     fitting_count,
     fitting_text,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import ThreadEntryRef

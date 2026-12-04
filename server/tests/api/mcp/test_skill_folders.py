@@ -15,7 +15,8 @@ import pytest
 
 from dmw.api.mcp.skill_folders import _turn_skills
 from dmw.content.process.skill_rendering import RenderedSkill
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.accounts import ScopedTokenGrant

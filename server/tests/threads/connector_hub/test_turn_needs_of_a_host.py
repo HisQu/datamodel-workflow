@@ -6,7 +6,7 @@ the refusal points to a PC. Pure checks over fictional turn requests."""
 
 from __future__ import annotations
 
-from dmw.kernel.errors import ErrorCode
+from dmw.kernel.error_codes import ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.connector_hub.input_features import unagreed_needs
 from dmw.threads.domain.turn_entries import TurnRequestedPayload

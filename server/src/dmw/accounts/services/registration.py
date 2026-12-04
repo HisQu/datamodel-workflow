@@ -29,7 +29,8 @@ from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE, email_link_invalid
 from dmw.accounts.services.shared_lookups import existing_user
 from dmw.kernel.config import SelfRegistration, SignUpApproval
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:

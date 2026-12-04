@@ -26,7 +26,8 @@ from dmw.api.routes.accounts.dependencies import (
     CurrentPrincipal,
 )
 from dmw.api.routes.accounts.responses import ResponseBody
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.images import PICTURE_LIMIT_TEXT
 

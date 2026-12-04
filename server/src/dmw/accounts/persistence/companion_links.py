@@ -15,7 +15,8 @@ from dmw.accounts.domain.companion_links import (
     CompanionLinkState,
 )
 from dmw.accounts.domain.identifiers import CompanionLinkId
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument

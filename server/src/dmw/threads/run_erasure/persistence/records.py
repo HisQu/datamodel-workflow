@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import BatchId, ChangeSetId, ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.documents import InsertOutcome, SortDirection
 from dmw.threads.batches.persistence.batches import BATCHES_COLLECTION_NAME

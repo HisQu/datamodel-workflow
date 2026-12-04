@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.entries import HostingChange, HostingChangedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.services.thread_log.log import ThreadLog

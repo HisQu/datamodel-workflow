@@ -17,7 +17,8 @@ from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.ports import ParsedTurtle
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.turtle_writer import turtle_text
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

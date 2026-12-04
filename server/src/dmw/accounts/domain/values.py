@@ -12,7 +12,8 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Final, Self, override
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 EMAIL_ADDRESS_MAXIMUM_LENGTH: Final = 254
 """RFC 5321's limit for a forward path."""

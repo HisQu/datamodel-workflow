@@ -15,7 +15,8 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.protocol.capabilities import ApiKind

@@ -43,7 +43,8 @@ from dmw.content.versioning.ports import (
 )
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.background_tasks import finish_despite_cancellation
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
 

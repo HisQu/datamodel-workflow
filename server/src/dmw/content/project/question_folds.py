@@ -24,7 +24,8 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

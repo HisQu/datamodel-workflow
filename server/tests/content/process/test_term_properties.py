@@ -13,7 +13,8 @@ from dmw.content.process.artifacts import ArtifactContent, artifact_content_as
 from dmw.content.process.definition_values import FloatingItemSelector
 from dmw.content.process.selectors import Selector, item_selectors_of
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

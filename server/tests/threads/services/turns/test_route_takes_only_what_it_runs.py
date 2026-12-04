@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import TurnId
 from dmw.threads import ApiKeyRoute, CapabilityReport
 from dmw.threads.domain.turn_entries import TurnRequestedPayload

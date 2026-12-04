@@ -22,7 +22,8 @@ from dmw.content.versioning.ports import (
     WriteFile,
 )
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.content.support import MAIN_BRANCH_NAME, new_collection_id, version_store_provider
 
 if TYPE_CHECKING:

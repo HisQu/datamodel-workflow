@@ -45,7 +45,8 @@ from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.sparql_terms import rewritten_sparql, sparql_terms
 from dmw.content.rdf.terms import RDF_TYPE, SKOS_NAMESPACE, Iri, Literal, RdfTriple, n_triples_line
 from dmw.content.rdf.turtle_writer import turtle_text
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

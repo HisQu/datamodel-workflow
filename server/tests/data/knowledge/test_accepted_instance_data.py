@@ -22,7 +22,8 @@ from dmw.data import (
     RecordedStatement,
     open_data_module,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.rdf import canonical_n_triples

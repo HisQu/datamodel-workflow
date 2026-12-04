@@ -31,7 +31,8 @@ from dmw.accounts.services.shared_lookups import (
     lost_transition_error,
     not_found,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal

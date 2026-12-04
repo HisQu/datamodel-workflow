@@ -40,7 +40,8 @@ from dmw.content.public.process import (
     ValueKind,
 )
 from dmw.content.public.project import FewShotExampleVersion, ProcessItemVersion, ProjectItemKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.turn_entries import AnnotationSet
 from dmw.threads.preparation.rendering import annotation_lines, numbered_document_text, text_unit

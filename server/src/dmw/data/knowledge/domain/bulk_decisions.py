@@ -16,7 +16,8 @@ from dmw.data.knowledge.domain.curation import CurationState
 from dmw.data.knowledge.domain.lineages import proposals_to_supersede
 from dmw.kernel.action_decisions import DecisionRefusal, RefusalConcern
 from dmw.kernel.checks import CheckStatus, ClaimKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -49,7 +49,8 @@ from typing import TYPE_CHECKING, Final, Self
 from pydantic import Field, JsonValue, model_validator
 
 from dmw.content.process.definition_values import DefinitionModel, KeyName, RoleName
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,

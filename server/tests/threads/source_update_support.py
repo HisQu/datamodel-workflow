@@ -11,7 +11,8 @@ from dmw.content.git_host.model import MirrorIn
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.git_host import UpdatePolicy, UpdateRequestState
 from dmw.content.public.versioning import CollectionKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ConnectorId, ThreadId, TurnId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef

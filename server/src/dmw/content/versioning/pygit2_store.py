@@ -38,7 +38,8 @@ from dmw.content.versioning.repository_layout import (
     loose_reference_names,
     repository_directory,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
 

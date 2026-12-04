@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts import AccountsModule, Action, Principal, Project, User
     from dmw.accounts.domain.identifiers import GroupId
-    from dmw.kernel.errors import ErrorCode
+    from dmw.kernel.error_codes import ErrorCode
 
 
 async def may(accounts: AccountsModule, user: User, action: Action, project: Project) -> bool:

@@ -23,7 +23,8 @@ from dmw.content.public.corpus import (
     NothingAttached,
     SearchTarget,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 from tests.content.fictional_corpora import (

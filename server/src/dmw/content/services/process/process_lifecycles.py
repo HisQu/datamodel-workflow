@@ -25,7 +25,8 @@ from dmw.content.process.lifecycle import ItemLifecycle, lifecycle_of
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

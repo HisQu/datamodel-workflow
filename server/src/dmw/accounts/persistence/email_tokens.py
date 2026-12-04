@@ -11,7 +11,8 @@ from pydantic import Field
 from dmw.accounts.domain.email_tokens import EmailToken, EmailTokenPurpose, EmailTokenState
 from dmw.accounts.domain.identifiers import EmailTokenId
 from dmw.accounts.domain.users import INITIAL_CREDENTIAL_GENERATION
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument

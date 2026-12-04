@@ -15,7 +15,8 @@ import pytest_asyncio
 
 from dmw.data.knowledge.store.oxigraph_store import OxigraphKnowledgeStore
 from dmw.data.sparql_guard import federation_problem
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.rdf import Iri
 from tests.data.sparql_guard_cases import ENDPOINT, GUARD_CASES, GuardCase
 

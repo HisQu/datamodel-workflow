@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.services.turns.preparation_problems import prepared_or_problem, recorded_if_failed
 

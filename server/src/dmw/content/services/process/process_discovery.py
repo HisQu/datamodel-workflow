@@ -14,7 +14,8 @@ from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.project_libraries import library_closure
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 

@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.services.thread_actions.human_responses import check_response
 from tests.threads.services.turns.test_fork_point_binding import STEP

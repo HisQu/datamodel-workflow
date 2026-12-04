@@ -20,7 +20,8 @@ from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRecord, D
 from dmw.data.knowledge.domain.exports import EXPORT_STATE_MACHINE, ExportRecord, ExportState
 from dmw.data.knowledge.persistence.guarded_transitions import guarded_transition
 from dmw.data.knowledge.persistence.stored_values import stored_value
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 

@@ -19,7 +19,8 @@ from dmw.content.public.process import (
     ValueKind,
     value_problems,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.domain.turn_entries import ToolValueOutput
 

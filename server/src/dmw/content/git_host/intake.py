@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.content.versioning.repository_layout import branch_reference
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

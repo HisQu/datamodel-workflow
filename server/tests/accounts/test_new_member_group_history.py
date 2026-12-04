@@ -21,7 +21,8 @@ from dmw.accounts.domain.permission_history import GroupChangeRecord
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.services.permission_reader import PermissionReader
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.signup_support import signup_accounts

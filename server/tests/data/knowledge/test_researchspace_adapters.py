@@ -23,7 +23,8 @@ from dmw.data.knowledge.researchspace.compose_runtime import (
 from dmw.data.knowledge.researchspace.ports import ConfigurationGraph
 from dmw.data.knowledge.researchspace.tool_configurator import ToolConfigurator
 from dmw.kernel.config import GraphStoreTargetSettings, load_settings
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.provider_http import NoAnswer, ProviderResponse
 from dmw.kernel.rdf import Iri
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn

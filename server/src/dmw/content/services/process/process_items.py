@@ -57,7 +57,8 @@ from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool
 from dmw.content.services.process.version_catalog import searched_modules, searched_modules_with
 from dmw.content.term_alignment.upstream_modules import shown_artifact
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef

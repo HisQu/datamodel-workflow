@@ -11,7 +11,8 @@ import pytest
 
 from dmw.api import dmw_library
 from dmw.entry_point import InProcessDmwLibrary
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, SeedingFailedError
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryStarts

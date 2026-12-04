@@ -22,7 +22,8 @@ from dmw.accounts.external_connections.model import (
     RepositoryFacts,
     RepositoryLease,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 _ANY_PROVIDER: Final = "external"
 """Named in a refusal before the connection, and so its provider, is known."""

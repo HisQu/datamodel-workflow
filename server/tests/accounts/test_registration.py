@@ -16,7 +16,8 @@ from dmw.accounts import (
     PasswordCredentials,
     SessionTransport,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.signup_support import (
     last_email,
     register,

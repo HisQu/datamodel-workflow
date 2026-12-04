@@ -13,7 +13,8 @@ from pydantic import StringConstraints, ValidationError
 
 from dmw.data.knowledge.domain.facts import AbsoluteIri
 from dmw.data.knowledge.domain.values import KnowledgeModel
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import jcs_digest
 
 SHIPPED_MAPPING_FILE: Final = "provenance-mapping.toml"

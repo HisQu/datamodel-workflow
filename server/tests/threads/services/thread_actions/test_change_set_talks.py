@@ -18,7 +18,8 @@ from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import ReplaceItem
 from dmw.content.public.reviews import ReviewDecisionKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import ReviewAnswer

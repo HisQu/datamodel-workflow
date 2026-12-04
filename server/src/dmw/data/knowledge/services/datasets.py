@@ -27,7 +27,8 @@ from dmw.data.knowledge.services.release_checks import check_release
 from dmw.data.knowledge.services.release_sources import build_context, context_of
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.digests import sha256_digest
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.rdf import Iri, canonical_n_quads
 from dmw.kernel.refs import ResultKey

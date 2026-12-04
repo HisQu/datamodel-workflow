@@ -28,7 +28,8 @@ from dmw.content.git_host.quarantine import (
 from dmw.content.git_host.upstream_git import fetch_environment, fetch_into
 from dmw.content.public.git_host import FetchFailure, UpstreamLease
 from dmw.kernel.config import GitHubAppSettings
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.external_connections.support import (
     APP_ID,
     CLIENT_ID,

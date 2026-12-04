@@ -41,7 +41,8 @@ from dmw.content.public.process import (
 from dmw.content.public.project import ProjectItemKind
 from dmw.data import CurationState, ResultKey
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.fencing import FencingToken
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef

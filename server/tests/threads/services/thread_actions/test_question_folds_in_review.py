@@ -16,7 +16,8 @@ from dmw.content.project.question_folds import QuestionFold
 from dmw.content.public.project import CreateItem
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.versioning.ports import FileChangeKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ItemId, UserId
 from dmw.kernel.refs import GitObjectId
 from tests.support import admit_any_pins

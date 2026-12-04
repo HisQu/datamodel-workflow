@@ -35,7 +35,8 @@ from dmw.content.process.tools import (
 from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
 from dmw.kernel.config import shipped_capability_vocabulary
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef

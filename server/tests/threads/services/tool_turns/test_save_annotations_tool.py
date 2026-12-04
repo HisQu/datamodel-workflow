@@ -19,7 +19,8 @@ from dmw.content.public.corpus import CorpusDocument, Segment
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent, ValueKind
 from dmw.content.public.project import FieldDiff, ItemDiff, ProjectItemKind
 from dmw.content.public.versioning import FileChangeKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import (

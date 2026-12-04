@@ -23,7 +23,8 @@ from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:

@@ -23,7 +23,8 @@ from dmw.content.versioning.repository_layout import (
     change_set_branch_reference,
     repository_directory,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from tests.content.corpus.test_corpus_segment_changes import ACTOR
 from tests.content.corpus.test_keyed_corpus_import import keyed_corpus_import

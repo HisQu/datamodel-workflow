@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.kernel.errors import ErrorCode
+from dmw.kernel.error_codes import ErrorCode
 from dmw.kernel.json_forms import readable_json_bytes
 
 if TYPE_CHECKING:

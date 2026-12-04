@@ -17,7 +17,8 @@ from dmw.accounts import (
     ItemResource,
 )
 from dmw.accounts.domain.permission_sets import Grant, Override, Permission, SystemGroup, grants_of
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from tests.accounts.permission_groups.support import leads, may, refusal_code
 from tests.accounts.support import (

@@ -30,7 +30,8 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 RELEASE_RECORD: Final = "released-ontologies.toml"
 _CITED_DIGITS: Final = 12

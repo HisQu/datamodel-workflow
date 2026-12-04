@@ -49,7 +49,8 @@ from dmw.accounts.services.shared_lookups import (
     lost_transition_error,
     not_found,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.structured_logging import log_fields
 

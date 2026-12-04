@@ -20,7 +20,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import MemoryDraft, SourceDraft

@@ -78,7 +78,8 @@ from dmw.content.services.process.workflow_preparation import (
     offered_outputs,
     prepared_workflow,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

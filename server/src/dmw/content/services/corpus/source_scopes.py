@@ -32,7 +32,8 @@ from dmw.content.corpus.source_scopes import (
 )
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.services.context import in_worker_thread
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:

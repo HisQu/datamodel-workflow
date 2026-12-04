@@ -23,7 +23,8 @@ from dmw.content.public.project import (
 )
 from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_project_libraries import bindings_artifact
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES

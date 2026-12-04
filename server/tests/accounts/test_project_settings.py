@@ -32,7 +32,8 @@ from dmw.accounts.domain.project_settings import (
 )
 from dmw.accounts.persistence.settings_documents import ProjectSettingsDocument
 from dmw.kernel.config import ChangeKind, SelfMerge
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
     create_project,

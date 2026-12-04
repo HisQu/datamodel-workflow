@@ -34,7 +34,8 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.versioning.branch_operations import prospective_merge
 from dmw.content.versioning.ports import CommitDescription
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:

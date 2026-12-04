@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.errors import ErrorCode
+from dmw.kernel.error_codes import ErrorCode
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

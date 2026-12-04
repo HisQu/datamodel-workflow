@@ -26,7 +26,8 @@ from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.project import CreateItem, ReplaceItem
 from dmw.content.services.process.workflow_preparation import PrepareIntent
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference

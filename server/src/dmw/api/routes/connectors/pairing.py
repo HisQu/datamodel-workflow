@@ -52,7 +52,8 @@ from dmw.api.routes.connectors.bodies import (
     PairingTicketIssuedBody,
     PairingTicketLookUpRequestBody,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId
 from dmw.threads import AgentSignOutRequest, LocalName
 

@@ -34,7 +34,8 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at
 from dmw.content.services.process.version_catalog import searched_modules
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import SegmentRef, VersionRef
 

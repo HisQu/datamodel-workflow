@@ -17,7 +17,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import ValueKind
 from dmw.content.public.reviews import ReviewDecisionKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads.domain.turn_entries import ChangeSetResult

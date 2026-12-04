@@ -20,7 +20,8 @@ from dmw.content.process.tools import (
     serialise_tool,
 )
 from dmw.content.process.value_kinds import ValueKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId

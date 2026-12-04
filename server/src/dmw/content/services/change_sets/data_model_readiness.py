@@ -28,7 +28,8 @@ from dmw.content.services.change_sets.shape_term_references import unresolved_sh
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef, VersionRef
 
 if TYPE_CHECKING:

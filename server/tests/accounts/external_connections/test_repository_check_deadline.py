@@ -12,7 +12,8 @@ import pytest
 from dmw.accounts.external_connections.model import ExternalConnectionState, RepositoryLocator
 from dmw.accounts.external_connections.service import ExternalConnectionService, ProviderSlot
 from dmw.kernel.background_tasks import finish_despite_cancellation
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.provider_http import provider_timed_out
 

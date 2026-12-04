@@ -27,7 +27,8 @@ from dmw.content.public.reviews import (
     ResolutionRequest,
 )
 from dmw.content.rdf.sparql_terms import rewritten_sparql
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins

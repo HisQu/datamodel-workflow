@@ -21,7 +21,8 @@ from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.permission_groups.guard import outranked
 from dmw.accounts.services.registration import account_email
 from dmw.accounts.services.shared_lookups import apply_account_event, existing_user
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.events import ProjectAccessChanged
 
 if TYPE_CHECKING:

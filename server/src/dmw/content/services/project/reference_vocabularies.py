@@ -17,7 +17,8 @@ from dmw.content.services.project.term_alignments import bound_vocabularies
 from dmw.content.term_alignment.vocabulary_index import vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import concept_read, search_vocabularies
 from dmw.kernel.bounded_cache import BoundedCache
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

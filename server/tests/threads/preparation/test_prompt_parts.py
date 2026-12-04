@@ -19,7 +19,7 @@ from dmw.content.public.process import (
     input_target,
     step_declarations,
 )
-from dmw.kernel.errors import ErrorCode
+from dmw.kernel.error_codes import ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.protocol.turns import InputPurpose

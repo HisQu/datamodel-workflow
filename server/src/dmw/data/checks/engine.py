@@ -48,7 +48,8 @@ from dmw.kernel.checks import (
     MaterialisedGraph,
     ReasoningProfile,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:

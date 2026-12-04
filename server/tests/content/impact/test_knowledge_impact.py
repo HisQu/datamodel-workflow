@@ -35,7 +35,8 @@ from dmw.data import (
 )
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.dmw_terms import CARRY_FORWARD, ProvenanceRole
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.rdf import Literal
 from dmw.kernel.rdf_vocabularies import DCTERMS, PROV

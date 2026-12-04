@@ -29,7 +29,8 @@ from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.api.request_body import bounded_body
 from dmw.api.resources import resources_of
 from dmw.api.threads_ports import skills_are_files
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import AgentSessionKey, RequestId, ThreadId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.problem_details import problem_details_for

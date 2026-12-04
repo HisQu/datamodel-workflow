@@ -13,7 +13,8 @@ from urllib.parse import quote
 from dmw.accounts.domain.credentials import SecretToken
 from dmw.accounts.domain.email_tokens import EmailToken, EmailTokenPurpose, EmailTokenState
 from dmw.accounts.domain.identifiers import EmailTokenId
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from datetime import timedelta

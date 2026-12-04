@@ -20,7 +20,8 @@ from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, Type
 from dmw.api.mcp.tools.item_names import item_name
 from dmw.content.public.process import FloatingItemSelector, PinnedItemSelector
 from dmw.content.public.project import ProjectItemKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

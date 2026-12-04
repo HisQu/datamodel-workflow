@@ -11,7 +11,8 @@ from dmw.content.domain.documents import CorpusSearchHit
 from dmw.content.search.matching import locate_hit, locate_unit, text_start
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery
 from dmw.content.search.segment_texts import indexed_units
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentRef
 
 if TYPE_CHECKING:

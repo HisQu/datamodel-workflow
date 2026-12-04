@@ -12,7 +12,8 @@ from dmw.accounts.adapters import argon2_password_hasher
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.domain.credentials import Password, PasswordHash, PasswordPolicy
 from dmw.kernel.config import PasswordHashingSettings
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.support import signal_acquire_attempt
 
 if TYPE_CHECKING:

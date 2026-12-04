@@ -26,7 +26,8 @@ from dmw.content.git_host.quarantine import (
 )
 from dmw.content.git_host.upstream_git import ONE_REF_READ, fetch_one_into
 from dmw.kernel.background_tasks import finish_despite_cancellation
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping, Sequence

@@ -12,7 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.output_checks.human import check_human_output
 from dmw.threads.services.turns.talk_plans import planned_talk

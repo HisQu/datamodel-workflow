@@ -19,7 +19,8 @@ from dmw.content.git_host.connection_records import (
     write_connections,
 )
 from dmw.content.public.git_host import ConnectionState, UpdateRequestState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ThreadId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST

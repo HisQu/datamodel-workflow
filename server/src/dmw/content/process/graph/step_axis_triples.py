@@ -27,7 +27,8 @@ from dmw.content.process.graph.declaration_triples import boolean_literal, resol
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import StepContent
 from dmw.content.process.workflows import WorkflowContent
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.instance_iris import workflow_step_of
 
 if TYPE_CHECKING:

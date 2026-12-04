@@ -30,7 +30,8 @@ from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import ReviewDecisionKind, ReviewRefusal, SecondReviewerRequired
 from dmw.content.public.services import PinAdmission
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 
 __all__ = [

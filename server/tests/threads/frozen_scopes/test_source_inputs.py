@@ -14,7 +14,8 @@ from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, I
 from dmw.content.public.process import ArtifactContent, SourceScopeSelector
 from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent
 from dmw.content.versioning.pygit2_store import Pygit2VersionStore
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import TurnOutcome, TurnState

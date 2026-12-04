@@ -23,7 +23,8 @@ from dmw.data.knowledge.researchspace.domain import (
 )
 from dmw.data.knowledge.researchspace.ports import ReleaseInput
 from dmw.data.knowledge.services.exports import unchecked
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import VersionRef
 

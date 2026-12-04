@@ -10,7 +10,8 @@ from pydantic import ValidationError
 
 from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.project.item_contents import CompetencyQuestionContent
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:

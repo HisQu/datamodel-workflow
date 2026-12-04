@@ -10,7 +10,8 @@ from pydantic import ValidationError
 
 from dmw.content.project.item_contents import CompetencyQuestionContent
 from dmw.content.project.question_provenance import QuestionProvenance
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from datetime import date

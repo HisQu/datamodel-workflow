@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, Final, final
 
 import re2
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.problem_causes import AGENT_MESSAGE_MAXIMUM
 
 if TYPE_CHECKING:

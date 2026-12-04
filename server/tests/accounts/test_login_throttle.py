@@ -9,7 +9,8 @@ import pytest
 
 from dmw.accounts import ClientAddress, EmailAddress
 from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.accounts.support import ControlledClock
 
 BACKOFF: Final = LoginBackoff(

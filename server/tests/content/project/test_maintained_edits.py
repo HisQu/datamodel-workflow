@@ -13,7 +13,8 @@ from dmw.content.process.bindings import BindingsAt, ProjectBindings
 from dmw.content.project.edit_operations import CreateItem, RemoveItem, ReplaceItem
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.maintained_edits import checked_maintained_edits
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 

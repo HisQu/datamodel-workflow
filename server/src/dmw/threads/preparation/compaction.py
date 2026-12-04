@@ -15,7 +15,8 @@ import math
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import CatalogueCompactionMethod
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.turn_entries import CompactionReport
 
 if TYPE_CHECKING:

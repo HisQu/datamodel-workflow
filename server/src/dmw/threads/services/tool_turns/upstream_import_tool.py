@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import ValueKind
 from dmw.content.public.project import StagedChangeSetValue
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (

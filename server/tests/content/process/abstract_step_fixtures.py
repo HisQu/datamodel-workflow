@@ -1,7 +1,6 @@
-"""ADR-0043's acceptance fixture (D10), in fictional test data: one skeleton "Develop a
-result" with four abstract steps, bound by Annotation mode, Draft the questions, Modelling
-mode and an extraction unit, and the reads its tests share. Every item is made up; nothing
-is library content."""
+"""ADR-0043's acceptance fixture (D10), in fictional test data: one skeleton "Develop a result"
+with four abstract steps, bound by Annotation mode, Draft the questions, Modelling mode and an
+extraction unit, and the reads its tests share. Every item is made up, none library content."""
 
 from __future__ import annotations
 
@@ -20,7 +19,8 @@ from dmw.content.process.tools import parse_tool
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import STEP_CLASS, WORKFLOW_CLASS
 from dmw.content.process.workflows import WorkflowContent
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from tests.content.process.item_checks import support
 
 if TYPE_CHECKING:

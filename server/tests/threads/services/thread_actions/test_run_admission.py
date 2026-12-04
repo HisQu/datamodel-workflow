@@ -19,7 +19,8 @@ from dmw.api.routes.content.git_host.connections import ConnectionBody
 from dmw.api.routes.threads.bodies import IncomingHostOfferBody
 from dmw.content.public.git_host import UpdateRequestState
 from dmw.content.public.reviews import ReviewDecisionKind
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ConnectorId, HostOfferId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanInputPayload

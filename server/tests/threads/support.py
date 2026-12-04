@@ -15,7 +15,8 @@ from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.data import build_check_engine
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import (
     AgentSessionKey,

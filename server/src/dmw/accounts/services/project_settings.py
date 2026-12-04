@@ -25,7 +25,8 @@ from dmw.accounts.domain.rule_history import RuleRecordChange, named_groups, rul
 from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.permission_history import rule_record_change
 from dmw.accounts.services.shared_lookups import existing_project
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.events import ProjectRulesChanged
 
 if TYPE_CHECKING:

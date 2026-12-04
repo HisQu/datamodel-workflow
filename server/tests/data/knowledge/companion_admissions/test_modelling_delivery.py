@@ -10,7 +10,8 @@ import pytest
 from dmw.data import Admission, AdmissionState, DatasetId
 from dmw.data.knowledge.companion_admissions.translation import map_edit
 from dmw.data.knowledge.store.ports import ScratchUpdateResult
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, RDFS
 from tests.data.knowledge import fictional_facts as fictional

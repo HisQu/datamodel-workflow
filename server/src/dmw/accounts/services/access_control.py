@@ -26,7 +26,8 @@ from dmw.accounts.domain.permissions import (
 from dmw.accounts.domain.project_lifecycle import ProjectState
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.services.shared_lookups import ResourceKindName, not_found
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

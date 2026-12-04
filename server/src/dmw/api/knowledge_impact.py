@@ -17,7 +17,8 @@ from dmw.data import (
     evidence_spans,
     uses_by_document,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:

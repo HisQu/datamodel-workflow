@@ -11,7 +11,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, Literal, final
 from urllib.parse import quote
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderHttp
 
 if TYPE_CHECKING:
