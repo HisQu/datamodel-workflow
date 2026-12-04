@@ -96,15 +96,19 @@ function generateGtaRuntimeSchemas() {
   fs.writeFileSync(path.join(projectDirectory, "src/gta/generated/runtimeSchemas.ts"), text, "utf8");
 }
 
-/** The registry's table (status, title, whether trying again helps) and the typed causes some codes' details carry. */
+/** The registry's table (status, title, whether trying again helps), the typed causes some codes' details carry, and the bound on the agent's own words. */
 async function generateProblemSpecifications() {
   const source = "../schema/error-codes.schema.json";
   const schema = JSON.parse(fs.readFileSync(path.join(projectDirectory, source), "utf8"));
   const specifications = Object.fromEntries(Object.entries(schema.properties).map(([code, definition]) => [code, definition.const]));
   const causes = await problemCauseTypes(schema);
+  const agentMessageMaximum = schema.$defs?.AgentFailedCause?.properties?.agent_message?.anyOf?.find((option) => option.type === "string")?.maxLength;
+  if (typeof agentMessageMaximum !== "number") throw new Error(`${source} gives agent_failed's agent_message no maxLength`);
   const text = `${banner(source)}\n\n` +
     `import type { ProblemCode } from "../messages.js";\n\n` +
     `export const problemCodeSpecifications = ${readableJsonText(specifications)} as const satisfies Readonly<Record<ProblemCode, { readonly status: number; readonly title: string; readonly retry_helps: boolean; readonly cause?: string }>>;\n\n` +
+    `/** The most characters of the agent's own failure words \`agent_failed\` carries (D-4); the server redacts them. */\n` +
+    `export const agentMessageMaximum = ${agentMessageMaximum};\n\n` +
     causes;
   fs.writeFileSync(path.join(projectDirectory, "src/protocol/generated/problemSpecifications.ts"), text, "utf8");
 }

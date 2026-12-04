@@ -217,6 +217,29 @@ describe("a tool that failed (tool_failed, round-B release test)", () => {
   });
 });
 
+// Spec: Sol round 1 of package 15, P2-6: a batch item's or rebuild's recorded problem now shows through the shared
+// notice, so its text must fit what happened there.
+describe("problems batches and rebuilds record", () => {
+  it("reads a rebuild whose Run was closed as that, not as a PC offline", () => {
+    const closed = { ...problem("thread_not_live", 409), detail: "Its Run was closed.", details: { reason: "run_closed" } };
+    expect(describeUiError({ kind: "problem", problem: closed }).titleKey).toBe("errors.problem.thread_not_live.reasons.run_closed.title");
+    expect(describeUiError({ kind: "problem", problem: problem("thread_not_live", 409) }).titleKey).toBe("errors.problem.thread_not_live.title");
+  });
+
+  it("keeps the output a turn did not hand in, and words it for agent and tool turns alike", () => {
+    const missing = { ...problem("output_missing", 422), detail: "The rebuild's turn gave no output 'register'." };
+    expect(describeUiError({ kind: "problem", problem: missing }).technicalDetail).toContain("'register'");
+    expect(englishErrors.problem.output_missing.message).not.toContain("agent");
+  });
+
+  it("words a withdrawn item, never the generic text with its code", () => {
+    expect(describeUiError({ kind: "problem", problem: problem("item_withdrawn", 422) })).toMatchObject({
+      titleKey: "errors.problem.item_withdrawn.title",
+      technicalDetail: "English detail",
+    });
+  });
+});
+
 describe("the catalogue against the server's codes (ratchet, rule ratchet-baselines)", () => {
   it("lists each code once: described, or waiting in the baseline, never both", () => {
     const described = new Set<string>(DESCRIBED_PROBLEM_CODES);

@@ -15,6 +15,7 @@ from dmw.threads.domain.entries import user_author
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.services.thread_log.log import EntryDraft, ThreadLog
+from tests.threads.fictional_threads import NO_SCREENING
 
 if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
@@ -58,7 +59,7 @@ async def test_many_concurrent_writers_produce_one_gap_free_order(
     ):
         logs = [
             ThreadLog(
-                ThreadsStorage(connection),
+                ThreadsStorage(connection, NO_SCREENING),
                 events=EventBus(),
                 now=world.clock.now,
                 retry_limit=threads_settings.threads.append_retry_limit * 10,

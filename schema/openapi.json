@@ -2293,7 +2293,7 @@
           },
           "problem": {
             "anyOf": [
-              {"$ref": "#/components/schemas/ProblemBody"},
+              {"$ref": "#/components/schemas/ItemProblem"},
               {"type": "null"}
             ]
           },
@@ -4074,7 +4074,7 @@
           "number": {"title": "Number", "type": "integer"},
           "problem": {
             "anyOf": [
-              {"$ref": "#/components/schemas/ProblemBody"},
+              {"$ref": "#/components/schemas/RecordedProblem"},
               {"type": "null"}
             ]
           },
@@ -7375,7 +7375,7 @@
           "attempt": {"title": "Attempt", "type": "integer"},
           "problem": {
             "anyOf": [
-              {"$ref": "#/components/schemas/ProblemBody"},
+              {"$ref": "#/components/schemas/ItemProblem"},
               {"type": "null"}
             ]
           },
@@ -11384,6 +11384,31 @@
         "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,198}[^\\s\\x00-\\x1f\\x7f])?$",
         "type": "string"
       },
+      "ItemProblem": {
+        "additionalProperties": false,
+        "description": "An item's problem: the whole problem the log keeps (NFR-5), and the step it is about.",
+        "properties": {
+          "code": {"title": "Code", "type": "string"},
+          "detail": {"title": "Detail", "type": "string"},
+          "details": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "title": "Details",
+            "type": "object"
+          },
+          "status": {"title": "Status", "type": "integer"},
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Step Key"
+          },
+          "title": {"title": "Title", "type": "string"}
+        },
+        "required": ["code", "title", "status", "detail", "details"],
+        "title": "ItemProblem",
+        "type": "object"
+      },
       "ItemProjectsBody": {
         "additionalProperties": false,
         "properties": {
@@ -12576,7 +12601,7 @@
           },
           "problem": {
             "anyOf": [
-              {"$ref": "#/components/schemas/RebuildProblemBody"},
+              {"$ref": "#/components/schemas/RecordedProblem"},
               {"type": "null"}
             ],
             "description": "Why it failed: the host PC's own reason, or the output's."
@@ -15261,6 +15286,9 @@
               "context_limit_exceeded",
               "secret_detected",
               "output_invalid",
+              "output_missing",
+              "predecessor_failed",
+              "failure_unclassified",
               "thread_log_invalid",
               "protocol_message_invalid",
               "message_type_unsupported",
@@ -15350,23 +15378,6 @@
           "details"
         ],
         "title": "Problem",
-        "type": "object"
-      },
-      "ProblemBody": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {"title": "Code", "type": "string"},
-          "detail": {"title": "Detail", "type": "string"},
-          "step_key": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Step Key"
-          }
-        },
-        "required": ["code", "detail", "step_key"],
-        "title": "ProblemBody",
         "type": "object"
       },
       "ProblemConcern": {
@@ -16876,16 +16887,6 @@
         },
         "required": ["agent_id", "effort_id"],
         "title": "ReasoningLevelChangeBody",
-        "type": "object"
-      },
-      "RebuildProblemBody": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {"title": "Code", "type": "string"},
-          "message": {"title": "Message", "type": "string"}
-        },
-        "required": ["code", "message"],
-        "title": "RebuildProblemBody",
         "type": "object"
       },
       "RebuildState": {

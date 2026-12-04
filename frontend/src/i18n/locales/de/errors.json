@@ -166,6 +166,10 @@
       "message": "Das Veröffentlichungsziel hat die Daten abgelehnt oder war nicht erreichbar. Das Veröffentlichen ist als fehlgeschlagen vermerkt; versuchen Sie es noch einmal.",
       "title": "Das Ziel hat die Daten nicht angenommen"
     },
+    "failure_unclassified": {
+      "message": "Das ist fehlgeschlagen, bevor DMW Ursachen so benannte wie heute, daher kann es nicht mehr dazu sagen. Wird es neu gestartet und schlägt wieder fehl, zeigt sich die heutige Ursache.",
+      "title": "Früherer Fehler"
+    },
     "first_administrator_setup_closed": {
       "message": "Diese Installation hat schon ihre erste Administration, oder es ist kein Einrichtungs-Token konfiguriert. Melden Sie sich stattdessen an.",
       "title": "Die Einrichtung ist geschlossen"
@@ -220,6 +224,10 @@
       "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines DMW Connectors. Der Grund des DMW Connectors steht unten.",
       "title": "Dieser PC lässt das Werkzeug nicht laufen"
     },
+    "item_withdrawn": {
+      "message": "Ein Element, das diese Arbeit ausführt, wurde als falsch oder unsicher zurückgezogen, deshalb führt es nichts mehr aus. Details nennen es; seine Ergebnisse stehen zur erneuten Prüfung bereit.",
+      "title": "Ein verwendetes Element wurde zurückgezogen"
+    },
     "last_administrator": {
       "message": "Die Installation braucht mindestens eine aktive Administration. Fügen Sie zuerst jemand anderen zu „Administrierende“ hinzu.",
       "title": "Die letzte Administration muss bleiben"
@@ -264,6 +272,10 @@
       "message": "Das Ergebnis passt nicht zum Ausgabeformat des Schritts. Die Details sagen, was falsch ist.",
       "title": "Ergebnis ungültig"
     },
+    "output_missing": {
+      "message": "Der Zug wurde beendet, ohne das Ergebnis des Schritts abzugeben, vielleicht weil er vorzeitig aufgehört hat. Führen Sie den Schritt noch einmal aus.",
+      "title": "Kein Ergebnis abgegeben"
+    },
     "permission_denied": {
       "message": "Ihre Berechtigungen erlauben das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen.",
       "reasons": {
@@ -289,6 +301,10 @@
     "permission_profile_unknown": {
       "message": "Der DMW Connector des PCs, auf dem der Durchlauf läuft, hat kein Berechtigungsprofil dieses Namens. Die Person, der der PC gehört, kann eines wählen, das er meldet.",
       "title": "Unbekanntes Berechtigungsprofil"
+    },
+    "predecessor_failed": {
+      "message": "Dieser Teil der Stapelverarbeitung baut auf einem früheren Teil auf, der fehlgeschlagen ist oder nichts abgegeben hat, worauf er aufbauen kann. Sobald jener Teil gelingt, starten Sie diesen noch einmal.",
+      "title": "Ein früherer Teil ist fehlgeschlagen"
     },
     "project_creation_not_allowed": {
       "message": "Diese Installation lässt Mitglieder keine Projekte anlegen. Bitten Sie eine Administratorin oder einen Administrator, eines anzulegen und Sie aufzunehmen.",
@@ -411,6 +427,12 @@
     },
     "thread_not_live": {
       "message": "Der DMW Connector des PCs, auf dem der Durchlauf läuft, ist offline, also kann gerade nur die Person schreiben, der dieser PC gehört. Forken Sie den Durchlauf, um selbst weiterzumachen.",
+      "reasons": {
+        "run_closed": {
+          "message": "Der Durchlauf, der diese Arbeit erledigte, wurde geschlossen, bevor er fertig war, deshalb hat die Arbeit aufgehört.",
+          "title": "Der Durchlauf wurde geschlossen"
+        }
+      },
       "title": "Der Durchlauf ist nicht verbunden"
     },
     "tool_call_limit_exceeded": {

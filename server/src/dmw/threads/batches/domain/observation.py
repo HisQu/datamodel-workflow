@@ -13,11 +13,15 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import StepStart
-from dmw.kernel.errors import ErrorCode
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
-from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
+from dmw.threads.domain.turn_entries import (
+    RecordedProblem,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 
 if TYPE_CHECKING:
@@ -25,7 +29,6 @@ if TYPE_CHECKING:
 
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
-    from dmw.threads.domain.turn_entries import RecordedProblem
     from dmw.threads.protocol.turns import TurnUsage
 
 REFUSED_BEFORE_WORK: Final = frozenset(
@@ -37,13 +40,6 @@ REFUSED_BEFORE_WORK: Final = frozenset(
 )
 """Provider answers that refuse a call before any work is done, so nothing was paid: the
 item waits for its next attempt instead of failing."""
-ROUTE_BLOCKING: Final = frozenset(
-    {
-        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
-        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
-    }
-)
-"""Refusals that every further call would meet too: the batch pauses."""
 INTERRUPTIONS: Final = frozenset(
     {
         ErrorCode.TURN_INTERRUPTED.identifier,
@@ -65,11 +61,14 @@ class ChildStatus(StrEnum):
     """The provider refused the call before doing any work (`REFUSED_BEFORE_WORK`)."""
 
 
-@dataclass(frozen=True, slots=True)
-class ItemProblem:
-    code: str
-    detail: str
-    step_key: str | None
+class ItemProblem(RecordedProblem):
+    """An item's problem: the whole problem the log keeps (NFR-5), and the step it is about."""
+
+    step_key: str | None = None
+
+    @classmethod
+    def at_step(cls, problem: RecordedProblem, step_key: str | None) -> ItemProblem:
+        return cls(**{**dict(problem), "step_key": step_key})
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,8 +155,16 @@ def observe_child(  # noqa: PLR0911 - one return per status
         return observed(ChildStatus.RUNNING)
     for key, progress in view.step_progress.items():
         if progress.state is StepProgressState.FAILED and not progress.retry_fresh:
-            problem = last_problem.get(key) or ItemProblem(
-                code="step_failed", detail="The step failed.", step_key=key
+            # A step fails by its last turn failing, being cancelled, or completing without
+            # the step's required output (path_fold, T-7); only the last leaves no problem.
+            problem = last_problem.get(key) or ItemProblem.at_step(
+                RecordedProblem.of(
+                    DmwError(
+                        ErrorCode.OUTPUT_MISSING,
+                        "The step's turn completed without the step's required output.",
+                    )
+                ),
+                key,
             )
             if problem.code in REFUSED_BEFORE_WORK:
                 return observed(ChildStatus.REFUSED, problem)
@@ -191,7 +198,9 @@ def _fold_turns(
             usage = usage.plus(payload.usage)
             outcomes[payload.turn_id] = payload.outcome
             key = requested.get(payload.turn_id)
-            if key is not None and payload.outcome is not TurnOutcome.COMPLETED:
+            if key is not None and payload.outcome is TurnOutcome.COMPLETED:
+                problems.pop(key, None)
+            elif key is not None:
                 problems[key] = _problem(payload.problem, key, payload.provider_contact)
     turns = tuple(
         StepTurn(step_key=requested[turn_id], turn_id=turn_id, outcome=outcomes.get(turn_id))
@@ -208,9 +217,9 @@ def _problem(
         if contact is ProviderContact.POSSIBLE:
             detail += " The provider may have been reached, so it is not repeated by itself."
         # The registry's code for a turn that ended without a result, as the server records it
-        # (server_keys/turn_execution.py). Rows stored before 2 Dec keep "turn_failed".
-        return ItemProblem(code=ErrorCode.AGENT_FAILED.identifier, detail=detail, step_key=step_key)
-    return ItemProblem(code=recorded.code, detail=recorded.detail, step_key=step_key)
+        # (server_keys/turn_execution.py).
+        recorded = RecordedProblem.of(DmwError(ErrorCode.AGENT_FAILED, detail))
+    return ItemProblem.at_step(recorded, step_key)
 
 
 def _blocked_problem(view: PathView, path: Sequence[ThreadEntry]) -> ItemProblem | None:
@@ -230,11 +239,7 @@ def _blocked_problem(view: PathView, path: Sequence[ThreadEntry]) -> ItemProblem
             and payload.concerns.candidate is not None
             and payload.concerns.candidate.removeprefix("step:") in blocked_steps
         ):
-            return ItemProblem(
-                code=payload.problem.code,
-                detail=payload.problem.detail,
-                step_key=payload.concerns.step_key,
-            )
+            return ItemProblem.at_step(payload.problem, payload.concerns.step_key)
     return None
 
 

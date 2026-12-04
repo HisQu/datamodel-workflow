@@ -40,12 +40,11 @@ from dmw.threads.domain.maintained_rebuilds import (
     MaintainedRebuild,
     RebuildEvent,
     RebuildItem,
-    RebuildProblem,
     RebuildState,
 )
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
-from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
+from dmw.threads.domain.turn_entries import RecordedProblem, StepOutputPayload, ToolValueOutput
 from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 from dmw.threads.services.thread_actions.conversation import TURN_REQUEST_KEY_PREFIX
 from dmw.threads.services.tool_turns.item_outputs import item_output_content
@@ -222,8 +221,12 @@ class MaintainedRebuilds:
                 await self._end_as(
                     record,
                     RebuildEvent.FAILED,
-                    RebuildProblem(
-                        code=ErrorCode.THREAD_NOT_LIVE.identifier, message="Its Run was closed."
+                    RecordedProblem.of(
+                        DmwError(
+                            ErrorCode.THREAD_NOT_LIVE,
+                            "Its Run was closed.",
+                            details={"reason": "run_closed"},
+                        )
                     ),
                 )
                 return
@@ -309,7 +312,7 @@ class MaintainedRebuilds:
             found = await self._built(thread_id, item)
             if found is None:
                 return
-            if isinstance(found, RebuildProblem):
+            if isinstance(found, RecordedProblem):
                 await self._end_as(record, RebuildEvent.FAILED, found)
                 return
             built[item.item_id] = found
@@ -329,8 +332,7 @@ class MaintainedRebuilds:
         except DmwError as error:
             if error.code is ErrorCode.CONTENT_VERSION_CONFLICT:
                 return  # the head moved: the next sweep ends the record
-            problem = RebuildProblem(code=error.code.identifier, message=error.message)
-            await self._end_as(record, RebuildEvent.FAILED, problem)
+            await self._end_as(record, RebuildEvent.FAILED, RecordedProblem.of(error))
             return
         await self._end_as(record, RebuildEvent.COMMITTED)
 
@@ -369,7 +371,7 @@ class MaintainedRebuilds:
 
     async def _built(
         self, thread_id: ThreadId, item: RebuildItem
-    ) -> ArtifactContent | RebuildProblem | None:
+    ) -> ArtifactContent | RecordedProblem | None:
         """What the item's turn built; why not, if it failed or gave no artifact; `None`
         while it runs."""
         assert item.turn_id is not None  # noqa: S101 - a requested item has its turn
@@ -382,13 +384,9 @@ class MaintainedRebuilds:
         if not isinstance(finished, ToolTurnFinishedPayload):
             return None
         if finished.outcome is not TurnOutcome.COMPLETED:
-            problem = finished.problem
-            if problem is None:
-                return RebuildProblem(
-                    code=ErrorCode.TOOL_FAILED.identifier,
-                    message=f"The rebuild's turn was {finished.outcome.value}.",
-                )
-            return RebuildProblem(code=problem.code, message=problem.detail)
+            return finished.problem or RecordedProblem.of(
+                DmwError(ErrorCode.TOOL_FAILED, f"The rebuild's turn was {finished.outcome.value}.")
+            )
         for number in finished.output_entries:
             found = await entries.find(thread_id, number)
             payload = found.entry().payload if found is not None else None
@@ -398,9 +396,8 @@ class MaintainedRebuilds:
                 and isinstance(payload.output, ToolValueOutput)
             ):
                 return _artifact(output, payload.output)
-        return RebuildProblem(
-            code=ErrorCode.OUTPUT_INVALID.identifier,
-            message=f"The rebuild's turn gave no output '{output}'.",
+        return RecordedProblem.of(
+            DmwError(ErrorCode.OUTPUT_MISSING, f"The rebuild's turn gave no output '{output}'.")
         )
 
     async def _end(self, record: MaintainedRebuild) -> None:
@@ -437,7 +434,10 @@ class MaintainedRebuilds:
         return None
 
     async def _end_as(
-        self, record: MaintainedRebuild, event: RebuildEvent, problem: RebuildProblem | None = None
+        self,
+        record: MaintainedRebuild,
+        event: RebuildEvent,
+        problem: RecordedProblem | None = None,
     ) -> None:
         """Store the record's end, then close its Thread where no turn is open any more: a
         turn still being cancelled leaves it open, which nothing reads as running work."""
@@ -466,15 +466,17 @@ class MaintainedRebuilds:
             )
 
 
-def _artifact(output: str, value: ToolValueOutput) -> ArtifactContent | RebuildProblem:
+def _artifact(output: str, value: ToolValueOutput) -> ArtifactContent | RecordedProblem:
     """The artifact an `item` output holds (the validation a proposal uses); why not."""
     try:
         content = item_output_content(output, value.value)
     except DmwError as error:
-        return RebuildProblem(code=error.code.identifier, message=error.message)
+        return RecordedProblem.of(error)
     if not isinstance(content, ArtifactContent):
-        return RebuildProblem(
-            code=ErrorCode.OUTPUT_INVALID.identifier,
-            message=f"The output '{output}' holds a {content.item_kind.value}, not an artifact.",
+        return RecordedProblem.of(
+            DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                f"The output '{output}' holds a {content.item_kind.value}, not an artifact.",
+            )
         )
     return content

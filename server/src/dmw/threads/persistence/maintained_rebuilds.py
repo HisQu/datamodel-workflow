@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Annotated, Final, final
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -18,9 +18,10 @@ from dmw.threads.domain.maintained_rebuilds import (
     ItemRebuildState,
     MaintainedRebuild,
     RebuildItem,
-    RebuildProblem,
     RebuildState,
 )
+from dmw.threads.domain.turn_entries import RecordedProblem
+from dmw.threads.persistence.former_problems import upcast_problem
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import DocumentCollection
@@ -39,11 +40,6 @@ class StoredRebuildItem(StoredDocument):
     turn_id: uuid.UUID | None
 
 
-class StoredRebuildProblem(StoredDocument):
-    code: str
-    message: str
-
-
 class StoredMaintainedRebuild(StoredDocument):
     key: str = Field(alias="_id")
     change_set_id: uuid.UUID
@@ -55,13 +51,13 @@ class StoredMaintainedRebuild(StoredDocument):
     items: list[StoredRebuildItem]
     state: RebuildState
     thread_id: uuid.UUID | None
-    problem: StoredRebuildProblem | None
+    problem: Annotated[RecordedProblem | None, BeforeValidator(upcast_problem)]
+    """Whole; an older `{code, message}` reads as whole (M1-4)."""
     created_at: datetime
     revision: int
 
     @classmethod
     def of(cls, record: MaintainedRebuild) -> StoredMaintainedRebuild:
-        problem = record.problem
         return cls(
             key=record.key,
             change_set_id=record.change_set_id.value,
@@ -83,15 +79,12 @@ class StoredMaintainedRebuild(StoredDocument):
             ],
             state=record.state,
             thread_id=record.thread_id.value if record.thread_id is not None else None,
-            problem=StoredRebuildProblem(code=problem.code, message=problem.message)
-            if problem is not None
-            else None,
+            problem=record.problem,
             created_at=record.created_at,
             revision=record.revision,
         )
 
     def record(self) -> MaintainedRebuild:
-        problem = self.problem
         return MaintainedRebuild(
             change_set_id=ChangeSetId(self.change_set_id),
             head=GitObjectId.parse(self.head),
@@ -112,9 +105,7 @@ class StoredMaintainedRebuild(StoredDocument):
             ),
             state=self.state,
             thread_id=ThreadId(self.thread_id) if self.thread_id is not None else None,
-            problem=RebuildProblem(code=problem.code, message=problem.message)
-            if problem is not None
-            else None,
+            problem=self.problem,
             created_at=self.created_at,
             revision=self.revision,
         )

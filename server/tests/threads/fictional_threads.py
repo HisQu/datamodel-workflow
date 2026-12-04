@@ -7,12 +7,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import LabelListContent, PromptContent, StepContent, WorkflowContent
+from dmw.threads.screening import SecretScreening
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
 AGENT_ID: Final = "fake"
 PROFILE: Final = "dmw_tools_only"
+NO_SCREENING: Final = SecretScreening(())
+"""Screening with no secret patterns, for tests that read or write the log directly."""
 
 ANNOTATION_PROMPT: Final = PromptContent(
     kind="prompt",
