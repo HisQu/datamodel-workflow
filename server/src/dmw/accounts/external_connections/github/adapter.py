@@ -141,7 +141,10 @@ class GitHubAppProvider:
     def repository_writer(self) -> GitHubRepositoryWriter:
         """Writes as the App's installation, for a release DMW authorised (ADR-0037 D8)."""
         return GitHubRepositoryWriter(
-            api_url=self._settings.api_url, http=self._http, app_jwt=self._app_jwt
+            api_url=self._settings.api_url,
+            http=self._http,
+            app_jwt=self._app_jwt,
+            locate=self.locate,
         )
 
     # ------------------------------------------------------------ the person's grant

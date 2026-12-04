@@ -1,0 +1,33 @@
+{
+  "description": "Proposes the reviewed change to the pinned modules' upstream repository as a draft pull request, with only the changed statements of each file.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "change_set": {
+      "accepts": ["change_set"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "change_set": {"input": "change_set", "source": "input"}
+  },
+  "item_id": "01a23b3a-1ac8-747d-82cf-d9cf5479dfd1",
+  "kind": "tool",
+  "limits": null,
+  "name": "Propose the change upstream",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:propose_upstream_change@1",
+  "translations": {
+    "de": {
+      "description": "Schlägt die geprüfte Änderung dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor, mit nur den geänderten Aussagen jeder Datei.",
+      "input_labels": {"change_set": "Geprüfte Änderungen"},
+      "name": "Die Änderung upstream vorschlagen"
+    },
+    "en": {
+      "description": "Proposes the reviewed change to the pinned modules' upstream repository as a draft pull request, with only the changed statements of each file.",
+      "input_labels": {"change_set": "Reviewed changes"},
+      "name": "Propose the change upstream"
+    }
+  }
+}

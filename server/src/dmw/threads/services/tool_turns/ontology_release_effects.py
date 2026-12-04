@@ -23,6 +23,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.ports import DraftFile, DraftPullRequest
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
     CONFIRMED_DOCUMENTATION_INPUT,
     DRY_RUN_MARK,
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.ports import ReleasePublisher, ReleasePullRequest, RunPermissions
+    from dmw.threads.ports import DraftPullRequests, OpenedDraftPullRequest, RunPermissions
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.authorizing_answers import AuthorizingAnswer
 
@@ -63,7 +64,7 @@ class OntologyReleaseEffects:
         log: ThreadLog,
         content: ContentModule,
         permission: RunPermissions | None,
-        publisher: ReleasePublisher | None,
+        publisher: DraftPullRequests | None,
     ) -> None:
         self._storage = storage
         self._log = log
@@ -99,8 +100,15 @@ class OntologyReleaseEffects:
                     details={"provider": "github"},
                 )
             opened = await self._publisher.open_draft_pull_request(
-                prepared,
-                commit_message=f"{prepared.title}\n\nMade by DMW, Thread {turn.thread_id}.",
+                DraftPullRequest(
+                    repository=prepared.target.repository,
+                    base_branch=prepared.target.base_branch,
+                    branch=prepared.branch,
+                    files=tuple(DraftFile(file.path, file.content) for file in prepared.files),
+                    commit_message=f"{prepared.title}\n\nMade by DMW, Thread {turn.thread_id}.",
+                    title=prepared.title,
+                    body=prepared.body,
+                )
             )
             text = published_text(prepared, opened)
         return {
@@ -161,7 +169,7 @@ def dry_run_text(prepared: PreparedRelease) -> str:
     )
 
 
-def published_text(prepared: PreparedRelease, opened: ReleasePullRequest) -> str:
+def published_text(prepared: PreparedRelease, opened: OpenedDraftPullRequest) -> str:
     state = "was already open" if opened.already_open else "is open"
     return (
         f"Draft pull request #{opened.number} {state}: {opened.url}\n\n"

@@ -27,9 +27,9 @@ from dmw.threads import (
     CuratorStanding,
     IssuedSessionToken,
     MemoryRights,
+    OpenedDraftPullRequest,
     PersonalMemoryPolicyName,
     PreferredReasoningLevels,
-    ReleasePullRequest,
     ToolApprovalName,
     ToolUploadGrant,
 )
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts import AccountsModule, GitHubRepositoryWriter, ScopedTokenGrant
     from dmw.content import ContentModule
-    from dmw.content.public.project import ItemLocation, PreparedRelease
+    from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import (
         DatasetId,
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
         VersionRequest,
     )
     from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ProjectId, ThreadId, UserId
+    from dmw.threads import DraftPullRequest
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
 SKILLS_ATTRIBUTE: Final = "skills"
@@ -130,36 +131,36 @@ class AccountsReasoningLevels:
 
 
 @final
-class GitHubReleasePublisher:
-    """Module A's GitHub App writes a confirmed ontology release for the release Workflow's
-    publish step, as the installation (ADR-0037 D8; built provisionally, awaiting acceptance).
-    Who may release was decided before, by `make_release`."""
+class GitHubDraftPullRequests:
+    """Module A's GitHub App writes what a person confirmed in a built-in step, as the
+    installation (ADR-0037 D8; built provisionally, awaiting acceptance): an ontology release
+    or a change proposed upstream. Who may do it was decided before, by `make_release`."""
 
     __slots__ = ("_writer",)
 
     def __init__(self, writer: GitHubRepositoryWriter) -> None:
         self._writer = writer
 
-    async def open_draft_pull_request(
-        self, release: PreparedRelease, *, commit_message: str
-    ) -> ReleasePullRequest:
+    async def open_draft_pull_request(self, draft: DraftPullRequest) -> OpenedDraftPullRequest:
         opened = await self._writer.open_draft_pull_request(
             PullRequestDraft(
-                repository=release.target.repository,
-                base_branch=release.target.base_branch,
-                branch=release.branch,
-                files=tuple(FileToWrite(file.path, file.content) for file in release.files),
-                commit_message=commit_message,
-                title=release.title,
-                body=release.body,
+                repository=draft.repository,
+                base_branch=draft.base_branch,
+                branch=draft.branch,
+                files=tuple(FileToWrite(file.path, file.content) for file in draft.files),
+                commit_message=draft.commit_message,
+                title=draft.title,
+                body=draft.body,
+                base_commit=draft.base_commit,
             )
         )
-        return ReleasePullRequest(
+        return OpenedDraftPullRequest(
             number=opened.number,
             url=opened.url,
             branch=opened.branch,
             commit=opened.commit,
             already_open=opened.already_open,
+            base_rewritten=opened.base_rewritten,
         )
 
 
