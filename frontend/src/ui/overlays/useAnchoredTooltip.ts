@@ -82,6 +82,9 @@ export function useAnchoredTooltip<T = void>() {
   // Another of its elements the pointer crossed on the way to the shown text (a lower row of tabs), and where the
   // pointer last moved, from where: its last move's direction says whether it heads for the text.
   const crossed = useRef<ShownTooltip<T> | null>(null);
+  // The element a press is focusing: focus from a click or tap shows no tooltip, as `:focus-visible` would not,
+  // so none stays over what the person moves on to (3 Dec, 360 px: it covered the term search).
+  const pressed = useRef<Element | null>(null);
   const motion = useRef<{ clientY: number; rise: number } | null>(null);
   // The entering event may come before or after its own move: a whole pixel from the last move is this move's direction.
   const rise = (point: { clientY: number }) => {
@@ -177,7 +180,15 @@ export function useAnchoredTooltip<T = void>() {
     }),
     focusProps: (content: T) => ({
       "data-tooltip-owner": owner,
-      onFocus: (event: Pick<FocusEvent, "currentTarget">) => { setFocused({ content, anchor: event.currentTarget }); },
+      onPointerDown: (event: Pick<PointerEvent, "currentTarget">) => { pressed.current = event.currentTarget; },
+      onFocus: (event: Pick<FocusEvent, "currentTarget">) => {
+        // The press is used up here, not on blur: pressing another control blurs this one before that one takes the focus.
+        if (pressed.current === event.currentTarget) {
+          pressed.current = null;
+          return;
+        }
+        setFocused({ content, anchor: event.currentTarget });
+      },
       onBlur: () => { setFocused(null); },
     }),
   };

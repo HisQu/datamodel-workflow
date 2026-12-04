@@ -23,14 +23,16 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.persistence.thread_records import ThreadRecord
 
-PROJECTION_VERSION: Final = 6
+PROJECTION_VERSION: Final = 7
 """0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status;
 2: with the Workflow's completion entry and outcome; 3: with the open request's response kind
 and the current step's missing inputs; 4: those missing inputs from module B's plan with what
 has run (WD-1+3 S1b), so a Run whose missing inputs changed with it is written again; 5: with
 the change set an open review request decides (P3, batch 73); 6: a step a person cancelled
 is no failed step (`workflow_step_failed`, `StepProgress.cancelled`), so a Run stored with
-one is written again. No field is added: an older server reads a version-6 record as it is."""
+one is written again; 7: a review asked for a change set already scrapped ends at once
+(`CHANGE_SET_SCRAPPED`), so a Run stored as waiting on one is written again. No field is
+added: an older server reads a version-7 record as it is."""
 
 
 class StoredStep(BaseModel):

@@ -116,7 +116,15 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
         { key: "reads", values: readValues(definition.placeholders, node.bindings, context, t) },
         { key: "gives", values: [{ text: agentGives(definition, t) }] },
         { key: "agent", values: [{ text: agentRun(definition, t) }] },
-        { key: "mayCall", values: definition.tools.dmw.map((tool) => ({ text: tool, code: true })) },
+        // Which tools and skills the step is fed, each project item linking to its version (Johannes, 3 Dec 11:07).
+        {
+          key: "mayCall",
+          values: [
+            ...definition.tools.dmw.map((tool) => ({ text: tool, code: true })),
+            ...definition.tools.item_tools.map((tool) => ({ text: itemKindText("tool", t), item: tool })),
+            ...definition.tools.skill_servers.map((server) => ({ text: server, code: true })),
+          ],
+        },
         // Each skill by its name, linking to its version: with no Library, the Workflow view is where it is reached (F36).
         { key: "skills", values: definition.skills.map((use) => ({ text: itemKindText("skill", t), item: use.skill, note: t(`workflows.details.skillUse.${use.use}`) })) },
         starts,
@@ -124,9 +132,9 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
     case "tool":
       return [
         ...head,
-        // A project tool by its name, to open it; a built-in tool's name is internal and how it runs is no step's purpose
-        // (Johannes, 4 Nov: "llm slop ... like kein embedding modell").
-        { key: "tool", values: builtInToolName(definition.tool) === null ? [{ text: node.tool?.name ?? t("workflows.node.projectTool"), link: appPaths.item(definition.tool) }] : [] },
+        // A project tool by its name, to open it; a built-in one in words, with no page to open (Johannes, 3 Dec 11:07:
+        // "weird that i can'T see which tools we use").
+        { key: "tool", values: [toolValue(definition.tool, node, t)] },
         { key: "reads", values: [...readValues(definition.inputs, node.bindings, context, t), ...slotValues(definition, node.bindings, context, t)] },
         { key: "gives", values: toolGives(definition, node, t) },
         starts,
@@ -244,6 +252,13 @@ function agentRun(definition: AgentStepDefinition, t: TFunction): string {
   ]
     .filter((part) => part !== null)
     .join(" ");
+}
+
+function toolValue(tool: string, node: StepGraphNode, t: TFunction): DetailValue {
+  const builtIn = builtInToolName(tool);
+  return builtIn === null
+    ? { text: node.tool?.name ?? t("workflows.node.projectTool"), link: appPaths.item(tool) }
+    : { text: t(`workflows.details.builtInTools.${builtIn}`, { defaultValue: builtIn.replaceAll("_", " ") }) };
 }
 
 function toolGives(definition: ToolStepDefinition, node: StepGraphNode, t: TFunction): DetailValue[] {

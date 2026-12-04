@@ -129,6 +129,9 @@ class StepProgressEvent(StrEnum):
     SENT_BACK = "sent_back"
     """A curator sent the change set this review step reviews back (ADR-0026-D2): the step
     waits until the step that produced it ran again."""
+    CHANGE_SET_SCRAPPED = "change_set_scrapped"
+    """The change set this review step decides was scrapped before the step was asked for
+    (ADR-0026: a scrap ends the run's way forward): nobody can answer it."""
     RETAINED_DONE = "retained_done"
     RETAINED_SKIPPED = "retained_skipped"
     """A fork keeps the step as it was at the fork point (T-10, D6)."""
@@ -190,6 +193,11 @@ STEP_PROGRESS_STATE_MACHINE: Final = StateMachine[StepProgressState, StepProgres
         ),
         Transition(
             StepProgressState.IN_PROGRESS, StepProgressEvent.SENT_BACK, StepProgressState.NOT_DUE
+        ),
+        Transition(
+            StepProgressState.IN_PROGRESS,
+            StepProgressEvent.CHANGE_SET_SCRAPPED,
+            StepProgressState.DONE,
         ),
         Transition(
             StepProgressState.NOT_DUE, StepProgressEvent.RETAINED_DONE, StepProgressState.DONE

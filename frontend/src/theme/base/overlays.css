@@ -2,6 +2,7 @@
   position: relative;
 }
 
+/* `DropdownPopover` keeps it inside what it shows in: the window or a sidebar. */
 .app-dropdown-popover {
   position: absolute;
   top: calc(100% + var(--app-space-2));

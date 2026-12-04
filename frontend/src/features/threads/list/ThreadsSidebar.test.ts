@@ -14,9 +14,9 @@ import ThreadsSidebar from "./ThreadsSidebar";
 
 const { chosen, prepare, retry } = vi.hoisted(() => {
   const chosen: {
-    core: boolean; mayPropose: boolean; failed: boolean; threads: ThreadSummary[];
+    core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
     placements: Map<string, ThreadPlacement>; waiting: InboxEntry[]; names: Record<string, string>;
-  } = { core: false, mayPropose: true, failed: false, threads: [], placements: new Map(), waiting: [], names: {} };
+  } = { core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
   return { chosen, prepare: vi.fn(), retry: vi.fn() };
 });
 
@@ -50,7 +50,7 @@ vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ by
 vi.mock("../../reviews", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   revalidateReviewInbox: vi.fn(), reviewAddress: () => appPaths.review("shared-proposal"),
-  useReviewInbox: () => ({ status: "loaded", value: {
+  useReviewInbox: () => (chosen.inboxFailed ? { status: "failed", error: { kind: "serverUnreachable" } } : { status: "loaded", value: {
     waitingForMe: chosen.waiting, sentBackToMe: [], myOpenProposals: [], knowledgeData: { waitingForMe: [], myProposals: [] },
   } satisfies Inbox }),
 }));
@@ -64,6 +64,7 @@ beforeEach(() => {
   chosen.core = false;
   chosen.mayPropose = true;
   chosen.failed = false;
+  chosen.inboxFailed = false;
   chosen.threads = [];
   chosen.placements.clear();
   chosen.waiting = [];
@@ -107,6 +108,15 @@ it("says why from the served decision when the person may not start Threads", ()
   expect(reason?.textContent).toContain("refusals.missing_permission");
   act(() => { newThreadButton()?.click(); });
   expect(prepare).not.toHaveBeenCalled();
+});
+
+// Spec: P-B and the 3 Dec session (W2's walk): what waits for the person is read apart from the Runs, so when that read
+// fails the sidebar says so, with its cause and a retry, and never "No Runs yet" over what it could not read.
+it("shows a failed read of what waits for you with a retry, not the empty list", () => {
+  chosen.inboxFailed = true;
+  show();
+  expect(host.textContent).not.toContain("threads.list.empty");
+  expect([...host.querySelectorAll("button")].some((button) => button.textContent.includes("errors.retry"))).toBe(true);
 });
 
 // Spec: #237 (Patrick): New Run keeps the page it starts from; it is the preparation's context, so it opens beside it.
