@@ -33,14 +33,12 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId
-from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
+from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
 from dmw.threads.domain.instance_data_draft_lines import instance_data_draft_text
 from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
-from dmw.threads.domain.quote_occurrences import occurrence_at
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
-    AnnotationSet,
     ChangeSetResult,
     InstanceDataSet,
     OutputKind,
@@ -52,7 +50,8 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.instruction_blocks import reviewed_instructions
 from dmw.threads.preparation.rendering import structured_output_text
-from dmw.threads.preparation.review_changes import change_set_changes, review_changes, span_of
+from dmw.threads.preparation.review_changes import change_set_changes, review_changes
+from dmw.threads.preparation.span_occurrences import span_occurrences
 from dmw.threads.preparation.step_drafts import talk_draft
 from dmw.threads.preparation.turn_bodies import TurnBody
 from dmw.threads.preparation.turn_policy import turn_agent_setup
@@ -69,12 +68,10 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content import ContentModule
-    from dmw.content.public.corpus import CorpusDocument
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.preparation.instruction_blocks import StepInstructions
-    from dmw.threads.preparation.review_changes import Span
     from dmw.threads.protocol.draft_messages import StepDraft
     from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
 
@@ -407,7 +404,7 @@ async def _changes(content: ContentModule, path: Sequence[ThreadEntry], talk: Ta
             until=GitObjectId.parse(saved.head),
         )
         return change_set_changes(saved, items)
-    return review_changes(shown, saved, await _occurrences(content, shown, saved))
+    return review_changes(shown, saved, await span_occurrences(content, shown, saved))
 
 
 async def _draft(
@@ -436,44 +433,9 @@ async def _draft(
     start = (
         None
         if result is None
-        else instance_data_draft_text(result, await _occurrences(content, result))
+        else instance_data_draft_text(result, await span_occurrences(content, result))
     )
     return talk_draft(path, request.step_key, request.expected_output, start, attached)
-
-
-async def _occurrences(
-    content: ContentModule, *outputs: StructuredOutput | None
-) -> dict[Span, int]:
-    """Each mark's or span's quote occurrence in its segment, as the agent names it when it
-    submits it, read from the exact document versions they anchor to."""
-    documents: dict[VersionRef, CorpusDocument] = {}
-    found: dict[Span, int] = {}
-    for span, quote in (pair for output in outputs for pair in _quoted_spans(output)):
-        segment_ref = SegmentRef.parse(span[0])
-        if segment_ref.document not in documents:
-            opened = await content.corpora.open_document(segment_ref.document)
-            documents[segment_ref.document] = opened.document
-        document = documents[segment_ref.document]
-        segment = document.root_segment.descendant(segment_ref.segment_path)
-        if segment is None:
-            continue
-        occurrence = occurrence_at(document.text_of(segment), quote, span[1] - segment.start)
-        if occurrence is not None:
-            found[span] = occurrence
-    return found
-
-
-def _quoted_spans(output: StructuredOutput | None) -> list[tuple[Span, str]]:
-    """An output's annotation marks or instance-data evidence, each with its quote."""
-    if isinstance(output, AnnotationSet):
-        return [(span_of(annotation), annotation.quote) for annotation in output.annotations]
-    if isinstance(output, InstanceDataSet):
-        return [
-            ((span.segment, span.start, span.end), span.quote)
-            for statement in output.statements
-            for span in statement.evidence
-        ]
-    return []
 
 
 def _continuation(
