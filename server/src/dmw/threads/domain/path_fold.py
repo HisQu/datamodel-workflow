@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import OutputPartName, ValueKind
 from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import PendingMessages, UncoveredMessage
@@ -339,6 +340,13 @@ class _Fold:
         self.made.requested(entry.number, payload.step, key=payload.step_key, entry=entry.number)
         self.progress.requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)
         self.kept_notes.pop(payload.step_key, None)
+        noticed = self.outcomes.get(payload.reviewed_change_set() or "")
+        if noticed is not None and noticed.notice.outcome is ChangeSetEvent.SCRAP:
+            # Scrapped before it was asked: nobody can answer it; the way forward ends (ADR-0026).
+            self.header.open_human_step = None
+            self.progress.finished(
+                payload.step_key, StepProgressEvent.CHANGE_SET_SCRAPPED, own=False
+            )
 
     def _human_input(self, entry: ThreadEntry, payload: HumanInputPayload, *, own: bool) -> None:
         if payload.answers_entry in self.superseded:

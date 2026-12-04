@@ -12,6 +12,7 @@ function Probe({ buttonShown = true, hoverShown = true }: { buttonShown?: boolea
   const tooltip = useAnchoredTooltip<string>();
   return createElement("div", null,
     buttonShown ? createElement("button", { id: "focused", ...tooltip.focusProps("focused note") }) : null,
+    createElement("button", { id: "second", ...tooltip.focusProps("second note") }),
     hoverShown ? createElement("span", { id: "hovered", ...tooltip.hoverProps("hovered note") }) : null,
     createElement("span", { id: "lower", ...tooltip.hoverProps("lower note") }),
     createElement("output", null, tooltip.shown?.content ?? "none"),
@@ -66,6 +67,25 @@ it("shows hover over focus, and keeps the focused note when the pointer leaves",
   expect(shown()).toBe("hovered note");
   await move(element("hovered"), document.body);
   expect(shown()).toBe("focused note");
+});
+
+// Spec: the 3 Dec session at 360 px: after a click on "Neue Datenveröffentlichung" its tooltip stayed over the term search.
+// Focus from a press shows no tooltip, as `:focus-visible` would not; focus from the keyboard still does.
+it("shows no note for focus a press gave, and shows it for keyboard focus after the press is over", async () => {
+  await step(() => {
+    element("focused").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    element("focused").focus();
+  });
+  expect(shown()).toBe("none");
+  await step(() => { element("focused").blur(); });
+  await step(() => { element("focused").focus(); });
+  expect(shown()).toBe("focused note");
+  // Pressing another control while this one has the focus (Sol r1 S7): that one's press counts too.
+  await step(() => {
+    element("second").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    element("second").focus();
+  });
+  expect(shown()).toBe("none");
 });
 
 it("stays with its element when a pane scrolls, as focusing scrolls it into view", async () => {

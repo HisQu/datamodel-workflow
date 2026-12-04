@@ -18,25 +18,6 @@
   background: color-mix(in srgb, var(--app-text-inverse) 22%, transparent);
 }
 
-/* On a phone a top-bar menu opens from the bar's own edge rather than its button's, so none runs off the screen. */
-@media (max-width: 639px) {
-  .app-topbar .app-dropdown-anchor {
-    position: static;
-  }
-
-  .app-topbar .app-dropdown-popover {
-    max-width: calc(100vw - 2 * var(--app-space-2));
-  }
-
-  .app-topbar .app-dropdown-popover-left {
-    left: var(--app-space-2);
-  }
-
-  .app-topbar .app-dropdown-popover-right {
-    right: var(--app-space-2);
-  }
-}
-
 /* The avatar is its own round control: no square behind it (F66). */
 .app-topbar-avatar {
   display: inline-flex;
@@ -196,8 +177,10 @@
   max-width: 26.1875rem;
 }
 
+/* Wraps on a narrow window, so the theme and language controls are never cut off (3 Dec, 360 px). */
 .app-auth-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--app-space-2);
