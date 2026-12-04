@@ -104,6 +104,7 @@ from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.services.project.example_eligibility import AnnotationSetChoice
 from dmw.content.services.project.ontology_releases import PreparedRelease
+from dmw.content.term_alignment.upstream_proposals import PreparedUpstreamChange
 
 __all__ = [
     "CURATABLE_ITEM_KINDS",
@@ -159,6 +160,7 @@ __all__ = [
     "PatchRdfItem",
     "PatchRdfItemBody",
     "PreparedRelease",
+    "PreparedUpstreamChange",
     "ProcessItemVersion",
     "ProjectEdit",
     "ProjectItemEntry",

@@ -13,6 +13,7 @@ another process has taken over, even if the new holder was refused (ADR-0026-D5)
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import ValueKind
@@ -31,6 +32,7 @@ from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.kernel.ids import ChangeSetId
     from dmw.threads.domain.entries import HumanInputPayload, UserAuthor
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.domain.turn_record import TurnRecord
@@ -62,22 +64,23 @@ class ChangeSetMerges:
         self, claim: BuiltinTurnClaim, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
         turn = claim.turn
-        answer, author, review_step = await self._merge_answer(turn, request)
-        change_set = answer.result
+        reviewed = await reviewed_merge(
+            self._content,
+            self._storage,
+            self._log,
+            turn,
+            request,
+            input_name=MERGED_CHANGE_SET_INPUT,
+        )
+        answer, author, change_set, change_set_id = (
+            reviewed.answer,
+            reviewed.author,
+            reviewed.change_set,
+            reviewed.change_set_id,
+        )
         review = answer.review
-        if not isinstance(change_set, ChangeSetResult) or review is None:
+        if review is None:
             raise DmwError(ErrorCode.OUTPUT_INVALID, _NOT_A_MERGE_ANSWER)
-        change_set_id = await reviewed_change_set(self._content, turn.project_id, change_set)
-        subject = await self._content.review_subjects.find(change_set_id)
-        if subject is None or not subject.is_step(turn.thread_id, review_step):
-            # A fork keeps its parent's answer, but not the authority to act on it (D3).
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "This change set is reviewed in another Thread; only there it is merged.",
-                details={
-                    "review_thread_id": str(subject.thread_id) if subject is not None else None
-                },
-            )
         content = self._content
         await content.change_sets.raise_effect_fence(change_set_id, claim.token)
         if self._curation is None:
@@ -114,22 +117,45 @@ class ChangeSetMerges:
             MERGE_OUTPUT: ToolValue(kind=ValueKind.TEXT, value=head, digest=tool_value_digest(head))
         }
 
-    async def _merge_answer(
-        self, turn: TurnRecord, request: ToolTurnRequestedPayload
-    ) -> tuple[HumanInputPayload, UserAuthor, str]:
-        """The answer the frozen input was read from, a curator's merge answer; its author;
-        and the key of the review step it answers."""
-        found = await authorizing_answer(
-            self._storage, self._log, turn, request, MERGED_CHANGE_SET_INPUT
+
+@dataclass(frozen=True, slots=True)
+class ReviewedMerge:
+    """A curator's merge answer in this Thread's review step, which a step after it acts on."""
+
+    answer: HumanInputPayload
+    author: UserAuthor
+    change_set: ChangeSetResult
+    change_set_id: ChangeSetId
+
+
+async def reviewed_merge(  # noqa: PLR0913 - one lookup's facts
+    content: ContentModule,
+    storage: ThreadsStorage,
+    log: ThreadLog,
+    turn: TurnRecord,
+    request: ToolTurnRequestedPayload,
+    *,
+    input_name: str,
+) -> ReviewedMerge:
+    """The curator's merge answer the frozen input `input_name` was read from, and its change
+    set: `OUTPUT_INVALID` for any other answer, `ILLEGAL_STATE_TRANSITION` when the change set
+    is reviewed in another Thread. A fork keeps its parent's answer, but not the authority to
+    act on it (D3)."""
+    found = await authorizing_answer(storage, log, turn, request, input_name)
+    change_set = None if found is None else found.answer.result
+    if (
+        found is None
+        or found.answer.review is None
+        or found.answer.review.decision is not ReviewDecisionKind.MERGE
+        or not isinstance(change_set, ChangeSetResult)
+    ):
+        raise DmwError(ErrorCode.OUTPUT_INVALID, _NOT_A_MERGE_ANSWER, details={"input": input_name})
+    change_set_id = await reviewed_change_set(content, turn.project_id, change_set)
+    subject = await content.review_subjects.find(change_set_id)
+    if subject is None or not subject.is_step(turn.thread_id, found.request.step_key):
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This change set is reviewed in another Thread; only there it is merged.",
+            details={"review_thread_id": str(subject.thread_id) if subject is not None else None},
         )
-        if (
-            found is None
-            or found.answer.review is None
-            or found.answer.review.decision is not ReviewDecisionKind.MERGE
-        ):
-            raise DmwError(
-                ErrorCode.OUTPUT_INVALID,
-                _NOT_A_MERGE_ANSWER,
-                details={"input": MERGED_CHANGE_SET_INPUT},
-            )
-        return found.answer, found.author, found.request.step_key
+    return ReviewedMerge(found.answer, found.author, change_set, change_set_id)

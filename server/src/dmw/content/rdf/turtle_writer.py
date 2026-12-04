@@ -53,9 +53,14 @@ def turtle_text(
                 for prefix, namespace in sorted(prefixes.items())
             )
         )
-    writer = _TurtleWriter(graph, _PrefixTable.of(prefixes))
-    sections.extend(writer.subject_blocks())
+    sections.extend(subject_blocks(graph, prefixes=prefixes))
     return "\n\n".join(sections) + "\n"
+
+
+def subject_blocks(graph: CanonicalGraph, *, prefixes: Mapping[str, str]) -> list[str]:
+    """The graph's statements alone, one canonical block per subject, written with
+    `prefixes` but declaring none: for text spliced into a document that declares them."""
+    return _TurtleWriter(graph, _PrefixTable.of(prefixes)).subject_blocks()
 
 
 @dataclass(frozen=True, slots=True)

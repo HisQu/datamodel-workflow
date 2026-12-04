@@ -27,6 +27,8 @@ PARENTS: Final = {ANNOTATION_MODE, MODELLING_MODE}
 'subworkflow' that can then be reused as part of the overall workflow"; the sweep, 3 Nov)."""
 SIMILAR_EXAMPLES: Final = "Select similar examples"
 """A part the part runs in turn."""
+PROPOSED_UPSTREAM: Final = "Data modelling, proposed upstream"
+"""Runs Modelling mode as its part (M6; Johannes, 3 Dec: "Draft PR now")."""
 
 
 def test_a_sub_workflow_names_the_workflows_that_run_it(
@@ -54,7 +56,7 @@ def test_a_sub_workflow_names_the_workflows_that_run_it(
     assert _parent_names(part) == PARENTS
     assert PART in _parent_names(everything[SIMILAR_EXAMPLES]), "a part of a part"
     assert _parent_names(everything[ANNOTATION_MODE]) == set()
-    assert _parent_names(everything[MODELLING_MODE]) == set()
+    assert _parent_names(everything[MODELLING_MODE]) == {PROPOSED_UPSTREAM}
     # Filtered to the part, it still names the Workflows that run it, Modelling mode among
     # them, which the filter leaves out.
     filtered = listed(PART)

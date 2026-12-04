@@ -68,7 +68,7 @@ from dmw.api.threads_ports import (
     AccountsResultCuration,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
-    GitHubReleasePublisher,
+    GitHubDraftPullRequests,
     KnowledgeDataReleases,
 )
 from dmw.api.upstream_follows import run_upstream_follows_in_background
@@ -279,9 +279,10 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
                 run_permissions=AccountsRunPermissions(accounts),
-                # An ontology release's publish step writes through A's GitHub App (V14).
-                release_publisher=(
-                    GitHubReleasePublisher(writer)
+                # An ontology release's publish step and a change proposed upstream write
+                # through A's GitHub App (V14, M6).
+                draft_pull_requests=(
+                    GitHubDraftPullRequests(writer)
                     if (writer := accounts.external_connections.repository_writer) is not None
                     else None
                 ),

@@ -25,7 +25,7 @@
       "required": false
     }
   ],
-  "derived_from": ["01a1a183-07d5-712c-83c5-d3fd193ef4f5@a4efee99651b2961dd8568f1cdeb68de3f541a4c"],
+  "derived_from": ["01a1a183-07d5-712c-83c5-d3fd193ef4f5@f972fe309967d2170eb31101b91391bfb8e61753"],
   "description": "Extract a regest's individuals and evidenced statements as the extraction profile says, check them, and accept them into RG's knowledge data.",
   "exports": {
     "instance_data": {"from_step": "extract", "part": "result"}

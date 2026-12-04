@@ -345,6 +345,41 @@ only it. A stopping server starts no further `git` (`GitNotStarted`, checked in 
 starts it) and cancels a running check: `git` is killed with what it started, within a
 30-second grace.
 
+**Proposing a reviewed change upstream** (M6, the ontology loop; Johannes, 3 Dec: "Draft PR
+now"; built provisionally 2026-12-03, awaiting Johannes). The library Workflow "Data
+modelling, proposed upstream" runs Modelling mode unchanged as its part `model`, which exports its reviewed
+change set (`reviewed`), then `builtin:propose_upstream_change@1`. The step acts as the curator
+who asked to merge in the review (`reviewed_merge`, shared with the merge step) and needs
+`make_release` (reused, awaiting Johannes), so only people who start this Workflow need it,
+never Modelling mode's. Module B (`UpstreamProposals`) reads the pins at the change set's base
+and the pinned files at the imported commit and at the head of the followed branch. The files
+are written by hand, so DMW places the change exactly or refuses it
+(`term_alignment/upstream_patches.py`, `rdf/turtle_statements.py`). The change is operations on
+values per slot (a named term and a predicate), compared as the import read the file; an
+operation the file holds already is skipped. A removed value's statement is re-laid alone in
+canonical layout, and the pull request names it. An added value of a term in the file is a new
+statement after its last one; a new term is appended. Every other byte stays, line endings
+included. Refused with `CONTENT_VERSION_CONFLICT`, naming the statement to edit upstream by
+hand: a slot that lacks a removed value but needs an added one (rule
+`earlier_change_not_upstream`, an earlier DMW change upstream lacks), a statement to re-lay that
+holds a comment (`commented_statement`), a change no named term owns (`no_named_owner`), or a
+result that is not exactly the expected graph (`not_exact`). The branch `dmw/change-set-<id>` is
+cut from the imported commit (`base_commit` of module A's `GitHubRepositoryWriter`), which
+module A finds in the history of the followed branch before the write (a tag or a rewritten
+branch is refused, rule `base_branch`) and again after it: rewritten meanwhile, the draft's
+title and body say so, and so does the Run ("base rewritten"). A file the branch changed since
+the import is named as moved on the Run and in the pull request, and Git shows the conflict:
+never an overwrite. A branch or pull request found again counts only on that commit and takes
+the new body. The body names the Thread, the change set and its competency
+questions (the CQ Manager ID where one was imported). One pull request carries one
+repository's modules imported at one commit from one branch, one module per file. Module A
+resolves the pinned address on the App's own GitHub host (`locate_repository`), reads the
+installation's grants first and refuses with `PERMISSION_DENIED`, rule `app_permission`,
+naming what is missing (`contents: write`), also when GitHub refuses the token saying its
+permissions are not granted; another refusal gives GitHub's own message. The Run records the pull request in the step's text; a rerun finds the same one by
+its content. After the upstream merges, the import of that commit takes the same graph, so
+`lost_local_edits` lets it pass.
+
 **Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
 the project's data model request, as its process checks already do (PG-5), so a generic shape is
 written once in the library and checks every project that pins it.
