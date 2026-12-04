@@ -190,8 +190,7 @@ class ModelClosure:
         missing = missing_writer_terms(self.core)
         if missing:
             details = {"core": self.core.reference, "missing_terms": ", ".join(sorted(missing))}
-            module = self.core_module
-            if module is not None and module.library is not None:
+            if self.waits_for_library_update():
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
                     "This project waits for its DMW library update; a curator merges it in "
@@ -210,6 +209,17 @@ class ModelClosure:
                 RdfGraphSource(name=str(module.reference), turtle=module.content)
                 for module in self.modules(PROCESS_GRAPHS)
             ),
+        )
+
+    def waits_for_library_update(self) -> bool:
+        """Whether the core is a pinned library's that lacks a term this server writes: this
+        version waits for the library update that brings it, so this server cannot check its
+        process graph (`process_sources`)."""
+        module = self.core_module
+        return (
+            module is not None
+            and module.library is not None
+            and bool(missing_writer_terms(self.core))
         )
 
     def _pinned_core(self) -> _PinnedCore | None:

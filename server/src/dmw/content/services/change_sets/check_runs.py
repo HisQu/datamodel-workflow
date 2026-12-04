@@ -162,7 +162,16 @@ async def base_check_run(
     `run_checks_at` checks a base; with `project_id` also the process graph's without a
     change context, as a merged version is checked. A stored run without the process report
     is checked again when it is asked for, and so is one a check of which stopped for a
-    reason that may pass (`CannotRunReason.is_transient`)."""
+    reason that may pass (`CannotRunReason.is_transient`). A base that waits for the DMW
+    library update the change brings (`waits_for_library_update`) has no process graph this
+    server can check: the head's process findings are then compared with an empty base, as
+    for a base run without the process report (`merge_blocks`)."""
+    if project_id is not None and await in_worker_thread(
+        lambda: model_closure(
+            context, base, context.open_store(base.collection_id)
+        ).waits_for_library_update()
+    ):
+        project_id = None
     stored = await context.records.check_runs.latest_for(change_set_id, base.commit)
     if (
         stored is not None
