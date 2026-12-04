@@ -9,7 +9,8 @@ import { parseNTriple, RDF_TYPE } from "../../../shared/rdf/nTriples";
 import { amountReadingOf, dateReadingOf, textFactsOf, titlesOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
 import { orderedLabels } from "../../ontology/viewer/ontologyModel";
 
-/** Predicates that name an individual: its name, not a row. */
+/** Predicates that name an individual: its name, not a row. D's regest view serves names by the same rule
+ * (`regest_view.py`, `dmw-regest-view/2`); P2 reads them from there and removes this copy. */
 const NAME_PREDICATES: ReadonlySet<string> = new Set([
   "http://www.w3.org/2000/01/rdf-schema#label",
   "http://www.w3.org/2004/02/skos/core#prefLabel",
