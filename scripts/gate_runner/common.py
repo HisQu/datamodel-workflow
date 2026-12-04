@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TextIO
 
-from .process_tree import ProcessTree
+from process_tree import ProcessTree
 
 if TYPE_CHECKING:
     from .phases import Phase

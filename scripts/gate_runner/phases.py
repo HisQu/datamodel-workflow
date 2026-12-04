@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from .process_tree import ProcessTree
+    from process_tree import ProcessTree
 
 PHASES_FILE: Final = "gate-phases.json"
 OUTCOMES_FILE: Final = "gate-outcomes.xml"

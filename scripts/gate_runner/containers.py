@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 import mongo_search
+from docker_command import START_SECONDS
 from mongo_search import SearchStackError
 
 from .common import (
@@ -25,7 +26,7 @@ from .common import (
     tool,
 )
 from .outcomes import FAILED, RERUN_LIMIT, listed_outcomes, rerun_verdict
-from .runs import remove_run
+from .runs import docker_lines, remove_run
 from .watch import ContainerWatch
 
 if TYPE_CHECKING:
@@ -258,19 +259,20 @@ def start_databases(
     compose_environment = {**environment, "DMW_NRESE_IMAGE": nrese_image}
     readiness: list[tuple[str, Callable[[], bool]]] = []
     if with_exchange:
-        run(
-            [*compose, "up", "--detach", *EXCHANGE_SERVICES],
-            snapshot,
-            compose_environment,
-        )
+        services = ", ".join(EXCHANGE_SERVICES)
+        print(f"\nStarting {services} ({gate_run.exchange_project}).", flush=True)  # noqa: T201
+        up = [*compose, "up", "--detach", *EXCHANGE_SERVICES]
+        docker_lines(*up, seconds=START_SECONDS, cwd=snapshot, env=compose_environment)
         qlever_url, nrese_url = (
             "http://"
-            + run(
-                [*compose, "port", service, getattr(exchange, f"{service}_port")],
-                snapshot,
-                compose_environment,
-                quiet=True,
-            ).strip()
+            + docker_lines(
+                *compose,
+                "port",
+                service,
+                getattr(exchange, f"{service}_port"),
+                cwd=snapshot,
+                env=compose_environment,
+            )[0].strip()
             for service in EXCHANGE_SERVICES
         )
         readiness.append(

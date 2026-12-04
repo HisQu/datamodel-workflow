@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import docker_labels
 import mongo_search
 import pinned_versions
-from docker_command import DockerUnanswered
+from docker_command import COMMAND_SECONDS, DockerUnanswered, run_docker
 from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
 
 from . import fleet, gta_input, packaged_install, proof_run
@@ -132,7 +132,10 @@ def windows_leftovers(*, remove: bool) -> None:
 
 
 def nrese_built(docker: str, image: str) -> bool:
-    return capture([docker, "image", "inspect", image, "--format", "{{.Id}}"]).returncode == 0
+    """Whether this host's Docker holds `image`; a Docker that doesn't answer within
+    COMMAND_SECONDS (an inspect, like a listing) is DockerUnanswered, which fails the gate."""
+    inspect = [docker, "image", "inspect", image, "--format", "{{.Id}}"]
+    return run_docker(inspect, seconds=COMMAND_SECONDS).returncode == 0
 
 
 def gate(
@@ -409,7 +412,7 @@ def run_in_snapshot(  # noqa: PLR0913
                 install_node_packages(snapshot, phase)
         body(snapshot, phases)
         failure = None
-    except GateError as error:
+    except (GateError, DockerUnanswered) as error:
         failure = str(error)
         raise
     finally:

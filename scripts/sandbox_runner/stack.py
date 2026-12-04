@@ -21,8 +21,8 @@ import mongo_search
 from docker_command import run_docker
 from gate_runner.common import tool
 from gate_runner.containers import http_ok
-from gate_runner.process_tree import ProcessTree
 from mongo_search import SearchStack, SearchStackError
+from process_tree import ProcessTree
 
 from . import SandboxError
 
@@ -103,11 +103,7 @@ class Service:
 
     def stop(self) -> None:
         self._tree.stop()
-        try:
-            self._tree.process.wait(STOP_SECONDS)
-        except subprocess.TimeoutExpired:
-            self._tree.process.kill()
-            self._tree.process.wait(STOP_SECONDS)
+        self._tree.process.wait(STOP_SECONDS)
         self._pump.join(STOP_SECONDS)
 
 

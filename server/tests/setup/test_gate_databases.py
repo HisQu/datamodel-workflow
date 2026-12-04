@@ -92,6 +92,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
 
     monkeypatch.setattr(gate.mongo_search, "start_disposable", start_disposable)
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
+    monkeypatch.setattr(gate, "docker_lines", lambda *_args, **_kwargs: ["127.0.0.1:1"])
     monkeypatch.setattr(gate, "wait_until", not_ready)
     monkeypatch.setattr(gate, "remove_run", remove_run)
     monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
@@ -133,13 +134,18 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
     monkeypatch.setattr(gate, "remove_run", lambda *_args: [])
     monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
 
-    def run(cmd: list[str], _cwd: Path, env: dict[str, str], **_kw: object) -> str:
+    def docker_lines(*argv: str, env: dict[str, str], **_kw: object) -> list[str]:
         seen.append(dict(env))
-        if "port" in cmd:
-            assert cmd[-2:] in (["qlever", "7001"], ["nrese", "8080"])
-            return "127.0.0.1:42221\n" if cmd[-2] == "qlever" else "127.0.0.1:42222\n"
+        if "port" in argv:
+            assert list(argv[-2:]) in (["qlever", "7001"], ["nrese", "8080"])
+            return ["127.0.0.1:42221"] if argv[-2] == "qlever" else ["127.0.0.1:42222"]
+        return []
+
+    def run(_cmd: list[str], _cwd: Path, env: dict[str, str], **_kw: object) -> str:
+        seen.append(dict(env))
         return ""
 
+    monkeypatch.setattr(gate, "docker_lines", docker_lines)
     monkeypatch.setattr(gate, "run", run)
 
     gate.test_against_databases(
