@@ -20,7 +20,7 @@ from dmw.content.public.project import (
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from tests.content.process.test_project_libraries import AUTHOR
-from tests.content.term_alignment.test_upstream_follows import (
+from tests.content.term_alignment.upstream_follow_support import (
     PATH,
     _pinned_project,
     settings,  # noqa: F401 - the fixture that allows a local upstream
