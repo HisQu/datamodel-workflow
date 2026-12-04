@@ -64,7 +64,7 @@ describe("valuePreview", () => {
     };
     const preview = valuePreview("check_report", report);
     expect(preview).toMatchObject({ kind: "checks", run: { status: "fail" } });
-    expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional benefice names no diocese.", severity: "violation" }]);
+    expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional benefice names no diocese.", severity: "violation", focus: null }]);
   });
 
   // Spec: #236 review round 1 (S1, S3): a merged version's checks name no check run (check_tool.py's

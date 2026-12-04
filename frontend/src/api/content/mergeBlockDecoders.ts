@@ -15,15 +15,20 @@ export interface ShapeViolation {
   readonly checkTitle: string | null;
   readonly finding: CheckFinding;
 }
-/** A head's shapes violations split against its base (R-3): the review's, and the editor's for a draft. */
-export interface ShapeViolations {
+/** A head's findings of one kind split against its base (R-3). */
+export interface FindingSplit {
   readonly introduced: readonly ShapeViolation[];
   readonly preExisting: readonly ShapeViolation[];
-  /** New violations the engine's counts prove beyond the listed ones: they block too. */
+  /** New findings the engine's counts prove beyond the listed ones; new violations among them block too. */
   readonly unlistedIntroduced: number;
   /** Checks neither the lists nor the counts could compare, or whose base did not run: they block nothing (R-3). */
   readonly uncomparedCheckIds: readonly string[];
 }
+/** A head's shapes violations split against its base (R-3), the review's and the editor's for a draft; beside them its warnings and infos, which never block. */
+export interface ShapeViolations extends FindingSplit {
+  readonly nonBlocking: FindingSplit;
+}
+export const NO_FINDINGS: FindingSplit = { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] };
 /** The server's R-3 verdict; the web never infers it from the listed findings. */
 /** An item the change keeps up to date that the merge would land out of date (ADR-0044). */
 export interface MaintainedBlock {
@@ -58,14 +63,20 @@ const FINDING_SEVERITIES = enumMembers<FindingSeverity>({ violation: true, warni
 export interface ResultFinding {
   readonly message: string;
   readonly severity: FindingSeverity | null;
+  /** The node the finding is about, in N-Triples syntax; `null` for none, absent where the report names none (a tool's `check_report`). */
+  readonly focus?: string | null;
 }
 
 const readSeverity = (finding: JsonObject): FindingSeverity => readOneOf(finding, "severity", FINDING_SEVERITIES);
 
-/** A finding's message and severity, as a check result lists it (only a violation fails a check). */
+/** A finding's message, severity and node, as a check result lists it (only a violation fails a check). */
 export function readListedFinding(value: unknown): ResultFinding {
   const finding = readObject(value, "finding");
-  return { message: readString(finding, "message"), severity: finding["severity"] === undefined ? null : readSeverity(finding) };
+  return {
+    message: readString(finding, "message"),
+    severity: finding["severity"] === undefined ? null : readSeverity(finding),
+    ...(finding["focus"] === undefined ? {} : { focus: readNullableString(finding, "focus") }),
+  };
 }
 function readShapeViolation(value: unknown): ShapeViolation {
   const violation = readObject(value, "shape violation");
@@ -78,14 +89,17 @@ function readShapeViolation(value: unknown): ShapeViolation {
     },
   };
 }
-export function readShapeViolations(value: unknown): ShapeViolations {
-  const shapes = readObject(value, "shape violations");
+function readFindingSplit(shapes: JsonObject): FindingSplit {
   return {
-    introduced: readArray(shapes["introduced"], "introduced violations", readShapeViolation),
-    preExisting: readArray(shapes["pre_existing"], "pre-existing violations", readShapeViolation),
+    introduced: readArray(shapes["introduced"], "introduced findings", readShapeViolation),
+    preExisting: readArray(shapes["pre_existing"], "pre-existing findings", readShapeViolation),
     unlistedIntroduced: readInteger(shapes, "unlisted_introduced"),
     uncomparedCheckIds: readStringList(shapes, "uncompared_check_ids"),
   };
+}
+export function readShapeViolations(value: unknown): ShapeViolations {
+  const shapes = readObject(value, "shape violations");
+  return { ...readFindingSplit(shapes), nonBlocking: readFindingSplit(readObject(shapes["non_blocking"], "non-blocking findings")) };
 }
 const MAINTAINED_FIXES = ["rebuild", "update_from_main", "change_declaration"] as const;
 function readMaintainedBlock(value: unknown): MaintainedBlock {

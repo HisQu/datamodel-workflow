@@ -8566,6 +8566,38 @@
         "title": "FindingSeverity",
         "type": "string"
       },
+      "FindingSplitBody": {
+        "additionalProperties": false,
+        "description": "Findings of the head split by whether its base had them.",
+        "properties": {
+          "introduced": {
+            "description": "Findings the change brings, which its base does not have. New violations block the merge until the change set is revised (its model or its shapes).",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Introduced",
+            "type": "array"
+          },
+          "pre_existing": {
+            "description": "Findings the base already has: listed, never blocking.",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Pre Existing",
+            "type": "array"
+          },
+          "uncompared_check_ids": {
+            "description": "Checks whose findings are not all listed, at the head or the base: they are not compared and block nothing; a failing check needs the acknowledgement.",
+            "items": {"type": "string"},
+            "title": "Uncompared Check Ids",
+            "type": "array"
+          },
+          "unlisted_introduced": {
+            "description": "New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.",
+            "title": "Unlisted Introduced",
+            "type": "integer"
+          }
+        },
+        "required": ["introduced", "pre_existing", "unlisted_introduced", "uncompared_check_ids"],
+        "title": "FindingSplitBody",
+        "type": "object"
+      },
       "FirstAdministratorSetupBody": {
         "additionalProperties": false,
         "properties": {
@@ -20720,32 +20752,43 @@
       },
       "ShapeViolationsBody": {
         "additionalProperties": false,
+        "description": "The violations, and beside them the warnings and infos, split the same way.",
         "properties": {
           "introduced": {
-            "description": "Violations the change brings, which its base does not have: they block the merge until the change set is revised (its model or its shapes).",
+            "description": "Findings the change brings, which its base does not have. New violations block the merge until the change set is revised (its model or its shapes).",
             "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
             "title": "Introduced",
             "type": "array"
           },
+          "non_blocking": {
+            "$ref": "#/components/schemas/FindingSplitBody",
+            "description": "The warnings and infos, split the same way; they never block."
+          },
           "pre_existing": {
-            "description": "Violations the base already has: listed, never blocking.",
+            "description": "Findings the base already has: listed, never blocking.",
             "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
             "title": "Pre Existing",
             "type": "array"
           },
           "uncompared_check_ids": {
-            "description": "Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.",
+            "description": "Checks whose findings are not all listed, at the head or the base: they are not compared and block nothing; a failing check needs the acknowledgement.",
             "items": {"type": "string"},
             "title": "Uncompared Check Ids",
             "type": "array"
           },
           "unlisted_introduced": {
-            "description": "New violations the engine's counts prove beyond the listed ones: they block the merge too.",
+            "description": "New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.",
             "title": "Unlisted Introduced",
             "type": "integer"
           }
         },
-        "required": ["introduced", "pre_existing", "unlisted_introduced", "uncompared_check_ids"],
+        "required": [
+          "introduced",
+          "pre_existing",
+          "unlisted_introduced",
+          "uncompared_check_ids",
+          "non_blocking"
+        ],
         "title": "ShapeViolationsBody",
         "type": "object"
       },

@@ -10905,6 +10905,32 @@ export interface components {
          * @enum {string}
          */
         FindingSeverity: "violation" | "warning" | "info";
+        /**
+         * FindingSplitBody
+         * @description Findings of the head split by whether its base had them.
+         */
+        FindingSplitBody: {
+            /**
+             * Introduced
+             * @description Findings the change brings, which its base does not have. New violations block the merge until the change set is revised (its model or its shapes).
+             */
+            introduced: components["schemas"]["ShapeViolationBody"][];
+            /**
+             * Pre Existing
+             * @description Findings the base already has: listed, never blocking.
+             */
+            pre_existing: components["schemas"]["ShapeViolationBody"][];
+            /**
+             * Uncompared Check Ids
+             * @description Checks whose findings are not all listed, at the head or the base: they are not compared and block nothing; a failing check needs the acknowledgement.
+             */
+            uncompared_check_ids: string[];
+            /**
+             * Unlisted Introduced
+             * @description New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.
+             */
+            unlisted_introduced: number;
+        };
         /** FirstAdministratorSetupBody */
         FirstAdministratorSetupBody: {
             /** Display Name */
@@ -18540,26 +18566,31 @@ export interface components {
             check_title: string | null;
             finding: components["schemas"]["CheckFindingBody"];
         };
-        /** ShapeViolationsBody */
+        /**
+         * ShapeViolationsBody
+         * @description The violations, and beside them the warnings and infos, split the same way.
+         */
         ShapeViolationsBody: {
             /**
              * Introduced
-             * @description Violations the change brings, which its base does not have: they block the merge until the change set is revised (its model or its shapes).
+             * @description Findings the change brings, which its base does not have. New violations block the merge until the change set is revised (its model or its shapes).
              */
             introduced: components["schemas"]["ShapeViolationBody"][];
+            /** @description The warnings and infos, split the same way; they never block. */
+            non_blocking: components["schemas"]["FindingSplitBody"];
             /**
              * Pre Existing
-             * @description Violations the base already has: listed, never blocking.
+             * @description Findings the base already has: listed, never blocking.
              */
             pre_existing: components["schemas"]["ShapeViolationBody"][];
             /**
              * Uncompared Check Ids
-             * @description Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.
+             * @description Checks whose findings are not all listed, at the head or the base: they are not compared and block nothing; a failing check needs the acknowledgement.
              */
             uncompared_check_ids: string[];
             /**
              * Unlisted Introduced
-             * @description New violations the engine's counts prove beyond the listed ones: they block the merge too.
+             * @description New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.
              */
             unlisted_introduced: number;
         };

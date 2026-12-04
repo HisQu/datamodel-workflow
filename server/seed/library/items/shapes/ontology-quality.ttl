@@ -35,7 +35,7 @@ qp:Prefixes a owl:Ontology ;
 qp:TermLabels a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
     sh:sparql [
-        sh:message "QP-1: a term of the model has an rdfs:label or skos:prefLabel." ;
+        sh:message "QP-1: give this term a label (rdfs:label or skos:prefLabel)." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT $this WHERE {
@@ -48,7 +48,7 @@ qp:TermLabels a sh:NodeShape ;
                 FILTER NOT EXISTS { $this rdfs:label|skos:prefLabel ?label }
             }""" ] ,
     [
-        sh:message "QP-2: a term of the model has at most one label per language." ;
+        sh:message "QP-2: keep one label per language for this term; merge or remove \"{?value}\" or its twin." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT DISTINCT $this ?value WHERE {
@@ -67,7 +67,7 @@ qp:TermHygiene a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
     sh:severity sh:Warning ;
     sh:sparql [
-        sh:message "QP-3: a current term of the model has a definition (obo:IAO_0000115 or skos:definition)." ;
+        sh:message "QP-3: add a definition to this term (obo:IAO_0000115 or skos:definition)." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT $this WHERE {
@@ -81,7 +81,7 @@ qp:TermHygiene a sh:NodeShape ;
                 FILTER NOT EXISTS { $this obo:IAO_0000115|skos:definition ?definition }
             }""" ] ,
     [
-        sh:message "QP-4: no two current terms of the model share a label in the same language." ;
+        sh:message "QP-4: this term has the same label as {?value}; rename one of them, or deprecate the duplicate." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT DISTINCT $this ?value WHERE {
@@ -104,7 +104,7 @@ qp:TermHygiene a sh:NodeShape ;
                 }
             }""" ] ,
     [
-        sh:message "QP-5: a label or definition of the model's terms has no leading, trailing or doubled space, and a label no line break." ;
+        sh:message "QP-5: remove the leading, trailing or doubled spaces, or the line break in a label, from \"{?value}\"." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT DISTINCT $this ?value WHERE {
@@ -120,7 +120,7 @@ qp:TermHygiene a sh:NodeShape ;
                     || (?property IN (rdfs:label, skos:prefLabel) && REGEX(STR(?value), "[\\\\r\\\\n]")))
             }""" ] ,
     [
-        sh:message "QP-6: a label or definition of the model's terms says its language (a language tag)." ;
+        sh:message "QP-6: add a language tag to \"{?value}\"." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT DISTINCT $this ?value WHERE {
@@ -135,7 +135,7 @@ qp:TermHygiene a sh:NodeShape ;
                 FILTER (isLiteral(?value) && LANG(?value) = "")
             }""" ] ,
     [
-        sh:message "QP-7: a deprecated term of the model names what replaces it (dcterms:isReplacedBy or obo:IAO_0100001), or says in a skos:editorialNote that nothing does." ;
+        sh:message "QP-7: name what replaces this deprecated term (dcterms:isReplacedBy or obo:IAO_0100001), or say in a skos:editorialNote that nothing does." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT $this WHERE {
@@ -149,7 +149,7 @@ qp:TermHygiene a sh:NodeShape ;
                 FILTER NOT EXISTS { $this dcterms:isReplacedBy|obo:IAO_0100001|skos:editorialNote ?replacement }
             }""" ] ,
     [
-        sh:message "QP-8: a current term of the model builds on no deprecated term, and a replacement is not deprecated itself." ;
+        sh:message "QP-8: point this term to the current replacement of the deprecated term {?value}." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT DISTINCT $this ?value WHERE {
@@ -168,7 +168,7 @@ qp:TermHygiene a sh:NodeShape ;
                 ?value owl:deprecated true .
             }""" ] ,
     [
-        sh:message "QP-9: a term an ontology of the model defines lies under that ontology's IRI or its preferred namespace." ;
+        sh:message "QP-9: move this term under the IRI or preferred namespace of its ontology {?value}, or point rdfs:isDefinedBy to the right ontology." ;
         sh:prefixes qp:Prefixes ;
         sh:select """
             SELECT $this ?value WHERE {
@@ -186,15 +186,15 @@ qp:Ontologies a sh:NodeShape ;
         sh:path [ sh:alternativePath ( dcterms:title rdfs:label ) ] ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "QP-10: an ontology of the model has a title (dcterms:title or rdfs:label)." ;
+        sh:message "QP-10: give this ontology a title (dcterms:title or rdfs:label)." ;
     ] , [
         sh:path dcterms:license ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "QP-11: an ontology of the model names its licence (dcterms:license)." ;
+        sh:message "QP-11: name this ontology's licence (dcterms:license)." ;
     ] , [
         sh:path [ sh:alternativePath ( owl:versionIRI owl:versionInfo ) ] ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "QP-12: an ontology of the model names its version (owl:versionIRI or owl:versionInfo)." ;
+        sh:message "QP-12: name this ontology's version (owl:versionIRI or owl:versionInfo)." ;
     ] .

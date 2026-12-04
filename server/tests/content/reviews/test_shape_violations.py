@@ -9,7 +9,7 @@ from typing import Final
 
 from dmw.content.domain.project_items import CheckRun, CheckRunId
 from dmw.content.reviews.rules import merge_blocks
-from dmw.content.reviews.shape_violations import shape_violations
+from dmw.content.reviews.shape_violations import compares_with_base, shape_violations
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckFinding,
@@ -147,6 +147,64 @@ def test_warnings_infos_and_checks_that_did_not_run_never_block() -> None:
 
     assert not split.blocks
     assert split.pre_existing == ()
+
+
+def test_warnings_are_split_into_new_and_already_there_and_never_block() -> None:
+    # Spec: Johannes, 3 Dec 12:05: an import that changed no module showed old warnings as if
+    # they were its own. What the base had is already there; only the rest is the change's.
+    old, new, other = _version(PROMPT, OLD), _version(PROMPT, NEW), _version(SHAPES, NEW)
+    head = _shapes(
+        _finding(new, severity=FindingSeverity.WARNING),
+        _finding(other, severity=FindingSeverity.WARNING),
+        shapes_version=NEW,
+        violation_count=0,
+    )
+    base = _shapes(_finding(old, severity=FindingSeverity.WARNING), violation_count=0)
+
+    split = shape_violations([head], [base], same_item=IRIS.without_versions)
+
+    assert [entry.finding.focus for entry in split.non_blocking.pre_existing] == [new]
+    assert [entry.finding.focus for entry in split.non_blocking.introduced] == [other]
+    assert not split.blocks
+    assert (split.introduced, split.pre_existing) == ((), ())
+
+
+def test_a_new_warning_never_takes_the_base_match_of_an_info_on_its_node() -> None:
+    # Spec: Sol r1 P2 witness: an info at the base, kept, plus a warning on the same node with
+    # the same rule and message; the warning is the change's, the info was already there.
+    focus = _version(PROMPT, OLD)
+    info = _finding(focus, severity=FindingSeverity.INFO)
+    warning = _finding(focus, severity=FindingSeverity.WARNING)
+
+    split = shape_violations(
+        [_shapes(warning, info, violation_count=0)],
+        [_shapes(info, violation_count=0)],
+        same_item=IRIS.without_versions,
+    ).non_blocking
+
+    assert [entry.finding.severity for entry in split.introduced] == [FindingSeverity.WARNING]
+    assert [entry.finding.severity for entry in split.pre_existing] == [FindingSeverity.INFO]
+
+
+def test_a_cut_list_stored_before_counts_still_proves_new_warnings() -> None:
+    # Spec: Sol r1 P2 witness: no stored violation count, one finding listed of two at the base
+    # and of three at the head; a listed warning shows every violation is listed, so the head
+    # has at least one new warning.
+    focus = _version(PROMPT, OLD)
+    head = _shapes(_finding(focus, severity=FindingSeverity.WARNING), finding_count=3)
+    base = _shapes(_finding(focus, severity=FindingSeverity.WARNING), finding_count=2)
+
+    split = shape_violations([head], [base], same_item=IRIS.without_versions).non_blocking
+
+    assert split.unlisted_introduced == 1
+
+
+def test_a_head_with_only_warnings_is_compared_with_its_base() -> None:
+    # Spec: 3 Dec 12:05: warnings alone must still say whether the change brought them.
+    head = _shapes(_finding(_version(PROMPT, NEW), severity=FindingSeverity.WARNING))
+
+    assert compares_with_base([head])
+    assert not compares_with_base([_shapes()])
 
 
 def test_a_violation_that_was_a_warning_at_the_base_is_new() -> None:
