@@ -25,8 +25,7 @@ from dmw.content.domain.change_sets import ChangeSetErasure, ChangeSetState
 from dmw.content.domain.run_change_sets import ChangeSetKeep, RunChangeSet
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import remove_change_set_references
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

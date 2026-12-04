@@ -18,8 +18,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final, override
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, generate_uuid7
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields

@@ -15,8 +15,7 @@ from dmw.accounts import AccessAction, Action
 from dmw.api.routes.threads.dependencies import ThreadCaller
 from dmw.content.public.process import NOTHING_NEEDED
 from dmw.kernel.action_decisions import PermissionRefusal
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.viewer_actions import ViewerActionName

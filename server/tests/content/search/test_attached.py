@@ -8,8 +8,7 @@ import pytest
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.public.corpus import AttachedKind, AttachedState, LabelRef
 from dmw.content.search.attached import DEVELOPMENT_ORDER
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
 

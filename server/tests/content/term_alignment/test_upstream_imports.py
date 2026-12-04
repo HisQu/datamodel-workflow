@@ -25,8 +25,7 @@ from dmw.content.term_alignment.upstream_modules import (
     require_admissible_pins,
     require_one_pin_per_module,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
 STANDARD = "https://github.com/fictional-w3c/time"

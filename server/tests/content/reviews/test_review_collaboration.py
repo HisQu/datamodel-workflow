@@ -27,8 +27,7 @@ from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.presence import ReviewPresence
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.kernel.checks import CheckKind, CheckResult, CheckStatus
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins

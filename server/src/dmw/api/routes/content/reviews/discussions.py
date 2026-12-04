@@ -43,8 +43,7 @@ from dmw.content.public.reviews import (
     SubjectKind,
 )
 from dmw.content.public.services import review_subjects as review_discussion_subjects
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import ThreadEntryRef
 

@@ -28,8 +28,7 @@ from dmw.content.public.process import (
     SubjectTextSelector,
 )
 from dmw.content.public.project import CompetencyQuestionVersion, ProjectItemKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.preparation.earlier_results import read_context
 from dmw.threads.preparation.few_shot_examples import (

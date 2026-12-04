@@ -32,8 +32,7 @@ from dmw.content.domain.segment_citations import (
     SegmentCitation,
 )
 from dmw.content.process.translations import LanguageTag
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import MAXIMUM_SEGMENT_ORDINAL, SegmentPath, SegmentStep
 
 if TYPE_CHECKING:

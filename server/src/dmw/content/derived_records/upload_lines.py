@@ -19,8 +19,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError
 
 from dmw.content.derived_records.model import MAXIMUM_RECORD_BYTES, DerivedRecord
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

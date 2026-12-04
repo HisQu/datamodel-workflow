@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.process import NOTHING_NEEDED, StepStart, WiringFacts, needed_steps
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path

@@ -20,8 +20,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.version_references import version_reference
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:

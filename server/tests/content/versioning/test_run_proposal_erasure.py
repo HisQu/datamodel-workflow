@@ -24,8 +24,7 @@ from dmw.content.versioning.repository_layout import (
     ChangeSetArchiveOutcome,
     change_set_archive_reference,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.refs import ThreadEntryRef
 from tests.content.versioning.proposal_erasure_support import (

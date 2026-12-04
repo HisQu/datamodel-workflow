@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import ValueKind
 from dmw.kernel.checks import CheckStatus, FindingSeverity
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.turn_entries import AnnotationSet
 from dmw.threads.preparation.rendering import annotation_lines
 from dmw.threads.preparation.step_catalogue.catalogue import (

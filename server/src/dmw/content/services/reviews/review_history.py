@@ -11,8 +11,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Protocol
 
 from dmw.content.reviews.history import HistoricalDecision, HistoricalTransition, ReviewHistory
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Collection, Mapping

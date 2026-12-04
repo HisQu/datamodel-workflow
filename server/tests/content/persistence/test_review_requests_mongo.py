@@ -12,8 +12,7 @@ import pytest
 from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.public.reviews import ReviewRequest, ReviewRequestId, ReviewRequestState
 from dmw.content.reviews.requests import ReviewRequestEvent
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 

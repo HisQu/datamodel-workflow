@@ -42,8 +42,7 @@ from dmw.content.search.ports import (
 )
 from dmw.content.search.segment_texts import indexed_texts, indexed_units
 from dmw.kernel.config import SearchEngine
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.persistence.documents import SEARCH_SCORE_FIELD, SearchIndexDefinition
 from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef

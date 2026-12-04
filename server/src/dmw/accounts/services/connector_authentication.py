@@ -24,8 +24,7 @@ from dmw.accounts.domain.connectors import (
 )
 from dmw.accounts.domain.permissions import Principal
 from dmw.accounts.domain.users import AccountState
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from datetime import datetime

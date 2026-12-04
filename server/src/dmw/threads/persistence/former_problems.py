@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import ErrorCode
 from dmw.threads.domain.turn_entries import without_echoed_words
 
 if TYPE_CHECKING:

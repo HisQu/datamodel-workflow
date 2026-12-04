@@ -8,8 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, UserAuthor
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOL_PERMISSIONS
 

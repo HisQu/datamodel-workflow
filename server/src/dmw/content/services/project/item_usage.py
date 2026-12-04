@@ -11,8 +11,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.item_usage_reads import held_versions, item_readers
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:

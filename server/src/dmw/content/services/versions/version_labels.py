@@ -35,8 +35,7 @@ from dmw.content.versions.label_history import (
     whole_proposal,
 )
 from dmw.content.versions.reasons import ChangeReason
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

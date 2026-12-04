@@ -52,8 +52,7 @@ from dmw.content.services.process.maintained_verdicts import (
 from dmw.content.services.process.term_card_reads import term_card_reads
 from dmw.content.versioning.branch_operations import prospective_merge
 from dmw.content.versioning.ports import CommitDescription
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.project import OntologyModuleContent, ReplaceItem
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.process.maintained_support import (
     AUTHOR,
     EXTRA_MODULE,

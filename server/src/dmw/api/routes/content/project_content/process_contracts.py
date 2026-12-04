@@ -55,8 +55,7 @@ from dmw.content.public.services import (
     PreparedWorkflow,
     PrepareIntent,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import VersionRef
 

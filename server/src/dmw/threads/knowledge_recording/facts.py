@@ -22,8 +22,7 @@ from dmw.data import (
     RecordedRoute,
     RecordedStatement,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.content_annotations import (
     kept_from_knowledge_data,

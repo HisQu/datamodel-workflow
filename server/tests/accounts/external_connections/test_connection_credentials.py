@@ -32,8 +32,7 @@ from dmw.accounts.external_connections.model import (
     UpstreamAccount,
 )
 from dmw.accounts.persistence.storage import MongoAccountRecords
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault

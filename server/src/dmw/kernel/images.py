@@ -11,8 +11,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Final
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 PICTURE_MAXIMUM_BYTES: Final = 2 * 1024 * 1024
 PICTURE_LIMIT_TEXT: Final = f"{PICTURE_MAXIMUM_BYTES // (1024 * 1024)} MB"

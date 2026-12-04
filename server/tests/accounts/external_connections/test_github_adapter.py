@@ -15,8 +15,7 @@ from dmw.accounts.external_connections.github.adapter import locate_repository
 from dmw.accounts.external_connections.model import ProviderOff, RemoteRevocation
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
 from dmw.kernel.config import GitHubAppSettings
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import remote_identity
 from tests.accounts.external_connections.fake_github import SECOND_INSTALLATION_ID, USER_LOGIN
 from tests.accounts.external_connections.support import (

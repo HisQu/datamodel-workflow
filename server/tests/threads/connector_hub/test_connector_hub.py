@@ -9,8 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId, TurnId, UserId
 from dmw.threads import (

@@ -37,8 +37,7 @@ from dmw.api.routes.content.reviews.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRI
 from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
 from dmw.api.routes.data.knowledge_inbox import knowledge_inbox
 from dmw.content.public.reviews import CandidateId, ReviewRequestId
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
 

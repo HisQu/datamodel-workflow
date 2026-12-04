@@ -22,8 +22,7 @@ from dmw.api.browser_sessions import Door, PresentedSession, enter
 from dmw.api.paths import api_path
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import Accounts
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 companion_sign_in_router = APIRouter(prefix="/accounts/companion", tags=["accounts"])
 

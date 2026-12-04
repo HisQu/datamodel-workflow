@@ -26,8 +26,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import Iri as SyntaxIri
 from dmw.content.rdf.terms import Literal as SyntaxLiteral
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.rdf import Iri
 from dmw.kernel.released_ontologies import released_ontology

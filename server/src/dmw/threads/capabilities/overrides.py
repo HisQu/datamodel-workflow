@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from dmw.content.public.process import CapabilityOverrideEntry
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.capability_basis import CapabilitySource
 
 if TYPE_CHECKING:

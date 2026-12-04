@@ -29,8 +29,7 @@ from typing import TYPE_CHECKING, Final, Self, override
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.search.matching import text_matches
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:

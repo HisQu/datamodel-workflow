@@ -17,8 +17,7 @@ import pytest
 from dmw.data import ExtractionRecord, ResultKey
 from dmw.data.knowledge.domain.curation import CurationState, GraphDigests
 from dmw.data.knowledge.domain.lineages import lineage_of, proposals_to_supersede
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload

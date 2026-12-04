@@ -21,8 +21,7 @@ from dmw.api.problem_responses import error_response
 from dmw.api.request_ids import request_id_of
 from dmw.api.resources import resources_of
 from dmw.api.threads_ports import skills_are_files
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

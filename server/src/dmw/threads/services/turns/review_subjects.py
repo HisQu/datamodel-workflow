@@ -6,8 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.versioning import STATES_THAT_TAKE_COMMITS
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.turn_entries import ChangeSetResult

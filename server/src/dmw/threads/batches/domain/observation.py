@@ -13,8 +13,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import StepStart
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload

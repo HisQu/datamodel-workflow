@@ -13,8 +13,7 @@ from dmw.content.corpus.tree_layout import (
     item_id_of_document_path,
 )
 from dmw.content.domain.documents import DocumentVersion, segment_paths
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

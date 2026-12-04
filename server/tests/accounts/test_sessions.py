@@ -19,8 +19,7 @@ from dmw.accounts import (
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.persistence.sessions import SessionRepository
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME, UserRepository
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError

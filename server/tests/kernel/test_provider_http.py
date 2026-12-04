@@ -8,8 +8,7 @@ from typing import Final
 
 import pytest
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderHttp, ProviderResponse
 
 pytestmark = pytest.mark.asyncio

@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.versioning.branch_operations import HISTORY_SEARCH_LIMIT
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 

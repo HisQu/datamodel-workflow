@@ -14,8 +14,7 @@ import pyoxigraph
 
 from dmw.content.rdf.ports import ParsedTurtle
 from dmw.content.rdf.terms import BlankNode, Iri, Literal, RdfTriple
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

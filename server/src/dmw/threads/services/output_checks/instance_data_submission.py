@@ -8,8 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.kernel.checks import ClaimKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 from dmw.threads.services.output_checks.span_anchoring import anchor_span
 

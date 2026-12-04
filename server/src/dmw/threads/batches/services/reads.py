@@ -7,8 +7,7 @@ from dataclasses import dataclass
 from functools import reduce
 from typing import TYPE_CHECKING, final
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.batches.domain.observation import UsageSum
 from dmw.threads.batches.domain.progress import FinishedSpan, batch_progress
 from dmw.threads.batches.domain.scheduling import ItemCounts, RouteCondition

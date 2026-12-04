@@ -33,8 +33,7 @@ from dmw.data.knowledge.graphs.packages import (
 )
 from dmw.data.knowledge.services.acceptance_checks import require_checks_pass
 from dmw.data.knowledge.services.encoding import resolve_encoding
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, term_text
 from dmw.kernel.refs import ResultKey
 
@@ -109,7 +108,9 @@ class Extractions:
     async def impact_candidates(self, project_id: ProjectId) -> list[ExtractionRecord]:
         """All accepted results, without the UI listing limit."""
         return await self._context.records.extractions.list_of_project(
-            project_id, state=CurationState.ACCEPTED, limit=None
+            project_id,
+            state=CurationState.ACCEPTED,
+            limit=None,
         )
 
     async def carry_forward(

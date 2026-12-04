@@ -11,8 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.services.process.process_contracts import ProcessContractService
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import ThreadStartedPayload
 from tests.threads.start_support import cut_off_after_the_record
 

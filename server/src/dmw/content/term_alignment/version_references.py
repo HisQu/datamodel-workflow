@@ -28,8 +28,7 @@ from typing import Final, NoReturn
 from urllib.parse import unquote, urlsplit
 
 from dmw.content.term_alignment.upstream_modules import is_commit, is_upstream_ref
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.problem_causes import RepositoryReferenceUnreadableCause
 from dmw.kernel.remote_addresses import (
     GITHUB_HOST,

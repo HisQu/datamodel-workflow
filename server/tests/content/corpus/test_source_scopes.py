@@ -9,8 +9,7 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode, SourceScope
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION

@@ -21,8 +21,7 @@ from dmw.kernel.checks import (
     ShapesCheck,
     acceptance_gate,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from tests.data.shacl_engines import ENGINE_UNDER_TEST
 from tests.fictional_ontologies import CORE_TURTLE, EXAMPLES_TURTLE, PERSON_NAME_SHAPES_TURTLE
 

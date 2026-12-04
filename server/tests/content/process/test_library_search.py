@@ -14,8 +14,7 @@ from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem, ShapesContent
 from dmw.content.services.process import version_catalog
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.fictional_definitions import LABELS, REVIEW_STEP

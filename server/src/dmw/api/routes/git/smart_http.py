@@ -21,8 +21,7 @@ from dmw.api.resources import git_access_of, resources_of
 from dmw.content.public.git_host import GitHttpRequest, GitSmartHttp, Pusher
 from dmw.content.public.versioning import CollectionKind, CollectionRecord
 from dmw.kernel.config import HostingSettings
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 
 REPOSITORY_SUFFIX = ".git"

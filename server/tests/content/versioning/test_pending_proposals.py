@@ -16,8 +16,7 @@ from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets import proposal_retries
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.content.corpus.test_keyed_corpus_import import keyed_corpus_import
 from tests.support import admit_any_pins

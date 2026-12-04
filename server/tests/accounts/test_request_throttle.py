@@ -8,8 +8,7 @@ import pytest
 
 from dmw.accounts import ClientAddress, EmailAddress
 from dmw.accounts.services.request_throttle import RequestThrottle
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.support import ControlledClock
 
 

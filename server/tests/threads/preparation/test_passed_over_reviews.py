@@ -20,7 +20,7 @@ from dmw.content.public.process import (
     WiringFacts,
     needed_steps,
 )
-from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.batches.domain.observation import ChildStatus, observe_child
 from dmw.threads.batches.domain.settings import HumanStepHandling, defers_waiting_step

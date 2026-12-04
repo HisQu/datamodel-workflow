@@ -28,8 +28,7 @@ from dmw.content.search.mongo_corpus_search import (
 from dmw.content.search.mongo_query import SEARCH_INDEX_NAME
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.search.sqlite_files import CorpusIndexFiles, table_names
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.persistence.documents import SearchIndexDefinition
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId

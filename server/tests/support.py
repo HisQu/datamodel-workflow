@@ -14,8 +14,7 @@ from dmw.kernel.config import (
     DmwSettings,
     load_settings,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io

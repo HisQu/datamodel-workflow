@@ -51,8 +51,7 @@ from dmw.data import (
     source_graph_quads,
     source_segment_paths,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.rdf import Quad, canonical_n_triples
 from dmw.kernel.refs import CollectionVersionRef, ResultKey, VersionRef

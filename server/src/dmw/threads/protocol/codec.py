@@ -19,8 +19,7 @@ from typing import TYPE_CHECKING, Final, get_args
 
 from pydantic import TypeAdapter, ValidationError
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.protocol.connector_messages import ConnectorToServerMessage
 from dmw.threads.protocol.envelope import ReceivedEnvelope

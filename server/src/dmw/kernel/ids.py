@@ -24,8 +24,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Final, Self, final, override
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 _UUID_VERSION_7: Final = 7
 _COUNTER_BITS: Final = 42

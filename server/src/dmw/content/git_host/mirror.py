@@ -21,8 +21,7 @@ from dmw.content.git_host.model import MirrorFetchResult, MirrorIn, MirrorStatus
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
 from dmw.content.git_host.sidecars import write_sidecar
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import readable_remote
 
 if TYPE_CHECKING:

@@ -27,8 +27,7 @@ from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_SCHEMA,
     UpstreamModules,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.conftest import settings_for

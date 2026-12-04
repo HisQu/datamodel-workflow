@@ -23,8 +23,7 @@ from dmw.content.public.process import (
 )
 from dmw.content.public.project import ChangeSetView, CreateItem, ProjectItemKind, ReplaceItem
 from dmw.content.services.process.process_lifecycles import RunScope
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.fictional_definitions import (

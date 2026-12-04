@@ -56,8 +56,7 @@ from dmw.content.process.tool_parameters import (
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (

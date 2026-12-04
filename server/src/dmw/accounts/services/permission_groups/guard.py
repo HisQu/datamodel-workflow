@@ -35,8 +35,7 @@ from dmw.accounts.services.shared_lookups import (
     already_exists,
     not_found,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ProjectAccessChanged
 
 if TYPE_CHECKING:

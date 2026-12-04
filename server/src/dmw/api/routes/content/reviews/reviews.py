@@ -42,8 +42,7 @@ from dmw.content.public.reviews import (
     review_actions,
 )
 from dmw.content.public.services import NO_MAINTAINED_BLOCKS
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import MergeAcknowledgementAnswer, ReleaseAnswer, ReviewAnswer

@@ -26,8 +26,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, final
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ChangeSetId, ThreadId, TurnId
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.events import ThreadListingChanged

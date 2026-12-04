@@ -9,8 +9,7 @@ import pytest
 from dmw.content.process.definition_rules import definition_problems
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.workflows import WorkflowContent, WorkflowRole
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.process.item_checks import support
 
 

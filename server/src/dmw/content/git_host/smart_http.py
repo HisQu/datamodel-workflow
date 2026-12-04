@@ -34,8 +34,7 @@ from dmw.content.git_host.pkt_line import (
 )
 from dmw.content.git_host.push_policy import decide_push
 from dmw.content.versioning.ports import ReferenceName, UnreadableReferencesError
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import GitObjectId
 from dmw.kernel.structured_logging import log_fields
 

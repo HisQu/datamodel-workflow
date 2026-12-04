@@ -38,8 +38,7 @@ from dmw.api.routes.threads.workflow_action_bodies import (
     WorkflowSwitchBody,
     WorkflowSwitchOptionsBody,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, WorkflowEventKind

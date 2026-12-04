@@ -26,8 +26,7 @@ from dmw.data.knowledge.domain.curation import (
 from dmw.data.knowledge.domain.facts import ExtractionFacts
 from dmw.data.knowledge.domain.lineages import lineage_of
 from dmw.data.knowledge.persistence.stored_values import stored_value
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 

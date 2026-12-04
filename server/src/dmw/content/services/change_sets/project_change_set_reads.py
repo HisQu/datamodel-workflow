@@ -23,8 +23,7 @@ from dmw.content.services.change_sets.change_set_reads import (
 )
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import library_blob_reader_at
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Callable

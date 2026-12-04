@@ -1,7 +1,6 @@
 """One ownership boundary for connector reports, before any side effects."""
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 
 

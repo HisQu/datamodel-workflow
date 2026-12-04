@@ -13,8 +13,7 @@ import pytest
 
 from dmw.accounts import AccountRole, Action, Principal, ProjectResource
 from dmw.api.routes.content.dependencies import ContentCaller
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 

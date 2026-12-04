@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads.preparation.step_catalogue.catalogue import RUN_CHECKS
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (

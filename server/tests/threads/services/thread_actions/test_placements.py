@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.state_machine import IllegalStateTransitionError

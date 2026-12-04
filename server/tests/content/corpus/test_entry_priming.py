@@ -22,8 +22,7 @@ from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
 from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.data import build_check_engine
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import ThreadsStepCatalogue

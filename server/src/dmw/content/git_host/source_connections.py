@@ -39,8 +39,7 @@ from dmw.content.git_host.connection_records import (
     write_connections,
 )
 from dmw.content.versioning.repository_layout import branch_reference
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 
 if TYPE_CHECKING:

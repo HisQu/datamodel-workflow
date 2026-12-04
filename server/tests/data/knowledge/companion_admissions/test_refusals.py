@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import DatasetId
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf_vocabularies import RDFS
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.companion_admissions.support import (

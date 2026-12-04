@@ -20,8 +20,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.domain.documents import CorpusDocument, Segment
 from dmw.content.domain.segmentation import SegmentationConfiguration
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
 
 if TYPE_CHECKING:

@@ -37,8 +37,7 @@ from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.persistence.groups import GROUP_CURATIONS_COLLECTION_NAME, GroupMemberRepository
 from dmw.accounts.persistence.invitations import INVITATIONS_COLLECTION_NAME
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.signup_support import last_email, register, sent_emails, token_in

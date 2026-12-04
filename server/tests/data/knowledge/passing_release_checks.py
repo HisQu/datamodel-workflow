@@ -15,8 +15,7 @@ from dmw.kernel.checks import (
     CheckResult,
     CheckStatus,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.report_limits import shipped_limits

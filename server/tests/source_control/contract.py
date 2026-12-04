@@ -23,8 +23,7 @@ from dmw.content.git_host.model import (
     RefUpdateRequest,
 )
 from dmw.content.versioning.ports import ReferenceName
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
 

@@ -30,8 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content.domain.documents import Segment
 from dmw.content.domain.segmentation import SegmentSource, SegmentTypeName
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentPath, SegmentStep
 
 if TYPE_CHECKING:

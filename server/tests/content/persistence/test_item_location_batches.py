@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.persistence.item_locations_mongo import MongoItemLocations
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 

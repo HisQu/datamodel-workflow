@@ -17,8 +17,7 @@ from dmw.data.knowledge.domain.values import (
     KnowledgeModel,
     ShortText,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, TypedIdentifier
 from dmw.kernel.json_forms import JcsDigest, jcs_digest
 from dmw.kernel.rdf import Quad

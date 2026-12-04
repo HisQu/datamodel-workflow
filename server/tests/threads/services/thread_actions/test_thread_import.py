@@ -19,8 +19,7 @@ import pytest
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse, ValueKind
 from dmw.content.public.project import CreateItem, ProjectItemKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ImportedExample, RecordedThread, RecordingProvenance, ThreadImportRequest

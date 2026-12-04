@@ -17,8 +17,7 @@ from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import Accounts
 from dmw.data import CompanionCapture
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 companion_apps_router = APIRouter(prefix="/companion-apps", tags=["companion apps"])
 

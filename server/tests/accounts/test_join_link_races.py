@@ -24,8 +24,7 @@ from dmw.accounts import (
 from dmw.accounts.persistence.groups import GroupMemberRepository
 from dmw.accounts.services.permission_groups.members import GroupMemberService
 from dmw.accounts.services.permission_history import PermissionHistoryService
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.accounts.support import (
     create_project,

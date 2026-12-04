@@ -12,8 +12,7 @@ import pytest
 
 from dmw.data import CurationDecision
 from dmw.data.knowledge.persistence.stored_values import stored_value
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

@@ -12,8 +12,7 @@ import pytest
 from dmw.accounts.persistence.external_connections import EXTERNAL_BINDINGS_COLLECTION_NAME
 from dmw.api.content_ports import AccountsUpstreamCredentials
 from dmw.content.git_host.upstream_reads import UpstreamReads
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.accounts.external_connections.support import (
     FIRST_FILE,

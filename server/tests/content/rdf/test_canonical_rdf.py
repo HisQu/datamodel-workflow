@@ -12,8 +12,7 @@ from dmw.content.public.project import OntologyModuleContent
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.triple_diff import diff_graphs
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from tests.fictional_ontologies import (
     CORE_TURTLE,

@@ -15,8 +15,7 @@ from fastapi.responses import FileResponse
 from dmw.api.etag_responses import json_with_etag
 from dmw.api.paths import API_PATH_PREFIX
 from dmw.kernel.config.threads import ConnectorHubSettings
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import ReleaseChannel, is_release_version, nothing_newer
 
 _PREFIX = "/connectors/releases"

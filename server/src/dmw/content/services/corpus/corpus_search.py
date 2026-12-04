@@ -53,8 +53,7 @@ from dmw.content.services.corpus.corpus_search_request import (
     chosen_scoring,
 )
 from dmw.content.services.corpus.corpus_search_text import text_page
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

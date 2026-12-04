@@ -43,8 +43,7 @@ from dmw.content.impact.model import (
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.corpus_change_set_reads import document_pair
 from dmw.kernel.anchor_impact import AnchorImpact, AnchorOutcome, classify_anchor
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:

@@ -73,8 +73,7 @@ from dmw.content.process.reference_vocabularies import (
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.reference_texts import VersionRefText
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef

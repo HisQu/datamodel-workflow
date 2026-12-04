@@ -9,8 +9,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA
 from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 from dmw.threads.frozen_scopes.models import (
     DerivedRecordsScope,

@@ -26,8 +26,7 @@ from dmw.content.git_host.checkpoints.layout import (
 )
 from dmw.content.git_host.git_processes import git_process_environment, run_git
 from dmw.content.git_host.scratch_repositories import borrow_objects
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import GitObjectId
 from dmw.kernel.structured_logging import log_fields
 

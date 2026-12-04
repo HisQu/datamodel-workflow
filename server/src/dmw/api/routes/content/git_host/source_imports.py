@@ -43,8 +43,7 @@ from dmw.content.public.git_host import (
     parse_upload_archive,
 )
 from dmw.kernel.background_tasks import finish_despite_cancellation
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 
 source_imports_router = APIRouter(tags=["source imports"])

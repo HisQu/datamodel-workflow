@@ -27,8 +27,7 @@ from dmw.content.git_host.model import MirrorIn
 from dmw.content.git_host.upload_admission import DiskHeadroom, publication_bytes
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.background_tasks import finish_despite_cancellation
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence

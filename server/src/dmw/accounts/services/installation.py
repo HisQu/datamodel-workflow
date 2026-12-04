@@ -23,8 +23,7 @@ from dmw.accounts.domain.sessions import (
 from dmw.accounts.domain.users import AccountKind, AccountRole, AccountState, User
 from dmw.accounts.domain.values import DisplayName, EmailAddress, ProjectName
 from dmw.accounts.persistence.ports.identity import AccountInsert
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ProjectAccessChanged
 from dmw.kernel.ids import UserId
 

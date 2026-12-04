@@ -12,8 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from dmw.accounts import Action
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.threads import PERSON_PLACEMENT_EVENTS, PlacementEvent, PlacementState, ThreadPlacement
 

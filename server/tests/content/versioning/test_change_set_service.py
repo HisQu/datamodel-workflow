@@ -16,8 +16,7 @@ from dmw.content.public.versioning import (
 )
 from dmw.content.versioning.branch_operations import merge_change_set_branch
 from dmw.content.versioning.repository_layout import branch_reference
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.content.fictional_corpora import FLAT_SEGMENTATION

@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.domain.collections import CollectionVersion
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import ProjectLibraryService
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:

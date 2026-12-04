@@ -10,8 +10,7 @@ import pytest_asyncio
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.model import Pusher
 from dmw.content.public.git_host import MountPolicy, WorkspaceService, user_branch
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.contract import _push
 from tests.source_control.git_harness import GitHostHarness

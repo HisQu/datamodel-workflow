@@ -40,9 +40,11 @@ from dmw.content.versioning.branch_operations import (
     start_change_set_branch,
 )
 from dmw.content.versioning.ports import CommitDescription
-from dmw.content.versioning.repository_layout import branch_reference, change_set_branch_reference
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.content.versioning.repository_layout import (
+    branch_reference,
+    change_set_branch_reference,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ChangeSetId
 

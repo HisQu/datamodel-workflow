@@ -16,8 +16,7 @@ from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import compared_base_check_run
 from dmw.content.services.context import in_worker_thread
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:

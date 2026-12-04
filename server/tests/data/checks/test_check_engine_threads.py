@@ -38,7 +38,7 @@ from dmw.kernel.checks import (
     ReasoningProfile,
     ShapesCheck,
 )
-from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import ErrorCode
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.data.shacl_engines import ENGINE_UNDER_TEST

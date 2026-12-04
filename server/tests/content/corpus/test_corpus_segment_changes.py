@@ -23,8 +23,7 @@ from dmw.content.public.corpus import (
     ImportMode,
 )
 from dmw.content.services.corpus.corpus_change_set_reads import text_diff_page
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath
 from dmw.kernel.refs import VersionRef as DocumentRef

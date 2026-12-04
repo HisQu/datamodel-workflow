@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, Final, cast
 import pytest
 
 from dmw.accounts.domain.preferences import AutoSettleAfter
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (

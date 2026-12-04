@@ -18,8 +18,7 @@ from dmw.content.public.corpus import (
     ImportMode,
 )
 from dmw.content.public.versioning import FileChangeKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 from tests.content.fictional_corpora import (

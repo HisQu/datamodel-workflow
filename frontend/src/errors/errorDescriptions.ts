@@ -5,7 +5,7 @@ import { causeOf } from "./problemCauses";
 import type { UiError } from "./uiError";
 
 /**
- * Problem codes of the DMW server (`server/src/dmw/kernel/error_codes.py`, `ErrorCode`) that the
+ * Problem codes of the DMW server (`server/src/dmw/kernel/errors.py`, `ErrorCode`) that the
  * web app has its own wording for. Each has `errors.problem.<code>.title` and `.message`
  * in every locale; the locale test checks that. Other codes get a generic text that names
  * the code, so a new server code is never mistaken for a known one.

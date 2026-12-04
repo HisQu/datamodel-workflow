@@ -27,8 +27,7 @@ from dmw.data import (
 )
 from dmw.data.knowledge.graphs.packages import extraction_graphs
 from dmw.kernel.dmw_terms import ProvenanceRole
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef

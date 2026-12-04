@@ -12,8 +12,7 @@ from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
 from dmw.content.domain.documents import segment_paths
 from dmw.content.domain.segmentation import SegmentationLimits, check_segmentation_limits
 from dmw.content.public.corpus import SegmentationConfiguration, SplitRule
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentPath
 from tests.content.fictional_corpora import (
     FLAT_SEGMENTATION,

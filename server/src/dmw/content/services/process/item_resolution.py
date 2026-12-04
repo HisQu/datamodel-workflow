@@ -24,8 +24,7 @@ from dmw.content.project.project_repository import item_version_from
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.term_alignment.upstream_modules import shown_artifact
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

@@ -12,8 +12,7 @@ import pytest
 
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.public.process import SourceScopeSelector
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 

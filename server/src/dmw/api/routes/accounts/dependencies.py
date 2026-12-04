@@ -22,8 +22,7 @@ from dmw.accounts import (
 from dmw.api.browser_sessions import Door, PresentedSession, Turned, enter
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 CSRF_TOKEN_HEADER: Final = "X-CSRF-Token"  # noqa: S105 - a header name, not a secret
 _SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})

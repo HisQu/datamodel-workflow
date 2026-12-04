@@ -9,8 +9,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.process import PromptContent, StepContent
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind

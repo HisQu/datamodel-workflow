@@ -28,8 +28,7 @@ from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import ClosureView, model_closure, version_types
 from dmw.kernel.bounded_cache import BoundedCache
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

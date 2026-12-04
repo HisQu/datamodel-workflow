@@ -9,8 +9,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.public.process import ItemValue
 from dmw.content.public.project import ItemContent
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

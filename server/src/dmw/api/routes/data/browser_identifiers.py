@@ -8,8 +8,7 @@ from urllib.parse import quote
 from dmw.api.content_negotiation import explicit_quality, media_ranges
 from dmw.api.resources import application_resources
 from dmw.data import DatasetIri, ExtractionIri, ItemVersionIri, ResultKey, ThreadIri
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from fastapi import Request

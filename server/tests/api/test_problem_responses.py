@@ -11,8 +11,7 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from dmw.api.problem_responses import PROBLEM_JSON_MEDIA_TYPE
 from dmw.api.request_ids import REQUEST_ID_HEADER
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError
+from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
 from dmw.kernel.ids import RequestId
 
 if TYPE_CHECKING:

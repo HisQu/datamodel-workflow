@@ -29,8 +29,7 @@ from dmw.data.knowledge.domain.curation import CurationState
 from dmw.data.knowledge.domain.exports import ExportState
 from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.graphs.identifiers import DatasetIri, KnowledgeIris
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import ResultKey, ThreadEntryRef, VersionRef

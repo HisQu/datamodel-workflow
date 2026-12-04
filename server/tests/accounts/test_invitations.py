@@ -26,8 +26,7 @@ from dmw.accounts.domain.identifiers import InvitationId
 from dmw.accounts.domain.invitations import Invitation
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.persistence.storage import MongoAccountRecords
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.accounts.support import (

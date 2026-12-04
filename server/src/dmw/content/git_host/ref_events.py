@@ -22,8 +22,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.model import RefOrigin, RefUpdated
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId, generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import GitObjectId

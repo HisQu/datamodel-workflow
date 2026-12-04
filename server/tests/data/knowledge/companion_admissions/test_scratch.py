@@ -12,8 +12,7 @@ from dmw.data.knowledge.companion_admissions.models import CompanionCapture, pay
 from dmw.data.knowledge.companion_admissions.translation import classify, map_edit
 from dmw.data.knowledge.store.oxigraph_store import OxigraphKnowledgeStore
 from dmw.data.knowledge.store.ports import ScratchUpdateResult
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, RDFS, XSD_NON_NEGATIVE_INTEGER

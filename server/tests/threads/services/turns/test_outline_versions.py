@@ -11,8 +11,7 @@ import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads.services.turns.outlines import OutlineReader
 from tests.content.fictional_definitions import new_reference

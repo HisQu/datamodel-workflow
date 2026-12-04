@@ -10,8 +10,7 @@ from types import MappingProxyType
 import pytest
 
 from dmw.content.public.process import BuiltinToolRef, StepStart, WorkflowRole
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline

@@ -19,8 +19,7 @@ from dmw.content.git_host.git_processes import (
     git_process_environment,
     kill_with_children,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Sequence

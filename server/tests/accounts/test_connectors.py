@@ -26,8 +26,7 @@ from dmw.accounts.persistence.connectors import (
     PAIRING_TICKETS_COLLECTION_NAME,
     ConnectorDeviceRepository,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.mongo import MongoDocumentCollection, open_mongo_database_connection
 from tests.accounts.support import (
     SERVER_ORIGIN,

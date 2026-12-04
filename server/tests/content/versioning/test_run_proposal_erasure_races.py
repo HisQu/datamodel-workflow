@@ -20,8 +20,7 @@ from dmw.content.public.reviews import ReviewDecision, ReviewDecisionId, ReviewD
 from dmw.content.public.versioning import ChangeSetKeep, ChangeSetState
 from dmw.content.versioning.branch_operations import remove_change_set_references
 from dmw.content.versioning.repository_layout import change_set_branch_reference
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from tests.content.versioning.proposal_erasure_support import (
     ADMINISTRATOR,

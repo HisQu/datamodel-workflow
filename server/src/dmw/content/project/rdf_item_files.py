@@ -30,8 +30,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.kernel.checks import InferenceMode
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:

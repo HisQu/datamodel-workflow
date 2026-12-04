@@ -17,7 +17,7 @@ on:
       - "connector/**"
       - "schema/connector-protocol/**"
       - "server/src/dmw/threads/connector_hub/**"
-      - "server/src/dmw/kernel/error_codes.py"
+      - "server/src/dmw/kernel/errors.py"
       - ".github/workflows/connector.yml"
 
 permissions:

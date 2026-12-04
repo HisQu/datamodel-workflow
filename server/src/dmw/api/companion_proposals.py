@@ -25,8 +25,7 @@ from dmw.content.public.project import PatchRdfItem, ProjectItemKind
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.data import AdmissionState, ItemVersionIri, ResultKey
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Literal, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef, VersionRef

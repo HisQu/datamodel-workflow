@@ -35,8 +35,7 @@ from dmw.api.routes.content.git_host.hosting_bodies import (
 )
 from dmw.content.public.git_host import MirrorIn, user_branch
 from dmw.content.public.versioning import CollectionKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 
 hosting_router = APIRouter(tags=["git host"])

@@ -55,8 +55,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import BuiltinToolRef
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError, to_dmw_error
+from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import (

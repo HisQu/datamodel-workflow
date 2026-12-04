@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads import AgentRoute, CapabilityReport, RouteUnavailability
 from dmw.threads.capabilities.resolution import agent_unavailability, route_unavailability

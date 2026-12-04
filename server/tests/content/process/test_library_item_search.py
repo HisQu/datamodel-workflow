@@ -12,8 +12,7 @@ from dmw.content.process.discovery.ranking import DiscoverableItem, rank_items
 from dmw.content.public.process import ArtifactContent, ArtifactMediaType
 from dmw.content.public.project import CompetencyQuestionContent, CreateItem, ProjectItemKind
 from dmw.content.search.query import parse_search_query
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.process.test_project_libraries import fictional_library, pinning_project

@@ -22,8 +22,7 @@ from dmw.data import (
     RecordedStatement,
 )
 from dmw.kernel.checks import ClaimKind, InferenceMode, ReasoningProfile
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf_vocabularies import RDF_TYPE
 from tests.data.knowledge import fictional_facts as fictional

@@ -18,8 +18,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.mirror import read_host_state
 from dmw.content.git_host.model import FetchFailure
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
 

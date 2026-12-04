@@ -13,8 +13,7 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import Literal
 from dmw.kernel import released_ontologies
 from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.released_ontologies import released_ontologies as all_released
 from dmw.kernel.released_ontologies import released_ontology
 

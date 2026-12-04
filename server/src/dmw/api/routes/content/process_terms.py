@@ -17,8 +17,7 @@ from dmw.accounts import Action
 from dmw.api.process_term_words import ProcessTermsBody
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.content.public.process import packaged_term_words, term_words
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 
 process_terms_router = APIRouter(prefix="/content", tags=["process ontology"])

@@ -18,8 +18,11 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from dmw.api.request_ids import request_id_of
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError
+from dmw.kernel.errors import (
+    INTERNAL_ERROR_MESSAGE,
+    DmwError,
+    ErrorCode,
+)
 from dmw.kernel.problem_details import ProblemDetails, problem_details_for
 from dmw.kernel.structured_logging import log_fields
 

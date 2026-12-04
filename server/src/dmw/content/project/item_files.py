@@ -46,8 +46,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.config import shipped_capability_vocabulary
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

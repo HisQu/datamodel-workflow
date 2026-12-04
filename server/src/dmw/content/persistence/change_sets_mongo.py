@@ -35,8 +35,7 @@ from dmw.content.persistence.review_decisions_mongo import (
     decision_of,
 )
 from dmw.content.reviews.history import ReviewHistory
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.fencing import FencingToken
 from dmw.kernel.ids import ChangeSetId, CollectionId, ThreadId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection

@@ -15,8 +15,7 @@ import pyoxigraph
 from dmw.data.knowledge.store.ports import ScratchUpdateResult, SolutionTable
 from dmw.data.native_workers import NativeThreads
 from dmw.data.sparql_guard import federation_problem, update_is_refused
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import (
     XSD_STRING,
     Iri,

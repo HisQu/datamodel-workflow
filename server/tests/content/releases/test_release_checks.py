@@ -27,8 +27,7 @@ from dmw.data import (
     TermsOutcome,
 )
 from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf_vocabularies import RDF_TYPE
 from dmw.kernel.refs import GitObjectId

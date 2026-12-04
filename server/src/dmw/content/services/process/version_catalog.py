@@ -21,8 +21,7 @@ from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.project.project_repository import item_versions
 from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.services.process.project_libraries import LibraryVersion, bindings_at, walk_pins
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:

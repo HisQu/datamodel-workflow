@@ -311,7 +311,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
   `request_id`, `details`. On this socket `request_id` is the `message_id` the problem is
   about, and `instance` is `urn:dmw:connector-message:<message id>`. `status` is the code's
   HTTP status, kept so a problem means the same on every surface.
-- Codes come from the one registry (`kernel/error_codes.py`); the exported schema carries them
+- Codes come from the one registry (`kernel/errors.py`); the exported schema carries them
   as an enum, so the connector cannot invent one. New codes for this protocol:
 
 | Code | Status | Raised by | When |

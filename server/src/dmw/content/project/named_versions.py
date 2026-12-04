@@ -51,8 +51,7 @@ from dmw.content.process.workflow_offers import offered_by_name, workflow_name_k
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.edit_operations import CreateItem, RemoveItem, ReplaceItem, SaveIntent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 

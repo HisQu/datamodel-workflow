@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 
 from dmw.data.knowledge.graphs.instance_assertions import statement_quads
 from dmw.data.knowledge.graphs.packages import extraction_graphs
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.curation import ExtractionRecord

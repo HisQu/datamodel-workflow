@@ -11,8 +11,7 @@ import pytest
 
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.content.public.project import ChangeSetView, CreateItem, ProjectItemKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import (

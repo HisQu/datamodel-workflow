@@ -27,8 +27,7 @@ from dmw.accounts.domain.installation_groups import (
     baseline_events,
     installation_groups,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.accounts.persistence.ports import AccountRecords

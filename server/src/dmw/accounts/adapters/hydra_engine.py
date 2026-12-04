@@ -12,8 +12,7 @@ import urllib.parse
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.ports import EngineConsentRequest, EngineLoginRequest
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderHttp
 

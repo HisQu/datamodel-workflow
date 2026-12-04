@@ -31,8 +31,7 @@ from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permission_state import Holding, ProjectHoldings
 from dmw.accounts.domain.permissions import ACTION_RESOURCE_KINDS, ResourceKind
 from dmw.accounts.services.permission_groups.starter import starter_presets
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 if TYPE_CHECKING:

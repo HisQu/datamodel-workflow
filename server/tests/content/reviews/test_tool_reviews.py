@@ -20,8 +20,7 @@ from dmw.content.public.reviews import (
     no_author,
     review_actions,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.support import admit_any_pins

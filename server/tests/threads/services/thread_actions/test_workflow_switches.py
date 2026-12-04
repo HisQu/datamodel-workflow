@@ -17,8 +17,7 @@ from dmw.content.public.process import (
     ValueKind,
     WorkflowInputDeclaration,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads import SwitchRefusal, TurnKind
 from dmw.threads.domain.entries import HumanStepRequestedPayload

@@ -42,8 +42,7 @@ from dmw.content.term_alignment.upstream_modules import (
     moved_pins,
     require_one_pin_per_module,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

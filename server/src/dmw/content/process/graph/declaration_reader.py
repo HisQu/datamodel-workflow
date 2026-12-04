@@ -36,8 +36,7 @@ from dmw.content.process.tool_parameters import (
     StringParameter,
 )
 from dmw.content.process.tools import ModelUse
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
     P_PLAN,

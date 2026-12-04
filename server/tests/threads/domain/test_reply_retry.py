@@ -9,8 +9,7 @@ from __future__ import annotations
 import pytest
 
 from dmw.content.public.process import NOTHING_NEEDED
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.answering import require_retried_reply, turn_covers
 from dmw.threads.domain.path_view import fold_path

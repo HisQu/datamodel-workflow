@@ -18,8 +18,7 @@ from dmw.content.project.project_repository import (
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 

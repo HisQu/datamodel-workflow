@@ -34,8 +34,7 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.derived_records import DerivedRecordService
 from dmw.content.services.corpus.version_preparation import prepare_new_version
 from dmw.content.versioning.ports import CommitDescription
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef
 
@@ -424,7 +423,9 @@ class CorpusService:
                 details={"resource_kind": "segment", "reference": str(reference)},
             )
         return SegmentVersion(
-            reference=reference, segment=segment, text=document_version.document.text_of(segment)
+            reference=reference,
+            segment=segment,
+            text=document_version.document.text_of(segment),
         )
 
     def _required_head(self, store: VersionStore, corpus_id: CollectionId) -> GitObjectId:

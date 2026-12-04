@@ -25,8 +25,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.graph.vocabulary import DMWP, VOCABULARY_FILE
 from dmw.content.process.value_kinds import ValueKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf_vocabularies import XSD
 
 if TYPE_CHECKING:

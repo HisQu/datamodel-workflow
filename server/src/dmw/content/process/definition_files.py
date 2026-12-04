@@ -46,8 +46,7 @@ from dmw.content.process.steps import StepContent, StepDefinition
 from dmw.content.process.tools import ToolContent, is_tool_file, parse_tool, serialise_tool
 from dmw.content.process.workflows import WorkflowContent, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:

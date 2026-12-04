@@ -48,8 +48,7 @@ from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicket
 from dmw.accounts.domain.sessions import SessionState
 from dmw.accounts.domain.users import AccountRole, AccountState
 from dmw.accounts.services.shared_lookups import ResourceKindName, lost_transition_error, not_found
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.structured_logging import log_fields

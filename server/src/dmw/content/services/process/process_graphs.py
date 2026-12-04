@@ -26,8 +26,7 @@ from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.process.run_versions import definition_reader
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.versioning.blob_reads import required_blob
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

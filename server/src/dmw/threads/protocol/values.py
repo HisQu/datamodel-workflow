@@ -26,7 +26,7 @@ from pydantic import (
     model_validator,
 )
 
-from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import ErrorCode
 
 PROTOCOL_MAJOR_VERSION: Final = 1
 PROTOCOL_NAME: Final = "dmw-connector/1"

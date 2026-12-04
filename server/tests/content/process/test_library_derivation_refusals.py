@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, ReplaceItem
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.library_derivation_support import (

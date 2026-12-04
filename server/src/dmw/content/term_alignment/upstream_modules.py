@@ -39,8 +39,7 @@ from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_values import DefinitionModel, DefinitionText
 from dmw.content.process.label_lists import AbsoluteIri
 from dmw.content.project.edit_operations import CreateItem, ReplaceItem
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.reference_texts import ItemIdText
 from dmw.kernel.remote_addresses import plain_remote, public_remote
 

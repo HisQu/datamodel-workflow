@@ -26,8 +26,7 @@ from dmw.content.versioning.repository_layout import (
     change_set_archive_reference,
     change_set_branch_reference,
 )
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

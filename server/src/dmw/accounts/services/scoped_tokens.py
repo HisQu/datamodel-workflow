@@ -18,8 +18,7 @@ from dmw.accounts.domain.project_lifecycle import REMOVED_PROJECT_STATES
 from dmw.accounts.domain.scoped_tokens import ScopedToken, ScopedTokenState
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.services.shared_lookups import existing_user
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta

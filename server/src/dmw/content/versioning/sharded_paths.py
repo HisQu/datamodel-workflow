@@ -13,8 +13,7 @@ import re
 from typing import Final
 
 from dmw.content.versioning.ports import RepositoryPath
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
 _SHARD_DIGITS: Final = 2

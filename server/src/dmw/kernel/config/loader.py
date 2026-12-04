@@ -21,8 +21,7 @@ from dmw.kernel.config.server import (
     VaultSettings,
 )
 from dmw.kernel.config.threads import ThreadsSettings
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

@@ -17,8 +17,7 @@ from dmw.content.public.process import (
     StepUse,
 )
 from dmw.data import AcceptanceSubject, CurationDecisionKind
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.settings import ThreadBindings

@@ -15,8 +15,7 @@ from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState
 from dmw.content.services.reviews.reviews import ReviewService
 from dmw.kernel.action_decisions import StepRefusal
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads import ReviewAnswer
@@ -208,7 +207,9 @@ async def test_curators_decide_through_module_b_and_a_merge_request_settles_the_
     assert record.state is ChangeSetState.OPEN, "the merge step merges, not the answer"
 
 
-async def test_a_send_back_reaches_module_b_and_makes_the_proposing_step_due(world: World) -> None:
+async def test_a_send_back_reaches_module_b_and_makes_the_proposing_step_due(
+    world: World,
+) -> None:
     loaded, request, change_set = await _review_waiting(world)
     curator = UserId.generate()
     world.curation.curators.add(curator)

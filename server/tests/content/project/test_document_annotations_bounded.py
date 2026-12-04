@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.services import AnnotationSetState
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from tests.content.conftest import settings_for
 from tests.content.project.test_document_annotations import (

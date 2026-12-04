@@ -19,8 +19,7 @@ from dmw.data.knowledge.domain.exports import ExportEvent, ExportState
 from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.persistence.mongo import MongoKnowledgeRecords
 from dmw.data.knowledge.researchspace.domain import PublicationEvent, PublicationState
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.data.knowledge import fictional_facts as fictional

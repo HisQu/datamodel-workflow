@@ -13,8 +13,7 @@ import pytest
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.model import MirrorIn, Pusher
 from dmw.content.git_host.source_versions import SourceVersionReads
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.threads.frozen_scopes.versions import (

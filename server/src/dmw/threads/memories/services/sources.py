@@ -6,8 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.memories.domain.memory import MAXIMUM_SOURCES, MemorySource
 from dmw.threads.memories.domain.sources import anchor_quote, invalid_source, source_text
 

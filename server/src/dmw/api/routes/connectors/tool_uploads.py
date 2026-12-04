@@ -20,8 +20,7 @@ from fastapi.responses import JSONResponse
 from dmw.api.problem_responses import error_response
 from dmw.api.request_ids import request_id_of
 from dmw.api.routes.connectors.turn_bearer import admit_turn_bearer
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

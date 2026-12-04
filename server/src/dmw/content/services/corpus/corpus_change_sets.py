@@ -52,8 +52,7 @@ from dmw.content.services.corpus.corpus_change_set_reads import (
 from dmw.content.services.corpus.version_preparation import prepare_new_version
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import change_set_branch_reference
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import ValidationError
 
-from dmw.kernel.error_codes import ErrorCode
+from dmw.kernel.errors import ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.protocol.capabilities import CapabilityReport

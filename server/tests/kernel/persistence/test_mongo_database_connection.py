@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 from pymongo.errors import PyMongoError
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.support import settings_with_local_configuration
 

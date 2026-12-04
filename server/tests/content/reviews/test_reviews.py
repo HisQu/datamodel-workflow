@@ -17,8 +17,7 @@ from dmw.content.public.project import (
 from dmw.content.public.reviews import AcknowledgementRequest, ConflictLevel, ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.change_sets import ChangeSetService
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ThreadId, UserId
 from tests.content.conflicts.test_conflict_check import CORE, MONK_QUERY, _core, _merged_base

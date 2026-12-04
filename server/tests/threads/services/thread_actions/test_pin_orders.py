@@ -11,8 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from dmw.kernel.error_codes import ErrorCode
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.threads.domain.placements import (
     MAXIMUM_PIN_ORDER,
