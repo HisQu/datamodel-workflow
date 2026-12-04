@@ -4,5 +4,7 @@
  */
 export { testedVersionOffered } from "./management/catalogueNote";
 export { FollowPcProvider, useFollowing, type FollowPc } from "./pcPage/followPc";
+// For app/WorkingAppRemedies only; W1 moves it to the app-facing entry (pages.ts).
+export { default as OwnPcName } from "./management/OwnPcName";
 export { default as OpenOnPc } from "./pcPage/OpenOnPc";
 export { default as ConnectorIndicator } from "./presence/ConnectorIndicator";

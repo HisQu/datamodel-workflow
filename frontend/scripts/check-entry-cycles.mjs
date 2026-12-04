@@ -7,9 +7,8 @@
 // DocumentWithAdditions.test.ts's stand-in), and a module-level value read in the loop is unset.
 //
 // An entry leads to another when its value imports reach that entry without passing a third one
-// (`import type` and `export type` are dropped at build, a lazy `import()` runs later; an inline
-// `type` binding still loads its module under verbatimModuleSyntax). Entries that lead to each
-// other, directly or round, form one loop.
+// (importGraph.mjs says which imports count). Entries that lead to each other, directly or round,
+// form one loop.
 //
 // `entry-cycles-baseline.json` lists today's loops, each with its reason; it only shrinks
 // (AGENTS.md, ratchet-baselines). A loop that isn't listed fails, and so does an entry that no
@@ -20,33 +19,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import { cachedImports, EXTENSIONS, pathTo, withoutReason } from "./importGraph.mjs";
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = path.resolve(SCRIPTS, "..", "src");
 const BASELINE = path.join(SCRIPTS, "entry-cycles-baseline.json");
-const EXTENSIONS = [".ts", ".tsx"];
-
-/** The relative modules a file loads when it is evaluated. */
-function valueImports(file) {
-  const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, false);
-  const found = [];
-  for (const statement of source.statements) {
-    const typeOnly = ts.isImportDeclaration(statement) ? statement.importClause?.isTypeOnly === true
-      : ts.isExportDeclaration(statement) ? statement.isTypeOnly : null;
-    if (typeOnly !== false || statement.moduleSpecifier === undefined || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-    const resolved = resolveModule(path.dirname(file), statement.moduleSpecifier.text);
-    if (resolved !== null) found.push(resolved);
-  }
-  return found;
-}
-
-function resolveModule(directory, specifier) {
-  if (!specifier.startsWith(".")) return null;
-  const base = path.resolve(directory, specifier);
-  const candidates = [base, ...EXTENSIONS.map((extension) => base + extension), ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`))];
-  return candidates.find((candidate) => EXTENSIONS.includes(path.extname(candidate)) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) ?? null;
-}
 
 /** Each feature's entry file, by feature name. */
 function featureEntries(sourceRoot) {
@@ -79,17 +56,10 @@ function entryLinks(from, entries, importsOf) {
   return links;
 }
 
-function pathTo(previous, file) {
-  const files = [];
-  for (let at = file; at !== null; at = previous.get(at)) files.unshift(at);
-  return files;
-}
-
 /** Strongly connected entries (Tarjan), each loop with one file path round it. */
 export function entryCycles(sourceRoot = SOURCE) {
   const entries = featureEntries(sourceRoot);
-  const cache = new Map();
-  const importsOf = (file) => { if (!cache.has(file)) cache.set(file, valueImports(file)); return cache.get(file); };
+  const importsOf = cachedImports();
   const links = new Map([...entries].map(([feature, file]) => [feature, entryLinks(file, entries, importsOf)]));
   const index = new Map(), low = new Map(), stack = [], onStack = new Set(), components = [];
   const visit = (feature) => {
@@ -152,7 +122,9 @@ function main() {
   for (const entry of stale) {
     console.error(`check-entry-cycles: the baseline lists a loop of ${entry.features.join(", ")} that no longer exists as listed; shrink or remove it (npm run check:entry-cycles -- --list).`);
   }
-  if (unlisted.length > 0 || stale.length > 0) process.exit(1);
+  const missingReason = withoutReason(baseline);
+  for (const entry of missingReason) console.error(`check-entry-cycles: the baseline entry for ${entry.features.join(", ")} gives no reason.`);
+  if (unlisted.length > 0 || stale.length > 0 || missingReason.length > 0) process.exit(1);
   console.log(`check-entry-cycles: no import loop between feature entries beyond the ${String(baseline.length)} listed.`);
 }
 

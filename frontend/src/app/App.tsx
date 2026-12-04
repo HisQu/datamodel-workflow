@@ -6,6 +6,7 @@ import type { WorkspaceWindow } from "../shell/workspace/workspaceController";
 import ThemeProvider from "../theme/ThemeProvider";
 import { TAB_ROUTES, WINDOW_ROUTES, WORKSPACE_ROUTE_ID } from "./appRoutes";
 import RequireSession from "./RequireSession";
+import WorkingAppRemedies from "./WorkingAppRemedies";
 
 /** The window's one browser router: its own pages, and its history, which the workspace writes too (F90). */
 const router = createBrowserRouter(WINDOW_ROUTES);
@@ -27,7 +28,7 @@ export default function App() {
       <SessionProvider>
         {workspace ? (
           <RequireSession router={router}>
-            {(accountId) => <AppShell key={accountId} browser={WORKSPACE_WINDOW} tabRoutes={TAB_ROUTES} accountId={accountId} />}
+            {(accountId) => <WorkingAppRemedies><AppShell key={accountId} browser={WORKSPACE_WINDOW} tabRoutes={TAB_ROUTES} accountId={accountId} /></WorkingAppRemedies>}
           </RequireSession>
         ) : (
           <RouterProvider router={router} />

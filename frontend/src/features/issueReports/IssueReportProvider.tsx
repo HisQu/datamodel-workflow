@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from "react";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useWorkspace } from "../../shell/workspace";
-import { IssueReportContext, type OpenIssueReport } from "./issueReportContext";
+import { IssueReportContext, type OpenIssueReport } from "../../errors/issueReportContext";
 
 /**
  * The one way to "Report a problem" in the working app (F13). The help menu opens it, and so
