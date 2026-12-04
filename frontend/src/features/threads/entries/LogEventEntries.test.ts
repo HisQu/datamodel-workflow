@@ -68,7 +68,8 @@ it("says the switch from one Workflow to the other after the step it left, by th
 // Spec: F155, as the log's host and settings lines; the orchestrator's image check, 1 Dec (#242 walk): the viewer's own
 // merge reads "Sie haben … übernommen" / "You merged …", never "Sie hat …" from the viewer's member name.
 it("says the viewer's own change set decision in the you words, another person's by name", async () => {
-  const payload = (by: string) => ({ change_set_id: "cs", outcome: "merge", by }) as unknown as OutcomeNoticePayload;
-  expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-ada") }))).toBe('threads.events.outcome.merge {"by":"Sie","context":"you"}');
-  expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-konrad") }))).toBe('threads.events.outcome.merge {"by":"Konrad Fictional"}');
+  // A scrap: a merge's line also loads what the merge made (MergedChangeSet).
+  const payload = (by: string) => ({ change_set_id: "cs", outcome: "scrap", by }) as unknown as OutcomeNoticePayload;
+  expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-ada") }))).toBe('threads.events.outcome.scrap {"by":"Sie","context":"you"}');
+  expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-konrad") }))).toBe('threads.events.outcome.scrap {"by":"Konrad Fictional"}');
 });

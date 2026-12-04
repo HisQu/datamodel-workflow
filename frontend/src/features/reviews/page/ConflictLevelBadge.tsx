@@ -12,5 +12,10 @@ const LEVEL_TONE: Readonly<Record<ConflictLevel, ChipTone>> = {
 /** A conflict level (requirements §6.10): conflict, check or info. */
 export default function ConflictLevelBadge({ level }: { level: ConflictLevel }) {
   const { t } = useTranslation();
-  return <Chip tone={LEVEL_TONE[level]}>{t(`reviews.levels.${level}`)}</Chip>;
+  // What the level means for the merge, wherever the badge shows (LevelMeanings lists them all).
+  return (
+    <Chip tone={LEVEL_TONE[level]} title={t(`reviews.levels.${level}Meaning`)}>
+      {t(`reviews.levels.${level}`)}
+    </Chip>
+  );
 }

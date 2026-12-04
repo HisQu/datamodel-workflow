@@ -100,6 +100,12 @@ QUESTION: Final[dict[str, JsonValue]] = {
 }
 
 
+GRANT: Final = (
+    f"<urn:dmw:entity:grant> <{RDF_TYPE.value}> <{EX}Grant> .",
+    f"<urn:dmw:entity:grant> <{EX}petitioner> <urn:dmw:entity:ortwin> .",
+)
+
+
 def _proposed(world: ApiWorld, title: str, edits: list[JsonValue]) -> dict[str, JsonValue]:
     return _ok(
         world.client.post(
@@ -150,9 +156,9 @@ def _merged_base(world: ApiWorld) -> str:
     return module
 
 
-def _accepted_result(world: ApiWorld, ada: Account) -> None:
+def accepted_result(world: ApiWorld, ada: Account, triples: tuple[str, ...] = GRANT) -> None:
     """An accepted result of the world's Run on its one document, recorded and accepted as
-    module D does: the first segment says a grant and its petitioner."""
+    module D does: its first segment says `triples`, by default a grant and its petitioner."""
     client, headers = world.client, world.headers
     project = world.project_id
     [corpus] = client.get(f"/api/projects/{project}/corpora", headers=headers).json()
@@ -173,10 +179,7 @@ def _accepted_result(world: ApiWorld, ada: Account) -> None:
     )
     sample = agent_facts(output_entry=7)
     statement = RecordedStatement(
-        triples=(
-            f"<urn:dmw:entity:grant> <{RDF_TYPE.value}> <{EX}Grant> .",
-            f"<urn:dmw:entity:grant> <{EX}petitioner> <urn:dmw:entity:ortwin> .",
-        ),
+        triples=triples,
         evidence=(
             RecordedEvidence(
                 segment=f"{document}#{text_at(segment, 'path')}",
@@ -247,7 +250,7 @@ def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
     ada = administrator(world)
     module = _merged_base(world)
-    _accepted_result(world, ada)
+    accepted_result(world, ada)
     additive = _update(world, module, "Add mandates and joint values", ADDITIVE)
     real = _update(world, module, "Petitioners are clerics", REAL)
     pages = {"additive": f"/reviews/{additive}", "real": f"/reviews/{real}"}

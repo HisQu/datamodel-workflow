@@ -4138,6 +4138,109 @@
         "title": "ClaimKind",
         "type": "string"
       },
+      "ClassAxiom": {
+        "description": "How an expression relates to the class it defines.",
+        "enum": ["subclass_of", "equivalent_class"],
+        "title": "ClassAxiom",
+        "type": "string"
+      },
+      "ClassDefinitionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "additionalProperties": {
+              "items": {"$ref": "#/components/schemas/TermLabelBody"},
+              "type": "array"
+            },
+            "description": "The labels of every term the statements name, by IRI.",
+            "title": "Labels",
+            "type": "object"
+          },
+          "statements": {
+            "items": {"$ref": "#/components/schemas/DefinitionStatementBody"},
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": ["statements", "labels"],
+        "title": "ClassDefinitionBody",
+        "type": "object"
+      },
+      "ClassExpressionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "cardinality": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "For `min`, `max` and `exactly`.",
+            "title": "Cardinality"
+          },
+          "datatype": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a typed `literal`: its datatype, other than a plain or language string's.",
+            "title": "Datatype"
+          },
+          "iri": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For `named`: a class or an individual.",
+            "title": "Iri"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ExpressionKind",
+            "description": "`unreadable`: a part DMW can't put into words (shown as not readable)."
+          },
+          "language": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a `literal` in a language: its tag.",
+            "title": "Language"
+          },
+          "on_property": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a restriction.",
+            "title": "On Property"
+          },
+          "operands": {
+            "description": "The parts of `and`, `or`, `one_of`; the one of `not`; a restriction's filler.",
+            "items": {"$ref": "#/components/schemas/ClassExpressionBody"},
+            "title": "Operands",
+            "type": "array"
+          },
+          "text": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For `literal`: its text as written.",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "kind",
+          "iri",
+          "text",
+          "language",
+          "datatype",
+          "on_property",
+          "cardinality",
+          "operands"
+        ],
+        "title": "ClassExpressionBody",
+        "type": "object"
+      },
       "CleanupReportBody": {
         "additionalProperties": false,
         "properties": {
@@ -6501,6 +6604,28 @@
         "title": "DefinitionBinding",
         "type": "object"
       },
+      "DefinitionChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ClassDefinitionBody"},
+              {"type": "null"}
+            ],
+            "description": "Null: no axioms at the head."
+          },
+          "before": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ClassDefinitionBody"},
+              {"type": "null"}
+            ],
+            "description": "Null: no axioms at the base."
+          }
+        },
+        "required": ["before", "after"],
+        "title": "DefinitionChangeBody",
+        "type": "object"
+      },
       "DefinitionProblemBody": {
         "additionalProperties": false,
         "properties": {
@@ -6529,6 +6654,16 @@
         },
         "required": ["path", "message"],
         "title": "DefinitionProblemBody",
+        "type": "object"
+      },
+      "DefinitionStatementBody": {
+        "additionalProperties": false,
+        "properties": {
+          "axiom": {"$ref": "#/components/schemas/ClassAxiom"},
+          "expression": {"$ref": "#/components/schemas/ClassExpressionBody"}
+        },
+        "required": ["axiom", "expression"],
+        "title": "DefinitionStatementBody",
         "type": "object"
       },
       "DefinitionValidationBody": {
@@ -7821,6 +7956,25 @@
       },
       "ExportTargetKind": {
         "enum": ["graph_store", "directory"],
+        "type": "string"
+      },
+      "ExpressionKind": {
+        "enum": [
+          "named",
+          "literal",
+          "and",
+          "or",
+          "not",
+          "one_of",
+          "some",
+          "only",
+          "value",
+          "min",
+          "max",
+          "exactly",
+          "unreadable"
+        ],
+        "title": "ExpressionKind",
         "type": "string"
       },
       "ExternalConnectionBody": {
@@ -13243,6 +13397,85 @@
         "title": "ModuleSummaryBody",
         "type": "object"
       },
+      "ModuleUpdateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_version": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The module item's version at the head (<item id>@<blob>); null for none.",
+            "title": "Item Version"
+          },
+          "module": {
+            "description": "The ontology module item's ID.",
+            "title": "Module",
+            "type": "string"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "new_commit": {"title": "New Commit", "type": "string"},
+          "new_release": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The head file's owl:versionInfo, if one.",
+            "title": "New Release"
+          },
+          "old_commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Null: the module is pinned for the first time.",
+            "title": "Old Commit"
+          },
+          "old_ref": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The branch or tag the pin followed before.",
+            "title": "Old Ref"
+          },
+          "old_release": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The base file's owl:versionInfo, if one.",
+            "title": "Old Release"
+          },
+          "ref": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The branch or tag the pin follows.",
+            "title": "Ref"
+          },
+          "repository": {
+            "description": "Scheme, host and path only.",
+            "title": "Repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "module",
+          "name",
+          "item_version",
+          "repository",
+          "old_ref",
+          "ref",
+          "old_commit",
+          "new_commit",
+          "old_release",
+          "new_release"
+        ],
+        "title": "ModuleUpdateBody",
+        "type": "object"
+      },
       "MountBody": {
         "additionalProperties": false,
         "properties": {
@@ -13359,6 +13592,12 @@
         "required": ["asked", "note"],
         "title": "NewReviewRequestBody",
         "type": "object"
+      },
+      "NextStep": {
+        "description": "What to do now at a head, in the order merge admission refuses (R-1 to R-3).",
+        "enum": ["blocked", "approvals", "confirm", "merge"],
+        "title": "NextStep",
+        "type": "string"
       },
       "NothingToChangeBody": {
         "additionalProperties": false,
@@ -13663,6 +13902,41 @@
         },
         "required": ["kind", "version", "term_kinds", "modules", "filter", "render"],
         "title": "OntologyTermsSelector",
+        "type": "object"
+      },
+      "OpenDecisionsBody": {
+        "additionalProperties": false,
+        "description": "The decisions merge admission leaves the caller at this head (module B's count; the\nweb renders it, never recounts it).",
+        "properties": {
+          "approval_items": {
+            "description": "Items that still need another curator's approval once the caller merges.",
+            "items": {"$ref": "#/components/schemas/ItemLocationBody"},
+            "title": "Approval Items",
+            "type": "array"
+          },
+          "blocked": {"title": "Blocked", "type": "boolean"},
+          "confirmation": {
+            "description": "The merge asks the one acknowledgement.",
+            "title": "Confirmation",
+            "type": "boolean"
+          },
+          "count": {"title": "Count", "type": "integer"},
+          "covered_findings": {
+            "description": "The open findings that confirmation covers.",
+            "title": "Covered Findings",
+            "type": "integer"
+          },
+          "next_step": {"$ref": "#/components/schemas/NextStep"}
+        },
+        "required": [
+          "blocked",
+          "confirmation",
+          "covered_findings",
+          "approval_items",
+          "count",
+          "next_step"
+        ],
+        "title": "OpenDecisionsBody",
         "type": "object"
       },
       "OpenFindingsBody": {
@@ -18471,12 +18745,6 @@
         "title": "ResolvedCapabilityBody",
         "type": "object"
       },
-      "RestrictionAxiom": {
-        "description": "How a restriction relates to the term.",
-        "enum": ["subclass_of", "equivalent_class"],
-        "title": "RestrictionAxiom",
-        "type": "string"
-      },
       "RestrictionConstraint": {
         "enum": [
           "some_values_from",
@@ -19015,6 +19283,13 @@
             ],
             "description": "What blocks a merge of the head; null when the reader asked without."
           },
+          "module_updates": {
+            "description": "The upstream modules this change moves to another file (an import), with commits and releases before and after; empty for any other change.",
+            "items": {"$ref": "#/components/schemas/ModuleUpdateBody"},
+            "title": "Module Updates",
+            "type": "array"
+          },
+          "open_decisions": {"$ref": "#/components/schemas/OpenDecisionsBody"},
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "proposer_name": {
             "anyOf": [
@@ -19041,7 +19316,8 @@
           "open_findings",
           "maximum_comment_characters",
           "merge_blocks",
-          "actions"
+          "actions",
+          "open_decisions"
         ],
         "title": "ReviewViewBody",
         "type": "object"
@@ -22498,7 +22774,7 @@
       "TermRestrictionBody": {
         "additionalProperties": false,
         "properties": {
-          "axiom": {"$ref": "#/components/schemas/RestrictionAxiom"},
+          "axiom": {"$ref": "#/components/schemas/ClassAxiom"},
           "cardinality": {
             "anyOf": [
               {"type": "integer"},
@@ -25779,6 +26055,12 @@
       "UnitsBody": {
         "additionalProperties": false,
         "properties": {
+          "definitions": {
+            "additionalProperties": {"$ref": "#/components/schemas/DefinitionChangeBody"},
+            "description": "By term IRI: the changed classes whose definition differs, before and after.",
+            "title": "Definitions",
+            "type": "object"
+          },
           "head": {"title": "Head", "type": "string"},
           "marks": {
             "items": {"$ref": "#/components/schemas/ReviewMarkBody"},
@@ -25791,7 +26073,7 @@
             "type": "array"
           }
         },
-        "required": ["head", "units", "marks"],
+        "required": ["head", "units", "marks", "definitions"],
         "title": "UnitsBody",
         "type": "object"
       },

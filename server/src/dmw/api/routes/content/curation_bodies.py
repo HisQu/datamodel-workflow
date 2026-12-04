@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
+from dmw.api.routes.content.project_content.class_definition_bodies import DefinitionChangeBody
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.reviews import (
     BulkRefusal,
@@ -426,6 +427,9 @@ class UnitsBody(_Body):
     head: str
     units: list[ReviewUnitBody]
     marks: list[ReviewMarkBody]
+    definitions: dict[str, DefinitionChangeBody] = Field(
+        description="By term IRI: the changed classes whose definition differs, before and after."
+    )
 
     @classmethod
     def of(cls, units: UnitsAndMarks) -> Self:
@@ -433,6 +437,9 @@ class UnitsBody(_Body):
             head=str(units.head),
             units=[ReviewUnitBody.of(u, units.bulk_refusals.get(u.key)) for u in units.units],
             marks=[ReviewMarkBody.of(mark) for mark in units.marks],
+            definitions={
+                iri: DefinitionChangeBody.of(change) for iri, change in units.definitions.items()
+            },
         )
 
 

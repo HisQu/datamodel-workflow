@@ -166,8 +166,9 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
         </EntryFrame>
       );
     case "outcome_notice":
+      // A merge says what it made, so it reads as a card, not a muted line.
       return (
-        <EntryFrame entry={entry} authorLabel={author} layout="line">
+        <EntryFrame entry={entry} authorLabel={author} layout={payload.outcome === "merge" ? "card" : "line"}>
           <OutcomeNoticeBody payload={payload} />
         </EntryFrame>
       );

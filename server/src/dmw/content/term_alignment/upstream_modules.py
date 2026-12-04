@@ -30,11 +30,12 @@ Pure: the model and the rules.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import AfterValidator, Field, StringConstraints, ValidationError
 
-from dmw.content.ontology.model_graph import declared_iris
+from dmw.content.ontology.model_graph import declared_iris, module_release
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_values import DefinitionModel, DefinitionText
 from dmw.content.process.label_lists import AbsoluteIri
@@ -201,3 +202,73 @@ def imported_terms(head: ModelGraph, modules: Collection[str]) -> frozenset[str]
         if str(module.reference.item_id) in modules
         for iri in declared_iris(module)
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleUpdate:
+    """One module a change set moves to another upstream file: where it comes from, the
+    commit before and after, and the release each file names for itself (`owl:versionInfo`),
+    which an item name may not say."""
+
+    module: str
+    name: str
+    item_version: str | None
+    """The module item's version at the head (`<item id>@<blob>`); `None` if it holds none."""
+    repository: str
+    """By `public_remote`: no credentials, ever."""
+    old_ref: str | None
+    ref: str | None
+    old_commit: str | None
+    """`None` for a module the change set pins for the first time."""
+    new_commit: str
+    old_release: str | None
+    new_release: str | None
+
+
+def changed_pins(base: UpstreamModules | None, head: UpstreamModules | None) -> frozenset[str]:
+    """`moved_pins`, and the modules whose pin follows another branch or tag at the same file
+    (a ref switch, which an import proposes too)."""
+    if head is None:
+        return frozenset()
+    switched = {
+        pin.module
+        for pin in head.modules
+        if base is not None and (old := base.pin_of(pin.module)) is not None and old.ref != pin.ref
+    }
+    return moved_pins(base, head) | switched
+
+
+def module_updates(
+    base_pins: UpstreamModules | None,
+    head_pins: UpstreamModules | None,
+    base: ModelGraph,
+    head: ModelGraph,
+) -> tuple[ModuleUpdate, ...]:
+    """The modules whose pin `head_pins` changes against `base_pins` (`changed_pins`), in pin
+    order, each with its releases read from the module's file at the base and the head."""
+    moved = changed_pins(base_pins, head_pins)
+    if head_pins is None or not moved:
+        return ()
+    at_base = {str(module.reference.item_id): module for module in base.modules}
+    at_head = {str(module.reference.item_id): module for module in head.modules}
+    updates: list[ModuleUpdate] = []
+    for pin in head_pins.modules:
+        if pin.module not in moved:
+            continue
+        old = base_pins.pin_of(pin.module) if base_pins is not None else None
+        before, after = at_base.get(pin.module), at_head.get(pin.module)
+        updates.append(
+            ModuleUpdate(
+                module=pin.module,
+                name=after.name if after is not None else pin.path,
+                item_version=str(after.reference) if after is not None else None,
+                repository=public_remote(pin.repository),
+                old_ref=old.ref if old is not None else None,
+                ref=pin.ref,
+                old_commit=old.commit if old is not None else None,
+                new_commit=pin.commit,
+                old_release=module_release(before) if before is not None else None,
+                new_release=module_release(after) if after is not None else None,
+            )
+        )
+    return tuple(updates)

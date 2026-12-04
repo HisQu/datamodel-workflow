@@ -12,6 +12,7 @@ import {
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 import { TERM_KINDS, type TermKind } from "./ontologyApi";
+import { readDefinitionChanges, type DefinitionChange } from "./classDefinitionDecoders";
 
 /**
  * Curation of a change set (`docs/components/curation-ui.md` CU-2, CU-5, CU-6): possible
@@ -158,6 +159,8 @@ export interface UnitsAndMarks {
   readonly head: string;
   readonly units: readonly ReviewUnit[];
   readonly marks: readonly ReviewMark[];
+  /** By term IRI: the changed classes whose definition differs, before and after. */
+  readonly definitions: Readonly<Record<string, DefinitionChange>>;
 }
 
 export interface ResolutionRequest {
@@ -343,6 +346,7 @@ export function readUnitsAndMarks(value: unknown): UnitsAndMarks {
         at: readString(mark, "at"),
       };
     }),
+    definitions: readDefinitionChanges(body),
   };
 }
 

@@ -74,22 +74,18 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
   return true;
 }
 
+/** The action that settles each next step module B serves; merge's form takes the one confirmation. */
+const LEADS: Readonly<Record<Review["openDecisions"]["nextStep"], DecisionAction>> = { blocked: "request_changes", approvals: "approve", confirm: "merge", merge: "merge" };
+
 /**
- * While decisions are open, none: the next open decision leads (the bar's "Next open"; Johannes, 4 Nov 19:22: with open
- * decisions, merge as the primary action left Daniel unguided). Then a blocked head leads with send-back; an uncovered
- * item my approval counts for leads with approval before merge.
+ * The action that settles the next decision merge admission leaves, module B's next step (`open_decisions`; Johannes,
+ * 4 Nov 19:22: "he didn't get guided clearly"; 3 Dec 11:10: "do i need to go through 62 manually"). Unmarked units decide
+ * nothing, so they lead nowhere; where the leading action isn't the viewer's, a sent-back change leads with resubmit.
  */
-export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState, openDecisions: number): DecisionAction | null {
-  if (openDecisions > 0) return null;
-  if (review.mergeBlocks.blocked && actions.includes("request_changes") && actionAvailable("request_changes", review, state)) {
-    return "request_changes";
-  }
-  const approvalNeeded = review.summary.uncovered.some((item) => review.summary.callerCovered.some((covered) => covered.kind === item.kind && covered.itemId === item.itemId));
-  if (approvalNeeded && actions.includes("approve") && actionAvailable("approve", review, state)) {
-    return "approve";
-  }
-  if (actions.includes("merge") && actionAvailable("merge", review, state)) {
-    return "merge";
+export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState): DecisionAction | null {
+  const leading = LEADS[review.openDecisions.nextStep];
+  if (actions.includes(leading) && actionAvailable(leading, review, state)) {
+    return leading;
   }
   return actions.find((action) => action === "resubmit" || action === "approve") ?? null;
 }

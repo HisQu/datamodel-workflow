@@ -325,6 +325,7 @@ async def _review_body(
             if check is not None and view.merge_blocks is not None
             else ()
         ),
+        module_updates=await caller.content.term_alignments.module_updates(change_set),
     )
 
 

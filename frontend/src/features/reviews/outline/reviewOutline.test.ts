@@ -4,7 +4,7 @@ import type { TermKind, TermLabel } from "../../../api/content/ontologyApi";
 import type { DependentFinding, Review } from "../../../api/content/reviewDecoders";
 import { reviewTermNames } from "../conflicts/conflictTermNames";
 import { EX, fictionalReview } from "../state/reviewFixtures";
-import { nextUnresolved, openDecisionCount, outlineRows, reviewOutline, unitName } from "./reviewOutline";
+import { nextUnresolved, outlineRows, reviewOutline, unitName } from "./reviewOutline";
 
 const TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const LABEL = "<http://www.w3.org/2000/01/rdf-schema#label>";
@@ -74,21 +74,12 @@ describe("reviewOutline", () => {
       expect(keys).toEqual(["conversation", `term:${EX}Monk`, `term:${EX}Abbey`]);
     });
 
-    it("keeps the uncertain changes open in the counter once the certain rest is marked", () => {
+    it("keeps the uncertain changes unresolved once the certain rest is marked", () => {
       const certainMarked: ReviewMark = { reviewer: "ada", unitKey: `term:${EX}livesIn`, verdict: "ok", commentId: null, head: "h1", current: true, at: "t" };
       const rows = outlineRows({ ...inputs([certainMarked]), units: uncertain });
       // Abbey: its open proposal; Monk: unmarked, with its finding. livesIn is decided.
-      expect(openDecisionCount(rows)).toBe(2);
       expect(nextUnresolved(rows, null)).toBe(`term:${EX}Monk`);
     });
-  });
-
-  it("counts open decisions as v1 did: open proposals and my unmarked units", () => {
-    const mark: ReviewMark = { reviewer: "ada", unitKey: `term:${EX}Monk`, verdict: "ok", commentId: null, head: "h1", current: true, at: "t" };
-    const rows = outlineRows(inputs([mark]));
-    expect(rows.find((row) => row.key === `term:${EX}Monk`)?.needsMe).toBe(false);
-    // Abbey: 1 proposal; livesIn: unmarked.
-    expect(openDecisionCount(rows)).toBe(2);
   });
 
   it("gives a term an accepted result relies on that result's level, so Next unresolved reaches it (#247)", () => {

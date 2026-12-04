@@ -8079,6 +8079,64 @@ export interface components {
          * @enum {string}
          */
         ClaimKind: "explicit" | "interpretive" | "unresolved";
+        /**
+         * ClassAxiom
+         * @description How an expression relates to the class it defines.
+         * @enum {string}
+         */
+        ClassAxiom: "subclass_of" | "equivalent_class";
+        /** ClassDefinitionBody */
+        ClassDefinitionBody: {
+            /**
+             * Labels
+             * @description The labels of every term the statements name, by IRI.
+             */
+            labels: {
+                [key: string]: components["schemas"]["TermLabelBody"][];
+            };
+            /** Statements */
+            statements: components["schemas"]["DefinitionStatementBody"][];
+        };
+        /** ClassExpressionBody */
+        ClassExpressionBody: {
+            /**
+             * Cardinality
+             * @description For `min`, `max` and `exactly`.
+             */
+            cardinality: number | null;
+            /**
+             * Datatype
+             * @description For a typed `literal`: its datatype, other than a plain or language string's.
+             */
+            datatype: string | null;
+            /**
+             * Iri
+             * @description For `named`: a class or an individual.
+             */
+            iri: string | null;
+            /** @description `unreadable`: a part DMW can't put into words (shown as not readable). */
+            kind: components["schemas"]["ExpressionKind"];
+            /**
+             * Language
+             * @description For a `literal` in a language: its tag.
+             */
+            language: string | null;
+            /**
+             * On Property
+             * @description For a restriction.
+             */
+            on_property: string | null;
+            /**
+             * Operands
+             * @description The parts of `and`, `or`, `one_of`; the one of `not`; a restriction's filler.
+             */
+            operands: components["schemas"]["ClassExpressionBody"][];
+            /**
+             * Text
+             * @description For `literal`: its text as written.
+             */
+            text: string | null;
+        };
         /** CleanupReportBody */
         CleanupReportBody: {
             /** Expired */
@@ -9601,6 +9659,13 @@ export interface components {
                 [key: string]: components["schemas"]["InputBinding"];
             } | null;
         };
+        /** DefinitionChangeBody */
+        DefinitionChangeBody: {
+            /** @description Null: no axioms at the head. */
+            after: components["schemas"]["ClassDefinitionBody"] | null;
+            /** @description Null: no axioms at the base. */
+            before: components["schemas"]["ClassDefinitionBody"] | null;
+        };
         /** DefinitionProblemBody */
         DefinitionProblemBody: {
             /**
@@ -9620,6 +9685,11 @@ export interface components {
              * @description Where the problem is, such as `content.placeholders.text`.
              */
             path: string;
+        };
+        /** DefinitionStatementBody */
+        DefinitionStatementBody: {
+            axiom: components["schemas"]["ClassAxiom"];
+            expression: components["schemas"]["ClassExpressionBody"];
         };
         /** DefinitionValidationBody */
         DefinitionValidationBody: {
@@ -10437,6 +10507,11 @@ export interface components {
         ExportState: "requested" | "running" | "succeeded" | "failed";
         /** @enum {string} */
         ExportTargetKind: "graph_store" | "directory";
+        /**
+         * ExpressionKind
+         * @enum {string}
+         */
+        ExpressionKind: "named" | "literal" | "and" | "or" | "not" | "one_of" | "some" | "only" | "value" | "min" | "max" | "exactly" | "unreadable";
         /** ExternalConnectionBody */
         ExternalConnectionBody: {
             /**
@@ -13886,6 +13961,53 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ModuleUpdateBody */
+        ModuleUpdateBody: {
+            /**
+             * Item Version
+             * @description The module item's version at the head (<item id>@<blob>); null for none.
+             */
+            item_version: string | null;
+            /**
+             * Module
+             * @description The ontology module item's ID.
+             */
+            module: string;
+            /** Name */
+            name: string;
+            /** New Commit */
+            new_commit: string;
+            /**
+             * New Release
+             * @description The head file's owl:versionInfo, if one.
+             */
+            new_release: string | null;
+            /**
+             * Old Commit
+             * @description Null: the module is pinned for the first time.
+             */
+            old_commit: string | null;
+            /**
+             * Old Ref
+             * @description The branch or tag the pin followed before.
+             */
+            old_ref: string | null;
+            /**
+             * Old Release
+             * @description The base file's owl:versionInfo, if one.
+             */
+            old_release: string | null;
+            /**
+             * Ref
+             * @description The branch or tag the pin follows.
+             */
+            ref: string | null;
+            /**
+             * Repository
+             * @description Scheme, host and path only.
+             */
+            repository: string;
+        };
         /** MountBody */
         MountBody: {
             /**
@@ -13949,6 +14071,12 @@ export interface components {
              */
             unit_keys?: string[];
         };
+        /**
+         * NextStep
+         * @description What to do now at a head, in the order merge admission refuses (R-1 to R-3).
+         * @enum {string}
+         */
+        NextStep: "blocked" | "approvals" | "confirm" | "merge";
         /**
          * NothingToChangeBody
          * @description A proposal whose every edit would store what the version holds: no change set
@@ -14145,6 +14273,33 @@ export interface components {
             term_kinds: components["schemas"]["OntologyTermKind"][];
             /** Version */
             version: number;
+        };
+        /**
+         * OpenDecisionsBody
+         * @description The decisions merge admission leaves the caller at this head (module B's count; the
+         *     web renders it, never recounts it).
+         */
+        OpenDecisionsBody: {
+            /**
+             * Approval Items
+             * @description Items that still need another curator's approval once the caller merges.
+             */
+            approval_items: components["schemas"]["ItemLocationBody"][];
+            /** Blocked */
+            blocked: boolean;
+            /**
+             * Confirmation
+             * @description The merge asks the one acknowledgement.
+             */
+            confirmation: boolean;
+            /** Count */
+            count: number;
+            /**
+             * Covered Findings
+             * @description The open findings that confirmation covers.
+             */
+            covered_findings: number;
+            next_step: components["schemas"]["NextStep"];
         };
         /** OpenFindingsBody */
         OpenFindingsBody: {
@@ -17185,12 +17340,6 @@ export interface components {
             key: string;
         };
         /**
-         * RestrictionAxiom
-         * @description How a restriction relates to the term.
-         * @enum {string}
-         */
-        RestrictionAxiom: "subclass_of" | "equivalent_class";
-        /**
          * RestrictionConstraint
          * @enum {string}
          */
@@ -17508,6 +17657,12 @@ export interface components {
             maximum_comment_characters: number;
             /** @description What blocks a merge of the head; null when the reader asked without. */
             merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
+            /**
+             * Module Updates
+             * @description The upstream modules this change moves to another file (an import), with commits and releases before and after; empty for any other change.
+             */
+            module_updates?: components["schemas"]["ModuleUpdateBody"][];
+            open_decisions: components["schemas"]["OpenDecisionsBody"];
             open_findings: components["schemas"]["OpenFindingsBody"];
             /**
              * Proposer Name
@@ -19605,7 +19760,7 @@ export interface components {
         };
         /** TermRestrictionBody */
         TermRestrictionBody: {
-            axiom: components["schemas"]["RestrictionAxiom"];
+            axiom: components["schemas"]["ClassAxiom"];
             /** Cardinality */
             cardinality: number | null;
             constraint: components["schemas"]["RestrictionConstraint"];
@@ -21500,6 +21655,13 @@ export interface components {
         UnitKind: "conversation" | "term" | "item" | "affected" | "check";
         /** UnitsBody */
         UnitsBody: {
+            /**
+             * Definitions
+             * @description By term IRI: the changed classes whose definition differs, before and after.
+             */
+            definitions: {
+                [key: string]: components["schemas"]["DefinitionChangeBody"];
+            };
             /** Head */
             head: string;
             /** Marks */

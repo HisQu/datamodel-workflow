@@ -11,6 +11,7 @@ import ConflictLevelBadge from "../page/ConflictLevelBadge";
 import { allows } from "../state/decisionRules";
 import ConflictRowView from "./ConflictRowView";
 import KeepUpToDate from "./KeepUpToDate";
+import LevelMeanings from "./LevelMeanings";
 import { useReviewTermNames } from "./conflictTermNames";
 import { conflictRows, type ConflictRow } from "./conflictRows";
 
@@ -59,6 +60,7 @@ export default function ConflictsPanel({
         ) : null}
       </div>
       {rerun.state.status === "failed" ? <ErrorNotice error={rerun.state.error} compact={true} /> : null}
+      <LevelMeanings />
       {check === null ? <p className="app-text-muted text-sm">{t("reviews.conflicts.notRun")}</p> : null}
       {check !== null && check.findings.length === 0 && check.dependents.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.conflicts.none")}</p> : null}
       {check !== null

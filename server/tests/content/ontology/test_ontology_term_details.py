@@ -11,11 +11,11 @@ import pytest
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import OntologyTermKind, StepContent
 from dmw.content.public.project import (
+    ClassAxiom,
     CompetencyQuestionContent,
     CreateItem,
     OntologyModuleContent,
     ProjectItemKind,
-    RestrictionAxiom,
     RestrictionConstraint,
     ShapesContent,
 )
@@ -124,14 +124,14 @@ async def test_term_details_name_every_statement_and_its_module(
         for r in details.restrictions
     ] == [
         (
-            RestrictionAxiom.SUBCLASS_OF,
+            ClassAxiom.SUBCLASS_OF,
             f"{EX}livesIn",
             RestrictionConstraint.SOME_VALUES_FROM,
             f"{EX}Monastery",
             None,
         ),
         (
-            RestrictionAxiom.SUBCLASS_OF,
+            ClassAxiom.SUBCLASS_OF,
             f"{EX}livesIn",
             RestrictionConstraint.MAX_CARDINALITY,
             None,

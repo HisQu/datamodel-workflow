@@ -2,7 +2,7 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 
 /**
- * Where each open finding the decision bar counts (`blockingCount`) is shown and cleared (#241): a failing or
+ * Where each open finding the one confirmation covers (module B's `open_decisions`) is shown and cleared (#241): a failing or
  * unrunnable check at its check's unit, a conflict at its term's or item's unit, an open possible duplicate at its
  * term's unit. A question that checks nothing, a missing run, or a finding no unit shows, at the overview, which
  * lists every check and conflict. Each unit once, in the outline's order. Pure.

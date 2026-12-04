@@ -8,6 +8,7 @@ data only."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -36,12 +37,12 @@ from tests.api.library_extraction import (
 )
 from tests.api.routes.data.test_instance_data_routes import MODEL
 from tests.content.ontology_releases.test_prepare_release import TARGET
-from tests.e2e.acceptance_demo import Demo, requested, start_run
+from tests.e2e.acceptance_demo import Demo, as_object, requested, start_run
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import SKOS, run_seed_tool
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at
+from tests.support import at, each
 from tests.threads.fictional_threads import LABELS
 from tests.threads.tool_run_support import run_of
 
@@ -373,3 +374,82 @@ def current_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
     """The host's fake connector, speaking every feature the server does, as a current one."""
     with connected_connector(world, sorted(SERVER_FEATURES)) as connector:
         yield connector
+
+
+def upstream_pin(item_id: str, remote: str, commit: str, path: str, turtle: str) -> JsonValue:
+    """A pin of a module to an upstream file, following `main`, as a first import writes it."""
+    return {
+        "module": item_id,
+        "repository": remote,
+        "commit": commit,
+        "path": path,
+        "sha256": hashlib.sha256(turtle.encode()).hexdigest(),
+        "licence": "CC BY 4.0",
+        "ref": "main",
+    }
+
+
+def pin_upstream_modules(
+    project: PinnedProject,
+    pins_id: str,
+    pins: JsonValue,
+    modules: dict[str, str],
+    module_name: str = "Upstream",
+) -> None:
+    """A curator adds the upstream files as modules named `module_name` with their pins, binds
+    the pins to `upstream_modules`, then records each stored item's hash in its pin, as a first
+    import leaves them."""
+    demo = project.demo
+    (reference,) = (
+        str(at(item, "reference"))
+        for item in each(demo.get(f"/projects/{demo.project_id}/content/items"), "items")
+        if at(item, "name") == "Fictional bindings"
+    )
+    bindings = as_object(at(demo.get(f"/content/items/{reference}"), "definition"))
+    roles = {**as_object(at(bindings, "content", "roles")), "upstream_modules": pins_id}
+    edits: list[JsonValue] = [
+        {
+            "operation": "create",
+            "item_id": item_id,
+            "content": {"kind": "ontology_module", "name": module_name, "turtle": turtle},
+        }
+        for item_id, turtle in modules.items()
+    ]
+    pins_item: JsonValue = {
+        "kind": "artifact",
+        "name": "Upstream ontology modules",
+        "description": "The upstream team's modules, pinned.",
+        "derived_from": [],
+        "media_type": "application/json",
+        "schema": "dmw-upstream-modules/1",
+        "content": pins,
+    }
+    edits += [
+        {"operation": "create", "item_id": pins_id, "content": pins_item},
+        {
+            "operation": "replace",
+            "item_id": reference.split("@", 1)[0],
+            "content": {**bindings, "content": {**as_object(bindings["content"]), "roles": roles}},
+        },
+    ]
+    merge_reviewed(demo.world, "Pin the upstream modules", edits)
+
+    def item_sha256(item_id: str) -> str:
+        stored = at(demo.get(f"/content/items/{demo.reference(item_id)}"), "rdf", "turtle")
+        return hashlib.sha256(str(stored).encode()).hexdigest()
+
+    hashed: list[JsonValue] = [
+        {**as_object(pin), "item_sha256": item_sha256(str(at(pin, "module")))}
+        for pin in each(pins, "modules")
+    ]
+    hashed_pins: JsonValue = {
+        **as_object(pins_item),
+        "content": {**as_object(pins), "modules": hashed},
+    }
+    recorded: JsonValue = {
+        "operation": "replace",
+        "item_id": pins_id,
+        "content": hashed_pins,
+        "based_on": demo.reference(pins_id).split("@", 1)[1],
+    }
+    merge_reviewed(demo.world, "Record the imported items' hashes", [recorded])

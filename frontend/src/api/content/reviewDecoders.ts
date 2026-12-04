@@ -80,7 +80,24 @@ export interface ChangeSetSummary {
   readonly history: readonly HistoryEntry[];
   /** `<thread>#<number>` of the entries it was saved from, if any. */
   readonly originThreadEntries: readonly string[];
+  /** Once merged: the head that was merged and the merge commit, the content version it made. */
+  readonly merge: { readonly changeSetHead: string; readonly mergeCommit: string } | null;
 }
+
+/** An upstream module the change moves to another file (an import), with the release each file names for itself. */
+export type ModuleUpdate = Readonly<{
+  module: string;
+  name: string;
+  /** The module item's version at the head (`<item id>@<blob>`); `null` if it holds none. */
+  itemVersion: string | null;
+  repository: string;
+  oldRef: string | null;
+  ref: string | null;
+  oldCommit: string | null;
+  newCommit: string;
+  oldRelease: string | null;
+  newRelease: string | null;
+}>;
 
 export interface TripleChanges {
   readonly added: readonly string[];
@@ -212,6 +229,36 @@ export interface Review {
   readonly mergeBlocks: MergeBlocks;
   /** What the caller may do now, and why not, as module B decides it. */
   readonly actions: readonly ReviewAction[];
+  /** The upstream modules this change moves to another file; empty for any other change. */
+  readonly moduleUpdates: readonly ModuleUpdate[];
+  readonly openDecisions: OpenDecisions;
+}
+
+/** The decisions merge admission leaves the viewer at this head, as module B counts them (`rules.open_decisions`): the
+ * web renders them and never recounts them. */
+export interface OpenDecisions {
+  readonly blocked: boolean;
+  readonly confirmation: boolean;
+  /** The open findings the one confirmation covers. */
+  readonly coveredFindings: number;
+  /** Items still waiting for another curator's approval once the viewer merges. */
+  readonly approvalItems: readonly ItemLocation[];
+  readonly count: number;
+  readonly nextStep: ApiSchema<"NextStep">;
+}
+
+const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({ blocked: true, approvals: true, confirm: true, merge: true });
+
+function readOpenDecisions(value: unknown): OpenDecisions {
+  const decisions = readObject(value, "open decisions");
+  return {
+    blocked: readBoolean(decisions, "blocked"),
+    confirmation: readBoolean(decisions, "confirmation"),
+    coveredFindings: readInteger(decisions, "covered_findings"),
+    approvalItems: readArray(decisions["approval_items"], "approval items", readItemLocation),
+    count: readInteger(decisions, "count"),
+    nextStep: readOneOf(decisions, "next_step", NEXT_STEPS),
+  };
 }
 
 export function readItemLocation(value: unknown): ItemLocation {
@@ -239,6 +286,29 @@ export function readChangeSetSummary(value: unknown): ChangeSetSummary {
       };
     }),
     originThreadEntries: readStringList(body, "origin_thread_entries"),
+    merge: readMergeFacts(body["merge"]),
+  };
+}
+
+function readMergeFacts(value: unknown): ChangeSetSummary["merge"] {
+  if (value === null || value === undefined) return null;
+  const merge = readObject(value, "merge");
+  return { changeSetHead: readString(merge, "change_set_head"), mergeCommit: readString(merge, "merge_commit") };
+}
+
+function readModuleUpdate(value: unknown): ModuleUpdate {
+  const update = readObject(value, "module update");
+  return {
+    module: readString(update, "module"),
+    name: readString(update, "name"),
+    itemVersion: readNullableString(update, "item_version"),
+    repository: readString(update, "repository"),
+    oldRef: readNullableString(update, "old_ref"),
+    ref: readNullableString(update, "ref"),
+    oldCommit: readNullableString(update, "old_commit"),
+    newCommit: readString(update, "new_commit"),
+    oldRelease: readNullableString(update, "old_release"),
+    newRelease: readNullableString(update, "new_release"),
   };
 }
 
@@ -389,6 +459,8 @@ export function readReview(value: unknown): Review {
     proposerName: body["proposer_name"] === undefined ? null : readNullableString(body, "proposer_name"),
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
     actions: readArray(body["actions"], "review actions", readReviewAction),
+    moduleUpdates: body["module_updates"] === undefined ? [] : readArray(body["module_updates"], "module updates", readModuleUpdate),
+    openDecisions: readOpenDecisions(body["open_decisions"]),
   };
 }
 
