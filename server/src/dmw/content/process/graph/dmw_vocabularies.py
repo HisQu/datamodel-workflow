@@ -84,14 +84,13 @@ def dmw_vocabulary_indexes(core: OntologyCore) -> tuple[VocabularyIndex, ...]:
 
 def _indexes(core: OntologyCore) -> tuple[VocabularyIndex, ...]:
     syntax = OxigraphRdfSyntax()
-    return tuple(
-        vocabulary_index(
-            file.name,
-            file.reference,
-            syntax.parse_turtle(file.turtle, maximum_triples=_MAXIMUM_TRIPLES).triples,
-            (),
-        )
+    parsed = [
+        (file, syntax.parse_turtle(file.turtle, maximum_triples=_MAXIMUM_TRIPLES))
         for file in _files(core)
+    ]
+    return tuple(
+        vocabulary_index(file.name, file.reference, turtle.triples, (), prefixes=turtle.prefixes)
+        for file, turtle in parsed
     )
 
 

@@ -3449,7 +3449,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Terms whose label or IRI contains the query, best matches first */
+        /** Terms matching the query, best first, each with why it matched */
         get: operations["search_ontology_terms_api_projects__project_id__content_ontology_search_get"];
         put?: never;
         post?: never;
@@ -13507,6 +13507,11 @@ export interface components {
          * @enum {string}
          */
         MarkVerdict: "ok" | "needs_change";
+        /**
+         * MatchedField
+         * @enum {string}
+         */
+        MatchedField: "iri" | "label" | "alternative_label" | "trigger_form" | "local_name" | "definition";
         /** McpTransports */
         McpTransports: {
             /** Http */
@@ -19587,6 +19592,17 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** TermMatchBody */
+        TermMatchBody: {
+            field: components["schemas"]["MatchedField"];
+            /** Language */
+            language: string | null;
+            /**
+             * Text
+             * @description The matched form; a long definition only around the query.
+             */
+            text: string;
+        };
         /** TermRestrictionBody */
         TermRestrictionBody: {
             axiom: components["schemas"]["RestrictionAxiom"];
@@ -19603,13 +19619,26 @@ export interface components {
             /** On Property */
             on_property: string;
         };
+        /** TermSearchHitBody */
+        TermSearchHitBody: {
+            /** Deprecated */
+            deprecated: boolean;
+            /** @description Why the term matched. */
+            matched: components["schemas"]["TermMatchBody"];
+            /**
+             * Replaced By
+             * @description The terms that replace a retired one.
+             */
+            replaced_by: string[];
+            term: components["schemas"]["TermCardBody"];
+        };
         /** TermSearchResultBody */
         TermSearchResultBody: {
             /**
-             * Terms
+             * Hits
              * @description Best matches first.
              */
-            terms: components["schemas"]["TermCardBody"][];
+            hits: components["schemas"]["TermSearchHitBody"][];
             /** Version */
             version: string;
         };

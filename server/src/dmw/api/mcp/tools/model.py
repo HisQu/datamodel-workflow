@@ -14,6 +14,7 @@ from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import (
     CompetencyQuestionVersion,
     Direction,
+    MatchedField,
     ProjectItemKind,
     Relation,
     SliceRequest,
@@ -25,7 +26,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content.public.project import Edge, OntologyTerm
+    from dmw.content.public.project import Edge, OntologyTerm, TermHit
 
 
 class OntologyModuleVersion(McpToolSchema):
@@ -45,6 +46,12 @@ class OntologyModuleVersion(McpToolSchema):
         return card
 
 
+class TermMatch(McpToolSchema):
+    field: MatchedField
+    text: str
+    """The matched form as `text@language`; a long definition only around the query."""
+
+
 class TermCard(McpToolSchema):
     iri: str
     kind: OntologyTermKind
@@ -52,6 +59,12 @@ class TermCard(McpToolSchema):
     definition: str | None
     module: OntologyModuleVersion
     deprecated: bool
+    replaced_by: list[str]
+
+
+class TermSearchCard(TermCard):
+    matched: TermMatch
+    """Why the term matched."""
 
 
 def _card(term: OntologyTerm) -> TermCard:
@@ -65,6 +78,13 @@ def _card(term: OntologyTerm) -> TermCard:
         definition=term.definition,
         module=OntologyModuleVersion.of(term.module),
         deprecated=term.deprecated,
+        replaced_by=list(term.replaced_by),
+    )
+
+
+def _search_card(hit: TermHit[OntologyTerm]) -> TermSearchCard:
+    return TermSearchCard(
+        **dict(_card(hit.term)), matched=TermMatch(field=hit.field, text=hit.matched.tagged())
     )
 
 
@@ -74,20 +94,21 @@ def _content_version(context: ToolContext) -> CollectionVersionRef:
 
 class SearchTermsInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=500)]
-    """Label or IRI text."""
+    """An IRI, a CURIE, or a label, alternative label, abbreviation or definition text."""
     term_kinds: list[OntologyTermKind] | None = None
     limit: Annotated[int, Field(ge=1)] = 20
 
 
 class SearchTermsOutput(McpToolSchema):
     content_version: str
-    terms: list[TermCard]
+    terms: list[TermSearchCard]
 
 
 class SearchOntologyTerms(TypedTool[SearchTermsInput]):
     name: ClassVar[str] = "search_ontology_terms"
     description: ClassVar[str] = (
-        "Find ontology terms by label or IRI at the Thread's model version; term cards only."
+        "Find ontology terms by IRI, CURIE, label, abbreviation or definition at the "
+        "Thread's model version; term cards, best first, each with why it matched."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -112,22 +133,23 @@ class SearchOntologyTerms(TypedTool[SearchTermsInput]):
             version,
             arguments.query,
             term_kinds=frozenset(arguments.term_kinds) if arguments.term_kinds else None,
-            modules=None,
+            triggers=await context.content.term_alignments.trigger_properties(version),
             limit=min(arguments.limit, context.settings.maximum_search_results),
         )
-        modules = sorted({str(term.module) for term in result.terms})
+        modules = sorted({str(hit.term.module) for hit in result.hits})
         return ToolResult(
             output=SearchTermsOutput(
-                content_version=str(version), terms=[_card(term) for term in result.terms]
+                content_version=str(version), terms=[_search_card(hit) for hit in result.hits]
             ),
             recorded_arguments={"query": arguments.query},
-            result_summary={"terms": len(result.terms)},
+            result_summary={"terms": len(result.hits)},
             references_read=(str(version), *modules),
         )
 
 
 class SliceInput(McpToolSchema):
     iris: Annotated[list[str], Field(min_length=1)]
+    """IRIs or CURIEs."""
     depth: Annotated[int, Field(ge=0, le=3)] = 1
     format: Literal["turtle", "term_cards"] = "term_cards"
     relations: list[Relation] | None = None

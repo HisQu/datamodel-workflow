@@ -194,6 +194,7 @@ class TypeContractService:
                     str(module.reference),
                     codec.rdf.parse(module.content).graph.triples,
                     (),
+                    prefixes={},  # read by IRI only, never searched
                 )
                 for module in modules
             ),

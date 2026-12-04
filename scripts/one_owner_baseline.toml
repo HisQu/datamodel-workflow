@@ -124,12 +124,6 @@ path = "server/src/dmw/content/upgrades/process_ontology_1/preflight.py"
 count = 1
 reason = "The preflight splits a pin at '@' for its item. Owner: B ontology upgrade 1, with currentness.py."
 
-[[sites]]
-rule = "version-reference"
-path = "server/src/dmw/content/term_alignment/vocabulary_search.py"
-count = 1
-reason = "Not a version reference: strips an RDF literal's language tag ('label@en') before matching. Stays."
-
 # Module C (threads).
 
 [[sites]]

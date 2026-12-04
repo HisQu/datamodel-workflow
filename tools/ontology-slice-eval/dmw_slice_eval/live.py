@@ -21,12 +21,13 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.ontology.reads import SliceWalk, matching_terms, ontology_slice
+from dmw.content.ontology.reads import SliceWalk, ontology_slice
 from dmw.content.ontology.schema_graph import Direction, Relation, schema_graph
 from dmw.content.ontology.slice.model import SliceRequest, Tier
 from dmw.content.ontology.slice.render import card, slice_text
 from dmw.content.ontology.slice.selection import select_ontology_slice, slice_index
 from dmw.content.ontology.slice.surfaces import TextUnit
+from dmw.content.ontology.term_lookup import closure_entries, ranked_hits
 from pydantic import BaseModel, JsonValue
 
 from dmw_slice_eval.__main__ import RG_NAMESPACE, load_cases
@@ -207,7 +208,8 @@ def answer(
         selected = select_ontology_slice(index, SliceRequest(units=units, hints=tuple(iris)))
         return slice_text(selected, names, graph, version=None)
     if tool == "search_ontology_terms":
-        found = matching_terms(model, arguments.query, term_kinds=None, limit=10)
+        hits = ranked_hits(closure_entries(model, TRIGGERS), arguments.query, model.prefixes)
+        found = [hit.term for hit in hits[:10]]
         return "\n".join(card(term, Tier.STRUCTURE, (), names, graph) for term in found) or "(none)"
     if tool == "read_ontology_slice":
         walk = SliceWalk(

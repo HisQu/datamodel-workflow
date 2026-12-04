@@ -3,8 +3,8 @@ vocabularies). Pure.
 
 What an agent needs to find a reference concept without the whole vocabulary in context:
 each term's kind, labels (`rdfs:label`, `skos:prefLabel`), alternative labels
-(`skos:altLabel`, `skos:hiddenLabel`), trigger forms (the vocabulary's trigger
-properties), definitions, parents (`rdfs:subClassOf`, `rdfs:subPropertyOf`,
+(`skos:altLabel`, `skos:hiddenLabel`, OBO's alternative term), trigger forms (the
+vocabulary's trigger properties), definitions, parents (`rdfs:subClassOf`, `rdfs:subPropertyOf`,
 `skos:broader`, and the inverse of `skos:narrower`), schemes, related terms, mappings,
 examples and notes. OWL class taxonomies and SKOS concept schemes read the same way.
 """
@@ -16,7 +16,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.ontology.model_graph import DEFINITION_PREDICATES, LABEL_PREDICATES
+from dmw.content.ontology.model_graph import (
+    DEFINITION_PREDICATES,
+    LABEL_PREDICATES,
+    REPLACED_BY_PREDICATES,
+    retired,
+)
+from dmw.content.ontology.term_lookup import ALTERNATIVE_LABEL_PREDICATES, local_name
 from dmw.content.rdf.terms import (
     OWL_NAMESPACE,
     RDF_NAMESPACE,
@@ -60,7 +66,6 @@ _KIND_OF_TYPE: Final = {
 }
 _KIND_PRIORITY: Final = tuple(ReferenceTermKind)
 _NOT_A_TERM: Final = frozenset({Iri(f"{OWL_NAMESPACE}Ontology")})
-ALTERNATIVE_LABEL_PREDICATES: Final = (_skos("altLabel"), _skos("hiddenLabel"))
 _PARENT_PREDICATES: Final = (
     Iri(f"{RDFS_NAMESPACE}subClassOf"),
     Iri(f"{RDFS_NAMESPACE}subPropertyOf"),
@@ -122,6 +127,8 @@ class ReferenceTerm:
     notes: tuple[ReferenceNote, ...]
     domain: tuple[str, ...]
     range: tuple[str, ...]
+    deprecated: bool
+    replaced_by: tuple[str, ...]
 
     @property
     def display_label(self) -> str:
@@ -142,18 +149,17 @@ class VocabularyIndex:
     children: Mapping[str, tuple[str, ...]]
     """Direct children by parent IRI, sorted."""
     triple_count: int
-
-
-def local_name(iri: str) -> str:
-    for separator in ("#", "/", ":"):
-        head, found, tail = iri.rpartition(separator)
-        if found and tail and head:
-            return tail
-    return iri
+    prefixes: Mapping[str, str]
+    """As the vocabulary declares them, so a search finds a term by its CURIE."""
 
 
 def vocabulary_index(
-    name: str, reference: str, triples: Iterable[RdfTriple], trigger_properties: Iterable[str]
+    name: str,
+    reference: str,
+    triples: Iterable[RdfTriple],
+    trigger_properties: Iterable[str],
+    *,
+    prefixes: Mapping[str, str],
 ) -> VocabularyIndex:
     """The index of a parsed vocabulary. A subject typed with a kind above, or with any type
     outside the W3C vocabularies, is a term; the ontology header is none."""
@@ -194,6 +200,7 @@ def vocabulary_index(
         terms=terms,
         children={parent: tuple(sorted(found)) for parent, found in children.items()},
         triple_count=len(triple_list),
+        prefixes=prefixes,
     )
 
 
@@ -240,6 +247,8 @@ def _term(
         ),
         domain=_iris(objects, (_DOMAIN,)),
         range=_iris(objects, (_RANGE,)),
+        deprecated=retired(objects),
+        replaced_by=_iris(objects, REPLACED_BY_PREDICATES),
     )
 
 
