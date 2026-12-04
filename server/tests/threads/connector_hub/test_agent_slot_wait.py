@@ -19,7 +19,11 @@ from dmw.kernel.ids import AgentSessionKey, TurnId
 from dmw.threads import TurnState, thread_facts
 from dmw.threads.domain.lifecycles import AgentSessionState
 from dmw.threads.domain.thread_status import ThreadDisplayStatus, WaitKind
-from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
+from dmw.threads.domain.turn_entries import (
+    RecordedProblem,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
 from dmw.threads.protocol.connector_messages import AGENT_SESSION_EVICTION_FEATURE
 from dmw.threads.protocol.turns import InputPurpose, ProviderContact, TurnOutcome
 from dmw.threads.services.thread_log.log import ThreadLog
@@ -374,3 +378,72 @@ async def test_a_cancel_the_server_stopped_in_is_completed_at_startup(
         TurnOutcome.CANCELLED,
         ProviderContact.NONE,
     )
+
+
+_FICTIONAL_KEY = "sk-proj-" + "F1ct10nalKeyF1ct10nalKey"
+_WORDS = f"Refused for key {_FICTIONAL_KEY}."
+
+
+async def _reject_with_words(
+    world: World,
+    thread_id: ThreadId,
+    socket: FakeConnectorSocket,
+    before: Callable[[TurnId], None] = lambda _turn: None,
+) -> str:
+    """A final rejection as a connector of October words it: the agent's words in the details
+    and again in the detail. `before` runs once the turn is sent."""
+    await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+    await _ask(world, thread_id, _FIRST_QUESTION, "words-ask")
+    await socket.wait_for("turn.start")
+    turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+    before(TurnId.parse(turn_id))
+    refusal = {
+        **_problem("agent_failed", turn_id, 502, f'The agent stopped. The agent said: "{_WORDS}"'),
+        "details": {"reason": "error", "agent_message": _WORDS},
+    }
+    socket.push(
+        "turn.rejected", {"turn_id": turn_id, "attempt": 1, "retriable": False, "problem": refusal}
+    )
+    await socket.until_handled()
+    return turn_id
+
+
+async def _stored_problem(world: World) -> JsonValue:
+    """The result's problem as stored, before the log's read screens it again."""
+    collection = world.connection.document_collection("threads_entries")
+    (stored,) = await collection.find_many({"kind": "turn_finished"}, sort=(), limit=None)
+    return at(stored, "payload", "problem")  # type: ignore[return-value]
+
+
+async def test_a_final_rejection_enters_the_log_with_the_agent_words_screened(
+    world: World,
+) -> None:
+    """Spec: D-4 (Johannes, 2 Dec 17:22: "Redacted and bounded (Recommended)"); Sol round 1,
+    P1-3: a final rejection is screened as a finished turn's problem is."""
+    thread_id = await _free_thread(world)
+    async with connected(world) as socket:
+        turn_id = await _reject_with_words(world, thread_id, socket)
+    await turn_in_state(world, turn_id, TurnState.FAILED)
+    problem = await _stored_problem(world)
+    assert at(problem, "detail") == "The agent stopped."
+    assert at(problem, "details", "agent_message") == "Refused for key [redacted: openai_key]."
+
+
+async def test_a_result_an_earlier_server_kept_unscreened_enters_the_log_screened(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: D-4; Sol round 1, P1-3: a server before 3 Dec kept a rejection's problem as
+    the connector sent it and stopped before its entry; startup writes it screened."""
+    thread_id = await _free_thread(world)
+    monkeypatch.setattr(RecordedProblem, "screened", lambda problem, _screening: problem)
+    async with connected(world) as socket:
+        turn_id = await _reject_with_words(
+            world, thread_id, socket, lambda turn: _before_its_result(monkeypatch, turn, _stop)
+        )
+    assert (await turn_in_state(world, turn_id, TurnState.DISPATCHED)).finished_entry is None
+    monkeypatch.undo()
+    await world.restarted().recover()
+    await turn_in_state(world, turn_id, TurnState.FAILED)
+    problem = await _stored_problem(world)
+    assert _FICTIONAL_KEY not in str(problem)
+    assert at(problem, "detail") == "The agent stopped."

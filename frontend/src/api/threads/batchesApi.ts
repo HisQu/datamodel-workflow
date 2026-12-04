@@ -14,6 +14,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import type { ThreadSettings } from "./liveMessages";
+import { readRecordedProblem, type RecordedProblem } from "./recordedProblem";
 import { completeSettings } from "./threadsApi";
 
 /**
@@ -73,18 +74,12 @@ export interface Usage {
   readonly cost: Readonly<Record<string, number>>;
 }
 
-export interface BatchProblem {
-  readonly code: string;
-  readonly detail: string;
-  readonly stepKey: string | null;
-}
-
 export interface BatchChunk {
   readonly number: number;
   readonly state: ChunkState;
   readonly itemCount: number;
   readonly changeSetId: string | null;
-  readonly problem: BatchProblem | null;
+  readonly problem: RecordedProblem | null;
 }
 
 export interface PlanUnit {
@@ -164,10 +159,10 @@ export interface BatchItem {
   readonly state: BatchItemState;
   readonly attempt: number;
   readonly threadId: string | null;
-  readonly problem: BatchProblem | null;
+  readonly problem: RecordedProblem | null;
   readonly turns: readonly BatchStepTurn[];
   readonly usage: Usage;
-  readonly earlierAttempts: readonly { readonly attempt: number; readonly threadId: string | null; readonly problem: BatchProblem | null }[];
+  readonly earlierAttempts: readonly { readonly attempt: number; readonly threadId: string | null; readonly problem: RecordedProblem | null }[];
   readonly chunk: number | null;
 }
 
@@ -198,14 +193,6 @@ function decodeUsage(value: unknown): Usage {
     outputTokens: readNullableInteger(usage, "output_tokens"),
     cost: Object.fromEntries(Object.keys(cost).map((currency) => [currency, readNumberOrNull(cost, currency) ?? 0])),
   };
-}
-
-function decodeProblem(value: unknown): BatchProblem | null {
-  if (value === null) {
-    return null;
-  }
-  const problem = readObject(value, "problem");
-  return { code: readString(problem, "code"), detail: readString(problem, "detail"), stepKey: readNullableString(problem, "step_key") };
 }
 
 function decodeCounts(value: unknown): Readonly<Record<BatchItemState, number>> {
@@ -270,7 +257,7 @@ function decodeBatch(body: unknown): Batch {
         state: readOneOf(chunk, "state", CHUNK_STATES),
         itemCount: readInteger(chunk, "item_count"),
         changeSetId: readNullableString(chunk, "change_set_id"),
-        problem: decodeProblem(chunk["problem"]),
+        problem: readRecordedProblem(chunk["problem"], "chunk problem"),
       };
     }),
   };
@@ -301,7 +288,7 @@ function decodeItem(value: unknown): BatchItem {
     state: readOneOf(item, "state", BATCH_ITEM_STATES),
     attempt: readInteger(item, "attempt"),
     threadId: readNullableString(item, "thread_id"),
-    problem: decodeProblem(item["problem"]),
+    problem: readRecordedProblem(item["problem"], "item problem"),
     turns: readArray(item["turns"], "turns", (entry) => {
       const turn = readObject(entry, "turn");
       return { stepKey: readString(turn, "step_key"), turnId: readString(turn, "turn_id"), outcome: readNullableString(turn, "outcome"), key: readString(turn, "key") };
@@ -309,7 +296,7 @@ function decodeItem(value: unknown): BatchItem {
     usage: decodeUsage(item["usage"]),
     earlierAttempts: readArray(item["earlier_attempts"], "earlier_attempts", (entry) => {
       const attempt = readObject(entry, "attempt");
-      return { attempt: readInteger(attempt, "attempt"), threadId: readNullableString(attempt, "thread_id"), problem: decodeProblem(attempt["problem"]) };
+      return { attempt: readInteger(attempt, "attempt"), threadId: readNullableString(attempt, "thread_id"), problem: readRecordedProblem(attempt["problem"], "attempt problem") };
     }),
     chunk: readNullableInteger(item, "chunk"),
   };

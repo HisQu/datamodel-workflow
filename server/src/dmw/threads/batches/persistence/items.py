@@ -10,9 +10,9 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Annotated, Final, final
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from dmw.content.public.process import BatchUnit
 from dmw.kernel.ids import BatchId, ThreadId
@@ -21,6 +21,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.batches.domain.identity import BatchAttemptKey, BatchItemKey
 from dmw.threads.batches.domain.observation import ItemProblem, StepTurn, UsageSum
 from dmw.threads.batches.domain.states import BATCH_ITEM_STATE_MACHINE, BatchItemState
+from dmw.threads.persistence.former_problems import upcast_step_problem
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
@@ -37,17 +38,8 @@ class _Part(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
-class StoredProblem(_Part):
-    code: str
-    detail: str
-    step_key: str | None
-
-    @classmethod
-    def of(cls, problem: ItemProblem) -> StoredProblem:
-        return cls(code=problem.code, detail=problem.detail, step_key=problem.step_key)
-
-    def value(self) -> ItemProblem:
-        return ItemProblem(code=self.code, detail=self.detail, step_key=self.step_key)
+StoredItemProblem = Annotated[ItemProblem | None, BeforeValidator(upcast_step_problem)]
+"""An item's problem as stored, whole; an older reduced one reads as whole (M1-4)."""
 
 
 class StoredAttempt(_Part):
@@ -56,7 +48,7 @@ class StoredAttempt(_Part):
     attempt: int
     thread_id: uuid.UUID | None
     state: BatchItemState
-    problem: StoredProblem | None
+    problem: StoredItemProblem
 
 
 class StoredStepTurn(_Part):
@@ -108,7 +100,7 @@ class StoredItem(StoredDocument):
     thread_id: uuid.UUID | None
     """The current attempt's child Thread, once it exists."""
     earlier_attempts: list[StoredAttempt]
-    problem: StoredProblem | None
+    problem: StoredItemProblem
     turns: list[StoredStepTurn]
     usage: StoredUsage
     """The current attempt's usage."""
@@ -170,7 +162,7 @@ class BatchItemRecord:
             attempt=stored.attempt,
             thread_id=ThreadId(stored.thread_id) if stored.thread_id is not None else None,
             earlier_attempts=tuple(stored.earlier_attempts),
-            problem=stored.problem.value() if stored.problem is not None else None,
+            problem=stored.problem,
             turns=tuple(
                 StepTurn(step_key=turn.step_key, turn_id=turn.turn_id, outcome=turn.outcome)
                 for turn in stored.turns

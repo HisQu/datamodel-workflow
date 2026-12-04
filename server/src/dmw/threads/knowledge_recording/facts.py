@@ -281,6 +281,28 @@ def reviewed_output_of(output: HumanOutput, path: Sequence[ThreadEntry]) -> str 
     return f"{reviewed.thread_id}#{reviewed.number}" if reviewed is not None else None
 
 
+def instance_data_facts(data: InstanceDataSet, *, entity_root: str | None) -> InstanceDataFacts:
+    """A set of instance data as D records it, and as D reads a Run's draft output (M4)."""
+    return InstanceDataFacts(
+        model=data.model,
+        entity_root=entity_root,
+        statements=tuple(
+            RecordedStatement(
+                triples=statement.triples,
+                evidence=tuple(
+                    RecordedEvidence(
+                        segment=span.segment, start=span.start, end=span.end, quote=span.quote
+                    )
+                    for span in statement.evidence
+                ),
+                note=statement.note,
+                claim=statement.claim,
+            )
+            for statement in data.statements
+        ),
+    )
+
+
 def _content(
     data: AnnotationSet | InstanceDataSet,
     label_list: LabelListContent | None,
@@ -294,27 +316,7 @@ def _content(
             label_list=None,
             annotations=(),
             labels=(),
-            instance_data=InstanceDataFacts(
-                model=data.model,
-                entity_root=entity_root,
-                statements=tuple(
-                    RecordedStatement(
-                        triples=statement.triples,
-                        evidence=tuple(
-                            RecordedEvidence(
-                                segment=span.segment,
-                                start=span.start,
-                                end=span.end,
-                                quote=span.quote,
-                            )
-                            for span in statement.evidence
-                        ),
-                        note=statement.note,
-                        claim=statement.claim,
-                    )
-                    for statement in data.statements
-                ),
-            ),
+            instance_data=instance_data_facts(data, entity_root=entity_root),
         )
     if label_list is None:
         message = "an annotation set needs its label list"

@@ -1071,6 +1071,11 @@ export type TurnState =
 export type StepKey8 = string | null;
 export type TurnId8 = string;
 /**
+ * What the step plans are made of (`plan_revision`): read them again when it moves (M4 P3).
+ * `None` for a free Thread.
+ */
+export type PlanRevision = string | null;
+/**
  * The step the host runs the Workflow to (F100), until it is done or skipped.
  */
 export type RunTo = string | null;
@@ -2689,6 +2694,7 @@ export interface ThreadDetail {
   groups?: Groups;
   open_runs?: OpenRuns;
   open_turn?: ProjectedTurn | null;
+  plan_revision?: PlanRevision;
   run_skips?: RunSkips;
   run_to?: RunTo;
   steps?: Steps1;

@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { listOwnRequests } from "../api/access/accessRequestsApi";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import i18n from "../i18n";
 import ErrorNotice from "./ErrorNotice";
@@ -33,8 +34,9 @@ afterEach(async () => {
 });
 
 // Spec: GS-8 and the lead's brief (21923ae51): a refused call that carries the refusal shape says
-// what is missing and who decides, as every refusal does, with Ask where it may be asked for.
-it("shows a refused project creation as what is missing and who can add one, with Ask", async () => {
+// what is missing and who decides, as every refusal does. Outside the working app, as at sign-in,
+// that is all: Ask is the working app's (app/WorkingAppRemedies.test.ts), and nothing is looked up.
+it("shows a refused project creation as what is missing and who can add one, and outside the working app only that", async () => {
   await act(async () => {
     root.render(createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSED_CREATION } }));
     await Promise.resolve();
@@ -42,5 +44,6 @@ it("shows a refused project creation as what is missing and who can add one, wit
   });
   expect(container.textContent).toContain("You need “Create projects”");
   expect(container.textContent).toContain("An administrator can add you.");
-  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain("Ask for it");
+  expect(container.querySelector("button, textarea")).toBeNull();
+  expect(listOwnRequests).not.toHaveBeenCalled();
 });

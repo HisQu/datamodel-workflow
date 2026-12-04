@@ -179,8 +179,14 @@
   },
   "search": {
     "label": "Begriff finden",
+    "matched": {
+      "alternative_label": "Auch „{{text}}“",
+      "definition": "Definition: {{text}}",
+      "local_name": "Adresse endet auf „{{text}}“",
+      "trigger_form": "Quellenform „{{text}}“"
+    },
     "none": "Kein Begriff passt.",
-    "placeholder": "Bezeichnung oder IRI",
+    "placeholder": "Bezeichnung, Abkürzung oder IRI",
     "searching": "Suche läuft …"
   },
   "slice": {

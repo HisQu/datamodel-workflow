@@ -220,6 +220,9 @@ class ThreadDetail(ThreadsModel):
     """For each step, the steps on request a run to it skips (PC-4)."""
     superseded_requests: list[int] = Field(default_factory=list)
     """Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered."""
+    plan_revision: str | None = None
+    """What the step plans are made of (`plan_revision`): read them again when it moves (M4 P3).
+    `None` for a free Thread."""
 
 
 class Departure(ThreadsModel):

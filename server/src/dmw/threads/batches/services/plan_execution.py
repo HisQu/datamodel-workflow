@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 from dmw.content.public.process import AboxBatchContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.batches.domain.observation import ItemProblem
 from dmw.threads.batches.domain.states import BatchItemEvent, BatchItemState
-from dmw.threads.batches.persistence.items import StoredProblem
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import InstanceDataSet
 from dmw.threads.extraction_planning.assembly import assemble_vita
@@ -101,8 +101,10 @@ class PlanExecution:
             if output is None:
                 await self.fail(
                     item,
-                    "predecessor_failed",
-                    "A completed predecessor has no final instance-data output.",
+                    DmwError(
+                        ErrorCode.PREDECESSOR_FAILED,
+                        "A completed predecessor has no final instance-data output.",
+                    ),
                 )
                 return None
             references.append(output[0])
@@ -110,8 +112,11 @@ class PlanExecution:
         if len(rendered) / 4 > plan.budget.earlier_context_tokens:
             await self.fail(
                 item,
-                "context_over_budget",
-                "Earlier results exceed the plan's context allowance. Revise the plan explicitly.",
+                DmwError(
+                    ErrorCode.CONTEXT_LIMIT_EXCEEDED,
+                    "Earlier results exceed the plan's context allowance. Revise the plan "
+                    "explicitly.",
+                ),
             )
             return None
         selection = tuple(ref for vita in unit.vitae for ref in (vita.head, *vita.regests))
@@ -123,15 +128,13 @@ class PlanExecution:
             context_outputs=tuple(references),
         )
 
-    async def fail(self, item: BatchItemRecord, code: str, detail: str) -> None:
+    async def fail(self, item: BatchItemRecord, error: DmwError) -> None:
         failed = await self._storage.items.transition(
             item,
             BatchItemEvent.FAIL,
             now=self._context.now(),
             changes={
-                "problem": StoredProblem(code=code, detail=detail, step_key=None).model_dump(
-                    mode="python"
-                ),
+                "problem": ItemProblem.of(error).model_dump(mode="python"),
                 "finished_at": self._context.now(),
             },
         )
@@ -163,7 +166,10 @@ class PlanExecution:
                     by_unit[dependency].state in {BatchItemState.FAILED, BatchItemState.CANCELLED}
                     for dependency in item.plan_unit.depends_on
                 ):
-                    await self.fail(item, "predecessor_failed", "A required predecessor failed.")
+                    await self.fail(
+                        item,
+                        DmwError(ErrorCode.PREDECESSOR_FAILED, "A required predecessor failed."),
+                    )
         return ready
 
     async def assemble(self, batch: BatchRecord) -> BatchRecord | None:

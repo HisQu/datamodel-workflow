@@ -8,6 +8,7 @@ import type { AgentReport, AgentSetupKind, CapabilityFact, CapabilityReport, Pro
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
 import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/acp/agentIdentity.js";
+import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
@@ -77,10 +78,6 @@ export class CapabilityReporter implements AgentObservations {
 
   beginLoginCheck(agentId: string, setup: AgentSetupKind | undefined): LoginCheck {
     return this.accounts.beginCheck(agentId, setup);
-  }
-
-  agentIsReady(agentId: string): boolean {
-    return this.agentStatus(agentId).status === "ready";
   }
 
   /** Agents and API routes, both before returning (the commands). */
@@ -168,7 +165,7 @@ export class CapabilityReporter implements AgentObservations {
    * session, as at start, per ready agent no session (a turn's included) showed LLMs of for `olderThanMilliseconds`.
    */
   async observeStaleModels(olderThanMilliseconds: number, now: number = Date.now()): Promise<void> {
-    const stale = [...this.agents].filter(([id, state]) => this.agentIsReady(id) && (state.modelsObservedAt === null || now - Date.parse(state.modelsObservedAt) >= olderThanMilliseconds));
+    const stale = [...this.agents].filter(([id, state]) => this.agentStatus(id).status === "ready" && (state.modelsObservedAt === null || now - Date.parse(state.modelsObservedAt) >= olderThanMilliseconds));
     for (const [id] of stale) await this.refreshAgent(id, true, true);
   }
 
@@ -176,9 +173,8 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    // An unattended probe checks no login: the report's one status per agent admits DMW-only turns too, so a refusal of
-    // the default login would take out a DMW login that works (0.1.15 review S2; M5 review r1, TA-5b known limit).
-    const login = unattended ? null : this.accounts.beginCheck(id);
+    // The probe opens the agent's default setup, so it checks that login only; DMW's own login keeps its state (TA-5b).
+    const login = this.accounts.beginCheck(id);
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
@@ -203,7 +199,7 @@ export class CapabilityReporter implements AgentObservations {
     } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
     else if (refreshed.kind === "failed") this.observeStatus(id, "failed", refreshed.detail);
     // What it proves of the login is the account state's to decide.
-    login?.observe(refreshed.evidence);
+    login.observe(refreshed.evidence);
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */
@@ -416,14 +412,17 @@ export class CapabilityReporter implements AgentObservations {
     return catalogues;
   }
 
-  /** An agent's status as reported, and why it is not ready; the report and the local page share it. */
-  agentStatus(agentId: string): { readonly status: AgentReport["status"]; readonly detail: string | null; readonly title: string | null } {
+  /** An agent's status as reported, and why not ready, for a turn asking for `setup` (its login decides, TA-5b), by default the default setup's. */
+  agentStatus(agentId: string, setup?: AgentSetupKind): { readonly status: AgentReport["status"]; readonly detail: string | null; readonly title: string | null } {
     const state = this.agents.get(agentId);
+    const agent = this.dependencies.configuration.agents[agentId];
+    // Only the default login is checked again and signed in here; the other is left to its turns, which see a refusal (TA-5b).
+    const otherLogin = setup !== undefined && agent !== undefined && effectiveAgentSetup(agent, setup) !== effectiveAgentSetup(agent);
     const probe = state?.probe ?? null;
     const title = probe?.kind === "initialized" ? (probe.agentInfo?.title ?? probe.agentInfo?.name ?? null) : null;
     if (state?.observedStatus) return { status: state.observedStatus.status, detail: state.observedStatus.detail, title };
     // `initialize` shows no login: an agent never checked otherwise counts as ready (connector.md, agent account state).
-    if (probe?.kind === "initialized") return this.accounts.needsSignIn(agentId) ? { status: "not_logged_in", detail: "The agent asks for a login.", title } : { status: "ready", detail: null, title };
+    if (probe?.kind === "initialized") return !otherLogin && this.accounts.needsSignIn(agentId) ? { status: "not_logged_in", detail: "The agent asks for a login.", title } : { status: "ready", detail: null, title };
     // A missing program is said in its one line, with its install page (O-3).
     if (probe?.kind === "not_installed") return { status: probe.kind, detail: agentProgramLine(state?.program ?? null) ?? probe.detail, title };
     if (probe !== null) return { status: probe.kind, detail: probe.detail, title };
@@ -476,6 +475,7 @@ export class CapabilityReporter implements AgentObservations {
     return {
       agent_id: agentId,
       status,
+      status_by_setup: { extend: this.agentStatus(agentId, "extend").status, dmw_only: this.agentStatus(agentId, "dmw_only").status },
       problem: reportedProblem(problem, reportMessageId, { agent_id: agentId }),
       agent_info: initialized?.agentInfo == null ? null : reportedAgentInfo(initialized.agentInfo, agentId),
       adapter: probe?.adapter ?? null,

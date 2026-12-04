@@ -57,7 +57,7 @@ const FIXTURES = {
       : <li id={entryAnchor(entry.number)} style={{ height: 40 }}>Entry {entry.number}</li>;`,
   "./ToolCallGroupView": `export default () => null;`,
   "./ToolStepBlockView": `export default () => null;`,
-  "../live/threadLiveContext": `export const useThreadLiveClient = () => ({}); export const useLiveConnectionState = () => ({ status: "open" });`,
+  "../live/threadLiveContext": `export const useThreadLiveClient = () => ({}); export const useLiveConnectionState = () => ({ status: "open" }); export const useLiveRunFacts = () => null; export const useTurnProgress = () => undefined;`,
 };
 
 const bundle = await build({

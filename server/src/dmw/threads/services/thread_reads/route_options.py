@@ -262,10 +262,11 @@ class RouteOptions:
             if self._reasoning_levels is not None
             else NO_PREFERRED_LEVELS
         )
+        setup = settings.agent_setup
         options: list[RouteOption] = []
         for route in routes:
             checks = [
-                (turn, self._checker.check(route, report, overrides, required))
+                (turn, self._checker.check(route, report, overrides, required, setup))
                 for turn, required in requirements
             ]
             # The default reply tools come off a route without tools: replies are matched
@@ -277,7 +278,7 @@ class RouteOptions:
             )
             if drops:
                 checks = [
-                    (turn, self._checker.check(route, report, overrides, without_tools))
+                    (turn, self._checker.check(route, report, overrides, without_tools, setup))
                     if turn is None
                     else (turn, check)
                     for turn, check in checks

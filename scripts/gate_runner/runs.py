@@ -8,13 +8,14 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from docker_command import run_docker
+from docker_command import COMMAND_SECONDS, run_docker
 from mongo_search import SearchStack
 
 from .common import OWNER_LABEL, RUN_LABEL, STARTED_LABEL, GateError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from pathlib import Path
 
 RUN_PREFIX: Final = "dmw-gate-"
 # Removal order: containers hold volumes and networks.
@@ -67,10 +68,16 @@ class LeftoverRun:
         return self.started is not None and now - self.started > seconds
 
 
-def docker_lines(docker: str, *argv: str) -> list[str]:
+def docker_lines(
+    docker: str,
+    *argv: str,
+    seconds: float = COMMAND_SECONDS,
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+) -> list[str]:
     """The command's output lines; a failure is a GateError, a Docker that didn't answer
-    DockerUnanswered, which no caller here waits out."""
-    result = run_docker([docker, *argv])
+    within `seconds` DockerUnanswered, which no caller here waits out."""
+    result = run_docker([docker, *argv], seconds=seconds, cwd=cwd, env=env)
     if result.returncode != 0:
         message = f"`docker {' '.join(argv)}` failed: {result.stderr.strip()}"
         raise GateError(message)

@@ -1,9 +1,9 @@
 import { JsonContractError } from "../../../api/http/jsonDecoding";
+import { parseProblemDetails } from "../../../api/http/problemDetails";
 import {
   parseServerMessage,
   type BrowserToServerMessage,
   type ServerToBrowserMessage,
-  type ThreadStateMessage,
 } from "../../../api/threads/liveMessages";
 import { threadSummaryOf, type EntriesPage } from "../../../api/threads/threadDecoders";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
@@ -23,21 +23,9 @@ import {
   type ProjectThreadList,
 } from "../list/projectThreads";
 import { EarlierReads } from "./earlierEntries";
-import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries, type LogUpdate, type ThreadLog } from "./threadLog";
-import { finishedTurns, NO_PROGRESS, retiredTurns, withTurnProgress, withTurnSnapshot, type TurnProgressMap } from "./turnProgress";
-
-/** What the app knows live about one watched Thread. Replaced, never changed, on update. */
-export interface LiveThreadSnapshot {
-  readonly log: ThreadLog;
-  /** The latest `thread_state`, or `null` before the first one. */
-  readonly state: ThreadStateMessage | null;
-  /** Each open turn's progress, by turn ID: the open turn's and its agent's tool runs' (R3-2). */
-  readonly progress: TurnProgressMap;
-  /** `refilling`: reading missed entries over HTTP before following again. */
-  readonly delivery: "subscribing" | "following" | "refilling" | "failed";
-  readonly error: UiError | null;
-  readonly loadingEarlier: boolean;
-}
+import { appendEntries, lastNumberOf, prependEntries, type LogUpdate } from "./threadLog";
+import { watchedThread, withLiveChanges, type LiveThread, type LiveThreadChanges } from "./liveThread";
+import { finishedTurns, retiredTurns, withTurnProgress, withTurnSnapshot } from "./turnProgress";
 
 export interface ThreadLiveClientOptions {
   /** Read at each connection: the URL names the tab's session, which can change while the client lives. */
@@ -57,7 +45,7 @@ const REFILL_PAGE = 200;
 
 interface WatchedThread {
   watchers: number;
-  snapshot: LiveThreadSnapshot;
+  live: LiveThread;
 }
 
 type ProjectMessage = Extract<ServerToBrowserMessage, { type: "thread_list" | "thread_listed" | "thread_unlisted" | "thread_placements_changed" | "error" }>;
@@ -88,15 +76,15 @@ export class ThreadLiveClient {
   private droppedWhileOpen = false;
   /** Earlier entries a watcher wants, read into its Thread's log (WD-4). */
   private readonly earlier = new EarlierReads({
-    baseOf: (threadId) => this.threads.get(threadId)?.snapshot.log.base ?? null,
+    baseOf: (threadId) => this.thread(threadId)?.entries.log.base ?? null,
     read: (threadId, after, limit) => this.options.readEntries(threadId, after, limit),
     prepend: (threadId, block) => {
-      const log = this.threads.get(threadId)?.snapshot.log;
+      const log = this.thread(threadId)?.entries.log;
       if (log === undefined) return null;
       this.applyLogUpdate(threadId, prependEntries(log, block), {});
-      return this.threads.get(threadId)?.snapshot.log.base ?? null;
+      return this.thread(threadId)?.entries.log.base ?? null;
     },
-    loading: (threadId, loading, error) => { this.update(threadId, error === null ? { loadingEarlier: loading } : { loadingEarlier: loading, error }); },
+    loading: (threadId, loading, error) => { this.update(threadId, { entries: error === null ? { loadingEarlier: loading } : { loadingEarlier: loading, error } }); },
   });
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
@@ -107,11 +95,11 @@ export class ThreadLiveClient {
     const existing = this.threads.get(threadId);
     if (existing !== undefined) {
       existing.watchers += 1;
-      if (startAfter < existing.snapshot.log.base) void this.loadEarlier(threadId, startAfter);
+      if (startAfter < existing.live.entries.log.base) void this.loadEarlier(threadId, startAfter);
     } else {
       this.threads.set(threadId, {
         watchers: 1,
-        snapshot: { log: emptyThreadLog(threadId, startAfter), state: null, progress: NO_PROGRESS, delivery: "subscribing", error: null, loadingEarlier: false },
+        live: watchedThread(threadId, startAfter),
       });
       this.sendSubscribe(threadId);
       this.notify();
@@ -126,8 +114,9 @@ export class ThreadLiveClient {
     };
   }
 
-  thread(threadId: string): LiveThreadSnapshot | undefined {
-    return this.threads.get(threadId)?.snapshot;
+  /** Its three slices, each read alone (`threadLiveContext.ts`); `undefined` while it is not watched. */
+  thread(threadId: string): LiveThread | undefined {
+    return this.threads.get(threadId)?.live;
   }
 
   /** Follow a project's Thread list; returns the matching unwatch. */
@@ -235,11 +224,11 @@ export class ThreadLiveClient {
 
   private sendSubscribe(threadId: string): void {
     const watched = this.threads.get(threadId);
-    if (watched === undefined || watched.snapshot.delivery === "refilling") {
+    if (watched === undefined || watched.live.entries.delivery === "refilling") {
       return;
     }
-    if (this.send({ type: "subscribe", thread_id: threadId, after_entry: lastNumberOf(watched.snapshot.log) })) {
-      this.update(threadId, { delivery: "subscribing" });
+    if (this.send({ type: "subscribe", thread_id: threadId, after_entry: lastNumberOf(watched.live.entries.log) })) {
+      this.update(threadId, { entries: { delivery: "subscribing" } });
     }
   }
 
@@ -270,17 +259,15 @@ export class ThreadLiveClient {
       return;
     }
     const watched = this.threads.get(message.thread_id);
-    if (watched === undefined || watched.snapshot.delivery === "refilling") {
+    if (watched === undefined || watched.live.entries.delivery === "refilling") {
       return; // Unwatched meanwhile, or being read over HTTP: the refill covers it.
     }
     const threadId = message.thread_id;
+    const { progress } = watched.live;
     switch (message.type) {
       case "entries": {
-        const update = appendEntries(watched.snapshot.log, message.entries);
-        this.applyLogUpdate(threadId, update, {
-          delivery: "following",
-          progress: retiredTurns(watched.snapshot.progress, finishedTurns(message.entries)),
-        });
+        const update = appendEntries(watched.live.entries.log, message.entries);
+        this.applyLogUpdate(threadId, update, { entries: { delivery: "following" }, progress: retiredTurns(progress, finishedTurns(message.entries)) });
         return;
       }
       case "resync_required":
@@ -290,19 +277,19 @@ export class ThreadLiveClient {
         // Module C names the turns open now: the open turn and its agent's tool runs (R3-2).
         const { detail } = message.facts;
         const open = new Set([...(detail.open_turn == null ? [] : [detail.open_turn.turn_id]), ...(detail.open_runs ?? []).map((run) => run.turn_id)]);
-        this.update(threadId, { state: message, delivery: "following", progress: retiredTurns(watched.snapshot.progress, new Set(), open) });
+        this.update(threadId, { state: message, entries: { delivery: "following" }, progress: retiredTurns(progress, new Set(), open) });
         return;
       }
       case "turn_progress":
-        this.update(threadId, { progress: withTurnProgress(watched.snapshot.progress, message) });
+        this.update(threadId, { progress: withTurnProgress(progress, message) });
         return;
       case "turn_snapshot":
-        this.update(threadId, { progress: withTurnSnapshot(watched.snapshot.progress, message) });
+        this.update(threadId, { progress: withTurnSnapshot(progress, message) });
         return;
       case "error": {
-        const error: UiError = { kind: "problem", problem: problemOf(message.problem) };
+        const error = errorOf(message.problem);
         reportUiError(error);
-        this.update(threadId, { delivery: "failed", error });
+        this.update(threadId, { entries: { delivery: "failed", error } });
         return;
       }
     }
@@ -328,17 +315,17 @@ export class ThreadLiveClient {
         this.updateProject(projectId, receivedPlacementsChange(watched.list));
         return;
       case "error":
-        reportUiError({ kind: "problem", problem: problemOf(message.problem) });
+        reportUiError(errorOf(message.problem));
         this.updateProject(projectId, { ...watched.list, delivery: "failed" });
         return;
     }
   }
 
-  private applyLogUpdate(threadId: string, update: LogUpdate, changes: Partial<LiveThreadSnapshot>): void {
+  private applyLogUpdate(threadId: string, update: LogUpdate, changes: LiveThreadChanges): void {
     for (const violation of update.violations) {
       console.error(`Thread ${threadId}: the server broke the order of the log (${violation.kind}).`, violation);
     }
-    this.update(threadId, { ...changes, log: update.log });
+    this.update(threadId, { ...changes, entries: { ...changes.entries, log: update.log } });
     if (update.needsRefill) {
       void this.refill(threadId, true);
     }
@@ -350,20 +337,20 @@ export class ThreadLiveClient {
     if (stillSubscribed) {
       this.send({ type: "unsubscribe", thread_id: threadId });
     }
-    this.update(threadId, { delivery: "refilling" });
+    this.update(threadId, { entries: { delivery: "refilling" } });
     try {
       for (;;) {
-        const current = this.threads.get(threadId)?.snapshot;
+        const current = this.thread(threadId)?.entries;
         if (current === undefined) {
           return;
         }
         const after = lastNumberOf(current.log);
         const page = await this.options.readEntries(threadId, after, REFILL_PAGE);
-        const latest = this.threads.get(threadId)?.snapshot;
+        const latest = this.threads.get(threadId)?.live;
         if (latest === undefined) {
           return;
         }
-        const update = appendEntries(latest.log, page.entries);
+        const update = appendEntries(latest.entries.log, page.entries);
         // A turn that finished while the socket was away ends its progress here too (Sol design review r0, F6).
         this.applyLogUpdate(threadId, { ...update, needsRefill: false }, { progress: retiredTurns(latest.progress, finishedTurns(page.entries)) });
         const reached = lastNumberOf(update.log);
@@ -371,12 +358,12 @@ export class ThreadLiveClient {
           break;
         }
       }
-      this.update(threadId, { delivery: "subscribing" });
+      this.update(threadId, { entries: { delivery: "subscribing" } });
       this.sendSubscribe(threadId);
     } catch (caught) {
       const error = toUiError(caught);
       reportUiError(error);
-      this.update(threadId, { delivery: "failed", error });
+      this.update(threadId, { entries: { delivery: "failed", error } });
     }
   }
 
@@ -461,12 +448,12 @@ export class ThreadLiveClient {
     }
   }
 
-  private update(threadId: string, changes: Partial<LiveThreadSnapshot>): void {
+  private update(threadId: string, changes: LiveThreadChanges): void {
     const watched = this.threads.get(threadId);
     if (watched === undefined) {
       return;
     }
-    watched.snapshot = { ...watched.snapshot, ...changes };
+    watched.live = withLiveChanges(watched.live, changes);
     this.notify();
   }
 
@@ -486,15 +473,8 @@ export class ThreadLiveClient {
   }
 }
 
-function problemOf(problem: Extract<ServerToBrowserMessage, { type: "error" }>["problem"]) {
-  return {
-    type: problem.type,
-    title: problem.title,
-    status: problem.status,
-    detail: problem.detail,
-    instance: problem.instance,
-    code: problem.code,
-    requestId: problem.request_id,
-    details: problem.details,
-  };
+/** A live error as the app's one reader of problem details reads an HTTP body's (`parseProblemDetails`). */
+function errorOf(problem: unknown): UiError {
+  const read = parseProblemDetails(problem);
+  return read === null ? { kind: "unexpected", cause: problem } : { kind: "problem", problem: read };
 }

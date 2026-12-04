@@ -4,6 +4,7 @@ import type { MergeBlocks, Review, ShapeViolation } from "../../../api/content/r
 import { rebuildOnMyPc, updateFromMain } from "../../../api/threads/maintainedRebuildsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { recordedProblemError } from "../../threads";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
@@ -88,8 +89,9 @@ function MaintainedBlocks({ review, onChanged }: { review: Review; onChanged: ()
         ))}
       </ul>
       {blocks.maintainedCycle.length > 0 ? <p>{t("reviews.mergeBlocks.maintainedCycle", { count: blocks.maintainedCycle.length })}</p> : null}
-      {rebuild?.state === "running" || rebuild?.state === "waiting_for_host" || rebuild?.state === "failed" ? (
-        <p>{t(`reviews.mergeBlocks.rebuildState.${rebuild.state}`, { problem: rebuild.problem ?? "" })}</p>
+      {rebuild?.state === "running" || rebuild?.state === "waiting_for_host" ? <p>{t(`reviews.mergeBlocks.rebuildState.${rebuild.state}`)}</p> : null}
+      {rebuild?.state === "failed" ? (
+        rebuild.problem === null ? <p>{t("reviews.mergeBlocks.rebuildState.failed")}</p> : <ErrorNotice error={recordedProblemError(rebuild.problem)} compact={true} title={t("reviews.mergeBlocks.rebuildState.failed")} />
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {fixes.has("rebuild") ? (

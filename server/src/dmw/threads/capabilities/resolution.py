@@ -42,7 +42,7 @@ if TYPE_CHECKING:
         CapabilityFact,
         CapabilityReport,
     )
-    from dmw.threads.protocol.turns import TurnRoute
+    from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
 
 FACT_SOURCES: Final = (
     (FactSource.OVERRIDE_HOST, CapabilitySource.OVERRIDE_HOST),
@@ -102,9 +102,14 @@ class RouteCapabilities:
 
 
 def route_capabilities(
-    route: TurnRoute, report: CapabilityReport, rules: Sequence[OverrideRule]
+    route: TurnRoute,
+    report: CapabilityReport,
+    rules: Sequence[OverrideRule],
+    setup: AgentSetupKind | None = None,
 ) -> RouteCapabilities:
-    unavailable = route_unavailability(route, report)
+    """`setup`: the turn's agent setup, whose login decides (connector.md TA-5b); `None`, the
+    agent's default setup, as the Connectors page shows it."""
+    unavailable = route_unavailability(route, report, setup)
     if unavailable is not None:
         return RouteCapabilities(
             available=False, unavailable_reason=unavailable, route_identity=None, capabilities={}
@@ -206,11 +211,14 @@ _AGENT_UNAVAILABILITY: Final = {
 }
 
 
-def agent_unavailability(agent: AgentReport | None) -> RouteUnavailability | None:
-    """Why the agent can't run turns now; `None` when it can."""
+def agent_unavailability(
+    agent: AgentReport | None, setup: AgentSetupKind | None = None
+) -> RouteUnavailability | None:
+    """Why the agent can't run turns with `setup` now, by default its default setup's;
+    `None` when it can."""
     if agent is None:
         return RouteUnavailability.NOT_INSTALLED
-    return _AGENT_UNAVAILABILITY.get(agent.status)
+    return _AGENT_UNAVAILABILITY.get(agent.status if setup is None else agent.status_for(setup))
 
 
 def api_route_unavailability(api_route: ApiRouteReport | None) -> RouteUnavailability | None:
@@ -226,12 +234,15 @@ def api_route_unavailability(api_route: ApiRouteReport | None) -> RouteUnavailab
     return None
 
 
-def route_unavailability(route: TurnRoute, report: CapabilityReport) -> RouteUnavailability | None:
-    """Why `report`'s connector can't run `route` now; `None` when it can."""
+def route_unavailability(
+    route: TurnRoute, report: CapabilityReport, setup: AgentSetupKind | None = None
+) -> RouteUnavailability | None:
+    """Why `report`'s connector can't run `route` for a turn with agent `setup` now (`None`:
+    the agent's default setup); `None` when it can."""
     match route:
         case AgentRoute():
             agent = next((a for a in report.agents if a.agent_id == route.agent_id), None)
-            if (unavailable := agent_unavailability(agent)) is not None or agent is None:
+            if (unavailable := agent_unavailability(agent, setup)) is not None or agent is None:
                 return unavailable
             offered = {model.model_id for model in agent.models}
             if route.model_id is not None and offered and route.model_id not in offered:

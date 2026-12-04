@@ -21,6 +21,7 @@ from dmw.threads.persistence.turns import TurnRepository
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.screening import SecretScreening
 
 
 @final
@@ -43,8 +44,8 @@ class ThreadsStorage:
         "turns",
     )
 
-    def __init__(self, connection: DatabaseConnection) -> None:
-        self.entries = EntryRepository(connection)
+    def __init__(self, connection: DatabaseConnection, screening: SecretScreening) -> None:
+        self.entries = EntryRepository(connection, screening)
         self.threads = ThreadRepository(connection)
         self.turns = TurnRepository(connection)
         self.sessions = AgentSessionRepository(connection)

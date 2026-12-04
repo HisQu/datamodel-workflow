@@ -29,7 +29,6 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind, vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import (
     ReferenceSearchPage,
-    folded,
     search_vocabularies,
 )
 from dmw.kernel.errors import DmwError
@@ -83,7 +82,7 @@ thes:scribe a skos:Concept ; skos:prefLabel "Écrivain"@fr ; skos:altLabel "Scri
 
 def _index(name: str, turtle: str, triggers: tuple[str, ...] = ()) -> VocabularyIndex:
     parsed = OxigraphRdfSyntax().parse_turtle(turtle.encode(), maximum_triples=10_000)
-    return vocabulary_index(name, f"{name}@1", parsed.triples, triggers)
+    return vocabulary_index(name, f"{name}@1", parsed.triples, triggers, prefixes=parsed.prefixes)
 
 
 def _search(query: str, **options: object) -> ReferenceSearchPage:
@@ -116,7 +115,6 @@ def test_labels_rank_before_alternative_labels_and_accents_and_case_are_ignored(
     assert first["parents"] == [{"iri": f"{TAX}Kuriales_Amt", "label": "Kuriales Amt"}]
     assert first["trigger_forms"] == ["scrib.@la", "scriptor@la"]
     assert _iris(_search("ecrivain")) == [f"{THES}scribe"]
-    assert folded("  Kuriales   AMT ") == "kuriales amt"
 
 
 def test_trigger_forms_local_names_and_definitions_match_too() -> None:
@@ -125,6 +123,37 @@ def test_trigger_forms_local_names_and_definitions_match_too() -> None:
     assert by_definition["iri"] == f"{TAX}Schreiber"
     assert cast("dict[str, JsonValue]", by_definition["matched"])["field"] == "definition"
     assert _iris(_search("kanzlei reinschriften")) == [f"{TAX}Schreiber"], "every word"
+
+
+def test_curies_retired_terms_and_the_matching_definition_show_on_cards() -> None:
+    court = _index(
+        "Court",
+        f"""@prefix c: <{THES}court#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+c:clerk a skos:Concept ; skos:prefLabel "Clerk"@en ; owl:deprecated true ;
+    dcterms:isReplacedBy c:notary .
+c:notary a skos:Concept ; skos:prefLabel "Clerk"@en ;
+    skos:definition "Ein Schreiber."@de , "One who writes deeds for the court."@en .
+""",
+    )
+
+    def cards(query: str) -> list[dict[str, JsonValue]]:
+        search = ReferenceSearch(query, None, None, 0, 10, 10_000)
+        return [
+            cast("dict[str, JsonValue]", c) for c in search_vocabularies((court,), search).cards
+        ]
+
+    assert [card["iri"] for card in cards("c:notary")] == [f"{THES}court#notary"]
+    live, retired = cards("clerk")
+    assert live["iri"] == f"{THES}court#notary", "the live term before the retired one"
+    assert retired["deprecated"] is True
+    assert retired["replaced_by"] == [f"{THES}court#notary"]
+    assert cards("deeds")[0]["matched"] == {
+        "field": "definition",
+        "text": "One who writes deeds for the court.@en",
+    }
 
 
 def test_filters_by_vocabulary_and_kind() -> None:

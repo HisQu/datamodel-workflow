@@ -13,6 +13,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, StrictBool, StrictInt, StringConstraints, model_validator
 
+from dmw.threads.protocol.turns import AgentSetupKind
 from dmw.threads.protocol.values import (
     GtaComponent,
     LocalName,
@@ -246,11 +247,23 @@ class AccountChangeFailure(StrEnum):
     """Its sign-in failed, or the agent did not start."""
 
 
+class AgentStatusBySetup(ProtocolModel):
+    """The status a turn with each setup meets (agent-profiles.md AP-1): an agent on the
+    person's profile has a login of its own for each (connector.md TA-5b)."""
+
+    extend: AgentStatus
+    dmw_only: AgentStatus
+
+
 class AgentReport(ProtocolModel):
     """One configured agent. Facts the connector could not observe are `null`."""
 
     agent_id: LocalName
     status: AgentStatus
+    """The status of the agent's default setup, the one the Connectors page shows."""
+    status_by_setup: AgentStatusBySetup | None = None
+    """`null` from connectors that predate it (0.1.15 and older): `status` then holds for
+    every setup."""
     problem: Problem | None
     agent_info: AgentInfo | None
     adapter: AdapterInfo | None
@@ -279,6 +292,13 @@ class AgentReport(ProtocolModel):
     account_change_failed: AccountChangeFailure | None = None
     """Why its last sign-in or sign-out there failed; `null` once the next one starts, when
     none failed, or from connectors that predate it."""
+
+    def status_for(self, setup: AgentSetupKind) -> AgentStatus:
+        """The status a turn with `setup` meets."""
+        by_setup = self.status_by_setup
+        if by_setup is None:
+            return self.status
+        return by_setup.extend if setup is AgentSetupKind.EXTEND else by_setup.dmw_only
 
 
 class ApiRouteReport(ProtocolModel):

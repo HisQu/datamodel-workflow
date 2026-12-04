@@ -9,6 +9,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ProgressBar from "../../../ui/feedback/ProgressBar";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
+import { useTurnProgress } from "../live/threadLiveContext";
 import { useThreadContext } from "../page/threadPageContext";
 import { useRunRefusalText } from "../page/useRunRefusal";
 import { formatElapsed, turnActivityKey } from "../status/turnActivity";
@@ -32,6 +33,10 @@ export default function TurnControls() {
   const target = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null, waitsForSlot);
   const hostPc = target?.pc ?? t("threads.toolApproval.hostPc");
   const agentLimit = waitsForSlot && openTurn.executor === "agent" && typeof target?.agentsAtOnce === "number" ? target.agentsAtOnce : null;
+  // A tool's latest count of its work and the model bytes it fetched first (V-4), from its own live progress (M4 P3).
+  const progress = useTurnProgress(threadId, openTurn?.turnId ?? null);
+  const modelBytes = progress?.modelBytes ?? null;
+  const work = progress?.work ?? null;
   if (openTurn === null) {
     return null;
   }
@@ -65,16 +70,16 @@ export default function TurnControls() {
         {/* Turning only while C says it queues or runs: never while it waits, nor once its record ended (Sol code review c2, I1). */}
         {openTurn.displayState === "running" || openTurn.displayState === "queued" ? <SpinnerIcon className="h-3.5 w-3.5" /> : null}
         <span className="app-text min-w-0 flex-1">
-          {t(turnActivityKey(openTurn), { pc: hostPc })}
+          {t(turnActivityKey({ ...openTurn, modelBytes }), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
         </span>
-        {openTurn.modelBytes === null ? null : (
-          <span className="app-text-muted tabular-nums">{t("threads.turnActivity.modelReceived", { megabytes: Math.round(openTurn.modelBytes / 1_000_000) })}</span>
+        {modelBytes === null ? null : (
+          <span className="app-text-muted tabular-nums">{t("threads.turnActivity.modelReceived", { megabytes: Math.round(modelBytes / 1_000_000) })}</span>
         )}
-        {openTurn.work === null ? null : (
+        {work === null ? null : (
           <span className="flex items-center gap-2">
-            <ProgressBar value={(openTurn.work.done / openTurn.work.total) * 100} className="w-32" />
-            <span className="app-text-muted tabular-nums">{t("threads.turnActivity.workDone", { done: openTurn.work.done, total: openTurn.work.total })}</span>
+            <ProgressBar value={(work.done / work.total) * 100} className="w-32" />
+            <span className="app-text-muted tabular-nums">{t("threads.turnActivity.workDone", { done: work.done, total: work.total })}</span>
           </span>
         )}
         <Elapsed since={openTurn.waitingForSlotSince ?? openTurn.requestedAt} />

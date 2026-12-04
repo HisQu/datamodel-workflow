@@ -23,6 +23,8 @@ import ThreadEntryView from "./ThreadEntryView";
 import ToolStepBlockView from "./ToolStepBlockView";
 
 vi.mock("../../../api/content/reviewsApi", () => ({ getReview: vi.fn() }));
+// No run reports progress in these logs (the live progress slice, M4 P3).
+vi.mock("../live/threadLiveContext", async (importOriginal) => ({ ...(await importOriginal<object>()), useTurnProgress: () => undefined }));
 vi.mock("./useApprovalPage", () => ({ useApprovalTarget: () => ({ connectorId: null, pc: null, pageServed: false, elsewhere: false }) }));
 // An edit step's view draws its item's editor and none of the step's other inputs (EditStepView, ADR-0031 D2).
 vi.mock("../page/currentStep/EditStepView", () => ({ default: () => "the item's editor" }));
@@ -82,7 +84,7 @@ async function page(entries: readonly ThreadEntry[], inStep: number | null = nul
     threadId: RUN, overview: { projectId: "fictional-project", viewer, projection, host: "host", waitingForSender: [] },
     nameOf: () => "Hanna", currentUserId: "viewer", viewerIsHost: true, highlightedEntry: null, onForkAt: null, forks: null,
     openHumanStepEntry: inStep, requestInStep: inStep, supersededRequests: new Set<number>(), outputsInStep,
-    openRuns: new Map<string, StepDisplayState>(), turnProgress: new Map(), currentStep: { current: null },
+    openRuns: new Map<string, StepDisplayState>(), currentStep: { current: null },
     stepName: (stepKey: string | null) => stepKey ?? "",
     changeSetReviewAt: (changeSetId: string) => reviews.get(changeSetId) ?? null,
     changeSetOutputAt: (changeSetId: string) => changeSetOutputs(entries).get(changeSetId) ?? null,

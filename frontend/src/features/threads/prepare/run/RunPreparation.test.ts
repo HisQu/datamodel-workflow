@@ -15,6 +15,9 @@ import { listStartWorkflows, prepareStart, startThread } from "../../../../api/t
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import type { ProjectContextValue } from "../../../../projects/projectContext";
 import { chosenProject, inProjects } from "../../../../projects/projectContextFixture";
+import type { Decision } from "../../../../api/access/decisions";
+import { RefusalRemedyContext } from "../../../../ui/feedback/refusalRemedy";
+import { AccessRemedy } from "../../../access";
 import RunPreparation from "./RunPreparation";
 
 /**
@@ -133,9 +136,12 @@ beforeEach(async () => {
   await renderPreparation();
 });
 
+/** As the working app supplies them (app/WorkingAppRemedies.tsx): Access's ways on from a refusal. */
+const accessRemedy = (decision: Decision) => createElement(AccessRemedy, { decision });
+
 /** `preparation` where the projects are `projects`: by default the start's own, chosen, where the user may propose changes and release. */
 function inProject(preparation: ReactElement, projects: ProjectContextValue = chosenProject("fictional-project", allowing(["propose_change", "make_release"], "fictional-project"))): ReactElement {
-  return withWorkspace(createElement(MemoryRouter, null, inProjects(preparation, projects)));
+  return withWorkspace(createElement(MemoryRouter, null, createElement(RefusalRemedyContext.Provider, { value: accessRemedy }, inProjects(preparation, projects))));
 }
 
 /** The preparation of a start from nothing in the fictional project, where the projects are `projects`. */

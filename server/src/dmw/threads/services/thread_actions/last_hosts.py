@@ -85,7 +85,8 @@ class LastHostRecorder:
         if (
             route is None
             or report is None
-            or route_unavailability(route, report.capability_report()) is not None
+            or route_unavailability(route, report.capability_report(), view.settings.agent_setup)
+            is not None
         ):
             return
         await storage.last_hosts.save(

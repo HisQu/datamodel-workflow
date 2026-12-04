@@ -15,15 +15,12 @@ restores; a change to that code builds it once more per host."""
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import json
 import os
 import re
 import shutil
-import signal
 import subprocess
-import sys
 import tarfile
 import tempfile
 import time
@@ -32,6 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pinned_versions
+from process_tree import ProcessTree
 
 from . import SandboxError
 from .accounts import add_member, create
@@ -286,38 +284,16 @@ def run_seed_command(
     with (logs / "seed.log").open("a", encoding="utf-8") as sink:
         sink.write(f"\n$ {' '.join(argv)}\n")
         sink.flush()
-        process = subprocess.Popen(  # noqa: S603 - the repo's own seed commands
-            argv,
-            cwd=files,
-            env=environment,
-            stdin=subprocess.PIPE,
-            stdout=sink,
-            stderr=subprocess.STDOUT,
-            text=True,
-            start_new_session=True,
-        )
+        tree = ProcessTree(argv, files, environment, stdin=subprocess.PIPE, stdout=sink)
+        given = None if stdin_text is None else stdin_text.encode()
         try:
-            process.communicate(stdin_text, timeout=SEED_SECONDS)
+            tree.communicate(SEED_SECONDS, given)
         except subprocess.TimeoutExpired as error:
-            stop_group(process)
             message = f"`{' '.join(argv[:2])}` ran past {SEED_SECONDS} s; see logs/seed.log"
             raise SandboxError(message) from error
-        except BaseException:
-            stop_group(process)
-            raise
-    if process.returncode != 0:
-        message = f"`{' '.join(argv[:2])}` failed (exit {process.returncode}); see logs/seed.log"
+    if (code := tree.process.returncode) != 0:
+        message = f"`{' '.join(argv[:2])}` failed (exit {code}); see logs/seed.log"
         raise SandboxError(message)
-
-
-def stop_group(process: subprocess.Popen[str]) -> None:
-    """The command's whole session, which it leads (start_new_session)."""
-    if sys.platform == "win32":
-        process.kill()
-    else:
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(process.pid, signal.SIGKILL)
-    process.wait()
 
 
 def store(recipe: SeedRecipe, key: str, stack: Stack, seed_files: Path) -> None:

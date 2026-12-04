@@ -174,7 +174,9 @@ class ThreadReads:
         )
         if stored is None:
             return None
-        return turn_route_unavailability(routes, stored.capability_report())
+        return turn_route_unavailability(
+            routes, stored.capability_report(), view.settings.agent_setup
+        )
 
     async def annotation_set_choices(
         self, bindings: ThreadBindings

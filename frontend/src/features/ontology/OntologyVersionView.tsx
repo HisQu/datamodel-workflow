@@ -85,6 +85,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
         <TermSearch
           projectId={projectId}
           commit={commit}
+          moduleName={(reference) => whole.modules.find((module) => module.reference === reference)?.name}
           onPick={(term) => {
             onSelectionChange({
               ...selection,

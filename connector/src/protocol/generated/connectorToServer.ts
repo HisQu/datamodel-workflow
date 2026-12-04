@@ -171,6 +171,9 @@ export type Code =
   | "context_limit_exceeded"
   | "secret_detected"
   | "output_invalid"
+  | "output_missing"
+  | "predecessor_failed"
+  | "failure_unclassified"
   | "thread_log_invalid"
   | "protocol_message_invalid"
   | "message_type_unsupported"
@@ -269,7 +272,11 @@ export type ReasoningEfforts = OfferedEffort[];
  * How the connector runs the agent (ADR-0019's agent-runtime port).
  */
 export type AgentRuntime = "acp";
+/**
+ * The status of the agent's default setup, the one the Connectors page shows.
+ */
 export type AgentStatus = "ready" | "not_installed" | "not_logged_in" | "failed";
+export type AgentStatus1 = "ready" | "not_installed" | "not_logged_in" | "failed";
 export type Agents = AgentReport[];
 /**
  * The provider of an API-key route; GTA calls its newest native API (ADR-0020).
@@ -994,6 +1001,11 @@ export interface AgentReport {
   reasoning_efforts?: ReasoningEfforts;
   runtime?: AgentRuntime;
   status: AgentStatus;
+  /**
+   * `null` from connectors that predate it (0.1.15 and older): `status` then holds for
+   * every setup.
+   */
+  status_by_setup?: AgentStatusBySetup | null;
 }
 /**
  * The ACP adapter package that runs the agent.
@@ -1077,6 +1089,14 @@ export interface PromptCapabilities {
 export interface OfferedEffort {
   display_name: DisplayName1;
   effort_id: EffortId;
+}
+/**
+ * The status a turn with each setup meets (agent-profiles.md AP-1): an agent on the
+ * person's profile has a login of its own for each (connector.md TA-5b).
+ */
+export interface AgentStatusBySetup {
+  dmw_only: AgentStatus1;
+  extend: AgentStatus1;
 }
 /**
  * One configured API-key route. Whether the key is present, never the key.

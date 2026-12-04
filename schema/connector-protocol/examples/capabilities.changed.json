@@ -39,7 +39,8 @@
             {"display_name": "Low", "effort_id": "low"}
           ],
           "runtime": "acp",
-          "status": "ready"
+          "status": "ready",
+          "status_by_setup": {"dmw_only": "ready", "extend": "ready"}
         },
         {
           "account_change_failed": "sign_out_failed",
@@ -64,7 +65,8 @@
           "prompt_capabilities": {"audio": false, "embedded_context": false, "image": true},
           "reasoning_efforts": [],
           "runtime": "acp",
-          "status": "not_logged_in"
+          "status": "not_logged_in",
+          "status_by_setup": {"dmw_only": "not_logged_in", "extend": "not_logged_in"}
         }
       ],
       "api_routes": [

@@ -176,8 +176,14 @@
   },
   "search": {
     "label": "Find a term",
+    "matched": {
+      "alternative_label": "Also called “{{text}}”",
+      "definition": "Definition: {{text}}",
+      "local_name": "Address ends in “{{text}}”",
+      "trigger_form": "Source form “{{text}}”"
+    },
     "none": "No term matches.",
-    "placeholder": "Label or IRI",
+    "placeholder": "Label, abbreviation or IRI",
     "searching": "Searching…"
   },
   "slice": {

@@ -26,7 +26,7 @@ function client(readEntries: (threadId: string, after: number, limit: number) =>
   return new ThreadLiveClient({ socketUrl: () => "ws://dmw.example.invalid/live", readEntries, onSessionEnded: () => undefined, createSocket: () => socket });
 }
 
-const numbers = (live: ThreadLiveClient) => live.thread("run-1")?.log.entries.map((entry) => entry.number) ?? [];
+const numbers = (live: ThreadLiveClient) => live.thread("run-1")?.entries.log.entries.map((entry) => entry.number) ?? [];
 
 describe("a second watcher of a Run", () => {
   it("gets every entry after its start, in adjoining pages the server serves whole", async () => {
@@ -36,11 +36,11 @@ describe("a second watcher of a Run", () => {
 
     live.watch("run-1", 750);
 
-    await vi.waitFor(() => { expect(live.thread("run-1")?.loadingEarlier).toBe(false); });
-    expect(live.thread("run-1")?.log.base).toBe(750);
+    await vi.waitFor(() => { expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false); });
+    expect(live.thread("run-1")?.entries.log.base).toBe(750);
     expect(numbers(live)).toEqual(Array.from({ length: 250 }, (_, index) => 751 + index));
     expect(reads.every(([, limit]) => limit <= SERVER_PAGE)).toBe(true);
-    expect(live.thread("run-1")?.log.violations).toEqual([]);
+    expect(live.thread("run-1")?.entries.log.violations).toEqual([]);
   });
 
   it("gets them whole from a server whose page is smaller than a read asks for (Sol c3, C3-01)", async () => {
@@ -50,9 +50,9 @@ describe("a second watcher of a Run", () => {
 
     live.watch("run-1", 750);
 
-    await vi.waitFor(() => { expect(live.thread("run-1")?.loadingEarlier).toBe(false); });
+    await vi.waitFor(() => { expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false); });
     expect(numbers(live)).toEqual(Array.from({ length: 250 }, (_, index) => 751 + index));
-    expect(live.thread("run-1")?.log.violations).toEqual([]);
+    expect(live.thread("run-1")?.entries.log.violations).toEqual([]);
   });
 
   it("keeps an earlier start asked for while another read runs, and reads it in after", async () => {
@@ -63,8 +63,8 @@ describe("a second watcher of a Run", () => {
 
     live.watch("run-1", 805);
 
-    await vi.waitFor(() => { expect(live.thread("run-1")?.loadingEarlier).toBe(false); });
-    expect(live.thread("run-1")?.log.base).toBe(805);
+    await vi.waitFor(() => { expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false); });
+    expect(live.thread("run-1")?.entries.log.base).toBe(805);
   });
 
   it("reads nothing for a watcher that wants no earlier entry than the log holds", () => {

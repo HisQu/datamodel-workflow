@@ -24,6 +24,7 @@ from dmw.threads.domain.thread_status import (
     turn_wait_kinds,
 )
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.preparation.wiring_facts import plan_revision
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -120,6 +121,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
             run_to=view.run_to,
             run_skips={key: list(skips) for key, skips in overview.run_skips.items()},
             superseded_requests=sorted(view.superseded_requests),
+            plan_revision=None if view.workflow is None else plan_revision(view, loaded.retried),
         ),
     )
 

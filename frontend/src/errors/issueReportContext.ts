@@ -5,7 +5,8 @@ export interface IssueReportPrefill {
   readonly reference?: string;
 }
 
-/** Opens "Report a problem" (F13). */
+/** Opens "Report a problem" (F13). The issue reports feature provides it in the working app; a
+ * notice offers it beside a request reference (ErrorNotice). */
 export type OpenIssueReport = (prefill?: IssueReportPrefill) => void;
 
 export const IssueReportContext = createContext<OpenIssueReport | null>(null);

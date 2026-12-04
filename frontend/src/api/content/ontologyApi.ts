@@ -257,19 +257,53 @@ function readUpstreamPin(value: unknown): UpstreamPin {
   return { repository: readString(pin, "repository"), commit: readString(pin, "commit"), path: readString(pin, "path"), licence: readNullableString(pin, "licence") };
 }
 
-/** Terms whose label or IRI contains `query`, best matches first. */
+export type MatchedField = ApiSchema<"MatchedField">;
+const MATCHED_FIELDS = enumMembers<MatchedField>({
+  iri: true,
+  label: true,
+  alternative_label: true,
+  trigger_form: true,
+  local_name: true,
+  definition: true,
+});
+
+/** A term the search found, and why: the field and form that matched. */
+export interface TermSearchHit {
+  readonly term: TermCard;
+  readonly matched: { readonly field: MatchedField; readonly text: string; readonly language: string | null };
+  readonly deprecated: boolean;
+  readonly replacedBy: readonly string[];
+}
+
+/** Terms matching `query` by IRI, CURIE, label, alternative label, abbreviation, local name
+ * or definition, best matches first. */
 export function searchOntologyTerms(
   projectId: string,
   commit: string | null,
   query: string,
   signal?: AbortSignal,
-): Promise<readonly TermCard[]> {
+): Promise<readonly TermSearchHit[]> {
   return requestJson({
     method: "GET",
     path: withQuery(ontologyPath(projectId, "search"), { query, version: commit }),
     signal,
-    decodeResponse: (body) => readArray(readObject(body, "term search result")["terms"], "terms", readTermCard),
+    decodeResponse: (body) => readArray(readObject(body, "term search result")["hits"], "hits", readSearchHit),
   });
+}
+
+function readSearchHit(value: unknown): TermSearchHit {
+  const hit = readObject(value, "term search hit");
+  const matched = readObject(hit["matched"], "matched");
+  return {
+    term: readTermCard(hit["term"]),
+    matched: {
+      field: readOneOf(matched, "field", MATCHED_FIELDS),
+      text: readString(matched, "text"),
+      language: readNullableString(matched, "language"),
+    },
+    deprecated: readBoolean(hit, "deprecated"),
+    replacedBy: readStringList(hit, "replaced_by"),
+  };
 }
 
 export function readOntologyTerm(

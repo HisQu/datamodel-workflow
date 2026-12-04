@@ -27,7 +27,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.capabilities.route_status import route_label
+from dmw.threads.capabilities.route_status import ROUTE_BLOCKING_PROBLEMS, route_label
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.tool_turn_entries import (
@@ -47,6 +47,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.domain.turn_record import screened_completion
 from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.turns import (
     ProviderContact,
@@ -225,7 +226,7 @@ class TurnResults:
         the submission's own path (T-3b): the turn completed, stopped by its time limit.
         Without one it failed as the connector said, naming that nothing was handed in."""
         problem = (
-            recorded_problem(result.problem, request.next_route)
+            recorded_problem(result.problem, request.next_route, self._screening)
             if result.problem is not None
             else None
         )
@@ -268,7 +269,8 @@ class TurnResults:
     ) -> TurnCompletion:
         """The result the server writes when it ends `turn` itself; its contact is the
         record's to decide."""
-        problem = RecordedProblem.of(error) if outcome is not TurnOutcome.CANCELLED else None
+        cancelled = outcome is TurnOutcome.CANCELLED
+        problem = None if cancelled else RecordedProblem.of(error).screened(self._screening)
         connector = str(turn.connector_id) if turn.connector_id is not None else None
         if turn.session_key is None:
             return ToolRunOutcome(
@@ -334,15 +336,14 @@ class TurnResults:
     async def _deliver_held(self, turn: TurnRecord) -> int | None:
         recorded = await self._recorded(turn)
         if recorded is None:
-            match turn.completion:
+            kept = turn.completion
+            match None if kept is None else screened_completion(kept, self._screening):
                 case None:
                     return None
-                case TurnFinishedPayload():
-                    recorded = await self._append(turn, turn.completion)
-                case ToolRunOutcome():
-                    recorded = await self._require_tool_entries().write_entries(
-                        turn, turn.completion
-                    )
+                case TurnFinishedPayload() as finished:
+                    recorded = await self._append(turn, finished)
+                case ToolRunOutcome() as run:
+                    recorded = await self._require_tool_entries().write_entries(turn, run)
         await self.finish(turn, recorded)
         return recorded.number
 
@@ -473,19 +474,12 @@ class TurnResults:
         return payload
 
 
-ROUTE_BLOCKING_PROBLEMS: Final = frozenset(
-    {
-        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
-        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
-    }
-)
-"""Problems after which the route's status blocks it (`ProviderRouteState.blocks_turns`)."""
-
-
-def recorded_problem(problem: Problem, next_route: TurnRoute | None) -> RecordedProblem:
+def recorded_problem(
+    problem: Problem, next_route: TurnRoute | None, screening: SecretScreening
+) -> RecordedProblem:
     """The connector's problem as the log keeps it. A route out of credit, or whose key was
     refused, names the next route the Thread allows, which the next turn runs on (Q-93)."""
-    recorded = RecordedProblem.of_reported(problem)
+    recorded = RecordedProblem.of_reported(problem, screening)
     if problem.code not in ROUTE_BLOCKING_PROBLEMS:
         return recorded
     detail = recorded.detail + (

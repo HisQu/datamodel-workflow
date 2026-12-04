@@ -260,6 +260,9 @@
     "export_target_failed": {
       "const": {"retry_helps": false, "status": 502, "title": "Export target failed"}
     },
+    "failure_unclassified": {
+      "const": {"retry_helps": false, "status": 500, "title": "Earlier failure"}
+    },
     "first_administrator_setup_closed": {
       "const": {"retry_helps": false, "status": 409, "title": "First-administrator setup closed"}
     },
@@ -338,6 +341,9 @@
     "output_invalid": {
       "const": {"retry_helps": false, "status": 422, "title": "Invalid output"}
     },
+    "output_missing": {
+      "const": {"retry_helps": false, "status": 422, "title": "Output missing"}
+    },
     "permission_answer_impossible": {
       "const": {"retry_helps": false, "status": 502, "title": "Permission answer impossible"}
     },
@@ -346,6 +352,9 @@
     },
     "permission_profile_unknown": {
       "const": {"retry_helps": false, "status": 422, "title": "Unknown permission profile"}
+    },
+    "predecessor_failed": {
+      "const": {"retry_helps": false, "status": 424, "title": "Predecessor failed"}
     },
     "project_creation_not_allowed": {
       "const": {"retry_helps": false, "status": 403, "title": "Project creation not allowed"}
@@ -582,6 +591,9 @@
     "context_limit_exceeded",
     "secret_detected",
     "output_invalid",
+    "output_missing",
+    "predecessor_failed",
+    "failure_unclassified",
     "thread_log_invalid",
     "protocol_message_invalid",
     "message_type_unsupported",
