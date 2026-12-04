@@ -16,6 +16,11 @@ const context = vi.hoisted(() => ({
   openRuns: new Map<string, StepDisplayState>([["t1", "running"]]),
   turnProgress: new Map<string, { modelBytes: number | null; work: { done: number; total: number } | null }>(),
 }));
+// Each turn's progress is the live client's progress slice, read per turn (M4 P3).
+vi.mock("../live/threadLiveContext", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useTurnProgress: (_threadId: string, turnId: string | null) => (turnId === null ? undefined : context.turnProgress.get(turnId)),
+}));
 vi.mock("../page/threadPageContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useThreadContext: () => ({
@@ -23,7 +28,6 @@ vi.mock("../page/threadPageContext", async (importOriginal) => ({
     overview: { projectId: "fictional-project", viewer: { actions: [] } },
     highlightedEntry: context.highlightedEntry,
     openRuns: context.openRuns,
-    turnProgress: context.turnProgress,
     viewerIsHost: true,
     onForkAt: null,
     outputsInStep: new Set<number>(),

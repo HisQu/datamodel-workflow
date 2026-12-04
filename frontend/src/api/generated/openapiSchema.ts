@@ -19891,6 +19891,12 @@ export interface components {
             open_runs?: components["schemas"]["OpenRun"][];
             open_turn?: components["schemas"]["ProjectedTurn"] | null;
             /**
+             * Plan Revision
+             * @description What the step plans are made of (`plan_revision`): read them again when it moves (M4 P3).
+             *     `None` for a free Thread.
+             */
+            plan_revision?: string | null;
+            /**
              * Run Skips
              * @description For each step, the steps on request a run to it skips (PC-4).
              */

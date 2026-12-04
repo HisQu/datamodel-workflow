@@ -123,6 +123,6 @@ function EntryText({ entry }: { entry: number }) {
 
 function RunEntryText({ threadId, entry }: { threadId: string; entry: number }) {
   const { t } = useTranslation();
-  const { state } = useThreadOverview(threadId, undefined);
+  const { state } = useThreadOverview(threadId, null);
   return state.status === "loaded" ? <>{t("data.provenance.runEntry", { run: state.value.title, entry })}</> : <EntryText entry={entry} />;
 }
