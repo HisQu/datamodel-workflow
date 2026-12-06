@@ -7,8 +7,8 @@ subject is an individual the extraction creates (no blank nodes), every predicat
 property of the model (or `rdfs:label`, `rdfs:comment`), every `rdf:type` names a class of
 the model. Then one run of the engine checks the whole graph in its order (E3; WI-8.2,
 WI-8.3): the reasoning on the OWL 2 RL closure first, then the version's shapes. What the
-shapes find on the data model alone is its own, not the data's (`brought_by_data`, the
-review's rule, R-3): counted, not listed, and never refused. Nothing is
+shapes warn about on the data model alone is its own, not the data's (`brought_by_data`,
+the review's rule, R-3): counted, not listed. Nothing is
 recorded unless the run passes the acceptance gate (`acceptance_gate`): no contradiction, no
 shapes violation, and nothing it waits on that could not run. A run without the reasoning
 never passes. So the agent fixes a refusal in the same paid turn, and a person's edit and the
@@ -167,14 +167,15 @@ class InstanceDataService:
             questions=questions,
         )
         if compares_with_base(report.results):
-            # The same shapes on the data model alone, once per version (the cache answers
-            # after): what they find there is the data model's own, not this data's.
+            # The same request on the data model alone, its context graphs included, once per
+            # version (the cache answers after): its warnings are the data model's own.
             model = await self._run(
                 content_version,
                 b"",
                 kind="model-alone-shapes",
                 reasoning_profile=reasoning_profile,
                 shapes_on_closure=True,
+                questions=questions,
             )
             report = replace(report, results=brought_by_data(report.results, model.results))
         problems = (*_claim_problems(claims), *_gate_problems(report))

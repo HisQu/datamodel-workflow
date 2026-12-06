@@ -1,11 +1,12 @@
 """A result's check shows the result's own findings (the orchestrator, 7 Dec; RG's extraction
 test of 4 Dec: 37 data model warnings buried the one about the result). What the same shapes
-find on the data model alone is the data model's own: counted in the summary, not listed, and
-it neither fails the check nor reaches the acceptance gate, the review's rule (R-3). Pure;
-fictional IRIs only."""
+warn about on the data model alone is the data model's own: counted in the summary, not
+listed, by the review's rule (R-3). Violations and the acceptance gate stay as the engine gave
+them (K-9; Sol r1: a finding's identity can match two constraints). Pure; fictional IRIs only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final
 
 from dmw.content.reviews.shape_violations import brought_by_data
@@ -65,52 +66,78 @@ def _consistent() -> CheckResult:
     )
 
 
-def test_the_data_models_own_findings_are_counted_not_listed_and_never_refuse_the_data() -> None:
-    # The data model lacks a label (a violation) and a definition; the result leaves a date open.
-    model = (_shapes(QUALITY, UNLABELLED, UNDEFINED), _shapes(DATES))
-    head = (_consistent(), _shapes(QUALITY, UNLABELLED, UNDEFINED), _shapes(DATES, OPEN_DATE))
+def _report(*results: CheckResult) -> CheckReport:
+    return CheckReport(
+        engine="fictional", asserted_triple_count=3, inferred_triple_count=3, results=results
+    )
+
+
+def test_the_data_models_own_warnings_are_counted_not_listed() -> None:
+    model = (_shapes(QUALITY, UNDEFINED, UNDEFINED), _shapes(DATES))
+    head = (_consistent(), _shapes(QUALITY, UNDEFINED, UNDEFINED), _shapes(DATES, OPEN_DATE))
 
     quality, dates = brought_by_data(head, model)[1:]
 
-    assert (quality.status, quality.findings, quality.finding_count) == (
-        CheckStatus.PASSED,
-        (),
-        0,
+    assert (quality.status, quality.findings, quality.finding_count) == (CheckStatus.PASSED, (), 0)
+    assert quality.summary == (
+        "This data conforms to the shapes. 2 more warnings or infos the data model has without"
+        " this data: the Data model page lists them."
     )
-    assert quality.violation_count == 0
-    assert "2 more findings the data model has without this data" in quality.summary
-    assert (dates.findings, dates.finding_count) == ((OPEN_DATE,), 1)
-    report = CheckReport(
-        engine="fictional", asserted_triple_count=3, inferred_triple_count=3, results=head
-    )
-    narrowed = CheckReport(
-        engine="fictional",
-        asserted_triple_count=3,
-        inferred_triple_count=3,
-        results=brought_by_data(head, model),
-    )
-    assert acceptance_gate(report).status is CheckStatus.FAILED, "the QP-1 refusal before"
-    assert acceptance_gate(narrowed).status is CheckStatus.PASSED
+    assert dates == head[2], "the data's own warning, as the engine gave it"
 
 
-def test_a_violation_the_data_brings_fails_its_check_beside_the_data_models_own() -> None:
-    unnamed = _finding(RECORD, "A date record names its year.", FindingSeverity.VIOLATION)
-    model = (_shapes(DATES, UNDEFINED),)
+def test_a_violation_stays_and_refuses_the_data_even_where_the_data_model_alone_has_it() -> None:
+    # Sol r1's witness: a new violation can carry an old one's identity (two minCount
+    # constraints, one message), so no violation is ever read as the data model's own.
+    model = (_shapes(QUALITY, UNLABELLED, UNDEFINED),)
+    head = (_consistent(), _shapes(QUALITY, UNLABELLED, UNDEFINED))
 
-    (dates,) = brought_by_data((_shapes(DATES, unnamed, UNDEFINED),), model)
+    narrowed = brought_by_data(head, model)
 
-    assert (dates.status, dates.findings, dates.violation_count) == (
+    quality = narrowed[1]
+    assert (quality.status, quality.findings, quality.violation_count) == (
         CheckStatus.FAILED,
-        (unnamed,),
+        (UNLABELLED,),
         1,
     )
-    assert dates.summary.startswith("1 violation of the shapes.")
+    assert quality.summary.startswith("1 violation of the shapes.")
+    before, after = acceptance_gate(_report(*head)), acceptance_gate(_report(*narrowed))
+    assert after.status is before.status is CheckStatus.FAILED
+    assert [r.violation_count for r in after.blocking] == [
+        r.violation_count for r in before.blocking
+    ]
 
 
-def test_a_check_the_data_model_alone_does_not_reach_stays_as_the_engine_gave_it() -> None:
-    head = (_shapes(DATES, OPEN_DATE),)
-
-    assert brought_by_data(head, ()) == head, (
-        "nothing found without the data: all of it is the data's"
+def test_a_check_not_listed_whole_on_either_side_stays_as_the_engine_gave_it() -> None:
+    # Sol r1: past the engine's listing limit a list proves no attribution.
+    head = (_shapes(QUALITY, UNDEFINED, OPEN_DATE),)
+    cut_head = (replace(head[0], finding_count=102),)
+    cut_model = (
+        CheckResult(
+            check_id=QUALITY,
+            kind=CheckKind.SHAPES,
+            status=CheckStatus.PASSED,
+            summary="",
+            cannot_run_reason=None,
+            findings=(UNDEFINED,),
+            finding_count=102,
+            solution_count=None,
+        ),
     )
-    assert brought_by_data(head, (_shapes(DATES),)) == head
+    stopped = (
+        CheckResult(
+            check_id=QUALITY,
+            kind=CheckKind.SHAPES,
+            status=CheckStatus.CANNOT_RUN,
+            summary="Timed out.",
+            cannot_run_reason=None,
+            findings=(),
+            finding_count=0,
+            solution_count=None,
+        ),
+    )
+
+    assert brought_by_data(cut_head, (_shapes(QUALITY, UNDEFINED),)) == cut_head
+    assert brought_by_data(head, cut_model) == head
+    assert brought_by_data(head, stopped) == head, "a control that did not run proves nothing"
+    assert brought_by_data(head, ()) == head
