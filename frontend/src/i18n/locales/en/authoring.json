@@ -3,6 +3,7 @@
     "about": "About",
     "addTitle": "Add artifact: {{name}}",
     "blockedName": "Give the artifact a name.",
+    "board": {"column": "{{name}} ({{count}})", "empty": "None."},
     "checklist": {
       "addItem": "Add item",
       "caption": "Checklist items",
@@ -25,8 +26,10 @@
     "editTitle": "Change artifact: {{name}}",
     "editorHints": {
       "annotations": "Annotations of a document: edited on its text, in the span view.",
+      "board": "A work board, edited as JSON: its cards are the project's items of its item schema.",
       "checklist": "Known schema: edited as a table, stored as canonical JSON.",
       "glossary": "Edit glossary entries.",
+      "issue": "A data model issue: open until a resolution with evidence is saved.",
       "json": "Edited as JSON; the server checks the artifact format.",
       "markdown": "Markdown, stored as written."
     },
@@ -57,6 +60,17 @@
       "unknownLabel": "“{{key}}”: the label “{{label}}” is not in the label list. Keep it as a search term, or propose the label in the same change set."
     },
     "intro": "Write content for steps and skills to read.",
+    "issue": {
+      "evidence": "Evidence",
+      "evidenceHint": "One reference per line: the import, a result or an item version.",
+      "inItsRun": "in its Run",
+      "occurrences_one": "Seen in {{count}} statement",
+      "occurrences_other": "Seen in {{count}} statements",
+      "problem": "What is missing",
+      "questions": "Competency questions",
+      "reason": "Why it is resolved",
+      "resolution": "Resolution"
+    },
     "json": "Content as JSON",
     "jsonInvalid": "Not valid JSON yet; the last valid content is kept.",
     "labelsFrom": "Labels from",

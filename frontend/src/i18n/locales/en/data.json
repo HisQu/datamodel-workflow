@@ -1,5 +1,6 @@
 {
   "abox": {
+    "addIssue": "Add data model issue",
     "asRole": "as",
     "counts": "{{statements}} · {{individuals}}",
     "detailLevel": "Level of detail",

@@ -26,6 +26,8 @@ import { annotationSetOf, CHECKLIST_SCHEMA, checklistContent, checklistHints, ch
 import ChecklistTable from "./ChecklistTable";
 import GlossaryTable from "./GlossaryTable";
 import JsonContentEditor from "./JsonContentEditor";
+import IssueFields from "./IssueFields";
+import { MODELLING_ISSUE_SCHEMA, modellingIssueOf } from "../../../api/content/workItemsApi";
 import RowHints from "./RowHints";
 import { CONTROL_ROW_TEXT_CLASS, FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import Field from "../../../ui/forms/Field";
@@ -55,7 +57,10 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
       return { terms: [] };
     case "checklist":
       return { items: [] };
+    case "issue":
+      return { problem: "", occurrences: [], cqs: [] };
     case "annotations":
+    case "board":
     case "json":
       return {};
   }
@@ -66,11 +71,11 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
  * editor for the content by schema. Made by hand, so `derived_from` stays as it was; the
  * server sets it for artifacts a step proposes.
  */
-export default function ArtifactForm({ projectId, options, base }: { projectId: string; options: AuthoringOptions; base: ArtifactBase | null }) {
+export default function ArtifactForm({ projectId, options, base, initial = NEW_ARTIFACT }: { projectId: string; options: AuthoringOptions; base: ArtifactBase | null; initial?: ArtifactContent }) {
   const { t } = useTranslation();
   const copyIn = useCopyDestination(projectId, base?.reference ?? null);
   const project = useProjectName(projectId);
-  const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
+  const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? initial);
   const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
   const [jsonInvalid, setJsonInvalid] = useState(false);
   const preparation = useThreadPreparation();
@@ -87,6 +92,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   const glossary = editor === "glossary" ? glossaryRows(artifact.content) : null;
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   const annotationSet = editor === "annotations" ? annotationSetOf(artifact.content) : null;
+  const issue = editor === "issue" ? modellingIssueOf(artifact.content) : null;
   const hints = useMemo(() => (glossary !== null ? glossaryHints(glossary, labelKeys) : checklist !== null ? checklistHints(checklist, labelKeys) : []), [glossary, checklist, labelKeys]);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, artifact)]], [projectId, target, artifact]);
 
@@ -150,7 +156,8 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           {glossary !== null ? <GlossaryTable rows={glossary} labelKeys={labelKeys} onChange={(rows) => { setArtifact({ ...artifact, content: glossaryContent(rows) }); }} /> : null}
           {checklist !== null ? <ChecklistTable rows={checklist} onChange={(rows) => { setArtifact({ ...artifact, content: checklistContent(rows) }); }} /> : null}
           {annotationSet !== null ? <EditableAnnotationSet set={annotationSet} onChange={(set) => { setArtifact({ ...artifact, content: annotationSetContent(set) }); }} /> : null}
-          {editor === "json" || (editor === "glossary" && glossary === null) || (editor === "checklist" && checklist === null) || (editor === "annotations" && annotationSet === null) ? (
+          {issue !== null ? <IssueFields issue={issue} onChange={(content) => { setArtifact({ ...artifact, content }); }} /> : null}
+          {editor === "json" || (editor === "glossary" && glossary === null) || (editor === "checklist" && checklist === null) || (editor === "annotations" && annotationSet === null) || (editor === "issue" && issue === null) || editor === "board" ? (
             <JsonContentEditor value={artifact.content} onChange={(content) => { setArtifact({ ...artifact, content }); }} onInvalidChange={setJsonInvalid} />
           ) : null}
           <RowHints hints={hints} />
@@ -176,7 +183,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   );
 }
 
-const KNOWN_SCHEMAS = [GLOSSARY_SCHEMA, CHECKLIST_SCHEMA] as const;
+const KNOWN_SCHEMAS = [GLOSSARY_SCHEMA, CHECKLIST_SCHEMA, MODELLING_ISSUE_SCHEMA] as const;
 
 function SchemaChoice({ schema, locked, onChange }: { schema: string; locked: boolean; onChange: (schema: string) => void }) {
   const { t } = useTranslation();

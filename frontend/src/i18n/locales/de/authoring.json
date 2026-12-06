@@ -3,6 +3,7 @@
     "about": "Allgemein",
     "addTitle": "Artefakt hinzufügen: {{name}}",
     "blockedName": "Geben Sie dem Artefakt einen Namen.",
+    "board": {"column": "{{name}} ({{count}})", "empty": "Keine."},
     "checklist": {
       "addItem": "Punkt hinzufügen",
       "caption": "Punkte der Checkliste",
@@ -25,8 +26,10 @@
     "editTitle": "Artefakt ändern: {{name}}",
     "editorHints": {
       "annotations": "Annotationen eines Dokuments: am Text bearbeitet, in der Spannenansicht.",
+      "board": "Eine Arbeitstafel, als JSON bearbeitet: ihre Karten sind die Elemente des Projekts mit ihrem Elementschema.",
       "checklist": "Bekanntes Schema: als Tabelle bearbeitet, als kanonisches JSON gespeichert.",
       "glossary": "Glossareinträge bearbeiten.",
+      "issue": "Ein Datenmodellproblem: offen, bis eine Lösung mit Belegen gespeichert ist.",
       "json": "Als JSON bearbeitet; der Server prüft das Artefaktformat.",
       "markdown": "Markdown, gespeichert wie geschrieben."
     },
@@ -57,6 +60,17 @@
       "unknownLabel": "„{{key}}“: Das Label „{{label}}“ steht nicht in der Labelliste. Als Suchbegriff behalten oder das Label im selben Änderungssatz vorschlagen."
     },
     "intro": "Schreiben Sie Inhalte, die Schritte und Skills lesen sollen.",
+    "issue": {
+      "evidence": "Belege",
+      "evidenceHint": "Eine Referenz pro Zeile: der Import, ein Ergebnis oder eine Elementversion.",
+      "inItsRun": "in seinem Durchlauf",
+      "occurrences_one": "In {{count}} Aussage gesehen",
+      "occurrences_other": "In {{count}} Aussagen gesehen",
+      "problem": "Was fehlt",
+      "questions": "Kompetenzfragen",
+      "reason": "Warum es gelöst ist",
+      "resolution": "Lösung"
+    },
     "json": "Inhalt als JSON",
     "jsonInvalid": "Noch kein gültiges JSON; der letzte gültige Inhalt bleibt.",
     "labelsFrom": "Labels aus",

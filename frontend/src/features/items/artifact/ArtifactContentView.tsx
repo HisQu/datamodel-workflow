@@ -5,11 +5,14 @@ import { annotationSetOf, checklistRows, editorOf, glossaryRows, wordingsText } 
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import SourceView from "../../../ui/content/source/SourceView";
+import { modellingIssueOf } from "../../../api/content/workItemsApi";
+import IssueFields from "../../processAuthoring/artifacts/IssueFields";
+import WorkBoardView from "./WorkBoardView";
 
 const CHECKLIST_COLUMNS = ["id", "requirement", "reference", "part_type", "labels", "xbrl_concept"] as const;
 
-/** An artifact's content as people read it: Markdown rendered, known schemas as tables, an annotation set in the span view, other JSON as stored. */
-export default function ArtifactContentView({ artifact }: { artifact: ArtifactContent }) {
+/** An artifact's content as people read it: Markdown rendered, known schemas as tables, an annotation set in the span view, an issue as its fields, a board with its cards, other JSON as stored. */
+export default function ArtifactContentView({ artifact, reference }: { artifact: ArtifactContent; reference: string }) {
   const { t } = useTranslation();
   const editor = editorOf(artifact.media_type, artifact.schema);
   if (editor === "markdown" && typeof artifact.content === "string") {
@@ -49,6 +52,9 @@ export default function ArtifactContentView({ artifact }: { artifact: ArtifactCo
   if (annotationSet !== null) {
     return <AnnotationSetView output={annotationSet} />;
   }
+  const issue = editor === "issue" ? modellingIssueOf(artifact.content) : null;
+  if (issue !== null) return <IssueFields issue={issue} />;
+  if (editor === "board") return <WorkBoardView reference={reference} />;
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   if (checklist !== null) {
     return (

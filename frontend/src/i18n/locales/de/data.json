@@ -1,5 +1,6 @@
 {
   "abox": {
+    "addIssue": "Datenmodellproblem hinzufügen",
     "asRole": "als",
     "counts": "{{statements}} · {{individuals}}",
     "detailLevel": "Detailgrad",

@@ -46,7 +46,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.content")}</h3>
         <p className="app-text-muted text-xs">{artifact.media_type}, {artifact.schema}</p>
-        <ArtifactContentView artifact={artifact} />
+        <ArtifactContentView artifact={artifact} reference={reference} />
       </section>
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.madeBy")}</h3>
