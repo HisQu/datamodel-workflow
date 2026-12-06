@@ -1,13 +1,13 @@
 {
   "derived_from": null,
-  "description": "Models one task with the project's own modelling step and method, checks and reviews the change, then proposes it to the pinned modules' upstream repository as a draft pull request.",
+  "description": "Works on one data modelling task with the project's own step and method, checks and reviews the change, then proposes it to the pinned modules' upstream repository as a draft pull request.",
   "exports": {
     "pull_request": {"from_step": "propose_upstream", "part": "pull_request"},
     "reviewed": {"from_step": "review", "part": "result"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a24dae-377f-72bd-90e1-5e0b698994aa",
-  "name": "Model a task with the project's method, proposed upstream",
+  "name": "Data modelling of one task with the project's method, proposed upstream",
   "outcome_conditions": [
     {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
@@ -16,10 +16,10 @@
   "steps": [
     {
       "accepts": ["https://w3id.org/hisqu/dmw/process#AgentStepDefinition"],
-      "description": "The project's agent step that models the task with its own method skill and proposes the change set; it changes no competency question or shape, which are the task's tests.",
+      "description": "The project's agent step that works on the task with its own method skill and proposes the change set; it changes no competency question or shape, which are the task's tests.",
       "input_bindings": {},
       "key": "model",
-      "label": "Model the task",
+      "label": "Work on the task",
       "required": true,
       "role": "main",
       "start": "automatic"
@@ -67,12 +67,12 @@
     "de": {
       "abstract_steps": {
         "model": {
-          "description": "Der Agentenschritt des Projekts, der die Aufgabe mit dessen eigener Methoden-Skill modelliert und den Änderungssatz vorschlägt; er ändert keine Kompetenzfrage und keine Form, denn sie sind die Tests der Aufgabe.",
-          "label": "Die Aufgabe modellieren"
+          "description": "Der Agentenschritt des Projekts, der die Aufgabe mit dessen eigener Methoden-Skill bearbeitet und den Änderungssatz vorschlägt; er ändert keine Kompetenzfrage und keine Form, denn sie sind die Tests der Aufgabe.",
+          "label": "Die Aufgabe bearbeiten"
         }
       },
-      "description": "Modelliert eine Aufgabe mit dem eigenen Modellierungsschritt und der Methode des Projekts, prüft die Änderung und schlägt sie dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.",
-      "name": "Eine Aufgabe mit der Methode des Projekts modellieren, mit Upstream-Vorschlag"
+      "description": "Bearbeitet eine Aufgabe der Datenmodellierung mit dem eigenen Schritt und der Methode des Projekts, prüft die Änderung und schlägt sie dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.",
+      "name": "Datenmodellierung einer Aufgabe mit der Methode des Projekts, mit Upstream-Vorschlag"
     }
   }
 }
