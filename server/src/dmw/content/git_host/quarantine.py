@@ -94,30 +94,61 @@ def files_at(
     quarantine: Path, reference: str, paths: Sequence[str], *, maximum_bytes: int
 ) -> tuple[str, dict[str, bytes]]:
     """The commit `reference` names in `quarantine`, and the bytes of each of `paths` that
-    is a file there; a missing path is left out. `CONTENT_LIMIT_EXCEEDED` for a file over
-    `maximum_bytes`."""
+    is a file there; a missing path is left out. A path ending in `/` names a folder: every
+    file under it, at any depth, up to `MAXIMUM_FOLDER_FILES`. `CONTENT_LIMIT_EXCEEDED` for
+    a file over `maximum_bytes` or a folder over that count."""
     repository = pygit2.Repository(str(quarantine))
     try:
         commit = repository.references[reference].peel(pygit2.Commit)
         files: dict[str, bytes] = {}
         for path in paths:
-            try:
-                entry = commit.tree[path]
-            except KeyError:
-                continue
-            blob = repository.get(entry.id)
-            if not isinstance(blob, pygit2.Blob):
-                continue
-            if blob.size > maximum_bytes:
-                raise DmwError(
-                    ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                    f"{path} has more than {maximum_bytes} bytes.",
-                    details={"setting": "content.maximum_item_bytes"},
-                )
-            files[path] = blob.data
+            for found, blob in _blobs_at(repository, commit.tree, path):
+                if blob.size > maximum_bytes:
+                    raise DmwError(
+                        ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                        f"{found} has more than {maximum_bytes} bytes.",
+                        details={"setting": "content.maximum_item_bytes"},
+                    )
+                files[found] = blob.data
         return str(commit.id), files
     finally:
         repository.free()
+
+
+MAXIMUM_FOLDER_FILES: Final = 100
+"""The files one folder read may take (a skill folder holds at most 50 bundled files)."""
+
+
+def _blobs_at(
+    repository: pygit2.Repository, tree: pygit2.Tree, path: str
+) -> list[tuple[str, pygit2.Blob]]:
+    """The file at `path`, or every file under the folder `path/`; none when it is absent."""
+    try:
+        entry = tree[path.rstrip("/")] if path.rstrip("/") else tree
+    except KeyError:
+        return []
+    found = repository.get(entry.id)
+    if not path.endswith("/"):
+        return [(path, found)] if isinstance(found, pygit2.Blob) else []
+    if not isinstance(found, pygit2.Tree):
+        return []
+    blobs: list[tuple[str, pygit2.Blob]] = []
+    folders = [(path, found)]
+    while folders:
+        prefix, folder = folders.pop()
+        for child in folder:
+            item = repository.get(child.id)
+            if isinstance(item, pygit2.Tree):
+                folders.append((f"{prefix}{child.name}/", item))
+            elif isinstance(item, pygit2.Blob):
+                blobs.append((f"{prefix}{child.name}", item))
+                if len(blobs) > MAXIMUM_FOLDER_FILES:
+                    raise DmwError(
+                        ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                        f"{path} holds more than {MAXIMUM_FOLDER_FILES} files.",
+                        details={"rule": "folder_files"},
+                    )
+    return sorted(blobs, key=lambda pair: pair[0])
 
 
 def discard_quarantine(quarantine: Path) -> None:

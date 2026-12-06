@@ -29,7 +29,7 @@ from pydantic import ValidationError
 
 from dmw.content.domain.item_values import fitted_name
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.project.edit_bodies import ReplaceItemBody
+from dmw.content.project.edit_bodies import CreateItemBody, ReplaceItemBody
 from dmw.content.project.item_files import read_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
@@ -51,6 +51,13 @@ from dmw.content.term_alignment.upstream_imports import (
 )
 from dmw.content.term_alignment.upstream_items import PINNED_KINDS, with_upstream_file
 from dmw.content.term_alignment.upstream_modules import UpstreamModules
+from dmw.content.term_alignment.upstream_skills import (
+    AdoptedSkill,
+    adopted_skill,
+    adoption_key,
+    skill_folder,
+)
+from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
@@ -58,7 +65,7 @@ from dmw.kernel.remote_addresses import shown_remote
 
 if TYPE_CHECKING:
     import asyncio
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Sequence
 
     from pydantic import JsonValue
 
@@ -177,10 +184,10 @@ class UpstreamImports:
                         "commit": read.commit,
                     },
                 )
+            source = shown_remote(wanted.repository)
             return await self._propose(
                 project_id,
-                wanted,
-                read.commit,
+                f"Upstream files from {source} at {wanted.ref} ({read.commit[:8]})",
                 edits,
                 actor=actor,
                 origin=origin,
@@ -188,6 +195,93 @@ class UpstreamImports:
             )
 
         return await self._read(project_id, person, wanted, pinned, keep, stop=stop)
+
+    async def proposed_adoption(  # noqa: PLR0913 - one adoption, by keyword
+        self,
+        project_id: ProjectId,
+        version: CollectionVersionRef,
+        named: str,
+        folder: str,
+        *,
+        actor: UserId,
+        person: UserId | None = None,
+        origin: ChangeSetOrigin | None = None,
+        stop: asyncio.Event | None = None,
+    ) -> ChangeSetView:
+        """The change set, proposed by `actor`, that adopts the skill folder `folder` of the
+        repository and version the line `named` names as a pinned skill (`adopted_skill`),
+        its pins added to the project's at `version`. Read as `proposed_update` reads, keyed
+        by repository, folder and commit (`adoption_key`). `INVALID_VALUE` saying why."""
+        wanted = _adopted_version(named)
+        where = skill_folder(folder)
+        bound = await in_worker_thread(lambda: self._bound(version))
+
+        async def keep(read: UpstreamFiles) -> ChangeSetView:
+            adopted, edits = await in_worker_thread(
+                lambda: self._adopted(bound, wanted, where, read)
+            )
+            source = shown_remote(wanted.repository)
+            return await self._propose(
+                project_id,
+                f"Skill {adopted.skill.name} from {source} at {wanted.ref} ({read.commit[:8]})",
+                edits,
+                actor=actor,
+                origin=origin,
+                key=adoption_key(wanted, where, read.commit),
+            )
+
+        return await self._reads.read(
+            project_id=project_id,
+            person=person,
+            remote=wanted.repository,
+            ref=wanted.ref,
+            paths=(f"{where}/",),
+            keep=keep,
+            stop=stop,
+        )
+
+    def _adopted(
+        self,
+        bound: tuple[VersionRef, StoredArtifact, UpstreamModules],
+        wanted: RequestedVersion,
+        folder: str,
+        read: UpstreamFiles,
+    ) -> tuple[AdoptedSkill, list[CreateItemBody | ReplaceItemBody]]:
+        """The adoption and the edits that store it. Synchronous."""
+        reference, artifact, pins = bound
+
+        def item_sha256(item_id: str, content: AnyItemContent) -> str:
+            stored = self._context.item_files.serialise(ItemId.parse(item_id), content)
+            return hashlib.sha256(stored).hexdigest()
+
+        adopted = adopted_skill(
+            pins,
+            version=wanted,
+            folder=folder,
+            commit=read.commit,
+            files=read.files,
+            new_item_id=lambda: str(ItemId.generate()),
+            item_sha256=item_sha256,
+        )
+        created: list[tuple[str, AnyItemContent]] = [
+            (adopted.skill_id, adopted.skill),
+            *adopted.references,
+        ]
+        edits: list[CreateItemBody | ReplaceItemBody] = [
+            *(
+                CreateItemBody(operation="create", item_id=item_id, content=content)
+                for item_id, content in created
+            ),
+            ReplaceItemBody(
+                operation="replace",
+                item_id=str(reference.item_id),
+                content=artifact.content.model_copy(
+                    update={"content": adopted.pins.model_dump(mode="json", exclude_none=True)}
+                ),
+                based_on=str(reference.version),
+            ),
+        ]
+        return adopted, edits
 
     async def _read[KeptT](  # noqa: PLR0913 - one read's facts
         self,
@@ -212,16 +306,13 @@ class UpstreamImports:
     async def _propose(  # noqa: PLR0913 - one proposal, by keyword
         self,
         project_id: ProjectId,
-        wanted: RequestedVersion,
-        commit: str,
-        edits: list[ReplaceItemBody],
+        title: str,
+        edits: Sequence[CreateItemBody | ReplaceItemBody],
         *,
         actor: UserId,
         origin: ChangeSetOrigin | None,
         key: str,
     ) -> ChangeSetView:
-        source = shown_remote(wanted.repository)
-        title = f"Upstream files from {source} at {wanted.ref} ({commit[:8]})"
         return await self._change_sets.propose_change_set(
             project_id=project_id,
             title=fitted_name(title),
@@ -357,3 +448,17 @@ class UpstreamImports:
             content=read_item_file(stored).content,
             stored_sha256=hashlib.sha256(stored).hexdigest(),
         )
+
+
+def _adopted_version(named: str) -> RequestedVersion:
+    """The repository and branch, tag or commit a line names for an adoption, which no pin
+    completes; `INVALID_VALUE` when it names either not."""
+    reference = version_reference(named)
+    if reference.repository is None or reference.ref is None:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Name the skill's repository and its branch, tag or commit, as a link or as the "
+            "address followed by the branch.",
+            details={"field": "version"},
+        )
+    return RequestedVersion(repository=reference.repository, ref=reference.ref)

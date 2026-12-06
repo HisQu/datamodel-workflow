@@ -1,16 +1,18 @@
 """A pinned item takes its upstream file where its kind keeps it, and keeps the rest; an item
-of a kind that keeps no file is refused by its ID (M6, built provisionally 2026-12-03). Pure;
-fictional items."""
+of a kind that keeps no file is refused by its ID (M6, built provisionally 2026-12-03; skills
+2026-12-07). Pure; fictional items."""
 
 from __future__ import annotations
 
 import pytest
 
 from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.skills import SkillContent
 from dmw.content.project.item_contents import FewShotExampleContent
 from dmw.content.term_alignment.upstream_items import with_upstream_file
 from dmw.kernel.errors import DmwError, ErrorCode
 
+REFERENCE_ID = "0192f0e2-0000-7000-8000-000000000002"
 FILE = "# Fictional guide\n\nRule 2: the head names the supplicant.\n"
 
 
@@ -56,3 +58,36 @@ def test_an_item_whose_kind_keeps_no_file_is_refused_by_its_id() -> None:
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
     assert refused.value.details == {"rule": "pinned_kind", "item": "fictional-json"}
+
+
+def test_a_skill_takes_its_name_description_and_instructions_and_keeps_its_files() -> None:
+    skill = SkillContent.model_validate(
+        {
+            "kind": "skill",
+            "name": "old-name",
+            "description": "Old.",
+            "files": [{"path": "references/terms.md", "artifact": {"item": REFERENCE_ID}}],
+            "body": "# Old\n",
+        }
+    )
+    file = "---\nname: fictional-intake\ndescription: Take a modelling task.\n---\n\n# Intake\n"
+
+    taken = with_upstream_file("skill", skill, file)
+
+    assert taken == skill.model_copy(
+        update={
+            "name": "fictional-intake",
+            "description": "Take a modelling task.",
+            "body": "# Intake\n",
+        }
+    )
+
+
+def test_a_skill_file_with_a_name_a_skill_may_not_hold_is_refused_by_the_item() -> None:
+    skill = SkillContent(kind="skill", name="old-name", description="Old.", files=(), body="")
+    file = "---\nname: Fictional Intake\ndescription: Take a modelling task.\n---\n"
+
+    with pytest.raises(DmwError) as refused:
+        with_upstream_file("skill", skill, file)
+
+    assert refused.value.details == {"rule": "skill_file", "item": "skill"}
