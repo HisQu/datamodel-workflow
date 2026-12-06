@@ -25,11 +25,12 @@ from dmw.kernel.json_forms import compact_json_text
 from tests.api.library_extraction import seed_library
 from tests.api.routes.data.test_instance_data_routes import EX, MODEL
 from tests.api.threads_setup import _ok, build_api_world
+from tests.e2e.acceptance_demo import step_outputs
 from tests.e2e.chat_correction_world import _waiting_review
 from tests.e2e.library_project import current_connector, pinned_project
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
 from tests.fictional_ontologies import PREFIXES
-from tests.support import at
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -127,6 +128,15 @@ def _stage(client: TestClient) -> Seed:
     _merged(world, "The register's header, place shape and questions", edits)
     with current_connector(world) as connector:
         checked, _ = _waiting_review(project, connector, "Extract Ortwin, checked")
+    report = at(step_outputs(project.demo, checked, "check"), "report", "value")
+    for result in each(report, "results"):  # the stage's log says what each check kept
+        print(  # noqa: T201
+            "check",
+            at(result, "title"),
+            at(result, "status"),
+            at(result, "finding_count"),
+            at(result, "summary"),
+        )
     project.demo.post(f"/threads/{checked}/detach", None, status=200)
     pages = {"checked": f"/threads/{checked}"}
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run
