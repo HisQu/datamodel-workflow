@@ -150,6 +150,9 @@ it("opens the project's own categories on the landing page, not the DMW basis's"
   await render(workflows, null, true);
   expect(row("letters")).not.toBeNull();
   expect(row("places")).toBeNull();
+  // The sidebar is a list of its own, mounted apart from the landing page.
+  act(() => { root.unmount(); });
+  root = createRoot(container);
   await render(workflows, null, false);
   expect(row("letters")).toBeNull();
 });
