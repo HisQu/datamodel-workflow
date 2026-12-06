@@ -7,7 +7,7 @@
   },
   "format": "dmw-workflow/2",
   "item_id": "01a24dae-377f-72bd-90e1-5e0b698994aa",
-  "name": "Data modelling of one task with the project's method, proposed upstream",
+  "name": "Data modelling by the project's method, proposed upstream",
   "outcome_conditions": [
     {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
@@ -71,8 +71,8 @@
           "label": "Die Aufgabe bearbeiten"
         }
       },
-      "description": "Bearbeitet eine Aufgabe der Datenmodellierung mit dem eigenen Schritt und der Methode des Projekts, prüft die Änderung und schlägt sie dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.",
-      "name": "Datenmodellierung einer Aufgabe mit der Methode des Projekts, mit Upstream-Vorschlag"
+      "description": "Bearbeitet eine Aufgabe der Datenmodellierung mit Schritt und Methode des Projekts, prüft die Änderung und schlägt sie dem Upstream-Repository als Pull-Request-Entwurf vor.",
+      "name": "Datenmodellierung nach Projektmethode, Upstream-Vorschlag"
     }
   }
 }
