@@ -4,8 +4,10 @@
     {
       "actions": [
         {"goto": "@workflows"},
-        {"shot": "en-01-workflows-new", "until": "New tool", "wait": 0, "within": 60000},
-        {"click": "New tool", "role": "button"},
+        {"until": "New", "role": "button", "exact": true, "within": 60000},
+        {"click": "New", "role": "button", "exact": true},
+        {"shot": "en-01-workflows-new", "until": "New tool", "role": "menuitem", "wait": 0, "within": 60000},
+        {"click": "New tool", "role": "menuitem"},
         {"shot": "en-02-new-tool-ways", "until": "By hand", "wait": 1000, "within": 60000},
         {"click": "By hand", "wait": 500},
         {"click": "Open the form", "role": "button", "wait": 1000},

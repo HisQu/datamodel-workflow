@@ -15,7 +15,7 @@ import { NO_REPLACEMENT } from "../model/workflowRetirement";
 
 /**
  * The project's Workflows at its latest model version (FR-WF-1), in the Workflows
- * section's sidebar, the one place to browse them (F36, SB-19), grouped as every Workflow
+ * section's sidebar and on its landing page (F36, SB-19, #275), grouped as every Workflow
  * list is (`WorkflowGroupList`, F97, F111): searched there, each with its name, what it does
  * and how many steps it has, and its star. Each opens in the Workflow view.
  */
