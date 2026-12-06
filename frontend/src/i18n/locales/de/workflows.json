@@ -403,9 +403,7 @@
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern"
   },
-  "index": {
-    "new": "Neu"
-  },
+  "index": {"new": "Neu"},
   "inputCard": {
     "edit": "Bearbeiten",
     "shownAs": "Angezeigt als {{view}}; nur {{type}} passt",
