@@ -27,6 +27,10 @@ own items. No server, connector or web app code knows the RG.
 | `abox_view` | **RG view profile**: the evidence layer the conventions ask for (FCO's mentions, entity attestations and evidence sets, RGO's structural elements, FCX's extraction run and `fcx:hasStatus`), which the regest view folds under each statement (`items/artifacts/abox-view.json`, abox-view.md AB-5; on a loaded RG, `just seed-rg-view-profile`) |
 | `upstream_modules` | **Upstream ontology modules**: Daniel's six files, all pinned by one commit `7aeaad70`, and W3C OWL-Time, each by repository, path, the source file's SHA-256, the stored item's SHA-256 and licence, with the transformation between them named (`items/artifacts/upstream-ontology-modules.json`) |
 
+Its **work board** of modelling issues (`items/artifacts/modelling-issues-board.json`, J-XD4): a
+`dmw-work-board/1` with Open and Resolved columns. DMW defines what a board is; RG declares its own,
+and each modelling issue it collects is an RG artifact of schema `dmw-modelling-issue/1`.
+
 Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.8.1, FCX 0.3.0, RGO 0.11.0, branch
 `core` at `7aeaad70`, repinned from `rgo-0.5.0-rg-vi-02029@d084bada` on 2026-10-27 (OM-CS-8, to
 `946e76d4`) and to `c73ab706` on 2026-11-03 (F158: four definitions and one English label

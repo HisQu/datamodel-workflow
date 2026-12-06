@@ -71,8 +71,8 @@
     dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. Display words (skos:prefLabel, Johannes, 3 Nov 2026): a Workflow and its kinds are a process schema (Prozessschema in German), a workflow step a process schema step, an input slot an input (Eingabe), capability overrides capability corrections (Fähigkeitskorrekturen). New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name; the common class of the review response kinds (dmwp:ReviewResponseKind), so every review may offer a talk step and ask for a comment, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk); whether a run may skip a placed step, as no later step requires what it delivers (dmwp:skippable)."@en ,
-        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Anzeigewörter (skos:prefLabel, Johannes, 3. Nov. 2026): ein Workflow und seine Arten sind ein Prozessschema (process schema auf Englisch), ein Workflow-Schritt ein Prozessschemaschritt, ein Eingang eine Eingabe, Capability-Overrides Fähigkeitskorrekturen. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält; die gemeinsame Klasse der Antwortarten einer Prüfung (dmwp:ReviewResponseKind), sodass jede Prüfung einen Gesprächsschritt anbieten und einen Kommentar verlangen kann, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk); ob ein Lauf einen platzierten Schritt überspringen darf, weil kein späterer Schritt braucht, was er liefert (dmwp:skippable)."@de ,
+    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. Display words (skos:prefLabel, Johannes, 3 Nov 2026): a Workflow and its kinds are a process schema (Prozessschema in German), a workflow step a process schema step, an input slot an input (Eingabe), capability overrides capability corrections (Fähigkeitskorrekturen). New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name; the common class of the review response kinds (dmwp:ReviewResponseKind), so every review may offer a talk step and ask for a comment, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk); whether a run may skip a placed step, as no later step requires what it delivers (dmwp:skippable); a project's work board of typed artifacts, its columns by derived status (dmwp:WorkBoard, dmwp:BoardColumn, dmwp:hasColumn, dmwp:itemSchema, dmwp:statusKey; J-XD4)."@en ,
+        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Anzeigewörter (skos:prefLabel, Johannes, 3. Nov. 2026): ein Workflow und seine Arten sind ein Prozessschema (process schema auf Englisch), ein Workflow-Schritt ein Prozessschemaschritt, ein Eingang eine Eingabe, Capability-Overrides Fähigkeitskorrekturen. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält; die gemeinsame Klasse der Antwortarten einer Prüfung (dmwp:ReviewResponseKind), sodass jede Prüfung einen Gesprächsschritt anbieten und einen Kommentar verlangen kann, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk); ob ein Lauf einen platzierten Schritt überspringen darf, weil kein späterer Schritt braucht, was er liefert (dmwp:skippable); die Arbeitstafel eines Projekts aus typisierten Artefakten, ihre Spalten nach abgeleitetem Status (dmwp:WorkBoard, dmwp:BoardColumn, dmwp:hasColumn, dmwp:itemSchema, dmwp:statusKey; J-XD4)."@de ,
         "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
         "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Johannes' Entscheidung vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
         "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
@@ -407,6 +407,26 @@ dmwp:AnnotationSet a owl:Class ;
     obo:IAO_0000112 "ex:items/annotations-run-4/v1 a dmwp:AnnotationSet . The reviewed tags of run 4."@en ,
         "ex:items/annotations-run-4/v1 a dmwp:AnnotationSet . Die geprüften Markierungen aus Lauf 4."@de ;
     rdfs:comment "An artifact of schema dmw-annotation-set/1."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:WorkBoard a owl:Class ;
+    rdfs:subClassOf dmwp:Artifact ;
+    rdfs:label "work board"@en , "Arbeitstafel"@de ;
+    obo:IAO_0000115 "One version of a project's board: the artifact schema its cards have and its ordered columns, each for one status DMW derives from a card's own content."@en ,
+        "Eine Version der Tafel eines Projekts: das Artefaktschema ihrer Karten und ihre geordneten Spalten, jede für einen Status, den DMW aus dem Inhalt einer Karte ableitet."@de ;
+    obo:IAO_0000112 "ex:items/anna-issues-board/v1 a dmwp:WorkBoard . Anna's modelling issues, open and resolved."@en ,
+        "ex:items/anna-issues-board/v1 a dmwp:WorkBoard . Annas Modellierungsprobleme, offen und gelöst."@de ;
+    skos:scopeNote "DMW defines the board; each project declares its own boards as content. A card's column is never stored."@en ,
+        "DMW definiert die Tafel; jedes Projekt erklärt seine eigenen Tafeln als Inhalt. Die Spalte einer Karte wird nie gespeichert."@de ;
+    rdfs:comment "An artifact of schema dmw-work-board/1 (J-XD4)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:BoardColumn a owl:Class ;
+    rdfs:label "board column"@en , "Tafelspalte"@de ;
+    obo:IAO_0000115 "One column of a work board: the status of the cards it shows, its name and its position."@en ,
+        "Eine Spalte einer Arbeitstafel: der Status der Karten, die sie zeigt, ihr Name und ihre Position."@de ;
+    obo:IAO_0000112 "ex:items/anna-issues-board/v1/columns/open dmwp:statusKey \"open\" ."@en ,
+        "ex:items/anna-issues-board/v1/columns/open dmwp:statusKey \"open\" ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:OntologyModule a owl:Class ;
@@ -1404,6 +1424,37 @@ dmwp:bindsWorkflow a owl:ObjectProperty ;
     obo:IAO_0000112 "ex:items/anna-bindings/v7 dmwp:bindsWorkflow ex:items/wf-tag-places . Anna uses \"Tag place names\"."@en ,
         "ex:items/anna-bindings/v7 dmwp:bindsWorkflow ex:items/wf-tag-places . Anna nutzt „Ortsnamen markieren“."@de ;
     rdfs:comment "PCQ-5 checks that its roles are bound."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:hasColumn a owl:ObjectProperty ;
+    rdfs:domain dmwp:WorkBoard ;
+    rdfs:range dmwp:BoardColumn ;
+    rdfs:label "has column"@en , "hat Spalte"@de ;
+    obo:IAO_0000115 "Links a work board to one of its columns; schema:position gives their order."@en ,
+        "Verknüpft eine Arbeitstafel mit einer ihrer Spalten; schema:position gibt ihre Reihenfolge."@de ;
+    obo:IAO_0000112 "ex:items/anna-issues-board/v1 dmwp:hasColumn ex:items/anna-issues-board/v1/columns/open ."@en ,
+        "ex:items/anna-issues-board/v1 dmwp:hasColumn ex:items/anna-issues-board/v1/columns/open ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:itemSchema a owl:DatatypeProperty ;
+    rdfs:domain dmwp:WorkBoard ;
+    rdfs:range xsd:string ;
+    rdfs:label "item schema"@en , "Elementschema"@de ;
+    obo:IAO_0000115 "The artifact schema of the cards a work board shows: every artifact of that schema in the board's project is one card."@en ,
+        "Das Artefaktschema der Karten, die eine Arbeitstafel zeigt: jedes Artefakt dieses Schemas im Projekt der Tafel ist eine Karte."@de ;
+    obo:IAO_0000112 "ex:items/anna-issues-board/v1 dmwp:itemSchema \"dmw-modelling-issue/1\" ."@en ,
+        "ex:items/anna-issues-board/v1 dmwp:itemSchema \"dmw-modelling-issue/1\" ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:statusKey a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dmwp:key ;
+    rdfs:domain dmwp:BoardColumn ;
+    rdfs:range xsd:string ;
+    rdfs:label "status key"@en , "Statusschlüssel"@de ;
+    obo:IAO_0000115 "The status of the cards a board column shows, one the item schema defines, such as open or resolved."@en ,
+        "Der Status der Karten, die eine Tafelspalte zeigt, einer, den das Elementschema definiert, etwa offen oder gelöst."@de ;
+    obo:IAO_0000112 "ex:items/anna-issues-board/v1/columns/resolved dmwp:statusKey \"resolved\" ."@en ,
+        "ex:items/anna-issues-board/v1/columns/resolved dmwp:statusKey \"resolved\" ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:hasSlot a owl:ObjectProperty ;

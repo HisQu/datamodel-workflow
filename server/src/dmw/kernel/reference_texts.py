@@ -27,6 +27,7 @@ from dmw.kernel.refs import (
     GitObjectId,
     ResultKey,
     SegmentRef,
+    StatementRef,
     ThreadEntryRef,
     VersionRef,
 )
@@ -68,3 +69,5 @@ ThreadEntryRefText = Annotated[str, parsed_by(ThreadEntryRef.parse)]
 """`<thread id>#<entry number>`."""
 ResultKeyText = Annotated[str, parsed_by(ResultKey.parse)]
 """`<thread id>#<entry number>`, with `/r<n>` for a carried revision."""
+StatementRefText = Annotated[str, parsed_by(StatementRef.parse)]
+"""`<result key>/statements/<number>`: one statement of an instance-data result."""

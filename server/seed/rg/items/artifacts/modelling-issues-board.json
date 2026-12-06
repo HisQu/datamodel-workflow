@@ -1,0 +1,16 @@
+{
+  "content": {
+    "columns": [
+      {"name": "Open", "status": "open"},
+      {"name": "Resolved", "status": "resolved"}
+    ],
+    "item_schema": "dmw-modelling-issue/1"
+  },
+  "derived_from": [],
+  "description": "The RG project's modelling issues: what the data model cannot yet say, open until resolved with evidence.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a24dac-0672-729a-bb35-16d38fb28698",
+  "media_type": "application/json",
+  "name": "Modelling issues",
+  "schema": "dmw-work-board/1"
+}

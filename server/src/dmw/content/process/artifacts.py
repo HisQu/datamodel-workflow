@@ -72,6 +72,8 @@ from dmw.content.process.reference_vocabularies import (
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
+from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA, WorkBoard
+from dmw.content.process.work_items.modelling_issues import MODELLING_ISSUE_SCHEMA, ModellingIssue
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -112,6 +114,8 @@ ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingPro
         REFERENCE_VOCABULARIES_SCHEMA: ReferenceVocabularies,
         QUESTION_COVERAGE_SCHEMA: QuestionCoverage,
         ABOX_VIEW_SCHEMA: AboxView,
+        WORK_BOARD_SCHEMA: WorkBoard,
+        MODELLING_ISSUE_SCHEMA: ModellingIssue,
     }
 )
 """The artifact schemas whose content DMW checks when an artifact is committed or read."""

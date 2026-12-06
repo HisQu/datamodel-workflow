@@ -15,6 +15,7 @@ canonical text form, so text equality is reference equality:
 - `ThreadEntryRef`, a Thread version: `<thread id>#<entry number>`. A Thread's log only
   grows, so the path up to one entry never changes (threads.md, Concepts).
 - `ResultKey`, a recorded result: its entry's form, with `/r<n>` for a carried revision.
+- `StatementRef`, one statement of an instance-data result: `<result key>/statements/<number>`.
 
 Content versions are Git object IDs, because project content lives in Git repositories
 (ADR-0003). Why items name blobs and collections name commits: `docs/components/content.md`
@@ -358,6 +359,34 @@ class ResultKey:
 
 
 _REVISION_SEPARATOR: Final = "/r"
+STATEMENTS_SEPARATOR: Final = "/statements/"
+
+
+@dataclass(frozen=True, slots=True)
+class StatementRef:
+    """One statement of an instance-data result, by its number in the whole result. Module D
+    serves accepted statements by it; a modelling issue's occurrence names one by it."""
+
+    result: ResultKey
+    number: int
+
+    def __post_init__(self) -> None:
+        if self.number < 1:
+            raise DmwError(ErrorCode.INVALID_VALUE, "A statement counts from 1.")
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        result, separator, number = text.rpartition(STATEMENTS_SEPARATOR)
+        if not separator or not number.isdecimal() or str(int(number)) != number:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A statement reference has the form '<result>/statements/<number>'.",
+            )
+        return cls(ResultKey.parse(result), int(number))
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.result}{STATEMENTS_SEPARATOR}{self.number}"
 
 
 def _parse_identifier_at_object_id[IdentifierT: TypedIdentifier](

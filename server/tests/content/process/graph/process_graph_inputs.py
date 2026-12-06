@@ -49,6 +49,8 @@ from dmw.content.process.steps import (
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.work_areas import WorkArea
+from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA
+from dmw.content.process.work_items.modelling_issues import MODELLING_ISSUE_SCHEMA
 from dmw.content.process.workflow_outcomes import ChangeSetMerged, CheckPasses, ChoiceMade
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -196,6 +198,7 @@ def fictional_versions() -> list[ProcessItemVersion]:
         ("e", _derived(seed)),
         ("e", _declared_outcome(seed)),
         ("f", _annotation_set()),
+        ("f", fictional_board()),
         *(("6", person_step) for person_step in _every_response(seed)),
         *(("7", themed) for themed in _every_work_area(seed)),
         ("b", _not_yet_proven(seed)),
@@ -300,6 +303,26 @@ def _annotation_set() -> ArtifactContent:
             "schema": ANNOTATION_SET_SCHEMA,
             "derived_from": [],
             "content": {"annotations": []},
+        }
+    )
+
+
+def fictional_board() -> ArtifactContent:
+    """A project's work board of modelling issues, open and resolved (J-XD4)."""
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": "Fictional modelling issues",
+            "media_type": "application/json",
+            "schema": WORK_BOARD_SCHEMA,
+            "derived_from": [],
+            "content": {
+                "item_schema": MODELLING_ISSUE_SCHEMA,
+                "columns": [
+                    {"status": "open", "name": "Open"},
+                    {"status": "resolved", "name": "Resolved"},
+                ],
+            },
         }
     )
 

@@ -1,4 +1,5 @@
-"""Search and reverse usages at the caller's bound content version."""
+"""Search, reverse usages and work boards at the caller's bound content version: every
+read of the project's catalogue of items."""
 
 from __future__ import annotations
 
@@ -6,10 +7,20 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.discovery.library_search import list_items, search_items
 from dmw.content.process.discovery.ranking import rank_items
+from dmw.content.process.work_items.boards import (
+    WORK_BOARD_SCHEMA,
+    BoardCard,
+    WorkBoard,
+    board_columns,
+    work_item_status,
+)
 from dmw.content.process.workflow_offers import ListedWorkflow, offered_workflows
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import read_item_version
 from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
@@ -24,6 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.process.discovery.index import ProcessIndex, ProcessUsage
     from dmw.content.process.discovery.library_search import FoundItem
     from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
+    from dmw.content.process.work_items.boards import ShownColumn
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
@@ -95,6 +107,50 @@ class ProcessDiscoveryService:
             )
         return tuple(found)
 
+    async def work_board(
+        self, version: CollectionVersionRef, board_item: ItemId
+    ) -> tuple[WorkBoard, tuple[ShownColumn, ...]]:
+        """The board and its columns of cards. Only the project's own items are cards: a
+        board tracks its project's work, not that of the libraries it pins."""
+        items = (await self.index_at(version)).items
+        board = next((item for item in items if item.reference.item_id == board_item), None)
+        if board is None or _schema(board) != WORK_BOARD_SCHEMA:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The project has no work board with this ID at this version.",
+                details={"item_id": str(board_item), "content_version": str(version)},
+            )
+        context = self._context
+
+        def read(reference: VersionRef) -> ArtifactContent:
+            store = context.open_store(version.collection_id)
+            found = read_item_version(store, reference, context.item_files)
+            if not isinstance(found, ProcessItemVersion) or not isinstance(
+                found.content, ArtifactContent
+            ):
+                raise DmwError(
+                    ErrorCode.STORED_CONTENT_INVALID,
+                    "A listed artifact could not be read.",
+                    details={"reference": str(reference)},
+                )
+            return found.content
+
+        declaration = WorkBoard.model_validate(
+            (await in_worker_thread(lambda: read(board.reference))).content
+        )
+        members = [item for item in items if _schema(item) == declaration.item_schema]
+        contents = await in_worker_thread(lambda: [read(item.reference) for item in members])
+        cards = (
+            BoardCard(
+                reference=item.reference,
+                name=content.name,
+                description=content.description,
+                status=work_item_status(declaration.item_schema, content.content),
+            )
+            for item, content in zip(members, contents, strict=True)
+        )
+        return declaration, board_columns(declaration, cards)
+
     async def _usable_items(self, version: CollectionVersionRef) -> list[DiscoverableItem]:
         """The items a project can use at a content version: its own, then those of the
         library versions it pins, nearest first (PG-5), as a run there resolves them; of their
@@ -142,3 +198,8 @@ class ProcessDiscoveryService:
 def _matches_kind(item: DiscoverableItem, kinds: Sequence[ProjectItemKind] | None) -> bool:
     """Default to process definitions; an explicit kind may name any project item."""
     return item.kind.is_process_definition if kinds is None else item.kind in kinds
+
+
+def _schema(item: DiscoverableItem) -> str | None:
+    schema = item.details.get("schema")
+    return schema if item.kind is ProjectItemKind.ARTIFACT and isinstance(schema, str) else None

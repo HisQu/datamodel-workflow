@@ -7,17 +7,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.data.knowledge.domain.accepted_data import (
-    AcceptedInstanceData,
-    AcceptedStatement,
-    StatementRef,
-)
+from dmw.data.knowledge.domain.accepted_data import AcceptedInstanceData, AcceptedStatement
 from dmw.data.knowledge.domain.curation import CurationState, ExtractionRecord
 from dmw.data.knowledge.domain.lineages import accepted_heads, lineage_of
 from dmw.data.knowledge.graphs.instance_assertions import instance_statement_quads
 from dmw.data.knowledge.services.encoding import resolve_encoding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import canonical_n_triples
+from dmw.kernel.refs import StatementRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts

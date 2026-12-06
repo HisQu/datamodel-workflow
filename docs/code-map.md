@@ -40,7 +40,7 @@ Owner: DMW server.
         - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
-      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
+      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation, the step catalogue and work boards. Its MCP catalogue and content route body coupling is baselined debt to remove.
       - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
       - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*
@@ -63,6 +63,7 @@ Owner: DMW server.
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
       - **`flattening/`** Flattening a Workflow version into one sequence of steps (processes.md P-13, ADR-0043 D5). Pure but for the definition reads it is given.
       - **`graph/`** The process graph: the DMW process ontology and the graph of a content version (process-governance.md PG-1, PG-2).
+      - **`work_items/`** Work items: typed artifacts a project tracks on a work board (J-XD1, J-XD4), and the board declaration that groups them by the status B derives from each item's own payload.
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
     - **`public/`** The public surface of project content (module B), one module per area (Q-132).
     - **`rdf/`** RDF for project content: DMW's own terms and triples, canonical graphs and Turtle, the triple-level diff, and the `RdfSyntax` port on pyoxigraph (D-9, D-12).

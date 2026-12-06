@@ -17,6 +17,7 @@ from dmw.content.process.graph.item_classes import (
 )
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import AnnotationDestination, SessionMode, StepContent
+from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA
 from dmw.content.process.workflows import StepStart, WorkflowContent, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.rdf import Iri
@@ -86,6 +87,8 @@ def version_class(content: ProcessContent) -> Iri:
             return DMWP.term("Bindings")
         case ArtifactContent(schema_name=schema) if schema == ANNOTATION_SET_SCHEMA:
             return DMWP.term("AnnotationSet")
+        case ArtifactContent(schema_name=schema) if schema == WORK_BOARD_SCHEMA:
+            return DMWP.term("WorkBoard")
         case WorkflowContent(purpose=purpose) if purpose is not None:
             return WORKFLOW_PURPOSE_CLASSES[purpose]
         case _:
