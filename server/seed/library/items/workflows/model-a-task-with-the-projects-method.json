@@ -1,0 +1,78 @@
+{
+  "derived_from": null,
+  "description": "Models one task with the project's own modelling step and method, checks and reviews the change, then proposes it to the pinned modules' upstream repository as a draft pull request.",
+  "exports": {
+    "pull_request": {"from_step": "propose_upstream", "part": "pull_request"},
+    "reviewed": {"from_step": "review", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a24dae-377f-72bd-90e1-5e0b698994aa",
+  "name": "Model a task with the project's method, proposed upstream",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "proven": false,
+  "steps": [
+    {
+      "accepts": ["https://w3id.org/hisqu/dmw/process#AgentStepDefinition"],
+      "description": "The project's agent step that models the task with its own method skill and proposes the change set; it changes no competency question or shape, which are the task's tests.",
+      "input_bindings": {},
+      "key": "model",
+      "label": "Model the task",
+      "required": true,
+      "role": "main",
+      "start": "automatic"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "model", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "model", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "propose_upstream",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a23b3a-1ac8-747d-82cf-d9cf5479dfd1@ba0a817f9309b2bdcfeaf4b44221833ed1a03105"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "abstract_steps": {
+        "model": {
+          "description": "Der Agentenschritt des Projekts, der die Aufgabe mit dessen eigener Methoden-Skill modelliert und den Änderungssatz vorschlägt; er ändert keine Kompetenzfrage und keine Form, denn sie sind die Tests der Aufgabe.",
+          "label": "Die Aufgabe modellieren"
+        }
+      },
+      "description": "Modelliert eine Aufgabe mit dem eigenen Modellierungsschritt und der Methode des Projekts, prüft die Änderung und schlägt sie dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.",
+      "name": "Eine Aufgabe mit der Methode des Projekts modellieren, mit Upstream-Vorschlag"
+    }
+  }
+}

@@ -5,6 +5,17 @@
         {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
+      "description": "Only to adopt a skill: the folder in that repository that holds its SKILL.md, such as skills/my-skill. Its references become guides, and every file is pinned, so this import follows them. Empty: import the pinned files.",
+      "destination": "import.folder",
+      "label": "Skill folder",
+      "name": "folder",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
       "description": "Paste the repository's link as GitHub shows it, with https or ssh, with or without .git, or a link to a branch, tag or commit (/tree/…, /commit/…, /releases/tag/…). A branch, tag or commit alone reads the pinned repository; empty takes the branch or tag the pins follow.",
       "destination": "import.version",
       "label": "Repository link or branch",
@@ -31,7 +42,7 @@
       "key": "import",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@5cccf42636b51dc18de0af7542a1b5b091ae1175"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@2de647a170d9f6ae61959ab024500cb675c21d19"
     },
     {
       "input_bindings": {
@@ -66,7 +77,7 @@
   "translations": {
     "de": {
       "description": "Importiert eine neuere Version der Ontologiedateien eines anderen Teams direkt aus ihrem Repository, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
-      "input_labels": {"version": "Repository-Link oder Branch"},
+      "input_labels": {"folder": "Skill-Ordner", "version": "Repository-Link oder Branch"},
       "name": "Gepinnte Ontologiemodule importieren"
     }
   }
