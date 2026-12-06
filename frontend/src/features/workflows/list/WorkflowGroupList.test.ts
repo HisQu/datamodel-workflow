@@ -44,9 +44,9 @@ beforeEach(() => {
 afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
 
 /** The list with a plain row per Workflow that places its marks, as each caller's row does. */
-async function render(workflows = LISTED, current: string | null = null) {
+async function render(workflows = LISTED, current: string | null = null, landing = false) {
   await act(async () => {
-    root.render(createElement(WorkflowGroupList, { projectId: "fictional-project", workflows, current, row: (workflow, marks) => createElement("p", { key: workflow.reference, "data-workflow": workflow.name }, workflow.name, marks) }));
+    root.render(createElement(WorkflowGroupList, { projectId: "fictional-project", workflows, current, landing, row: (workflow, marks) => createElement("p", { key: workflow.reference, "data-workflow": workflow.name }, workflow.name, marks) }));
     await Promise.resolve();
   });
 }
@@ -136,4 +136,20 @@ it("marks a retired Workflow as retired", async () => {
   await render([listedWorkflow("own"), retired]);
   expect(row("old")?.textContent).toContain("reviews.lifecycle.state.retired");
   expect(row("own")?.textContent).not.toContain("reviews.lifecycle.state");
+});
+
+// Spec: #275: on the Workflows landing page the list is the page, so a first visit shows the project's own Workflows
+// at once, even when each belongs to a work area; the DMW basis keeps its categories folded (#251), and the sidebar
+// keeps its own folding.
+it("opens the project's own categories on the landing page, not the DMW basis's", async () => {
+  localStorage.clear();
+  const workflows = [
+    listedWorkflow("letters", { theme: "fictional-area" }),
+    listedWorkflow("places", { fromBasis: true, theme: "fictional-area" }),
+  ];
+  await render(workflows, null, true);
+  expect(row("letters")).not.toBeNull();
+  expect(row("places")).toBeNull();
+  await render(workflows, null, false);
+  expect(row("letters")).toBeNull();
 });

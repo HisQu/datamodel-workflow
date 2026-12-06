@@ -27,7 +27,7 @@ export default function WorkflowsIndexPage() {
       {projectId === null ? (
         <Link to={appPaths.projects()} className="app-link px-2 text-sm underline">{t("projects.needed.title")}</Link>
       ) : (
-        <WorkflowLibrary projectId={projectId} />
+        <WorkflowLibrary projectId={projectId} landing />
       )}
     </div>
   );
