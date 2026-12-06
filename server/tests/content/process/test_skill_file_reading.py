@@ -36,6 +36,8 @@ def test_a_rendered_skill_reads_back_as_it_was() -> None:
     [
         ["description: Take a modelling task. # a comment"],
         ["description: 'Take a modelling task.'"],
+        ['description: "Take a modelling task." # what it is for'],
+        ["description: 'Take a modelling task.' # what it is for"],
         ["description: >", "  Take a modelling", "  task."],
         ["description:", "  Take a modelling", "  task."],
     ],

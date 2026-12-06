@@ -217,6 +217,10 @@ class UpstreamImports:
         bound = await in_worker_thread(lambda: self._bound(version))
 
         async def keep(read: UpstreamFiles) -> ChangeSetView:
+            key = adoption_key(wanted, where, read.commit)
+            stored = await self._change_sets.keyed_change_set(project_id, key)
+            if stored is not None and not stored.open_for_commits:  # merged or scrapped: as it is
+                return await self._change_sets.change_set_view(stored.change_set_id)
             adopted, edits = await in_worker_thread(
                 lambda: self._adopted(bound, wanted, where, read)
             )
@@ -227,7 +231,7 @@ class UpstreamImports:
                 edits,
                 actor=actor,
                 origin=origin,
-                key=adoption_key(wanted, where, read.commit),
+                key=key,
             )
 
         return await self._reads.read(

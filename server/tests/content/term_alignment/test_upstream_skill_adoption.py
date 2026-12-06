@@ -87,6 +87,9 @@ async def test_an_adopted_skill_bundles_its_references_and_follows_upstream(
     again = await _adopt(content_module, project, upstream)
     assert again.record.change_set_id == adopted.record.change_set_id, "one per commit"
     await _merge(content_module, adopted)
+    retried = await _adopt(content_module, project, upstream)
+    assert retried.record.change_set_id == adopted.record.change_set_id, "a retry finds it merged"
+    assert not retried.record.open_for_commits
 
     upstream.commit(
         "main",

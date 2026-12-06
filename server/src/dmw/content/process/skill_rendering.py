@@ -123,6 +123,8 @@ class SkillFileFields:
 _FRONTMATTER: Final = re.compile(r"\A---\n(?P<header>.*?)\n---[ \t]*(?:\n|\Z)", re.DOTALL)
 _TOP_LEVEL_KEY: Final = re.compile(r"(?P<key>[A-Za-z0-9_-]+):(?:[ \t]+(?P<value>.*))?")
 _BLOCK_INDICATORS: Final = frozenset({">", ">-", ">+", "|", "|-", "|+"})
+_SINGLE_QUOTED: Final = re.compile(r"'((?:[^']|'')*)'")
+_COMMENT: Final = re.compile(r"[ \t]+#.*")
 
 
 def read_skill_file(text: str) -> SkillFileFields:
@@ -165,13 +167,19 @@ def _scalar(lines: list[str] | None, key: str) -> str:
 
 
 def _quoted(text: str) -> str | None:
+    """A quoted scalar, then at most a ` # comment`; `None` for anything else."""
     if text[0] == "'":
-        return text[1:-1].replace("''", "'") if len(text) > 1 and text[-1] == "'" else None
-    try:
-        loaded = json.loads(text)  # JSON's string escapes are valid YAML ones
-    except json.JSONDecodeError:
+        single = _SINGLE_QUOTED.match(text)
+        loaded, end = (None, 0) if single is None else (single[1].replace("''", "'"), single.end())
+    else:
+        try:  # JSON's string escapes are valid YAML ones
+            loaded, end = json.JSONDecoder().raw_decode(text)
+        except json.JSONDecodeError:
+            return None
+    rest = text[end:]
+    if not isinstance(loaded, str) or (rest and not _COMMENT.fullmatch(rest)):
         return None
-    return loaded if isinstance(loaded, str) else None
+    return loaded
 
 
 def _refuse_skill_file(message: str) -> NoReturn:
