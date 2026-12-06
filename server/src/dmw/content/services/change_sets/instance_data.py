@@ -6,7 +6,9 @@ local individual namespace, and refused when they declare anything of the model:
 subject is an individual the extraction creates (no blank nodes), every predicate is a
 property of the model (or `rdfs:label`, `rdfs:comment`), every `rdf:type` names a class of
 the model. Then one run of the engine checks the whole graph in its order (E3; WI-8.2,
-WI-8.3): the reasoning on the OWL 2 RL closure first, then the version's shapes. Nothing is
+WI-8.3): the reasoning on the OWL 2 RL closure first, then the version's shapes. What the
+shapes find on the data model alone is its own, not the data's (`brought_by_data`, the
+review's rule, R-3): counted, not listed, and never refused. Nothing is
 recorded unless the run passes the acceptance gate (`acceptance_gate`): no contradiction, no
 shapes violation, and nothing it waits on that could not run. A run without the reasoning
 never passes. So the agent fixes a refusal in the same paid turn, and a person's edit and the
@@ -35,6 +37,7 @@ from dmw.content.rdf.terms import (
     RdfTriple,
     n_triples_line,
 )
+from dmw.content.reviews.shape_violations import brought_by_data, compares_with_base
 from dmw.content.services.change_sets.check_runs import library_checks
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import library_closure
@@ -163,6 +166,17 @@ class InstanceDataService:
             shapes_on_closure=True,
             questions=questions,
         )
+        if compares_with_base(report.results):
+            # The same shapes on the data model alone, once per version (the cache answers
+            # after): what they find there is the data model's own, not this data's.
+            model = await self._run(
+                content_version,
+                b"",
+                kind="model-alone-shapes",
+                reasoning_profile=reasoning_profile,
+                shapes_on_closure=True,
+            )
+            report = replace(report, results=brought_by_data(report.results, model.results))
         problems = (*_claim_problems(claims), *_gate_problems(report))
         if version_questions:
             asked = await self._run(

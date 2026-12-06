@@ -654,7 +654,9 @@
       "merged": "Findings below are as they were at the merge.",
       "scrapped": "A contributor can reopen it."
     },
-    "nothingStops": "Nothing stops the merge"
+    "nothingStops": "Nothing stops the merge",
+    "questions_one": "{{count}} question without an expected answer needs your one confirmation before merging",
+    "questions_other": "{{count}} questions without an expected answer need your one confirmation before merging"
   },
   "termChanges": {
     "added": "new",

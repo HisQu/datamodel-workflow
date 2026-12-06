@@ -14342,9 +14342,14 @@ export interface components {
             count: number;
             /**
              * Covered Findings
-             * @description The open findings that confirmation covers.
+             * @description The open findings that confirmation covers, without its questions.
              */
             covered_findings: number;
+            /**
+             * Covered Questions
+             * @description The questions the change adds or changes that check nothing, which the same confirmation covers.
+             */
+            covered_questions: number;
             next_step: components["schemas"]["NextStep"];
         };
         /** OpenFindingsBody */

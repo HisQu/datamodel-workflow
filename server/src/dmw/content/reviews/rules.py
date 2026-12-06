@@ -273,11 +273,11 @@ def open_decisions(
             findings.conflict_finding_count
             + len(findings.failing_check_ids)
             + len(findings.not_runnable_check_ids)
-            + len(findings.unchecked_question_ids)
             + findings.open_candidate_count
             + int(findings.check_run_missing)
             + int(findings.conflict_check_missing)
         ),
+        covered_questions=len(findings.unchecked_question_ids),
         approval_items=summary.caller_uncovered,
         next_step=step,
     )

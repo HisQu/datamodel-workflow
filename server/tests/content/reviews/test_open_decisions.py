@@ -65,3 +65,22 @@ def test_a_block_comes_first_and_still_counts_the_rest() -> None:
     decisions = open_decisions(summary, NOTHING_OPEN, blocked=True)
 
     assert (decisions.count, decisions.next_step) == (2, NextStep.BLOCKED)
+
+
+def test_a_question_without_an_expected_answer_is_counted_as_a_question_not_a_finding() -> None:
+    """#241: a change that brings only a new question read "1 finding needs your confirmation"."""
+    module = _item(ProjectItemKind.COMPETENCY_QUESTION)
+    summary = review_summary([module], [], HEAD, ADA, frozenset({module}))
+    findings = OpenFindings(
+        check_run_missing=False,
+        failing_check_ids=(),
+        not_runnable_check_ids=(),
+        conflict_check_missing=False,
+        conflict_finding_count=0,
+        unchecked_question_ids=("question@a",),
+    )
+
+    decisions = open_decisions(summary, findings, blocked=False)
+
+    assert (decisions.confirmation, decisions.next_step) == (True, NextStep.CONFIRM)
+    assert (decisions.covered_findings, decisions.covered_questions) == (0, 1)

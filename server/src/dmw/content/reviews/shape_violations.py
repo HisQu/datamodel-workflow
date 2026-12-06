@@ -220,6 +220,63 @@ def _split(
     )
 
 
+def brought_by_data(
+    head: Sequence[CheckResult], model: Sequence[CheckResult]
+) -> tuple[CheckResult, ...]:
+    """`head`, the checks of instance data with its data model, narrowed to the findings the
+    data brought: each shapes check compared with the same check of the data model alone
+    (`model`), by the review's rule above. A finding the data model has without the data is
+    the data model's own (its terms, its labels), counted in the summary and not listed; it
+    neither fails the check nor reaches the acceptance gate. Built provisionally, awaiting
+    acceptance (the orchestrator, 7 Dec). A check the rule cannot compare stays as it is."""
+    return tuple(_brought(result, model) for result in head)
+
+
+def _brought(result: CheckResult, model: Sequence[CheckResult]) -> CheckResult:
+    split = shape_violations((result,), model, same_item=lambda text: text)
+    if (
+        result.kind is not CheckKind.SHAPES
+        or result.status not in {CheckStatus.PASSED, CheckStatus.FAILED}
+        or split.uncompared_check_ids
+        or split.non_blocking.uncompared_check_ids
+    ):
+        return result
+    violations = len(split.introduced) + split.unlisted_introduced
+    others = len(split.non_blocking.introduced) + split.non_blocking.unlisted_introduced
+    models = result.finding_count - violations - others
+    if models <= 0:
+        return result
+    listed = Counter(entry.finding for entry in (*split.introduced, *split.non_blocking.introduced))
+    findings: list[CheckFinding] = []
+    for finding in result.findings:  # in the engine's order, violations first
+        if listed[finding] > 0:
+            listed[finding] -= 1
+            findings.append(finding)
+    summary = (
+        f"{_counted(violations, 'violation')} of the shapes."
+        if violations
+        else "This data conforms to the shapes."
+    )
+    if others:
+        summary += f" Not blocking: {_counted(others, 'finding')}."
+    summary += (
+        f" {_counted(models, 'more finding')} the data model has without this data:"
+        " the Data model page lists them."
+    )
+    return replace(
+        result,
+        status=CheckStatus.FAILED if violations else CheckStatus.PASSED,
+        summary=summary,
+        findings=tuple(findings),
+        finding_count=violations + others,
+        violation_count=violations,
+    )
+
+
+def _counted(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
 def broken_test_data(head: Sequence[CheckResult], base: Sequence[CheckResult]) -> ShapeViolations:
     """Split one report's failing test data against the same report at the base (D-3)."""
     base_stopped = any(

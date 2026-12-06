@@ -63,10 +63,15 @@ export default function DecisionBar({
   // Module B's count of what admission still requires; findings only to look at never count (3 Dec).
   const decisions = review.openDecisions;
   const primary = primaryAction(actions, review, state);
+  // A question without an expected answer is named as one, never counted as a finding (#241).
+  const covered = [
+    decisions.coveredFindings > 0 || decisions.coveredQuestions === 0 ? t("reviews.summary.blocking", { count: decisions.coveredFindings }) : null,
+    decisions.coveredQuestions > 0 ? t("reviews.summary.questions", { count: decisions.coveredQuestions }) : null,
+  ].filter((part) => part !== null);
   const headline = decisions.blocked
     ? t("reviews.mergeBlocks.title")
     : decisions.confirmation
-      ? t("reviews.summary.blocking", { count: decisions.coveredFindings })
+      ? covered.join(" · ")
       : t("reviews.summary.nothingStops");
   const approvals = decisions.approvalItems.length;
   const busy = submission.state.status === "submitting";

@@ -17,7 +17,7 @@ function response() {
     open_findings: { check_run_missing: true, failing_check_ids: [], not_runnable_check_ids: [], conflict_check_missing: true, conflict_finding_count: 0, needs_acknowledgement: true },
     maximum_comment_characters: 10000,
     merge_blocks: { blocked: true, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], unlisted_introduced: 3, uncompared_check_ids: ["shapes@1"], non_blocking: { introduced: [warning], pre_existing: [], unlisted_introduced: 0, uncompared_check_ids: [] } } },
-    open_decisions: { blocked: true, confirmation: true, covered_findings: 2, approval_items: [{ kind: "workflow", item_id: "w" }], count: 3, next_step: "blocked" },
+    open_decisions: { blocked: true, confirmation: true, covered_findings: 2, covered_questions: 1, approval_items: [{ kind: "workflow", item_id: "w" }], count: 3, next_step: "blocked" },
   };
 }
 
@@ -25,7 +25,7 @@ function response() {
 describe("review open decisions", () => {
   it("reads module B's count, approvals and next step as served", () => {
     expect(readReview(response()).openDecisions).toEqual({
-      blocked: true, confirmation: true, coveredFindings: 2, approvalItems: [{ kind: "workflow", itemId: "w" }], count: 3, nextStep: "blocked",
+      blocked: true, confirmation: true, coveredFindings: 2, coveredQuestions: 1, approvalItems: [{ kind: "workflow", itemId: "w" }], count: 3, nextStep: "blocked",
     });
   });
 });
