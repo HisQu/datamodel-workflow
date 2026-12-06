@@ -184,7 +184,6 @@
     },
     "addKeyOn": "Schlüssel auf {{pc}} hinterlegen",
     "apiKey": "API-Schlüssel",
-    "changeAccountOn": "Auf {{pc}} Konto wechseln",
     "chooseModeOn": "Berechtigungsmodus auf {{pc}} wählen",
     "inTerminal": "In einem Terminal auf {{pcs}}:",
     "models_one": "{{count}} LLM",
