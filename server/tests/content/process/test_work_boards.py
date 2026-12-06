@@ -56,6 +56,8 @@ def test_an_issue_is_open_until_resolved_with_a_reason_and_evidence() -> None:
         ModellingIssue.model_validate(_issue(resolution={"reason": "Done.", "evidence": []}))
     with pytest.raises(ValidationError):
         ModellingIssue.model_validate(_issue(resolution={"reason": "Done.", "evidence": ["x"]}))
+    with pytest.raises(ValidationError):
+        ModellingIssue.model_validate(_issue(resolution={"reason": " \t ", "evidence": [IMPORT]}))
 
 
 @pytest.mark.parametrize(

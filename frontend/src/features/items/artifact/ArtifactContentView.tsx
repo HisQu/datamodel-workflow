@@ -12,7 +12,8 @@ import WorkBoardView from "./WorkBoardView";
 const CHECKLIST_COLUMNS = ["id", "requirement", "reference", "part_type", "labels", "xbrl_concept"] as const;
 
 /** An artifact's content as people read it: Markdown rendered, known schemas as tables, an annotation set in the span view, an issue as its fields, a board with its cards, other JSON as stored. */
-export default function ArtifactContentView({ artifact, reference }: { artifact: ArtifactContent; reference: string }) {
+/** `currentBoard`: the reference of a board shown at its current version, whose cards are the project's now; another version shows its stored declaration. */
+export default function ArtifactContentView({ artifact, currentBoard }: { artifact: ArtifactContent; currentBoard: string | null }) {
   const { t } = useTranslation();
   const editor = editorOf(artifact.media_type, artifact.schema);
   if (editor === "markdown" && typeof artifact.content === "string") {
@@ -54,7 +55,7 @@ export default function ArtifactContentView({ artifact, reference }: { artifact:
   }
   const issue = editor === "issue" ? modellingIssueOf(artifact.content) : null;
   if (issue !== null) return <IssueFields issue={issue} />;
-  if (editor === "board") return <WorkBoardView reference={reference} />;
+  if (editor === "board" && currentBoard !== null) return <WorkBoardView reference={currentBoard} />;
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   if (checklist !== null) {
     return (

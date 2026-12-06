@@ -22,11 +22,28 @@ export interface ModellingIssue {
   readonly resolution?: { readonly reason: string; readonly evidence: readonly string[] };
 }
 
+const STATEMENTS = "/statements/";
+/** The server's bound on an occurrence's quote (`modelling_issues.py`). */
+export const MAXIMUM_QUOTE_LENGTH = 2000;
+
+/** An occurrence of a statement of a recorded result (`<result key>/statements/<n>`, the server's StatementRef), with its words cut to the bound. */
+export function statementOccurrence(resultKey: string, number: number, words: readonly string[]): IssueOccurrence {
+  const quote = words.join(" … ");
+  const bounded = quote.length > MAXIMUM_QUOTE_LENGTH ? `${quote.slice(0, MAXIMUM_QUOTE_LENGTH - 1)}…` : quote;
+  return { statement: `${resultKey}${STATEMENTS}${String(number)}`, ...(bounded === "" ? {} : { quote: bounded }) };
+}
+
+/** The result key of a statement reference: what its result page opens. */
+export function resultOfStatement(statement: string): string {
+  const end = statement.lastIndexOf(STATEMENTS);
+  return end < 0 ? statement : statement.slice(0, end);
+}
+
 /** A `dmw-modelling-issue/1` content; `null` if it is not one, so the form falls back to JSON. */
 export function modellingIssueOf(content: unknown): ModellingIssue | null {
   if (!isJsonObject(content) || typeof content["problem"] !== "string") return null;
   try {
-    const resolution = content["resolution"] === undefined ? undefined : readObject(content["resolution"], "resolution");
+    const resolution = content["resolution"] === undefined || content["resolution"] === null ? undefined : readObject(content["resolution"], "resolution");
     return {
       problem: content["problem"],
       occurrences: readArray(content["occurrences"] ?? [], "occurrences", (item) => {

@@ -11,7 +11,7 @@ import ProvenancePanel from "../provenance/ProvenancePanel";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
 import { groupIndividuals } from "../../../vendor/regest-view";
 import type { UnrecordedInstanceData } from "./aboxViewModel";
-import { parseResultKey } from "../../../shared/references/threadReferences";
+import { statementOccurrence, type IssueOccurrence } from "../../../api/content/workItemsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../shell/workspace";
 
@@ -61,12 +61,12 @@ function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; stateme
     accepted,
     statements: subject.instanceStatements,
   }], [subject.source, subject.model, accepted, subject.instanceStatements]);
-  // A Run's result names its statements (`<result>/statements/<n>`), so a modelling issue can be added from one (J-XD1).
-  const result = subject.projectId !== undefined && parseResultKey(subject.source) !== null ? subject.source : null;
+  // A recorded result names its statements by its own key (`<result>/statements/<n>`), so a data model issue can cite one exactly (J-XD1).
+  const result = "decisions" in subject ? subject.source : null;
   const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement) => (
     <>
       {statementParts?.(placed.statement.number)}
-      {result === null ? null : <AddIssueLink statement={`${result}/statements/${String(placed.statement.number)}`} quote={[...placed.statement.evidence].sort((a, b) => a.start - b.start).map((span) => span.quote).join(" … ") || null} />}
+      {result === null ? null : <AddIssueLink occurrence={statementOccurrence(result, placed.statement.number, [...placed.statement.evidence].sort((a, b) => a.start - b.start).map((span) => span.quote))} />}
     </>
   )), [statementParts, result]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
@@ -77,7 +77,7 @@ function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; stateme
 }
 
 /** Opens the artifact form with a modelling issue seen in this statement; saving it is the form's ordinary change set. */
-function AddIssueLink({ statement, quote }: { statement: string; quote: string | null }) {
+function AddIssueLink({ occurrence }: { occurrence: IssueOccurrence }) {
   const { t } = useTranslation();
-  return <WorkspaceLink route={appPaths.newArtifact({ statement, quote })} className="app-link text-xs" onClick={(event) => { event.stopPropagation(); }}>{t("data.abox.addIssue")}</WorkspaceLink>;
+  return <WorkspaceLink route={appPaths.newArtifact({ statement: occurrence.statement, quote: occurrence.quote ?? null })} className="app-link text-xs" onClick={(event) => { event.stopPropagation(); }}>{t("data.abox.addIssue")}</WorkspaceLink>;
 }

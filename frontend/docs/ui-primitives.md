@@ -318,7 +318,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `PlannedValueField` | `features/threads/stepPlans/PlannedValueField.tsx` | The field that gives one step input a value, by its kind (ADR-0032 D7, D8): an item picked in the library (F38), a recorded result picked among those the person may decide (A8), a reviewed annotation set picked among those on the Run's documents (#230), or else the value typed. | — | 2 |
 | `WorkflowContentVersions` | `features/versions/contentVersions/WorkflowContentVersions.tsx` | The project content's versions that changed something the Workflow reads, newest first (ADR-0033 D5, F29): versions that make no difference to it are left out. | — | 1 |
 | `BoundVersions` | `features/versions/labels/BoundVersions.tsx` | The Workflow, content and corpus versions a Thread or turn is bound to, by their labels (ADR-0033 D1, F29): "Extract claims 1.2.0 · Better date handling". | — | 2 |
-| `ContentVersionName` | `features/versions/labels/ContentVersionName.tsx` | F77: data model versions use their release number, or their commit date before release. | — | 4 |
+| `ContentVersionName` | `features/versions/labels/ContentVersionName.tsx` | F77: data model versions use their release number, or their commit date before release. | — | 5 |
 | `VersionLabelText` | `features/versions/labels/VersionLabelText.tsx` | One version by name: "Extract claims 1.2.0", its change line as secondary text. | — | 2 |
 | `ConfirmedVersions` | `features/versions/merge/ConfirmedVersions.tsx` | A merge's change line and the bumps the person merging confirmed, by name. | — | 1 |
 | `MergeVersionFields` | `features/versions/merge/MergeVersionFields.tsx` | The person merging confirms or changes DMW's proposed version labels (ADR-0033 D3, built provisionally, awaiting acceptance): one row per subject, the project content first, and one change line for all of them. | — | 1 |
@@ -365,7 +365,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `AppShell` | `shell/AppShell.tsx` | The working app (web-app.md WA-10, F90): one top bar over the whole width and the work tabs in groups under it; each tab draws its own section's sidebar in its pane. | — | 1 |
 | `NewTabPage` | `shell/workspace/NewTabPage.tsx` | The new tab's choices (SH-1a); /threads owns starting a new Thread and its permission checks. | — | 1 |
 | `TabOpenActions` | `shell/workspace/TabOpenActions.tsx` | "Open in new tab" and "Open beside" for a result that opens a page (F90 Q2, TR-B4-02): the same as Ctrl+click and Alt+click on its link, for those who don't know the keys. | — | 1 |
-| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 82 |
+| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 83 |
 | `ThemeProvider` | `theme/ThemeProvider.tsx` | **No doc comment.** | — | 1 |
 | `TermLink` | `vendor/regest-view/TermLink.tsx` | A term by its name in the reader's language, a link where the page gives one; its IRI shows on hover at Technical. | — | 5 |
 | `AppButton` | `vendor/regest-view/parts.tsx` | The app's parts, as the view's files draw them (`host.ts`): each is the app's own, handed over once. | `button-look` | 209 |

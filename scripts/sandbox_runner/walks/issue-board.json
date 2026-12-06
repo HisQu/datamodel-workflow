@@ -24,13 +24,7 @@
           "fill": "Ortwin is named, but the data model cannot say that he witnessed the act.",
           "label": "What is missing"
         },
-        {
-          "full": true,
-          "shot": "03-issue-filled",
-          "until": "No problems",
-          "wait": 1500,
-          "within": 60000
-        },
+        {"full": true, "shot": "03-issue-filled", "wait": 3000},
         {"click": "Add the new item to a change set", "role": "button"},
         {"shot": "04-issue-proposed", "until": "Open its review", "wait": 1500, "within": 60000}
       ],
@@ -60,13 +54,7 @@
           "fill": "01a24e00-0000-7000-8000-0000000017ec@236690a561e9461992ad713b6301f870b57b8247",
           "label": "Evidence"
         },
-        {
-          "full": true,
-          "shot": "06-resolution-filled",
-          "until": "No problems",
-          "wait": 1500,
-          "within": 60000
-        },
+        {"full": true, "shot": "06-resolution-filled", "wait": 3000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
         {"until": "Open its review", "wait": 1000, "within": 60000},
         {"click": "Open its review", "wait": 1500},

@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import type { ModellingIssue } from "../../../api/content/workItemsApi";
+import { resultOfStatement, type ModellingIssue } from "../../../api/content/workItemsApi";
+import { useProjects } from "../../../projects/projectContext";
 import { parseResultKey } from "../../../shared/references/threadReferences";
-import { appPaths } from "../../../shared/routing/appPaths";
+import { WorkspaceLink } from "../../../shell/workspace";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import TextArea from "../../../ui/forms/TextArea";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { ItemReferenceName } from "../../items";
+import { ItemNameContext, ItemReferenceName } from "../../items";
+import { proposalPath } from "../../knowledgeData";
+import { ContentVersionName } from "../../versions";
 
 /**
  * A modelling issue's fields (J-XD1 A): the problem, where it was seen, the questions it bears on
@@ -35,15 +37,12 @@ export default function IssueFields({ issue, onChange }: { issue: ModellingIssue
         <div>
           <h4 className="app-label">{t("authoring.artifact.issue.occurrences", { count: issue.occurrences.length })}</h4>
           <ul className="list-disc space-y-1 pl-5">
-            {issue.occurrences.map((occurrence) => {
-              const result = parseResultKey(occurrence.statement.split("/statements/")[0] ?? "");
-              return (
-                <li key={occurrence.statement}>
-                  {occurrence.quote === undefined ? null : <q>{occurrence.quote}</q>}{" "}
-                  {result === null ? null : <Link className="app-link" to={appPaths.thread(result.entry.threadId, result.entry.number)}>{t("authoring.artifact.issue.inItsRun")}</Link>}
-                </li>
-              );
-            })}
+            {issue.occurrences.map((occurrence) => (
+              <li key={occurrence.statement}>
+                {occurrence.quote === undefined ? null : <q>{occurrence.quote}</q>}{" "}
+                <ReferenceName reference={occurrence.statement} />
+              </li>
+            ))}
           </ul>
         </div>
       )}
@@ -58,7 +57,7 @@ export default function IssueFields({ issue, onChange }: { issue: ModellingIssue
           <div>
             <h4 className="app-label">{t("authoring.artifact.issue.resolution")}</h4>
             <p className="whitespace-pre-wrap">{issue.resolution.reason}</p>
-            <ul className="list-disc pl-5 font-mono text-xs">{issue.resolution.evidence.map((evidence) => <li key={evidence}>{evidence}</li>)}</ul>
+            <ul className="list-disc pl-5">{issue.resolution.evidence.map((evidence) => <li key={evidence}><ReferenceName reference={evidence} /></li>)}</ul>
           </div>
         )
       ) : (
@@ -73,4 +72,24 @@ export default function IssueFields({ issue, onChange }: { issue: ModellingIssue
       )}
     </div>
   );
+}
+
+/**
+ * A reference an issue cites, readable and at its exact version: a statement or result opens its result's page (its
+ * revision kept), an item version by its name, a content version by its version name in this project.
+ */
+function ReferenceName({ reference }: { reference: string }) {
+  const { t } = useTranslation();
+  const names = useContext(ItemNameContext);
+  const projectId = useProjects().selectedProjectId;
+  const result = resultOfStatement(reference);
+  const [itemName, setItemName] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let current = true;
+    if (names !== null && parseResultKey(result) === null) void names.nameOf(reference).then((name) => { if (current) setItemName(name); });
+    return () => { current = false; };
+  }, [names, reference, result]);
+  if (parseResultKey(result) !== null) return <WorkspaceLink route={proposalPath(result)} className="app-link">{t("authoring.artifact.issue.inItsRun")}</WorkspaceLink>;
+  if (itemName === null && projectId !== null) return <ContentVersionName projectId={projectId} reference={reference} />;
+  return <ItemReferenceName reference={reference} {...(itemName === undefined ? {} : { knownName: itemName })} />;
 }
