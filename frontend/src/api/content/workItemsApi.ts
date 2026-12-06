@@ -24,17 +24,17 @@ export interface ModellingIssue {
 
 /** A `dmw-modelling-issue/1` content; `null` if it is not one, so the form falls back to JSON. */
 export function modellingIssueOf(content: unknown): ModellingIssue | null {
-  if (!isJsonObject(content) || typeof content.problem !== "string") return null;
+  if (!isJsonObject(content) || typeof content["problem"] !== "string") return null;
   try {
-    const resolution = content.resolution === undefined ? undefined : readObject(content.resolution, "resolution");
+    const resolution = content["resolution"] === undefined ? undefined : readObject(content["resolution"], "resolution");
     return {
-      problem: content.problem,
-      occurrences: readArray(content.occurrences ?? [], "occurrences", (item) => {
+      problem: content["problem"],
+      occurrences: readArray(content["occurrences"] ?? [], "occurrences", (item) => {
         const occurrence = readObject(item, "occurrence");
         const quote = readOptionalString(occurrence, "quote");
         return { statement: readString(occurrence, "statement"), ...(quote === undefined ? {} : { quote }) };
       }),
-      cqs: content.cqs === undefined ? [] : readStringList(content, "cqs"),
+      cqs: content["cqs"] === undefined ? [] : readStringList(content, "cqs"),
       ...(resolution === undefined ? {} : { resolution: { reason: readString(resolution, "reason"), evidence: readStringList(resolution, "evidence") } }),
     };
   } catch {
@@ -58,12 +58,12 @@ export function readWorkBoard(projectId: string, itemId: string, signal?: AbortS
     path: `/projects/${encodeURIComponent(projectId)}/content/work-boards/${encodeURIComponent(itemId)}`,
     signal,
     decodeResponse: (body) => ({
-      columns: readArray(readObject(body, "work board").columns, "columns", (value) => {
+      columns: readArray(readObject(body, "work board")["columns"], "columns", (value) => {
         const column = readObject(value, "column");
         return {
           status: readString(column, "status"),
           name: readString(column, "name"),
-          cards: readArray(column.cards, "cards", (card) => {
+          cards: readArray(column["cards"], "cards", (card) => {
             const object = readObject(card, "card");
             return { reference: readString(object, "reference"), name: readString(object, "name"), description: readNullableString(object, "description") };
           }),

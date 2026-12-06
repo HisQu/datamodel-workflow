@@ -32,7 +32,8 @@ from tests.support import admit_any_pins
 if TYPE_CHECKING:
     from dmw.content import ContentModule
 
-THREAD = ThreadId.generate()
+THREAD = ThreadId.parse("01a24e00-0000-7000-8000-00000000a0a1")
+"""Fixed, so the parametrised tests have the same IDs in every worker."""
 STATEMENT = f"{THREAD}#4/r1/statements/3"
 IMPORT = f"{ItemId.generate()}@{'a' * 40}"
 

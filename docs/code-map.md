@@ -35,12 +35,12 @@ Owner: DMW server.
       - **`content/`** HTTP routes of project content (module B): corpora, references to exact versions, the project's content and its ontology, its change sets, their reviews, and comments and issues.
         - **`change_sets/`** Routes of change sets: project and corpus change sets, imports, saved Workflows, impact and term alignments.
         - **`git_host/`** Routes of DMW's Git host: hosted sources, the workspace, mirrors and source connections.
-        - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology and the process graph.
+        - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology, the process graph and work boards.
         - **`reviews/`** Routes of review: curator decisions, working together in review, curation and discussions.
         - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
-      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation, the step catalogue and work boards. Its MCP catalogue and content route body coupling is baselined debt to remove.
+      - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
       - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
       - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*

@@ -12,7 +12,7 @@ from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.kernel.ids import ItemId, ProjectId
 
-work_boards_router = APIRouter(tags=["process authoring"])
+work_boards_router = APIRouter(tags=["work boards"])
 
 
 class BoardCardBody(BaseModel):
