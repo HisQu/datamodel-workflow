@@ -1,0 +1,117 @@
+{
+  "seed": "staged:tests.e2e.issue_board_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@result"},
+        {
+          "full": true,
+          "shot": "01-result-statements",
+          "until": "Add data model issue",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"click": "Add data model issue", "exact": true, "nth": 0},
+        {
+          "dump": true,
+          "shot": "02-new-issue-prefilled",
+          "until": "What is missing",
+          "wait": 2500,
+          "within": 60000
+        },
+        {"fill": "Witness of the act", "label": "Name"},
+        {
+          "fill": "Ortwin is named, but the data model cannot say that he witnessed the act.",
+          "label": "What is missing"
+        },
+        {
+          "full": true,
+          "shot": "03-issue-filled",
+          "until": "No problems",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Add the new item to a change set", "role": "button"},
+        {"shot": "04-issue-proposed", "until": "Open its review", "wait": 1500, "within": 60000}
+      ],
+      "as": "contributor",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@board"},
+        {
+          "full": true,
+          "shot": "05-board-open",
+          "until": "Witnesses without a role",
+          "wait": 2000,
+          "within": 60000
+        },
+        {"click": "Edit", "exact": true, "nth": 1, "role": "button"},
+        {"until": "By hand", "within": 60000},
+        {"click": "By hand", "wait": 500},
+        {"click": "Open the form", "role": "button", "wait": 1000},
+        {"until": "Why it is resolved", "within": 60000},
+        {
+          "fill": "Modelled as the witness role in the imported data model.",
+          "label": "Why it is resolved"
+        },
+        {
+          "fill": "01a24e00-0000-7000-8000-0000000017ec@236690a561e9461992ad713b6301f870b57b8247",
+          "label": "Evidence"
+        },
+        {
+          "full": true,
+          "shot": "06-resolution-filled",
+          "until": "No problems",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {"until": "Open its review", "wait": 1000, "within": 60000},
+        {"click": "Open its review", "wait": 1500},
+        {
+          "full": true,
+          "shot": "07-review",
+          "until": "Merge this version",
+          "wait": 2000,
+          "within": 120000
+        },
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 8000},
+        {"goto": "@board"},
+        {
+          "full": true,
+          "shot": "08-board-resolved",
+          "until": "Resolved (1)",
+          "wait": 2000,
+          "within": 60000
+        },
+        {"click": "Witnesses without a role", "nth": 0, "wait": 1500},
+        {
+          "full": true,
+          "shot": "09-issue-view",
+          "until": "Resolution",
+          "wait": 1500,
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@board"},
+        {
+          "full": true,
+          "shot": "10-board-de-360",
+          "until": "Resolved (1)",
+          "wait": 2000,
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
