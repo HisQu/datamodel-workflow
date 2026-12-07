@@ -1,9 +1,9 @@
 /**
  * DMW as the host of the shared regest view (M4 P7): the view lives in its own repository and is pinned here under
  * `vendor/regest-view` (`just regest-view pin`). DMW hands it its parts, its words for terms and segments, and its stored
- * choices, once, as the app starts (App.tsx) and before every test that loads the view (app/regestHostTestSetup.ts), so
- * every page that shows the view or its cards finds them. What the view reads and what a reader does there are each
- * page's own (`features/sources/document/regest/TextWithStatements.tsx`).
+ * choices, once, as the app starts (App.tsx) and before every test (vite.config.ts), so every page that shows the view
+ * or its cards finds them. What the view reads and what a reader does there are each page's own
+ * (`features/sources/document/regest/TextWithStatements.tsx`).
  */
 import { displayKeyOf, partitionDisplaySources } from "../api/content/documentSegments";
 import { sentenceCase } from "../api/content/processTermWords";
