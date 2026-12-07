@@ -46779,7 +46779,7 @@
     },
     "/api/projects/{project_id}/content/workflows/{workflow}/ro-crate": {
       "get": {
-        "description": "The Workflow version the step plans read, packaged with their pinned closure: its\nitem files, the data model it is checked against and the process graph. A draft: no\nlicence chosen, no DOI.",
+        "description": "The Workflow version the step plans read, packaged with their pinned closure: its\nitem files, the data model it is checked against and the process graph. A draft: no\nlicence chosen, no DOI. Only at the latest reviewed version: an unmerged commit's pins\nwere never reviewed (Sol r1 P1).",
         "operationId": "read_workflow_crate_api_projects__project_id__content_workflows__workflow__ro_crate_get",
         "parameters": [
           {
@@ -46793,20 +46793,6 @@
             "name": "workflow",
             "required": true,
             "schema": {"title": "Workflow", "type": "string"}
-          },
-          {
-            "description": "Commit ID of the model version.",
-            "in": "query",
-            "name": "version",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "description": "Commit ID of the model version.",
-              "title": "Version"
-            }
           }
         ],
         "responses": {
@@ -46870,7 +46856,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "One exact Workflow version as a draft Workflow RO-Crate 1.1 zip, its pins resolved at a model version (the latest if none is named); writes nothing",
+        "summary": "One exact Workflow version as a draft Workflow RO-Crate 1.1 zip, its pins resolved at the project's latest reviewed model version; writes nothing",
         "tags": ["project content"]
       }
     },

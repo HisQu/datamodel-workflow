@@ -3734,10 +3734,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One exact Workflow version as a draft Workflow RO-Crate 1.1 zip, its pins resolved at a model version (the latest if none is named); writes nothing
+         * One exact Workflow version as a draft Workflow RO-Crate 1.1 zip, its pins resolved at the project's latest reviewed model version; writes nothing
          * @description The Workflow version the step plans read, packaged with their pinned closure: its
          *     item files, the data model it is checked against and the process graph. A draft: no
-         *     licence chosen, no DOI.
+         *     licence chosen, no DOI. Only at the latest reviewed version: an unmerged commit's pins
+         *     were never reviewed (Sol r1 P1).
          */
         get: operations["read_workflow_crate_api_projects__project_id__content_workflows__workflow__ro_crate_get"];
         put?: never;
@@ -41142,10 +41143,7 @@ export interface operations {
     };
     read_workflow_crate_api_projects__project_id__content_workflows__workflow__ro_crate_get: {
         parameters: {
-            query?: {
-                /** @description Commit ID of the model version. */
-                version?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 project_id: string;
