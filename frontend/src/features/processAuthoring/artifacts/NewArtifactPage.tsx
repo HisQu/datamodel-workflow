@@ -18,7 +18,7 @@ export default function NewArtifactPage() {
     content: { problem: "", occurrences: [{ statement, ...(quote === null ? {} : { quote }) }], cqs: [] },
   }), [statement, quote]);
   return (
-    <AuthoringPage title={t(statement === null ? "authoring.artifact.newTitle" : "authoring.artifact.issue.newTitle")} intro={t("authoring.artifact.intro")}>
+    <AuthoringPage title={t(statement === null ? "authoring.artifact.newTitle" : "authoring.artifact.issue.newTitle")} intro={t(statement === null ? "authoring.artifact.intro" : "authoring.artifact.issue.intro")}>
       {(projectId, options) => <ArtifactForm key={statement} projectId={projectId} options={options} base={null} initial={initial} />}
     </AuthoringPage>
   );

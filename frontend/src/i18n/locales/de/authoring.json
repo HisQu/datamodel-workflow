@@ -66,10 +66,13 @@
     },
     "intro": "Schreiben Sie Inhalte, die Schritte und Skills lesen sollen.",
     "issue": {
+      "editTitle": "Datenmodellproblem ändern: {{name}}",
       "evidence": "Belege",
       "evidenceHint": "Eine Referenz pro Zeile: der Import, ein Ergebnis oder eine Elementversion.",
       "evidenceMissing": "Fügen Sie mindestens einen Beleg hinzu.",
       "inItsRun": "in seinem Durchlauf",
+      "intro": "Beschreiben Sie, was das Datenmodell noch nicht ausdrücken kann. Kuratierende lösen es später mit Belegen.",
+      "newInTitle": "Neues Datenmodellproblem in {{project}}: {{name}}",
       "newTitle": "Neues Datenmodellproblem",
       "occurrences_one": "In {{count}} Aussage gesehen",
       "occurrences_other": "In {{count}} Aussagen gesehen",

@@ -176,7 +176,8 @@ export default function ArtifactForm({ projectId, options, base, initial = NEW_A
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: changeSetName(t, artifact.name), project: copyIn }) : base === null && project !== undefined ? t("authoring.artifact.newInTitle", { name: changeSetName(t, artifact.name), project }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: changeSetName(t, artifact.name) })}
+          // The new-item title rule, naming an issue as one (J-XD1).
+          defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: changeSetName(t, artifact.name), project: copyIn }) : base === null && project !== undefined ? t(typedIssue ? "authoring.artifact.issue.newInTitle" : "authoring.artifact.newInTitle", { name: changeSetName(t, artifact.name), project }) : t(base !== null && typedIssue ? "authoring.artifact.issue.editTitle" : base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: changeSetName(t, artifact.name) })}
           {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
           blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : jsonInvalid ? t("authoring.artifact.jsonInvalid") : unresolved?.reason === true || unresolved?.evidence === true ? t("authoring.artifact.issue.resolutionUnfinished") : null}

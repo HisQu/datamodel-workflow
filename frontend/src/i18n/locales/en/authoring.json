@@ -66,10 +66,13 @@
     },
     "intro": "Write content for steps and skills to read.",
     "issue": {
+      "editTitle": "Change data model issue: {{name}}",
       "evidence": "Evidence",
       "evidenceHint": "One reference per line: the import, a result or an item version.",
       "evidenceMissing": "Add at least one piece of evidence.",
       "inItsRun": "in its Run",
+      "intro": "Say what the data model cannot express yet. Curators resolve it later, with evidence.",
+      "newInTitle": "New data model issue in {{project}}: {{name}}",
       "newTitle": "New data model issue",
       "occurrences_one": "Seen in {{count}} statement",
       "occurrences_other": "Seen in {{count}} statements",
