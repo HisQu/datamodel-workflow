@@ -444,6 +444,11 @@ def test_test_data_the_change_breaks_blocks_and_old_or_new_failures_do_not() -> 
     assert not merge_blocks(_run(head, ()), _run(head, ()), same_item=IRIS.without_versions).any
 
 
+def test_a_head_no_check_run_covers_blocks_its_merge() -> None:
+    # R-3: an unchecked head cannot show it is consistent; no acknowledgement merges it.
+    assert merge_blocks(None, None, same_item=IRIS.without_versions).any
+
+
 def _run(model: tuple[CheckResult, ...], process: tuple[CheckResult, ...]) -> CheckRun:
     def report(results: tuple[CheckResult, ...]) -> CheckReport:
         return CheckReport(

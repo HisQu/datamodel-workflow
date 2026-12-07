@@ -6,7 +6,7 @@ service gathers the inputs and enforces the outcomes; nothing here reads or writ
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import ConflictLevel
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 
 _APPROVING: Final = frozenset({ReviewDecisionKind.APPROVE, ReviewDecisionKind.MERGE})
 """Merging is the merging curator's approval of the items they cover (R-2)."""
+_UNCHECKED: Final = replace(NO_MERGE_BLOCKS, unchecked=True)
 
 
 def open_findings(
@@ -89,10 +90,10 @@ def merge_blocks(
     model or the process graph that the base `base_run` did not have (Q-40 revised
     2026-10-29), and test data that held at the base and fails at the head (D-3); `None`
     for it compares with an empty base. Other open findings need an
-    acknowledgement, failing process consistency checks among them (PG-3). No check run
-    blocks nothing here: it needs the acknowledgement."""
+    acknowledgement, failing process consistency checks among them (PG-3). A head no check
+    run covers blocks: it cannot show it is consistent, so the merge checks it first."""
     if check_run is None:
-        return NO_MERGE_BLOCKS
+        return _UNCHECKED
     return MergeBlocks(
         inconsistency_check_ids=tuple(
             result.check_id

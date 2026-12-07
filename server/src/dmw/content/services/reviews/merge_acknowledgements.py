@@ -63,6 +63,9 @@ async def head_findings(
     )
     if not with_merge_blocks:
         return findings, None
+    if view.check_run is None:
+        # The merge checks such a head first (`ReviewService`); nothing is known to block it.
+        return findings, NO_MERGE_BLOCKS
     return findings, await merge_blocks_at(context, view.record, view.check_run)
 
 
@@ -102,7 +105,8 @@ async def require_mergeable(
 ) -> None:
     """Refuse what blocks the merge. A replay of a recorded merge is held to the
     inconsistency rule only (`AcknowledgementRequest.replays_recorded_history`), so its base
-    is never checked."""
+    is never checked. Its caller checks a head no run covers first; one still without a run
+    moved on meanwhile."""
     check_run = await context.records.check_runs.latest_for(record.change_set_id, head)
     replay = acknowledgement is not None and acknowledgement.replays_recorded_history
     blocks = (
@@ -110,6 +114,12 @@ async def require_mergeable(
         if replay
         else await merge_blocks_at(context, record, check_run)
     )
+    if blocks.unchecked:
+        raise DmwError(
+            ErrorCode.REVIEW_DECISION_STALE,
+            "No check run covers this head: the change set moved on. Read it again.",
+            details={"check_run_id": None},
+        )
     if blocks.inconsistency_check_ids:
         raise DmwError(
             ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,

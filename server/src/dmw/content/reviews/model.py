@@ -97,10 +97,12 @@ class MergeBlocks:
 
     inconsistency_check_ids: tuple[str, ...]
     shape_violations: ShapeViolations
+    unchecked: bool = False
+    """No check run covers the head, so it cannot show it is consistent."""
 
     @property
     def any(self) -> bool:
-        return bool(self.inconsistency_check_ids) or self.shape_violations.blocks
+        return self.unchecked or bool(self.inconsistency_check_ids) or self.shape_violations.blocks
 
 
 NO_MERGE_BLOCKS: Final = MergeBlocks(
