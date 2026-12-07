@@ -51,7 +51,6 @@
         {"click": "Edit", "exact": true, "nth": 1, "role": "button"},
         {"role": "radio", "until": "By hand", "within": 60000},
         {"click": "By hand", "role": "radio", "wait": 500},
-        {"click": "Open the form", "role": "button", "wait": 1000},
         {"until": "Why it is resolved", "within": 60000},
         {
           "fill": "Modelled as the witness role in the imported data model.",
