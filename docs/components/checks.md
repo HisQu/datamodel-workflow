@@ -320,6 +320,19 @@ under a key only while the pins at its base bind what the pins bind now; one sto
 key used before 3 Dec, which names no binding, is resumed on the same terms. A pinned path holds
 no control character.
 
+**Pinned skills** (built provisionally 2026-12-07, awaiting Johannes; M6, J-XD2). A pin may bind
+an Agent Skills `SKILL.md` to a skill item: its frontmatter gives the skill's name and
+description, its body the instructions (`skill_rendering.read_skill_file`, the inverse of the
+rendering), and the skill's bundled files stay as bound. `import_upstream_modules@1` with a
+`folder` adopts a skill folder of a named repository and version (`upstream_skills.py`): one
+change set that creates the skill and one Markdown artifact per file under `references/`, which
+the skill bundles by item ID, and adds a pin for every file to the bound pins, so the import
+follows them from then on. A folder holding anything else (`scripts/`, `assets/`, a reference
+that is not Markdown), a file the pins already follow, or a branch beside the one the
+repository's pins follow is refused, naming the cause. A project that binds no
+`upstream_modules` artifact is refused too; it binds one first. Keyed by repository, folder
+and commit, so one commit opens one change set.
+
 **Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design
 "Daniel's ontology loop", gap 4). A repository whose pins all follow one branch or tag (`ref`;
 a person's import naming a branch sets it) is read every `[content.hosting]

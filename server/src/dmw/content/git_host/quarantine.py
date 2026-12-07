@@ -22,6 +22,7 @@ import pygit2
 
 from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX
 from dmw.content.git_host.scratch_repositories import borrow_objects, remove_scratch
+from dmw.content.versioning.pygit2_store import walk_tree_entries
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -94,30 +95,70 @@ def files_at(
     quarantine: Path, reference: str, paths: Sequence[str], *, maximum_bytes: int
 ) -> tuple[str, dict[str, bytes]]:
     """The commit `reference` names in `quarantine`, and the bytes of each of `paths` that
-    is a file there; a missing path is left out. `CONTENT_LIMIT_EXCEEDED` for a file over
-    `maximum_bytes`."""
+    is a file there; a missing path is left out. A path ending in `/` names a folder: every
+    file under it, at any depth (`_sized_files`)."""
     repository = pygit2.Repository(str(quarantine))
     try:
         commit = repository.references[reference].peel(pygit2.Commit)
         files: dict[str, bytes] = {}
         for path in paths:
-            try:
-                entry = commit.tree[path]
-            except KeyError:
-                continue
-            blob = repository.get(entry.id)
-            if not isinstance(blob, pygit2.Blob):
-                continue
-            if blob.size > maximum_bytes:
-                raise DmwError(
-                    ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                    f"{path} has more than {maximum_bytes} bytes.",
-                    details={"setting": "content.maximum_item_bytes"},
-                )
-            files[path] = blob.data
+            for found, oid in _sized_files(repository, commit.tree, path, maximum_bytes):
+                blob = repository[oid]
+                assert isinstance(blob, pygit2.Blob)  # noqa: S101 - its header said blob
+                files[found] = blob.data
         return str(commit.id), files
     finally:
         repository.free()
+
+
+MAXIMUM_FOLDER_FILES: Final = 100
+"""The files one folder read may take (a skill folder holds at most 50 bundled files)."""
+
+
+def _sized_files(
+    repository: pygit2.Repository, tree: pygit2.Tree, path: str, maximum_bytes: int
+) -> list[tuple[str, pygit2.Oid]]:
+    """The file at `path`, or every file under the folder `path/`, sized from object headers
+    before any is read; none when absent. `CONTENT_LIMIT_EXCEEDED` for a file over
+    `maximum_bytes`, or a folder over it in all or over `MAXIMUM_FOLDER_FILES` files;
+    `INVALID_VALUE` naming a link or submodule in a folder, which no read follows."""
+    name = path.rstrip("/")
+    try:
+        entry = tree[name] if name else tree
+    except KeyError:
+        return []
+    if not path.endswith("/"):
+        kind, size = repository.odb.read_header(entry.id)
+        sized = [(path, entry.id, size)] if kind == pygit2.enums.ObjectType.BLOB else []
+    else:
+        if not isinstance(entry, pygit2.Tree):
+            return []
+        entries = list(walk_tree_entries(repository, entry, tuple(filter(None, name.split("/")))))
+        unfollowed = [found.path for found in entries if found.mode not in {"100644", "100755"}]
+        if unfollowed:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"{path} holds links or submodules, which a folder read doesn't follow: "
+                f"{', '.join(unfollowed[:5])}.",
+                details={"rule": "folder_entry"},
+            )
+        if len(entries) > MAXIMUM_FOLDER_FILES:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                f"{path} holds more than {MAXIMUM_FOLDER_FILES} files.",
+                details={"rule": "folder_files"},
+            )
+        sized = [
+            (found.path, pygit2.Oid(hex=str(found.object_id)), found.size) for found in entries
+        ]
+    over = next((found for found, _oid, size in sized if size > maximum_bytes), None)
+    if over is not None or sum(size for _found, _oid, size in sized) > maximum_bytes:
+        raise DmwError(
+            ErrorCode.CONTENT_LIMIT_EXCEEDED,
+            f"{over or path} has more than {maximum_bytes} bytes.",
+            details={"setting": "content.maximum_item_bytes"},
+        )
+    return [(found, oid) for found, oid, _size in sized]
 
 
 def discard_quarantine(quarantine: Path) -> None:

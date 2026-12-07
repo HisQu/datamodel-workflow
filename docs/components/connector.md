@@ -1314,7 +1314,8 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   `already_open` or `not_available`; for `not_available` and `update_needed` (a connector
   without the feature, such as 0.1.1) the web app opens the `agents` section as before. One
   click instead of two: the page in between is gone.
-- **Sign out on ‹PC›** and **Change account on ‹PC›** sit on a signed-in agent's card
+- **Sign out on ‹PC›** and **Sign in with another account on ‹PC›** (the change of account; #274: it
+  says what it does, as no report names the account signed in) sit on a signed-in agent's card
   (IM-CONNECTORS, 30 Nov: "i need to be able to logout of my account and login to another";
   built provisionally, awaiting acceptance): `POST /connectors/{id}/agents/{agent_id}/sign-out`
   with `action` and `own_login`, and the hub sends `agent_sign_out.start` (feature
