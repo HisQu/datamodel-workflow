@@ -70,6 +70,7 @@ METHOD, PROMPT, STEP, NESTING = (str(ItemId.generate()) for _ in range(4))
 NOTE: Final[dict[str, JsonValue]] = {
     "kind": "artifact",
     "name": "Fictional modelling note",
+    "description": "A distinction the fictional task needs.",
     "media_type": "text/markdown",
     "schema": "markdown",
     "derived_from": [],
