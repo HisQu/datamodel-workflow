@@ -11,7 +11,7 @@
 // entry whose file now has fewer: lower or remove it. Tests, the decisions' own module and the
 // test fixtures are not read.
 //
-//   npm run check:permission-gates            the check (part of `npm run check`)
+//   npm run check:permission-gates            the check (part of `just check-web`)
 //   npm run check:permission-gates -- --list  every gate, by file
 import fs from "node:fs";
 import path from "node:path";

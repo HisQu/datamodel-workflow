@@ -563,9 +563,24 @@ check-server-static:
 check-server-tests:
     uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
-# Type check, lint, tests, wording checks and build of the web app.
-check-web:
-    npm --prefix frontend run check
+# Type check, lint, tests, wording checks and build of the web app: separate leaves, so the gate's static lane runs them side by side (scripts/gate_runner/static_checks.py).
+check-web: check-web-types check-web-lint check-web-tests check-web-maintainability check-web-build
+
+check-web-types:
+    npm --prefix frontend run typecheck
+
+check-web-lint:
+    npm --prefix frontend run lint
+
+check-web-tests:
+    npm --prefix frontend run test
+
+check-web-maintainability:
+    npm --prefix frontend run check:maintainability
+    npm --prefix frontend run i18n:stale -- --summary
+
+check-web-build:
+    npm --prefix frontend run build
 
 # Check in a browser that two Threads in two tab groups both stay in view: nothing around a tab's page is scrolled by code (F90, F45, TR-B3-02; frontend/scripts/check-tab-frames.mjs); needs the app running, DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD of an account with fictional data, and DMW_CHECK_CA for an https origin with its own root.
 check-tab-frames thread beside project="" $DMW_CHECK_ORIGIN=origin:
