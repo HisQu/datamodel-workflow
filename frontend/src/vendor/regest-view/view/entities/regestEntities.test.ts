@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
 import { regestParts } from "../regestParts";
 import { documentEntities, entityGroups, type EntitySource } from "./regestEntities";
-import { type DocumentSegment, type InstanceStatement, type JsonObject } from "../../host";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, type Individual, layOutStatement, NO_VIEW_PROFILE, viewProfileOf } from "../../statements/statementModel";
+import { type DocumentSegment, type JsonObject } from "../../host";
+import { individualsByView } from "../../servedView";
+import { servedRegest, type FixtureStatement, type Said } from "../../testing/servedRegest";
+import { absorbNamedIndividuals, describeStatement, type Individual, layOutStatement, NO_VIEW_PROFILE, viewProfileOf } from "../../statements/statementModel";
 import "regest-view-host";
 
 // A fictional register entry shaped like Demo 2's extraction (VII 00441, 4 Nov): each entity introduced by a
@@ -10,16 +12,22 @@ import "regest-view-host";
 // attestation; claims naming a person as participant or through its evidence set; a relation. No real person.
 const EX = "http://example.invalid/fictional#";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const DOCUMENT = "d1@aaa";
 const segments: DocumentSegment[] = [
   { segmentPath: "head", segmentType: "head", text: "Ortwin Fabelmann cler. Sonstwo dioc.", start: 0, end: 40 },
   { segmentPath: "subentry.1", segmentType: "subentry", text: "d. prov. de par. eccl., lis contra Elsewho", start: 40, end: 90 },
   { segmentPath: "subentry.2", segmentType: "subentry", text: "Arch. 12 fol. 3", start: 90, end: 110 },
 ];
-const iri = (name: string) => (name.startsWith("http") ? `<${name}>` : `<${EX}${name}>`);
-const triple = (subject: string, predicate: string, object: string) => `${iri(subject)} ${iri(predicate)} ${iri(object)} .`;
-const span = (segment: string, start: number, quote: string) => ({ segment: `${DOCUMENT}#${segment}`, segmentIri: "", start, end: start + quote.length, quote });
-const statement = (number: number, triples: string[], spans: ReturnType<typeof span>[]): InstanceStatement => ({ number, iri: "", note: "", triples, evidence: spans });
+const iri = (name: string) => (name.startsWith("http") ? name : `${EX}${name}`);
+const triple = (subject: string, predicate: string, object: string): Said => [iri(subject), iri(predicate), iri(object)];
+// Words in a part of the text; D serves only placed words, by document-wide offsets.
+const span = (_segment: string, start: number, quote: string) => ({ start, end: start + quote.length, quote });
+const statement = (number: number, says: Said[], words: ReturnType<typeof span>[]): FixtureStatement => ({ number, says, words });
+// The statements as D serves them, laid out by the view: placed in the text, described, the individuals D pooled.
+const served = (statements: readonly FixtureStatement[], parts: readonly DocumentSegment[]) => {
+  const body = servedRegest([{ source: "r1", model: "c1@commit1", statements }]);
+  const pool = individualsByView(body).get(null) ?? new Map<string, Individual>();
+  return { placement: regestParts(parts, body.results.map((result) => ({ ...result, accepted: true }))), pool, individuals: [...pool.values()] };
+};
 const introduces = (entity: string, kind: string, n: number) => [
   triple(`mention${String(n)}`, TYPE, "Mention"), triple(`mention${String(n)}`, "refersTo", `attestation${String(n)}`),
   triple(`attestation${String(n)}`, TYPE, "Attestation"), triple(`attestation${String(n)}`, "attests", entity),
@@ -48,15 +56,13 @@ const STATEMENTS = [
 const EVIDENCE = new Set(["Mention", "Attestation", "EvidenceSet", "Fragment"].map((name) => `${EX}${name}`));
 const PARENTS = new Map([[`${EX}Diocese`, [`${EX}Place`]]]);
 
-function sourceOf(statements: readonly InstanceStatement[]): EntitySource {
-  const placement = regestParts(DOCUMENT, segments, [{ source: "r1", model: "c1@commit1", accepted: true, statements }]);
-  const individuals = groupIndividuals(statements, "en");
+function sourceOf(statements: readonly FixtureStatement[]): EntitySource {
+  const { placement, pool, individuals } = served(statements, segments);
   const profile = { ...NO_VIEW_PROFILE, evidenceClasses: EVIDENCE };
   const placed = [...placement.parts.values(), placement.unplaced].flat();
-  const lines = absorbNamedIndividuals(placed, (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, (term) => PARENTS.get(term) ?? []));
+  const lines = absorbNamedIndividuals(placed, (item) => layOutStatement(describeStatement(item.statement, pool), profile, (term) => PARENTS.get(term) ?? []));
   const classesAbove = (classes: readonly string[]) => new Set(classes.flatMap((term) => PARENTS.get(term) ?? []));
   return {
-    document: DOCUMENT,
     lines,
     individuals,
     isEvidence: (individual: Individual) => individual.classes.some((term) => EVIDENCE.has(term)),
@@ -67,7 +73,7 @@ function sourceOf(statements: readonly InstanceStatement[]): EntitySource {
 }
 const shortly = (groups: ReturnType<typeof entityGroups>) => groups.map((group) => [
   group.shape === null ? "other" : group.shape.classes.map((term) => term.slice(EX.length)).join("+"),
-  group.cards.map((card) => card.individual.iri.slice(EX.length + 1, -1)),
+  group.cards.map((card) => card.individual.iri.slice(EX.length)),
 ]);
 
 it("gives each person, place and other entity a card with its words in reading order and the lines that say something about it", () => {
@@ -122,7 +128,7 @@ it("marks the exact words of an entity its own line attests, with or without a m
   // Institution, "Bremen." an Ort, inside "vic. in eccl. Bremen."; here fictional.
   const text = "Fabel vic. in eccl. Sonstburg. per Elsa";
   const at = (quote: string) => text.indexOf(quote);
-  const words = (number: number, triples: string[], quote: string) => statement(number, triples, [span("subentry.1", at(quote), quote)]);
+  const words = (number: number, triples: Said[], quote: string) => statement(number, triples, [span("subentry.1", at(quote), quote)]);
   const statements = [
     words(1, [triple("m1", TYPE, "Mention"), triple("m1", "refersTo", "ea1"), triple("ea1", TYPE, "Attestation"), triple("ea1", "attests", "fabel"), triple("fabel", TYPE, "Person")], "Fabel"),
     words(2, [triple("m2", TYPE, "Mention"), triple("m2", "refersTo", "ea2"), triple("ea2", TYPE, "Attestation"), triple("ea2", "attests", "vic"), triple("vic", TYPE, "Benefice"), triple("vic", "attachedTo", "eccl")], "vic. in eccl. Sonstburg."),
@@ -156,11 +162,10 @@ it("marks the exact words of an entity its own line attests, with or without a m
   };
   const spansWith = (content: JsonObject) => {
     const profile = viewProfileOf({ schema: "dmw-abox-view/1", content }) ?? NO_VIEW_PROFILE;
-    const placement = regestParts(DOCUMENT, [{ segmentPath: "subentry.1", segmentType: "subentry", text, start: 0, end: text.length }], [{ source: "r1", model: "c1@commit1", accepted: true, statements }]);
-    const individuals = groupIndividuals(statements, "en");
-    const lines = absorbNamedIndividuals([...placement.parts.values(), placement.unplaced].flat(), (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, () => []));
-    return Object.fromEntries(documentEntities({ document: DOCUMENT, lines, individuals, placement, profile, parentsOf: () => [] })
-      .flatMap((group) => group.cards).map((card) => [card.individual.iri.slice(EX.length + 1, -1), card.spans.map(({ start, end }) => text.slice(start, end))]));
+    const { placement, pool, individuals } = served(statements, [{ segmentPath: "subentry.1", segmentType: "subentry", text, start: 0, end: text.length }]);
+    const lines = absorbNamedIndividuals([...placement.parts.values(), placement.unplaced].flat(), (item) => layOutStatement(describeStatement(item.statement, pool), profile, () => []));
+    return Object.fromEntries(documentEntities({ lines, individuals, placement, profile, parentsOf: () => [] })
+      .flatMap((group) => group.cards).map((card) => [card.individual.iri.slice(EX.length), card.spans.map(({ start, end }) => text.slice(start, end))]));
   };
   const own = { vic: ["vic. in eccl. Sonstburg."], eccl: ["eccl. Sonstburg."], burg: ["Sonstburg."], fabel: ["Fabel"] };
   expect(spansWith({ ...view, word_links: [`${EX}attests`] })).toEqual({ ...own, elsa: ["per", "Elsa"] });

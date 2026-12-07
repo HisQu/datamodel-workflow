@@ -12,8 +12,8 @@ export interface RepresentationChoice {
   readonly target: DocumentTarget;
   /** The person's choice: remembered for this project and written to the address. */
   readonly choose: (representation: Representation) => void;
-  /** Changes what the address names, in place, so it can be shared. */
-  readonly setTarget: (change: Partial<DocumentTarget>) => void;
+  /** Changes what the address names, so it can be shared: in place, or with `jump` as a step of its own (#266). */
+  readonly setTarget: (change: Partial<DocumentTarget>, jump?: boolean) => void;
 }
 
 /**
@@ -29,8 +29,8 @@ export function useRepresentationChoice(projectId: string, available: readonly R
   const person = session?.status === "signedIn" ? session.session.account.userId : "";
   const storageKey = `dmw.documents.representation.${person}.${projectId}`;
   const remembered = representationOf(useStoredString(storageKey));
-  const setTarget = useCallback((change: Partial<DocumentTarget>) => {
-    setSearch((current) => withDocumentTarget(current, change), { replace: true });
+  const setTarget = useCallback((change: Partial<DocumentTarget>, jump = false) => {
+    setSearch((current) => withDocumentTarget(current, change), { replace: !jump });
   }, [setSearch]);
   const choose = useCallback((representation: Representation) => {
     setStoredString(storageKey, representation);

@@ -2,7 +2,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import type { ServedStatement } from "../../../../vendor/regest-view";
 import { AskInChatButton, CHAT_SELECTION_ITEM } from "../../../chatReferences";
 import { RegestActionsContext, type RegestActions } from "../../../../vendor/regest-view/actions";
 import { DetailLevelContext, type DetailLevel } from "../../../knowledgeData";
@@ -14,11 +14,11 @@ vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { 
 
 // A fictional person and their attestation, laid out with the attestation as evidence; no real person or term.
 const MODEL = "http://fictional.example.invalid/factoids#";
-const statement: InstanceStatement = { number: 1, iri: "", note: "", triples: [], evidence: [] };
-const ortwin = { iri: "<urn:fictional:ortwin>", name: "Ortwin Fabelmann", words: null, classes: [`${MODEL}Person`], lines: [] };
-const attestation = { iri: "<urn:fictional:att>", name: null, words: null, classes: [`${MODEL}Attestation`], lines: [] };
+const statement: ServedStatement = { number: 1, key: "r#1", note: "", subjects: [], rows: [], evidence: [], anchors: [], triples: [] };
+const ortwin = { iri: "<urn:fictional:ortwin>", name: "Ortwin Fabelmann", words: null, classes: [`${MODEL}Person`] };
+const attestation = { iri: "<urn:fictional:att>", name: null, words: null, classes: [`${MODEL}Attestation`] };
 const item = {
-  shown: { key: "r#1", source: "r", modelCommit: "c", accepted: true, statement },
+  shown: { key: "r#1", source: "r", modelCommit: "c", view: null, accepted: true, statement },
   layout: {
     said: [{ individual: ortwin, rows: [] }],
     evidence: [{ individual: attestation, rows: [{ property: `${MODEL}attests`, values: [{ kind: "individual" as const, individual: ortwin }] }] }],
@@ -120,7 +120,7 @@ it("offers a chosen statement's correction with the agent where a waiting result
   // Spec: Johannes, 25 Nov 15:16 (N-A, "Yes!"): on a result waiting for acceptance the statement's action becomes "Mit dem
   // Agenten korrigieren" and goes to the review's talk, named by its words; elsewhere it stays "Im Chat fragen".
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const attested = { ...item, shown: { ...item.shown, statement: { ...statement, evidence: [{ segment: "s", segmentIri: "urn:fictional:s", start: 0, end: 6, quote: "Ortwin" }] } } };
+  const attested = { ...item, shown: { ...item.shown, statement: { ...statement, evidence: [{ start: 0, end: 6, quote: "Ortwin", status: "placed" as const }] } } };
   const focus = { highlighted: new Set<string>(), selected: new Set<string>(["r#1"]), onPoint: vi.fn(), onSelect: vi.fn() };
   const statements = createElement(PartStatements, { items: [attested], cards: new Map(), extra: undefined, numbers: new Map(), shape: null, focus });
   const correct = vi.fn();

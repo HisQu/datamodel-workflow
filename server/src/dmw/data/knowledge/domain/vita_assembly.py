@@ -12,20 +12,50 @@ model call (Q-118).
 - A vita stays **partial** until every required part has an output.
 - Intermediate drafts and replaced outputs are not inputs: only each part's final output.
 
-Pure: the same parts give the same statements and the same digest.
+Pure: the same parts give the same statements and the same digest. Knowledge data owns the
+rule; C's batch runs assemble with it, and the regest view (M4) serves an assembled vita by it.
+It reads any statement of the shape both modules record (`AssemblyStatement`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol, Self
 
 from dmw.kernel.checks import ClaimKind
 from dmw.kernel.json_forms import jcs_digest
-from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
+from dmw.kernel.refs import SegmentRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Mapping, Sequence
+
+
+class AssemblySpan(Protocol):
+    """A span that says a statement: its segment and code-point offsets."""
+
+    @property
+    def segment(self) -> str: ...
+    @property
+    def start(self) -> int: ...
+    @property
+    def end(self) -> int: ...
+
+
+class AssemblyStatement(Protocol):
+    """A statement of instance data as C's outputs and D's records both hold one."""
+
+    @property
+    def triples(self) -> tuple[str, ...]: ...
+    @property
+    def evidence(self) -> tuple[AssemblySpan, ...]: ...
+    @property
+    def note(self) -> str: ...
+    @property
+    def claim(self) -> ClaimKind: ...
+    def model_copy(
+        self, *, update: Mapping[str, object] | None = None, deep: bool = False
+    ) -> Self: ...
+
 
 _CLAIM_STRENGTH: dict[ClaimKind, int] = {
     ClaimKind.EXPLICIT: 0,
@@ -36,19 +66,19 @@ _CLAIM_STRENGTH: dict[ClaimKind, int] = {
 
 
 @dataclass(frozen=True, slots=True)
-class PartOutput:
+class VitaPart[S: AssemblyStatement]:
     """One part's final instance data, and where it came from."""
 
     unit: str
     output: str
     """The Thread entry of the part's output, `<thread>#<n>`."""
-    statements: tuple[InstanceStatement, ...]
+    statements: tuple[S, ...]
 
 
 @dataclass(frozen=True, slots=True)
-class AssembledVita:
+class AssembledVita[S: AssemblyStatement]:
     vita: str
-    statements: tuple[InstanceStatement, ...]
+    statements: tuple[S, ...]
     membership: tuple[tuple[str, ...], ...]
     """For each statement, the outputs it came from, sorted."""
     complete: bool
@@ -58,29 +88,41 @@ class AssembledVita:
     digest: str
 
 
-def assemble_vita(
-    vita: str, required_units: Sequence[str], parts: Sequence[PartOutput]
-) -> AssembledVita:
+def vita_statements[S: AssemblyStatement](vita: str, statements: Iterable[S]) -> tuple[S, ...]:
+    """The statements of a part that belong to `vita`: those with evidence in it. Membership
+    is evidence-based, never graph reachability."""
+    return tuple(
+        statement
+        for statement in statements
+        if any(str(SegmentRef.parse(span.segment).document) == vita for span in statement.evidence)
+    )
+
+
+def assemble_vita[S: AssemblyStatement](
+    vita: str, required_units: Sequence[str], parts: Sequence[VitaPart[S]]
+) -> AssembledVita[S]:
     """The vita's statements from `parts` (in plan order); partial while a unit of
     `required_units` has no part."""
-    by_triples: dict[tuple[str, ...], list[tuple[PartOutput, InstanceStatement]]] = {}
+    by_triples: dict[tuple[str, ...], list[tuple[VitaPart[S], S]]] = {}
     for part in parts:
         for statement in part.statements:
             by_triples.setdefault(tuple(sorted(statement.triples)), []).append((part, statement))
-    statements: list[InstanceStatement] = []
+    statements: list[S] = []
     membership: list[tuple[str, ...]] = []
     for triples, sources in by_triples.items():
-        evidence: dict[tuple[str, int, int], InstanceEvidence] = {}
+        evidence: dict[tuple[str, int, int], AssemblySpan] = {}
         for _, statement in sources:
             for span in statement.evidence:
                 evidence.setdefault((span.segment, span.start, span.end), span)
         notes = list(dict.fromkeys(s.note for _, s in sources if s.note))
         statements.append(
-            InstanceStatement(
-                triples=triples,
-                evidence=tuple(evidence[key] for key in sorted(evidence)),
-                note=" / ".join(notes),
-                claim=max((s.claim for _, s in sources), key=_CLAIM_STRENGTH.__getitem__),
+            sources[0][1].model_copy(
+                update={
+                    "triples": triples,
+                    "evidence": tuple(evidence[key] for key in sorted(evidence)),
+                    "note": " / ".join(notes),
+                    "claim": max((s.claim for _, s in sources), key=_CLAIM_STRENGTH.__getitem__),
+                }
             )
         )
         membership.append(tuple(sorted({part.output for part, _ in sources})))

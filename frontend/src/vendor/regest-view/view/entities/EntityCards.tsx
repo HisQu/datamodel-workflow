@@ -2,10 +2,10 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { StatementChip, type StatementLinking } from "../StatementLinks";
 import TextFocusButton from "../TextFocusButton";
-import type { EntityCard, EntityGroup } from "./regestEntities";
+import { entityKey, type EntityCard, type EntityGroup } from "./regestEntities";
 import { useRegestActions } from "../../actions";
 import TermLink from "../../TermLink";
-import { type EvidenceFocus, orderedLabels, type TermCards, termName } from "../../host";
+import { classNames, type EvidenceFocus, orderedLabels, type TermCards, termName } from "../../host";
 import { DescriptionRows } from "../../statements/StatementSummary";
 import { type EntityGroupShape, type NestedDescription } from "../../statements/statementModel";
 import { useCardMore } from "../../statements/useCardMore";
@@ -74,8 +74,9 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
   const all = [...card.individual.classes, ...classesAbove(card.individual.classes)];
   const kind = shape?.classes.find((iri) => all.includes(iri));
   const colour = shape?.colour ?? undefined;
+  // Chosen, it stays marked as chosen while the pointer previews something else: a jump shows where it landed (#266).
   return (
-    <li data-entity={card.individual.iri} className="app-statement-card space-y-1" style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
+    <li data-entity={card.individual.iri} className={classNames("app-statement-card space-y-1", focus.selected.has(entityKey(card.individual.iri)) && "app-evidence-focused")} style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="app-title font-semibold">{card.name ?? t("sources.document.regest.unnamed")}</span>
         {kind === undefined ? null : <span className="app-mark-chip"><TermLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}

@@ -3,7 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import { servedRegest, type FixtureStatement, type Said } from "../../../../vendor/regest-view/testing/servedRegest";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
@@ -33,21 +33,21 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); window.localStora
 const MODEL = "https://example.invalid/fictional#";
 const ENTITY = "https://example.invalid/entities/";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const triple = (subject: string, predicate: string, object: string) => `<${ENTITY}${subject}> <${predicate}> ${object} .`;
-const at = (start: number, end: number, segment = start < 15 ? "paragraph.1" : "paragraph.2") => [{ segment: `document@version#${segment}`, segmentIri: "", start, end, quote: "" }];
-const statement = (number: number, triples: string[], evidence: InstanceStatement["evidence"]): InstanceStatement => ({ number, iri: "", triples, note: "", evidence });
+const triple = (subject: string, predicate: string, object: Said[2]): Said => [`${ENTITY}${subject}`, predicate, object];
+const at = (start: number, end: number) => [{ start, end, quote: "" }];
+const statement = (number: number, says: Said[], words: FixtureStatement["words"]): FixtureStatement => ({ number, says, note: "", words });
 const source = { ref: { documentId: "document", version: "version" }, fullText: "Ada petitions. Bea answers.", metadata: {}, segments: [
   { segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 15, text: "Ada petitions. " },
   { segmentPath: "paragraph.2", segmentType: "paragraph", start: 15, end: 27, text: "Bea answers." },
 ] };
 const profile = (content: Record<string, unknown>) => { readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content } })); };
-const petition = (number: number, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}e${String(number)}>`), triple(`e${String(number)}`, TYPE, `<${MODEL}Petition>`)], at(start, end));
+const petition = (number: number, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`), triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}e${String(number)}`), triple(`e${String(number)}`, TYPE, `${MODEL}Petition`)], at(start, end));
 
 // Each test reads its own project, whose view the page keeps once read.
-async function shown(root: Root, project: string, statements: InstanceStatement[]) {
+async function shown(root: Root, project: string, statements: FixtureStatement[]) {
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-      document: source, project, results: [{ source: "result-r", model: `model@${project.slice(-1).repeat(40)}`, accepted: true, statements }],
+      document: source, project, regest: servedRegest([{ source: "result-r", model: `model@${project.slice(-1).repeat(40)}`, statements }]), accepted: true,
       annotations: null, askInProject: undefined, askWith: null,
     })));
     await Promise.resolve();
@@ -94,9 +94,9 @@ it("marks entities part by part, and the row's box ticks all parts, shows a mixe
     entities: [{ classes: [`${MODEL}Person`] }], statements: { content: [`${MODEL}asserts`], participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` } },
   });
   // A petition by each person, who is attested on their own words (an entity has words only where a statement names it).
-  const by = (number: number, who: string, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}e${String(number)}>`), triple(`e${String(number)}`, TYPE, `<${MODEL}Petition>`),
-    triple(`e${String(number)}`, `${MODEL}participation`, `<${ENTITY}p${String(number)}>`), triple(`p${String(number)}`, `${MODEL}actor`, `<${ENTITY}${who}>`), triple(who, TYPE, `<${MODEL}Person>`)], at(start, end));
-  const attested = (number: number, who: string, start: number, end: number) => statement(number, [triple(`a${String(number)}`, TYPE, `<${MODEL}Attestation>`), triple(`a${String(number)}`, `${MODEL}attests`, `<${ENTITY}${who}>`), triple(who, TYPE, `<${MODEL}Person>`)], at(start, end));
+  const by = (number: number, who: string, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`), triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}e${String(number)}`), triple(`e${String(number)}`, TYPE, `${MODEL}Petition`),
+    triple(`e${String(number)}`, `${MODEL}participation`, `${ENTITY}p${String(number)}`), triple(`p${String(number)}`, `${MODEL}actor`, `${ENTITY}${who}`), triple(who, TYPE, `${MODEL}Person`)], at(start, end));
+  const attested = (number: number, who: string, start: number, end: number) => statement(number, [triple(`a${String(number)}`, TYPE, `${MODEL}Attestation`), triple(`a${String(number)}`, `${MODEL}attests`, `${ENTITY}${who}`), triple(who, TYPE, `${MODEL}Person`)], at(start, end));
   const container = document.createElement("div");
   const root = createRoot(container);
   const entityBars = () => [...container.querySelectorAll("button[data-annotation-id^='evidence:entity:']")].map((bar) => bar.getAttribute("aria-label"));
@@ -126,7 +126,7 @@ it("folds a card's evidence closed when 'more' opens it at the essentials, and o
   // details show the evidence folded, technical opens it. A card's "more" opens it to the details.
   await i18n.changeLanguage("en");
   profile({ evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } });
-  const claim = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}e1>`), triple("e1", TYPE, `<${MODEL}Petition>`), triple("f1", `${MODEL}rests`, `<${ENTITY}a1>`), triple("a1", TYPE, `<${MODEL}Attestation>`)], at(0, 3));
+  const claim = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Petition`), triple("f1", `${MODEL}rests`, `${ENTITY}a1`), triple("a1", TYPE, `${MODEL}Attestation`)], at(0, 3));
   const container = document.createElement("div");
   const root = createRoot(container);
   const evidenceFold = () => container.querySelector<HTMLDetailsElement>("li[data-statements] details");
@@ -148,8 +148,8 @@ it("brackets a clause's passage, naming its statement, and leaves its words clea
   // visible". A statement's own words keep the straight line.
   await i18n.changeLanguage("en");
   profile({ evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`], clause: `${MODEL}hasClause` }, conclusions: { premises: `${MODEL}derivedFrom` } });
-  const owner = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}e1>`), triple("e1", TYPE, `<${MODEL}Provision>`), triple("e1", `${MODEL}hasClause`, `<${ENTITY}c1>`), triple("c1", TYPE, `<${MODEL}NonObstance>`)], at(0, 3));
-  const reading = statement(2, [triple("r1", TYPE, `<${MODEL}Reading>`), triple("r1", `${MODEL}hasBody`, `<${ENTITY}c1>`), triple("c1", TYPE, `<${MODEL}NonObstance>`)], at(4, 13));
+  const owner = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Provision`), triple("e1", `${MODEL}hasClause`, `${ENTITY}c1`), triple("c1", TYPE, `${MODEL}NonObstance`)], at(0, 3));
+  const reading = statement(2, [triple("r1", TYPE, `${MODEL}Reading`), triple("r1", `${MODEL}hasBody`, `${ENTITY}c1`), triple("c1", TYPE, `${MODEL}NonObstance`)], at(4, 13));
   const container = document.createElement("div");
   const root = createRoot(container);
   try {

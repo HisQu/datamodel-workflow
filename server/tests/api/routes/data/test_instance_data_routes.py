@@ -7,6 +7,7 @@ Fictional people, devices and texts only."""
 
 from __future__ import annotations
 
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -343,6 +344,30 @@ def _assert_recorded_regest(
     ] == "Person"
     # A draft and the result recorded from it read alike: one projection, one body.
     assert regest == draft
+    # W-14 via D: parts assembled as a vita serve as one result; a statement two parts share
+    # shows once, with its words, numbered as the assembly's membership counts.
+    vita = _ok(
+        world.client.get(
+            f"/api/projects/{world.project_id}/knowledge-data/regest-view",
+            headers=world.headers,
+            params={"document": document, "sources": [source, source], "assembled": True},
+        )
+    )
+    (merged,) = each(vita, "results")
+    assert at(merged, "source") == source
+    assert [[at(row, key) for key in ("number", "note")] for row in each(merged, "statements")] == [
+        [at(row, key) for key in ("number", "note")] for row in shown
+    ]
+    assert [each(row, "evidence") for row in each(merged, "statements")] == [
+        each(row, "evidence") for row in shown
+    ]
+    # A vita that names no parts yet reads nothing, not whatever is accepted on its document.
+    unnamed = world.client.get(
+        f"/api/projects/{world.project_id}/knowledge-data/regest-view",
+        headers=world.headers,
+        params={"document": document, "assembled": True},
+    )
+    assert unnamed.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     # The body is a function of what it names: a cache that holds it is told so.
     cached = world.client.get(
         f"/api/projects/{world.project_id}/knowledge-data/regest-view",

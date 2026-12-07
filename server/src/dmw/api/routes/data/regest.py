@@ -1,6 +1,7 @@
 """The regest view's one route (M4): module D's one projection, for recorded results and a
-Run's draft output alike, and for a worked example. The body is a pure function of what it
-names, so it carries a strong ETag; mutable facts (curation state) stay with their records."""
+Run's draft output alike, for a vita assembled from its parts, and for a worked example. The
+body is a pure function of what it names, so it carries a strong ETag; mutable facts (curation
+state) stay with their records."""
 
 from dataclasses import dataclass, replace
 from typing import Annotated
@@ -78,6 +79,7 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
     caller: Caller,
     content: ContentReader,
     language: RequestLanguage,
+    *,
     sources: Annotated[
         list[str] | None,
         Query(
@@ -86,6 +88,13 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
             "the results accepted on the document.",
         ),
     ] = None,
+    assembled: Annotated[
+        bool,
+        Query(
+            description="Read `sources`, in plan order, as the parts of the vita `document` "
+            "and serve them as one result, merged by the assembly rule (W-14).",
+        ),
+    ] = False,
 ) -> Response:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
@@ -101,6 +110,9 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
         replace(text, segment_path=paths.get(text.key))
         for text in regest_sources(_graph(canonical_n_triples(source_quads)))
     )
+    if assembled and not sources:
+        # Without its parts, a vita would read whatever happens to be accepted on it.
+        raise DmwError(ErrorCode.REQUEST_VALIDATION_FAILED, "An assembled vita names its parts.")
     if sources is None:
         records = await knowledge.accepted_data.accepted_on_document(project, reference)
         data = [_recorded(record, reference, caller) for record in records]
@@ -108,6 +120,8 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
         data = [await _data(ResultKey.parse(key), reference, caller) for key in sources]
     if any(item.project_id != project_id for item in data):
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No result belongs to this project.")
+    if assembled:
+        data = [_assembled(data, reference, caller)]
     assertion_class = knowledge.extractions.statement_class(project_id)
     models: dict[str, tuple[ModelGraph, str | None, AboxView]] = {}
     graphs: list[RegestResultGraph] = []
@@ -139,6 +153,20 @@ def _recorded(record: ExtractionRecord, document: VersionRef, caller: DataCaller
         instance,
         caller.knowledge.accepted_data.assertions_on_document(record, document),
     )
+
+
+def _assembled(parts: list[_Data], vita: VersionRef, caller: DataCaller) -> _Data:
+    """The parts of `vita` as the one result its assembly makes (W-14), as D writes it
+    (`vita_on_document`): a statement shared by parts shows once, numbered as the assembly's
+    membership counts."""
+    if len({part.instance.model for part in parts}) > 1:
+        raise DmwError(ErrorCode.REQUEST_VALIDATION_FAILED, "A vita's parts share one data model.")
+    first = parts[0]
+    instance, quads = caller.knowledge.accepted_data.vita_on_document(
+        first.project_id, [(part.source, part.instance) for part in parts], vita
+    )
+    revision = "assembled:" + ",".join(part.revision for part in parts)
+    return _Data(first.source, revision, first.project_id, instance, quads)
 
 
 async def _data(source: ResultKey, document: VersionRef, caller: DataCaller) -> _Data:

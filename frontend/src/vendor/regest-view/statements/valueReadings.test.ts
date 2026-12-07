@@ -5,7 +5,7 @@ import "regest-view-host";
 
 // A fictional data model in the shape of a register's date records and amounts; no real term.
 const M = "https://example.invalid/fictional#";
-const individual = (iri: string, classes: string[], name: string | null = null): Individual => ({ iri, name, words: null, classes, lines: [] });
+const individual = (iri: string, classes: string[], name: string | null = null): Individual => ({ iri, name, words: null, classes });
 const text = (value: string) => ({ kind: "text" as const, text: value });
 const DATES: DateReadingShape = { classes: [`${M}DateRecord`], year: `${M}year`, month: `${M}month`, day: `${M}day`, calendar: `${M}calendar`, expression: `${M}words` };
 const AMOUNTS: AmountReadingShape = { classes: [`${M}Amount`], value: `${M}value`, unit: `${M}unit` };

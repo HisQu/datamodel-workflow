@@ -3,7 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import { servedRegest, text, type FixtureStatement, type Said } from "../../../../vendor/regest-view/testing/servedRegest";
 import { listDisplaySegments } from "../../../../api/content/documentSegments";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
@@ -32,12 +32,12 @@ const MODEL = "https://example.invalid/fictional#";
 const ENTITY = "https://example.invalid/entities/";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
-const triple = (subject: string, predicate: string, object: string) => `<${ENTITY}${subject}> <${predicate}> ${object} .`;
-const statement = (number: number, triples: string[]): InstanceStatement => ({
-  number, iri: "", triples, note: "", evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 0, end: 3, quote: "Ada" }],
+const triple = (subject: string, predicate: string, object: Said[2]): Said => [`${ENTITY}${subject}`, predicate, object];
+const statement = (number: number, says: Said[]): FixtureStatement => ({
+  number, says, note: "", words: [{ start: 0, end: 3, quote: "Ada" }],
 });
-const named = statement(1, [triple("ada", TYPE, `<${MODEL}Person>`), triple("ada", LABEL, '"Ada Fictional"')]);
-const attested = statement(2, [triple("att", TYPE, `<${MODEL}Attestation>`), triple("att", `${MODEL}attests`, `<${ENTITY}ada>`)]);
+const named = statement(1, [triple("ada", TYPE, `${MODEL}Person`), triple("ada", LABEL, text("Ada Fictional"))]);
+const attested = statement(2, [triple("att", TYPE, `${MODEL}Attestation`), triple("att", `${MODEL}attests`, `${ENTITY}ada`)]);
 const source = { ref: { documentId: "document", version: "version" }, fullText: "Ada petitions.", segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }], metadata: {} };
 // BND06: a paragraph owns text on both sides of a contained child.
 const splitSource = { ...source, segments: listDisplaySegments(source.fullText, { context: null, path: "", segmentType: "document", start: 0, end: 14, children: [
@@ -61,7 +61,7 @@ it("lays out a project's statements by its own profile, whichever project the me
   const show = async () => {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-a", results: [{ source: "result-a", model: `model@${"a".repeat(40)}`, accepted: true, statements: [named, attested] }],
+        document: source, project: "project-a", regest: servedRegest([{ source: "result-a", model: `model@${"a".repeat(40)}`, statements: [named, attested] }]), accepted: true,
         annotations: null, askInProject: "project-a", askWith: null,
       })));
       await Promise.resolve();
@@ -85,7 +85,7 @@ it("numbers only the statements a card reads, not a line that only names someone
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); window.localStorage.setItem("dmw.regest.detailLevel", "details");
   await i18n.changeLanguage("en"); Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
-  const claim = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`)]);
+  const claim = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}petition`), triple("petition", TYPE, `${MODEL}Petition`)]);
   const person = { ...named, number: 2 };
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -93,7 +93,7 @@ it("numbers only the statements a card reads, not a line that only names someone
     chosen.project = "project-c";
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-c", results: [{ source: "result-c", model: `model@${"c".repeat(40)}`, accepted: true, statements: [claim, person] }],
+        document: source, project: "project-c", regest: servedRegest([{ source: "result-c", model: `model@${"c".repeat(40)}`, statements: [claim, person] }]), accepted: true,
         annotations: null, askInProject: "project-c", askWith: null,
       })));
       await Promise.resolve();
@@ -125,8 +125,8 @@ it("draws no bar on the words of a name-only record that a numbered line shows a
   await i18n.changeLanguage("en");
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
-  const claim = { ...statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`), triple("petition", `${MODEL}by`, `<${ENTITY}ada>`)]),
-    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 4, end: 13, quote: "petitions" }] };
+  const claim = { ...statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}petition`), triple("petition", TYPE, `${MODEL}Petition`), triple("petition", `${MODEL}by`, `${ENTITY}ada`)]),
+    words: [{ start: 4, end: 13, quote: "petitions" }] };
   const person = { ...named, number: 2 };
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -134,7 +134,7 @@ it("draws no bar on the words of a name-only record that a numbered line shows a
     chosen.project = "project-d";
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-d", results: [{ source: "result-d", model: `model@${"d".repeat(40)}`, accepted: true, statements: [claim, person] }],
+        document: source, project: "project-d", regest: servedRegest([{ source: "result-d", model: `model@${"d".repeat(40)}`, statements: [claim, person] }]), accepted: true,
         annotations: null, askInProject: "project-d", askWith: null,
       })));
       await Promise.resolve();
@@ -155,13 +155,13 @@ it("reveals the evidence-only line when its words are selected", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] } } } }));
-  const evidence = statement(1, [triple("att", TYPE, `<${MODEL}Attestation>`)]);
+  const evidence = statement(1, [triple("att", TYPE, `${MODEL}Attestation`)]);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "probe-fold", results: [{ source: "fold-result", model: `model@${"d".repeat(40)}`, accepted: true, statements: [evidence] }],
+        document: source, project: "probe-fold", regest: servedRegest([{ source: "fold-result", model: `model@${"d".repeat(40)}`, statements: [evidence] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -190,7 +190,7 @@ it.each([false, true])("shows entity cards with original source names (split par
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: split ? splitSource : source, project: "project-e", results: [{ source: "result-e", model: `model@${"e".repeat(40)}`, accepted: true, statements: [named, attested] }],
+        document: split ? splitSource : source, project: "project-e", regest: servedRegest([{ source: "result-e", model: `model@${"e".repeat(40)}`, statements: [named, attested] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -218,16 +218,16 @@ it.each([false, true])("heads each source once with its date and archive (split 
     dates: { classes: [`${MODEL}DateRecord`], year: `${MODEL}year`, month: `${MODEL}month`, day: `${MODEL}day` },
   } } }));
   const regest = statement(1, [
-    triple("regest1", TYPE, `<${MODEL}Regest>`), triple("regest1", `${MODEL}dateRecord`, `<${ENTITY}date1>`), triple("regest1", `${MODEL}inArchive`, `<${ENTITY}archive1>`),
-    triple("date1", TYPE, `<${MODEL}DateRecord>`), triple("date1", `${MODEL}year`, '"1455"'), triple("date1", `${MODEL}month`, '"--08"'), triple("date1", `${MODEL}day`, '"---26"'),
-    triple("archive1", TYPE, `<${MODEL}Unit>`), triple("archive1", LABEL, '"S 484 184vs."'),
+    triple("regest1", TYPE, `${MODEL}Regest`), triple("regest1", `${MODEL}dateRecord`, `${ENTITY}date1`), triple("regest1", `${MODEL}inArchive`, `${ENTITY}archive1`),
+    triple("date1", TYPE, `${MODEL}DateRecord`), triple("date1", `${MODEL}year`, text("1455")), triple("date1", `${MODEL}month`, text("--08")), triple("date1", `${MODEL}day`, text("---26")),
+    triple("archive1", TYPE, `${MODEL}Unit`), triple("archive1", LABEL, text("S 484 184vs.")),
   ]);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: split ? splitSource : source, project: "project-h", results: [{ source: "result-h", model: `model@${"f".repeat(40)}`, accepted: true, statements: [regest] }],
+        document: split ? splitSource : source, project: "project-h", regest: servedRegest([{ source: "result-h", model: `model@${"f".repeat(40)}`, statements: [regest] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -255,15 +255,15 @@ it("names a text's archive reference once, in its head, not again as an entity c
     texts: { classes: [`${MODEL}Regest`], archive: [`${MODEL}inArchive`] },
     entities: [{ classes: [`${MODEL}Person`], title: [{ language: "en", text: "Persons" }] }],
   } } }));
-  const regest = statement(1, [triple("regest1", TYPE, `<${MODEL}Regest>`), triple("regest1", `${MODEL}inArchive`, `<${ENTITY}archive1>`)]);
-  const archive = statement(2, [triple("archive1", TYPE, `<${MODEL}Unit>`), triple("archive1", LABEL, '"S 9 99vs."')]);
+  const regest = statement(1, [triple("regest1", TYPE, `${MODEL}Regest`), triple("regest1", `${MODEL}inArchive`, `${ENTITY}archive1`)]);
+  const archive = statement(2, [triple("archive1", TYPE, `${MODEL}Unit`), triple("archive1", LABEL, text("S 9 99vs."))]);
   const person = { ...named, number: 3 };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-archive", results: [{ source: "result-archive", model: `model@${"c".repeat(40)}`, accepted: true, statements: [regest, archive, person] }],
+        document: source, project: "project-archive", regest: servedRegest([{ source: "result-archive", model: `model@${"c".repeat(40)}`, statements: [regest, archive, person] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -287,10 +287,10 @@ it("colours a statement's bars by its kind's class, the same in every language, 
   termsShown.list = [{ iri: `${MODEL}Petition`, kind: "class", labels: [{ text: "Supplik", language: "de" }, { text: "Petition", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "m@c" }];
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
   const twoParts = { ...source, fullText: ["Ada petitions.", "Ada again."].join(String.fromCharCode(10)), segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }, { segmentPath: "paragraph.2", segmentType: "paragraph", start: 15, end: 25, text: "Ada again." }] };
-  const claim: InstanceStatement = {
-    number: 1, iri: "", note: "",
-    triples: [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`)],
-    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 0, end: 3, quote: "Ada" }, { segment: "document@version#paragraph.2", segmentIri: "", start: 15, end: 18, quote: "Ada" }, { segment: "document@version#paragraph.2", segmentIri: "", start: 19, end: 25, quote: "again." }],
+  const claim: FixtureStatement = {
+    number: 1, note: "",
+    says: [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}petition`), triple("petition", TYPE, `${MODEL}Petition`)],
+    words: [{ start: 0, end: 3, quote: "Ada" }, { start: 15, end: 18, quote: "Ada" }, { start: 19, end: 25, quote: "again." }],
   };
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -298,7 +298,7 @@ it("colours a statement's bars by its kind's class, the same in every language, 
     await i18n.changeLanguage(language);
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: twoParts, project: "project-t", results: [{ source: "result-t", model: `model@${"d".repeat(40)}`, accepted: true, statements: [claim] }],
+        document: twoParts, project: "project-t", regest: servedRegest([{ source: "result-t", model: `model@${"d".repeat(40)}`, statements: [claim] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -330,17 +330,17 @@ it("gives two kinds on one text colours far apart, not two near-identical greens
   await i18n.changeLanguage("en");
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
-  const claimOf = (number: number, kind: string, start: number, end: number): InstanceStatement => ({
-    number, iri: "", note: "",
-    triples: [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}e${String(number)}>`), triple(`e${String(number)}`, TYPE, `<${MODEL}${kind}>`)],
-    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start, end, quote: "" }],
+  const claimOf = (number: number, kind: string, start: number, end: number): FixtureStatement => ({
+    number, note: "",
+    says: [triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`), triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}e${String(number)}`), triple(`e${String(number)}`, TYPE, `${MODEL}${kind}`)],
+    words: [{ start, end, quote: "" }],
   });
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-hues", results: [{ source: "result-hues", model: `model@${"b".repeat(40)}`, accepted: true, statements: [claimOf(1, "Transfer", 0, 3), claimOf(2, "Vacancy", 4, 13)] }],
+        document: source, project: "project-hues", regest: servedRegest([{ source: "result-hues", model: `model@${"b".repeat(40)}`, statements: [claimOf(1, "Transfer", 0, 3), claimOf(2, "Vacancy", 4, 13)] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -365,17 +365,16 @@ it("draws a statement's bars where its words are shown, when its evidence names 
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] } } } }));
   const nested = { ...source, fullText: "Ada petitions.", segments: [{ segmentPath: "entry.1/paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }] };
-  const claim: InstanceStatement = {
-    number: 1, iri: "", note: "",
-    triples: [triple("petition", TYPE, `<${MODEL}Petition>`), triple("petition", `${MODEL}by`, '"Ada"')],
-    evidence: [{ segment: "document@version#entry.1", segmentIri: "", start: 0, end: 3, quote: "Ada" }],
+  const claim: FixtureStatement = {
+    number: 1, note: "", says: [triple("petition", TYPE, `${MODEL}Petition`), triple("petition", `${MODEL}by`, text("Ada"))],
+    words: [{ start: 0, end: 3, quote: "Ada" }],
   };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: nested, project: "project-r12", results: [{ source: "result-r12", model: `model@${"a".repeat(40)}`, accepted: true, statements: [claim] }],
+        document: nested, project: "project-r12", regest: servedRegest([{ source: "result-r12", model: `model@${"a".repeat(40)}`, statements: [claim] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -396,16 +395,16 @@ it("names a statement another one points to by its number and kind, and chooses 
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
   const provision = statement(1, [
-    triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}provision>`),
-    triple("provision", TYPE, `<${MODEL}Provision>`), triple("provision", `${MODEL}acknowledges`, `<${ENTITY}vacancy>`),
+    triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}provision`),
+    triple("provision", TYPE, `${MODEL}Provision`), triple("provision", `${MODEL}acknowledges`, `${ENTITY}vacancy`),
   ]);
-  const vacancy = statement(2, [triple("f2", TYPE, `<${MODEL}Factoid>`), triple("f2", `${MODEL}asserts`, `<${ENTITY}vacancy>`), triple("vacancy", TYPE, `<${MODEL}Vacancy>`)]);
+  const vacancy = statement(2, [triple("f2", TYPE, `${MODEL}Factoid`), triple("f2", `${MODEL}asserts`, `${ENTITY}vacancy`), triple("vacancy", TYPE, `${MODEL}Vacancy`)]);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-refs", results: [{ source: "result-refs", model: `model@${"e".repeat(40)}`, accepted: true, statements: [provision, vacancy] }],
+        document: source, project: "project-refs", regest: servedRegest([{ source: "result-refs", model: `model@${"e".repeat(40)}`, statements: [provision, vacancy] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -431,17 +430,17 @@ it("names a statement a conclusion points to by its number and kind too, and cho
   await i18n.changeLanguage("en");
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] }, conclusions: { premises: `${MODEL}derivedFrom` } } } }));
-  const vacancy = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}vacancy>`), triple("vacancy", TYPE, `<${MODEL}Vacancy>`)]);
+  const vacancy = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}vacancy`), triple("vacancy", TYPE, `${MODEL}Vacancy`)]);
   const concluded = statement(2, [
-    triple("f2", TYPE, `<${MODEL}Factoid>`), triple("f2", `${MODEL}asserts`, `<${ENTITY}provision>`), triple("f2", `${MODEL}derivedFrom`, `<${ENTITY}f1>`),
-    triple("provision", TYPE, `<${MODEL}Provision>`), triple("provision", `${MODEL}acknowledges`, `<${ENTITY}vacancy>`),
+    triple("f2", TYPE, `${MODEL}Factoid`), triple("f2", `${MODEL}asserts`, `${ENTITY}provision`), triple("f2", `${MODEL}derivedFrom`, `${ENTITY}f1`),
+    triple("provision", TYPE, `${MODEL}Provision`), triple("provision", `${MODEL}acknowledges`, `${ENTITY}vacancy`),
   ]);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-concluded", results: [{ source: "result-concluded", model: `model@${"f".repeat(40)}`, accepted: true, statements: [vacancy, concluded] }],
+        document: source, project: "project-concluded", regest: servedRegest([{ source: "result-concluded", model: `model@${"f".repeat(40)}`, statements: [vacancy, concluded] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -468,16 +467,17 @@ async function lineOfX(project: string, yView: string): Promise<{ readonly line:
   const [x, y] = ["1".repeat(40), "2".repeat(40)];
   readRole.mockImplementation((_project: string, _role: string, commit: string | null) => (commit === y && yView === "unreachable" ? Promise.reject(new Error("Fictional outage.")) : Promise.resolve({ reference: commit === y ? yView : "view@v1",
     definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } })));
-  const provision = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}provision>`), triple("provision", TYPE, `<${MODEL}Provision>`),
-    triple("provision", `${MODEL}acknowledges`, `<${ENTITY}vacancy>`), triple("provision", `${MODEL}by`, `<${ENTITY}ada>`)]);
-  const vacancy = statement(1, [triple("f2", TYPE, `<${MODEL}Factoid>`), triple("f2", `${MODEL}asserts`, `<${ENTITY}vacancy>`), triple("vacancy", TYPE, `<${MODEL}Vacancy>`)]);
+  const provision = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}provision`), triple("provision", TYPE, `${MODEL}Provision`),
+    triple("provision", `${MODEL}acknowledges`, `${ENTITY}vacancy`), triple("provision", `${MODEL}by`, `${ENTITY}ada`)]);
+  const vacancy = statement(1, [triple("f2", TYPE, `${MODEL}Factoid`), triple("f2", `${MODEL}asserts`, `${ENTITY}vacancy`), triple("vacancy", TYPE, `${MODEL}Vacancy`)]);
   const container = document.createElement("div");
   const root = createRoot(container);
   act(() => {
-    root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, { document: source, project, annotations: null, askInProject: undefined, askWith: null, results: [
-      { source: "result-x", model: `model@${x}`, accepted: true, statements: [provision] },
-      { source: "result-y", model: `model@${y}`, accepted: true, statements: [vacancy, { ...named, number: 2 }] },
-    ] })));
+    root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, { document: source, project, annotations: null, askInProject: undefined, askWith: null, accepted: true, regest: servedRegest([
+      // As D serves them: each by the view its release binds, none (null) where D can't read one.
+      { source: "result-x", model: `model@${x}`, view: "view@v1", statements: [provision] },
+      { source: "result-y", model: `model@${y}`, view: yView === "unreachable" ? null : yView, statements: [vacancy, { ...named, number: 2 }] },
+    ]) })));
   });
   await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
   const shown = { line: [...container.querySelectorAll<HTMLElement>("li[data-statements]")].find((each) => each.dataset["statements"]?.includes("result-x#1")), warned: container.querySelector(".app-notice-warning") !== null };

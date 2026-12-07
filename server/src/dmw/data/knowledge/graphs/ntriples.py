@@ -6,9 +6,12 @@ recorded. The lines are canonical, so a small reader is enough."""
 from __future__ import annotations
 
 import re
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.rdf import Iri, Literal, Term
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _IRI: Final = r"<([^>]*)>"
 _LINE: Final = re.compile(
@@ -47,3 +50,19 @@ def _unescaped(text: str) -> str:
         return _ESCAPES.get(single, match.group(0))
 
     return _ESCAPE.sub(replace, text)
+
+
+def with_iris_renamed(line: str, rename: Callable[[str], str]) -> str:
+    """`line` with its subject and an IRI object as `rename` names them; the rest stays as
+    written, so a canonical line stays canonical."""
+    match = _LINE.match(line)
+    if match is None:
+        message = "a statement line holds exactly one triple of IRIs and literals"
+        raise ValueError(message)
+    renamed = line
+    # The object first, so the subject's place in the line still holds.
+    for group in (3, 1):
+        if (iri := match.group(group)) is not None:
+            start, end = match.span(group)
+            renamed = renamed[:start] + rename(iri) + renamed[end:]
+    return renamed

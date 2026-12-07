@@ -2,10 +2,11 @@ import { EyeIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
 import type { TFunction } from "i18next";
 import { Fragment, useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { itemKeys, type PlacedStatement } from "./regestParts";
+import { itemKeys, type PlacedStatement, wordsOf } from "./regestParts";
 import StatementLinks, { type StatementLinking } from "./StatementLinks";
 import { useRegestActions } from "../actions";
-import { classNames, type EvidenceFocus, type InstanceStatement, type TermCards } from "../host";
+import { classNames, type EvidenceFocus, type TermCards } from "../host";
+import type { ServedStatement } from "../servedView";
 import { AppButton, IconButton } from "../parts";
 import StatementSummary, { type StatementReferences, type ValueReadings } from "../statements/StatementSummary";
 import { DetailLevelContext, foldAt } from "../statements/detailLevel";
@@ -81,7 +82,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ext
         const action = { pressed: kept, label: t("sources.document.added.showInText"), onActivate: () => { (onRevealWords ?? focus.onSelect)(keys); }, onFocus: () => { focus.onPoint(keys); }, onBlur: () => { focus.onPoint(null); } };
         // A numbered card leads with its words, as Daniel's: it stands below the text, away from its marks. A conclusion has
         // none of its own.
-        const words = number === null || inferred ? [] : [...item.shown.statement.evidence].sort((a, b) => a.start - b.start);
+        const words = number === null || inferred ? [] : wordsOf(item.shown.statement).sort((a, b) => a.start - b.start);
         const quote = words.length === 0 ? undefined : (
           <blockquote className="app-statement-quote">{words.map((span, index) => <Fragment key={index}>{index === 0 ? null : " "}<q>{span.quote}</q></Fragment>)}</blockquote>
         );
@@ -142,7 +143,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ext
 }
 
 /** The correction request's opening: the statement by the words it rests on, which the agent's result holds too. */
-function correctionOpening(statement: InstanceStatement, t: TFunction): string {
-  const words = [...statement.evidence].sort((a, b) => a.start - b.start).map((span) => span.quote);
+function correctionOpening(statement: ServedStatement, t: TFunction): string {
+  const words = wordsOf(statement).sort((a, b) => a.start - b.start).map((span) => span.quote);
   return words.length === 0 ? t("chatReferences.correctStatement") : t("chatReferences.correctQuoted", { quote: words.join(" … ") });
 }

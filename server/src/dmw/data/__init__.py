@@ -77,6 +77,13 @@ from dmw.data.knowledge.domain.release_checks import (
 from dmw.data.knowledge.domain.result_keys import ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, evidence_spans
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId, ExportId
+from dmw.data.knowledge.domain.vita_assembly import (
+    AssembledVita,
+    AssemblyStatement,
+    VitaPart,
+    assemble_vita,
+    vita_statements,
+)
 from dmw.data.knowledge.graphs.identifiers import (
     AgentIri,
     CollectionVersionIri,
@@ -157,6 +164,8 @@ __all__ = [
     "AdmissionState",
     "AgentGeneration",
     "AgentIri",
+    "AssembledVita",
+    "AssemblyStatement",
     "BulkDecisionRefusal",
     "BulkMark",
     "CarriedAnchor",
@@ -247,6 +256,8 @@ __all__ = [
     "TermsOutcome",
     "ThreadIri",
     "VersionRequest",
+    "VitaPart",
+    "assemble_vita",
     "build_check_engine",
     "bulk_refusal",
     "checks_refusal",
@@ -262,4 +273,5 @@ __all__ = [
     "source_graph_quads",
     "source_segment_paths",
     "uses_by_document",
+    "vita_statements",
 ]

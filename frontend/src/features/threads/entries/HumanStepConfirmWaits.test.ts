@@ -7,17 +7,20 @@ import { getRoleItem } from "../../../api/content/itemsApi";
 import { getReview } from "../../../api/content/reviewsApi";
 import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
+import { getRegest } from "../../../api/knowledgeData/regestApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep } from "../../../api/threads/threadsApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { LABEL, servedRegest, text } from "../../../vendor/regest-view/testing/servedRegest";
 import { ItemNameContext, type ItemNameCache } from "../../items";
 import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepAnswer } from "./HumanStepEntries";
 
 vi.mock("../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), getExtraction: vi.fn() }));
+vi.mock("../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...await original(), getReview: vi.fn() }));
 vi.mock("../../../api/content/sourcesApi", async (original) => ({ ...await original(), readSourceDocument: vi.fn() }));
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
@@ -146,6 +149,14 @@ const INSTANCE_DATA = { output_kind: "instance_data", document: "fictional@v1", 
   triples: ['<urn:dmw:entity:ortwin> <http://www.w3.org/2000/01/rdf-schema#label> "Ortwin Fabelmann" .'],
   evidence: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann" }],
 }] };
+
+// What D serves for the entry that holds INSTANCE_DATA, beside the document's text.
+vi.mocked(getRegest).mockResolvedValue(servedRegest([{ source: "fictional-thread#3", statements: [{
+  number: 1, says: [["urn:dmw:entity:ortwin", LABEL, text("Ortwin Fabelmann")]], words: [{ start: 0, end: 16, quote: "Ortwin Fabelmann", source: "urn:source:head" }],
+}] }], { document: { id: "fictional", version: "v1" }, parts: [
+  { key: "urn:source:whole", text: TEXT, start: null, end: null, parents: [] },
+  { key: "urn:source:head", text: TEXT, start: 0, end: TEXT.length, parents: ["urn:source:whole"], kind: "head" },
+] }));
 
 it.each([
   ["a change set", { output_kind: "change_set", change_set_id: "change-1", head: "head-1", collection: "project_content" }],

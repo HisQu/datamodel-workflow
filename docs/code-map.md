@@ -107,7 +107,7 @@ Owner: DMW server.
     - **`capabilities/`** What a route and model can do: matching, resolution, overrides and route checks.
     - **`connector_hub/`** The connector hub: the server's end of the connector protocol (connector-protocol.md).
     - **`domain/`** Threads' domain layer: entries, paths, lifecycles and the runner's decisions, with no storage.
-    - **`extraction_planning/`** Batch planning and vita assembly for extraction runs (workflows.md W-14): pure, deterministic functions. The built-in tool steps that call them are in `threads/services/tool_turns/batch_tools.py`; the batch runner executes a plan unit by unit (`threads/batches/services/plan_execution.py`).
+    - **`extraction_planning/`** Batch planning for extraction runs (workflows.md W-14): pure, deterministic functions; vita assembly is knowledge data's (`dmw.data.assemble_vita`). The built-in tool steps that call them are in `threads/services/tool_turns/batch_tools.py`; the batch runner executes a plan unit by unit (`threads/batches/services/plan_execution.py`).
     - **`frozen_scopes/`** Frozen source manifests and bounded turn-scoped delivery.
     - **`import_retirements/`** Retiring imported example Runs a seed no longer ships, unless people built on them.
       - **`persistence/`** Stored records only the retirement of imported Runs reads and removes.

@@ -16,7 +16,9 @@ from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
+    CorrectionBase,
     EntryKind,
+    ForkOriginPayload,
     HumanInputPayload,
     ProblemConcern,
     ProblemPayload,
@@ -137,18 +139,14 @@ class KnowledgeHandoff:
         Its individuals are named under the entry itself, from what the entry holds alone, so
         the same entry always reads the same: a later recording elsewhere changes nothing."""
         entry = await self._context.log.entry_on_path(await self._reads.record(thread_id), number)
-        match None if entry is None else entry.payload:
-            case (
-                StepOutputPayload(output=InstanceDataSet() as data)
-                | HumanInputPayload(result=InstanceDataSet() as data)
-            ):
-                return instance_data_facts(data, entity_root=None)
-            case _:
-                raise DmwError(
-                    ErrorCode.RESOURCE_NOT_FOUND,
-                    "This entry holds no instance data.",
-                    details={"resource_kind": "instance_data", "thread_id": str(thread_id)},
-                )
+        data = None if entry is None else held_instance_data(entry.payload)
+        if data is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This entry holds no instance data.",
+                details={"resource_kind": "instance_data", "thread_id": str(thread_id)},
+            )
+        return instance_data_facts(data, entity_root=None)
 
     async def require_facts_at(self, thread_id: ThreadId, number: int) -> ExtractionFacts:
         facts = await self.facts_at(thread_id, number)
@@ -180,3 +178,18 @@ class KnowledgeHandoff:
             ),
             expected_last=None,
         )
+
+
+def held_instance_data(payload: object) -> InstanceDataSet | None:
+    """The instance data an entry holds, as D reads a Run's draft output (M4): a step's
+    submission, a person's reviewed set, or the published result a correction fork reviews,
+    frozen in its first entry (F-1)."""
+    match payload:
+        case (
+            StepOutputPayload(output=InstanceDataSet() as data)
+            | HumanInputPayload(result=InstanceDataSet() as data)
+            | ForkOriginPayload(correction_base=CorrectionBase(output=data))
+        ):
+            return data
+        case _:
+            return None

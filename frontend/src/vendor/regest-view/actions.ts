@@ -31,6 +31,8 @@ export interface RegestActions {
   readonly correct?: (opening: string) => void;
   /** A segment path as readers name it ("Regest 2"). */
   readonly nameSegment: (segmentPath: string) => string;
+  /** Where a jump lands: in view, marked as the page marks a landing; absent, it is scrolled to. */
+  readonly land?: (target: HTMLElement, block: ScrollLogicalPosition, takeFocus: boolean) => void;
 }
 
 const NONE: RegestActions = { nameSegment: (segmentPath) => segmentPath };

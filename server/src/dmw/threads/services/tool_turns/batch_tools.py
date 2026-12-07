@@ -20,12 +20,17 @@ from dmw.content.public.process import (
     UnplannableVita,
     ValueKind,
 )
+from dmw.data import VitaPart, assemble_vita
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
-from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, TurnFinishedPayload
-from dmw.threads.extraction_planning.assembly import PartOutput, assemble_vita
+from dmw.threads.domain.turn_entries import (
+    InstanceDataSet,
+    InstanceStatement,
+    StepOutputPayload,
+    TurnFinishedPayload,
+)
 from dmw.threads.extraction_planning.currency import vita_parts
 from dmw.threads.extraction_planning.plan import PlanBudget, PlanSegment, PlanVita, plan_batches
 from dmw.threads.frozen_scopes.models import PAGE_UNITS, FrozenScope
@@ -195,7 +200,7 @@ class BatchTools:
             unit.unit for unit in plan.units if any(v.vita == vita for v in unit.vitae)
         )
         named = _named_parts(request.run.inputs["outputs"].value, required)
-        parts: dict[str, PartOutput] = {}
+        parts: dict[str, VitaPart[InstanceStatement]] = {}
         units: dict[str, ThreadEntryRef] = {}
         for unit, ref in named.items():
             if ref.thread_id == thread_id:
@@ -203,7 +208,7 @@ class BatchTools:
                 if statements.model != plan.model:
                     message = "part output model must match the plan"
                     raise ValueError(message)
-                parts[unit] = PartOutput(unit, str(ref), statements.statements)
+                parts[unit] = VitaPart(unit, str(ref), statements.statements)
             else:
                 units[unit] = ref
         stale: frozenset[str] = frozenset()

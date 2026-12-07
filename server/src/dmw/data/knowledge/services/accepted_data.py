@@ -14,12 +14,20 @@ from dmw.data.knowledge.domain.accepted_data import (
 )
 from dmw.data.knowledge.domain.curation import CurationState, ExtractionRecord
 from dmw.data.knowledge.domain.lineages import accepted_heads, lineage_of
-from dmw.data.knowledge.graphs.instance_assertions import instance_statement_quads
+from dmw.data.knowledge.domain.vita_assembly import VitaPart, assemble_vita, vita_statements
+from dmw.data.knowledge.graphs.instance_assertions import (
+    instance_statement_quads,
+    named_under,
+    naming_lineage,
+)
 from dmw.data.knowledge.services.encoding import resolve_encoding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import canonical_n_triples
+from dmw.kernel.refs import ThreadEntryRef
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.data.knowledge.services.extractions import Extractions
@@ -113,6 +121,37 @@ class AcceptedData:
                 source, instance, mapping, self._context.iris, number, document=document
             )
         ]
+
+    def vita_on_document(
+        self,
+        project_id: str,
+        parts: Sequence[tuple[ResultKey, InstanceDataFacts]],
+        vita: VersionRef,
+    ) -> tuple[InstanceDataFacts, list[Quad]]:
+        """A vita's parts, in plan order, as the one result their assembly makes (W-14), written
+        as a draft under the first: merged as the batch's manifest merges them, so the numbers
+        match its membership, each statement's individuals kept as the first part that says
+        it names them."""
+        merged = assemble_vita(
+            str(vita),
+            (),
+            [
+                VitaPart(str(source), str(source), vita_statements(str(vita), data.statements))
+                for source, data in parts
+            ],
+        )
+        order = [str(source) for source, _ in parts]
+        lineages = {
+            str(source): naming_lineage(ThreadEntryRef(source.thread_id, source.entry_number), data)
+            for source, data in parts
+        }
+        statements = tuple(
+            named_under(statement, lineages[min(members, key=order.index)], self._context.iris)
+            for statement, members in zip(merged.statements, merged.membership, strict=True)
+        )
+        first_source, first = parts[0]
+        instance = first.model_copy(update={"entity_root": None, "statements": statements})
+        return instance, self.draft_on_document(project_id, first_source, instance, vita)
 
     async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
         """One statement of accepted instance data, as `accepted_instance_data` gave it, read

@@ -6,8 +6,10 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { readSourceDocument } from "../../../api/content/sourcesApi";
+import { getRegest } from "../../../api/knowledgeData/regestApi";
 import type { AnnotationSet, HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
+import { LABEL, servedRegest, text } from "../../../vendor/regest-view/testing/servedRegest";
 import { ItemNameCache } from "../../items/itemNameCache";
 import { ItemNameContext } from "../../items/itemNameContext";
 import { SourceDocumentCache } from "../../sources/document/sourceDocumentCache";
@@ -16,6 +18,7 @@ import { HumanStepInputs, HumanStepRequestedBody } from "./HumanStepEntries";
 import { StepOutputBody } from "./TurnEntries";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
+vi.mock("../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 // The Run's project binds no view profile and its terms read empty (AB-5): every row shows, by local names.
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
@@ -209,10 +212,21 @@ describe("Thread annotation entries", () => {
     // instance-data view, the regest, with the Turtle under Technical details, not as readable triples.
     const modelRef = "c0de0000-0000-4000-8000-000000000003@d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5";
     const triple = "<urn:dmw:entity:ada> <http://www.w3.org/2000/01/rdf-schema#label> \"Ada\" .";
-    await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: {
+    // D serves the entry's statements by the Run that stores it: a fork's inherited entry, by its parent's.
+    const served = servedRegest([{ source: "fictional-parent-run#5", statements: [{
+      number: 1, says: [["urn:dmw:entity:ada", LABEL, text("Ada")]], words: [{ start: 18, end: 28, quote: "Valdorien.", source: "urn:source:petition.1" }],
+    }] }], { parts: [
+      { key: "urn:source:whole", text: `${head}
+${petition}`, start: null, end: null, parents: [] },
+      { key: "urn:source:head", text: head, start: 0, end: 11, parents: ["urn:source:whole"], kind: "head" },
+      { key: "urn:source:petition.1", text: petition, start: 12, end: 34, parents: ["urn:source:whole"], kind: "petition", ordinal: 1 },
+    ] });
+    vi.mocked(getRegest).mockResolvedValue(served);
+    await render(createElement(StepOutputBody, { entry: 5, entryThread: "fictional-parent-run", payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: {
       output_kind: "instance_data", document: documentRef, model: modelRef,
       statements: [{ triples: [triple], note: "", evidence: [{ segment: `${documentRef}#petition.1`, start: 18, end: 28, quote: "Valdorien." }] }],
     } } }));
+    expect(getRegest).toHaveBeenCalledWith("fictional-project", documentRef, ["fictional-parent-run#5"], false, expect.any(AbortSignal));
     // Spec: F77 / PK-8: the document by its key and an unreleased model version by its date, never a hash; the view counts the statements.
     expect(host.querySelector("p")?.textContent).toMatch(/^About V12\/0003 against the data model Oct 19, 2026\b/);
     expect(host.querySelector("p")?.textContent).not.toContain("@d4e5f6");
@@ -222,7 +236,7 @@ describe("Thread annotation entries", () => {
     expect(part?.querySelector("li[data-statements]")?.textContent).toContain("Ada");
     const technical = [...host.querySelectorAll("details")].find((element) => element.querySelector(":scope > summary")?.textContent === i18n.t("data.abox.technical"));
     expect(technical?.open).toBe(false);
-    expect(technical?.querySelector("pre")?.textContent).toBe(triple);
+    expect(technical?.querySelector("pre")?.textContent).toBe(served.results[0]?.statements[0]?.triples[0]);
     expect(host.textContent.replace(technical?.textContent ?? "", "")).not.toContain("urn:dmw:entity");
     expect(host.textContent).not.toContain("0d0c0000");
     expect(host.textContent).not.toContain("c0de0000");

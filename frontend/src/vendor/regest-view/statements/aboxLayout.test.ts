@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { type InstanceStatement } from "../host";
-import { type AboxViewProfile, absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, type NestedDescription, nestSaid, NO_VIEW_PROFILE, saidFirst, type StatementLayout, viewProfileOf } from "./statementModel";
+import { individualsByView, type ServedStatement } from "../servedView";
+import { LABEL, servedRegest, text, TYPE, type FixtureStatement, type Said } from "../testing/servedRegest";
+import { type AboxViewProfile, absorbNamedIndividuals, describeStatement, type Individual, layOutStatement, type NestedDescription, nestSaid, NO_VIEW_PROFILE, saidFirst, type StatementLayout, viewProfileOf } from "./statementModel";
 import "regest-view-host";
 
 // A fictional model in the shape of a factoid ontology with an evidence layer (mentions, attestations,
 // evidence sets, the entry's parts, a status on each claim); no real person, source or term.
 const MODEL = "http://fictional.example.invalid/factoids#";
 const ENTITY = "http://dmw.example.invalid/id/extractions/t1/4/entities/";
-const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
-const line = (subject: string, predicate: string, object: string) => `<${ENTITY}${subject}> <${predicate}> ${object} .`;
-const statement = (number: number, triples: string[], note = ""): InstanceStatement => ({
-  number, iri: "", note, triples, evidence: [{ segment: "d1@aaa#head", segmentIri: "", start: number, end: number + 5, quote: "Ortwin" }],
-});
+const line = (subject: string, predicate: string, object: Said[2]): Said => [`${ENTITY}${subject}`, predicate, object];
+const statement = (number: number, says: Said[], note = ""): FixtureStatement => ({ number, says, note, words: [{ start: number, end: number + 5, quote: "Ortwin" }] });
+// The statements as D serves them, the status a term of the data model, and the individuals they describe.
+const serve = (fixtures: readonly FixtureStatement[]): { readonly statements: readonly ServedStatement[]; readonly individuals: ReadonlyMap<string, Individual> } => {
+  const body = servedRegest([{ source: "t1#4", statements: fixtures }], { terms: { [`${MODEL}candidate`]: {} } });
+  return { statements: body.results[0]?.statements ?? [], individuals: individualsByView(body).get(null) ?? new Map() };
+};
 const PROFILE: AboxViewProfile = {
   evidenceClasses: new Set([`${MODEL}Mention`, `${MODEL}Attestation`, `${MODEL}EvidenceSet`, `${MODEL}EntryPart`]),
   evidenceProperties: new Set([`${MODEL}hasStatus`]),
@@ -30,25 +32,25 @@ const parentsOf = (iri: string) => PARENTS[iri] ?? [];
 
 // One person with the layers the conventions ask for, and one claim about them, as an agent writes them.
 const person = statement(1, [
-  line("ortwin", TYPE, `<${MODEL}Person>`), line("ortwin", LABEL, '"Ortwin Fabelmann"'),
-  line("att", TYPE, `<${MODEL}Attestation>`), line("att", `${MODEL}attests`, `<${ENTITY}ortwin>`), line("att", `${MODEL}hasStatus`, `<${MODEL}candidate>`),
-  line("mention", TYPE, `<${MODEL}ExplicitMention>`), line("mention", `${MODEL}refersTo`, `<${ENTITY}att>`), line("mention", `${MODEL}surfaceForm`, '"Ortwin"'),
+  line("ortwin", TYPE, `${MODEL}Person`), line("ortwin", LABEL, text("Ortwin Fabelmann")),
+  line("att", TYPE, `${MODEL}Attestation`), line("att", `${MODEL}attests`, `${ENTITY}ortwin`), line("att", `${MODEL}hasStatus`, `${MODEL}candidate`),
+  line("mention", TYPE, `${MODEL}ExplicitMention`), line("mention", `${MODEL}refersTo`, `${ENTITY}att`), line("mention", `${MODEL}surfaceForm`, text("Ortwin")),
 ], "Source-near entity, local attestation and mention.");
 const claim = statement(2, [
-  line("claim", TYPE, `<${MODEL}Factoid>`),
-  line("claim", `${MODEL}asserts`, `<${ENTITY}ordination>`),
-  line("claim", `${MODEL}hasSource`, `<${ENTITY}regest1>`),
-  line("claim", `${MODEL}usesEvidenceSet`, `<${ENTITY}set>`),
-  line("claim", `${MODEL}hasStatus`, `<${MODEL}candidate>`),
-  line("ordination", TYPE, `<${MODEL}OrdinationState>`), line("ordination", `${MODEL}participant`, `<${ENTITY}ortwin>`),
-  line("set", TYPE, `<${MODEL}EvidenceSet>`), line("set", `${MODEL}evidences`, `<${ENTITY}ortwin>`),
-  line("regest1", TYPE, `<${MODEL}Regest>`),
+  line("claim", TYPE, `${MODEL}Factoid`),
+  line("claim", `${MODEL}asserts`, `${ENTITY}ordination`),
+  line("claim", `${MODEL}hasSource`, `${ENTITY}regest1`),
+  line("claim", `${MODEL}usesEvidenceSet`, `${ENTITY}set`),
+  line("claim", `${MODEL}hasStatus`, `${MODEL}candidate`),
+  line("ordination", TYPE, `${MODEL}OrdinationState`), line("ordination", `${MODEL}participant`, `${ENTITY}ortwin`),
+  line("set", TYPE, `${MODEL}EvidenceSet`), line("set", `${MODEL}evidences`, `${ENTITY}ortwin`),
+  line("regest1", TYPE, `${MODEL}Regest`),
 ]);
-const individuals = groupIndividuals([person, claim], "en");
-const isTerm = (iri: string) => iri === `${MODEL}candidate`;
+const { statements: [servedPerson, servedClaim], individuals } = serve([person, claim]);
+const personSays = servedPerson as ServedStatement, claimSays = servedClaim as ServedStatement;
 const shape = (layout: StatementLayout) => ({
-  said: layout.said.map((description) => [description.individual.iri.split("/").at(-1)?.replace(">", ""), description.rows.map((row) => row.property.split("#")[1])]),
-  evidence: layout.evidence.map((description) => [description.individual.iri.split("/").at(-1)?.replace(">", ""), description.rows.map((row) => row.property.split("#")[1])]),
+  said: layout.said.map((description) => [description.individual.iri.split("/").at(-1), description.rows.map((row) => row.property.split("#")[1])]),
+  evidence: layout.evidence.map((description) => [description.individual.iri.split("/").at(-1), description.rows.map((row) => row.property.split("#")[1])]),
 });
 
 describe("a statement's evidence folds by its project's view profile (AB-5)", () => {
@@ -57,7 +59,7 @@ describe("a statement's evidence folds by its project's view profile (AB-5)", ()
     // The profile names the evidence layer: an individual of an evidence class or a class under one (an explicit
     // mention is a mention) is evidence with all its rows; so is a row of an evidence property (the status), or one
     // whose every value is evidence (the claim's source part, its evidence set). The rest is what it says.
-    const layouts = [person, claim].map((each) => layOutStatement(describeStatement(each, individuals, isTerm), PROFILE, parentsOf));
+    const layouts = [personSays, claimSays].map((each) => layOutStatement(describeStatement(each, individuals), PROFILE, parentsOf));
     expect(layouts.map(shape)).toEqual([
       { said: [["ortwin", []]], evidence: [["att", ["attests", "hasStatus"]], ["mention", ["refersTo", "surfaceForm"]]] },
       {
@@ -70,13 +72,13 @@ describe("a statement's evidence folds by its project's view profile (AB-5)", ()
   it("keeps a class under an evidence class open until the data model's parents are read", () => {
     // Spec: AB-5 decides by the data model, not by names: without its parents, an explicit mention is not known to
     // be a mention, so it shows rather than being hidden on a guess.
-    const layout = layOutStatement(describeStatement(person, individuals, isTerm), PROFILE, () => []);
+    const layout = layOutStatement(describeStatement(personSays, individuals), PROFILE, () => []);
     expect(shape(layout).said.map(([iri]) => iri)).toEqual(["ortwin", "mention"]);
   });
 
   it("shows every row open for a project without a profile", () => {
     // Spec: AB-5: "a project without one gets a plain list"; DMW names no project's classes.
-    const layout = layOutStatement(describeStatement(claim, individuals, isTerm), NO_VIEW_PROFILE, parentsOf);
+    const layout = layOutStatement(describeStatement(claimSays, individuals), NO_VIEW_PROFILE, parentsOf);
     expect(layout.evidence).toEqual([]);
     expect(layout.said.flatMap((description) => description.rows)).toHaveLength(6);
   });
@@ -85,19 +87,19 @@ describe("a statement's evidence folds by its project's view profile (AB-5)", ()
 it("reads a part's lines that say something first, and those that are only evidence after them", () => {
   // Spec: the brief, 4 Nov: "the claims first, the evidence on demand"; a line that only holds evidence (the entry's
   // structure, its extraction run) showed as a bare fold above the claims on Demo 2's accept step.
-  const structure = statement(3, [line("regest1", TYPE, `<${MODEL}Regest>`)]);
-  const keyed = [structure, person, claim].map((each) => ({ key: String(each.number), statement: each }));
-  const all = groupIndividuals([structure, person, claim], "en");
-  const shown = saidFirst(absorbNamedIndividuals(keyed, (item) => layOutStatement(describeStatement(item.statement, all, isTerm), PROFILE, parentsOf)));
+  const structure = statement(3, [line("regest1", TYPE, `${MODEL}Regest`)]);
+  const all = serve([structure, person, claim]);
+  const keyed = all.statements.map((each) => ({ key: String(each.number), statement: each }));
+  const shown = saidFirst(absorbNamedIndividuals(keyed, (item) => layOutStatement(describeStatement(item.statement, all.individuals), PROFILE, parentsOf)));
   expect(shown.map((item) => item.shown.key)).toEqual(["1", "2", "3"]);
 });
 
 it("reads a claim as one whole: what a statement describes sits under the value that names it", () => {
   // Spec: usability round 1 (4 Nov), P2: one fact spread over flat cards (factoid, event, participations) that the reader
   // joins by matching long labels; "show one nested claim per event, with its actors and roles inside".
-  const { said } = layOutStatement(describeStatement(claim, individuals, isTerm), PROFILE, parentsOf);
+  const { said } = layOutStatement(describeStatement(claimSays, individuals), PROFILE, parentsOf);
   const shape = (nested: readonly NestedDescription[]): unknown => nested.map((description) => [
-    description.individual.iri.split("/").at(-1)?.replace(">", ""),
+    description.individual.iri.split("/").at(-1),
     description.rows.map((row) => [row.property.split("#")[1], row.values.map((value) => (value.kind === "nested" ? shape([value.description]) : value.kind))]),
   ]);
   expect(shape(nestSaid(said))).toEqual([
@@ -107,23 +109,24 @@ it("reads a claim as one whole: what a statement describes sits under the value 
 
 describe("absorption and layout agree (Sol review R1, 4 Nov)", () => {
   // A person named in a statement of its own, and their attestation in another: the attestation is evidence.
-  const named = statement(1, [line("ada", TYPE, `<${MODEL}Person>`), line("ada", LABEL, '"Ada Fictional"')]);
-  const attested = statement(2, [line("att2", TYPE, `<${MODEL}Attestation>`), line("att2", `${MODEL}attests`, `<${ENTITY}ada>`)]);
-  const petition = statement(3, [line("petition", TYPE, `<${MODEL}Petition>`), line("petition", `${MODEL}petitioner`, `<${ENTITY}ada>`)]);
-  const both = groupIndividuals([named, attested, petition], "en");
-  const layOut = (item: { statement: InstanceStatement }) => layOutStatement(describeStatement(item.statement, both, () => false), PROFILE, parentsOf);
-  const keyed = (each: InstanceStatement) => ({ key: String(each.number), statement: each });
+  const named = statement(1, [line("ada", TYPE, `${MODEL}Person`), line("ada", LABEL, text("Ada Fictional"))]);
+  const attested = statement(2, [line("att2", TYPE, `${MODEL}Attestation`), line("att2", `${MODEL}attests`, `${ENTITY}ada`)]);
+  const petition = statement(3, [line("petition", TYPE, `${MODEL}Petition`), line("petition", `${MODEL}petitioner`, `${ENTITY}ada`)]);
+  const both = serve([named, attested, petition]);
+  const [namedSays, attestedSays, petitionSays] = both.statements as [ServedStatement, ServedStatement, ServedStatement];
+  const layOut = (item: { statement: ServedStatement }) => layOutStatement(describeStatement(item.statement, both.individuals), PROFILE, parentsOf);
+  const keyed = (each: ServedStatement) => ({ key: String(each.number), statement: each });
 
   it("never hides a name under another statement's evidence", () => {
     // Spec: Sol review R1: absorbed into an evidence-only statement, the person's only shown name would be folded.
     // A value under the evidence doesn't show the name, so the naming statement keeps its line.
-    const shown = absorbNamedIndividuals([named, attested].map(keyed), layOut);
+    const shown = absorbNamedIndividuals([namedSays, attestedSays].map(keyed), layOut);
     expect(shown.map((item) => [item.shown.key, item.absorbed.map((absorbed) => absorbed.key)])).toEqual([["1", []], ["2", []]]);
   });
 
   it("still shows a name by the open value that gives it", () => {
     // Spec: O-1, "condense and nonredundant": a claim that shows the person open takes the naming statement.
-    const shown = absorbNamedIndividuals([named, attested, petition].map(keyed), layOut);
+    const shown = absorbNamedIndividuals([namedSays, attestedSays, petitionSays].map(keyed), layOut);
     expect(shown.map((item) => [item.shown.key, item.absorbed.map((absorbed) => absorbed.key)])).toEqual([["2", []], ["3", ["1"]]]);
   });
 });
