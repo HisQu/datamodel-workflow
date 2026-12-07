@@ -99,7 +99,7 @@ def _method_step(demo: Demo) -> dict[str, JsonValue]:
         "inputs": {},
         "skills": [{"skill": demo.reference(METHOD), "use": "requested"}],
         "tools": {
-            "dmw": ["propose_change_set", "read_skill"],
+            "dmw": ["propose_change_set"],
             "item_tools": [],
             "skill_servers": [],
         },
@@ -180,8 +180,13 @@ def test_the_projects_method_runs_the_step_the_project_binds(
         start = demo.next_start(connector, thread)
         assert at(start, "step_key") == "task.model"
         accept_turn(connector, start)
-        read = call(demo, start, "read_skill", {"name": "fictional-method"})
-        assert read["name"] == "fictional-method", "the project's own skill reached the agent"
+        folders = library_world.client.get(
+            "/api/mcp/skills", headers={"Authorization": f"Bearer {demo.token(start)}"}
+        )
+        assert folders.status_code == 200, folders.text
+        (method,) = folders.json()["skills"]
+        assert method["skill"] == demo.reference(METHOD), "the project's own skill, as pinned"
+        assert "State the distinction first." in method["files"]["SKILL.md"]
         proposed = call(
             demo,
             start,
