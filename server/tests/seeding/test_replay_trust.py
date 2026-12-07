@@ -1,17 +1,21 @@
-"""Spec: a resumed replay rests on what the server holds, never on a retry key alone. A key
-someone else gave a write does not make that write the replay's: the replay decides (merges,
-scraps or sends back) only a head that holds what its record names. And it merges only a head
-whose checks ran: a stop between a write and its checks leaves them to the resume. Inherited
-P2s of the 7 Dec Sol reviews of gate-speed-server. Fictional data only.
+"""Spec: a resumed replay rests on what the server recorded, never on a retry key alone. A key
+says which revision a write was for; the server's record of who wrote the head says whether
+it is the replay's own. And a replay merges only a head whose checks ran: a stop between a
+write and its checks leaves them to the resume. Inherited P2s of the 7 Dec Sol reviews of
+gate-speed-server. Fictional data only.
 """
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Literal
 
 import pytest
 
+from dmw.content.public.project import ReplaceItem
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.kernel.ids import ChangeSetId, UserId
+from dmw.kernel.refs import GitObjectId
 from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
@@ -23,15 +27,15 @@ from tests.seeding.in_process import (
     running_application,
 )
 from tests.seeding.test_replay_resume import _ITEM, _interrupted_replay, _two_revision_history
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from fastapi.testclient import TestClient
-    from pydantic import JsonValue
 
+    from dmw.api.resources import ApplicationResources
     from dmw.content.public.project import CheckRun
-    from dmw.kernel.ids import ChangeSetId
 
 
 @pytest.mark.mongo_integration
@@ -43,10 +47,12 @@ def test_a_retry_key_someone_else_gave_never_stands_for_the_replays_write(
     *,
     write: Literal["changing nothing", "their own content"],
 ) -> None:
-    """Someone writes to an interrupted replay under its last revision's retry key: an edit
-    that changes nothing (the server keeps the key with the head it was given), or their own
-    content. The resumed replay finds its head does not hold the recorded revision, leaves the
-    change set open as it is and reports it; it never merges it as the recorded one."""
+    """Someone else writes to an interrupted replay under its last revision's retry key.
+    Their own content: the server records them as its author, so the resumed replay leaves
+    the change set open at their head and reports it, never merging it as the recorded one.
+    An edit that changes nothing: the server keeps the key on the replay's own head, which
+    holds only the first revision; the resumed replay writes the last one again and merges
+    what its record ends with, never the earlier revision under the later key."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     history = _two_revision_history(api)
@@ -58,27 +64,45 @@ def test_a_retry_key_someone_else_gave_never_stands_for_the_replays_write(
         project = other.create_project("Fictional keyed target").id
         pending_id = _interrupted_replay(other, project, history, monkeypatch)
         head = other.review(pending_id).review.head
-        (entry,) = [e for e in other.items(project, head) if e.item_id == str(_ITEM.item_id)]
+        resources: ApplicationResources = target.app_state["application_resources"]
         name = "First" if write == "changing nothing" else "Someone's name"
-        edit: JsonValue = {
-            "operation": "replace",
-            "item_id": str(_ITEM.item_id),
-            "content": _ITEM.content.model_copy(update={"name": name}).model_dump(mode="json"),
-            "based_on": entry.reference.split("@", 1)[1],
-        }
-        written = other.commit_item_edits(pending_id, head, [edit], client_key=last_key)
-        keyed = written.change_set.last_keyed_commit
-        assert keyed is not None
-        assert keyed.client_key == last_key
-        assert keyed.head == written.head
+        assert target.portal is not None
+        written = target.portal.call(
+            partial(
+                resources.content.project_change_sets.commit_item_edits,
+                ChangeSetId.parse(pending_id),
+                expected_head=GitObjectId.parse(head),
+                edits=[
+                    ReplaceItem(
+                        item_id=_ITEM.item_id,
+                        content=_ITEM.content.model_copy(update={"name": name}),
+                    )
+                ],
+                actor=UserId.generate(),
+                client_key=last_key,
+                admit_pins=admit_any_pins,
+            )
+        )
+        their_head = str(written.diff.head)
+        assert (their_head == head) is (write == "changing nothing")
+        (pending,) = other.change_sets(project, state="open")
+        assert pending.last_keyed_commit is not None
+        assert pending.last_keyed_commit.client_key == last_key
+        assert pending.last_keyed_commit.head == their_head
 
         report = replay_history(other, project, history)
 
-        assert report.edited_replays_left == (recorded.replay_title,)
-        assert other.change_sets(project, state="merged") == []
-        (still_open,) = other.change_sets(project, state="open")
-        assert still_open.change_set_id == pending_id
-        assert other.review(pending_id).review.head == written.head
+        if write == "their own content":
+            assert report.edited_replays_left == (recorded.replay_title,)
+            assert other.change_sets(project, state="merged") == []
+            assert other.review(pending_id).review.head == their_head
+            return
+        assert report.edited_replays_left == ()
+        (merged,) = other.change_sets(project, state="merged")
+        assert merged.change_set_id == pending_id
+        reference = other.item_reference(project, str(_ITEM.item_id))
+        assert reference is not None
+        assert other.item_file(reference).decode() == recorded.revisions[-1].items[0].file
 
 
 @pytest.mark.mongo_integration
