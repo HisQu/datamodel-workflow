@@ -6,6 +6,7 @@ import { readItemUsage } from "../../../api/content/authoring/itemUsageApi";
 import { readWorkBoard } from "../../../api/content/workItemsApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ArtifactDetails from "./ArtifactDetails";
 import WorkBoardView from "./WorkBoardView";
 
@@ -22,7 +23,7 @@ vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({
   readAuthoredItem: () => Promise.resolve({ madeBy: null, content: { kind: "artifact", definition: { kind: "artifact", name: "Fictional issues", media_type: "application/json", schema: "dmw-work-board/1", derived_from: [], content: declaration } } }),
   listProjectItems: () => Promise.resolve({ items: [] }),
 }));
-vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
+vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, route }: { children: ReactNode; route: string }) => createElement("a", { href: route }, children) }));
 vi.mock("../ProcessItemActions", () => ({ default: ({ label }: { label?: string }) => createElement("button", null, label ?? "Edit") }));
 vi.mock("../../../ui/content/source/monaco/MonacoSource", () => ({ default: ({ value }: { value: string }) => createElement("pre", null, value) }));
 
@@ -52,15 +53,17 @@ const read = (board: string) => ({ board, columns: [{ status: "open", name: "Ope
 describe("a work board", () => {
   it("shows its cards under the version they were read with, each Edit naming its issue", async () => {
     vi.mocked(readWorkBoard).mockResolvedValue(read(BOARD));
-    await render(createElement(WorkBoardView, { reference: BOARD }));
+    await render(createElement(WorkBoardView, { reference: BOARD, stored: null }));
     expect(container.textContent).toContain("Witnesses without a role");
     expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual([i18n.t("authoring.artifact.board.editCard")]);
   });
 
-  it("shows no cards when main moved on to a newer board version meanwhile", async () => {
+  it("shows the stored declaration and opens the current version when main moved on meanwhile, not newer cards", async () => {
     vi.mocked(readWorkBoard).mockResolvedValue(read(NEWER));
-    await render(createElement(WorkBoardView, { reference: BOARD }));
-    expect(container.textContent).toContain(i18n.t("authoring.artifact.board.notCurrent"));
+    await render(createElement(WorkBoardView, { reference: BOARD, stored: createElement("pre", null, "the stored declaration") }));
+    expect(container.textContent).toContain("the stored declaration");
+    const current = [...container.querySelectorAll("a")].find((link) => link.textContent === i18n.t("authoring.artifactPage.openCurrent"));
+    expect(current?.getAttribute("href")).toBe(appPaths.item(NEWER));
     expect(container.textContent).not.toContain("Witnesses without a role");
   });
 

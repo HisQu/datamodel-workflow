@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listContentVersions } from "../../../api/content/workflowsApi";
 import type { ModellingIssue } from "../../../api/content/workItemsApi";
 import i18n from "../../../i18n";
-import { appPaths } from "../../../shared/routing/appPaths";
+import { appPaths, placeAddress } from "../../../shared/routing/appPaths";
 import { ItemNameContext, type ItemNameCache } from "../../items";
 import IssueFields from "./IssueFields";
 
@@ -17,7 +17,7 @@ const OTHER_VERSION = `01a24e00-0000-7000-8000-0000000c0de2@${"b".repeat(40)}`;
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({ listContentVersions: vi.fn() }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, route }: { children: ReactNode; route: string }) => createElement("a", { href: route }, children) }));
-vi.mock("../../versions", () => ({ ContentVersionName: ({ reference }: { reference: string }) => createElement("a", { "data-version": reference }, "Version 1.0.0") }));
+vi.mock("../../../api/content/versionsApi", () => ({ getVersionLabels: () => Promise.resolve([]) }));
 
 const names = { nameOf: () => Promise.resolve(null) } as unknown as ItemNameCache;
 let container: HTMLDivElement;
@@ -25,7 +25,7 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  vi.mocked(listContentVersions).mockImplementation((_project, _signal, commit) => Promise.resolve(OWN_VERSION.endsWith(commit ?? "") ? [{ reference: OWN_VERSION, commit }] as never : []));
+  vi.mocked(listContentVersions).mockImplementation((_project, _signal, commit) => Promise.resolve(commit !== undefined && OWN_VERSION.endsWith(`@${commit}`) ? [{ reference: OWN_VERSION, commit, committedAt: "2026-10-19T12:00:00Z", message: "Internal subject" }] as never : []));
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -55,10 +55,11 @@ describe("a data model issue's view (J-XD1 A)", () => {
     // Spec: round 3 R1-08 and its new P2: evidence opens only where it belongs; a reference this project does not
     // know is shown as it is, never opened under this project.
     await render({ ...issue, resolution: { reason: "Modelled as the witness role.", evidence: [OWN_VERSION, OTHER_VERSION] } });
-    await vi.waitFor(() => { expect(container.querySelector(`[data-version="${OWN_VERSION}"]`)).not.toBeNull(); });
+    // This project's version opens its overview there (the version-label owner's link).
+    const overview = placeAddress("fictional-project", appPaths.ontologyVersionOverview("a".repeat(40)));
+    await vi.waitFor(() => { expect(container.querySelector(`li a[href="${overview}"]`)).not.toBeNull(); });
     const other = [...container.querySelectorAll("li")].find((line) => line.textContent === OTHER_VERSION);
     expect(other?.querySelector("a")).toBeNull();
-    expect(container.querySelector(`[data-version="${OTHER_VERSION}"]`)).toBeNull();
   });
 });
 

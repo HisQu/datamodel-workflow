@@ -86,15 +86,15 @@ describe("instance data in its one view", () => {
     expect(lines().some((line) => line.textContent.includes(i18n.t("sources.document.regest.proposed")))).toBe(false);
   });
 
-  it("offers to report a data model gap from a statement of a Run entry's output, cited by the entry's key", async () => {
-    // Spec: J-XD1 A (an issue's occurrence is DMW's statement reference); round 3 R1-02: a Run's inherited output,
-    // not recorded as a result yet, still offers capture, keyed `<thread>#<entry>/statements/<n>` as the server numbers it.
-    const entry = "01a24e00-0000-7000-8000-00000000a0a1#7";
-    await render(proposal({ source: entry, projectId: "fictional-project" }));
+  it("offers to report a data model gap only from statements D recorded, cited by D's key", async () => {
+    // Spec: J-XD1 A (an issue's occurrence is DMW's statement reference), round 4: capture cites only what D recorded,
+    // `<result>/statements/<n>`; output not recorded offers none, even where its entry is known.
+    const recorded = "01a24e00-0000-7000-8000-00000000a0a1#7";
+    await render(proposal({ source: recorded, projectId: "fictional-project", recordedAs: recorded }));
     const capture = [...container.querySelectorAll("a")].filter((link) => link.textContent === i18n.t("data.abox.addIssue"));
     const cited = capture.map((link) => new URL(link.getAttribute("href") ?? "", "http://dmw.test").searchParams.get(ISSUE_STATEMENT_PARAMETER));
-    expect(cited).toContain(`${entry}/statements/2`);
-    await render(proposal({ source: "fictional@version" }));
+    expect(cited).toContain(`${recorded}/statements/2`);
+    await render(proposal({ source: recorded, projectId: "fictional-project", recordedAs: null }));
     expect(container.textContent).not.toContain(i18n.t("data.abox.addIssue"));
   });
 

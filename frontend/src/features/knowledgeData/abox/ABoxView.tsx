@@ -14,7 +14,6 @@ import type { UnrecordedInstanceData } from "./aboxViewModel";
 import { statementOccurrence, type IssueOccurrence } from "../../../api/content/workItemsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../shell/workspace";
-import { parseResultKey } from "../../../shared/references/threadReferences";
 
 /** Instance data to show: a recorded result, or statements not recorded as one. */
 export type ABoxSubject = Extraction | UnrecordedInstanceData;
@@ -62,8 +61,8 @@ function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; stateme
     accepted,
     statements: subject.instanceStatements,
   }], [subject.source, subject.model, accepted, subject.instanceStatements]);
-  // Statements keyed by a result or the Run entry that holds them (`<key>/statements/<n>`, numbered as the server numbers them) can be cited by a data model issue (J-XD1).
-  const result = parseResultKey(subject.source) === null ? null : subject.source;
+  // Only statements D recorded can be cited by a data model issue (J-XD1), by D's key: `<result>/statements/<n>`.
+  const result = "decisions" in subject ? subject.source : subject.recordedAs ?? null;
   const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement) => (
     <>
       {statementParts?.(placed.statement.number)}

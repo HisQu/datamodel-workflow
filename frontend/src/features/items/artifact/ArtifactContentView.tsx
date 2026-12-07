@@ -55,7 +55,8 @@ export default function ArtifactContentView({ artifact, currentBoard }: { artifa
   }
   const issue = editor === "issue" ? modellingIssueOf(artifact.content) : null;
   if (issue !== null) return <IssueFields issue={issue} />;
-  if (editor === "board" && currentBoard !== null) return <WorkBoardView reference={currentBoard} />;
+  const stored = <SourceView label={t("authoring.artifact.json")} language="json" value={readableJsonText(artifact.content)} />;
+  if (editor === "board" && currentBoard !== null) return <WorkBoardView reference={currentBoard} stored={stored} />;
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   if (checklist !== null) {
     return (
@@ -85,7 +86,5 @@ export default function ArtifactContentView({ artifact, currentBoard }: { artifa
       </div>
     );
   }
-  return (
-    <SourceView label={t("authoring.artifact.json")} language="json" value={readableJsonText(artifact.content)} />
-  );
+  return stored;
 }

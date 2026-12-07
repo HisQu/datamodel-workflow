@@ -22,6 +22,8 @@ export interface UnrecordedInstanceData {
   readonly model: string;
   readonly accepted: boolean;
   readonly instanceStatements: readonly InstanceStatement[];
+  /** D's key for these very statements where D recorded them as a result: what a data model issue cites. */
+  readonly recordedAs?: string | null;
 }
 
 /**

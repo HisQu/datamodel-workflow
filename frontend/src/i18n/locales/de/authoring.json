@@ -6,8 +6,7 @@
     "board": {
       "column": "{{name}} ({{count}})",
       "editCard": "Problem bearbeiten",
-      "empty": "Keine.",
-      "notCurrent": "Nur die aktuelle Version des Boards zeigt seine Karten."
+      "empty": "Keine."
     },
     "checklist": {
       "addItem": "Punkt hinzufügen",

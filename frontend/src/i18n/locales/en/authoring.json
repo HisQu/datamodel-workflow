@@ -3,12 +3,7 @@
     "about": "About",
     "addTitle": "Add artifact: {{name}}",
     "blockedName": "Give the artifact a name.",
-    "board": {
-      "column": "{{name}} ({{count}})",
-      "editCard": "Edit issue",
-      "empty": "None.",
-      "notCurrent": "Only the board's current version shows its cards."
-    },
+    "board": {"column": "{{name}} ({{count}})", "editCard": "Edit issue", "empty": "None."},
     "checklist": {
       "addItem": "Add item",
       "caption": "Checklist items",

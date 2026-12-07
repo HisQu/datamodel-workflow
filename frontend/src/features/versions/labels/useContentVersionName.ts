@@ -18,5 +18,5 @@ export function useContentVersionName(projectId: string | null, requested: strin
   const labels = useVersionLabels(projectId ?? "", { itemVersions: [], collectionVersions: reference === null ? [] : [reference] });
   const label = labelOf(labels, reference);
   const name = version === undefined ? label?.version ?? t("versions.unlabelled") : modelVersionName(label, version, i18n.resolvedLanguage);
-  return { name, reference };
+  return { name, reference, listed: version !== undefined };
 }

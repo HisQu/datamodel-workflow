@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { readWorkBoard } from "../../../api/content/workItemsApi";
 import { itemIdOf } from "../../../api/content/processDefinitions";
@@ -15,16 +15,19 @@ import ProcessItemActions from "../ProcessItemActions";
  * A work board (J-XD4 A): its columns side by side, one under the other on a narrow screen, each
  * with the project's items whose status the server derived. A card opens its item; its Edit is
  * the item page's, where an issue is resolved with its evidence. No card is moved by dragging.
- * The cards are the latest content's, so they show only under the board version they were read with.
+ * The cards are the latest content's, so they show only under the board version they were read with;
+ * if main moved on meanwhile, the page shows this version's `stored` declaration and opens the current one.
  */
-export default function WorkBoardView({ reference }: { reference: string }) {
+export default function WorkBoardView({ reference, stored }: { reference: string; stored: ReactNode }) {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   const load = useCallback((signal: AbortSignal) => (projectId === null ? Promise.resolve(null) : readWorkBoard(projectId, itemIdOf(reference), signal)), [projectId, reference]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.artifactPage.loading")} onRetry={reload} />;
   if (state.value === null || projectId === null) return null;
-  if (state.value.board !== reference) return <EmptyState>{t("authoring.artifact.board.notCurrent")}</EmptyState>;
+  if (state.value.board !== reference) {
+    return <div className="space-y-2">{stored}<WorkspaceLink route={appPaths.item(state.value.board)} className="app-link text-sm underline">{t("authoring.artifactPage.openCurrent")}</WorkspaceLink></div>;
+  }
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {state.value.columns.map((column) => (

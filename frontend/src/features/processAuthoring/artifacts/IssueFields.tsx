@@ -1,9 +1,6 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { missingForResolution, resultOfStatement, type ModellingIssue } from "../../../api/content/workItemsApi";
-import { listContentVersions } from "../../../api/content/workflowsApi";
-import { useLoad } from "../../../shared/loading/useLoad";
-import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { useProjects } from "../../../projects/projectContext";
 import { parseResultKey } from "../../../shared/references/threadReferences";
 import { WorkspaceLink } from "../../../shell/workspace";
@@ -97,11 +94,8 @@ function ReferenceName({ reference }: { reference: string }) {
     if (names !== null && !isResult) void names.nameOf(reference).then((name) => { if (current) setItemName(name); });
     return () => { current = false; };
   }, [names, reference, isResult]);
-  const commit = itemName === null ? parseCollectionVersionRef(reference)?.commit ?? null : null;
-  const loadVersions = useCallback((signal: AbortSignal) => (projectId === null || commit === null ? Promise.resolve([]) : listContentVersions(projectId, signal, commit)), [projectId, commit]);
-  const versions = useLoad(loadVersions).state;
   if (isResult) return <WorkspaceLink route={proposalPath(result)} className="app-link">{t("authoring.artifact.issue.inItsRun")}</WorkspaceLink>;
   if (names === null || typeof itemName === "string") return <ItemReferenceName reference={reference} {...(typeof itemName === "string" ? { knownName: itemName } : {})} />;
-  if (projectId !== null && versions.status === "loaded" && versions.value.some((version) => version.reference === reference)) return <ContentVersionName projectId={projectId} reference={reference} />;
-  return <span className="font-mono text-xs break-all">{reference}</span>;
+  const plain = <span className="font-mono text-xs break-all">{reference}</span>;
+  return itemName === null && projectId !== null ? <ContentVersionName projectId={projectId} reference={reference} unlisted={plain} /> : plain;
 }
