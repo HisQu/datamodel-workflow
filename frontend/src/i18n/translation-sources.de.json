@@ -1157,7 +1157,6 @@
   "connectors.providers.accountChangeFailed.sign_out_unsupported": "1f86096ebd0867ec",
   "connectors.providers.addKeyOn": "41b0e701d3b6a3de",
   "connectors.providers.apiKey": "16f0ee47f993d627",
-  "connectors.providers.changeAccountOn": "b019f9f21967dff6",
   "connectors.providers.chooseModeOn": "c40448d18ec9be0b",
   "connectors.providers.inTerminal": "a1c07405f2e697c6",
   "connectors.providers.models_one": "576fe3b86ff042a0",

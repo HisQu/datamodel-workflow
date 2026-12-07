@@ -28,7 +28,13 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.workflows import StepStart, StepUse, SubWorkflowUse, WorkflowContent
+from dmw.content.process.workflows import (
+    AbstractStepUse,
+    StepStart,
+    StepUse,
+    SubWorkflowUse,
+    WorkflowContent,
+)
 from dmw.kernel.refs import VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from tests.seed.annual_reports_files import definitions_of, loaded_items
@@ -170,6 +176,9 @@ def test_every_proposed_change_set_is_checked_reviewed_and_merged_in_its_workflo
         placed = _placed(workflow)
         parts = [_tail_part(steps[item_id]) for _, item_id in placed]
         proposing = {use.key for use, item_id in placed if _proposes(steps[item_id])}
+        # An abstract step (ADR-0043): what fills it is fitted to the slots its parts feed (D6),
+        # so a review that reads its change set reads the proposing step a send-back reaches.
+        proposing |= {use.key for use in workflow.steps if isinstance(use, AbstractStepUse)}
         for index, (_, item_id) in enumerate(placed):
             if not _proposes(steps[item_id]):
                 continue

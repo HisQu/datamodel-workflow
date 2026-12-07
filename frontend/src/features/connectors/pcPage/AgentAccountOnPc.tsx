@@ -64,11 +64,13 @@ export default function AgentAccountOnPc({ connectorId, pc, agentId, agentName }
   const answerText = answer === null ? null
     : answer.answer === "started" && answer.action === "change_account" ? t("connectors.pcPage.answers.changeAccountStarted", names)
     : t(`connectors.pcPage.answers.${ANSWER_KEYS[answer.answer]}`, names);
+  // A ready agent needs neither: both stay quiet, and the change says what it does, as a step stopped by its account's
+  // limit offers it (#274; `RouteNotReady`), since DMW can't yet name the account signed in.
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">
-        <AppButton type="button" variant="secondary" size="sm" onClick={() => { setAsking("change_account"); }}>
-          {t("connectors.providers.changeAccountOn", { pc })}
+        <AppButton type="button" variant="ghost" size="sm" onClick={() => { setAsking("change_account"); }}>
+          {t("connectors.providers.signInAnotherOn", { pc })}
         </AppButton>
         <AppButton type="button" variant="ghost" size="sm" onClick={() => { setAsking("sign_out"); }}>
           {t("connectors.providers.signOutOn", { pc })}
