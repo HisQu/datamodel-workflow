@@ -35,6 +35,7 @@ SHIPPED_LIBRARY_TESTS: Final = (
     "tests/api/test_dmw_library_history.py",
     "tests/api/test_dmw_library_labels.py",
     "tests/api/test_dmw_library_restart.py",
+    "tests/api/test_dmw_library_retirement.py",
     "tests/api/test_shipped_library_versions.py",
     "tests/content/upgrades/test_process_ontology_upgrade.py",
     "tests/e2e/test_library_import_self_service.py",

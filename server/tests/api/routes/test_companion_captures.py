@@ -45,7 +45,8 @@ if TYPE_CHECKING:
     from dmw.data import CompanionCapture
     from tests.api.companion_captures_setup import ReleasedWorld, SeededLibrary
 
-pytestmark = pytest.mark.mongo_integration
+# One worker builds the seeded library and released world for all of them (tests/api/conftest.py).
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.xdist_group("companion_captures")]
 PATH = "/api/companion-apps/researchspace/captures"
 
 

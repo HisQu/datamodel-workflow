@@ -18,6 +18,7 @@ from tests.source_control.git_children import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
     from pathlib import Path
 
 pytestmark = pytest.mark.asyncio
@@ -65,3 +66,67 @@ async def test_at_the_deadline_the_backend_dies_with_what_it_started(
         assert await asyncio.to_thread(writer_gone_within, reader, 5.0)
     finally:
         os.close(reader)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the FIFO signal is POSIX; checked on Linux")
+async def test_the_answer_starts_only_once_the_whole_request_reached_git(tmp_path: Path) -> None:
+    # Spec: the module's contract (the request body reaches Git whole before the answer
+    # streams). `http-backend` sends its headers before it reads the request, and an ASGI
+    # server's disconnect listener takes the request's messages once the answer starts: three
+    # fetches hung until their 120 s guard (gate speed report, 7 Dec 2026). A fake `git`
+    # answers with headers first, then asks for the second chunk once it read the first.
+    read_first = tmp_path / "read-first.fifo"
+    reader = fifo_reader(read_first)
+    fake_git = tmp_path / "fake-git"
+    fake_git.write_text(
+        "\n".join(
+            (
+                "#!/bin/sh",
+                "printf 'Status: 200 OK\\r\\n\\r\\n'",
+                "head -c 5 >/dev/null",
+                f'printf started > "{read_first}"',
+                "cat >/dev/null",
+                "printf answer",
+                "",
+            )
+        ),
+        encoding="utf-8",
+    )
+    fake_git.chmod(0o755)
+    fed: list[bytes] = []
+
+    async def request_body() -> AsyncIterator[bytes]:
+        yield b"first"
+        assert await asyncio.to_thread(writer_gone_within, reader, 10.0)
+        yield b"second"
+        fed.append(b"second")
+
+    try:
+        async with asyncio.timeout(10):
+            response = await run_http_backend(
+                _upload_request(fake_git, tmp_path), b"", request_body()
+            )
+            fed_before_the_answer = list(fed)
+            answer = b"".join([chunk async for chunk in response.body])
+    finally:
+        os.close(reader)
+
+    assert fed_before_the_answer == [b"second"]
+    assert (response.status, answer) == (200, b"answer")
+
+
+def _upload_request(git_executable: Path, projects_root: Path) -> BackendRequest:
+    return BackendRequest(
+        git_executable=str(git_executable),
+        projects_root=projects_root,
+        path_info="/fictional.git/git-upload-pack",
+        method="POST",
+        query_string="",
+        content_type="application/x-git-upload-pack-request",
+        content_encoding=None,
+        remote_user="fictional",
+        git_namespace=None,
+        git_settings=(),
+        maximum_body_bytes=1024,
+        timeout_seconds=10,
+    )

@@ -1,7 +1,8 @@
 """The shipped DMW library's two starts, run once per session (ADR-0037 D1): the first installs
 it and replays its history, the second loads it again over its own state. Each start is
-recorded; the second server stays live for tests using separate projects. A test that
-changes the library itself installs its own. tests/conftest.py loads
+recorded; the second server stays live for tests using separate projects. The state the first
+start left is stored (`tests/stored_state.py`), so a test that changes the library itself starts
+its own server on a copy instead of replaying the history again. tests/conftest.py loads
 this as a plugin; its tests join `SHIPPED_LIBRARY_GROUP`, so under `--dist=loadgroup` one
 worker installs it once. They keep `library_install`: xdist hands out a group where its first
 test sits, so the install starts in the first wave beside the others (tests/conftest.py).
@@ -9,6 +10,7 @@ MongoDB; the shipped library and a fictional administrator."""
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -26,6 +28,7 @@ from tests.api.test_dmw_library import (
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _project_with_reader
+from tests.stored_state import StoredState
 from tests.support import at, clear_dmw_environment, each
 
 if TYPE_CHECKING:
@@ -81,6 +84,8 @@ class ShippedLibraryWorld:
     reader_project: str
     reader: dict[str, str]
     starts: ShippedLibraryStarts
+    installed: StoredState
+    """The first start's server, stopped and stored: a copy is the library just installed."""
 
 
 @pytest.fixture(scope="session")
@@ -96,10 +101,14 @@ def shipped_library_world(
             with _installing(settings, directory, LIBRARY) as client:
                 project, administrator, _, reader = _project_with_reader(client)
                 first = _recorded(client, administrator)
+            # The second start writes into `directory`, so the stored state keeps a copy of it.
+            stored = tmp_path_factory.mktemp("shipped-library-installed")
+            shutil.copytree(directory, stored, dirs_exist_ok=True)
+            installed = StoredState.read(settings, stored)
             with _installing(settings, directory, LIBRARY) as client:
                 second = _recorded(client, _log_in_headers(client))
                 yield ShippedLibraryWorld(
-                    client, project, reader, ShippedLibraryStarts(first, second)
+                    client, project, reader, ShippedLibraryStarts(first, second), installed
                 )
         finally:
             release_test_database(settings)
