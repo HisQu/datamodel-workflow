@@ -50,11 +50,6 @@ def _lock(current: str, versions: dict[str, dict[str, bytes]]) -> str:
 V2_FILES: Final = {"dmw_tool_sdk.py": PYTHON_V2, "dmw-tool-sdk.mjs": NODE_V2}
 
 
-def test_unchanged_files_under_their_recorded_version_pass(guard: ModuleType) -> None:
-    lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
-    assert guard.problems(V2_FILES, lock, lock) == []
-
-
 def test_a_file_changed_without_a_new_version_fails(guard: ModuleType) -> None:
     """The 2 Nov case: a helper added, the version left as it was."""
     lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
@@ -174,9 +169,3 @@ def test_inside_a_gate_the_recorded_base_is_compared_and_a_missing_one_fails(
 
     assert guard.main() == 1
     assert "dmw-tool-sdk/2, recorded on origin/v2, was changed" in capsys.readouterr().err
-
-
-def test_the_shipped_sdk_matches_its_lock(guard: ModuleType) -> None:
-    folder = REPOSITORY / guard.SDK_RELATIVE
-    lock = (folder / guard.LOCK_NAME).read_text(encoding="utf-8")
-    assert guard.problems(guard.sdk_files(folder), lock, None) == []

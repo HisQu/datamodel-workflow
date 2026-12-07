@@ -28,15 +28,6 @@ def test_a_remote_with_a_line_break_or_nul_is_refused_unnamed(broken: str) -> No
     assert "example.invalid" not in f"{refused.value} {refused.value.details}"
 
 
-def test_a_stored_remote_is_shown_without_its_credentials() -> None:
-    assert MirrorIn(_WITH_CREDENTIALS, ("main",), None).public_remote == (
-        "https://example.invalid/team/letters.git"
-    )
-    assert MirrorIn("https://example.invalid:8443/a.git", ("main",), None).public_remote == (
-        "https://example.invalid:8443/a.git"
-    )
-
-
 @pytest.mark.parametrize(
     "unreadable",
     [

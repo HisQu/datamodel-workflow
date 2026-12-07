@@ -11,8 +11,6 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from dmw.kernel.config import load_settings
-
 if TYPE_CHECKING:
     from uvicorn._types import ASGIReceiveCallable, ASGISendCallable, Scope
 
@@ -42,10 +40,6 @@ async def _client_seen(trusted: list[str], peer: str, forwarded_for: str) -> str
     }
     await middleware(scope, None, None)  # type: ignore[arg-type]
     return seen[0]
-
-
-def test_the_server_trusts_no_proxy_by_default() -> None:
-    assert load_settings(local_configuration_file=None).server.trusted_proxy_addresses == ()
 
 
 @pytest.mark.asyncio

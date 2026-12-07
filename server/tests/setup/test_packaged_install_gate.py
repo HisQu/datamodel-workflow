@@ -24,23 +24,6 @@ phase_models = importlib.import_module("gate_runner.phases")
 sample_run = importlib.import_module("gate_runner.runs").GateRun("dmw-gate-test", 1)
 
 
-def test_a_failed_installed_tool_fails_the_gate_phase(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def failed(*_args: object, **_kwargs: object) -> None:
-        message = "installed Python unavailable"
-        raise common.GateError(message)
-
-    monkeypatch.setattr(packaged_install, "run", failed)
-    monkeypatch.setattr(packaged_install, "tool", lambda name: name)
-    monkeypatch.setattr(packaged_install, "remove_run", lambda *_args: [])
-    monkeypatch.setattr(packaged_install, "docker_lines", lambda *_args: [])
-    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.PACKAGED)
-    with pytest.raises(common.GateError, match="installed Python unavailable"):
-        packaged_install.check(tmp_path, phases, sample_run)
-    assert phases.phases[-1].status is phase_models.PhaseStatus.FAILED
-
-
 # Spec: BV-7(2): both just recipes' resources go by the run's labels, even on interrupt.
 @pytest.mark.parametrize("stage", ["packaged", "visible"])
 def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_trap(

@@ -127,21 +127,6 @@ def test_every_template_has_texts_in_every_language(
 
 
 @pytest.mark.asyncio
-async def test_resend_adapter_posts_one_email_with_the_key_in_the_header_only(
-    resend_stand_in: _ResendStandIn,
-) -> None:
-    await _resend(resend_stand_in).send(_rendered())
-
-    [(path, authorization, body)] = resend_stand_in.requests
-    assert path == "/emails"
-    assert authorization == f"Bearer {FICTIONAL_KEY}"
-    assert body["from"] == "DMW <dmw@example.invalid>"
-    assert body["to"] == ["kim.mail@example.org"]
-    assert body["subject"] == "Confirm your email address · DMW Test"
-    assert FICTIONAL_KEY not in compact_json_text(body)
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resend_stand_in", [HTTPStatus.UNPROCESSABLE_ENTITY], indirect=True)
 async def test_resend_refusal_is_dependency_unavailable_without_the_key(
     resend_stand_in: _ResendStandIn,

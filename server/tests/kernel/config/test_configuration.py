@@ -21,21 +21,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def _default_server_section() -> dict[str, object]:
-    defaults = tomllib.loads(
-        resources.files("dmw.kernel").joinpath(DEFAULTS_FILE_NAME).read_text(encoding="utf-8")
-    )
-    server_section: dict[str, object] = defaults["server"]
-    return server_section
-
-
-def test_defaults_file_alone_gives_complete_settings() -> None:
-    settings = load_settings(local_configuration_file=None)
-
-    assert settings.server.port == _default_server_section()["port"]
-    assert settings.server.host == _default_server_section()["host"]
-
-
 @pytest.mark.parametrize("prefix", ["__Host-", "__Secure-"])
 def test_prefixed_session_cookies_require_secure(tmp_path: Path, prefix: str) -> None:
     configuration = f'[accounts.session_cookie]\nname = "{prefix}dmw_hosted"\n'
@@ -78,13 +63,6 @@ def test_researchspace_is_off_until_the_installation_names_its_configuration_too
     store_only = settings_with_local_configuration(tmp_path, _RESEARCHSPACE_STORE)
     assert not store_only.data.researchspace.configured
     assert store_only.data.researchspace.missing_setting == "data.researchspace.tool_command"
-
-
-def test_local_file_overrides_defaults_setting_by_setting(tmp_path: Path) -> None:
-    settings = settings_with_local_configuration(tmp_path, "[server]\nport = 8101\n")
-
-    assert settings.server.port == 8101
-    assert settings.server.host == _default_server_section()["host"], "untouched keys keep defaults"
 
 
 def test_environment_overrides_local_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

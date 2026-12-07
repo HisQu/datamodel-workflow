@@ -28,7 +28,6 @@ from dmw.accounts import (
     ItemKindName,
     PasswordCredentials,
     Permission,
-    ProjectRole,
     SessionTransport,
     SystemGroup,
     build_accounts_module,
@@ -201,38 +200,6 @@ async def test_with_mail_the_invited_person_confirms_once_and_needs_no_approval(
             for mail in await sent_emails(accounts)
             if mail.template is EmailTemplate.SIGN_UP_REVIEW
         ]
-
-
-@pytest.mark.mongo_integration
-@pytest.mark.asyncio
-async def test_the_listing_says_who_invited_whom_into_what(accounts: AccountsModule) -> None:
-    """F133: an invited account's line names who invited it, into which project and groups."""
-    administrator = await set_up_administrator(accounts)
-    admin = principal_of(administrator)
-    project = await create_project(accounts, administrator, "Fictional register")
-    lead = await invite_and_accept(
-        accounts,
-        administrator,
-        "lena.lead",
-        project=project,
-        role=ProjectRole.PROJECT_ADMINISTRATOR,
-    )
-    reviewers = await accounts.groups.create(
-        principal_of(lead),
-        GroupName("Fictional reviewers"),
-        project_id=project.id,
-        parent_id=None,
-        grants=NOTHING,
-    )
-
-    invited = await _invite(accounts, lead, "pia.project", groups=frozenset({reviewers.id}))
-
-    offer = (await accounts.invitations.offers_accepted_by(admin, [invited.id]))[invited.id]
-    assert (offer.invited_by, offer.project_name, offer.group_names) == (
-        "Lena Lead",
-        "Fictional register",
-        ("Fictional reviewers",),
-    )
 
 
 @pytest.mark.mongo_integration

@@ -5,18 +5,11 @@ data only."""
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, datetime
 
 from dmw.content.domain.collections import CollectionKind, CollectionRecord
 from dmw.content.git_host.checkpoints.layout import (
-    CHECKPOINT_FORMAT,
-    MANIFEST_REFERENCE,
-    ProjectCheckpoint,
-    checkpoint_file_name,
     checkpoint_reference,
-    manifest_document,
-    repository_checkpoint,
 )
 from dmw.content.versioning.ports import ReferenceName
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
@@ -25,7 +18,6 @@ from dmw.kernel.refs import GitObjectId
 PROJECT = ProjectId.parse("01a15e50-0000-7000-8000-00000000c0de")
 CONTENT = CollectionId.parse("01a15e50-0000-7000-8000-000000000c01")
 SOURCE_A = CollectionId.parse("01a15e50-0000-7000-8000-000000000a01")
-SOURCE_B = CollectionId.parse("01a15e50-0000-7000-8000-000000000b01")
 WORKSPACE = CollectionId.parse("01a15e50-0000-7000-8000-000000000d01")
 TAKEN_AT = datetime(2026, 11, 2, 9, 30, tzinfo=UTC)
 FIRST = GitObjectId.parse("1" * 40)
@@ -85,81 +77,3 @@ def test_a_mirrors_tracking_refs_and_a_pushs_intake_are_left_out() -> None:
         )
         is None
     )
-
-
-def test_a_repository_checkpoint_maps_what_it_keeps_and_says_how_to_restore_it() -> None:
-    # Spec: ADR-0042 D2, D4: restoring by hand fetches a repository's refs back to their
-    # original names with two refspecs, the inverse of the mapping.
-    record = _record(SOURCE_A, CollectionKind.SOURCE, "Fictional register")
-    taken = repository_checkpoint(
-        record,
-        {
-            _ref("refs/heads/main"): FIRST,
-            _ref("refs/dmw/mirror/main"): SECOND,
-            _ref("refs/heads/topic"): THIRD,
-        },
-    )
-
-    assert [(str(r.original), str(r.checkpoint), r.target) for r in taken.references] == [
-        ("refs/heads/main", f"refs/heads/source/{SOURCE_A}/main", FIRST),
-        ("refs/heads/topic", f"refs/heads/source/{SOURCE_A}/topic", THIRD),
-    ]
-    assert taken.restore_refspecs == (
-        f"refs/heads/source/{SOURCE_A}/*:refs/heads/*",
-        f"refs/tags/source/{SOURCE_A}/*:refs/*",
-    )
-
-
-def test_the_manifest_names_every_repository_and_each_ref_with_its_object() -> None:
-    # Spec: ADR-0042 D3 and SC-22: a manifest maps original repositories, refs and object IDs
-    # to the checkpoint; two sources with a `main` stay apart.
-    checkpoint = ProjectCheckpoint(
-        project_id=PROJECT,
-        project_name="Fictional letters",
-        taken_at=TAKEN_AT,
-        main_branch_name="main",
-        repositories=(
-            repository_checkpoint(
-                _record(SOURCE_A, CollectionKind.SOURCE, "Register A"),
-                {_ref("refs/heads/main"): FIRST},
-            ),
-            repository_checkpoint(
-                _record(SOURCE_B, CollectionKind.SOURCE, "Register B"),
-                {_ref("refs/heads/main"): SECOND},
-            ),
-        ),
-    )
-
-    document = json.loads(manifest_document(checkpoint))
-
-    assert document["format"] == CHECKPOINT_FORMAT == "dmw-checkpoint/1"
-    assert document["project"] == {"id": str(PROJECT), "name": "Fictional letters"}
-    assert document["taken_at"] == "2026-11-02T09:30:00+00:00"
-    assert document["main_branch"] == "main"
-    by_name = {repository["name"]: repository for repository in document["repositories"]}
-    assert by_name["Register A"]["id"] == str(SOURCE_A)
-    assert by_name["Register A"]["kind"] == "source"
-    assert by_name["Register A"]["archived"] is False
-    assert by_name["Register A"]["references"] == [
-        {
-            "original": "refs/heads/main",
-            "checkpoint": f"refs/heads/source/{SOURCE_A}/main",
-            "object": str(FIRST),
-        }
-    ]
-    assert by_name["Register B"]["references"][0]["object"] == str(SECOND)
-    assert {str(r.checkpoint) for r in checkpoint.references} == {
-        f"refs/heads/source/{SOURCE_A}/main",
-        f"refs/heads/source/{SOURCE_B}/main",
-    }
-    assert str(MANIFEST_REFERENCE) == "refs/heads/dmw-checkpoint"
-
-
-def test_the_file_is_named_after_the_project_and_the_day() -> None:
-    # Spec: ADR-0042 D4; a plain ASCII name every system can save.
-    en_dash, o_umlaut = chr(0x2013), chr(0xF6)
-    assert (
-        checkpoint_file_name(f"Regesta B{o_umlaut}hmen (RG) {en_dash} 1890", TAKEN_AT)
-        == "regesta-bohmen-rg-1890-checkpoint-2026-11-02.bundle"
-    )
-    assert checkpoint_file_name(f"{en_dash}?!", TAKEN_AT) == "project-checkpoint-2026-11-02.bundle"

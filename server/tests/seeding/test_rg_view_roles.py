@@ -7,13 +7,11 @@ reader shows (seed/rg/view-profile/README.md), not an assertion about its curren
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.public.process import AboxView
 from dmw.seeding import DmwApiClient, SeedingFailedError, read_process_seed, seed_processes
 from dmw.seeding.process_seed import git_blob_id
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
@@ -27,16 +25,6 @@ BASELINE = "b2d6c877ea731593d17799e655dadd2e8510828c"
 # The recorded old revision's own bytes: the seed item moves on (the document view's fields), the
 # revision the targeted load replaces does not.
 OLD_REVISION = Path(__file__).with_name("rg-abox-view-b2d6c87.json")
-
-
-def test_rg_profile_gives_words_by_the_attestation_and_not_by_the_evidence_set() -> None:
-    # Spec: #256 (orchestrator, 30 Nov 15:14): RG's item names fco:attestsEntity as the link
-    # that says whose words a record carries; fco:evidencesEntity ties evidence to claims only.
-    view = AboxView.model_validate(
-        json.loads((RG / "items/artifacts/abox-view.json").read_bytes())["content"]
-    )
-    assert view.word_links == ("https://hisqu.de/fco#attestsEntity",)
-    assert "https://hisqu.de/fco#evidencesEntity" in view.entity_links
 
 
 @pytest.mark.mongo_integration

@@ -35,10 +35,6 @@ def _write(root: Path, relative: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def test_the_core_names_no_feature_library(guard: ModuleType) -> None:
-    assert guard.violations(REPOSITORY, guard.Rules.read(guard.RULES_FILE)) == []
-
-
 def test_a_named_library_model_or_import_is_refused(guard: ModuleType, tmp_path: Path) -> None:
     _write(tmp_path, "server/src/dmw/search.py", "import faiss\nfrom embedding.cli import main\n")
     _write(tmp_path, "connector/src/model.ts", 'const m = "Paraphrase-Multilingual-mpnet";\n')

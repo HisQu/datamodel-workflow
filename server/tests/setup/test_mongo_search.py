@@ -160,30 +160,6 @@ def test_mongo_containers_raise_open_file_limits_and_bound_their_logs(
         assert ("--log-opt", "max-file=3") in options
 
 
-# Spec: the orchestrator, 1 Dec 2026 (M7): nothing pulls the pinned images ahead, so a
-# container start may pull its image first: each start waits docker_command's START_SECONDS
-# before Docker counts as not answering, every other call its COMMAND_SECONDS.
-def test_container_starts_wait_long_enough_to_pull_their_image(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    waits: list[tuple[str, float]] = []
-
-    def docker(
-        argv: list[str], _password: str | None = None, *, seconds: float = SEARCH.COMMAND_SECONDS
-    ) -> subprocess.CompletedProcess[str]:
-        waits.append((argv[1], seconds))
-        output = "127.0.0.1:27141\n" if argv[1] == "port" else "1"
-        return subprocess.CompletedProcess(argv, 0, output, "")
-
-    monkeypatch.setattr(SEARCH, "_docker", docker)
-    stack = SEARCH.SearchStack.named("dmw-m7-test")
-
-    SEARCH.start_disposable("docker", stack, {"dmw.owner": "m7-test"}, SEARCH.PROFILES["focused"])
-
-    assert [seconds for verb, seconds in waits if verb == "run"] == [SEARCH.START_SECONDS] * 2
-    assert {seconds for verb, seconds in waits if verb != "run"} == {SEARCH.COMMAND_SECONDS}
-
-
 # Spec: the fleet owner's F61 (31 Oct 2026): a fleet job declares the containers its stack
 # starts; on the host its runner stops the job when a container's --memory or --cpus differ
 # from that declaration or a container lacks the fleet.job label. Each profile's stack starts

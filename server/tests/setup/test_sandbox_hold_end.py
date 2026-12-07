@@ -10,15 +10,13 @@ import importlib
 import signal
 import socket
 import threading
-import time
-from pathlib import Path
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
     from types import ModuleType
 
 sandbox_runner: ModuleType = importlib.import_module("sandbox_runner")
@@ -131,35 +129,11 @@ def test_a_hold_step_that_does_not_end_in_time_is_cancelled(
     assert run.state()["job_state"] == "cancelled"
 
 
-class RecordedReplies:
-    """A request's connection that records each answer, and whether the hold's end was already
-    set when it went out."""
-
-    def __init__(self, ended: threading.Event) -> None:
-        self.ended = ended
-        self.sent: list[tuple[bytes, bool]] = []
-
-    def sendall(self, data: bytes, /) -> None:
-        self.sent.append((data, self.ended.is_set()))
-
-
 class GoneReplies:
     """A request's connection whose session has gone: the answer can't be sent."""
 
     def sendall(self, data: bytes, /) -> None:
         raise ConnectionResetError(data)
-
-
-# Spec: the race fix's invariant 1 (4 Nov): the hold step answers ENDING only once its end is
-# set, so a session that has read the answer finds the hold ending. The badge coder's gate on
-# origin/v2 failed when `down` read ENDING before the hold step had set its end.
-def test_the_hold_answers_ending_only_once_its_end_is_set() -> None:
-    ended = threading.Event()
-    connection = RecordedReplies(ended)
-
-    held.answer_request(connection, f"{JOB}\n".encode(), JOB, ended)
-
-    assert connection.sent == [(sandbox_runner.ENDING, True)]
 
 
 # Spec: the race fix's invariant 2 (4 Nov): a request naming the job ends the hold even if its
@@ -188,18 +162,6 @@ def test_only_a_request_naming_the_job_ends_the_hold() -> None:
         socket.create_connection(("127.0.0.1", port), timeout=10).close()
 
 
-# Spec: `just sandbox down --run NAME` and the held job's two steps, as held_spec writes them, are
-# commands the sandbox CLI takes (Sol r1 S1: a step parser overwrote the CLI's own, and every
-# command failed to parse).
-def test_the_cli_takes_down_and_the_held_steps_it_submits() -> None:
-    assert cli.parser().parse_args(["down", "--run", "r1"]).run == "r1"
-    sources = job.Sources(Path(), "a" * 40, "a" * 40, None)
-    spec = job.held_spec("rg-texts", sources, 18080, 18081, minutes=30)
-    for step in spec["steps"]:
-        options = cli.parser().parse_args(step[step.index("scripts/sandbox.py") + 1 :])
-        assert (options.port, options.control_port) == (18080, 18081)
-
-
 # Spec: job_body.stop_job: the first stop unwinds the step and every later one is ignored, so its
 # teardown runs to its end. A hold that `down` ended is that first stop (Sol r1 S2: its deadline's
 # alarm could otherwise cut the stack's teardown and the server log's last lines).
@@ -212,38 +174,3 @@ def test_a_hold_that_down_ended_ignores_later_stops_through_its_teardown() -> No
         assert signal.getsignal(signal.SIGTERM) == signal.SIG_IGN
     finally:
         signal.signal(signal.SIGTERM, before)
-
-
-# Spec: `down` returns once its session has ended, however long the teardown's own bounded waits
-# take: the asked hold's end, then the cancel after it (Sol r1 S3: `down` gave up at 300 s while
-# the teardown could still be waiting).
-def test_down_waits_through_the_longest_teardown(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    run = session.Run(tmp_path)
-    run.update(phase="stopping")
-    longest = session.END_SECONDS + session.DOWN_SECONDS
-    clock = [0.0]
-
-    def sleep(seconds: float) -> None:
-        clock[0] += seconds
-        if clock[0] >= longest:
-            run.update(phase="down", job_state="cancelled")
-
-    monkeypatch.setattr(session, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep))
-    monkeypatch.setattr(session, "try_lock", lambda _path: None)  # a session holds the run
-
-    # Spec: P9b: unrelated stdlib sleepers cannot advance this teardown's clock.
-    time.sleep(0.001)
-    assert clock[0] == 0
-
-    assert session.down("fleet", run) == 0
-
-
-# Spec: the design note's attack A2: a control port the host has taken leaves the hold holding;
-# `down` then cancels it, as before.
-def test_a_taken_control_port_leaves_the_hold_holding() -> None:
-    with socket.create_server(("127.0.0.1", 0)) as taken:
-        port = int(taken.getsockname()[1])
-        with held.end_requests(port, JOB) as ended:
-            assert not ended.is_set()

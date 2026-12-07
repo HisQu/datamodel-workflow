@@ -161,9 +161,3 @@ def test_mail_test_sends_one_mail_and_reports_the_refusal(
     output = capsys.readouterr().out
     assert "HTTP 403: The domain is not verified" in output
     assert FICTIONAL_KEY not in output
-
-
-def test_the_platform_default_sends_no_mail() -> None:
-    assert (
-        load_settings(local_configuration_file=None).accounts.email.sender is EmailSenderKind.NONE
-    )

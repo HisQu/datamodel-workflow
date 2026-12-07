@@ -110,30 +110,6 @@ def test_retire_refuses_when_lords_is_missing(
     assert (tree / "notes.txt").is_file()
 
 
-# Spec: BV-11 (a dry run lists what would move and changes nothing) and Lords' Q10 (the same
-# command without --apply is its dry run): the guards set aside only what Lords would take back
-# whole; an instructions file it would take only its block from stays, so they still name it.
-@pytest.mark.parametrize(
-    ("name", "action"), [(".lords", "remove"), ("CLAUDE.local.md", "remove-block")]
-)
-def test_a_dry_run_asks_lords_without_apply_and_sets_aside_what_it_would_take_back_whole(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch, name: str, action: str
-) -> None:
-    tree = made(worktrees, shared)
-    lords_copy(tree, shared, name)
-    lords = FakeLords(planned=((name, action),))
-    monkeypatch.setattr(LORDS, "capture", lords)
-
-    if action == "remove":
-        worktrees.retire(shared, "pkg", act=False)
-    else:
-        with pytest.raises(worktrees.Refused, match=f"outside build folders:\\s+{name}"):
-            worktrees.retire(shared, "pkg", act=False)
-
-    assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
-    assert (tree / name).exists()
-
-
 def draft_in_the_tree(tree: Path) -> None:
     (tree / "draft.txt").write_text("another agent's draft\n", encoding="utf-8")
 

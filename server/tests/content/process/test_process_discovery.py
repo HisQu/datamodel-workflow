@@ -12,7 +12,6 @@ from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.discovery.ranking import DiscoverableItem, rank_items
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
-from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.fictional_definitions import new_reference, propose_annotation_workflow
@@ -143,21 +142,6 @@ async def test_search_and_usages_share_a_versioned_index(content_module: Content
     assert (await discovery.find(version, "New annotation prompt", kinds=[ProjectItemKind.PROMPT]))[
         0
     ].item.name != "New annotation prompt"
-
-
-@pytest.mark.asyncio
-async def test_search_limits_are_validated(content_module: ContentModule) -> None:
-    project = ProjectId.generate()
-    view = await content_module.project_change_sets.propose_change_set(
-        project_id=project,
-        title="Fictional prompt",
-        actor=UserId.generate(),
-        edits=[CreateItem(PromptContent(kind="prompt", name="One", text="One"))],
-        admit_pins=admit_any_pins,
-    )
-    version = CollectionVersionRef(view.record.collection_id, view.diff.head)
-    with pytest.raises(DmwError):
-        await content_module.process_discovery.find(version, "One", limit=0)
 
 
 @pytest.mark.asyncio

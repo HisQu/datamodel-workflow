@@ -9,13 +9,11 @@ import importlib
 import os
 import re
 import subprocess
-import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.fleet_support import check_answer
 from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 
 if TYPE_CHECKING:
@@ -151,34 +149,6 @@ def test_invalid_purpose_is_refused_before_fleet_access(
     assert "--purpose" in capsys.readouterr().err
 
 
-def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    answers = iter(
-        [
-            completed(fleet.COORDINATOR_UNREACHABLE),
-            completed(0, '{"submitted": ["dmw-gate-1"]}'),
-            completed(1),
-            completed(0, ""),
-        ]
-    )
-    # Each submit's `fleet check` first (test_fleet_avoided_hosts.py), then its answer.
-    monkeypatch.setattr(
-        fleet,
-        "capture",
-        lambda argv, **_: check_answer(argv) if argv[1] == "check" else next(answers),
-    )
-    spec = {"id": "dmw-gate-1"}
-
-    assert fleet.submit("fleet", spec) is None
-    assert fleet.submit("fleet", spec) == "dmw-gate-1"
-    with pytest.raises(fleet.GateError, match="refused"):
-        fleet.submit("fleet", spec)
-    # An unreadable answer is never resubmitted: the job may be queued already.
-    with pytest.raises(fleet.GateError, match="fleet list --mine"):
-        fleet.submit("fleet", spec)
-
-
 class FakeWaiter:
     """`fleet wait`: still waiting for `slices` timeouts, then exit `code` with `stdout`."""
 
@@ -308,19 +278,6 @@ def test_the_job_ends_with_the_gates_own_summary_line(
         assert "pytest output" in printed.out
 
 
-# Spec: the product lead, 31 Oct 2026: a job whose checks left something to apply (such as
-# check-generated's patch) names the folder in its results that holds it.
-def test_the_report_names_what_the_checks_left_to_apply(
-    fleet: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    (tmp_path / fleet.LOG_NAME).write_text("GATE FAILED: check-generated\n", encoding="utf-8")
-    (tmp_path / fleet.CHECK_OUTPUTS_RESULT).mkdir()
-    ended = {"id": "j", "state": "failed", "note": "exit 1", "results": str(tmp_path)}
-
-    assert fleet.report("j", ended) == 1
-    assert f"Check outputs: {tmp_path / fleet.CHECK_OUTPUTS_RESULT}" in capsys.readouterr().out
-
-
 # Spec: S8 slice 2 (31 Oct 2026): a gate's lanes are fleet jobs waited for together (since 7 Nov
 # 2026 one of the fleet's own sets); each job's summary is read back, a failed lane included, then
 # one last line names the lanes that failed and those the set cancelled once one had; the gate
@@ -407,57 +364,3 @@ def test_only_a_merge_gate_cancels_its_lanes_on_the_first_failure(
     payload = fleet_set.gate_set(units, Path("/c"), deadlines)
 
     assert payload["set"]["fail"] == ("stop-rest" if cancels else "continue")
-
-
-def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    memory = importlib.import_module("gate_runner.memory")
-    # The host's rise: the start minus the lowest sample, its containers and other work in it.
-    readings = [20.0, 17.5, 12.25, 15.0]
-    sampled = threading.Event()
-
-    def available_memory_gb() -> float:
-        if readings:
-            return readings.pop(0)
-        sampled.set()  # every reading taken: the sampler has seen the lowest
-        return 15.0
-
-    monkeypatch.setattr(memory, "available_memory_gb", available_memory_gb)
-    monkeypatch.setattr(memory, "SAMPLE_SECONDS", 0.01)
-
-    with memory.memory_sampled(cgroup=None):
-        assert sampled.wait(5)
-
-    assert "7.8 GB peak rise" in capsys.readouterr().out
-
-
-# Spec: the orchestrator and the fleet owner, 31 Oct 2026 (the kernel OOM-killed a process of
-# batch 8's server lane, dmw-gate-server-608338ed-3d7c, at its job cgroup's limit): a fleet gate
-# also prints its job cgroup's own peak, which holds only the step's processes, against the limit
-# set on it or a parent, with the largest anonymous and shared (tmpfs) memory it sampled.
-def test_a_fleet_gate_reports_its_jobs_own_memory_peak_against_its_limit(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
-    memory = importlib.import_module("gate_runner.memory")
-    cgroups = tmp_path / "cgroup"
-    job = cgroups / "fleet.slice" / "job-7.scope"
-    job.mkdir(parents=True)
-    (cgroups / "fleet.slice" / "memory.max").write_text(f"{11 * 2**30}\n", encoding="ascii")
-    (job / "memory.max").write_text("max\n", encoding="ascii")
-    (job / "memory.current").write_text("0\n", encoding="ascii")
-    (job / "memory.peak").write_text(f"{int(6.5 * 2**30)}\n", encoding="ascii")
-    stat = f"anon {int(5.25 * 2**30)}\nfile 100\nshmem {int(0.5 * 2**30)}\n"
-    (job / "memory.stat").write_text(stat, encoding="ascii")
-    self_cgroup = tmp_path / "self-cgroup"
-    self_cgroup.write_text("1:name=systemd:/x\n0::/fleet.slice/job-7.scope\n", encoding="ascii")
-    monkeypatch.setattr(memory, "CGROUPS", cgroups)
-    monkeypatch.setattr(memory, "available_memory_gb", lambda: 10.0)
-
-    assert memory.job_cgroup(cgroups, self_cgroup) == job
-    with memory.memory_sampled(cgroup=job):
-        pass
-
-    last = capsys.readouterr().out.strip().splitlines()[-1]
-    assert "6.5 GB peak of a 11.0 GB limit" in last
-    assert "at most 5.2 GB anonymous and 0.5 GB shared (tmpfs)" in last

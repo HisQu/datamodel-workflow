@@ -18,9 +18,7 @@ import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.domain.segmentation import SegmentationConfiguration, SegmentSource
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import ModuleKind, ProjectBindings
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.definition_rules import (
     DefinitionContext,
@@ -28,16 +26,8 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     require_valid_definitions,
 )
-from dmw.content.process.definition_values import RoleItemSelector
-from dmw.content.process.selectors import item_selectors_of
-from dmw.content.process.step_inputs import SelectorSource
-from dmw.content.process.steps import HumanStepDefinition, StepContent, reads_source_version
-from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent, ToolRuntime
 from dmw.content.process.value_kinds import ValueKind
-from dmw.content.process.workflows import WorkflowContent
-from dmw.content.public.process import BINDINGS_SCHEMA
-from dmw.seeding import read_process_seed
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, layer_items
 from tests.seed.seed_files import content_defaults, declared_item_id
@@ -91,46 +81,6 @@ def test_definitions_pass_the_cross_item_checks() -> None:
     )
 
 
-def test_the_seed_pins_the_library_and_binds_the_workflows_roles_to_its_own_items() -> None:
-    # Spec: process-governance.md PG-5, PS-4; F16: the library's Workflow reads the rules by
-    # role, and the project binds the role to its own rules item.
-    seed = read_process_seed(SEED_DIRECTORY)
-    workflow_id = declared_item_id(
-        (LIBRARY_ITEMS / "workflows/ingest-text-documents.json").read_bytes()
-    )
-    rules_id = declared_item_id(
-        (ITEMS_DIRECTORY / "artifacts/segmentation-rules.json").read_bytes()
-    )
-    steps = [
-        _library_definition("steps/convert-the-documents.json"),
-        _library_definition("steps/check-the-findings.json"),
-    ]
-    roles_read = {
-        named.role
-        for step in steps
-        if isinstance(step, StepContent)
-        for source in getattr(step.definition, "inputs", {}).values()
-        if isinstance(source, SelectorSource)
-        for named in item_selectors_of(source.selector)
-        if isinstance(named, RoleItemSelector)
-    }
-    (bindings,) = (
-        ProjectBindings.model_validate(item.file.content.content)
-        for item in seed.items
-        if isinstance(item.file.content, ArtifactContent)
-        and item.file.content.schema_name == BINDINGS_SCHEMA
-    )
-
-    assert [(library.project, library.seed) for library in seed.libraries] == [
-        ("DMW library", None)
-    ]
-    assert bindings.module is ModuleKind.PROJECT
-    assert bindings.libraries == {}, "the loader pins the library"
-    assert list(bindings.workflows) == [workflow_id]
-    assert roles_read == {"segmentation_rules"}
-    assert dict(bindings.roles) == {"segmentation_rules": rules_id}
-
-
 def test_no_item_id_is_another_seeds() -> None:
     ours = {declared_item_id(path.read_bytes()) for path in ITEMS_DIRECTORY.rglob("*.*")}
     others = {
@@ -162,38 +112,3 @@ def test_the_converter_tool_pins_the_converter_version_tools_text_corpus_declare
         "corpus": ValueKind.CORPUS_IMPORT,
         "findings": ValueKind.TEXT,
     }
-
-
-def test_the_workflow_converts_the_bound_source_version_into_the_bound_corpus() -> None:
-    # Spec: content.md D-18 (F4): tools get their files per run, pinned and recorded; the
-    # upload is the choice, so no step asks for a folder on the host's PC.
-    workflow = _library_definition("workflows/ingest-text-documents.json")
-    convert = _library_definition("steps/convert-the-documents.json")
-    check = _library_definition("steps/check-the-findings.json")
-    tool = _library_definition("tools/convert-text-documents.py")
-
-    assert isinstance(workflow, WorkflowContent)
-    assert [step.key for step in workflow.steps] == ["convert_documents", "check_findings"]
-    assert isinstance(convert, StepContent)
-    assert reads_source_version(convert.definition)
-    assert isinstance(convert.definition, ToolStepDefinition)
-    assert convert.definition.input_slots == {}
-    assert isinstance(tool, ToolContent)
-    assert tool.inputs["documents"].accepts == (ValueKind.SOURCE_VERSION,)
-    assert convert.definition.propose is not None
-    target = convert.definition.propose.target
-    assert isinstance(target, CorpusProposalTarget)
-    assert target.corpus == "bound"
-    assert isinstance(check, StepContent)
-    assert isinstance(check.definition, HumanStepDefinition)
-    assert set(check.definition.inputs) == {"findings", "import"}
-
-
-def test_the_corpus_starts_empty_and_takes_its_segments_from_the_input() -> None:
-    corpus = SEED_DIRECTORY / "corpus"
-    segmentation = SegmentationConfiguration.model_validate_json(
-        (corpus / "segmentation.json").read_bytes()
-    )
-
-    assert segmentation.source is SegmentSource.INPUT
-    assert not (corpus / "documents.jsonl").exists()

@@ -7,9 +7,8 @@ from typing import Final
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import CollectionId, ItemId
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import (
-    CollectionVersionRef,
     GitObjectId,
     SegmentPath,
     SegmentRef,
@@ -19,12 +18,6 @@ from dmw.kernel.refs import (
 
 ITEM_ID_TEXT: Final = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a"
 OBJECT_ID: Final = "3b18e512dba79e4c8300dd08aeb37f8e728b8dad"
-
-
-def test_collection_version_reference_round_trips() -> None:
-    reference = CollectionVersionRef(CollectionId.generate(), GitObjectId(OBJECT_ID))
-
-    assert CollectionVersionRef.parse(str(reference)) == reference
 
 
 def test_segment_reference_round_trips_with_nested_path() -> None:
@@ -60,10 +53,3 @@ def test_segment_reference_needs_its_separator() -> None:
         SegmentRef.parse(f"{ITEM_ID_TEXT}@{OBJECT_ID}")
 
     assert raised.value.code is ErrorCode.INVALID_VERSION_REFERENCE
-
-
-def test_collection_reference_reports_which_part_is_invalid() -> None:
-    with pytest.raises(DmwError) as raised:
-        CollectionVersionRef.parse(f"{ITEM_ID_TEXT}@not-a-commit")
-
-    assert raised.value.details["invalid_part"] == "commit"

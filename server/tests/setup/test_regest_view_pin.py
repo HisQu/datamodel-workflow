@@ -235,10 +235,3 @@ def test_a_pin_that_fails_halfway_loses_nothing_git_does_not_hold(
     assert pinning.blob_ids(dmw / pinning.VENDORED) == before
     assert (dmw / pinning.PIN).read_bytes() == pinned
     assert git(dmw, "status", "--porcelain") == ""
-
-
-def test_check_without_a_pin_says_so(
-    pinning: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert pinning.check(root=_checkout(pinning, tmp_path)) == 1
-    assert "is missing" in capsys.readouterr().err

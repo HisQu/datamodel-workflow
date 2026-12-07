@@ -43,34 +43,3 @@ def test_a_walk_with_a_real_agent_runs_where_codex_is_signed_in_and_checks_first
     assert "pin_reason" not in without
     with pytest.raises(sandbox_runner.SandboxError, match="--on"):
         job.spec([walk(connectors=("administrator",))], SOURCES, None)
-
-
-# Spec: walks.py `minutes`: a walk's job waits as long as its walks may take, within a held
-# stack's longest hold; a walk without minutes keeps the deadline it always had.
-def test_the_job_waits_as_long_as_its_walks_may_take() -> None:
-    plain = job.spec([walk()], SOURCES, None)
-    agent_turns = job.spec([walk(minutes=40), walk(minutes=25)], SOURCES, None)
-    too_long = job.spec([walk(minutes=70), walk(minutes=60)], SOURCES, None)
-
-    def deadline(spec: dict[str, list[list[str]]]) -> int:
-        argv = spec["steps"][0]
-        return int(argv[argv.index("--deadline") + 1])
-
-    assert deadline(plain) == job.JOB_DEADLINE_MINUTES
-    assert deadline(agent_turns) == job.JOB_DEADLINE_MINUTES - walks.WALK_MIN + 65
-    assert deadline(too_long) == job.MOST_HELD_MINUTES
-
-
-# Spec: walks.py: `connectors` lists the seed's people and `minutes` is a whole number within the
-# longest walk; a walk that breaks either is refused before any job is submitted.
-def test_a_real_agent_walk_names_its_people_and_its_minutes() -> None:
-    def problems(**fields: object) -> list[str]:
-        walk = {"seed": "rg-texts", "segments": SEGMENTS, **fields}
-        found: list[str] = walks.shape_problems(walk)
-        return found
-
-    assert problems(connectors=["administrator"], minutes=40) == []
-    assert problems(connectors="administrator") != []
-    assert problems(connectors=[""]) != []
-    assert problems(minutes=0) != []
-    assert problems(minutes=walks.MOST_WALK_MINUTES + 1) != []

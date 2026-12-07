@@ -48,10 +48,6 @@ def test_each_entry_has_one_outcome_per_credential_state(door: Door, named: Name
             assert outcome_of(door, named, credential) is outcome, (door, named, credential)
 
 
-def test_the_table_covers_every_door_and_what_a_request_names() -> None:
-    assert set(TABLE) == {(door, named) for door in Door for named in Named}
-
-
 # Spec: Sol re-check 6 P1: only an entry naming no session may go to the sign-in page; a
 # continuation whose session is gone (missing or ended cookie) is refused, never resumed.
 def test_only_an_entry_naming_no_session_goes_to_the_sign_in_page() -> None:

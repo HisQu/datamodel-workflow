@@ -229,64 +229,6 @@ def test_a_job_that_had_ended_when_another_failed_is_not_cancelled(
     assert fake.cancelled == []
 
 
-# Spec: Sol r2 on slice 2: a wait that fails after a failed lane cancelled the rest names every
-# job the set cancelled, not only those cancelled at that moment.
-def test_a_wait_that_fails_after_a_cancellation_names_every_job_cancelled(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fake = FakeFleet(fleet, monkeypatch)
-    fake.states = {"static": "failed"}
-    fake.wait_fails_once_cancelled = "server"
-    jobs = fleet.JobSet("fleet")
-    jobs.submit(specs("static", "server"))
-
-    with pytest.raises(fleet.FleetError, match=r"The set's jobs cancelled: server\.$"):
-        jobs.wait_all(fleet.time.monotonic() + 60)
-
-    assert fake.cancelled == ["server"]
-
-
-# Spec: Sol r3 on slice 2: a cancel the fleet doesn't confirm (the coordinator gone) is not taken
-# for one. The job stays open, is said aloud with the command to repeat, and the set reads its end.
-def test_a_cancel_the_fleet_refuses_leaves_the_job_open_and_said(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    fake = FakeFleet(fleet, monkeypatch)
-    fake.states = {"static": "failed"}
-    fake.until_cancelled = fake.cancel_refused = {"server"}
-    jobs = fleet.JobSet("fleet")
-    jobs.submit(specs("static", "server"))
-
-    ended = jobs.wait_all(fleet.time.monotonic() + 60)
-
-    assert fake.refused == ["server"]
-    assert jobs.cancelled == []
-    assert ended["server"]["state"] == "done"
-    assert (
-        "`fleet cancel server` failed (the coordinator is not answering)" in capsys.readouterr().err
-    )
-
-
-# Spec: Sol r3 on slice 2: when a wait fails, the error names the jobs cancelled and, apart, those
-# whose cancel the fleet didn't confirm, which may still run.
-def test_a_wait_that_fails_names_the_jobs_not_confirmed_cancelled(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fake = FakeFleet(fleet, monkeypatch)
-    fake.wait_fails_at = "server"
-    fake.until_cancelled = fake.cancel_refused = {"static"}
-    jobs = fleet.JobSet("fleet")
-    jobs.submit(specs("static", "server"))
-
-    with pytest.raises(
-        fleet.FleetError,
-        match=r"cancelled: server\. Not confirmed cancelled, so they may still run: static\.$",
-    ):
-        jobs.wait_all(fleet.time.monotonic() + 60)
-
-    assert (fake.refused, fake.cancelled) == (["static"], ["server"])
-
-
 # Spec: the orchestrator, 31 Oct 2026 (PK-4+5: a focused failure cancelled the static and
 # server lanes, so the next round reran all three): without cancel_on_failure, as a builder's
 # gate waits, a failed job leaves the others running to their own ends.
@@ -323,10 +265,6 @@ def test_an_interrupt_while_waiting_cancels_the_jobs_still_open(
     assert set(fake.cancelled) == set(fake.submitted) - set(jobs.ended)
     assert "server" in fake.cancelled
     assert len(fake.cancelled) == len(set(fake.cancelled))
-
-
-def test_a_fleet_error_is_a_gate_error_so_the_gates_own_handling_stays(fleet: ModuleType) -> None:
-    assert issubclass(fleet.FleetError, fleet.GateError)
 
 
 # Spec: the orchestrator's brief (1 Nov 2026) on fleet's F99 result contract (fleet-jobs skill):

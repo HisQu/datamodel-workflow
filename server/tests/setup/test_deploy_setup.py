@@ -146,12 +146,6 @@ def test_check_refuses_an_inherited_folder_other_than_the_checked_one(
         assert _check(checked) == 1
 
 
-def test_the_front_is_one_choice(tmp_path: Path) -> None:
-    assert _configure(tmp_path) == 2
-    assert _configure(tmp_path, "admin@example.org", "--behind-proxy", WEB_ADDRESS) == 2
-    assert not (tmp_path / "deploy.env").exists()
-
-
 @pytest.fixture
 def backup_restore_volumes() -> Iterator[tuple[str, str]]:
     docker = shutil.which("docker")

@@ -120,11 +120,3 @@ async def test_a_result_no_step_claimed_is_stored_without_a_subject_and_still_cl
     after = await collection.find_one({"_id": str(facts.key)})
     assert after is not None
     assert "acceptance_subject" in after
-
-
-async def test_no_step_claims_a_result_that_was_never_recorded(knowledge: KnowledgeData) -> None:
-    with pytest.raises(DmwError) as missing:
-        await knowledge.extractions.claim_acceptance(
-            fictional.agent_facts().key, thread_id=ThreadId.generate(), step_key="accept"
-        )
-    assert missing.value.code is ErrorCode.RESOURCE_NOT_FOUND

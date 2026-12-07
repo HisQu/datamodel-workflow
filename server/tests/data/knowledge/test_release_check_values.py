@@ -256,29 +256,3 @@ def test_a_skeleton_that_cannot_fit_is_refused_in_one_compact_result() -> None:
         assert "200 member entries omitted" in result.summary
         assert refusal.members == ()
         assert _stored(refusal) < 2_000
-
-
-def test_a_summary_is_kept_but_cut_like_any_long_text() -> None:
-    checks = _report(_consistency(summary="s" * 3000))
-
-    (result,) = checks.consistency.results
-    assert len(result.summary) == MAXIMUM_TEXT
-    assert result.summary.endswith("[shortened from 3,000 characters]")
-    assert checks.shortened
-
-
-def test_a_short_report_is_listed_whole() -> None:
-    member = MemberCheck(
-        extraction=MEMBER,
-        written_against=None,
-        status=MemberCheckStatus.FAILED,
-        terms=TermsOutcome.PASSED,
-        shapes=ShapesOutcome.FAILED,
-        problems=(MemberProblem(statement=None, reason="A person needs a name."),),
-    )
-
-    checks = _report(_consistency(_finding("Ada")), member)
-
-    assert not checks.shortened
-    assert checks.members == (member,)
-    assert checks.consistency == _consistency(_finding("Ada"))

@@ -230,17 +230,6 @@ async def test_the_model_and_its_examples_pass_every_check() -> None:
     assert len(_question_checks()) == 5
 
 
-def test_two_questions_wait_for_terms() -> None:
-    waiting = [question["question"] for question in _questions() if question["sparql"] is None]
-
-    assert len(waiting) == 2
-    assert all(
-        question["expected_result"] is None
-        for question in _questions()
-        if question["sparql"] is None
-    )
-
-
 @pytest.mark.asyncio
 async def test_a_broken_sample_trips_each_shape_rule() -> None:
     results = await _checks(

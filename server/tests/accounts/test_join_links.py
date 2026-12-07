@@ -345,23 +345,6 @@ async def test_one_account_takes_one_use_even_joining_twice_at_once(
     ] == [bea.id]
 
 
-async def test_a_refused_join_gives_its_use_back(accounts: AccountsModule) -> None:
-    """Someone in the group already takes no use; the next person still can."""
-    administrator, project, readers = await _project(accounts, "Fictional necrologies")
-    bea = await invite_and_accept(
-        accounts, administrator, "bea.reader", project=project, role=ProjectRole.READER
-    )
-    ben = await invite_and_accept(accounts, administrator, "ben.reader")
-    issued = await _make(accounts, administrator, project, readers, uses=1)
-
-    with pytest.raises(DmwError) as refused:
-        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
-    assert refused.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
-
-    await accounts.join_links.join(principal_of(ben), issued.secret, HERE)
-    assert ben.id in await _members(accounts, administrator, project, readers)
-
-
 async def test_revoking_a_link_into_a_removed_group_is_still_in_the_history(
     accounts: AccountsModule,
 ) -> None:

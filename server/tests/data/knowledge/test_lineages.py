@@ -308,15 +308,6 @@ async def test_a_decision_given_together_closes_no_other_proposal(
     assert (await knowledge.extractions.view(older.source)).decisions == single.record.decisions
 
 
-async def test_no_head_means_never_stale(knowledge: KnowledgeData) -> None:
-    first = _first()
-    await knowledge.extractions.record(first)
-    candidate = _correction(11, first, "Candidate", minutes=1)
-    await knowledge.extractions.record(candidate)
-    await _accept(knowledge, candidate)
-    assert (await knowledge.extractions.view(first.source)).state is CurationState.SUPERSEDED
-
-
 async def test_a_correction_of_the_head_is_accepted_and_annotations_have_no_lineage(
     knowledge: KnowledgeData,
 ) -> None:

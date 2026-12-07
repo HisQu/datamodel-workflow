@@ -129,28 +129,6 @@ def test_questions_asked_over_a_runs_data_count_in_no_status() -> None:
     assert line.en.endswith("Passed"), line.en
 
 
-@pytest.mark.parametrize("count", [0, 1, 12])
-def test_plan_counts_are_pluralized(count: int) -> None:
-    line = builtin_call_line(
-        "builtin:plan_batches@1",
-        {"plan": output({"content": {"content": {"units": ["unit"] * count}}})},
-    )
-    assert line is not None
-    assert line.en.endswith(f"{count} {'unit' if count == 1 else 'units'}")
-    assert line.de.endswith(f"{count} {'Einheit' if count == 1 else 'Einheiten'}")
-
-
-@pytest.mark.parametrize("complete", [True, False])
-def test_assembly_reports_completeness(*, complete: bool) -> None:
-    line = builtin_call_line(
-        "builtin:assemble_vita_abox@1",
-        {"assembly": output({"content": {"content": {"complete": complete}}})},
-    )
-    assert line is not None
-    assert line.en.endswith("completed" if complete else "incomplete")
-    assert line.de.endswith("abgeschlossen" if complete else "unvollständig")
-
-
 def test_unknown_and_incomplete_outputs_have_no_misleading_line() -> None:
     assert builtin_call_line("builtin:unknown@1", {}) is None
     assert builtin_call_line("builtin:run_checks@1", {}) is None

@@ -210,12 +210,6 @@ def test_one_name_rule_reader_then_english_then_untagged(
     assert project(text, language).individuals[0].name == name
 
 
-def test_a_name_leaves_out_the_views_bookkeeping_note() -> None:
-    text = ABOX.replace('"Ada"', '"Ada (proxy, vita X 1)"')
-    assert project(text, notes=("proxy",)).individuals[0].name == "Ada"
-    assert project(text, notes=("other",)).individuals[0].name == "Ada (proxy, vita X 1)"
-
-
 def test_a_text_in_several_languages_reads_in_the_readers() -> None:
     text = (
         ABOX

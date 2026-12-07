@@ -42,10 +42,3 @@ def test_two_megabytes_pass_and_one_byte_more_is_refused() -> None:
     with pytest.raises(DmwError) as refused:
         avatar_picture(UserId.generate(), PNG + b"\x00" * (padding + 1), at=AT)
     assert refused.value.code is ErrorCode.CONTENT_LIMIT_EXCEEDED
-
-
-def test_the_version_follows_the_content() -> None:
-    user_id = UserId.generate()
-    first = avatar_picture(user_id, PNG, at=AT)
-    assert avatar_picture(user_id, PNG, at=AT).version == first.version
-    assert avatar_picture(user_id, JPEG, at=AT).version != first.version

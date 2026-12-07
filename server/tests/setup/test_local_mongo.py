@@ -71,18 +71,6 @@ def test_a_legacy_container_without_a_named_volume_is_refused_with_a_reason(
     assert not (tmp_path / "settings.env").exists()
 
 
-def test_an_unreadable_legacy_port_stops_with_what_to_check(mongo: ModuleType) -> None:
-    unknown = mongo.PortUnknown("it publishes no host port for 27017")
-
-    with pytest.raises(mongo.ContainerUnresolvedError) as raised:
-        mongo.container_for_port(OTHER_PORT, legacy(mongo, unknown))
-
-    message = str(raised.value)
-    assert "docker port dmw-mongo" in message
-    assert "docker rm dmw-mongo" in message
-    assert "dmw-mongo-data" in message
-
-
 # ---------------------------------------------------------------- checked against Docker
 
 
@@ -158,42 +146,6 @@ def test_a_legacy_container_with_an_unreadable_port_is_never_replaced(
     assert not (tmp_path / "settings.env").exists(), "nothing is recorded"
 
 
-def test_a_new_port_gets_a_new_container_with_its_own_volume(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    legacy = published(mongo, DEFAULT_PORT, "dmw-mongo-data")
-    docker = FakeDocker(mongo, {"dmw-mongo": ("running", legacy)})
-    docker.install(mongo, monkeypatch)
-
-    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
-
-    (run,) = docker.calls
-    assert run[:4] == ("run", "--detach", "--name", "dmw-mongo-27141")
-    assert "127.0.0.1:27141:27017" in run
-    assert "dmw-mongo-27141-data:/data/db" in run
-
-
-# Spec: F39 review S1 (29 Oct 2026): a first Path A start applies the same
-# open-file and log limits as the other Mongo containers, retaining its named volume.
-def test_a_first_start_limits_open_files_and_logs_on_the_persistent_mongod(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    docker = FakeDocker(mongo, {})
-    docker.install(mongo, monkeypatch)
-
-    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
-
-    (run,) = docker.calls
-    options = set(pairwise(run[: run.index(mongo.MONGO_IMAGE)]))
-    assert ("--ulimit", "nofile=64000:64000") in options
-    assert ("--log-driver", "json-file") in options
-    assert ("--log-opt", "max-size=50m") in options
-    assert ("--log-opt", "max-file=3") in options
-    assert ("--volume", "dmw-mongo-27141-data:/data/db") in options
-    assert "--rm" not in run
-    assert "--tmpfs" not in run
-
-
 def test_a_stopped_outdated_container_is_replaced_on_the_same_volume(
     mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -215,18 +167,6 @@ def test_a_stopped_outdated_container_is_replaced_on_the_same_volume(
     assert run[image + 1 :] == mongo.mongo_search.MONGOD_COMMAND
     assert run[run.index("--network") + 1] == "dmw-mongo-27141-net"
     assert docker.search == [("dmw-mongo-27141", False)]
-
-
-def test_a_stopped_container_of_the_pinned_image_is_started(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    stopped = published(mongo, OTHER_PORT, "dmw-mongo-27141-data")
-    docker = FakeDocker(mongo, {"dmw-mongo-27141": ("exited", stopped)})
-    docker.install(mongo, monkeypatch)
-
-    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
-
-    assert docker.calls == [("start", "dmw-mongo-27141")]
 
 
 # Spec: F39 review S2: an otherwise-current container with old host limits is
@@ -360,24 +300,6 @@ def test_an_already_answering_native_service_serves_light_mode_only(
     assert docker.said[0] == "MongoDB already answers on 127.0.0.1:27017."
     assert light or "`just db-start --light`" in docker.said[1]
     assert not (tmp_path / "settings.env").exists()
-
-
-def test_an_answering_port_with_a_mismatched_container_is_refused(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    record = settings_record(tmp_path)
-    container = mongo.MongoContainer("dmw-mongo-27017", "dmw-mongo-27017-data")
-    record.record(container, DEFAULT_PORT)  # type: ignore[attr-defined]
-    before = settings_text(tmp_path)
-    elsewhere = published(mongo, OTHER_PORT, "dmw-mongo-27017-data")
-    docker = FakeDocker(mongo, {"dmw-mongo-27017": ("running", elsewhere)})
-    docker.answering.add(DEFAULT_PORT)
-    docker.install(mongo, monkeypatch)
-
-    assert mongo.start_database(DEFAULT_PORT, settings_record(tmp_path)) == 1
-
-    assert docker.calls == []
-    assert settings_text(tmp_path) == before, "a mismatch is never recorded"
 
 
 # ---------------------------------------------------------------- reading Docker

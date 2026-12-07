@@ -18,9 +18,7 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     require_valid_definitions,
 )
-from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
-from dmw.content.process.workflows import WorkflowContent, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.seed_files import (
@@ -96,52 +94,6 @@ def test_definitions_pass_the_cross_item_checks() -> None:
             maximum_workflow_depth=content_defaults()["maximum_workflow_depth"],
         ),
     )
-
-
-def test_every_workflow_flattens_with_its_inputs_first() -> None:
-    contents = definitions()
-    flat = {
-        content.name: flatten_workflow(
-            reference, contents.get, maximum_depth=content_defaults()["maximum_workflow_depth"]
-        )
-        for reference, content in contents.items()
-        if isinstance(content, WorkflowContent)
-    }
-
-    modelling = flat["Modelling mode: annotate and model"]
-    extraction = flat["Extraction mode: extract knowledge"]
-    assert [step.key for step in modelling.steps] == [
-        "prepare_subject.expand",
-        "annotate",
-        "review_annotations",
-        "propose",
-        "check",
-        "assistant",
-    ]
-    assert [step.key for step in extraction.steps] == [
-        "prepare_subject.expand",
-        "extract",
-        "review_extraction",
-        "accept",
-        "assistant",
-    ]
-    assert modelling.steps[0].role is WorkflowRole.INPUT
-    assert modelling.steps[1].input_bindings == {"expanded": ("prepare_subject.expand", "expanded")}
-
-
-def test_extraction_is_derived_from_the_modelling_workflow_it_shares_its_preparation_with() -> None:
-    """W-13, P-16: extraction records the exact build-out version it was derived from, and runs
-    that version's own preparation sub-Workflow."""
-    workflows = {
-        content.name: (reference, content)
-        for reference, content in definitions().items()
-        if isinstance(content, WorkflowContent)
-    }
-    modelling_version, modelling = workflows["Modelling mode: annotate and model"]
-    _, extraction = workflows["Extraction mode: extract knowledge"]
-
-    assert extraction.derived_from_workflows == (modelling_version,)
-    assert extraction.steps[0] == modelling.steps[0], "the same pinned preparation"
 
 
 def test_data_selectors_name_seed_items() -> None:

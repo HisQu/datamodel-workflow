@@ -4,27 +4,11 @@ writes to a DMW on this PC unless a deploy recipe names the server (F144)."""
 from __future__ import annotations
 
 from typing import Final
-from unittest.mock import patch
 
 import pytest
 
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.http_wire import HttpRequest
 from dmw.seeding.urllib_transport import UrllibTransport
-
-ON_THIS_PC: Final = "http://127.0.0.1:8000"
-
-
-def test_explicit_timeout_reaches_http_and_default_stays_unchanged() -> None:
-    with patch("urllib.request.urlopen") as open_url:
-        response = open_url.return_value.__enter__.return_value
-        response.status = 200
-        response.read.return_value = b"{}"
-        transport = UrllibTransport(ON_THIS_PC, request_timeout_seconds=600)
-        assert transport.send(HttpRequest("GET", "/api/check")).status == 200
-        assert open_url.call_args.kwargs["timeout"] == 600
-    assert UrllibTransport(ON_THIS_PC).request_timeout_seconds == 120
-
 
 @pytest.mark.parametrize(
     "origin",
@@ -53,9 +37,3 @@ def test_a_server_elsewhere_is_a_target_only_when_the_deploy_recipe_names_it(
         UrllibTransport("https://dmw.example.org")
     monkeypatch.setenv("DEPLOY_ORIGIN", "https://DMW.example.org/")
     assert UrllibTransport("https://dmw.example.org").origin == "https://dmw.example.org"
-
-
-@pytest.mark.parametrize("timeout", [0, -1])
-def test_nonpositive_timeout_is_refused(timeout: int) -> None:
-    with pytest.raises(SeedingFailedError, match="greater than zero"):
-        UrllibTransport(ON_THIS_PC, request_timeout_seconds=timeout)

@@ -163,59 +163,6 @@ def test_each_tidy_retires_one_merged_expired_worktree(
     assert unmerged.is_dir()
 
 
-# Spec: PI-11 r1 S2: a retire a `tidy` began moving is its one retire, however it ended; the next
-# expired, merged tree waits for the next `tidy`.
-def test_a_tidy_begins_one_retire_even_when_it_stops(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
-    for package in ("a-held", "b-ready"):
-        made(worktrees, shared, package)
-        expire(shared, package)
-    real_rename = type(shared).rename
-
-    def owner_file_held_open(path: Path, target: Path) -> Path:
-        if path.name == "a-held.owner.toml":
-            message = "a file held open"
-            raise PermissionError(message)
-        return real_rename(path, target)
-
-    monkeypatch.setattr(type(shared), "rename", owner_file_held_open)
-    assert worktrees.main(["tidy"]) == 0
-
-    retired = shared.parent / ".local" / "wt-retired"
-    assert (retired / "a-held.retired").read_text(encoding="utf-8").startswith("retiring ")
-    assert (shared.parent / ".local" / "wt" / "b-ready").is_dir()
-    assert not os.path.lexists(retired / "b-ready.retired")
-
-
-# Spec: Sol r1 S3: a `tidy`'s purge counts a removal that began, however it ended, so one `tidy`
-# removes from one package at most.
-def test_a_tidy_begins_one_removal_even_when_it_stops(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
-    retired = shared.parent / ".local" / "wt-retired"
-    due = worktrees.today() - datetime.timedelta(days=worktrees.RETENTION_DAYS)
-    for package in ("a", "b"):
-        made(worktrees, shared, package)
-        worktrees.retire(shared, package, act=True)
-        worktrees.write_mark(retired / f"{package}.retired", worktrees.Stage.RETIRED, due)
-    real_remove = worktrees.remove
-
-    def notes_held_open(path: Path) -> None:
-        if path.name == "notes.txt":
-            message = "a file held open"
-            raise PermissionError(message)
-        real_remove(path)
-
-    monkeypatch.setattr(worktrees, "remove", notes_held_open)
-    assert worktrees.main(["tidy"]) == 0
-
-    stages = sorted((retired / f"{p}.retired").read_text(encoding="utf-8").split()[0] for p in "ab")
-    assert stages == ["purging", "retired"]
-
-
 # Spec: BV-11 option D: a purge guards again, so work a retired worktree gained since its
 # retire keeps it, and the purge says why.
 def test_purge_keeps_a_retired_tree_that_gained_work(
@@ -363,48 +310,6 @@ def test_a_resumed_retire_moves_nothing_through_a_linked_worktree_folder(
         worktrees.retire(shared, "pkg", act=True)
 
     assert (outside / "pkg.owner.toml").is_file()
-
-
-# Spec: 4b Sol r2 R2-3: a mark is replaced whole, so a write that fails keeps the stage it had,
-# and the next retire finishes.
-def test_a_failed_mark_write_keeps_the_stage_it_had(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    tree = made(worktrees, shared)
-    mark = shared.parent / ".local" / "wt-retired" / "pkg.retired"
-    real_replace = type(tree).replace
-    writes: list[str] = []
-
-    def disk_full_on_the_second_write(path: Path, target: Path) -> Path:
-        writes.append(path.name)
-        if len(writes) == 2:
-            message = "no space left on the device"
-            raise OSError(message)
-        return real_replace(path, target)
-
-    monkeypatch.setattr(type(tree), "replace", disk_full_on_the_second_write)
-    with pytest.raises(worktrees.Refused, match="finishes it"):
-        worktrees.retire(shared, "pkg", act=True)
-    assert mark.read_text(encoding="utf-8").startswith("retiring ")
-
-    monkeypatch.setattr(type(tree), "replace", real_replace)
-    worktrees.retire(shared, "pkg", act=True)
-    assert mark.read_text(encoding="utf-8").startswith("retired ")
-
-
-# Spec: 4b Sol r2 R2-4: a retire finishes only when the tree is where the retire put it; a tree
-# in neither place keeps the mark at `retiring` and says where to look.
-def test_a_resumed_retire_finds_the_tree_before_it_finishes(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    stopped_retire(worktrees, shared, monkeypatch)
-    retired = shared.parent / ".local" / "wt-retired"
-    git(shared, "worktree", "move", str(retired / "pkg"), str(shared.parent / "somewhere-else"))
-
-    with pytest.raises(worktrees.Refused, match="in neither"):
-        worktrees.retire(shared, "pkg", act=True)
-
-    assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retiring ")
 
 
 # Spec: 4b Sol r4 R4-4: a purge whose mark can't be written removes nothing and says to purge

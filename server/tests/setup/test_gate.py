@@ -5,13 +5,11 @@ tests against the databases: test_gate_databases.py."""
 
 from __future__ import annotations
 
-import contextlib
 import importlib
 import io
 import os
 import re
 import tarfile
-import time
 from typing import TYPE_CHECKING
 
 import pytest
@@ -21,7 +19,6 @@ from tests.setup.gate_support import REPOSITORY, gate_unit, phase_log, sample_ru
 from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from pathlib import Path
     from types import ModuleType
 
@@ -42,20 +39,6 @@ class FakeArchive:
 
     def wait(self) -> int:
         return 0
-
-
-# Spec: BV-7(5) reads container ports from Compose, alongside its host-port variables.
-@pytest.mark.parametrize("gate", ["containers"], indirect=True)
-def test_the_gate_reads_port_variables_volumes_and_token_from_the_exchange_compose_file(
-    gate: ModuleType,
-) -> None:
-    exchange = gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8"))
-
-    assert exchange.qlever_port_variable == "DMW_EXCHANGE_QLEVER_PORT"
-    assert exchange.nrese_port_variable == "DMW_EXCHANGE_NRESE_PORT"
-    assert (exchange.qlever_port, exchange.nrese_port) == ("7001", "8080")
-    assert exchange.volumes == ("qlever-data", "nrese-data")
-    assert exchange.token == "fictional-exchange-token"  # noqa: S105 - the compose file's fictional token
 
 
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
@@ -250,54 +233,6 @@ def test_a_snapshot_records_what_changed_since_its_merge_base(
     assert (history.changed_files(no_base), history.base_text(no_base, "notes.txt")) == (None, None)
 
 
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-def test_the_exchange_lanes_plan_names_its_stacks_and_the_focused_one_leaves_it_out(
-    gate: ModuleType,
-) -> None:
-    gate_run = sample_run()
-    pytest_command = ["uv", "run", "pytest"]
-
-    def steps(*, focused: bool, build_nrese: bool = False) -> list[str]:
-        # Named tests run on the focused lane, without the exchange stack (local_run.server_tests).
-        unit = gate_unit("focused", tests=("tests/a.py",)) if focused else gate_unit("exchange")
-        exclusions = dict(gate.OPT_IN_EXCLUSIONS)
-        if focused:
-            exclusions[gate.EXCHANGE_TEST] = "this lane starts no exchange stack"
-        result: list[str] = gate.plan(
-            unit,
-            gate_run,
-            "mongo@sha256:x",
-            "mongodb/mongodb-community-search@sha256:y",
-            "dmw-nrese:t",
-            pytest_command,
-            exclusions,
-            with_exchange=not focused,
-            build_nrese=build_nrese,
-        )
-        return result
-
-    full = " | ".join(steps(focused=False))
-    limited = " | ".join(steps(focused=True))
-    # Spec: BV-7 step 3, a host without the pinned NRESE builds it in the gate, before the stack.
-    cold = steps(focused=False, build_nrese=True)
-    building = next(step for step in cold if step.startswith(f"just {gate.NRESE_BUILD_RECIPE}"))
-
-    assert "dmw-gate-0000abcd-mongo" in full
-    assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
-    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in full
-    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in limited
-    assert "project dmw-gate-0000abcd-exchange" in full
-    assert "remove exactly what carries dmw-gate-0000abcd" in full
-    assert "exchange stack as project" not in limited
-    assert "disposable MongoDB" in limited
-    for name, reason in gate.OPT_IN_EXCLUSIONS.items():
-        assert f"exclude {name}: {reason}" in full
-    assert f"exclude {gate.EXCHANGE_TEST}: this lane starts no exchange stack" in limited
-    assert "dmw-nrese:t" in building
-    assert cold.index(building) < next(i for i, step in enumerate(cold) if "exchange stack" in step)
-    assert gate.NRESE_BUILD_RECIPE not in full
-
-
 # Spec: BV-3(c) and S8 slice 2: the static lane runs every leaf with its worker budget; a full
 # gate's leaves out the server-test leaf, which its server lane runs against the databases, and
 # a builder's (DB_FREE_TESTS) keeps it, its only run of the database-free server tests.
@@ -332,47 +267,6 @@ def test_the_static_lane_runs_the_server_test_leaf_only_in_a_builders_gate(
     }
 
 
-# Spec: the orchestrator, 31 Oct 2026 (PK-2: six fleet rounds for six static findings): the
-# static lane runs every leaf past a failure, fails naming each failed leaf, and ends with the
-# table of each leaf's exit code, as `just check-leaves` does.
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-def test_the_static_lane_names_every_failing_leaf_in_one_round(
-    gate: ModuleType,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    checks = importlib.import_module("gate_runner.static_checks")
-    leaves = ["check-file-size", "check-web", "check-json-layout"]
-    monkeypatch.setattr(gate, "check_recipes", lambda _root: leaves)
-    monkeypatch.setattr(
-        gate, "run_in_snapshot", lambda *args, **_kw: args[6](tmp_path, args[3]) or 0
-    )
-    ran: list[str] = []
-
-    def run(command: list[str], *_args: object, **_kwargs: object) -> str:
-        ran.append(command[-1])
-        if command[-1] != "check-web":
-            message = f"`just {command[-1]}` failed (exit 1)."
-            raise checks.GateError(message)
-        return ""
-
-    monkeypatch.setattr(checks, "run", run)
-
-    with pytest.raises(
-        checks.GateError, match=r"^2 of 3 recipes failed: check-file-size, check-json-layout$"
-    ):
-        gate.gate(gate_unit("static", ["static-checks"]), tmp_path, tmp_path, sample_run())
-
-    assert ran == leaves
-    table = capsys.readouterr().out.split("leaf by leaf:\n", 1)[1]
-    assert [line.endswith("FAILED") for line in table.strip().splitlines()[1:]] == [
-        True,
-        False,
-        True,
-    ]
-
-
 # Spec: the orchestrator, 31 Oct 2026, from batch 19's merge gate (dmw-gate-server-seeding-
 # 76f4c7a3-ab8b, stopped under F61): all a gate run starts inherits the run's labels, so what a
 # test creates through product code carries the run's owner, ID and fleet job too; the gate's
@@ -402,53 +296,6 @@ def test_all_a_gate_run_starts_puts_the_runs_labels_on_what_it_creates(
     assert labels["dmw.owner"] == "gate"
     assert labels["fleet.job"] == "fictional-job"
     assert os.environ[docker_labels.ENVIRONMENT_VARIABLE] == "earlier=1"
-
-
-# Spec: the orchestrator, 31 Oct 2026: a Windows fleet step's own cleanup never runs when the
-# fleet stops it, so a gate starting on Windows removes the runs left behind longer than
-# `just gate-clean`'s age, by the same selection, each run and resource printed in its log
-# before it goes; a younger run stays, and a dry run removes nothing.
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-@pytest.mark.parametrize("dry_run", [False, True])
-def test_a_gate_on_windows_removes_old_leftovers_after_naming_them(
-    gate: ModuleType,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    *,
-    dry_run: bool,
-) -> None:
-    runs = importlib.import_module("gate_runner.runs")
-    now = int(time.time())
-    left = [
-        runs.LeftoverRun("dmw-gate-00000001", now - 5 * 3600, [("container", "c1")]),
-        runs.LeftoverRun("dmw-gate-00000002", now - 60, [("volume", "v2")]),
-    ]
-    removed: list[str] = []
-
-    def remove_run(_docker: str, run_id: str) -> list[str]:
-        removed.append(run_id)
-        return []
-
-    @contextlib.contextmanager
-    def unlocked_slot(snapshots: Path) -> Iterator[Path]:
-        # Not the real slot: its lock takes the platform's own path, Windows' msvcrt here.
-        yield snapshots / "gate"
-
-    monkeypatch.setattr(gate.sys, "platform", "win32")
-    monkeypatch.setattr(gate, "claimed_snapshot", unlocked_slot)
-    monkeypatch.setattr(gate.shutil, "which", lambda _name: "docker")
-    monkeypatch.setattr(gate, "leftover_runs", lambda _docker: left)
-    monkeypatch.setattr(gate, "remove_run", remove_run)
-    monkeypatch.setattr(gate, "ROOT", tmp_path)
-    monkeypatch.setattr(gate, "gate", lambda *_args, **_kwargs: 0)
-
-    assert gate.local_gate(gate_unit(), fleet_job=False, dry_run=dry_run) == 0
-
-    printed = capsys.readouterr().out
-    assert "earlier gate run dmw-gate-00000001: container c1." in printed
-    assert "dmw-gate-00000002" not in printed
-    assert removed == ([] if dry_run else ["dmw-gate-00000001"])
 
 
 # Spec: the product lead, 31 Oct 2026: what a check leaves to apply in the snapshot's

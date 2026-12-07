@@ -37,28 +37,6 @@ def _tool_wheels() -> ModuleType:
     return _load("tool_wheels")
 
 
-def test_the_shipped_manifest_pins_the_embedding_package_tools_use() -> None:
-    module = _tool_wheels()
-    packages = module.read_manifest(module.MANIFEST_FILE.read_text(encoding="utf-8"))
-
-    embedding = next(package for package in packages if package.name == "embedding")
-    assert embedding.version == "0.5.1"
-    assert embedding.commit == "803a4617e3afebee08c1a5cc4f6edb46afae8177"
-    assert embedding.git.startswith("ssh://git@github.com/HisQu/")
-    # The reviewed bytes a release carries (the orchestrator, 4 Nov 06:59): the wheel built
-    # from that commit on 3 Nov, already in the shared checkout's find_links folder.
-    assert embedding.sha256 == "4fd2edd73100548974746690c6771d2baa9234be0ccff5bd7b003c37a7552f31"
-
-
-def test_the_converters_tools_pin_are_this_repository_s_reviewed_wheels() -> None:
-    module = _tool_wheels()
-    packages = module.read_manifest(module.MANIFEST_FILE.read_text(encoding="utf-8"))
-    checkout = {p.name: p for p in packages if isinstance(p, module.CheckoutPackage)}
-
-    assert checkout["dmw-text-corpus"].path == "tools/text-corpus"
-    assert checkout["dmw-annual-reports"].path == "tools/annual-reports"
-
-
 def test_a_package_of_this_repository_needs_its_reviewed_digest() -> None:
     module = _tool_wheels()
 

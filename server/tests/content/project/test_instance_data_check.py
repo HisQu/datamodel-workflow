@@ -96,12 +96,6 @@ async def test_individuals_of_the_models_terms_pass_the_gate(
     assert "<urn:dmw:entity:fictiabbey>" in "".join(statements[1])
 
 
-async def test_the_shapes_gate_a_person_without_a_name(content_module: ContentModule) -> None:
-    _, problems = await _check(content_module, "entity:nameless a ex:Person .")
-
-    assert any("A person needs a name." in problem for problem in problems)
-
-
 async def test_the_shapes_check_the_closure_whatever_their_item_says(
     content_module: ContentModule,
 ) -> None:

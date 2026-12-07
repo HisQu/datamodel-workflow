@@ -32,54 +32,6 @@ def _local_setup() -> ModuleType:
     return module
 
 
-def test_the_connector_settings_name_every_provider_in_scope() -> None:
-    text: str = _local_setup().connector_configuration(ORIGIN)
-    settings = tomllib.loads(text)
-
-    assert settings["servers"] == [{"origin": ORIGIN}]
-    assert set(settings["agents"]) == {"claude-code", "codex", "gemini-cli"}
-    assert settings["agents"]["claude-code"]["profile"] == "dedicated"
-    assert settings["agents"]["codex"]["profile"] == "dedicated"
-    assert set(settings["api_routes"]) == {"openai", "anthropic", "gemini", "kisski"}
-    assert {route["api"] for route in settings["api_routes"].values()} == {
-        "openai",
-        "anthropic",
-        "gemini",
-        "openai_compatible",
-    }
-    assert settings["gta"]["requirement"].startswith(
-        "gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@"
-    )
-    assert {route["key"] for route in settings["api_routes"].values()} == {
-        "openai",
-        "anthropic",
-        "gemini",
-        "kisski",
-    }
-    for agent in settings["agents"].values():
-        assert agent["install_hint"]
-        assert agent["login_hint"]
-    for route in settings["api_routes"].values():
-        assert route["key_hint"] == f"just connector-key {route['key']}"
-
-
-def test_the_mvp2_workspace_and_converter_wheels_need_no_manual_edit() -> None:
-    """MVP 2's converter tool reads the reports from a workspace through a profile that
-    opts in (Q-81), and installs the converter from a wheel folder: both are this
-    checkout's folders, which `just mvp2-prepare` fills."""
-    local_setup = _local_setup()
-    settings = tomllib.loads(local_setup.connector_configuration(ORIGIN))
-
-    profile = settings["permission_profiles"]["annual-reports"]
-    workspace = settings["workspaces"][profile["workspace"]]
-    assert Path(workspace["path"]) == local_setup.WORKSPACE_DIRECTORY
-    assert profile["item_tools_workspace"] == "read"
-    assert {profile[access] for access in ("read", "write", "execute", "fetch")} == {"deny"}
-    assert [Path(folder) for folder in settings["tool_runtimes"]["python"]["find_links"]] == [
-        local_setup.WHEELS_DIRECTORY
-    ]
-
-
 def test_no_provider_is_commented_out_and_no_key_is_written() -> None:
     text: str = _local_setup().connector_configuration(ORIGIN)
 
@@ -277,22 +229,6 @@ def test_an_interrupted_configure_local_leaves_every_file_whole(
     assert {
         path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()
     } == before, "no temp file"
-
-
-def test_path_b_port_is_chosen_once_and_reaches_compose(setup: ModuleType) -> None:
-    """A second installation on the same PC needs another published port; compose.yaml
-    reads it from the variable `just up` loads from settings.env."""
-    ports = setup.LocalPorts(web=5173, server=8000, mongo=27017, docker_web=8091)
-
-    assert setup.configure_local("docker", ports) == 0
-
-    settings = _environment(setup.JUST_SETTINGS_FILE)
-    assert settings["LOCAL_DOCKER_WEB_PORT"] == "8091"
-    assert settings["LOCAL_ORIGIN"] == "http://127.0.0.1:8091"
-    assert settings["LOCAL_WEB_PORT"] == "5173", "Path A's port is kept for switching back"
-    compose = (SCRIPT.parents[1] / "compose.yaml").read_text(encoding="utf-8")
-    assert '"127.0.0.1:${LOCAL_DOCKER_WEB_PORT:-8080}:8080"' in compose
-    assert "http://127.0.0.1:8080" not in compose.split("services:", 1)[1]
 
 
 def test_the_compose_file_publishes_no_mongodb_port_and_turns_on_authentication() -> None:

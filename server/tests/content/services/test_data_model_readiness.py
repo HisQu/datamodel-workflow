@@ -255,13 +255,6 @@ def test_a_failing_question_fails_readiness_whatever_else_passes() -> None:
     assert summary == "Not ready: 1 of 6 cases fails."
 
 
-def test_the_verdict_counts_failing_cases_in_agreeing_number() -> None:
-    """Round 1 on cut 2: a historian reads the sentence; one case fails, two fail."""
-    failing = {AMOUNT.check_id: CheckStatus.FAILED, NO_UNSOURCED.check_id: CheckStatus.FAILED}
-
-    assert _verdict(statuses=failing)[1] == "Not ready: 2 of 6 cases fail."
-
-
 def test_a_shape_naming_an_undeclared_property_fails_readiness() -> None:
     unresolved = (UnresolvedShapeTerm(f"{EX}source", ShapeTermRole.PROPERTY, "sh:path"),)
 

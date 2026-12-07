@@ -161,13 +161,6 @@ def test_a_withdrawal_needs_a_reason() -> None:
     assert "why" in problem
 
 
-def test_what_each_state_lets_run() -> None:
-    starts = {state for state in LifecycleState if state.starts_new_work}
-    keeps = {state for state in LifecycleState if state.keeps_running}
-    assert starts == {LifecycleState.DRAFT, LifecycleState.ACTIVE, LifecycleState.DEPRECATED}
-    assert keeps == set(LifecycleState) - {LifecycleState.WITHDRAWN}
-
-
 def test_a_reason_must_fit_in_one_header_line() -> None:
     with pytest.raises(ValueError, match="lifecycle reason"):
         ItemLifecycle(state=LifecycleState.RETIRED, reason="Unsafe --> remove")

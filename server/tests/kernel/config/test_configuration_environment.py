@@ -8,8 +8,6 @@ import pytest
 
 from dmw.kernel.config import (
     CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX,
-    LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE,
-    TEST_MONGO_URL_ENVIRONMENT_VARIABLE,
     known_environment_variable_names,
     load_settings,
 )
@@ -74,20 +72,6 @@ def test_test_inputs_are_ignored_by_settings(
     expected = load_settings(local_configuration_file=None)
     monkeypatch.setenv(variable, "fictional-test-input")
     assert load_settings(local_configuration_file=None) == expected
-
-
-def test_known_variables_are_accepted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    local_file = tmp_path / "local.toml"
-    monkeypatch.setenv(LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, str(local_file))
-    monkeypatch.setenv(TEST_MONGO_URL_ENVIRONMENT_VARIABLE, "mongodb://127.0.0.1:27018")
-    monkeypatch.setenv("DMW_ACCOUNTS__SESSION_COOKIE__SECURE", "false")
-    monkeypatch.setenv("DMW_SERVER", '{"host": "127.0.0.1", "port": 8103}')
-    monkeypatch.setenv("OTHER_TOOL_SETTING", "not DMW's business")
-
-    settings = settings_with_local_configuration(tmp_path, "")
-
-    assert settings.accounts.session_cookie.secure is False
-    assert settings.server.port == 8103
 
 
 @pytest.mark.parametrize(

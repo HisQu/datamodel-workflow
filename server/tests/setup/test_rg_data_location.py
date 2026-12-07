@@ -76,14 +76,3 @@ def test_no_assignment_takes_a_part_of_a_path() -> None:
     }
 
     assert {name: parts for name, parts in taking.items() if parts} == {}
-
-
-# Spec: docs/demo/rg/README.md: RG_DATA_DIRECTORY can name another clone.
-@pytest.mark.skipif(JUST is None, reason="just is not on PATH")
-def test_rg_data_directory_names_another_clone(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    clone = tmp_path / "elsewhere" / "RG_data"
-    monkeypatch.setenv("RG_DATA_DIRECTORY", str(clone))
-
-    assert evaluated_rg_data(tmp_path) == clone

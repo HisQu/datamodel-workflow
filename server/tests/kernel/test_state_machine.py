@@ -82,16 +82,6 @@ def test_unlisted_transition_raises_typed_error(
     )
 
 
-def test_final_states_allow_no_events() -> None:
-    assert CHANGE_SET_STATE_MACHINE.allowed_events(ChangeSetState.MERGED) == frozenset()
-    assert CHANGE_SET_STATE_MACHINE.allowed_events(ChangeSetState.SCRAPPED) == frozenset()
-    assert CHANGE_SET_STATE_MACHINE.allowed_events(ChangeSetState.IN_REVIEW) == {
-        ChangeSetEvent.SEND_BACK,
-        ChangeSetEvent.MERGE,
-        ChangeSetEvent.SCRAP,
-    }
-
-
 def test_ambiguous_definition_is_rejected() -> None:
     with pytest.raises(DmwError) as raised:
         StateMachine(

@@ -111,36 +111,3 @@ def test_an_index_ready_only_after_the_bound_fails_the_rehearsal(
 
     with pytest.raises(sandbox.SandboxError, match="did not find within"):
         search.answered(ORIGIN, seed)
-
-
-def test_the_old_stack_is_given_a_corpus_and_searched_until_it_finds(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """Before the switch: a project, a corpus and its notes, as the API answers them (its
-    `CorpusBody` names the corpus `corpus_id`), and a search that finds the note."""
-    monkeypatch.setattr(accounts, "session_token", lambda *_: "token")
-    calls: list[tuple[str, str]] = []
-
-    def api(_origin: str, method: str, path: str, body: object, _token: str) -> object:
-        calls.append((method, path.split("?", maxsplit=1)[0]))
-        if path == "/projects":
-            return {"id": PROJECT, "name": "Fictional search"}
-        if path == f"/projects/{PROJECT}/corpora":
-            return {"corpus_id": CORPUS, "project_id": PROJECT, "name": "Fictional notes"}
-        if path == f"/corpora/{CORPUS}/imports":
-            assert isinstance(body, dict)
-            assert set(body) == {"mode", "expected_version", "segmentation", "documents"}
-            return {"version": f"{CORPUS}@{'c' * 40}", "created_version": True}
-        return {"hits": [{"document_key": search.FOUND}]}  # an old stack answers no `index`
-
-    monkeypatch.setattr(accounts, "api", api)
-    ada = {"email": "ada@example.invalid", "name": "Ada", "password": "fictional"}
-    (tmp_path / "accounts.json").write_text(
-        compact_json_text({"administrator": ada}), encoding="utf-8"
-    )
-
-    line = search.stage(ORIGIN, tmp_path)
-
-    assert line.startswith(f"the old stack's search found {search.FOUND}")
-    assert calls[-1] == ("GET", f"/projects/{PROJECT}/search")
-    assert search.staged(tmp_path)

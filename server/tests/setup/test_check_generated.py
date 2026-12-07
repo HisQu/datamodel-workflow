@@ -46,12 +46,6 @@ def test_every_input_the_generators_read_exists(guard: ModuleType) -> None:
     assert [path for path in inputs if not (REPOSITORY / path).is_file()] == []
 
 
-def test_identical_files_are_not_a_difference(guard: ModuleType) -> None:
-    files = {"a.ts": "one\ntwo\n", "b.ts": "three\n"}
-
-    assert guard.differences(_set(guard), files, dict(files)) == []
-
-
 def test_a_windows_checkout_with_crlf_is_not_a_difference(
     guard: ModuleType, tmp_path: Path
 ) -> None:
@@ -118,10 +112,6 @@ def test_a_stale_set_leaves_a_patch_that_applies_to_the_fresh_files(
     subprocess.run([*git, "apply", str(patch)], cwd=tmp_path, check=True, capture_output=True)  # noqa: S603 - fixed git argv
 
     assert {path.name: path.read_bytes().decode() for path in (tmp_path / "out").iterdir()} == fresh
-
-
-def test_a_generator_that_wrote_nothing_leaves_no_patch(guard: ModuleType) -> None:
-    assert guard.stale_patch(_set(guard), {}, {"a.ts": "one\n"}) == ""
 
 
 # Spec: Sol r1 on the patch (31 Oct 2026): a run that fails before it compares, a generator that

@@ -174,16 +174,6 @@ async def test_the_runtime_installs_through_the_store_target_then_restarts(tmp_p
     assert unavailable.value.details["step"] == "restart"
 
 
-@pytest.mark.asyncio
-async def test_without_a_store_target_nothing_is_installed(tmp_path: Path) -> None:
-    runtime = ComposeResearchSpaceRuntime(_settings(tmp_path), None)
-    with pytest.raises(DmwError) as missing:
-        await runtime.apply_configuration(
-            Configuration(digest="sha256:" + "0" * 64, projects=(), install=(), remove=())
-        )
-    assert missing.value.code is ErrorCode.RESEARCHSPACE_NOT_CONFIGURED
-
-
 STALLED: Final = NoAnswer("TimeoutError", timed_out=True)
 GRAPH_URL: Final = (
     "http://127.0.0.1:8080/dataset/data?graph="

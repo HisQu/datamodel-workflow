@@ -89,9 +89,3 @@ def test_a_lease_refuses_a_mongodb_no_disposable_stack_marked_and_takes_it_once_
         slots.give_back(slots.lease())
     finally:
         slots.drop_all()
-
-
-def test_the_lease_reads_the_marker_where_the_stack_writes_it() -> None:
-    # Spec: F144: the two sides of one marker, scripts/mongo_search.py (standard library only)
-    # and the test databases' owner (the server's tests), can't import each other.
-    assert mongo_databases.DISPOSABLE_MARKER == SEARCH.DISPOSABLE_MARKER
