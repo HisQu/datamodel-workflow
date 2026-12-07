@@ -7,8 +7,8 @@ import type { AccessDecisions } from "../../../api/access/decisions";
 import type { ArtifactContent } from "../../../api/content/authoring/processContentDecoders";
 import { MODELLING_ISSUE_SCHEMA } from "../../../api/content/workItemsApi";
 import { inChosenProject } from "../../../projects/projectContextFixture";
+import { SessionContext, type SessionContextValue } from "../../../session/sessionContext";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
-import { commitToChangeSet } from "../../changeSets/changeSetChoice";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import ArtifactForm from "./ArtifactForm";
 
@@ -18,8 +18,6 @@ vi.mock("../../../api/content/reviewsApi", () => ({ getReview: vi.fn().mockResol
 vi.mock("../draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checking" }) }));
 vi.mock("../draft/DefinitionPanel", () => ({ default: () => null, CheckSummary: () => null }));
 vi.mock("../similar/SimilarItemsPanel", () => ({ default: () => null }));
-vi.mock("../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
-vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "fictional-change-set" }) }));
 
 const PROPOSING: AccessDecisions = new Map([["propose_change", { refusal: null, concern: null, remedy: null, projectId: "fictional-project" }]]);
 const ITEM_ID = "01a24e00-0000-7000-8000-00000000155e";
@@ -29,20 +27,23 @@ const issue = (reason: string): ArtifactContent => ({
   content: { problem: "No witness role.", occurrences: [], cqs: [], resolution: { reason, evidence: [`${ITEM_ID}@${"a".repeat(40)}`] } },
 });
 
-/** Opens the issue's form, presses its save control, and says whether a change set was sent. */
+/** Opens the issue's form, presses its save control, and says whether it sent anything to the server. */
 async function pressSave(content: ArtifactContent): Promise<boolean> {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.mocked(commitToChangeSet).mockClear();
+  // The server as the form meets it: reads answer empty; a write is what saving sends.
+  const server = vi.fn((_url: string, init?: RequestInit) => Promise.resolve(Response.json(init?.method === undefined || init.method === "GET" ? { items: [] } : {})));
+  vi.stubGlobal("fetch", server);
   const container = document.createElement("div");
   const root = createRoot(container);
   const form = createElement(ArtifactForm, { projectId: "fictional-project", options, base: { reference: `${ITEM_ID}@${"b".repeat(40)}`, itemId: ITEM_ID, content } });
-  const router = createMemoryRouter([{ path: "/", element: form }]);
+  const signedIn = { session: { status: "signedIn", session: { account: { userId: "fictional-user" } } } } as unknown as SessionContextValue;
+  const router = createMemoryRouter([{ path: "/", element: createElement(SessionContext.Provider, { value: signedIn }, form) }]);
   try {
     await act(async () => { await Promise.resolve(); root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", PROPOSING)); });
     const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "authoring.changeSet.add");
     expect(save).toBeDefined();
-    await act(async () => { save?.click(); await Promise.resolve(); });
-    return vi.mocked(commitToChangeSet).mock.calls.length > 0;
+    await act(async () => { save?.click(); await Promise.resolve(); await Promise.resolve(); });
+    return server.mock.calls.some(([, init]) => init?.method !== undefined && init.method !== "GET");
   } finally {
     await act(async () => { await Promise.resolve(); root.unmount(); });
     vi.unstubAllGlobals();
