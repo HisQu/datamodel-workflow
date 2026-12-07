@@ -109,27 +109,37 @@ def _problems(
     return [problem.message for problem in definition_problems(content, "content", context)]
 
 
-def test_a_required_input_nothing_binds_or_fills_is_not_bound() -> None:
-    assert "Required input 'note' is not bound." in _problems(NOTED)
-
-
-def test_a_default_of_the_steps_own_declaration_fills_it() -> None:
-    assert "Required input 'note' is not bound." not in _problems(DEFAULTED)
-
-
-def test_a_declared_workflow_input_fills_it_at_the_start() -> None:
-    exposed: JsonValue = [
-        {
-            "name": "note",
-            "accepts": [TEXT],
-            "required": True,
-            "default": None,
-            "label": "Note",
-            "description": "",
-            "destination": "read.note",
-        }
-    ]
-    assert "Required input 'note' is not bound." not in _problems(NOTED, declared_inputs=exposed)
+@pytest.mark.parametrize(
+    ("step", "workflow", "bound"),
+    [
+        (NOTED, {}, False),
+        (DEFAULTED, {}, True),  # a default of the step's own declaration fills it
+        (
+            NOTED,
+            {
+                "declared_inputs": [
+                    {
+                        "name": "note",
+                        "accepts": [TEXT],
+                        "required": True,
+                        "default": None,
+                        "label": "Note",
+                        "description": "",
+                        "destination": "read.note",
+                    }
+                ]
+            },
+            True,  # a declared Workflow input fills it at the start
+        ),
+    ],
+    ids=["nothing fills it", "its default", "a declared Workflow input"],
+)
+def test_a_required_input_nothing_binds_or_fills_is_not_bound(
+    step: VersionRef, workflow: dict[str, JsonValue], *, bound: bool
+) -> None:
+    assert (
+        "Required input 'note' is not bound." in _problems(step, STEPS, **workflow)
+    ) is not bound
 
 
 RANKED: Final = VersionRef(

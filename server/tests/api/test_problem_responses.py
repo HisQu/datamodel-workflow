@@ -120,21 +120,21 @@ def test_request_validation_failure_is_422_problem_without_echoing_input(
     assert "fictional-not-a-number" not in response.text
 
 
-def test_unknown_route_is_404_problem(client: TestClient) -> None:
-    response = client.get("/fictional/no-such-route")
+@pytest.mark.parametrize(
+    ("method", "path", "status", "code", "allow"),
+    [
+        ("GET", "/fictional/no-such-route", 404, "route_not_found", None),
+        ("POST", "/api/health/live", 405, "method_not_allowed", "GET"),
+    ],
+)
+def test_unknown_route_is_404_problem(
+    client: TestClient, *, method: str, path: str, status: int, code: str, allow: str | None
+) -> None:
+    response = client.request(method, path)
 
-    assert response.status_code == 404
-    _assert_problem(
-        response.json(), status=404, code="route_not_found", path="/fictional/no-such-route"
-    )
-
-
-def test_wrong_method_is_405_problem_with_allow_header(client: TestClient) -> None:
-    response = client.post("/api/health/live")
-
-    assert response.status_code == 405
-    _assert_problem(response.json(), status=405, code="method_not_allowed", path="/api/health/live")
-    assert response.headers["allow"] == "GET"
+    assert response.status_code == status
+    _assert_problem(response.json(), status=status, code=code, path=path)
+    assert response.headers.get("allow") == allow
 
 
 def test_failure_after_response_started_is_logged_and_re_raised(

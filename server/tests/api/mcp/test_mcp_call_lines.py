@@ -169,24 +169,39 @@ def test_missing_recorded_fields_fall_back_to_generic_line(name: str) -> None:
     assert MCP_TOOLS[name].summarize({}, {}) is None
 
 
-@pytest.mark.parametrize("title", [None, "Fictional private title"])
-def test_personal_memory_title_never_appears(title: str | None) -> None:
-    arguments, summary = CALLS["save_memory"]
-    line = MCP_TOOLS["save_memory"].summarize({**arguments, "title": title}, summary)
+@pytest.mark.parametrize(
+    ("arguments", "summary", "en", "de"),
+    [
+        (
+            {**CALLS["save_memory"][0], "title": None},
+            CALLS["save_memory"][1],
+            "Saved a memory → proposed",
+            "Erinnerung gespeichert → vorgeschlagen",
+        ),
+        (
+            {**CALLS["save_memory"][0], "title": "Fictional private title"},
+            CALLS["save_memory"][1],
+            "Saved a memory → proposed",
+            "Erinnerung gespeichert → vorgeschlagen",
+        ),
+        # Every memory is its owner's (J-01 (a)): its title stays out of the Thread, also from
+        # a call recorded when it was a project memory.
+        (
+            {"title": "Harbour rules", "scope": "project"},
+            {"state": "active"},
+            "Saved a memory → active",
+            "Erinnerung gespeichert → aktiv",
+        ),
+    ],
+    ids=["no title", "private title", "recorded as a project memory"],
+)
+def test_personal_memory_title_never_appears(
+    arguments: dict[str, JsonValue], summary: dict[str, JsonValue], en: str, de: str
+) -> None:
+    line = MCP_TOOLS["save_memory"].summarize(arguments, summary)
     assert line is not None
-    assert line.en == "Saved a memory → proposed"
-    assert line.de == "Erinnerung gespeichert → vorgeschlagen"
-
-
-def test_a_saved_memory_never_names_its_title() -> None:
-    """Every memory is its owner's (J-01 (a)): its title stays out of the Thread, also from
-    a call recorded when it was a project memory."""
-    line = MCP_TOOLS["save_memory"].summarize(
-        {"title": "Harbour rules", "scope": "project"}, {"state": "active"}
-    )
-    assert line is not None
-    assert line.en == "Saved a memory → active"
-    assert line.de == "Erinnerung gespeichert → aktiv"
+    assert line.en == en
+    assert line.de == de
 
 
 @pytest.mark.parametrize("tool", ["read_source_text", "read_process_item", "item_usages"])

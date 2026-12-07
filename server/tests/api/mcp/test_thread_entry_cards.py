@@ -317,22 +317,29 @@ async def test_a_person_steps_inputs_and_the_answer_are_values_of_their_entries(
     assert "".join(await _pieces(context, f"#{request + 1}", "@text")) == comment
 
 
-async def test_a_value_the_entry_lacks_is_refused_with_the_values_it_has() -> None:
-    context = _context(_started({"intent.comment": INTENT}))
-
+@pytest.mark.parametrize(
+    ("entries", "arguments", "values"),
+    [
+        (
+            _started({"intent.comment": INTENT}),
+            {"entry": "#1", "value": "intent.notes"},
+            ["intent.comment"],
+        ),
+        (
+            LogBuilder().started(workflow=True).attached().entries,
+            {"entry": "#2", "value": "@text"},
+            [],
+        ),
+    ],
+    ids=["another value", "no values"],
+)
+async def test_a_value_the_entry_lacks_is_refused_with_the_values_it_has(
+    entries: list[ThreadEntry], arguments: dict[str, JsonValue], values: list[str]
+) -> None:
     with pytest.raises(DmwError) as refused:
-        await _answer(context, {"entry": "#1", "value": "intent.notes"})
+        await _answer(_context(entries), arguments)
 
-    assert refused.value.details["values"] == ["intent.comment"]
-
-
-async def test_an_entry_with_no_values_refuses_a_value_read() -> None:
-    log = LogBuilder().started(workflow=True).attached()
-
-    with pytest.raises(DmwError) as refused:
-        await _answer(_context(log.entries), {"entry": "#2", "value": "@text"})
-
-    assert refused.value.details["values"] == []
+    assert refused.value.details["values"] == values
 
 
 @pytest.mark.parametrize(

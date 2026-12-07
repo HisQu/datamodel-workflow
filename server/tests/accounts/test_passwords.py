@@ -121,13 +121,18 @@ async def test_a_cancelled_caller_holds_its_permit_until_its_worker_ends(
     ("plaintext", "broken_rule"),
     [
         pytest.param("x" * 11, "minimum_length", id="too short"),
+        pytest.param("x" * 12, None, id="shortest"),
+        pytest.param("x" * 64, None, id="longest"),
         pytest.param("x" * 65, "maximum_length", id="too long"),
     ],
 )
 def test_policy_names_the_broken_rule_but_never_the_password(
-    plaintext: str, broken_rule: str
+    plaintext: str, broken_rule: str | None
 ) -> None:
     policy = PasswordPolicy(minimum_length=12, maximum_length=64)
+    if broken_rule is None:
+        policy.check(Password(plaintext))  # the bounds themselves pass
+        return
 
     with pytest.raises(DmwError) as raised:
         policy.check(Password(plaintext))
@@ -135,10 +140,3 @@ def test_policy_names_the_broken_rule_but_never_the_password(
     assert raised.value.code is ErrorCode.INVALID_VALUE
     assert raised.value.details == {"field": "password", "rule": broken_rule}
     assert plaintext not in str(raised.value)
-
-
-def test_policy_accepts_the_bounds() -> None:
-    policy = PasswordPolicy(minimum_length=12, maximum_length=64)
-
-    policy.check(Password("x" * 12))
-    policy.check(Password("x" * 64))

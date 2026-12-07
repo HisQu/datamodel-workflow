@@ -168,37 +168,27 @@ def test_a_wire_nothing_takes_is_refused(items: Fixture) -> None:
 # 7 · Only slots
 
 
-def test_a_wire_to_a_tool_parameter_is_refused(items: Fixture) -> None:
-    parent = workflow(
-        "Parent",
-        [
-            use("intent", items.intent),
-            nest("examples", items.examples, wires={"count": ("intent", "comment")}),
-        ],
-    )
-
-    assert "no input slot" in refusal_of(items, parent)
-
-
-def test_a_wire_to_a_thread_binding_input_is_refused(items: Fixture) -> None:
-    subject = items.add(
-        162,
-        workflow(
-            "Subject input",
-            [
-                nest(
-                    "develop",
-                    items.skeleton,
-                    {"produce": items.draft, "check": items.check, "review": items.review},
-                )
-            ],
-            declared_inputs=[declared("subject", "develop.produce.subject", "text")],
-        ),
-    )
-    parent = workflow(
-        "Parent",
-        [use("intent", items.intent), nest("q", subject, wires={"subject": ("intent", "comment")})],
-    )
+@pytest.mark.parametrize("target", ["tool parameter", "thread binding input"])
+def test_a_wire_to_a_tool_parameter_is_refused(items: Fixture, target: str) -> None:
+    if target == "tool parameter":
+        wired = nest("examples", items.examples, wires={"count": ("intent", "comment")})
+    else:
+        subject = items.add(
+            162,
+            workflow(
+                "Subject input",
+                [
+                    nest(
+                        "develop",
+                        items.skeleton,
+                        {"produce": items.draft, "check": items.check, "review": items.review},
+                    )
+                ],
+                declared_inputs=[declared("subject", "develop.produce.subject", "text")],
+            ),
+        )
+        wired = nest("q", subject, wires={"subject": ("intent", "comment")})
+    parent = workflow("Parent", [use("intent", items.intent), wired])
 
     assert "no input slot" in refusal_of(items, parent)
 

@@ -6,7 +6,6 @@ ontology; the DMW process ontology seed's own target is read as shipped."""
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Final
 
 import pytest
@@ -54,20 +53,28 @@ def test_the_module_names_its_release_and_the_notes_of_that_version() -> None:
 
 
 @pytest.mark.parametrize(
-    ("removed", "problem"),
+    ("replaced", "problem"),
     [
-        (b'    owl:versionInfo "2.1.0" ;\n', "owl:versionInfo"),
-        (b"    owl:versionIRI <https://example.org/fictional/2.1.0> ;\n", "owl:versionIRI"),
+        (((b'    owl:versionInfo "2.1.0" ;\n', b""),), "owl:versionInfo"),
+        (
+            ((b"    owl:versionIRI <https://example.org/fictional/2.1.0> ;\n", b""),),
+            "owl:versionIRI",
+        ),
+        (
+            ((b"2.1.0: a new class.", b"x"), (b"2.1.0: eine", b"eine")),
+            r"no skos:changeNote for version 2.1.0",
+        ),
     ],
+    ids=["versionInfo", "versionIRI", "changeNote"],
 )
-def test_a_module_without_its_version_is_not_released(removed: bytes, problem: str) -> None:
+def test_a_module_without_its_version_is_not_released(
+    replaced: tuple[tuple[bytes, bytes], ...], problem: str
+) -> None:
+    module = MODULE
+    for old, new in replaced:
+        module = module.replace(old, new)
     with pytest.raises(DmwError, match=problem):
-        _header(MODULE.replace(removed, b""))
-
-
-def test_a_release_needs_a_change_note_for_its_version() -> None:
-    with pytest.raises(DmwError, match=r"no skos:changeNote for version 2.1.0"):
-        _header(MODULE.replace(b"2.1.0: a new class.", b"x").replace(b"2.1.0: eine", b"eine"))
+        _header(module)
 
 
 def test_a_target_that_names_one_path_twice_is_refused() -> None:

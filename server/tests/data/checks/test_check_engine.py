@@ -309,8 +309,18 @@ async def test_disjointness_violation_is_reported_with_the_axioms_involved() -> 
     assert unsatisfiable.status is CheckStatus.PASSED
 
 
-async def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
-    unsatisfiable_class = RdfGraphSource("unsatisfiable", UNSATISFIABLE_CLASS_TURTLE.encode())
+@pytest.mark.parametrize(
+    ("turtle", "focus", "rule"),
+    [
+        (UNSATISFIABLE_CLASS_TURTLE, "MonasteryMonk", None),
+        (INTERSECTION_CLASS_TURTLE, "MonasteryPerson", "subclass-of-disjoint-intersection"),
+    ],
+    ids=["under two disjoint classes", "equivalent to their intersection"],
+)
+async def test_class_under_two_disjoint_classes_is_unsatisfiable(
+    turtle: str, focus: str, rule: str | None
+) -> None:
+    unsatisfiable_class = RdfGraphSource("unsatisfiable", turtle.encode())
 
     report = await _run(model=(CORE, unsatisfiable_class), consistency=True)
     consistency, unsatisfiable = report.results
@@ -319,24 +329,10 @@ async def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
     assert unsatisfiable.check_id == UNSATISFIABLE_CLASSES_CHECK_ID
     assert unsatisfiable.status is CheckStatus.FAILED
     assert {finding.focus for finding in unsatisfiable.findings} == {
-        f"<{FICTIONAL_NAMESPACE}MonasteryMonk>"
+        f"<{FICTIONAL_NAMESPACE}{focus}>"
     }
-
-
-async def test_class_equivalent_to_an_intersection_of_disjoint_classes_is_unsatisfiable() -> None:
-    intersection = RdfGraphSource("intersection", INTERSECTION_CLASS_TURTLE.encode())
-
-    report = await _run(model=(CORE, intersection), consistency=True)
-    consistency, unsatisfiable = report.results
-
-    assert consistency.status is CheckStatus.PASSED
-    assert unsatisfiable.status is CheckStatus.FAILED
-    assert {finding.focus for finding in unsatisfiable.findings} == {
-        f"<{FICTIONAL_NAMESPACE}MonasteryPerson>"
-    }
-    assert {finding.rule for finding in unsatisfiable.findings} == {
-        "subclass-of-disjoint-intersection"
-    }
+    if rule is not None:
+        assert {finding.rule for finding in unsatisfiable.findings} == {rule}
 
 
 async def test_too_large_input_makes_every_check_cannot_run() -> None:

@@ -214,26 +214,29 @@ async def test_context_graphs_count_towards_the_input_limit() -> None:
     assert result.cannot_run_reason is CannotRunReason.INPUT_TOO_LARGE
 
 
-async def test_a_context_graph_that_could_not_be_built_stops_every_check() -> None:
-    unreadable = ContextGraph(iri=CONTEXT_IRI, sources=(), problem="the artifact has no Turtle")
-
-    report = await _run(shapes=(_shapes("shared", SHARED_TRIGGER_SHAPES),), context=(unreadable,))
+@pytest.mark.parametrize(
+    ("context", "named"),
+    [
+        (
+            ContextGraph(iri=CONTEXT_IRI, sources=(), problem="the artifact has no Turtle"),
+            "the artifact has no Turtle",
+        ),
+        (
+            ContextGraph(
+                iri=CONTEXT_IRI,
+                sources=(RdfGraphSource(name="broken reference", turtle=b"ref:Ernte a"),),
+            ),
+            "broken reference",
+        ),
+    ],
+    ids=["not built", "does not parse"],
+)
+async def test_a_context_graph_that_could_not_be_built_stops_every_check(
+    context: ContextGraph, named: str
+) -> None:
+    report = await _run(shapes=(_shapes("shared", SHARED_TRIGGER_SHAPES),), context=(context,))
 
     (result,) = report.results
     assert result.status is CheckStatus.CANNOT_RUN
     assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
-    assert "the artifact has no Turtle" in result.summary
-
-
-async def test_a_context_graph_that_does_not_parse_stops_every_check() -> None:
-    broken = ContextGraph(
-        iri=CONTEXT_IRI,
-        sources=(RdfGraphSource(name="broken reference", turtle=b"ref:Ernte a"),),
-    )
-
-    report = await _run(shapes=(_shapes("shared", SHARED_TRIGGER_SHAPES),), context=(broken,))
-
-    (result,) = report.results
-    assert result.status is CheckStatus.CANNOT_RUN
-    assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
-    assert "broken reference" in result.summary
+    assert named in result.summary

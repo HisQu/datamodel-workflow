@@ -63,6 +63,11 @@ def test_a_link_into_a_github_repository_names_its_branch_tag_or_commit(
         ("", VersionReference(None, None)),
         ("v0.7.0", VersionReference(None, "v0.7.0")),
         ("feature/offices", VersionReference(None, "feature/offices")),
+        # Only a refusal withholds a long word; a long branch name is read as written.
+        (
+            "offices-and-status-for-the-new-project",
+            VersionReference(None, "offices-and-status-for-the-new-project"),
+        ),
         ("git@github.com:Fictional/Ontology.git main", VersionReference(REPOSITORY, "main")),
         (
             "https://github.com/Fictional/Ontology/tree/old main",
@@ -91,12 +96,6 @@ def test_a_ref_alone_another_host_or_an_address_and_a_ref(
     text: str, expected: VersionReference
 ) -> None:
     assert version_reference(text) == expected
-
-
-def test_a_long_branch_name_still_reads() -> None:
-    # Only a refusal withholds a long word; a long branch name is read as written.
-    branch = "offices-and-status-for-the-new-project"
-    assert version_reference(branch) == VersionReference(None, branch)
 
 
 @pytest.mark.parametrize(
