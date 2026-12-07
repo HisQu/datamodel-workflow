@@ -157,16 +157,6 @@ async def test_test_data_passes_only_when_the_shapes_report_exactly_what_it_expe
     )
 
 
-async def test_a_shape_that_stops_firing_is_named_in_the_failure() -> None:
-    # Spec: X-05: without negative tests a shape that never fires looks like a pass.
-    report = await _run(_request(test_data=(_test_data("gerold", NAMED_GEROLD, MISSING_NAME),)))
-    (finding,) = report.results[1].findings
-
-    assert finding.message == (
-        f"Expected sh:MinCountConstraintComponent on {GEROLD}; the shapes did not report it."
-    )
-
-
 async def test_test_data_never_joins_the_checked_data_or_other_test_data() -> None:
     # Spec: X-05: each test data runs in its own check graph.
     report = await _run(

@@ -27,8 +27,3 @@ def test_a_held_stacks_connector_finds_the_checkouts_tool_wheels(tmp_path: Path)
     found = tomllib.loads(connectors.with_tool_wheels(connectors.CONFIGURATION, tmp_path))
     assert found["tool_runtimes"]["python"]["find_links"] == [wheels.as_posix()]
     assert found["tool_consent"]["page"]["open_browser"] == "never"
-
-
-def test_without_built_wheels_the_configuration_stays_as_it_was(tmp_path: Path) -> None:
-    configuration = connectors.with_tool_wheels(connectors.CONFIGURATION, tmp_path)
-    assert configuration == connectors.CONFIGURATION

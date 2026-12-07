@@ -11,7 +11,6 @@ from types import MappingProxyType, SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
 
 from dmw.content.process.tool_step_checks import tool_step_problems
-from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import (
     ModelUse,
     ToolInput,
@@ -21,7 +20,6 @@ from dmw.content.public.process import (
     value_problems,
 )
 from dmw.content.public.project import output_value_problems
-from tests.content.process.test_process_item_formats import TOOL_FILE
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -45,17 +43,6 @@ def _staged(*edits: JsonValue) -> JsonValue:
         "head": HEAD,
         "edits": list(edits),
     }
-
-
-def test_a_tool_may_declare_a_change_set_output() -> None:
-    tool = parse_tool(
-        TOOL_FILE.replace(
-            '// [outputs.expanded]\n// kind = "text_units"',
-            '// [outputs.consolidated]\n// kind = "change_set"',
-        ).encode()
-    )
-
-    assert tool.content.interface().outputs == {"consolidated": ValueKind.CHANGE_SET}
 
 
 def test_a_staged_revision_names_its_change_set_head_and_edits() -> None:

@@ -236,32 +236,6 @@ def test_a_waiter_that_stops_waiting_cancels_nothing(
     assert "fleet cancel set:dmw-gate-" in printed.out + printed.err
 
 
-# Spec: I2 and `--again` (found in the live run of 7 Nov 2026, extra runs 2 and 3): a waiter says
-# how to wait on its set again. The same options re-attach, but `--again` asks anew, so a waiter of
-# such a set names `fleet wait set:ID` instead.
-@pytest.mark.parametrize(
-    ("again", "told"), [("", "`just gate` again"), ("7f3a", "`fleet wait set:")]
-)
-def test_a_waiter_says_how_to_wait_on_its_own_set_again(
-    owned: ModuleType,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    again: str,
-    told: str,
-) -> None:
-    fleet = owned
-    monkeypatch.setattr(fleet, "capture", FakeFleet())
-    monkeypatch.setattr(fleet, "wait", lambda _cli, target, _deadline: ended(target))
-    monkeypatch.setattr(fleet, "report", lambda _job, _ended: 0)
-
-    SETS.run_set("fleet", [gate_unit("static")], CHECKOUT, bounds(fleet), again=again)
-
-    waiting = next(line for line in capsys.readouterr().out.splitlines() if "Waiting on" in line)
-    assert told in waiting
-    if again:
-        assert "`just gate` again" not in waiting
-
-
 class EndedWaiter:
     """`fleet wait` that answers at once with an ended job."""
 

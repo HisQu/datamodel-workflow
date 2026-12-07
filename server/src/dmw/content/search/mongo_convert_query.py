@@ -104,21 +104,3 @@ def query_to_mongodb(
                 }
 
     return results[id(ast)]
-
-
-def list_to_mongodb(asts, path, exact_analyzer, partial_words=False, scoring_option=None):
-    """Convert a list of query ASTs into a MongoDB AND compound query."""
-    return {
-        "compound": {
-            "must": [
-                query_to_mongodb(
-                    ast,
-                    path=path,
-                    exact_analyzer=exact_analyzer,
-                    partial_words=partial_words,
-                    scoring_option=scoring_option,
-                )
-                for ast in asts
-            ]
-        }
-    }

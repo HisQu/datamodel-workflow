@@ -10,6 +10,8 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Final
 
+import pytest
+
 from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport, PreferredReasoningLevels
 from dmw.threads.capabilities.reasoning_levels import (
     standard_reasoning_effort,
@@ -48,13 +50,18 @@ def _effort(route: AgentRoute | ApiKeyRoute, report: CapabilityReport | None) ->
     return chosen.reasoning_effort or next(iter(chosen.preferred_reasoning_efforts), None)
 
 
-def test_the_runs_own_level_wins_over_both_preferences() -> None:
-    chosen = STANDARD.model_copy(update={"reasoning_effort": "low"})
-    assert _effort(chosen, _report("low", "medium", "high")) == "low"
-
-
-def test_standard_takes_the_persons_level_before_the_installations() -> None:
-    assert _effort(STANDARD, _report("low", "medium", "high")) == "medium"
+@pytest.mark.parametrize(
+    ("route", "effort"),
+    [
+        (STANDARD.model_copy(update={"reasoning_effort": "low"}), "low"),  # the Run's own wins
+        (STANDARD, "medium"),  # then the person's, before the installation's
+    ],
+    ids=["the Run's own level", "standard"],
+)
+def test_standard_takes_the_persons_level_before_the_installations(
+    route: AgentRoute, effort: str
+) -> None:
+    assert _effort(route, _report("low", "medium", "high")) == effort
 
 
 def _preference(route: AgentRoute, report: CapabilityReport | None) -> list[str]:

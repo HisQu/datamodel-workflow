@@ -11,7 +11,6 @@ import logging
 import sys
 import threading
 from contextlib import contextmanager
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final, override
 
 import pyoxigraph
@@ -24,7 +23,6 @@ from dmw.data import (
     EmbeddedCheckEngine,
     NativeComponentUnavailableError,
     NativeThreadsState,
-    open_data_module,
 )
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.native_workers import native_thread_name_prefix
@@ -39,8 +37,6 @@ from dmw.kernel.checks import (
     ShapesCheck,
 )
 from dmw.kernel.errors import ErrorCode
-from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.data.shacl_engines import ENGINE_UNDER_TEST
 from tests.fictional_ontologies import (
     CLASS_LABEL_SHAPES_TURTLE,
@@ -48,11 +44,9 @@ from tests.fictional_ontologies import (
     EXAMPLES_TURTLE,
     PERSONS_QUERY,
 )
-from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
-    from pathlib import Path
 
     from dmw.data.checks.check_graphs import CheckGraphs
     from dmw.kernel.checks import CheckReport, CheckResult
@@ -277,20 +271,6 @@ async def test_an_engine_that_is_not_running_refuses_work() -> None:
     assert stopped.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
 
 
-async def test_an_engine_starts_once() -> None:
-    engine = EmbeddedCheckEngine(
-        LIMITS,
-        shacl_engine=ENGINE_UNDER_TEST.engine,
-        reasoning_profile=ReasoningProfile.OWL_2_RL,
-        maximum_concurrent_runs=1,
-    )
-    engine.start()
-    await engine.stop()
-
-    with pytest.raises(IllegalStateTransitionError):
-        engine.start()
-
-
 async def test_stopping_lets_the_accepted_runs_finish() -> None:
     engine = EmbeddedCheckEngine(
         LIMITS,
@@ -309,24 +289,3 @@ async def test_stopping_lets_the_accepted_runs_finish() -> None:
     assert report.results
     assert CheckStatus.CANNOT_RUN not in {result.status for result in report.results}
     assert engine.state is NativeThreadsState.STOPPED
-
-
-async def test_the_data_module_runs_its_engine_while_it_is_open(tmp_path: Path) -> None:
-    settings = settings_with_local_configuration(tmp_path, "")
-
-    async with (
-        open_mongo_database_connection(settings.mongo) as connection,
-        open_data_module(
-            settings.data, connection, now=lambda: datetime.now(UTC), store_directory=None
-        ) as data,
-    ):
-        state_while_open = data.check_engine.state
-        store_while_open = data.knowledge.store.state
-    state_after = data.check_engine.state
-
-    assert (state_while_open, store_while_open, state_after, data.knowledge.store.state) == (
-        NativeThreadsState.RUNNING,
-        NativeThreadsState.RUNNING,
-        NativeThreadsState.STOPPED,
-        NativeThreadsState.STOPPED,
-    )

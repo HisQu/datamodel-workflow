@@ -64,14 +64,29 @@ class _BusyCredentials:
         await finish_despite_cancellation(self._released.wait())
 
 
-@pytest.mark.parametrize("case", ["provider_silent", "connection_busy"])
-async def test_a_repository_check_that_takes_too_long_answers_with_its_cause(case: str) -> None:
+@pytest.mark.parametrize(
+    ("case", "named"),
+    [
+        ("provider_silent", {"reason": "timeout", "provider": "github"}),
+        ("connection_busy", {"reason": "timeout", "provider": "github"}),
+        # Spec (live, 30 Nov): when GitHub does not answer the view without credentials in
+        # time, the check cannot tell whether the repository is public, so it says GitHub took
+        # too long; it never asks the person to connect GitHub for a repository it could not see.
+        ("provider_timed_out", {"reason": "timeout"}),
+    ],
+)
+async def test_a_repository_check_that_takes_too_long_answers_with_its_cause(
+    case: str, named: dict[str, str]
+) -> None:
     # Spec (live, 30 Nov): the check answers before the web container's proxy stops waiting
     # (120 s, frontend/nginx.conf), with a refusal that says it took too long and what to do,
     # not a proxy's page the app can only read as "the server does not answer". It answers at
     # its deadline even while the person's connection runs work that may not stop half-way.
     released = asyncio.Event()
-    provider = cast("ExternalProvider", _Provider(released))
+    provider = cast(
+        "ExternalProvider",
+        _TimingOutProvider() if case == "provider_timed_out" else _Provider(released),
+    )
     service = ExternalConnectionService(
         slots={"github": ProviderSlot("github", lambda _remote: REPOSITORY, provider, None)},
         records=cast("ExternalConnectionRecords", _Records(connected=case == "connection_busy")),
@@ -97,8 +112,7 @@ async def test_a_repository_check_that_takes_too_long_answers_with_its_cause(cas
         await asyncio.sleep(0)
 
     assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
-    assert raised.value.details["reason"] == "timeout"
-    assert raised.value.details["provider"] == "github"
+    assert named.items() <= raised.value.details.items()
 
 
 class _TimingOutProvider:
@@ -110,28 +124,3 @@ class _TimingOutProvider:
 
     async def inspect(self, _repository: RepositoryLocator, _token: object) -> None:
         raise provider_timed_out(self.display_name, 20)
-
-
-async def test_a_providers_timeout_reaches_the_person_as_one_not_as_connect() -> None:
-    # Spec (live, 30 Nov): when GitHub does not answer the view without credentials in time, the
-    # check cannot tell whether the repository is public, so it says GitHub took too long; it
-    # never asks the person to connect GitHub for a repository it could not see.
-    provider = cast("ExternalProvider", _TimingOutProvider())
-    service = ExternalConnectionService(
-        slots={"github": ProviderSlot("github", lambda _remote: REPOSITORY, provider, None)},
-        records=cast("ExternalConnectionRecords", _Records(connected=False)),
-        credentials=cast("ConnectionCredentials", object()),
-        access=cast("AccessControl", object()),
-        clock=cast("Clock", object()),
-        callback_url=lambda kind: f"https://dmw.example/{kind}",
-        attempt_lifetime=timedelta(minutes=10),
-    )
-
-    with pytest.raises(DmwError) as raised:
-        await service.check_repository(
-            cast("Principal", SimpleNamespace(user_id=UserId.generate())),
-            "https://github.example/team/letters",
-        )
-
-    assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
-    assert raised.value.details["reason"] == "timeout"

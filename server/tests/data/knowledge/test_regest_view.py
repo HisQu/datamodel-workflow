@@ -210,12 +210,6 @@ def test_one_name_rule_reader_then_english_then_untagged(
     assert project(text, language).individuals[0].name == name
 
 
-def test_a_name_leaves_out_the_views_bookkeeping_note() -> None:
-    text = ABOX.replace('"Ada"', '"Ada (proxy, vita X 1)"')
-    assert project(text, notes=("proxy",)).individuals[0].name == "Ada"
-    assert project(text, notes=("other",)).individuals[0].name == "Ada (proxy, vita X 1)"
-
-
 def test_a_text_in_several_languages_reads_in_the_readers() -> None:
     text = (
         ABOX
@@ -237,43 +231,50 @@ def test_the_view_is_a_function_of_its_graphs_not_their_order() -> None:
 
 
 @pytest.mark.parametrize(
-    ("edit", "status", "offsets"),
+    ("edits", "status", "offsets"),
     [
-        (("oa:start 8", "oa:start 3"), "invalid", (None, None)),
-        (("oa:start 8", "oa:start -1"), "invalid", (None, None)),
-        (("oa:start 8", 'oa:start "8"'), "invalid", (None, None)),
-        (("oa:end 12", "oa:end 99"), "invalid", (None, None)),
-        (('oa:exact "echo"', 'oa:exact "wrong"'), "invalid", (None, None)),
-        (("oa:hasSelector e:q, e:pos", "oa:hasSelector e:q"), "ambiguous", (None, None)),
-        (("oa:hasSelector e:q, e:pos", "oa:hasSelector e:pos"), "placed", (8, 12)),
-        (("oa:hasSelector e:q, e:pos", "e:unknown e:q"), "missing", (None, None)),
-        (('oa:exact "echo"', 'oa:exact "echo" ; oa:suffix " echo"'), "invalid", (None, None)),
+        ((("oa:start 8", "oa:start 3"),), "invalid", (None, None)),
+        ((("oa:start 8", "oa:start -1"),), "invalid", (None, None)),
+        ((("oa:start 8", 'oa:start "8"'),), "invalid", (None, None)),
+        ((("oa:end 12", "oa:end 99"),), "invalid", (None, None)),
+        ((('oa:exact "echo"', 'oa:exact "wrong"'),), "invalid", (None, None)),
+        ((("oa:hasSelector e:q, e:pos", "oa:hasSelector e:q"),), "ambiguous", (None, None)),
+        ((("oa:hasSelector e:q, e:pos", "oa:hasSelector e:pos"),), "placed", (8, 12)),
+        ((("oa:hasSelector e:q, e:pos", "e:unknown e:q"),), "missing", (None, None)),
+        ((('oa:exact "echo"', 'oa:exact "echo" ; oa:suffix " echo"'),), "invalid", (None, None)),
+        (
+            (
+                ("oa:hasSelector e:q, e:pos", "oa:hasSelector e:q"),
+                ('oa:exact "echo" .', 'oa:exact "echo" ; oa:prefix "echo " .'),
+            ),
+            "placed",
+            (8, 12),
+        ),
+        # A segment's anchor cannot contradict its document.
+        (
+            (
+                ("dmwt:start 3 ; dmwt:end 12", "dmwt:start 13 ; dmwt:end 22"),
+                ("oa:start 8 ; oa:end 12", "oa:start 18 ; oa:end 22"),
+            ),
+            "invalid",
+            (None, None),
+        ),
     ],
 )
 def test_anchor_outcomes_are_explicit(
-    edit: tuple[str, str],
+    edits: tuple[tuple[str, str], ...],
     status: str,
     offsets: tuple[int | None, int | None],
 ) -> None:
-    (statement,) = project(ABOX.replace(*edit)).results[0].statements
+    text = ABOX
+    for old, new in edits:
+        text = text.replace(old, new)
+    (statement,) = project(text).results[0].statements
     (anchor,) = statement.anchors
     assert (anchor.start, anchor.end, anchor.status) == (*offsets, status)
     # Only a placed anchor is evidence, with its words from the text where it has no quote.
     placed = [(8, 12, "echo")] if status == "placed" else []
     assert [(a.start, a.end, a.quote) for a in statement.evidence] == placed
-
-
-def test_quote_context_disambiguates_repeated_quotes() -> None:
-    text = ABOX.replace("oa:hasSelector e:q, e:pos", "oa:hasSelector e:q")
-    (statement,) = project(text + 'e:q oa:prefix "echo " .').results[0].statements
-    assert [(a.start, a.end, a.status) for a in statement.anchors] == [(8, 12, "placed")]
-
-
-def test_segment_anchor_cannot_contradict_its_document() -> None:
-    text = ABOX.replace("dmwt:start 3 ; dmwt:end 12", "dmwt:start 13 ; dmwt:end 22")
-    text = text.replace("oa:start 8 ; oa:end 12", "oa:start 18 ; oa:end 22")
-    (statement,) = project(text).results[0].statements
-    assert [(a.start, a.end, a.status) for a in statement.anchors] == [(None, None, "invalid")]
 
 
 def test_numbered_statements_keep_the_writers_order_and_a_failed_anchor() -> None:

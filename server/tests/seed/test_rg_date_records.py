@@ -161,6 +161,10 @@ def _reports(graphs: dict[str, bytes]) -> dict[str, CheckReport]:
         return asyncio.run(run(Path(folder)))
 
 
+# One worker checks the date records for all of them; spread, each ran them (48 s).
+pytestmark = pytest.mark.xdist_group("rg_date_records")
+
+
 @pytest.fixture(scope="module")
 def reports() -> dict[str, CheckReport]:
     # Module scope runs before the autouse `isolated_environment`, so it keeps the

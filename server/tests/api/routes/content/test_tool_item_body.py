@@ -4,6 +4,8 @@ needs no second one. Fictional tools only."""
 
 from __future__ import annotations
 
+import pytest
+
 from dmw.api.routes.content.project_content.project_bodies import ItemVersionBody
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.project import ProcessItemVersion
@@ -21,15 +23,24 @@ def _body(tool_file: str) -> dict[str, object]:
     return ItemVersionBody.of(version, None).model_dump(mode="json")
 
 
-def test_a_python_tool_body_names_the_packages_its_code_pins() -> None:
-    assert _body(PYTHON_TOOL).get("environment") == {
-        "requires_python": "==3.13.*",
-        "dependencies": ["dmw-fictional-converter==1.0.0", "pdfplumber==0.11.10"],
-        "exclude_newer": "2026-10-01T00:00:00Z",
-    }
-
-
-def test_a_node_tool_body_has_no_python_environment() -> None:
-    body = _body(TOOL_FILE)
+@pytest.mark.parametrize(
+    ("tool_file", "environment"),
+    [
+        (
+            PYTHON_TOOL,
+            {
+                "requires_python": "==3.13.*",
+                "dependencies": ["dmw-fictional-converter==1.0.0", "pdfplumber==0.11.10"],
+                "exclude_newer": "2026-10-01T00:00:00Z",
+            },
+        ),
+        (TOOL_FILE, None),  # a Node tool has no Python environment
+    ],
+    ids=["python", "node"],
+)
+def test_a_python_tool_body_names_the_packages_its_code_pins(
+    tool_file: str, environment: dict[str, object] | None
+) -> None:
+    body = _body(tool_file)
     assert "environment" in body, "the field is part of every item body"
-    assert body["environment"] is None
+    assert body["environment"] == environment

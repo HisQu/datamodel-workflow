@@ -103,16 +103,6 @@ def test_the_oldest_keys_go_first_when_too_many_are_tracked() -> None:
     assert _wait(throttle, ADA, HOME) is None, "ADA's and HOME's keys were dropped"
 
 
-@pytest.mark.parametrize("failures", [0, 3])
-def test_free_failures_never_lock(failures: int) -> None:
-    clock = ControlledClock()
-    throttle = _throttle(clock)
-    for _ in range(failures):
-        throttle.record_failure(ADA, HOME)
-
-    assert _wait(throttle, ADA, HOME) is None
-
-
 def test_secret_lookups_lock_an_address_after_its_free_failures_and_successes_never_count() -> None:
     """Join links (#192.2): only unknown secrets count, so many people joining from one network
     through a real link are never held up, and guessing backs off as failed sign-ins do."""

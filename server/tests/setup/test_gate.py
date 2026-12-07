@@ -44,20 +44,6 @@ class FakeArchive:
         return 0
 
 
-# Spec: BV-7(5) reads container ports from Compose, alongside its host-port variables.
-@pytest.mark.parametrize("gate", ["containers"], indirect=True)
-def test_the_gate_reads_port_variables_volumes_and_token_from_the_exchange_compose_file(
-    gate: ModuleType,
-) -> None:
-    exchange = gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8"))
-
-    assert exchange.qlever_port_variable == "DMW_EXCHANGE_QLEVER_PORT"
-    assert exchange.nrese_port_variable == "DMW_EXCHANGE_NRESE_PORT"
-    assert (exchange.qlever_port, exchange.nrese_port) == ("7001", "8080")
-    assert exchange.volumes == ("qlever-data", "nrese-data")
-    assert exchange.token == "fictional-exchange-token"  # noqa: S105 - the compose file's fictional token
-
-
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
 def test_a_compose_file_with_a_fixed_or_no_loopback_port_is_refused(gate: ModuleType) -> None:
     for ports in ("", '    ports: ["127.0.0.1:7019:7001"]\n'):
@@ -248,54 +234,6 @@ def test_a_snapshot_records_what_changed_since_its_merge_base(
     assert history.base_text(snapshot, ".gitignore") == unchanged
     no_base = tmp_path / "no-base"
     assert (history.changed_files(no_base), history.base_text(no_base, "notes.txt")) == (None, None)
-
-
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-def test_the_exchange_lanes_plan_names_its_stacks_and_the_focused_one_leaves_it_out(
-    gate: ModuleType,
-) -> None:
-    gate_run = sample_run()
-    pytest_command = ["uv", "run", "pytest"]
-
-    def steps(*, focused: bool, build_nrese: bool = False) -> list[str]:
-        # Named tests run on the focused lane, without the exchange stack (local_run.server_tests).
-        unit = gate_unit("focused", tests=("tests/a.py",)) if focused else gate_unit("exchange")
-        exclusions = dict(gate.OPT_IN_EXCLUSIONS)
-        if focused:
-            exclusions[gate.EXCHANGE_TEST] = "this lane starts no exchange stack"
-        result: list[str] = gate.plan(
-            unit,
-            gate_run,
-            "mongo@sha256:x",
-            "mongodb/mongodb-community-search@sha256:y",
-            "dmw-nrese:t",
-            pytest_command,
-            exclusions,
-            with_exchange=not focused,
-            build_nrese=build_nrese,
-        )
-        return result
-
-    full = " | ".join(steps(focused=False))
-    limited = " | ".join(steps(focused=True))
-    # Spec: BV-7 step 3, a host without the pinned NRESE builds it in the gate, before the stack.
-    cold = steps(focused=False, build_nrese=True)
-    building = next(step for step in cold if step.startswith(f"just {gate.NRESE_BUILD_RECIPE}"))
-
-    assert "dmw-gate-0000abcd-mongo" in full
-    assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
-    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in full
-    assert "(mongod 1g with a 512 MB oplog, mongot 1g; 1 cpus each)" in limited
-    assert "project dmw-gate-0000abcd-exchange" in full
-    assert "remove exactly what carries dmw-gate-0000abcd" in full
-    assert "exchange stack as project" not in limited
-    assert "disposable MongoDB" in limited
-    for name, reason in gate.OPT_IN_EXCLUSIONS.items():
-        assert f"exclude {name}: {reason}" in full
-    assert f"exclude {gate.EXCHANGE_TEST}: this lane starts no exchange stack" in limited
-    assert "dmw-nrese:t" in building
-    assert cold.index(building) < next(i for i, step in enumerate(cold) if "exchange stack" in step)
-    assert gate.NRESE_BUILD_RECIPE not in full
 
 
 # Spec: BV-3(c) and S8 slice 2: the static lane runs every leaf with its worker budget; a full

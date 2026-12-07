@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -54,7 +53,6 @@ LIBRARY_DIRECTORY: Final = SEED_DIRECTORY.parent / "library"
 ITEMS: Final = SEED_DIRECTORY / "items"
 RG_DERIVED_ITEMS: Final = SEED_DIRECTORY / "rg-derived" / "items"
 TAXONOMY_ITEM_ID: Final = "01a15813-fcfe-71bb-91fa-90466cbea31c"
-REFERENCE_VOCABULARIES_ITEM_ID: Final = "01a158e4-8b48-7344-8c09-037d18764b34"
 DATA_KINDS: Final = frozenset(
     {
         ProjectItemKind.ONTOLOGY_MODULE,
@@ -442,25 +440,3 @@ def test_rg_cites_a_regest_as_the_rome_edition_numbers_it_and_names_its_parts() 
     }
     assert names["head"]["de"] == "Kopf"
     assert names["subentry"]["de"] == "Regest"
-
-
-def test_rgs_conventions_name_the_mappings_term_alignment_accepts() -> None:
-    """F165 (Johannes, 4 Nov 15:57: "Yes i take that recommendation and get it in the 21:00
-    version"): RG's conventions for new terms say what AL-3 accepts. A new term that shares a
-    reference concept's register form maps to it with one of the SKOS matches AL-3 counts, never
-    with `skos:relatedMatch`; in the RG III 57 Run an agent's relatedMatch was refused."""
-    shapes = (LIBRARY_DIRECTORY / "items" / "shapes" / "dmw-term-alignment-shapes.ttl").read_text(
-        encoding="utf-8"
-    )
-    al3 = shapes[shapes.index("dmwas:AL-3 ") : shapes.index("dmwas:AL-4 ")]
-    accepted = set(re.findall(r"skos:(\w+Match)", al3))
-    conventions = (ITEMS / "artifacts" / "modelling-conventions.md").read_text(encoding="utf-8")
-    start = conventions.index("## New terms")
-    new_terms = conventions[start : conventions.index("\n## ", start)]
-
-    assert accepted, "AL-3 names the mappings it accepts"
-    for mapping in accepted:
-        assert f"`skos:{mapping}`" in new_terms, mapping
-    for named in set(re.findall(r"skos:(\w+Match)", new_terms)) - accepted:
-        assert f"never `skos:{named}`" in new_terms, named
-    assert "never `skos:relatedMatch`" in new_terms

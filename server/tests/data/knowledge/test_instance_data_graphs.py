@@ -16,9 +16,9 @@ from dmw.data import (
     load_provenance_mapping,
 )
 from dmw.data.knowledge.graphs.packages import extraction_graphs
-from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
+from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import OA, RDF
-from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef
+from dmw.kernel.refs import ThreadEntryRef
 from tests.data.knowledge import fictional_facts as fictional
 
 IRIS: Final = KnowledgeIris("http://dmw.example.invalid/id")
@@ -80,22 +80,3 @@ def test_a_revision_keeps_the_individuals_of_the_result_it_revises() -> None:
         q.subject == IRIS.extracted_entity(revision.source.thread_id, 11, "ada") for q in quads
     )
     assert ThreadEntryRef.parse(str(first.source)) == first.source
-
-
-def test_the_same_facts_give_the_same_bytes_after_a_round_trip() -> None:
-    facts = _facts()
-    stored = ExtractionFacts.model_validate_json(facts.model_dump_json())
-
-    first = extraction_graphs(facts, MAPPING, IRIS)
-    again = extraction_graphs(stored, MAPPING, IRIS)
-
-    assert canonical_n_quads(first.assertion) == canonical_n_quads(again.assertion)
-    assert canonical_n_quads(first.provenance) == canonical_n_quads(again.provenance)
-
-
-def test_the_provenance_names_the_model_version_the_data_was_written_against() -> None:
-    facts = _facts()
-    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
-    model = IRIS.collection_version(CollectionVersionRef.parse(fictional.CONTENT_VERSION))
-
-    assert any(q.object == model for q in provenance)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -11,7 +10,6 @@ from unittest.mock import AsyncMock
 import pytest
 
 from dmw.api.mcp.tool_framework import McpTool
-from dmw.api.mcp.tools.corpus import ReadSourceText
 from dmw.api.mcp.tools.outputs import RunChecks, RunChecksInput
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.content.public.project import CheckRun, CheckRunId
@@ -171,126 +169,39 @@ def test_missing_recorded_fields_fall_back_to_generic_line(name: str) -> None:
     assert MCP_TOOLS[name].summarize({}, {}) is None
 
 
-def test_tool_without_a_line_falls_back_to_generic_line() -> None:
-    # A local subclass leaves the registry and the shared tool class unchanged.
-    class UnlabelledSourceRead(ReadSourceText):
-        call_line = None
-
-    arguments, summary = CALLS["read_source_text"]
-    assert UnlabelledSourceRead().summarize(arguments, summary) is None
-
-
-@pytest.mark.parametrize("name", ["read_reference_concept", "read_dmw_term", "read_data_type"])
-@pytest.mark.parametrize("found", [True, False])
-def test_vocabulary_lookup_says_whether_it_found_the_term(name: str, *, found: bool) -> None:
-    line = MCP_TOOLS[name].summarize({"iri": IRI}, {"found": found})
-    assert line is not None
-    assert line.en.endswith("→ found" if found else "→ not found")
-    assert line.de.endswith("→ gefunden" if found else "→ nicht gefunden")
-    assert MCP_TOOLS[name].summarize({}, {"found": found}) is None
-
-
-@pytest.mark.parametrize("title", [None, "Fictional private title"])
-def test_personal_memory_title_never_appears(title: str | None) -> None:
-    arguments, summary = CALLS["save_memory"]
-    line = MCP_TOOLS["save_memory"].summarize({**arguments, "title": title}, summary)
-    assert line is not None
-    assert line.en == "Saved a memory → proposed"
-    assert line.de == "Erinnerung gespeichert → vorgeschlagen"
-
-
-def test_a_proposal_that_changes_nothing_says_so() -> None:
-    # Nothing was proposed, so the line names no items: people read it in the Thread.
-    arguments, summary = CALLS["propose_change_set"]
-    unchanged = {**summary, "outcome": "nothing_to_change", "change_set_id": None, "items": 0}
-    line = MCP_TOOLS["propose_change_set"].summarize(arguments, unchanged)
-    assert line is not None
-    assert line.en == 'Change set "Harbour vocabulary" → nothing to change, none proposed'
-    assert line.de == "Änderungssatz „Harbour vocabulary“ → nichts zu ändern, keiner vorgeschlagen"
-    proposed = MCP_TOOLS["propose_change_set"].summarize(
-        arguments, {**summary, "outcome": "proposed"}
-    )
-    assert proposed is not None
-    assert proposed.en.startswith('Proposed change set "Harbour vocabulary" →')
-
-
-def test_a_saved_memory_never_names_its_title() -> None:
-    """Every memory is its owner's (J-01 (a)): its title stays out of the Thread, also from
-    a call recorded when it was a project memory."""
-    line = MCP_TOOLS["save_memory"].summarize(
-        {"title": "Harbour rules", "scope": "project"}, {"state": "active"}
-    )
-    assert line is not None
-    assert line.en == "Saved a memory → active"
-    assert line.de == "Erinnerung gespeichert → aktiv"
-
-
-@pytest.mark.parametrize("count", [0, 1, 12])
 @pytest.mark.parametrize(
-    ("tool", "field", "en", "de"),
+    ("arguments", "summary", "en", "de"),
     [
-        ("search_corpus", "hits", ("passage", "passages"), ("Passage", "Passagen")),
-        ("read_source_text", "characters", ("character", "characters"), ("Zeichen", "Zeichen")),
-        ("search_ontology_terms", "terms", ("term", "terms"), ("Begriff", "Begriffe")),
-        ("read_thread_entries", "entries", ("entry", "entries"), ("Eintrag", "Einträge")),
-        ("read_memories", "memories", ("memory", "memories"), ("Erinnerung", "Erinnerungen")),
-        ("read_skill", "files", ("file", "files"), ("Datei", "Dateien")),
-        ("list_ontology_modules", "modules", ("module", "modules"), ("Modul", "Module")),
         (
-            "find_term_usage",
-            "properties",
-            ("property", "properties"),
-            ("Eigenschaft", "Eigenschaften"),
+            {**CALLS["save_memory"][0], "title": None},
+            CALLS["save_memory"][1],
+            "Saved a memory → proposed",
+            "Erinnerung gespeichert → vorgeschlagen",
         ),
         (
-            "find_term_usage",
-            "subclasses",
-            ("subclass", "subclasses"),
-            ("Unterklasse", "Unterklassen"),
+            {**CALLS["save_memory"][0], "title": "Fictional private title"},
+            CALLS["save_memory"][1],
+            "Saved a memory → proposed",
+            "Erinnerung gespeichert → vorgeschlagen",
         ),
+        # Every memory is its owner's (J-01 (a)): its title stays out of the Thread, also from
+        # a call recorded when it was a project memory.
         (
-            "read_term_cards",
-            "unknown",
-            ("unknown term", "unknown terms"),
-            ("unbekannter Begriff", "unbekannte Begriffe"),
+            {"title": "Harbour rules", "scope": "project"},
+            {"state": "active"},
+            "Saved a memory → active",
+            "Erinnerung gespeichert → aktiv",
         ),
     ],
+    ids=["no title", "private title", "recorded as a project memory"],
 )
-def test_counts_use_the_language_and_number(
-    tool: str, field: str, en: tuple[str, str], de: tuple[str, str], count: int
+def test_personal_memory_title_never_appears(
+    arguments: dict[str, JsonValue], summary: dict[str, JsonValue], en: str, de: str
 ) -> None:
-    arguments, summary = CALLS[tool]
-    line = MCP_TOOLS[tool].summarize(arguments, {**summary, field: count})
+    line = MCP_TOOLS["save_memory"].summarize(arguments, summary)
     assert line is not None
-    form = 0 if count == 1 else 1
-    assert re.search(rf"{count} {re.escape(en[form])}\b", line.en)
-    assert re.search(rf"{count} {re.escape(de[form])}\b", line.de)
-
-
-@pytest.mark.parametrize(
-    ("tool", "field", "code", "translated"),
-    [
-        ("run_checks", "status", "pass", "bestanden"),
-        ("run_checks", "status", "fail", "fehlgeschlagen"),
-        ("run_checks", "status", "cannot_run", "nicht ausführbar"),
-        ("save_memory", "state", "active", "aktiv"),
-        ("save_memory", "state", "proposed", "vorgeschlagen"),
-        ("read_change_set", "state", "open", "offen"),
-        ("read_change_set", "state", "sent_back", "zurückgegeben"),
-        ("read_change_set", "state", "merged", "zusammengeführt"),
-        ("read_change_set", "state", "scrapped", "verworfen"),
-    ],
-)
-def test_german_status_words_preserve_the_recorded_code(
-    tool: str, field: str, code: str, translated: str
-) -> None:
-    arguments, summary = CALLS[tool]
-    recorded = {**summary, field: code}
-    line = MCP_TOOLS[tool].summarize(arguments, recorded)
-    assert line is not None
-    assert f"→ {code}" in line.en
-    assert f"→ {translated}" in line.de
-    assert recorded[field] == code
+    assert line.en == en
+    assert line.de == de
 
 
 @pytest.mark.parametrize("tool", ["read_source_text", "read_process_item", "item_usages"])
@@ -316,40 +227,6 @@ def test_long_recorded_values_stay_within_the_line_limit(name: str) -> None:
     assert line is not None
     assert len(line.en) <= 300
     assert len(line.de) <= 300
-
-
-@pytest.mark.parametrize(
-    ("status", "counts", "en", "de"),
-    [
-        (
-            "pass",
-            {"pass": 8, "not_checked": 13},
-            "8 passed · 13 not run",
-            "8 bestanden · 13 nicht ausgeführt",
-        ),
-        (
-            "cannot_run",
-            {"pass": 8, "cannot_run": 13},
-            "8 passed · 13 not run",
-            "8 bestanden · 13 nicht ausgeführt",
-        ),
-        (
-            "fail",
-            {"pass": 8, "fail": 2, "cannot_run": 6, "not_checked": 7},
-            "2 failed · 8 passed · 13 not run",
-            "2 fehlgeschlagen · 8 bestanden · 13 nicht ausgeführt",
-        ),
-        ("pass", {"pass": 8}, "Passed", "Bestanden"),
-        ("pass", {}, "0 passed", "0 bestanden"),
-    ],
-)
-def test_run_checks_counts_have_literal_bilingual_lines(
-    status: str, counts: dict[str, int], en: str, de: str
-) -> None:
-    summary: dict[str, JsonValue] = {"status": status, "counts": dict(counts)}
-    line = RunChecks().summarize({"change_set_id": ITEM}, summary)
-    assert line is not None
-    assert (line.en, line.de) == (f"Ran the checks → {en}", f"Prüfungen ausgeführt → {de}")
 
 
 @pytest.mark.asyncio

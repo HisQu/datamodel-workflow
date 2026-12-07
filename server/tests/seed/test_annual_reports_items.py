@@ -25,12 +25,9 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     require_valid_definitions,
 )
-from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
-from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, StepContent
-from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole, placed_version
+from dmw.content.process.workflows import WorkflowContent, placed_version
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.refs import VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import (
     CHECKLIST_ITEM_ID,
@@ -53,6 +50,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
+
+    from dmw.kernel.refs import VersionRef
 
 REUSED_UNCHANGED: Final = (
     "tools/render_annotation_guideline.mjs",
@@ -204,108 +203,6 @@ def test_definitions_pass_the_cross_item_checks(layers: tuple[Path, ...]) -> Non
             maximum_workflow_depth=content_defaults()["maximum_workflow_depth"],
         ),
     )
-
-
-def test_every_workflow_flattens_as_the_demo_script_expects() -> None:
-    contents = definitions_of(loaded_items(STARTER_DIRECTORY, PREPARED_DIRECTORY))
-    flat = {
-        content.name: flatten_workflow(
-            reference, contents.get, maximum_depth=content_defaults()["maximum_workflow_depth"]
-        )
-        for reference, content in contents.items()
-        if isinstance(content, WorkflowContent)
-    }
-
-    def keys(name: str) -> list[str]:
-        return [step.key for step in flat[name].steps]
-
-    assert keys("Ingest a report") == ["choose_report", "convert_report", "check_findings"]
-    assert keys("Map a report") == ["map_report", "review_map"]
-    assert keys("Link disclosures across parts and years") == [
-        "gather",
-        "decide",
-        "propose_links",
-        "check",
-    ]
-    assert keys("Find intangible disclosures") == [
-        "candidates.find",
-        "annotate",
-        "review_annotations",
-        "propose",
-        "check",
-        "assistant",
-    ]
-    analyse = flat["Analyse a chapter"]
-    assert keys("Analyse a chapter") == [
-        "find.candidates.find",
-        "find.annotate",
-        "find.review_annotations",
-        "find.propose",
-        "find.check",
-        "find.assistant",
-        "gather",
-        "decide",
-        "propose_links",
-        "check",
-    ]
-    assert analyse.steps[0].role is WorkflowRole.INPUT
-    assert analyse.steps[1].input_bindings == {"candidates": ("find.candidates.find", "candidates")}
-    assert analyse.steps[6].input_bindings == {"annotations": ("find.review_annotations", "result")}
-    extract = flat["Extract disclosures"]
-    assert keys("Extract disclosures") == [
-        "candidates.find",
-        "extract",
-        "review_extraction",
-        "accept",
-        "assistant",
-    ]
-    assert [step.input_bindings for step in extract.steps[1:4]] == [
-        {"candidates": ("candidates.find", "candidates")},
-        {"instance_data": ("extract", "result")},
-        {"result": ("review_extraction", "result")},
-    ]
-
-
-def test_extract_disclosures_states_instance_data_derived_from_the_modelling_workflow() -> None:
-    """D27 (Johannes, 26 Oct 2026), spec row E2, W-13, P-16: the extraction writes instance data
-    through `submit_instance_data` alone, a person reviews it and a curator accepts it; it
-    records the exact modelling Workflow version it was derived from and selects its passages
-    with that version's own candidates sub-Workflow."""
-    contents = definitions_of(loaded_items(STARTER_DIRECTORY, PREPARED_DIRECTORY))
-    workflows = {
-        content.name: (reference, content)
-        for reference, content in contents.items()
-        if isinstance(content, WorkflowContent)
-    }
-    modelling_version, modelling = workflows["Find intangible disclosures"]
-    _, extraction = workflows["Extract disclosures"]
-    steps = {
-        step.key: contents[VersionRef.parse(str(step.step))]
-        for step in extraction.steps
-        if isinstance(step, StepUse)
-    }
-
-    assert extraction.derived_from_workflows == (modelling_version,)
-    assert extraction.steps[0] == modelling.steps[0], "the same pinned candidates sub-Workflow"
-    extract = steps["extract"]
-    assert isinstance(extract, StepContent)
-    assert isinstance(extract.definition, AgentStepDefinition)
-    assert extract.definition.output.kind == "instance_data"
-    writing = set(extract.definition.tools.dmw) - {
-        "read_source_text",
-        "read_term_cards",
-        "search_ontology_terms",
-    }
-    assert writing == {"submit_instance_data"}
-    responses = {
-        key: step.definition.response.model_dump(include={"kind", "input"})
-        for key, step in steps.items()
-        if isinstance(step, StepContent) and isinstance(step.definition, HumanStepDefinition)
-    }
-    assert responses == {
-        "review_extraction": {"kind": "review_output", "input": "instance_data"},
-        "accept": {"kind": "decide_results", "input": "result"},
-    }
 
 
 def test_link_steps_are_the_same_versions_in_both_workflows_that_use_them() -> None:

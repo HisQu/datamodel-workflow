@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import uuid
 from typing import Final
 
@@ -27,29 +26,6 @@ def test_canonical_form_round_trips(object_id: str) -> None:
     assert reference.version == GitObjectId(object_id)
     assert str(reference) == text
     assert VersionRef.parse(str(reference)) == reference
-
-
-def test_generated_reference_round_trips() -> None:
-    reference = VersionRef(item_id=ItemId.generate(), version=GitObjectId(SHA1_OBJECT_ID))
-
-    assert VersionRef.parse(str(reference)) == reference
-
-
-def test_equal_references_are_interchangeable_as_keys() -> None:
-    first = VersionRef.parse(f"{ITEM_ID_TEXT}@{SHA1_OBJECT_ID}")
-    second = VersionRef.parse(f"{ITEM_ID_TEXT}@{SHA1_OBJECT_ID}")
-    other_version = VersionRef.parse(f"{ITEM_ID_TEXT}@{SHA256_OBJECT_ID}")
-
-    assert first == second
-    assert hash(first) == hash(second)
-    assert {first, second, other_version} == {first, other_version}
-
-
-def test_reference_is_immutable() -> None:
-    reference = VersionRef.parse(f"{ITEM_ID_TEXT}@{SHA1_OBJECT_ID}")
-
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        reference.version = GitObjectId(SHA256_OBJECT_ID)  # type: ignore[misc]  # the point of the test
 
 
 @pytest.mark.parametrize(

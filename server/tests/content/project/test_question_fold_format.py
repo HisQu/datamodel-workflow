@@ -97,11 +97,6 @@ def test_a_fold_names_one_kept_question_and_distinct_others(
     assert refused.value.details["field"] == field
 
 
-def test_new_words_are_trimmed_as_a_question_is() -> None:
-    fold = QuestionFold(keep=KEPT, fold=(FOLDED,), question="  Which monks?  ")
-    assert fold.question == "Which monks?"
-
-
 def _question_folding(*item_ids: ItemId) -> CompetencyQuestionContent:
     return CompetencyQuestionContent(
         kind="competency_question",

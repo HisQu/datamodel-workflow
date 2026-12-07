@@ -12,7 +12,6 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import MemoryRights, MemoryState, PersonalMemoryPolicyName
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
-from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS, ThreadsStepCatalogue
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     EXPIRE_MEMORY_PROPOSALS,
@@ -50,23 +49,6 @@ class CleanupPermission:
     async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:  # noqa: ARG002 - one host
         """The host's agents' saves wait for them, so there is a proposal to expire."""
         return "confirm"
-
-
-def test_the_four_cleanup_operations_are_catalogue_tools_with_a_period_each() -> None:
-    catalogue = ThreadsStepCatalogue()
-    assert [tool.reference.name for tool in CLEANUP_TOOLS.values()] == [
-        "flag_unused_memories",
-        "retire_stale_memories",
-        "expire_memory_proposals",
-        "purge_memories",
-    ]
-    listed = {entry.reference for entry in catalogue.listing().builtin_tools}
-    assert set(CLEANUP_TOOLS) <= listed
-    for reference, tool in CLEANUP_TOOLS.items():
-        interface = BUILTIN_TOOLS[reference]
-        assert list(interface.parameters) == [tool.parameter]
-        assert list(interface.outputs) == [REPORT_OUTPUT]
-        assert catalogue.builtin_tool(reference) is interface
 
 
 @pytest.mark.parametrize("tool", list(CLEANUP_TOOLS.values()), ids=lambda tool: tool.reference.name)

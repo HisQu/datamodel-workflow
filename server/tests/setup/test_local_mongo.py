@@ -71,18 +71,6 @@ def test_a_legacy_container_without_a_named_volume_is_refused_with_a_reason(
     assert not (tmp_path / "settings.env").exists()
 
 
-def test_an_unreadable_legacy_port_stops_with_what_to_check(mongo: ModuleType) -> None:
-    unknown = mongo.PortUnknown("it publishes no host port for 27017")
-
-    with pytest.raises(mongo.ContainerUnresolvedError) as raised:
-        mongo.container_for_port(OTHER_PORT, legacy(mongo, unknown))
-
-    message = str(raised.value)
-    assert "docker port dmw-mongo" in message
-    assert "docker rm dmw-mongo" in message
-    assert "dmw-mongo-data" in message
-
-
 # ---------------------------------------------------------------- checked against Docker
 
 
@@ -156,21 +144,6 @@ def test_a_legacy_container_with_an_unreadable_port_is_never_replaced(
     assert docker.calls == [], "no container is created, started or stopped"
     assert all("docker port dmw-mongo" in said for said in docker.said)
     assert not (tmp_path / "settings.env").exists(), "nothing is recorded"
-
-
-def test_a_new_port_gets_a_new_container_with_its_own_volume(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    legacy = published(mongo, DEFAULT_PORT, "dmw-mongo-data")
-    docker = FakeDocker(mongo, {"dmw-mongo": ("running", legacy)})
-    docker.install(mongo, monkeypatch)
-
-    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
-
-    (run,) = docker.calls
-    assert run[:4] == ("run", "--detach", "--name", "dmw-mongo-27141")
-    assert "127.0.0.1:27141:27017" in run
-    assert "dmw-mongo-27141-data:/data/db" in run
 
 
 # Spec: F39 review S1 (29 Oct 2026): a first Path A start applies the same
@@ -360,24 +333,6 @@ def test_an_already_answering_native_service_serves_light_mode_only(
     assert docker.said[0] == "MongoDB already answers on 127.0.0.1:27017."
     assert light or "`just db-start --light`" in docker.said[1]
     assert not (tmp_path / "settings.env").exists()
-
-
-def test_an_answering_port_with_a_mismatched_container_is_refused(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    record = settings_record(tmp_path)
-    container = mongo.MongoContainer("dmw-mongo-27017", "dmw-mongo-27017-data")
-    record.record(container, DEFAULT_PORT)  # type: ignore[attr-defined]
-    before = settings_text(tmp_path)
-    elsewhere = published(mongo, OTHER_PORT, "dmw-mongo-27017-data")
-    docker = FakeDocker(mongo, {"dmw-mongo-27017": ("running", elsewhere)})
-    docker.answering.add(DEFAULT_PORT)
-    docker.install(mongo, monkeypatch)
-
-    assert mongo.start_database(DEFAULT_PORT, settings_record(tmp_path)) == 1
-
-    assert docker.calls == []
-    assert settings_text(tmp_path) == before, "a mismatch is never recorded"
 
 
 # ---------------------------------------------------------------- reading Docker

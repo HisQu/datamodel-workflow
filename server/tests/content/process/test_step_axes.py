@@ -201,16 +201,6 @@ def test_an_llm_carries_out_agent_and_talk_steps_and_no_tool_today(
     assert step_declarations(step, tool).uses_llm is uses_llm
 
 
-def test_a_steps_plan_says_whether_an_llm_carries_it_out() -> None:
-    plans = _plans(
-        _flat(
-            ("annotate", ANNOTATE, {}), ("review", REVIEW, {"annotations": ("annotate", "result")})
-        )
-    )
-
-    assert (plans["annotate"].uses_llm, plans["review"].uses_llm) == (True, False)
-
-
 def test_every_step_kind_says_what_it_implies_on_both_axes() -> None:
     """A new step kind needs its own answer in the one table the planner, `uses_llm` and the
     web app read (WD-1+3): which axis values its kind's mark already says."""

@@ -7,6 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Final
 
+import pytest
+
 from dmw.api.routes.content.project_content.project_bodies import ItemVersionBody
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.project.item_files import display_name
@@ -16,19 +18,24 @@ from tests.content.process.graph.process_shape_cases import new_version
 ITEMS: Final = Path(__file__).parents[3] / "seed/library/items"
 
 
-def test_a_skill_is_listed_and_shown_by_its_title() -> None:
+@pytest.mark.parametrize(
+    ("body", "name"),
+    [
+        (None, "Ontology lookup"),
+        ("No heading, only instructions.\n## A section", "ontology-lookup"),
+    ],
+    ids=["titled", "without a heading"],
+)
+def test_a_skill_is_listed_and_shown_by_its_title(body: str | None, name: str) -> None:
     file = (ITEMS / "skills/ontology-lookup.md").read_bytes()
     skill = parse_definition(file).content
-    assert display_name(ProjectItemKind.SKILL, file, "de") == "Ontology lookup"
-    body = ItemVersionBody.of(new_version(skill), "de")
-    assert body.name == "Ontology lookup"
-    assert body.definition == skill, "the key an agent calls it by stays in the definition"
-
-
-def test_a_skill_without_a_heading_keeps_its_name() -> None:
-    skill = parse_definition((ITEMS / "skills/ontology-lookup.md").read_bytes()).content
-    untitled = skill.model_copy(update={"body": "No heading, only instructions.\n## A section"})
-    assert ItemVersionBody.of(new_version(untitled), "de").name == "ontology-lookup"
+    if body is None:
+        assert display_name(ProjectItemKind.SKILL, file, "de") == name
+    else:
+        skill = skill.model_copy(update={"body": body})
+    shown = ItemVersionBody.of(new_version(skill), "de")
+    assert shown.name == name
+    assert shown.definition == skill, "the key an agent calls it by stays in the definition"
 
 
 def test_a_tool_is_listed_by_its_translated_name_as_its_item_page_shows_it() -> None:

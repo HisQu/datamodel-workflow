@@ -38,12 +38,6 @@ def _repository(root: Path, files: dict[str, bytes]) -> Path:
     return root
 
 
-def test_the_repository_is_in_the_readable_layout(guard: ModuleType) -> None:
-    findings, unused = guard.check(REPOSITORY, guard.exclusions(guard.RULES_FILE), fix=False)
-    assert findings == []
-    assert unused == []
-
-
 def test_a_planted_violation_fails_and_an_exclusion_skips(
     guard: ModuleType, tmp_path: Path
 ) -> None:

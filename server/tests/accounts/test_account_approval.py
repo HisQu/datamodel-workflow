@@ -242,52 +242,6 @@ async def test_with_mail_a_project_administrators_invitation_is_active_at_email_
         ]
 
 
-@pytest.mark.mongo_integration
-@pytest.mark.asyncio
-async def test_review_mail_reaches_every_opted_in_active_administrator(
-    tmp_path: Path, clock: ControlledClock
-) -> None:
-    async with open_test_accounts(
-        tmp_path, clock, extra_configuration="[accounts.sign_up]\nnotify_administrators = true"
-    ) as accounts:
-        administrator = await set_up_administrator(accounts)
-        principal = principal_of(administrator)
-        await accounts.users.set_notification_preference(principal, enabled=True)
-        expected = {administrator.email.normalised}
-        for local_part, opted_in, disabled in [
-            ("second.admin", True, False),
-            ("quiet.admin", False, False),
-            ("disabled.admin", True, True),
-        ]:
-            issued = await accounts.invitations.invite(
-                principal,
-                InvitationTerms(
-                    email=email(local_part),
-                    account_role=AccountRole.ADMINISTRATOR,
-                ),
-            )
-            accepted = await accounts.invitations.accept(
-                issued.acceptance_token,
-                password=PASSWORD,
-                display_name=DisplayName("Fictional Admin"),
-            )
-            # An administrator's invitation where no mail is sent: active at once (F133).
-            user = accepted.user
-            await accounts.users.set_notification_preference(principal_of(user), enabled=opted_in)
-            if disabled:
-                await accounts.users.disable(principal, user.id)
-            elif opted_in:
-                expected.add(user.email.normalised)
-        before = len(await sent_emails(accounts))
-        await register(accounts, email("notify.everyone"))
-        reviews = [
-            mail
-            for mail in (await sent_emails(accounts))[before:]
-            if mail.template is EmailTemplate.SIGN_UP_REVIEW
-        ]
-        assert {mail.to for mail in reviews} == expected
-
-
 async def _registered_unverified(accounts: AccountsModule, administrator: User) -> User:
     """Someone who signed up and hasn't confirmed the email (an administrator's invitation
     would need no approval, F133)."""

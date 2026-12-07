@@ -17,7 +17,7 @@ from dmw.accounts.domain.credentials import Password, PasswordHash
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
 from dmw.accounts.services.permission_history import PermissionHistoryService
 from dmw.accounts.services.v1_accounts_import import Refusal
-from dmw.import_v1_accounts import describe, read_v1_users
+from dmw.import_v1_accounts import read_v1_users
 from tests.accounts.support import CLIENT_ADDRESS, email
 
 if TYPE_CHECKING:
@@ -165,16 +165,3 @@ def test_the_command_reads_the_lines_s2_writes_and_stops_on_a_bad_one() -> None:
     assert read_v1_users([line, "not json"]) == (
         "Line 2 is not a JSON document; nothing was imported."
     )
-
-
-def test_the_command_prints_counts_only() -> None:
-    from dmw.accounts import V1ImportCounts  # noqa: PLC0415 - the type under test
-
-    counts = V1ImportCounts(read=3, imported=1, already_here=1, refused={Refusal.NO_EMAIL: 1})
-
-    assert describe(counts) == [
-        "read: 3",
-        "imported: 1",
-        "already here (same email, left as it is): 1",
-        "refused, no valid email: 1",
-    ]

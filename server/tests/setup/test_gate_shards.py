@@ -70,8 +70,8 @@ def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) ->
     units = plan.units_for(plan.Request(), FICTIONAL_COMMIT, change)[1:]
 
     library: tuple[str, ...] = plan.SHARDS["library"]
-    in_api, in_content = library[:4], library[4]
-    assert in_content.startswith("tests/content/")
+    in_api = tuple(test for test in library if test.startswith("tests/api/"))
+    (in_content,) = (test for test in library if test.startswith("tests/content/"))
     shards = [
         ("server-api", {"server-tests"}, ("tests/api",)),
         ("server-content", {"server-tests"}, ("tests/content",)),

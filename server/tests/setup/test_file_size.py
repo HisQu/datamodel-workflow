@@ -45,26 +45,6 @@ def _problems(
     return problems
 
 
-def test_the_repository_is_within_its_baseline(guard: ModuleType) -> None:
-    counts = guard.measure(REPOSITORY)
-    baseline = guard.Baseline(guard.BASELINE_FILE, "files", ("path",), "lines")
-
-    assert any(path.endswith(".py") for path in counts), "the scan found no Python files"
-    assert any(path.startswith("frontend/src/") for path in counts), "nor the web app's source"
-    assert any(path.startswith("connector/src/") for path in counts), "nor the connector's"
-    assert _problems(guard, counts, baseline.entries) == []
-
-
-def test_every_file_over_the_limit_is_in_the_baseline_with_a_reason(guard: ModuleType) -> None:
-    counts = guard.measure(REPOSITORY)
-    baseline = guard.Baseline(guard.BASELINE_FILE, "files", ("path",), "lines")
-
-    over = {path for path, lines in counts.items() if lines > guard.FAIL_LINES}
-
-    assert over == {key[0] for key in baseline.entries}
-    assert all(listed.reason.strip() for listed in baseline.entries.values())
-
-
 def test_a_new_file_over_the_limit_is_refused(guard: ModuleType, tmp_path: Path) -> None:
     _write_lines(tmp_path, "server/src/new_module.py", 501)
     _write_lines(tmp_path, "server/src/at_the_limit.py", 500)

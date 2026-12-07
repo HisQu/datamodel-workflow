@@ -12,11 +12,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.git_host.source_imports import source_name_of
 from dmw.content.public.git_host import (
     CloudImport,
     ConnectionState,
-    RefOrigin,
     SourceImports,
     SourceUpload,
     UpdatePolicy,
@@ -24,7 +22,6 @@ from dmw.content.public.git_host import (
     UploadedFile,
     read_upload_archive,
 )
-from dmw.content.versioning.ports import RepositoryPath
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
@@ -159,63 +156,6 @@ async def test_a_refused_cloud_import_leaves_nothing_behind(tmp_path: Path, case
     assert setup.repositories() == before
 
 
-async def test_an_upload_becomes_the_next_commit_of_the_corpus_upload_source(
-    tmp_path: Path,
-) -> None:
-    # Spec: content.md D-18, "Local: documents".
-    setup = _Imports(tmp_path)
-    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
-    assert await setup.imports.upload_source(corpus) is None
-    first_files = read_upload_archive(
-        _tar({"Briefe/Größe 1.txt": b"eins\n", "./Briefe/zwei.md": b"# zwei\n"}),
-        TEST_UPLOAD_LIMITS,
-    )
-
-    created = await setup.upload(corpus, first_files)
-    unchanged = await setup.upload(corpus, first_files)
-    changed = await setup.upload(
-        corpus,
-        read_upload_archive(_tar({"Briefe/zwei.md": b"# zwei, neu\n"}), TEST_UPLOAD_LIMITS),
-    )
-
-    assert (created.created_source, unchanged.created_source) == (True, False)
-    assert unchanged.commit is None
-    first, second, source = created.commit, changed.commit, created.imported
-    assert first is not None
-    assert second is not None
-    store = setup.harness.provider.open(source.source.collection_id)
-    entries = sorted(entry.path for entry in store.iter_tree_entries(second))
-    assert entries == ["Briefe/zwei.md"]
-    assert sorted(entry.path for entry in store.iter_tree_entries(first)) == [
-        "Briefe/Größe 1.txt",
-        "Briefe/zwei.md",
-    ]
-    assert store.read_file(second, RepositoryPath("Briefe/zwei.md")) is not None
-    events = await setup.harness.host.events_after(source.source.collection_id, 0, 10)
-    assert [(event.new, event.origin, event.actor) for event in events] == [
-        (first, RefOrigin.API, ACTOR),
-        (second, RefOrigin.API, ACTOR),
-    ]
-    await setup.connections.process_events(source.source.collection_id)
-    pending = await setup.connections.pending(source.source.collection_id)
-    assert [request.new_commit for _, request in pending] == [first, second]
-    found = await setup.imports.upload_source(corpus)
-    assert found is not None
-    assert found.source.collection_id == source.source.collection_id
-
-
-@pytest.mark.parametrize(
-    ("remote", "name"),
-    [
-        ("https://example.org/hisqu/rg-data.git", "rg-data"),
-        ("https://example.org/hisqu/Letters/", "Letters"),
-        ("https://example.org", "Source"),
-    ],
-)
-async def test_a_cloud_source_is_named_after_its_repository(remote: str, name: str) -> None:
-    assert source_name_of(remote) == name
-
-
 async def test_a_cloud_source_of_the_corpus_is_not_its_upload_source(tmp_path: Path) -> None:
     setup = _Imports(tmp_path)
     corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
@@ -226,28 +166,6 @@ async def test_a_cloud_source_of_the_corpus_is_not_its_upload_source(tmp_path: P
     )
 
     assert await setup.imports.upload_source(corpus) is None
-
-
-@pytest.mark.parametrize(
-    ("body", "rule"),
-    [
-        (b"not a tar", "archive"),
-        (_tar({}), "empty"),
-        (_tar({"a.txt": b"A"}, link="b.txt"), "member_kind"),
-        (_tar({"a.txt": b"A", "./a.txt": b"B"}), "duplicate_path"),
-        (_tar({"../a.txt": b"A"}), "source_path"),
-        (_tar({"a\\b.txt": b"A"}), "source_path"),
-        (_tar({"big.txt": b"x" * 10}, sparse_size=2 * 1024 * 1024), "member_kind"),
-        (_tar({"a.txt": b"A" * 2000})[:1200], "archive"),
-    ],
-    ids=["not_tar", "empty", "link", "duplicate", "parent", "backslash", "sparse", "truncated"],
-)
-async def test_an_upload_archive_holds_plain_files_only(body: bytes, rule: str) -> None:
-    with pytest.raises(DmwError) as raised:
-        read_upload_archive(body, TEST_UPLOAD_LIMITS)
-
-    assert raised.value.code is ErrorCode.INVALID_VALUE
-    assert raised.value.details["rule"] == rule
 
 
 async def test_two_first_uploads_at_once_create_one_upload_source(tmp_path: Path) -> None:

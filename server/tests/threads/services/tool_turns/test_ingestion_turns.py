@@ -19,6 +19,7 @@ from dmw.content.public.corpus import ImportMode
 from dmw.content.public.process import StepContent
 from dmw.content.public.services import DocumentChangeKind
 from dmw.content.public.versioning import ChangeSetState
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -355,5 +356,6 @@ async def test_a_workspace_file_answer_must_fit_the_step(world: World) -> None:
     _, pipeline, version = await _ingest_workflow(world)
     loaded = await _start(world, pipeline, version)
     for path in ("../outside.txt", "registers/valdoria.pdf"):
-        with pytest.raises(Exception, match=r"workspace|end with"):
+        with pytest.raises(DmwError, match=r"workspace|end with") as refused:
             await _answer_with_file(world, loaded, path)
+        assert refused.value.code is ErrorCode.OUTPUT_INVALID

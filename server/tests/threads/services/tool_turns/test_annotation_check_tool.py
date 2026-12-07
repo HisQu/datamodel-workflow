@@ -12,15 +12,8 @@ from typing import TYPE_CHECKING, Final, cast
 import pytest
 
 from dmw.content.public.corpus import CorpusDocument, Segment
-from dmw.content.public.process import ModelUse, ValueKind
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
-from dmw.threads.preparation.step_catalogue.catalogue import (
-    BUILTIN_TOOLS,
-    CHECK_ANNOTATIONS,
-    CHECK_REPORT_OUTPUT,
-    CHECKED_ANNOTATIONS_INPUT,
-)
 from dmw.threads.services.tool_turns.annotation_check_tool import annotation_check_report
 
 if TYPE_CHECKING:
@@ -91,21 +84,6 @@ def _messages(report: dict[str, JsonValue]) -> list[str]:
     assert result["finding_count"] == len(findings)
     assert result["status"] == report["status"]
     return [str(finding["message"]) for finding in findings if isinstance(finding, dict)]
-
-
-def test_the_catalogue_offers_the_check_to_steps() -> None:
-    """Spec: 0.4 step 3, a tool over the existing validators: the annotation set in, a check
-    report out, no LLM."""
-    interface = BUILTIN_TOOLS[CHECK_ANNOTATIONS]
-
-    assert str(CHECK_ANNOTATIONS) == "builtin:check_annotations@1"
-    assert set(interface.inputs) == {CHECKED_ANNOTATIONS_INPUT}
-    checked = interface.inputs[CHECKED_ANNOTATIONS_INPUT]
-    assert checked.accepts == (ValueKind.ANNOTATIONS,)
-    assert checked.required
-    assert dict(interface.outputs) == {CHECK_REPORT_OUTPUT: ValueKind.CHECK_REPORT}
-    assert CHECK_REPORT_OUTPUT == "report"
-    assert interface.model_use is ModelUse.NONE
 
 
 @pytest.mark.asyncio

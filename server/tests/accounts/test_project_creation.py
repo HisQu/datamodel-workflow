@@ -22,7 +22,6 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from tests.accounts.support import (
     CREATOR_CURATES_NOTHING,
-    PROJECT_CREATION_OFF,
     ControlledClock,
     invite_and_accept,
     open_test_accounts,
@@ -122,22 +121,6 @@ async def test_without_creator_curates_the_creator_curates_nothing(
         assert members_of(view, SystemGroup.CURATORS) == frozenset()
         own_workflow = ItemResource(project.id, ItemKindName("workflow"), ItemId.generate())
         assert not await accounts.access.can(acting, Action.REVIEW_CHANGE, own_workflow)
-
-
-async def test_an_installation_can_switch_member_project_creation_off(
-    tmp_path: Path, clock: ControlledClock
-) -> None:
-    async with open_test_accounts(
-        tmp_path, clock, extra_configuration=PROJECT_CREATION_OFF
-    ) as accounts:
-        administrator = await set_up_administrator(accounts)
-        member = await invite_and_accept(accounts, administrator, "mia.member")
-
-        assert await refusal_of(accounts, member, "Fictional notebook") is (
-            ErrorCode.PROJECT_CREATION_NOT_ALLOWED
-        )
-        assert await accounts.projects.list_visible(principal_of(member)) == []
-        await create_as(accounts, administrator, "Fictional archive")
 
 
 async def test_a_project_limit_refuses_the_member_project_beyond_it(

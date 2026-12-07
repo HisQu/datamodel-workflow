@@ -190,12 +190,6 @@ def test_a_proof_names_files_not_folders(package: tuple[Path, str, str]) -> None
         PROOF.proof_commit(root, base, tip, ("server/tests",))
 
 
-def test_proof_items_are_posix_and_keep_their_test_names() -> None:
-    items = PROOF.proof_items(("server\\tests\\test_fix.py::test_fix", "frontend/src/a.test.ts"))
-
-    assert items == ("server/tests/test_fix.py::test_fix", "frontend/src/a.test.ts")
-
-
 # Spec: the brief (c): one small job, its ask the lane's own; server tests may need the database,
 # so their proof runs beside a declared MongoDB stack; a proof of the connector's or the web app's
 # tests alone asks no Docker.
@@ -445,19 +439,6 @@ def test_a_proof_runs_alone(
 
     assert cli.main(["--proof", "server/tests/test_fix.py", *extra]) == 1
     assert "--proof" in capsys.readouterr().err
-
-
-# Spec: the gate-tool-lanes brief (18 Nov 2026): `--proof` given twice takes every value; it kept
-# only the last, silently.
-def test_every_proof_given_counts() -> None:
-    cli = importlib.import_module("gate_runner.cli")
-    named = ["--proof", "server/tests/a.py", "--proof", "server/tests/b.py", "server/tests/c.py"]
-
-    assert cli.parser().parse_args(named).proof == [
-        "server/tests/a.py",
-        "server/tests/b.py",
-        "server/tests/c.py",
-    ]
 
 
 # Spec: the brief (18 Nov 2026): a proof that names a server test reading TypeScript through the

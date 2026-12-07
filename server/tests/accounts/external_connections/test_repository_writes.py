@@ -250,29 +250,30 @@ async def test_running_the_write_again_finds_the_same_pull_request() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_changed_release_never_passes_for_the_open_pull_request() -> None:
-    # BA16-02: the same version and branch, other bytes, while the first pull request is open.
+@pytest.mark.parametrize(
+    ("content", "base_branch"),
+    [
+        # BA16-02: the same version and branch, other bytes, while the first one is open.
+        (b"something else\n", "main"),
+        # The open pull request of that branch goes to another base: not this release.
+        (None, "release"),
+    ],
+    ids=["other bytes", "other base"],
+)
+async def test_a_changed_release_never_passes_for_the_open_pull_request(
+    content: bytes | None, base_branch: str
+) -> None:
     github = FakeGitHub()
     first = await _writer(github).open_draft_pull_request(_draft())
+    github.refs["release"] = BASE_COMMIT
+    again = _draft() if content is None else _draft(content)
 
     with pytest.raises(DmwError) as refused:
-        await _writer(github).open_draft_pull_request(_draft(b"something else\n"))
+        await _writer(github).open_draft_pull_request(replace(again, base_branch=base_branch))
 
     assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
     assert [pull["number"] for pull in github.pulls] == [first.number]
     assert github.refs["dmw-release/onto-2.1.0"] == first.commit
-
-
-@pytest.mark.asyncio
-async def test_an_open_pull_request_on_another_base_is_not_this_release() -> None:
-    github = FakeGitHub()
-    await _writer(github).open_draft_pull_request(_draft())
-    github.refs["release"] = BASE_COMMIT
-
-    with pytest.raises(DmwError) as refused:
-        await _writer(github).open_draft_pull_request(replace(_draft(), base_branch="release"))
-
-    assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
 
 
 @pytest.mark.asyncio
@@ -321,31 +322,36 @@ async def test_without_the_apps_write_access_nothing_is_written(github: FakeGitH
 
 
 @pytest.mark.asyncio
-async def test_a_missing_app_permission_is_named_and_nothing_is_asked_or_written() -> None:
-    # The App may be installed on the repository with read access only (3 Dec, the
-    # ontology draft pull request): the refusal names what the installation lacks.
-    github = FakeGitHub(permissions={"contents": "read", "pull_requests": "write"})
-
+@pytest.mark.parametrize(
+    ("github", "missing", "asks_for_a_token"),
+    [
+        # The App may be installed on the repository with read access only (3 Dec, the
+        # ontology draft pull request): the refusal names what the installation lacks.
+        (
+            FakeGitHub(permissions={"contents": "read", "pull_requests": "write"}),
+            ["contents: write"],
+            False,
+        ),
+        # GitHub may name no grants on the installation and refuse the scoped token instead.
+        (
+            FakeGitHub(token_refusal=NOT_GRANTED),
+            ["contents: write", "pull_requests: write"],
+            True,
+        ),
+    ],
+    ids=["installation's grants", "token refused"],
+)
+async def test_a_missing_app_permission_is_named_and_nothing_is_asked_or_written(
+    github: FakeGitHub, missing: list[str], *, asks_for_a_token: bool
+) -> None:
     with pytest.raises(DmwError) as refused:
         await _writer(github).open_draft_pull_request(_draft())
 
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
     assert refused.value.details["rule"] == "app_permission"
-    assert refused.value.details["missing"] == ["contents: write"]
-    assert not github.token_requests
+    assert refused.value.details["missing"] == missing
+    assert asks_for_a_token or not github.token_requests
     assert not github.blobs
-
-
-@pytest.mark.asyncio
-async def test_a_token_github_refuses_for_its_permissions_names_them() -> None:
-    # GitHub may name no grants on the installation and refuse the scoped token instead.
-    github = FakeGitHub(token_refusal=NOT_GRANTED)
-
-    with pytest.raises(DmwError) as refused:
-        await _writer(github).open_draft_pull_request(_draft())
-
-    assert refused.value.details["rule"] == "app_permission"
-    assert refused.value.details["missing"] == ["contents: write", "pull_requests: write"]
 
 
 @pytest.mark.asyncio
@@ -380,10 +386,21 @@ async def test_a_change_made_on_one_commit_is_cut_from_that_commit_not_the_moved
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("base_branch", ["main", "v1"], ids=["rewritten branch", "tag"])
-async def test_a_base_commit_the_base_branch_does_not_hold_is_refused(base_branch: str) -> None:
-    # The followed branch was rewritten past the imported commit, or the pins follow a tag:
-    # a pull request from that commit would carry changes the branch no longer has.
+@pytest.mark.parametrize(
+    ("base_branch", "base_commit"),
+    [
+        ("main", BASE_COMMIT),
+        ("v1", BASE_COMMIT),
+        ("main", "f" * 40),
+    ],
+    ids=["rewritten branch", "tag", "commit GitHub no longer knows"],
+)
+async def test_a_base_commit_the_base_branch_does_not_hold_is_refused(
+    base_branch: str, base_commit: str
+) -> None:
+    # The followed branch was rewritten past the imported commit, the pins follow a tag, or
+    # GitHub no longer knows the commit: a pull request from it would carry changes the branch
+    # no longer has.
     github = FakeGitHub()
     rewritten = "d" * 40
     github.commits[rewritten] = ("u" * 40, ())
@@ -391,7 +408,7 @@ async def test_a_base_commit_the_base_branch_does_not_hold_is_refused(base_branc
 
     with pytest.raises(DmwError) as refused:
         await _writer(github).open_draft_pull_request(
-            replace(_draft(), base_branch=base_branch, base_commit=BASE_COMMIT)
+            replace(_draft(), base_branch=base_branch, base_commit=base_commit)
         )
 
     assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
@@ -459,14 +476,3 @@ async def test_a_base_rewritten_while_the_draft_opens_marks_the_draft() -> None:
     assert opened.base_rewritten
     assert str(github.pulls[0]["title"]).startswith("[Base rewritten] ")
     assert BASE_COMMIT[:12] in str(github.pulls[0]["body"])
-
-
-@pytest.mark.asyncio
-async def test_a_base_commit_github_no_longer_knows_is_refused_as_rewritten() -> None:
-    github = FakeGitHub()
-
-    with pytest.raises(DmwError) as refused:
-        await _writer(github).open_draft_pull_request(replace(_draft(), base_commit="f" * 40))
-
-    assert refused.value.details["rule"] == "base_branch"
-    assert not github.blobs

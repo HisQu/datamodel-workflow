@@ -50,19 +50,21 @@ def _accepts(scope: JsonValue) -> dict[str, set[tuple[str, bool]]]:
 
 
 @pytest.mark.parametrize(
-    "scope",
+    ("scope", "asks_for_a_subject"),
     [
-        {"selection": "bound"},
-        {"union": [{"documents": ["fictional-key"]}, {"selection": "bound"}]},
-        {"segments": {"type": "regest", "within": {"selection": "bound"}}},
-        {"without_records": {"kind": "corpus-vectors/1", "within": {"selection": "bound"}}},
+        ({"selection": "bound"}, True),
+        ({"union": [{"documents": ["fictional-key"]}, {"selection": "bound"}]}, True),
+        ({"segments": {"type": "regest", "within": {"selection": "bound"}}}, True),
+        ({"without_records": {"kind": "corpus-vectors/1", "within": {"selection": "bound"}}}, True),
+        ({"corpus": "bound"}, False),
     ],
 )
-def test_a_scope_that_reads_the_selection_asks_for_the_runs_entries(scope: JsonValue) -> None:
+def test_a_scope_that_reads_the_selection_asks_for_the_runs_entries(
+    scope: JsonValue, *, asks_for_a_subject: bool
+) -> None:
     inputs = _accepts(scope)
-    assert (BaseType.CORPUS_ENTRY.value, True) in inputs["subject"]
-    assert "corpus" in inputs
-
-
-def test_a_corpus_scope_asks_for_no_subject() -> None:
-    assert "subject" not in _accepts({"corpus": "bound"})
+    if asks_for_a_subject:
+        assert (BaseType.CORPUS_ENTRY.value, True) in inputs["subject"]
+        assert "corpus" in inputs
+    else:
+        assert "subject" not in inputs

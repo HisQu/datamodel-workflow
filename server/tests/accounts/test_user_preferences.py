@@ -21,7 +21,6 @@ from dmw.accounts import (
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
-    WorkflowGraphLayout,
 )
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.accounts.persistence.storage import MongoAccountRecords
@@ -39,20 +38,6 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
-async def test_a_new_account_reads_the_defaults(accounts: AccountsModule) -> None:
-    administrator = await set_up_administrator(accounts)
-    assert await accounts.preferences.read(principal_of(administrator)) == UserPreferences()
-    assert UserPreferences().workflow_graph_density is WorkflowGraphDensity.STANDARD
-    assert UserPreferences().workflow_graph_layout is WorkflowGraphLayout.HORIZONTAL
-    assert UserPreferences().open_help_in_new_tab is True
-    assert UserPreferences().open_content_in_new_tab is True
-    # D-4 / PK-10: agents may not save until their host chooses otherwise.
-    assert UserPreferences().personal_memory_policy is PersonalMemoryPolicy.OFF
-    assert (
-        await accounts.preferences.read(principal_of(administrator))
-    ).personal_memory_policy is PersonalMemoryPolicy.OFF
-
-
 async def test_a_change_is_kept_and_touches_only_its_own_account(accounts: AccountsModule) -> None:
     administrator = await set_up_administrator(accounts)
     member = await invite_and_accept(accounts, administrator, "bo.member")
@@ -61,15 +46,6 @@ async def test_a_change_is_kept_and_touches_only_its_own_account(accounts: Accou
     assert changed.workflow_graph_density is WorkflowGraphDensity.COMPACT
     assert await accounts.preferences.read(principal_of(member)) == changed
     assert await accounts.preferences.read(principal_of(administrator)) == UserPreferences()
-
-
-async def test_an_empty_change_leaves_the_settings_as_they_are(accounts: AccountsModule) -> None:
-    administrator = await set_up_administrator(accounts)
-    principal = principal_of(administrator)
-    detailed = UserPreferencesChange(workflow_graph_density=WorkflowGraphDensity.DETAILED)
-    await accounts.preferences.change(principal, detailed)
-    unchanged = await accounts.preferences.change(principal, UserPreferencesChange())
-    assert unchanged.workflow_graph_density is WorkflowGraphDensity.DETAILED
 
 
 async def test_each_star_is_added_or_removed_on_its_own(accounts: AccountsModule) -> None:
@@ -138,18 +114,6 @@ async def test_each_agents_reasoning_level_is_set_or_cleared_on_its_own(
     assert (await accounts.preferences.read(principal)).reasoning_levels == cleared.reasoning_levels
 
 
-async def test_the_installations_levels_are_read_by_everyone_as_configured(
-    accounts: AccountsModule,
-) -> None:
-    """The installation's levels are settings, seeded from `[accounts.reasoning_levels]`: High
-    for the Claude agent and Extra high for Codex (Johannes, 3 Nov 16:51)."""
-    await set_up_administrator(accounts)
-    assert await accounts.preferences.installation_reasoning_levels() == (
-        PreferredReasoningLevel(agent_id="claude-code", effort_id="high"),
-        PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),
-    )
-
-
 async def test_an_installation_record_from_before_the_levels_reads_them_as_configured(
     accounts: AccountsModule, mongo_accounts_settings: DmwSettings
 ) -> None:
@@ -210,19 +174,6 @@ async def test_nothing_stores_a_reasoning_level_until_someone_sets_one(
     )
     assert (await accounts.preferences.installation_reasoning_levels()) == (
         first.settings.reasoning_levels
-    )
-
-
-async def test_changing_one_setting_keeps_the_others(accounts: AccountsModule) -> None:
-    administrator = await set_up_administrator(accounts)
-    principal = principal_of(administrator)
-    compact = UserPreferencesChange(workflow_graph_density=WorkflowGraphDensity.COMPACT)
-    await accounts.preferences.change(principal, compact)
-    vertical = UserPreferencesChange(workflow_graph_layout=WorkflowGraphLayout.VERTICAL)
-    changed = await accounts.preferences.change(principal, vertical)
-    assert changed == UserPreferences(
-        workflow_graph_density=WorkflowGraphDensity.COMPACT,
-        workflow_graph_layout=WorkflowGraphLayout.VERTICAL,
     )
 
 

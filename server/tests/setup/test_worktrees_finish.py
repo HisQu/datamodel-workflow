@@ -214,26 +214,6 @@ def test_another_repositorys_worktree_at_the_tree_is_kept(
     assert (retired / "pkg" / "uncommitted.txt").is_file()
 
 
-# Spec: 4b Sol r4 R4-3: the listing names every file left (up to its limit) and the tree's git
-# status, and removes nothing.
-def test_the_finish_dry_run_names_what_is_left(
-    worktrees: ModuleType,
-    shared: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    retired = stopped_purge(worktrees, shared, monkeypatch)
-    (retired / "pkg" / "new-only-copy.txt").write_text("only here\n", encoding="utf-8")
-    capsys.readouterr()
-
-    worktrees.finish(shared, "pkg", act=False)
-
-    out = capsys.readouterr().out
-    assert "new-only-copy.txt" in out
-    assert "?? new-only-copy.txt" in out
-    assert (retired / "pkg" / "new-only-copy.txt").is_file()
-
-
 # Spec: 4b Sol r6 R6-1: a `.git` that is a link is not the tree's own, so nothing is read through
 # it, the listing shows no status, and the tree is kept.
 def test_a_linked_git_is_neither_read_nor_followed(

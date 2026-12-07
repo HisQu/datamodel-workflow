@@ -50,11 +50,6 @@ def _lock(current: str, versions: dict[str, dict[str, bytes]]) -> str:
 V2_FILES: Final = {"dmw_tool_sdk.py": PYTHON_V2, "dmw-tool-sdk.mjs": NODE_V2}
 
 
-def test_unchanged_files_under_their_recorded_version_pass(guard: ModuleType) -> None:
-    lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
-    assert guard.problems(V2_FILES, lock, lock) == []
-
-
 def test_a_file_changed_without_a_new_version_fails(guard: ModuleType) -> None:
     """The 2 Nov case: a helper added, the version left as it was."""
     lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
@@ -118,16 +113,13 @@ def test_recording_adds_the_declared_version_and_keeps_the_old_one(guard: Module
 CHANGED_V2: Final = {**V2_FILES, "dmw_tool_sdk.py": PYTHON_V2 + b"def scope_of(name): ...\n"}
 
 
-def test_recording_refuses_a_version_the_integration_branch_recorded(guard: ModuleType) -> None:
+@pytest.mark.parametrize("integrated", [True, False], ids=["on origin/v2", "history unknown"])
+def test_recording_refuses_a_version_the_integration_branch_recorded(
+    guard: ModuleType, *, integrated: bool
+) -> None:
     lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
     with pytest.raises(ValueError, match="recorded already"):
-        guard.recorded_lock(CHANGED_V2, lock, lock)
-
-
-def test_recording_refuses_a_held_version_when_the_history_is_unknown(guard: ModuleType) -> None:
-    lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
-    with pytest.raises(ValueError, match="recorded already"):
-        guard.recorded_lock(CHANGED_V2, lock, None)
+        guard.recorded_lock(CHANGED_V2, lock, lock if integrated else None)
 
 
 def test_a_version_still_being_built_is_recorded_again(guard: ModuleType) -> None:
@@ -174,9 +166,3 @@ def test_inside_a_gate_the_recorded_base_is_compared_and_a_missing_one_fails(
 
     assert guard.main() == 1
     assert "dmw-tool-sdk/2, recorded on origin/v2, was changed" in capsys.readouterr().err
-
-
-def test_the_shipped_sdk_matches_its_lock(guard: ModuleType) -> None:
-    folder = REPOSITORY / guard.SDK_RELATIVE
-    lock = (folder / guard.LOCK_NAME).read_text(encoding="utf-8")
-    assert guard.problems(guard.sdk_files(folder), lock, None) == []

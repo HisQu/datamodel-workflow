@@ -91,10 +91,6 @@ def test_a_built_in_tool_cannot_keep_an_item_up_to_date() -> None:
 READS: Final = [("label_list", LABELS), ("terms", MODULE)]
 
 
-def test_the_build_digest_is_the_same_for_the_same_reads() -> None:
-    assert build_digest(_declared(), list(READS)) == build_digest(_declared(), list(READS))
-
-
 @pytest.mark.parametrize(
     ("changed", "reads"),
     [

@@ -21,18 +21,21 @@ _SECOND: Final = "0192f0c1-0000-7000-8000-00000000bbbb#5"
 _THIRD: Final = "0192f0c1-0000-7000-8000-00000000cccc#5"
 
 
-def test_current_parts_are_not_stale() -> None:
+@pytest.mark.parametrize(
+    ("current", "stale"),
+    [
+        ({"u1": _FIRST, "u2": _SECOND, "u3": _THIRD}, frozenset()),
+        # u1's review changed its output after the assembly named it: u1 is stale, and so is
+        # u2, which was made from u1's old output. The independent u3 is not.
+        ({"u1": _REVISED, "u2": _SECOND, "u3": _THIRD}, {"u1", "u2"}),
+    ],
+    ids=["current", "revised"],
+)
+def test_a_revised_part_and_the_part_made_from_it_are_stale(
+    current: dict[str, str], stale: frozenset[str] | set[str]
+) -> None:
     named = {"u1": _FIRST, "u2": _SECOND, "u3": _THIRD}
-    made_from = {"u2": (_FIRST,)}
-    assert stale_units(_SPLIT, named, named, made_from) == frozenset()
-
-
-def test_a_revised_part_and_the_part_made_from_it_are_stale() -> None:
-    """u1's review changed its output after the assembly named it: u1 is stale, and so is
-    u2, which was made from u1's old output. The independent u3 is not."""
-    named = {"u1": _FIRST, "u2": _SECOND, "u3": _THIRD}
-    current = {"u1": _REVISED, "u2": _SECOND, "u3": _THIRD}
-    assert stale_units(_SPLIT, named, current, {"u2": (_FIRST,)}) == {"u1", "u2"}
+    assert stale_units(_SPLIT, named, current, {"u2": (_FIRST,)}) == stale
 
 
 def test_a_part_made_from_an_old_predecessor_stays_stale_after_reassembly() -> None:

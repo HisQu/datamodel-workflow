@@ -12,7 +12,11 @@ import pytest
 from dmw.content.project.check_requests import checks_for
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.public.process import PromptContent
-from dmw.content.public.project import CompetencyQuestionContent, CreateItem
+from dmw.content.public.project import (
+    CompetencyQuestionContent,
+    CreateItem,
+    OntologyModuleContent,
+)
 from dmw.kernel.checks import CONSISTENCY_CHECK_ID, UNSATISFIABLE_CLASSES_CHECK_ID, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.support import admit_any_pins
@@ -86,3 +90,35 @@ async def test_a_process_change_without_optional_checks_still_gets_its_consisten
         f"process:{CONSISTENCY_CHECK_ID}",
         f"process:{UNSATISFIABLE_CLASSES_CHECK_ID}",
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("graph", "process_checked"), [(CheckedGraph.PROCESS, True), (CheckedGraph.MODEL, False)]
+)
+async def test_an_ontology_module_alone_gets_the_process_checks_only_if_it_extends_them(
+    content_module: ContentModule, graph: CheckedGraph, *, process_checked: bool
+) -> None:
+    """PG-3: a module that extends the process ontology changes what the process checks read,
+    so a change set touching only that module is checked on the process graph too. A domain
+    model module never reaches the process graph, so its change set gets the model's checks."""
+    module = OntologyModuleContent(
+        kind="ontology_module",
+        name=f"Fictional {graph.value} extension",
+        turtle=(
+            "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+            "<https://example.org/fictional#Review> a owl:Class .\n"
+        ),
+        graph=graph,
+    )
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title=f"Fictional {graph.value} extension",
+        edits=[CreateItem(module)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+
+    run = await content_module.project_change_sets.run_checks(view.record.change_set_id)
+
+    assert (run.process_report is not None) is process_checked

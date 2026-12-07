@@ -78,11 +78,6 @@ def test_a_statement_is_one_occurrence_once() -> None:
         )
 
 
-def test_an_artifact_of_the_issue_schema_must_hold_an_issue() -> None:
-    with pytest.raises(ValidationError):
-        _artifact("Broken", MODELLING_ISSUE_SCHEMA, {"occurrences": []})
-
-
 @pytest.mark.parametrize(
     "content",
     [

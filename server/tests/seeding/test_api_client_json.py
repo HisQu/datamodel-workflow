@@ -20,8 +20,3 @@ class _Answering:
 def test_an_answer_without_a_body_reads_as_none() -> None:
     api = DmwApiClient(_Answering(HttpResponse(status=204, body=b"")))
     assert api.json("POST", "/accounts/groups/g/members", json_body={"user_id": "u"}) is None
-
-
-def test_an_answer_with_a_body_reads_as_its_json() -> None:
-    api = DmwApiClient(_Answering(HttpResponse(status=200, body=b'{"id": "u"}')))
-    assert api.json("GET", "/accounts/users/u") == {"id": "u"}

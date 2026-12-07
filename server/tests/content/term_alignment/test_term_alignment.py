@@ -290,10 +290,26 @@ async def test_a_mapping_satisfies_the_shape_and_the_review_shows_both_definitio
     assert (trigger.form, trigger.attested_in) == ("fest.", ("fictional-segment",))
 
 
+@pytest.mark.parametrize(
+    ("vocabulary_artifact", "bind_role_to_module", "summary"),
+    [
+        (str(ItemId.generate()), False, "the artifact it names does not exist"),
+        (None, True, "the artifact bound to the role does not exist"),
+    ],
+    ids=["reference vocabulary", "role"],
+)
 async def test_an_unreadable_reference_vocabulary_makes_the_checks_cannot_run(
     content_module: ContentModule,
+    vocabulary_artifact: str | None,
+    *,
+    bind_role_to_module: bool,
+    summary: str,
 ) -> None:
-    project, module = await _project(content_module, vocabulary_artifact=str(ItemId.generate()))
+    project, module = await _project(
+        content_module,
+        vocabulary_artifact=vocabulary_artifact,
+        bind_role_to_module=bind_role_to_module,
+    )
 
     view = await content_module.project_change_sets.propose_change_set(
         project_id=project,
@@ -306,25 +322,7 @@ async def test_an_unreadable_reference_vocabulary_makes_the_checks_cannot_run(
     result = _alignment_result(view)
     assert result.status is CheckStatus.CANNOT_RUN
     assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
-    assert "the artifact it names does not exist" in result.summary
-
-
-async def test_a_role_bound_to_an_unreadable_artifact_makes_the_checks_cannot_run(
-    content_module: ContentModule,
-) -> None:
-    project, module = await _project(content_module, bind_role_to_module=True)
-
-    view = await content_module.project_change_sets.propose_change_set(
-        project_id=project,
-        title="Add a feast",
-        edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
-        actor=AUTHOR,
-        admit_pins=admit_any_pins,
-    )
-
-    result = _alignment_result(view)
-    assert result.status is CheckStatus.CANNOT_RUN
-    assert "the artifact bound to the role does not exist" in result.summary
+    assert summary in result.summary
 
 
 async def test_a_crlf_vocabulary_is_read(content_module: ContentModule) -> None:

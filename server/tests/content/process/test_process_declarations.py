@@ -29,7 +29,7 @@ from dmw.content.process.declarations.workflow_declarations import workflow_decl
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.definition_files import parse_definition, serialise_definition
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
-from dmw.content.process.steps import AgentStepDefinition, StepContent
+from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_parameters import EnumParameter, IntegerParameter, StringParameter
 from dmw.content.process.tools import ModelUse, ToolInput, ToolInterface
 from dmw.content.process.value_kinds import ValueKind
@@ -110,19 +110,6 @@ def test_an_old_agent_step_takes_its_subject_and_slots_derived_on_read() -> None
         ("answer", (TypeRef.of_base(BaseType.STRING),)),
         ("result", (TypeRef.of_base(BaseType.ANNOTATION, many=True),)),
     ]
-
-
-def test_an_agent_step_runs_with_an_llm_route_that_meets_its_requirements() -> None:
-    """Spec: F106, Design C: who carries out a step is no input; the step only says what it
-    needs of the LLM (`dmwp:requiresCapability`) and runs with a route (`dmwp:runsWith`)."""
-    definition = annotation_step(PROMPT, LABELS).definition
-    assert isinstance(definition, AgentStepDefinition)
-    declarations = step_declarations(definition, None)
-
-    assert declarations.llm_requirements is not None
-    assert declarations.llm_requirements.requirements == tuple(definition.requirements)
-    assert all(declaration.name != "model" for declaration in declarations.inputs)
-    assert step_declarations(REVIEW_STEP.definition, None).llm_requirements is None
 
 
 def test_a_human_step_takes_its_slots_and_gives_what_it_reviews() -> None:

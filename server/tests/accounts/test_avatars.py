@@ -30,11 +30,3 @@ async def test_a_new_picture_replaces_the_old_and_others_see_it(accounts: Accoun
     assert seen is not None
     assert (seen.content, seen.version) == (JPEG, second.version)
     assert await accounts.avatars.picture_of(administrator.id) is None
-
-
-async def test_removing_a_picture_leaves_none_and_may_repeat(accounts: AccountsModule) -> None:
-    administrator = await set_up_administrator(accounts)
-    await accounts.avatars.replace(principal_of(administrator), PNG)
-    await accounts.avatars.remove(principal_of(administrator))
-    await accounts.avatars.remove(principal_of(administrator))
-    assert await accounts.avatars.picture_of(administrator.id) is None

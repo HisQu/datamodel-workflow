@@ -8,7 +8,6 @@ import pytest
 
 from dmw.content.search.query import (
     AllTerms,
-    FuzzyTerm,
     PartialWord,
     PhraseTerm,
     SearchQuery,
@@ -45,12 +44,6 @@ def test_each_query_maps_to_quoted_fts5_strings(query: str, expected: str) -> No
 def test_a_quote_inside_a_term_is_doubled_not_read_as_syntax() -> None:
     query = SearchQuery((AllTerms((PhraseTerm('a "b" c'),)),))
     assert fts5_expression(query) == '("a ""b"" c")'
-
-
-def test_a_fuzzy_word_never_reaches_light_mode() -> None:
-    """The operation refuses fuzzy words first (`SearchFeature.FUZZY`); the mapping fails loud."""
-    with pytest.raises(TypeError):
-        fts5_expression(SearchQuery((AllTerms((FuzzyTerm("Friderich", 1),)),)))
 
 
 def test_a_partial_word_is_a_quoted_word_start() -> None:

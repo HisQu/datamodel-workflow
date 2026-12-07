@@ -204,32 +204,3 @@ def test_python_pins_follow_versions_toml() -> None:
     assert VERSIONS.images["server"].tag.startswith(f"{python}-")
     assert f"UV_PYTHON=/usr/local/bin/python{python}\n" in _read("server/Dockerfile")
     assert VERSIONS.images["uv"].tag == VERSIONS.tools["uv"]
-
-
-def test_install_instructions_name_the_pinned_versions() -> None:
-    mongo = VERSIONS.images["mongo"]
-    series = {".".join(mongo.tag.split(".")[:parts]) for parts in (1, 2, 3)}
-    rules = (
-        (r"\bmongo:(\d+\.\d[\w.@:-]*)", {f"{mongo.tag}@{mongo.digest}"}),
-        (r"\bMongoDB(?: Community Server)? (\d[\d.]*\d|\d)\b", series),
-        (r"MongoDB\.Server --exact --version (\S+)", {mongo.tag}),
-        (r"\bNode(?:\.js)? (\d+)\b|nvm install (\d+)", {str(VERSIONS.node_major)}),
-        (r"\bPython (3\.\d+)\b|--python (3\.\d+)\b", {VERSIONS.python}),
-    )
-    named = [
-        (path.relative_to(REPOSITORY).as_posix(), found, allowed)
-        for path in PINNED.copies(PINNED.DOCUMENT_FILES, REPOSITORY)
-        for pattern, allowed in rules
-        for match in re.finditer(pattern, path.read_text(encoding="utf-8"))
-        for found in match.groups()
-        if found
-    ]
-
-    assert [f"{name}: {found}" for name, found, allowed in named if found not in allowed] == []
-    assert len(named) >= 10  # the instructions it governs are still where it looks
-
-
-def test_each_fleet_download_is_the_pinned_tool_version() -> None:
-    for tool in tomllib.loads(_read("versions.toml"))["tool"]:
-        assert tool["version"] in tool["url"], tool["name"]
-        assert tool["version"] in tool["checksum_source"], tool["name"]

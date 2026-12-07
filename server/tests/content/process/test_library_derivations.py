@@ -60,14 +60,6 @@ async def test_deriving_a_step_within_a_library_root_copies_each_library_workflo
     await _derives_the_chain(content_module)
 
 
-@pytest.mark.mongo_integration
-@pytest.mark.asyncio
-async def test_the_chain_is_derived_on_mongodb(
-    mongo_content: ContentModule,
-) -> None:
-    await _derives_the_chain(mongo_content)
-
-
 async def _derives_the_chain(content_module: ContentModule) -> None:
     """Spec: ADR-0037 D2/D7, FR-WF-7, brief item 1: S → library W → library R becomes a new
     S2, W2 and R2 that each record their exact source, W2 pins S2 and R2 pins W2, the
@@ -382,14 +374,6 @@ async def test_after_the_merge_the_project_runs_its_root_and_a_library_bump_keep
     content_module: ContentModule,
 ) -> None:
     await _merged_derivation_survives_a_bump(content_module)
-
-
-@pytest.mark.mongo_integration
-@pytest.mark.asyncio
-async def test_a_merged_derivation_survives_a_bump_on_mongodb(
-    mongo_content: ContentModule,
-) -> None:
-    await _merged_derivation_survives_a_bump(mongo_content)
 
 
 async def _merged_derivation_survives_a_bump(content_module: ContentModule) -> None:

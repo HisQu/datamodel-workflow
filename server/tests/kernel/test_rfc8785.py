@@ -19,12 +19,19 @@ def test_keys_use_utf16_order_inside_arrays_and_objects() -> None:
 
 
 # Spec: owner's compatibility decision rejects integers outside inclusive +/- 2**53.
-@pytest.mark.parametrize("value", [2**53 + 1, -(2**53 + 1), 10**100])
-def test_integers_outside_ecmascript_domain_are_rejected(value: int) -> None:
+@pytest.mark.parametrize(
+    ("value", "supported"),
+    [
+        (2**53 + 1, False),
+        (-(2**53 + 1), False),
+        (10**100, False),
+        (2**53, True),
+        (-(2**53), True),
+    ],
+)
+def test_integers_outside_ecmascript_domain_are_rejected(value: int, *, supported: bool) -> None:
+    if supported:
+        assert jcs_text(value) == str(value)  # the exact boundaries remain supported
+        return
     with pytest.raises(ValueError, match=r"ECMAScript.*2\^53"):
         jcs_text({"nested": [value]})
-
-
-@pytest.mark.parametrize("value", [-(2**53), 2**53])
-def test_exact_integer_domain_boundaries_remain_supported(value: int) -> None:
-    assert jcs_text(value) == str(value)

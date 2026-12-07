@@ -39,19 +39,21 @@ PICKED: Final = "Mark the invented register's ships."
 """Another guideline, picked for one Run."""
 
 
-async def test_the_projects_setting_comes_before_the_workflows_fixed_default(world: World) -> None:
-    loaded, _ = await _start(world, binds_role=True)
-    assert await _guideline(world, loaded) == PROJECTS
-
-
-async def test_the_fixed_default_applies_where_the_project_assigns_nothing(world: World) -> None:
-    loaded, _ = await _start(world, binds_role=False)
-    assert await _guideline(world, loaded) == FIXED
-
-
-async def test_a_value_picked_for_the_run_comes_before_both(world: World) -> None:
-    loaded, picked = await _start(world, binds_role=True)
-    assert await _guideline(world, loaded, {"guideline": picked}) == PICKED
+@pytest.mark.parametrize(
+    ("binds_role", "picks", "guideline"),
+    [
+        (True, False, PROJECTS),
+        (False, False, FIXED),  # the fixed default applies where the project assigns nothing
+        (True, True, PICKED),  # a value picked for the Run comes before both
+    ],
+    ids=["the project's setting", "the fixed default", "picked for the Run"],
+)
+async def test_the_projects_setting_comes_before_the_workflows_fixed_default(
+    world: World, *, binds_role: bool, picks: bool, guideline: str
+) -> None:
+    loaded, picked = await _start(world, binds_role=binds_role)
+    values = {"guideline": picked} if picks else None
+    assert await _guideline(world, loaded, values) == guideline
 
 
 async def test_a_fixed_default_naming_an_item_the_project_may_not_name_is_refused(
