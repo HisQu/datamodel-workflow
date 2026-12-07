@@ -313,57 +313,6 @@ async def test_a_logically_inconsistent_model_is_never_merged_even_with_an_ackno
 
 
 @pytest.mark.asyncio
-async def test_acknowledging_a_missing_check_run_never_merges_an_inconsistent_head(
-    content_module: ContentModule,
-) -> None:
-    """R-3: a head no check ran on cannot show it is consistent, so acknowledging the
-    missing run does not merge it: the merge checks the head first, and an inconsistent
-    model is refused as at any checked head. Fictional: a monk who is also a monastery,
-    committed where the write's checks did not run."""
-    reviews = content_module.reviews
-    project, core = await _merged_base(content_module)
-    disjoint = CORE + "ex:Monk owl:disjointWith ex:Monastery .\n"
-    view = await content_module.project_change_sets.propose_change_set(
-        project_id=project,
-        title="Monks are no monasteries",
-        edits=[ReplaceItem(item_id=core, content=_core(disjoint))],
-        actor=PROPOSER,
-        admit_pins=admit_any_pins,
-    )
-    unchecked = await content_module.project_change_sets.commit_item_edits(
-        view.record.change_set_id,
-        expected_head=view.diff.head,
-        edits=[
-            ReplaceItem(
-                item_id=core, content=_core(disjoint + "ex:gerold a ex:Monk , ex:Monastery .\n")
-            )
-        ],
-        actor=PROPOSER,
-        run_checks=False,
-        admit_pins=admit_any_pins,
-    )
-    assert unchecked.check_run is None
-    module = ItemLocation(kind=ProjectItemKind.ONTOLOGY_MODULE, item_id=core)
-
-    refused = await _error_code(
-        reviews.merge(
-            view.record.change_set_id,
-            reviewed_head=unchecked.diff.head,
-            covered_items=frozenset({module}),
-            acknowledgement=AcknowledgementRequest(
-                check_run_id=None, conflict_check_id=None, note="No checks ran; merging anyway."
-            ),
-            reason="Approved.",
-            actor=MODEL_CURATOR,
-        )
-    )
-
-    assert refused is ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY
-    after = await reviews.review_view(view.record.change_set_id, caller_covered=frozenset())
-    assert after.change_set.record.state is ChangeSetState.OPEN
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("kind", [ReviewDecisionKind.SCRAP, ReviewDecisionKind.REQUEST_CHANGES])
 async def test_a_commit_after_the_head_check_is_never_scrapped_or_sent_back(
     content_module: ContentModule, monkeypatch: pytest.MonkeyPatch, kind: ReviewDecisionKind

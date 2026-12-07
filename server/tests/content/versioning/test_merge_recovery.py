@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 from unittest.mock import AsyncMock
 
 import pytest
 
+from dmw.content.public.project import ReplaceItem
 from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.change_sets import ChangeSetService
+from dmw.content.services.reviews import reviews as review_service
+from dmw.kernel.errors import DmwError, ErrorCode
+from tests.content.conflicts.test_conflict_check import CORE, _core
 from tests.content.reviews.test_reviews import MODEL_CURATOR, _renaming_change_set
+from tests.support import admit_any_pins
+
+RENAMED: Final = CORE.replace("ex:Monk", "ex:Monastic")
+ABBEY: Final = "ex:Abbey a owl:Class .\n"
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -88,3 +96,58 @@ async def test_merge_retry_preserves_one_decision_and_acknowledgement(
     assert decision.acknowledgement.note == acknowledgement.note
     if decisions:
         assert decision == decisions[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stopped", ["before git", "after git"])
+async def test_a_merge_recorded_on_an_unchecked_head_is_retried_only_once_checked(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch, stopped: str
+) -> None:
+    """R-3: an earlier release recorded merges of heads no check run covered. Retried after
+    the upgrade, such a merge publishes nothing unchecked; one Git already merged completes
+    as recorded. Fictional rename, committed where the write's checks did not run."""
+    view, module, question = await _renaming_change_set(content_module)
+    change_set = view.record.change_set_id
+    covered = frozenset({module, question})
+    unchecked = await content_module.project_change_sets.commit_item_edits(
+        change_set,
+        expected_head=view.diff.head,
+        edits=[ReplaceItem(item_id=module.item_id, content=_core(RENAMED + ABBEY))],
+        actor=MODEL_CURATOR,
+        run_checks=False,
+        admit_pins=admit_any_pins,
+    )
+    assert unchecked.check_run is None
+
+    async def merge() -> object:
+        return await content_module.reviews.merge(
+            change_set,
+            reviewed_head=unchecked.diff.head,
+            covered_items=covered,
+            acknowledgement=AcknowledgementRequest(
+                check_run_id=None, conflict_check_id=None, note="Recorded by an earlier release."
+            ),
+            reason="Reviewed fictional rename.",
+            actor=MODEL_CURATOR,
+        )
+
+    with monkeypatch.context() as earlier_release:
+        earlier_release.setattr(review_service, "require_mergeable", AsyncMock())
+        # The record's write follows Git's merge (`ChangeSetService.merge_change_set`).
+        boundary = "merge_change_set" if stopped == "before git" else "_record"
+        earlier_release.setattr(
+            ChangeSetService, boundary, AsyncMock(side_effect=RuntimeError("fault"))
+        )
+        with pytest.raises(RuntimeError, match="fault"):
+            await merge()
+
+    if stopped == "before git":
+        with pytest.raises(DmwError) as refused:
+            await merge()
+        assert refused.value.code is ErrorCode.MERGE_BLOCKED_UNCHECKED
+        after = await content_module.project_change_sets.change_set_view(change_set)
+        assert after.record.state is ChangeSetState.OPEN
+    else:
+        await merge()
+        after = await content_module.project_change_sets.change_set_view(change_set)
+        assert after.record.state is ChangeSetState.MERGED

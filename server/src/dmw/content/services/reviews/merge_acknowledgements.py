@@ -16,16 +16,24 @@ from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import compared_base_check_run
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.branch_operations import find_completed_merge
+from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Sequence
 
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRun
-    from dmw.content.reviews.model import AcknowledgementRequest, MergeBlocks, OpenFindings
+    from dmw.content.reviews.model import (
+        AcknowledgementRequest,
+        MergeBlocks,
+        OpenFindings,
+        ReviewDecision,
+    )
+    from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ChangeSetId
     from dmw.kernel.refs import GitObjectId
@@ -63,9 +71,6 @@ async def head_findings(
     )
     if not with_merge_blocks:
         return findings, None
-    if view.check_run is None:
-        # The merge checks such a head first (`ReviewService`); nothing is known to block it.
-        return findings, NO_MERGE_BLOCKS
     return findings, await merge_blocks_at(context, view.record, view.check_run)
 
 
@@ -102,19 +107,11 @@ async def require_mergeable(
     record: ChangeSetRecord,
     head: GitObjectId,
     acknowledgement: AcknowledgementRequest | None,
-    run_checks: Callable[[ChangeSetId], Awaitable[object]],
 ) -> None:
     """Refuse what blocks the merge. A replay of a recorded merge is held to the
     inconsistency rule only (`AcknowledgementRequest.replays_recorded_history`), so its base
-    is never checked. A head no check run covers cannot show it is consistent: every write
-    checks its head (D-13), and one whose checks did not run is checked here first
-    (`run_checks`), so the rules judge what the checks find. A run new to the
-    acknowledgement then makes it stale, so the curator sees the findings; a head still
-    unchecked moved on meanwhile."""
+    is never checked; a head no check run covers is refused for it too."""
     check_run = await context.records.check_runs.latest_for(record.change_set_id, head)
-    if check_run is None:
-        await run_checks(record.change_set_id)
-        check_run = await context.records.check_runs.latest_for(record.change_set_id, head)
     replay = acknowledgement is not None and acknowledgement.replays_recorded_history
     blocks = (
         merge_blocks(check_run, None, same_item=context.instance_iris.without_versions)
@@ -122,11 +119,7 @@ async def require_mergeable(
         else await merge_blocks_at(context, record, check_run)
     )
     if blocks.unchecked:
-        raise DmwError(
-            ErrorCode.REVIEW_DECISION_STALE,
-            "No check run covers this head: the change set moved on. Read it again.",
-            details={"check_run_id": None},
-        )
+        raise _unchecked(record)
     if blocks.inconsistency_check_ids:
         raise DmwError(
             ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,
@@ -155,6 +148,39 @@ async def require_mergeable(
                 ],
             },
         )
+
+
+async def checked_merge_intent(
+    context: ContentContext,
+    change_sets: ChangeSetService,
+    record: ChangeSetRecord,
+    head: GitObjectId,
+) -> ReviewDecision | None:
+    """The merge decision recorded on `head`, whose merge is retried with its original audit
+    (`ChangeSetService.merge_intent`), only on a checked head: an earlier release recorded
+    merges of heads no check run covered. One Git already merged completes as recorded."""
+    intent = await change_sets.merge_intent(record, head)
+    if intent is None or await context.records.check_runs.latest_for(record.change_set_id, head):
+        return intent
+    completed = await in_worker_thread(
+        lambda: find_completed_merge(
+            context.open_store(record.collection_id),
+            change_set_id=record.change_set_id,
+            target_branch=branch_reference(record.target_branch_name),
+        )
+    )
+    if completed is None:
+        raise _unchecked(record)
+    return intent
+
+
+def _unchecked(record: ChangeSetRecord) -> DmwError:
+    return DmwError(
+        ErrorCode.MERGE_BLOCKED_UNCHECKED,
+        "No check run covers this head, so it cannot show it is consistent; an "
+        "acknowledgement cannot merge it. Run its checks, then decide on what they find.",
+        details={"change_set_id": str(record.change_set_id)},
+    )
 
 
 async def checked_acknowledgement(

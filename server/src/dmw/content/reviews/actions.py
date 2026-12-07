@@ -47,6 +47,8 @@ class ReviewActionName(StrEnum):
     PROPOSE_CANDIDATE = "propose_candidate"
     """Propose that a term it adds may duplicate an existing one."""
     RERUN_CONFLICT_CHECK = "rerun_conflict_check"
+    """Check the head again: its checks and its conflict check (`run_checks`), which a head
+    no check run covers needs before it merges (R-3)."""
 
 
 class ReviewRefusal(DecisionRefusal):
@@ -63,9 +65,9 @@ class ReviewRefusal(DecisionRefusal):
     """A changed item still needs an approval that counts, by one of its curators, on this
     head (R-2)."""
     MERGE_BLOCKED = "merge_blocked"
-    """The head is inconsistent or adds shapes violations, and no acknowledgement merges it
-    (R-3). Also while what blocks it was not read: conservative, not the command's own
-    refusal, a contract choice built provisionally."""
+    """The head is inconsistent, adds shapes violations or was not checked, and no
+    acknowledgement merges it (R-3). Also while what blocks it was not read: conservative,
+    not the command's own refusal, a contract choice built provisionally."""
 
     @property
     @override

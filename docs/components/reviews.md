@@ -127,16 +127,17 @@ orchestrator's brief, not his words.
   `fail`) at `reviewed_head` refuses the merge with `merge_blocked_by_inconsistency` (409)
   and the failing check IDs in `details`. No acknowledgement overrides it; the change set is
   fixed first.
-- **An unchecked head is checked before it merges:** a head no check run covers cannot
-  show it is consistent, so no acknowledgement merges it (`MergeBlocks.unchecked`). Every
-  write checks its head (D-13); where those checks did not run, the merge, and a Thread's
-  merge admission, run them first (`run_checks`, with the conflict check), and the rules
-  here judge what they find. A run the acknowledgement did not name makes it
-  `review_decision_stale`, so the curator sees the findings before merging; a head that
-  moved meanwhile is refused the same way. This differs from a check that ran and could not
-  decide (`cannot_run`), which keeps the acknowledgement (Q-40). The review page shows the
-  missing run as an open finding and offers the merge. Built provisionally, awaiting
-  acceptance: the orchestrator's reading of Q-40, not his words.
+- **An unchecked head blocks until it is checked:** a head no check run covers cannot
+  show it is consistent, so it refuses the merge with `merge_blocked_unchecked` (409), and
+  no acknowledgement overrides it. Every write checks its head (D-13); where those checks
+  did not run, the review shows the block (`unchecked` in `merge_blocks`), and "Check
+  again" runs them on request (`POST /content/change-sets/{id}/checks`, the checks with the
+  conflict check). The rules here then judge what they find. Neither the merge nor a
+  Thread's merge admission runs checks. A merge decision an earlier release recorded on
+  an unchecked head is retried only once its head is checked, unless Git already merged
+  it, in which case it completes as recorded. This differs from a check that ran and could
+  not decide (`cannot_run`), which keeps the acknowledgement (Q-40). Built provisionally,
+  awaiting acceptance: the orchestrator's reading of Q-40, not his words.
 - **New shapes violations block, as a ratchet:** a `sh:Violation` that a shapes check of
   the model or of the process graph (PG-3) finds at `reviewed_head` and that the change
   set's base did not have refuses the merge with `merge_blocked_by_shape_violations` (409):
@@ -202,8 +203,8 @@ orchestrator's brief, not his words.
   does. Only who may restore a seed's recorded reviews (`manage_accounts`, ADR-0027) may
   say it: the installation's account and administrators. Built provisionally, awaiting
   acceptance: it decides who may merge past the block.
-- **Open findings at `reviewed_head`** are: no check run (shown, and
-  checked before a merge, above); a check run with any `fail` or
+- **Open findings at `reviewed_head`** are: no check run (which also blocks, above); a
+  check run with any `fail` or
   `cannot_run` result; a model competency question the change set adds or changes that is
   `not_checked` (`unchecked_question_ids`; the orchestrator's D-2, 30 Oct, after Q-40's
   "not-run checks keep the acknowledgement"; one the change leaves alone is not open, and

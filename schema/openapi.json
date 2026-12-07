@@ -13228,9 +13228,14 @@
             ],
             "description": "Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one."
           },
-          "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
+          "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"},
+          "unchecked": {
+            "description": "No check run covers the head, so it cannot show it is consistent: run its checks first.",
+            "title": "Unchecked",
+            "type": "boolean"
+          }
         },
-        "required": ["blocked", "inconsistency_check_ids", "shape_violations"],
+        "required": ["blocked", "unchecked", "inconsistency_check_ids", "shape_violations"],
         "title": "MergeBlocksBody",
         "type": "object"
       },
@@ -15647,6 +15652,7 @@
               "merge_blocked_by_inconsistency",
               "merge_blocked_by_shape_violations",
               "merge_blocked_by_maintained_items",
+              "merge_blocked_unchecked",
               "maintained_item_edited",
               "definition_invalid",
               "connector_limit_reached",

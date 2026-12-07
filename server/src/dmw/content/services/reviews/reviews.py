@@ -37,6 +37,7 @@ from dmw.content.reviews.rules import (
 )
 from dmw.content.services.reviews.merge_acknowledgements import (
     checked_acknowledgement,
+    checked_merge_intent,
     head_findings,
     require_mergeable,
 )
@@ -233,9 +234,8 @@ class ReviewService:
         await self._change_sets.require_effect_fence(change_set_id, fence)
         record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
-        # A recorded merge decision is durable intent. Git and the state record can
-        # each fail independently; retry the idempotent merge with its original audit.
-        intent = await self._change_sets.merge_intent(record, reviewed_head)
+        # A recorded merge decision is durable intent: Git and the state record fail apart.
+        intent = await checked_merge_intent(self._context, self._change_sets, record, reviewed_head)
         if intent is None:
             acknowledged = await self._admitted(
                 record,
@@ -299,8 +299,9 @@ class ReviewService:
         second_reviewer_required: SecondReviewerRequired = every_author,
         release: ReleaseNote | None = None,
     ) -> None:
-        """Raise what `merge` would refuse with, writing only a head's missing checks (R-3).
-        A Thread's review step asks it; its merge step runs `merge`, asking again (ADR-0026)."""
+        """Raise what `merge` would refuse with, writing nothing. A curator asks to merge
+        in a Thread's review step with this; the merge step then runs `merge`, which asks
+        again (ADR-0026-D2, D7)."""
         record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
         await self._admitted(
@@ -343,8 +344,7 @@ class ReviewService:
         )
         if uncovered:
             raise approvals_missing(uncovered, restrictions=restrictions)
-        run_checks = self._project_change_sets.run_checks
-        await require_mergeable(self._context, record, reviewed_head, acknowledgement, run_checks)
+        await require_mergeable(self._context, record, reviewed_head, acknowledgement)
         await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
         return await checked_acknowledgement(
             self._context, change_set_id, reviewed_head, acknowledgement, touched=touched

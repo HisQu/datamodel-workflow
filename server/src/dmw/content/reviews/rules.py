@@ -91,7 +91,8 @@ def merge_blocks(
     2026-10-29), and test data that held at the base and fails at the head (D-3); `None`
     for it compares with an empty base. Other open findings need an
     acknowledgement, failing process consistency checks among them (PG-3). A head no check
-    run covers blocks: it cannot show it is consistent, so the merge checks it first."""
+    run covers blocks: it cannot show it is consistent until its checks are requested
+    (D-13)."""
     if check_run is None:
         return _UNCHECKED
     return MergeBlocks(
