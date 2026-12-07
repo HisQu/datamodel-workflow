@@ -12,7 +12,11 @@ import pytest
 from dmw.content.project.check_requests import checks_for
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.public.process import PromptContent
-from dmw.content.public.project import CompetencyQuestionContent, CreateItem
+from dmw.content.public.project import (
+    CompetencyQuestionContent,
+    CreateItem,
+    OntologyModuleContent,
+)
 from dmw.kernel.checks import CONSISTENCY_CHECK_ID, UNSATISFIABLE_CLASSES_CHECK_ID, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.support import admit_any_pins
@@ -86,3 +90,31 @@ async def test_a_process_change_without_optional_checks_still_gets_its_consisten
         f"process:{CONSISTENCY_CHECK_ID}",
         f"process:{UNSATISFIABLE_CLASSES_CHECK_ID}",
     }
+
+
+@pytest.mark.asyncio
+async def test_a_change_to_a_process_ontology_module_alone_gets_the_process_checks(
+    content_module: ContentModule,
+) -> None:
+    """PG-3: a module that extends the process ontology changes what the process checks read,
+    so a change set touching only that module is checked on the process graph too."""
+    module = OntologyModuleContent(
+        kind="ontology_module",
+        name="Fictional process extension",
+        turtle=(
+            "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+            "<https://example.org/fictional#Review> a owl:Class .\n"
+        ),
+        graph=CheckedGraph.PROCESS,
+    )
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Fictional process extension",
+        edits=[CreateItem(module)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+
+    run = await content_module.project_change_sets.run_checks(view.record.change_set_id)
+
+    assert run.process_report is not None

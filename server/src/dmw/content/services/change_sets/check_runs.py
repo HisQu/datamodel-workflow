@@ -52,8 +52,10 @@ if TYPE_CHECKING:
 PROCESS_CHECK_TRIGGERS: Final = PROCESS_ITEM_KINDS | {
     ProjectItemKind.SHAPES,
     ProjectItemKind.COMPETENCY_QUESTION,
+    ProjectItemKind.ONTOLOGY_MODULE,
 }
-"""Touching one of these kinds runs the process checks."""
+"""Touching one of these kinds runs the process checks: like shapes and questions, an ontology
+module may extend the process ontology the process checks read (`graph`)."""
 
 
 @dataclass(frozen=True, slots=True)
