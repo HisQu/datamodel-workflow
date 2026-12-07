@@ -104,15 +104,20 @@ it("leads from a linked entity in a card to its words and their mark, and back t
 
 it("leads from an entity's mark to its card, also from the mark a link revealed, and only the reader's jumps are steps", async () => {
   // Spec: #266 (a click on a mark's bar leads to the entity's card); Sol review of 7 Dec (a mark a link revealed leads
-  // to its card too); the orchestrator, 7 Dec: only a jump the reader makes is a step: not a layer toggle or a hover.
+  // to its card too); the orchestrator, 7 Dec: only a jump the reader makes is a step: not a layer toggle or a hover;
+  // the card a jump lands on shows as chosen, also while the pointer rests on another card.
   await open();
   await click(adaLink());
   await click(entityBars()[0]);
   expect(document.activeElement).toBe(entityCard());
   expect(entityBars()).toHaveLength(1);
   expect(history.steps).toEqual([null, ADA]);
+  const hover = async (element: HTMLElement | null | undefined) => { await act(async () => { element?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); }); };
+  await hover(card("result-j#1"));
+  expect(card("result-j#1")?.classList.contains("app-evidence-focused")).toBe(true);
+  expect(entityCard()?.classList.contains("app-evidence-focused")).toBe(true);
   await click(layerBox());
-  await act(async () => { entityBars()[0]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+  await hover(entityBars()[0]);
   expect(history.steps).toEqual([null, ADA]);
 });
 
