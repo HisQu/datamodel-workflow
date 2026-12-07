@@ -184,7 +184,6 @@
     },
     "addKeyOn": "Add a key on {{pc}}",
     "apiKey": "API key",
-    "changeAccountOn": "Change account on {{pc}}",
     "chooseModeOn": "Choose a permission mode on {{pc}}",
     "inTerminal": "In a terminal on {{pcs}}:",
     "models_one": "{{count}} LLM",
