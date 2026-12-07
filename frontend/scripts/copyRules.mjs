@@ -7,7 +7,8 @@
 //                           back to English or shows a raw `{{name}}` (structure, not wording). No baseline.
 //   C-german                German shows German: a German text that is its English text word for word is an English
 //                           copy, unless each of its words is German too (SAME_IN_GERMAN) or the baseline names that
-//                           exact text.
+//                           exact text. Not decidable here: English built only of such words ("Start Adapter" for
+//                           "Adapter starten"); a reviewer who reads German catches it.
 //   C-jsx-words             German shows German in the code too: no words stand in the web app's JSX, or in a title,
 //                           label, placeholder or alt, outside a translation.
 //   C-entry-number          No bare "#n" (4 Nov list, item 1): a number sign before a number names an entry only right
@@ -123,22 +124,36 @@ function jsxWords() {
   if (files.length === 0) return [];
   const ts = createRequire(import.meta.url)("typescript");
   const words = [];
-  // `shown`: inside a `{…}` an element shows as its content, where a template such as ` (#${n})` becomes text.
-  const visit = (file, source, node, shown) => {
+  /** The templates an element's `{…}` shows as text: the value itself, or a branch of `?:`, `&&`, `||` or `??`. */
+  const shownTemplates = (expression) => {
+    if (ts.isParenthesizedExpression(expression)) return shownTemplates(expression.expression);
+    if (ts.isConditionalExpression(expression)) return [...shownTemplates(expression.whenTrue), ...shownTemplates(expression.whenFalse)];
+    if (ts.isBinaryExpression(expression) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(expression.operatorToken.kind)) {
+      return [...shownTemplates(expression.left), ...shownTemplates(expression.right)];
+    }
+    return ts.isTemplateExpression(expression) ? [expression] : [];
+  };
+  const visit = (file, source, node) => {
     const literal = ts.isJsxText(node) ? node.text
       : ts.isJsxAttribute(node) && SHOWN_ATTRIBUTES.has(node.name.getText(source)) && node.initializer !== undefined && ts.isStringLiteral(node.initializer) ? node.initializer.text
       : null;
     const text = literal?.replace(/&\w+;/g, " ").replace(/\s+/g, " ").trim();
     if (text !== undefined && WORDS.test(text)) words.push({ file, text, bareNumber: false });
-    if (shown && ts.isTemplateExpression(node)) {
-      words.push({ file, text: [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join("{value}"), bareNumber: true });
+    if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
+      // An element's content as it reads, each `{…}` a value: `#{entry}` or `{` (#${n})`}` shows a bare number.
+      const content = node.children.map((child) => {
+        if (ts.isJsxText(child)) return child.text;
+        if (!ts.isJsxExpression(child) || child.expression === undefined) return " ";
+        const templates = shownTemplates(child.expression);
+        return templates.length === 0 ? "{value}" : templates.map((template) => [template.head.text, ...template.templateSpans.map((span) => span.literal.text)].join("{value}")).join(" ");
+      }).join("");
+      words.push({ file, text: content.replace(/\s+/g, " ").trim(), bareNumber: true });
     }
-    const childShown = ts.isJsxAttribute(node) ? false : shown || (ts.isJsxExpression(node) && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)));
-    ts.forEachChild(node, (child) => visit(file, source, child, childShown));
+    ts.forEachChild(node, (child) => visit(file, source, child));
   };
   for (const file of files) {
     const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    visit(path.relative(path.dirname(SOURCE), file).split(path.sep).join("/"), source, source, false);
+    visit(path.relative(path.dirname(SOURCE), file).split(path.sep).join("/"), source, source);
   }
   return words;
 }

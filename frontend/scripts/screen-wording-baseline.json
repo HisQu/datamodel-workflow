@@ -39,6 +39,10 @@
     "count": 1,
     "reason": "an example address, not words"
   },
+  "src/features/threads/entries/EntryFrame.tsx \"#{value}\" C-entry-number": {
+    "count": 1,
+    "reason": "an entry's own number in its header, with its reference on hover: not a reference to another entry, which the 4 Nov item names"
+  },
   "src/features/threads/entries/HumanStepEntries.tsx \"my-corpus/document.pdf\" C-jsx-words": {
     "count": 1,
     "reason": "an example path, not words"
@@ -46,6 +50,14 @@
   "src/features/threads/hosting/RouteCapabilityDetails.tsx \"dmw-connector capabilities probe\" C-jsx-words": {
     "count": 1,
     "reason": "a command to type in a terminal, not words"
+  },
+  "src/vendor/regest-view/statements/StatementSummary.tsx \"#{value}\" C-entry-number": {
+    "count": 2,
+    "reason": "a regest statement's number, as the regest view numbers its lines ('#4 Vacancy', StatementSummary.test); not an entry"
+  },
+  "src/vendor/regest-view/view/StatementLinks.tsx \"#{value}\" C-entry-number": {
+    "count": 1,
+    "reason": "a regest statement's number, as the regest view numbers its lines; not an entry"
   },
   "web authoring.artifact.hints.duplicateKey C-id-placeholder": {
     "count": 1,
