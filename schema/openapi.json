@@ -27198,6 +27198,11 @@
       "WorkBoardBody": {
         "additionalProperties": false,
         "properties": {
+          "board": {
+            "description": "The board version read at `content_version`, `<item id>@<blob id>`.",
+            "title": "Board",
+            "type": "string"
+          },
           "columns": {
             "description": "In the board's order.",
             "items": {"$ref": "#/components/schemas/BoardColumnBody"},
@@ -27211,7 +27216,7 @@
             "type": "string"
           }
         },
-        "required": ["content_version", "item_schema", "columns"],
+        "required": ["content_version", "board", "item_schema", "columns"],
         "title": "WorkBoardBody",
         "type": "object"
       },

@@ -109,9 +109,10 @@ class ProcessDiscoveryService:
 
     async def work_board(
         self, version: CollectionVersionRef, board_item: ItemId
-    ) -> tuple[WorkBoard, tuple[ShownColumn, ...]]:
-        """The board and its columns of cards. Only the project's own items are cards: a
-        board tracks its project's work, not that of the libraries it pins."""
+    ) -> tuple[VersionRef, WorkBoard, tuple[ShownColumn, ...]]:
+        """The board version read, its declaration and its columns of cards, all at `version`.
+        Only the project's own items are cards: a board tracks its project's work, not that of
+        the libraries it pins."""
         items = (await self.index_at(version)).items
         board = next((item for item in items if item.reference.item_id == board_item), None)
         if board is None or _schema(board) != WORK_BOARD_SCHEMA:
@@ -149,7 +150,7 @@ class ProcessDiscoveryService:
             )
             for item, content in zip(members, contents, strict=True)
         )
-        return declaration, board_columns(declaration, cards)
+        return board.reference, declaration, board_columns(declaration, cards)
 
     async def _usable_items(self, version: CollectionVersionRef) -> list[DiscoverableItem]:
         """The items a project can use at a content version: its own, then those of the

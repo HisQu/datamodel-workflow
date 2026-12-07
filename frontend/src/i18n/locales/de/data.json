@@ -1,6 +1,6 @@
 {
   "abox": {
-    "addIssue": "Datenmodellproblem hinzufügen",
+    "addIssue": "Lücke im Datenmodell melden",
     "asRole": "als",
     "counts": "{{statements}} · {{individuals}}",
     "detailLevel": "Detailgrad",

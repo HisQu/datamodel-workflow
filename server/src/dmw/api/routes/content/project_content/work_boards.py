@@ -35,6 +35,9 @@ class WorkBoardBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     content_version: str
+    board: str = Field(
+        description="The board version read at `content_version`, `<item id>@<blob id>`."
+    )
     item_schema: str = Field(description="The artifact schema of its cards.")
     columns: list[BoardColumnBody] = Field(description="In the board's order.")
 
@@ -48,11 +51,12 @@ async def read_work_board(project_id: str, item_id: str, caller: Caller) -> Work
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     version = await caller.content.project_content.latest_version(project)
-    board, columns = await caller.content.process_discovery.work_board(
+    board_version, board, columns = await caller.content.process_discovery.work_board(
         version, ItemId.parse(item_id)
     )
     return WorkBoardBody(
         content_version=str(version),
+        board=str(board_version),
         item_schema=board.item_schema,
         columns=[
             BoardColumnBody(

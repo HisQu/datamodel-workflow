@@ -9,6 +9,11 @@ import { readStringList } from "./contentDecoders";
 export const MODELLING_ISSUE_SCHEMA = "dmw-modelling-issue/1";
 export const WORK_BOARD_SCHEMA = "dmw-work-board/1";
 
+/** Whether an item's definition is a work board or a work item on one. */
+export function isBoardOrIssue(definition: Readonly<Record<string, unknown>> | null): boolean {
+  return definition?.["schema"] === WORK_BOARD_SCHEMA || definition?.["schema"] === MODELLING_ISSUE_SCHEMA;
+}
+
 /** One sighting: the statement, `<result key>/statements/<number>`, with the words it rests on. */
 export interface IssueOccurrence {
   readonly statement: string;
@@ -23,13 +28,13 @@ export interface ModellingIssue {
 }
 
 const STATEMENTS = "/statements/";
-/** The server's bound on an occurrence's quote (`modelling_issues.py`). */
-export const MAXIMUM_QUOTE_LENGTH = 2000;
+/** The server's bound on an occurrence's quote, in code points (`modelling_issues.py`). */
+const MAXIMUM_QUOTE_LENGTH = 2000;
 
-/** An occurrence of a statement of a recorded result (`<result key>/statements/<n>`, the server's StatementRef), with its words cut to the bound. */
+/** An occurrence of a statement of a result (`<result key>/statements/<n>`, the server's StatementRef), its words cut to the bound by whole characters. */
 export function statementOccurrence(resultKey: string, number: number, words: readonly string[]): IssueOccurrence {
-  const quote = words.join(" … ");
-  const bounded = quote.length > MAXIMUM_QUOTE_LENGTH ? `${quote.slice(0, MAXIMUM_QUOTE_LENGTH - 1)}…` : quote;
+  const characters = Array.from(words.join(" … "));
+  const bounded = characters.length > MAXIMUM_QUOTE_LENGTH ? `${characters.slice(0, MAXIMUM_QUOTE_LENGTH - 1).join("")}…` : characters.join("");
   return { statement: `${resultKey}${STATEMENTS}${String(number)}`, ...(bounded === "" ? {} : { quote: bounded }) };
 }
 
@@ -37,6 +42,11 @@ export function statementOccurrence(resultKey: string, number: number, words: re
 export function resultOfStatement(statement: string): string {
   const end = statement.lastIndexOf(STATEMENTS);
   return end < 0 ? statement : statement.slice(0, end);
+}
+
+/** What a started resolution still lacks before the server accepts it: a reason that is not blank, and evidence. */
+export function missingForResolution(issue: ModellingIssue): { readonly reason: boolean; readonly evidence: boolean } {
+  return { reason: issue.resolution !== undefined && issue.resolution.reason.trim() === "", evidence: issue.resolution !== undefined && issue.resolution.evidence.length === 0 };
 }
 
 /** A `dmw-modelling-issue/1` content; `null` if it is not one, so the form falls back to JSON. */
@@ -66,6 +76,8 @@ export interface BoardCard {
 }
 
 export interface WorkBoardRead {
+  /** The board version the columns were read with, on the project's latest content. */
+  readonly board: string;
   readonly columns: readonly { readonly status: string; readonly name: string; readonly cards: readonly BoardCard[] }[];
 }
 
@@ -75,6 +87,7 @@ export function readWorkBoard(projectId: string, itemId: string, signal?: AbortS
     path: `/projects/${encodeURIComponent(projectId)}/content/work-boards/${encodeURIComponent(itemId)}`,
     signal,
     decodeResponse: (body) => ({
+      board: readString(readObject(body, "work board"), "board"),
       columns: readArray(readObject(body, "work board")["columns"], "columns", (value) => {
         const column = readObject(value, "column");
         return {

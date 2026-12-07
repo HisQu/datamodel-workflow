@@ -15,6 +15,7 @@ import ProcessItemActions from "../ProcessItemActions";
  * A work board (J-XD4 A): its columns side by side, one under the other on a narrow screen, each
  * with the project's items whose status the server derived. A card opens its item; its Edit is
  * the item page's, where an issue is resolved with its evidence. No card is moved by dragging.
+ * The cards are the latest content's, so they show only under the board version they were read with.
  */
 export default function WorkBoardView({ reference }: { reference: string }) {
   const { t } = useTranslation();
@@ -23,6 +24,7 @@ export default function WorkBoardView({ reference }: { reference: string }) {
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.artifactPage.loading")} onRetry={reload} />;
   if (state.value === null || projectId === null) return null;
+  if (state.value.board !== reference) return <EmptyState>{t("authoring.artifact.board.notCurrent")}</EmptyState>;
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {state.value.columns.map((column) => (
@@ -35,7 +37,7 @@ export default function WorkBoardView({ reference }: { reference: string }) {
                     <WorkspaceLink route={appPaths.item(card.reference)} className="app-link">{card.name}</WorkspaceLink>
                     {card.description === null ? null : <p className="app-text-muted text-xs">{card.description}</p>}
                   </div>
-                  <ProcessItemActions projectId={projectId} kind="artifact" name={card.name} reference={card.reference} />
+                  <ProcessItemActions projectId={projectId} kind="artifact" name={card.name} reference={card.reference} label={t("authoring.artifact.board.editCard")} />
                 </li>
               ))}
             </ul>

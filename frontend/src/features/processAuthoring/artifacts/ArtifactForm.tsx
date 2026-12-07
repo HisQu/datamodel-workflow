@@ -12,7 +12,7 @@ import { saveWording, changeSetName } from "../draft/saveWording";
 import { useCopyDestination } from "../draft/useCopyDestination";
 import { useProjectName } from "../../../projects/projectContext";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
-import DefinitionPanel from "../draft/DefinitionPanel";
+import DefinitionPanel, { CheckSummary } from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
@@ -27,7 +27,7 @@ import ChecklistTable from "./ChecklistTable";
 import GlossaryTable from "./GlossaryTable";
 import JsonContentEditor from "./JsonContentEditor";
 import IssueFields from "./IssueFields";
-import { MODELLING_ISSUE_SCHEMA, modellingIssueOf } from "../../../api/content/workItemsApi";
+import { missingForResolution, MODELLING_ISSUE_SCHEMA, modellingIssueOf } from "../../../api/content/workItemsApi";
 import RowHints from "./RowHints";
 import { CONTROL_ROW_TEXT_CLASS, FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import Field from "../../../ui/forms/Field";
@@ -69,7 +69,8 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
 /**
  * The artifact form (AU-5, mockup `new-artifact.html`): name, media type, schema, and an
  * editor for the content by schema. Made by hand, so `derived_from` stays as it was; the
- * server sets it for artifacts a step proposes.
+ * server sets it for artifacts a step proposes. A data model issue is its own typed form: no
+ * format controls and no stored file beside it, only the server's checks.
  */
 export default function ArtifactForm({ projectId, options, base, initial = NEW_ARTIFACT }: { projectId: string; options: AuthoringOptions; base: ArtifactBase | null; initial?: ArtifactContent }) {
   const { t } = useTranslation();
@@ -93,6 +94,9 @@ export default function ArtifactForm({ projectId, options, base, initial = NEW_A
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   const annotationSet = editor === "annotations" ? annotationSetOf(artifact.content) : null;
   const issue = editor === "issue" ? modellingIssueOf(artifact.content) : null;
+  const unresolved = issue === null ? null : missingForResolution(issue);
+  // Opened as an issue (reported from a statement, or an issue's new version): the typed form.
+  const typedIssue = issue !== null && (base?.content ?? initial).schema === MODELLING_ISSUE_SCHEMA;
   const hints = useMemo(() => (glossary !== null ? glossaryHints(glossary, labelKeys) : checklist !== null ? checklistHints(checklist, labelKeys) : []), [glossary, checklist, labelKeys]);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, artifact)]], [projectId, target, artifact]);
 
@@ -116,12 +120,13 @@ export default function ArtifactForm({ projectId, options, base, initial = NEW_A
             )}
           </Field>
           <FieldProblems check={check} path="name" />
-          <Field label={t("authoring.artifact.description")}>
+          <Field label={t(typedIssue ? "authoring.artifact.issue.summary" : "authoring.artifact.description")}>
             {(control) => (
               <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine value={artifact.description ?? ""} onChange={(event) => { setArtifact(withDescription(artifact, event.target.value)); }} />
             )}
           </Field>
           <FieldProblems check={check} path="description" />
+          {typedIssue ? null : <>
           <div className="flex flex-wrap items-center gap-4 text-sm" role="radiogroup" aria-label={t("authoring.artifact.mediaType")}>
             <span className="app-label">{t("authoring.artifact.mediaType")}</span>
             <OptionLabel>
@@ -137,6 +142,7 @@ export default function ArtifactForm({ projectId, options, base, initial = NEW_A
             <SchemaChoice schema={artifact.schema} locked={base !== null} onChange={(schema) => { setSchema("application/json", schema); }} />
           ) : null}
           <FieldProblems check={check} path="schema" />
+          </>}
           <p className="app-help-text text-xs">{t(`authoring.artifact.editorHints.${editor}`)}</p>
         </Section>
         <Section title={t("authoring.artifact.content")}>
@@ -156,7 +162,7 @@ export default function ArtifactForm({ projectId, options, base, initial = NEW_A
           {glossary !== null ? <GlossaryTable rows={glossary} labelKeys={labelKeys} onChange={(rows) => { setArtifact({ ...artifact, content: glossaryContent(rows) }); }} /> : null}
           {checklist !== null ? <ChecklistTable rows={checklist} onChange={(rows) => { setArtifact({ ...artifact, content: checklistContent(rows) }); }} /> : null}
           {annotationSet !== null ? <EditableAnnotationSet set={annotationSet} onChange={(set) => { setArtifact({ ...artifact, content: annotationSetContent(set) }); }} /> : null}
-          {issue !== null ? <IssueFields issue={issue} onChange={(content) => { setArtifact({ ...artifact, content }); }} /> : null}
+          {issue !== null ? <IssueFields issue={issue} resolvable={base !== null} onChange={(content) => { setArtifact({ ...artifact, content }); }} /> : null}
           {editor === "json" || (editor === "glossary" && glossary === null) || (editor === "checklist" && checklist === null) || (editor === "annotations" && annotationSet === null) || (editor === "issue" && issue === null) || editor === "board" ? (
             <JsonContentEditor value={artifact.content} onChange={(content) => { setArtifact({ ...artifact, content }); }} onInvalidChange={setJsonInvalid} />
           ) : null}
@@ -166,14 +172,14 @@ export default function ArtifactForm({ projectId, options, base, initial = NEW_A
       </div>
       <div className="space-y-4">
         <SimilarItemsPanel projectId={projectId} kind="artifact" name={artifact.name} description={artifact.description ?? ""} excludeItemId={base?.itemId} />
-        <DefinitionPanel content={artifact} base={base?.content ?? null} check={check} />
+        {typedIssue ? <CheckSummary check={check} /> : <DefinitionPanel content={artifact} base={base?.content ?? null} check={check} />}
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
           defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: changeSetName(t, artifact.name), project: copyIn }) : base === null && project !== undefined ? t("authoring.artifact.newInTitle", { name: changeSetName(t, artifact.name), project }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: changeSetName(t, artifact.name) })}
           {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
-          blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : jsonInvalid ? t("authoring.artifact.jsonInvalid") : null}
+          blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : jsonInvalid ? t("authoring.artifact.jsonInvalid") : unresolved?.reason === true || unresolved?.evidence === true ? t("authoring.artifact.issue.resolutionUnfinished") : null}
           onSaved={markSaved}
           // How items, versions and reviews relate is Help's (OW-12); only what changes for others stays.
           notice={base === null ? undefined : <p className="app-help-text text-xs">{t(copyIn !== null ? "authoring.artifact.copyNotice" : "authoring.artifact.versionNotice")}</p>}

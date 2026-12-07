@@ -30,10 +30,12 @@ from dmw.kernel.reference_texts import (
 MODELLING_ISSUE_SCHEMA: Final = "dmw-modelling-issue/1"
 MAXIMUM_OCCURRENCES: Final = 500
 MAXIMUM_ISSUE_REFERENCES: Final = 50
+MAXIMUM_QUOTE_LENGTH: Final = 2000
+"""In code points; the web cuts a captured quote to it."""
 
 _Text = Annotated[str, StringConstraints(max_length=20_000, pattern=r"\S")]
 """Free text with at least one character that is not white space."""
-_Quote = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+_Quote = Annotated[str, StringConstraints(min_length=1, max_length=MAXIMUM_QUOTE_LENGTH)]
 
 EvidenceRefText = Annotated[
     StatementRefText | ResultKeyText | VersionRefText | CollectionVersionRefText,

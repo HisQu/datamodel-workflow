@@ -14,6 +14,7 @@ import type { UnrecordedInstanceData } from "./aboxViewModel";
 import { statementOccurrence, type IssueOccurrence } from "../../../api/content/workItemsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../shell/workspace";
+import { parseResultKey } from "../../../shared/references/threadReferences";
 
 /** Instance data to show: a recorded result, or statements not recorded as one. */
 export type ABoxSubject = Extraction | UnrecordedInstanceData;
@@ -61,8 +62,8 @@ function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; stateme
     accepted,
     statements: subject.instanceStatements,
   }], [subject.source, subject.model, accepted, subject.instanceStatements]);
-  // A recorded result names its statements by its own key (`<result>/statements/<n>`), so a data model issue can cite one exactly (J-XD1).
-  const result = "decisions" in subject ? subject.source : null;
+  // Statements keyed by a result or the Run entry that holds them (`<key>/statements/<n>`, numbered as the server numbers them) can be cited by a data model issue (J-XD1).
+  const result = parseResultKey(subject.source) === null ? null : subject.source;
   const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement) => (
     <>
       {statementParts?.(placed.statement.number)}
@@ -76,7 +77,7 @@ function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; stateme
   return <TextWithStatements document={state.value} project={project} results={results} annotations={null} askInProject={subject.projectId} askWith={null} statementExtra={extra} />;
 }
 
-/** Opens the artifact form with a modelling issue seen in this statement; saving it is the form's ordinary change set. */
+/** Opens the issue form with a data model issue seen in this statement; saving it is the form's ordinary change set. */
 function AddIssueLink({ occurrence }: { occurrence: IssueOccurrence }) {
   const { t } = useTranslation();
   return <WorkspaceLink route={appPaths.newArtifact({ statement: occurrence.statement, quote: occurrence.quote ?? null })} className="app-link text-xs" onClick={(event) => { event.stopPropagation(); }}>{t("data.abox.addIssue")}</WorkspaceLink>;

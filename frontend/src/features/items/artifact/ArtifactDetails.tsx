@@ -14,6 +14,15 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 import { itemIdOf } from "../../../api/content/processDefinitions";
+import { isProblemWithCode, toUiError } from "../../../errors/uiError";
+
+/** An item not merged yet has no history on main: `null`, and its page still shows its content. */
+function readMergedUsage(projectId: string, itemId: string, signal: AbortSignal) {
+  return readItemUsage(projectId, itemId, signal).catch((caught: unknown) => {
+    if (isProblemWithCode(toUiError(caught), "resource_not_found")) return null;
+    throw caught;
+  });
+}
 
 /**
  * The artifact page's own parts (authoring-ui.md AU-5, mockup `new-artifact.html` part 2):
@@ -23,7 +32,7 @@ import { itemIdOf } from "../../../api/content/processDefinitions";
 export default function ArtifactDetails({ projectId, itemId, reference }: { projectId: string; itemId: string; reference: string }) {
   const { t } = useTranslation();
   const load = useCallback(
-    (signal: AbortSignal) => Promise.all([readAuthoredItem(reference, signal), readItemUsage(projectId, itemId, signal), listProjectItems(projectId, null, signal)]),
+    (signal: AbortSignal) => Promise.all([readAuthoredItem(reference, signal), readMergedUsage(projectId, itemId, signal), listProjectItems(projectId, null, signal)]),
     [projectId, itemId, reference],
   );
   const { state, reload } = useLoad(load);
@@ -34,13 +43,14 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
   }
   const artifact = item.content.definition;
   const latestByItem = new Map(main.items.map((listed) => [listed.itemId, listed.reference]));
-  const current = usage.versions[0]?.reference === reference;
+  const newest = usage?.versions[0];
+  const current = newest?.reference === reference;
   return (
     <div className="space-y-4">
       <p className="text-xs">
         <Chip tone={current ? "neutral" : "info"}>{current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}</Chip>
-        {current || usage.versions[0] === undefined ? null : (
-          <WorkspaceLink route={appPaths.item(usage.versions[0].reference)} className="app-link ml-2 underline">{t("authoring.artifactPage.openCurrent")}</WorkspaceLink>
+        {current || newest === undefined ? null : (
+          <WorkspaceLink route={appPaths.item(newest.reference)} className="app-link ml-2 underline">{t("authoring.artifactPage.openCurrent")}</WorkspaceLink>
         )}
       </p>
       <section className="app-card space-y-2 p-3">
@@ -75,12 +85,12 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
         </ul>
         {artifact.derived_from.some((source) => latestByItem.get(itemIdOf(source)) !== source && source.includes("@")) ? <p className="app-help-text text-xs">{t("authoring.artifactPage.outdatedHint")}</p> : null}
       </section>
-      <ArtifactVersions versions={usage.versions} shown={reference} />
+      {usage === null ? null : <ArtifactVersions versions={usage.versions} shown={reference} />}
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.readBy")}</h3>
-        {usage.readBy.length === 0 ? <EmptyState>{t("authoring.artifactPage.readByNone")}</EmptyState> : null}
+        {usage === null || usage.readBy.length === 0 ? <EmptyState>{t("authoring.artifactPage.readByNone")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
-          {usage.readBy.map((reader) => <ReaderLine key={`${reader.reference} ${reader.readKind}`} reader={reader} />)}
+          {usage?.readBy.map((reader) => <ReaderLine key={`${reader.reference} ${reader.readKind}`} reader={reader} />)}
         </ul>
       </section>
     </div>

@@ -3,7 +3,12 @@
     "about": "About",
     "addTitle": "Add artifact: {{name}}",
     "blockedName": "Give the artifact a name.",
-    "board": {"column": "{{name}} ({{count}})", "empty": "None."},
+    "board": {
+      "column": "{{name}} ({{count}})",
+      "editCard": "Edit issue",
+      "empty": "None.",
+      "notCurrent": "Only the board's current version shows its cards."
+    },
     "checklist": {
       "addItem": "Add item",
       "caption": "Checklist items",
@@ -63,13 +68,18 @@
     "issue": {
       "evidence": "Evidence",
       "evidenceHint": "One reference per line: the import, a result or an item version.",
+      "evidenceMissing": "Add at least one piece of evidence.",
       "inItsRun": "in its Run",
+      "newTitle": "New data model issue",
       "occurrences_one": "Seen in {{count}} statement",
       "occurrences_other": "Seen in {{count}} statements",
       "problem": "What is missing",
       "questions": "Competency questions",
       "reason": "Why it is resolved",
-      "resolution": "Resolution"
+      "reasonMissing": "Say why it is resolved.",
+      "resolution": "Resolution",
+      "resolutionUnfinished": "Finish the resolution: a reason and evidence.",
+      "summary": "Summary on the board card"
     },
     "json": "Content as JSON",
     "jsonInvalid": "Not valid JSON yet; the last valid content is kept.",

@@ -121,7 +121,7 @@ def test_a_board_version_is_a_work_board_with_its_ordered_columns() -> None:
 
 
 @pytest.mark.asyncio
-async def test_the_board_shows_the_projects_issues_in_the_column_of_their_status(
+async def test_the_board_shows_the_projects_issues_in_the_column_of_their_status_at_one_version(
     content_module: ContentModule,
 ) -> None:
     open_issue = _artifact("Office as a state", MODELLING_ISSUE_SCHEMA, _issue())
@@ -144,10 +144,15 @@ async def test_the_board_shows_the_projects_issues_in_the_column_of_their_status
         admit_pins=admit_any_pins,
     )
     version = CollectionVersionRef(view.record.collection_id, view.diff.head)
-    (board_item,) = (item.item_id for item in view.diff.items if item.name == board.name)
+    (board_version,) = (item.new for item in view.diff.items if item.name == board.name)
+    assert board_version is not None
+    board_item = board_version.item_id
 
-    declaration, columns = await content_module.process_discovery.work_board(version, board_item)
+    read, declaration, columns = await content_module.process_discovery.work_board(
+        version, board_item
+    )
 
+    assert read == board_version, "the read names the board version its columns come from"
     assert declaration.item_schema == MODELLING_ISSUE_SCHEMA
     assert [(shown.column.status, [card.name for card in shown.cards]) for shown in columns] == [
         ("open", ["Office as a state"]),

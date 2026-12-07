@@ -1,6 +1,6 @@
 {
   "abox": {
-    "addIssue": "Add data model issue",
+    "addIssue": "Report a gap in the data model",
     "asRole": "as",
     "counts": "{{statements}} · {{individuals}}",
     "detailLevel": "Level of detail",

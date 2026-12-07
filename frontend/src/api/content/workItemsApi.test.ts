@@ -1,8 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { appPaths, ISSUE_QUOTE_PARAMETER, ISSUE_STATEMENT_PARAMETER } from "../../shared/routing/appPaths";
-import { MAXIMUM_QUOTE_LENGTH, modellingIssueOf, resultOfStatement, statementOccurrence } from "./workItemsApi";
+import { isBoardOrIssue, MODELLING_ISSUE_SCHEMA, missingForResolution, modellingIssueOf, resultOfStatement, statementOccurrence, WORK_BOARD_SCHEMA } from "./workItemsApi";
 
 const STATEMENT = "01a24dac-0672-729a-bb35-16d38fb28698#4/r1/statements/3";
+/** The bound B validates a quote against, read from B itself, so the two cannot drift apart. */
+const SERVER_QUOTE_LIMIT = Number(/^MAXIMUM_QUOTE_LENGTH: Final = (\d+)$/m.exec(
+  fs.readFileSync(path.resolve(import.meta.dirname, "../../../../server/src/dmw/content/process/work_items/modelling_issues.py"), "utf8"),
+)?.[1]);
 
 describe("modelling issues (J-XD1)", () => {
   it("read the stored payload, with a resolution only once one is saved", () => {
@@ -21,9 +27,25 @@ describe("modelling issues (J-XD1)", () => {
     expect(resultOfStatement(occurrence.statement)).toBe("01a24dac-0672-729a-bb35-16d38fb28698#4/r1");
   });
 
-  it("cut a statement's words to the quote the server accepts", () => {
-    const { quote } = statementOccurrence("01a24dac-0672-729a-bb35-16d38fb28698#4", 1, ["a".repeat(1200), "b".repeat(900)]);
-    expect(quote?.length).toBe(MAXIMUM_QUOTE_LENGTH);
+  it("cut a statement's words to the quote the server accepts, counted and cut by whole characters", () => {
+    expect(SERVER_QUOTE_LIMIT).toBeGreaterThan(0);
+    const { quote } = statementOccurrence("01a24dac-0672-729a-bb35-16d38fb28698#4", 1, ["a".repeat(SERVER_QUOTE_LIMIT - 6), "\u{1F600}".repeat(900)]);
+    const characters = Array.from(quote ?? "");
+    expect(characters).toHaveLength(SERVER_QUOTE_LIMIT);
+    expect(characters.at(-2)).toBe("\u{1F600}");
+    expect(/\p{Cs}/u.test(quote ?? "")).toBe(false);
+  });
+
+  it("hold a started resolution back until it has a reason that is not blank and evidence, as the server requires", () => {
+    // Spec: J-XD1 A, round 3 R1-06: the form says what is missing instead of sending a draft the server refuses.
+    expect(missingForResolution({ problem: "Open.", occurrences: [], cqs: [] })).toEqual({ reason: false, evidence: false });
+    expect(missingForResolution({ problem: "x", occurrences: [], cqs: [], resolution: { reason: " \t", evidence: ["a@b"] } })).toEqual({ reason: true, evidence: false });
+    expect(missingForResolution({ problem: "x", occurrences: [], cqs: [], resolution: { reason: "Modelled.", evidence: [] } })).toEqual({ reason: false, evidence: true });
+  });
+
+  it("tell a board or an issue from other artifacts, whose pages keep the discussion's own issues", () => {
+    expect([WORK_BOARD_SCHEMA, MODELLING_ISSUE_SCHEMA, "dmw-term-glossary/1"].map((schema) => isBoardOrIssue({ schema }))).toEqual([true, true, false]);
+    expect(isBoardOrIssue(null)).toBe(false);
   });
 
   it("fall back to the JSON editor for content that is no issue", () => {

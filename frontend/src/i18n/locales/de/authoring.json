@@ -3,7 +3,12 @@
     "about": "Allgemein",
     "addTitle": "Artefakt hinzufügen: {{name}}",
     "blockedName": "Geben Sie dem Artefakt einen Namen.",
-    "board": {"column": "{{name}} ({{count}})", "empty": "Keine."},
+    "board": {
+      "column": "{{name}} ({{count}})",
+      "editCard": "Problem bearbeiten",
+      "empty": "Keine.",
+      "notCurrent": "Nur die aktuelle Version des Boards zeigt seine Karten."
+    },
     "checklist": {
       "addItem": "Punkt hinzufügen",
       "caption": "Punkte der Checkliste",
@@ -63,13 +68,18 @@
     "issue": {
       "evidence": "Belege",
       "evidenceHint": "Eine Referenz pro Zeile: der Import, ein Ergebnis oder eine Elementversion.",
+      "evidenceMissing": "Fügen Sie mindestens einen Beleg hinzu.",
       "inItsRun": "in seinem Durchlauf",
+      "newTitle": "Neues Datenmodellproblem",
       "occurrences_one": "In {{count}} Aussage gesehen",
       "occurrences_other": "In {{count}} Aussagen gesehen",
       "problem": "Was fehlt",
       "questions": "Kompetenzfragen",
       "reason": "Warum es gelöst ist",
-      "resolution": "Lösung"
+      "reasonMissing": "Sagen Sie, warum es gelöst ist.",
+      "resolution": "Lösung",
+      "resolutionUnfinished": "Vervollständigen Sie die Lösung: ein Grund und Belege.",
+      "summary": "Kurzfassung auf der Karte im Board"
     },
     "json": "Inhalt als JSON",
     "jsonInvalid": "Noch kein gültiges JSON; der letzte gültige Inhalt bleibt.",

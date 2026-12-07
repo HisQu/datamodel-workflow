@@ -1,6 +1,9 @@
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { resultOfStatement, type ModellingIssue } from "../../../api/content/workItemsApi";
+import { missingForResolution, resultOfStatement, type ModellingIssue } from "../../../api/content/workItemsApi";
+import { listContentVersions } from "../../../api/content/workflowsApi";
+import { useLoad } from "../../../shared/loading/useLoad";
+import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { useProjects } from "../../../projects/projectContext";
 import { parseResultKey } from "../../../shared/references/threadReferences";
 import { WorkspaceLink } from "../../../shell/workspace";
@@ -15,11 +18,13 @@ import { ContentVersionName } from "../../versions";
 /**
  * A modelling issue's fields (J-XD1 A): the problem, where it was seen, the questions it bears on
  * and, once resolved, why and with what evidence. Without `onChange` it is the issue's view; the
- * server decides from `resolution` whether the issue is open.
+ * server decides from `resolution` whether the issue is open. `resolvable`: the resolution is
+ * edited only on an issue already merged, not when it is first reported.
  */
-export default function IssueFields({ issue, onChange }: { issue: ModellingIssue; onChange?: (issue: ModellingIssue) => void }) {
+export default function IssueFields({ issue, onChange, resolvable = false }: { issue: ModellingIssue; onChange?: (issue: ModellingIssue) => void; resolvable?: boolean }) {
   const { t } = useTranslation();
   const resolution = issue.resolution ?? { reason: "", evidence: [] };
+  const missing = missingForResolution(issue);
   // The lines as typed, so an empty line can be started; the issue keeps the references.
   const [evidenceText, setEvidenceText] = useState(resolution.evidence.join("\n"));
   const resolve = (reason: string, evidence: readonly string[]) => {
@@ -60,12 +65,13 @@ export default function IssueFields({ issue, onChange }: { issue: ModellingIssue
             <ul className="list-disc pl-5">{issue.resolution.evidence.map((evidence) => <li key={evidence}><ReferenceName reference={evidence} /></li>)}</ul>
           </div>
         )
-      ) : (
-        <FieldGroup legend={t("authoring.artifact.issue.resolution")} className="space-y-2">
-          <Field label={t("authoring.artifact.issue.reason")}>
+      ) : !resolvable ? null : (
+        // min-w-0: a fieldset is as wide as its content by default, which pushed it under the panels beside the form.
+        <FieldGroup legend={t("authoring.artifact.issue.resolution")} className="min-w-0 space-y-2">
+          <Field label={t("authoring.artifact.issue.reason")} errors={missing.reason ? t("authoring.artifact.issue.reasonMissing") : undefined}>
             {(control) => <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={resolution.reason} onChange={(event) => { resolve(event.target.value, resolution.evidence); }} />}
           </Field>
-          <Field label={t("authoring.artifact.issue.evidence")} hint={t("authoring.artifact.issue.evidenceHint")}>
+          <Field label={t("authoring.artifact.issue.evidence")} hint={t("authoring.artifact.issue.evidenceHint")} errors={missing.evidence ? t("authoring.artifact.issue.evidenceMissing") : undefined}>
             {(control) => <TextArea {...control} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} rows={2} value={evidenceText} onChange={(event) => { setEvidenceText(event.target.value); resolve(resolution.reason, event.target.value.split("\n").map((line) => line.trim()).filter((line) => line !== "")); }} />}
           </Field>
         </FieldGroup>
@@ -76,20 +82,26 @@ export default function IssueFields({ issue, onChange }: { issue: ModellingIssue
 
 /**
  * A reference an issue cites, readable and at its exact version: a statement or result opens its result's page (its
- * revision kept), an item version by its name, a content version by its version name in this project.
+ * revision kept), an item version this project knows by its name, a content version this project lists by its version
+ * name. Anything else, such as another project's version, stays its plain reference: it opens nowhere here.
  */
 function ReferenceName({ reference }: { reference: string }) {
   const { t } = useTranslation();
   const names = useContext(ItemNameContext);
   const projectId = useProjects().selectedProjectId;
   const result = resultOfStatement(reference);
+  const isResult = parseResultKey(result) !== null;
   const [itemName, setItemName] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let current = true;
-    if (names !== null && parseResultKey(result) === null) void names.nameOf(reference).then((name) => { if (current) setItemName(name); });
+    if (names !== null && !isResult) void names.nameOf(reference).then((name) => { if (current) setItemName(name); });
     return () => { current = false; };
-  }, [names, reference, result]);
-  if (parseResultKey(result) !== null) return <WorkspaceLink route={proposalPath(result)} className="app-link">{t("authoring.artifact.issue.inItsRun")}</WorkspaceLink>;
-  if (itemName === null && projectId !== null) return <ContentVersionName projectId={projectId} reference={reference} />;
-  return <ItemReferenceName reference={reference} {...(itemName === undefined ? {} : { knownName: itemName })} />;
+  }, [names, reference, isResult]);
+  const commit = itemName === null ? parseCollectionVersionRef(reference)?.commit ?? null : null;
+  const loadVersions = useCallback((signal: AbortSignal) => (projectId === null || commit === null ? Promise.resolve([]) : listContentVersions(projectId, signal, commit)), [projectId, commit]);
+  const versions = useLoad(loadVersions).state;
+  if (isResult) return <WorkspaceLink route={proposalPath(result)} className="app-link">{t("authoring.artifact.issue.inItsRun")}</WorkspaceLink>;
+  if (names === null || typeof itemName === "string") return <ItemReferenceName reference={reference} {...(typeof itemName === "string" ? { knownName: itemName } : {})} />;
+  if (projectId !== null && versions.status === "loaded" && versions.value.some((version) => version.reference === reference)) return <ContentVersionName projectId={projectId} reference={reference} />;
+  return <span className="font-mono text-xs break-all">{reference}</span>;
 }

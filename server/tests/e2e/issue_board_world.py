@@ -1,13 +1,13 @@
 """A world for `just sandbox walk` with a project's work board of data model issues (J-XD1 A,
 J-XD4 A): the seeded library's unit extraction on a project that pins it, its review waiting on
-a result (`chat_correction_world`), and on the project's main a board of `dmw-modelling-issue/1`
-items with one open issue and a fictional import record to resolve it with.
+a result (`chat_correction_world`), and on the project's main an empty board of
+`dmw-modelling-issue/1` items and a fictional import record to resolve an issue with.
 
-- `result`: the recorded result, whose statements offer "Add data model issue";
-- `board`: the board's Item page, its open issue in the Open column.
+- `result`: the recorded result, whose statements offer "Report a gap in the data model";
+- `board`: the board's Item page.
 
-Konrad Quellenfeld, a contributor, adds an issue from a statement; Ada Fictional, who curates
-the project, resolves the open issue with the import record and merges it. The import record's
+Konrad Quellenfeld, a contributor, reports a gap from a statement; Ada Fictional, who curates
+the project, merges his issue, then resolves that issue with the import record. The import record's
 item ID and text are fixed, so its version (`IMPORT_RECORD`) is the same in every run and a walk
 can type it. Fictional people and texts only.
 
@@ -45,7 +45,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 BOARD_ID: Final = "01a24e00-0000-7000-8000-00000000b0a1"
-OPEN_ISSUE_ID: Final = "01a24e00-0000-7000-8000-00000000155e"
 IMPORT_RECORD_ID: Final = "01a24e00-0000-7000-8000-0000000017ec"
 IMPORT_RECORD: Final = f"{IMPORT_RECORD_ID}@236690a561e9461992ad713b6301f870b57b8247"
 """The import record's version: its file's blob, fixed by its ID and text."""
@@ -81,20 +80,6 @@ EDITS: Final[list[JsonValue]] = [
                     {"status": "open", "name": "Open"},
                     {"status": "resolved", "name": "Resolved"},
                 ],
-            },
-        ),
-    },
-    {
-        "operation": "create",
-        "item_id": OPEN_ISSUE_ID,
-        "content": _artifact(
-            "Witnesses without a role",
-            "A witness is stated as a person, not as a witness of the act.",
-            "dmw-modelling-issue/1",
-            {
-                "problem": "The data model has no role for a witness of an act.",
-                "occurrences": [],
-                "cqs": [],
             },
         ),
     },

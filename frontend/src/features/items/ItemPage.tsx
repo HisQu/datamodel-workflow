@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { itemLifecycle } from "../../api/content/itemLifecycle";
 import { getItemVersion } from "../../api/content/itemsApi";
+import { isBoardOrIssue } from "../../api/content/workItemsApi";
 import { useProjects } from "../../projects/projectContext";
 import { useTabTitle } from "../../shell/workspace";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -79,6 +80,7 @@ export default function ItemPage() {
         <DiscussionPanel
           projectId={projectId}
           subject={{ kind: "item", value: item.itemId }}
+          opensIssues={!isBoardOrIssue(item.definition)}
           frame={(panel) => (
             <section className="app-card space-y-2 p-3">
               <h3 className="app-title text-base font-semibold">{t("discussion.title")}</h3>

@@ -7,20 +7,24 @@
         {
           "full": true,
           "shot": "01-result-statements",
-          "until": "Add data model issue",
+          "until": "Report a gap in the data model",
           "wait": 1500,
           "within": 90000
         },
-        {"click": "Add data model issue", "exact": true, "nth": 0},
+        {"click": "Report a gap in the data model", "exact": true, "nth": 0},
         {
           "dump": true,
+          "full": true,
           "shot": "02-new-issue-prefilled",
           "until": "What is missing",
           "wait": 2500,
           "within": 60000
         },
         {"fill": "Witness of the act", "label": "Name"},
-        {"fill": "Ortwin witnessed the act; the data model cannot say so.", "label": "Description"},
+        {
+          "fill": "Ortwin witnessed the act; the data model cannot say so.",
+          "label": "Summary on the board card"
+        },
         {
           "fill": "Ortwin is named, but the data model cannot say that he witnessed the act.",
           "label": "What is missing"
@@ -40,15 +44,28 @@
     },
     {
       "actions": [
-        {"goto": "@board"},
+        {"goto": "/threads"},
+        {"until": "Witness of the act", "wait": 1500, "within": 60000},
+        {"click": "Witness of the act", "nth": 0, "wait": 4000},
         {
           "full": true,
-          "shot": "05-board-open",
-          "until": "Witnesses without a role",
+          "role": "button",
+          "shot": "05-proposal-review",
+          "until": "Approve",
           "wait": 2000,
-          "within": 60000
+          "within": 120000
         },
-        {"click": "Edit", "exact": true, "nth": 1, "role": "button"},
+        {"click": "Approve", "role": "button", "wait": 1500},
+        {"click": "Approve", "nth": 1, "role": "button", "wait": 3000},
+        {"click": "Merge this version", "role": "button", "wait": 1500},
+        {
+          "fill": "The reported gap, merged for the walk.",
+          "selector": "textarea[placeholder='Why merge this version?']"
+        },
+        {"click": "Merge this version", "nth": 1, "role": "button", "wait": 8000},
+        {"goto": "@board"},
+        {"full": true, "shot": "06-board-open", "until": "Open (1)", "wait": 2000, "within": 60000},
+        {"click": "Edit issue", "exact": true, "nth": 0, "role": "button"},
         {"role": "radio", "until": "By hand", "within": 60000},
         {"click": "By hand", "role": "radio", "wait": 500},
         {"until": "Why it is resolved", "within": 60000},
@@ -60,12 +77,12 @@
           "fill": "01a24e00-0000-7000-8000-0000000017ec@236690a561e9461992ad713b6301f870b57b8247",
           "label": "Evidence"
         },
-        {"full": true, "shot": "06-resolution-filled", "wait": 3000},
+        {"full": true, "shot": "07-resolution-filled", "wait": 3000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
         {
           "full": true,
           "role": "button",
-          "shot": "07-review",
+          "shot": "08-resolution-review",
           "until": "Approve",
           "wait": 2000,
           "within": 120000
@@ -81,15 +98,15 @@
         {"goto": "@board"},
         {
           "full": true,
-          "shot": "08-board-resolved",
+          "shot": "09-board-resolved",
           "until": "Resolved (1)",
           "wait": 2000,
           "within": 60000
         },
-        {"click": "Witnesses without a role", "nth": 0, "role": "link", "wait": 1500},
+        {"click": "Witness of the act", "exact": true, "nth": 0, "role": "link", "wait": 1500},
         {
           "full": true,
-          "shot": "09-issue-view",
+          "shot": "10-issue-view",
           "until": "Modelled as the witness role in the imported data model.",
           "wait": 1500,
           "within": 60000
@@ -103,7 +120,7 @@
         {"goto": "@board"},
         {
           "full": true,
-          "shot": "10-board-de-360",
+          "shot": "11-board-de-360",
           "until": "Resolved (1)",
           "wait": 2000,
           "within": 60000

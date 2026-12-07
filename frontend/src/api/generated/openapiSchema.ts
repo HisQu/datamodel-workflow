@@ -22332,6 +22332,11 @@ export interface components {
         /** WorkBoardBody */
         WorkBoardBody: {
             /**
+             * Board
+             * @description The board version read at `content_version`, `<item id>@<blob id>`.
+             */
+            board: string;
+            /**
              * Columns
              * @description In the board's order.
              */
