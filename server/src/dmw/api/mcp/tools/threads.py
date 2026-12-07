@@ -230,7 +230,8 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
                 next((each for each in entries if each.number == reference.entry_number), None),
                 arguments.value,
                 arguments.offset,
-                maximum_characters=context.settings.maximum_tool_result_characters,
+                # One answer, so a piece never comes in parts itself.
+                maximum_characters=context.settings.maximum_inline_result_characters,
             )
             return ToolResult(
                 output=ReadEntriesOutput(entries=[], piece=piece),
@@ -409,7 +410,7 @@ def value_piece(
         raise DmwError(
             ErrorCode.CONTENT_LIMIT_EXCEEDED,
             "The answer has no room for a piece of this value.",
-            details={"setting": "threads.mcp_endpoint.maximum_tool_result_characters"},
+            details={"setting": "threads.mcp_endpoint.maximum_inline_result_characters"},
         )
     text = fitting_text(whole, offset, room)
     end = offset + len(text)

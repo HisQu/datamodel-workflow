@@ -47,6 +47,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
 )
 from dmw.threads.preparation.turn_policy import SAVE_MEMORY_TOOL
 from dmw.threads.services.mcp_calls.instance_data_outputs import InstanceDataSubmissions
+from dmw.threads.services.mcp_calls.result_parts import ResultParts
 from dmw.threads.services.mcp_calls.submissions import ActiveTurn, invalid_submission
 from dmw.threads.services.output_checks.annotations import anchor_annotations, span_key
 from dmw.threads.services.output_checks.selection_anchoring import (
@@ -119,6 +120,7 @@ class ToolSupport:
         "_maximum_calls",
         "_token_calls",
         "instance_data",
+        "result_parts",
     )
 
     def __init__(self, context: ServiceContext, limits: McpEndpointSettings) -> None:
@@ -131,6 +133,8 @@ class ToolSupport:
             context, self._append, maximum_statements=self._maximum_annotations
         )
         """An agent step's instance-data draft: its check and submission (T-3b)."""
+        self.result_parts = ResultParts()
+        """Results too large for one answer, read in parts by their turn."""
 
     async def active_turn(self, thread_id: ThreadId, session_key: AgentSessionKey) -> ActiveTurn:
         """The Thread's open turn, if it is running in this agent session; a turn still

@@ -25,8 +25,8 @@ STRUCTURED_VALUE_CHARACTERS: Final = 120
 VALUE_PIECE_CHARACTERS: Final = 20_000
 """At most this much of one value per read, about 5,000 tokens: a small share of an agent
 step's context (the library's agent steps ask for 64,000 tokens and more), so reading a long
-value piece by piece never crowds out the rest. The endpoint's cap on one answer
-(`maximum_tool_result_characters`) bounds a piece too."""
+value piece by piece never crowds out the rest. What one answer gives
+(`maximum_inline_result_characters`) bounds a piece too, so a piece never comes in parts."""
 TEXT_VALUE: Final = "@text"
 """An entry's own text among its values; an input value's name never starts with `@`."""
 OUTPUT_VALUE: Final = "@output"

@@ -150,6 +150,38 @@ sequenceDiagram
 6. Module C appends the `tool_call` entry, and a `step_output` entry for a valid
    submission.
 
+### Results in parts
+
+Live on 4 Dec, a worked vita that `read_process_item` returned was under
+`maximum_tool_result_characters` but over Claude Code's own limit on one tool result.
+Claude Code then saved the result to a file outside the Run's box and told the agent to read
+it with a shell. The shell was refused, so each Run lost one round. So the endpoint, which
+owns the one size rule, never sends more than `maximum_inline_result_characters` in one
+answer (default 20,000, below the agents' limits). The same rule holds on every route.
+
+- A result over `maximum_tool_result_characters` stays a tool error (`content_limit_exceeded`).
+- A result over `maximum_inline_result_characters` is cut into parts by characters. The
+  text cut is the compact JSON text a whole answer carries, which is lossless (an integer
+  beyond 2^53 stays exact) and never larger than the cap. Each part fits an answer even with
+  its characters escaped, so it holds at least half its room. The settings are refused at
+  start when the largest result would need more than half of `maximum_tool_calls_per_turn`.
+  So a turn can always read a result to its end (11 parts at the defaults).
+- The call is answered with the first part: `{result, tool, part, parts, text}`. A sentence
+  before the part says that the parts, joined in order, are one JSON text, that a part alone
+  is not, and how to read the next part. Every tool's published output schema allows this
+  answer beside its own. The limit bounds the text and the structured content each, as the
+  cap does.
+- `read_thread_entries` sizes a value's piece to one inline answer, so a piece never comes in
+  parts itself.
+- `read_result_part(result, part)` gives the other parts. It needs no right of its own, and
+  every turn reaches it (T-3a). A turn that does not have it gets its results whole, as
+  before.
+- Module C holds the parts in memory (`ResultParts`), as it holds clean drafts. Only the
+  turn whose call made the result can read them, and at most 64 results are held. A part of
+  a result that is no longer held is refused with "call the tool that gave it again"
+  (`resource_not_found`). This covers another turn, eviction and a restart. Nothing is
+  stored: the `tool_call` entry records the call as before.
+
 ## Tools
 
 Every tool the endpoint serves, in the order of `server/src/dmw/api/mcp/tools/registry.py`;
@@ -199,6 +231,7 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 | `submit_instance_data` | `document?`; the statements are the turn's draft file, one JSON object per line (`{turtle, evidence: [{segment_path, quote, occurrence}], note, claim}`, one optional `{prefixes}` line) | `accepted`, `triples`, `output_entry` (the `step_output` entry it is recorded in); never the statements themselves, so a large extraction's answer stays under the result limit; the call records the draft's SHA-256, size and statement count | the step declares an `instance_data` output; terms of the bound data model only, its shapes pass ([knowledge-data.md K-9](knowledge-data.md#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118)); every problem by line, nothing recorded until all pass |
 | `propose_term_candidates` | `change_set_id`, `head`, `candidates` (scores 0–1, evidence), `tool_run_entry?` | `proposed` candidate proposals for curators (curation-ui.md CU-6) | `propose_change` |
 | `correct_reviewed_result` | `messages`: the entry numbers of the person's messages asking for it, each their own, covered by this reply and newer than the review | `review` (the waiting review's `ThreadEntryRef`), `next`; after the reply, that review's talk runs with the person's messages ([workflows.md TA-6](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)) | `read_project`; a reply turn while a review that offers a talk waits |
+| `read_result_part` | `result`, `part` (from 1) | one part of a result too large for one answer: `result`, `tool`, `part`, `parts`, `text` ([Results in parts](#results-in-parts)) | none of its own; only the turn whose call made the result |
 
 The three skill reads are offered only to a session without a Run's box. A session whose
 connector agreed `run_boxes/1` gets a token marked so (`skills = files`); it fetches the
@@ -440,6 +473,7 @@ Section `[threads.mcp_endpoint]`. Connectors are told the URL `public_origin` (f
 | `maximum_tool_calls_per_turn` | 200 | ≥ 1 |
 | `calls_per_minute_per_token` | 120 | ≥ 1 |
 | `maximum_tool_result_characters` | 100000 | ≥ 1000 |
+| `maximum_inline_result_characters` | 20000 | ≥ 1200; a larger result comes in parts, at most half of `maximum_tool_calls_per_turn` of them (Results in parts) |
 | `maximum_skill_folder_bytes` | 16777216 (16 MiB) | ≥ 1; a turn's skills as its connector fetches them (threads.md T-3c) |
 | `maximum_search_results` | 50 | 1 to 500 |
 | `maximum_slice_iris`, `maximum_slice_depth` | 50, 2 | ≥ 1; 0 to 3 |
@@ -499,7 +533,8 @@ methods, and a library would bring a session layer DMW does not use.
   `no_active_turn` has no turn to belong to. Refused calls of an open turn are recorded
   with their problem code.
 - A result over `maximum_tool_result_characters` is a tool error
-  (`content_limit_exceeded`), never a cut-off success.
+  (`content_limit_exceeded`), never a cut-off success. A smaller one over
+  `maximum_inline_result_characters` comes in parts (Results in parts).
 - `schema/mcp-tools/` is not exported yet; `tools/list` serves every tool's input and
   output schema, and a test holds the endpoint's tools equal to the step catalogue's.
 

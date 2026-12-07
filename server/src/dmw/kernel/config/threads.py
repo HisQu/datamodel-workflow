@@ -29,6 +29,11 @@ class ConnectorHubSettings(SettingsSection):
     in; empty offers none. See dmw.threads.connector_hub.release_channel."""
 
 
+RESULT_PART_ENVELOPE_CHARACTERS: Final = 600
+"""Room in an answer for everything but a result part's text: its fields and the sentence
+before it (mcp-endpoint.md, Results in parts)."""
+
+
 class McpEndpointSettings(SettingsSection):
     """The MCP endpoint and its Thread-scoped tokens. See docs/components/mcp-endpoint.md,
     Configuration."""
@@ -43,6 +48,9 @@ class McpEndpointSettings(SettingsSection):
     maximum_tool_calls_per_turn: PositiveInt
     calls_per_minute_per_token: PositiveInt
     maximum_tool_result_characters: int = Field(ge=1000)
+    maximum_inline_result_characters: int = Field(ge=2 * RESULT_PART_ENVELOPE_CHARACTERS)
+    """The most of a result one answer gives: a larger one comes in parts that
+    `read_result_part` reads (mcp-endpoint.md, Results in parts)."""
     maximum_skill_folder_bytes: PositiveInt
     """The most bytes of a turn's skills as one connector fetches them into its Run's box
     (threads.md T-3c)."""
@@ -57,6 +65,20 @@ class McpEndpointSettings(SettingsSection):
     maximum_tool_input_type_bytes: int = Field(ge=2000)
     """The most bytes of a published input schema's type: agents fit a tool's schema into a
     budget of their own and lose types beyond it (`api/mcp/client_schemas.py`)."""
+
+    @model_validator(mode="after")
+    def _a_result_is_read_in_half_a_turns_calls(self) -> Self:
+        """A part holds at least half its room, as escaping at most doubles a character."""
+        room = self.maximum_inline_result_characters - RESULT_PART_ENVELOPE_CHARACTERS
+        most_parts = -(-2 * self.maximum_tool_result_characters // room)
+        if most_parts > self.maximum_tool_calls_per_turn // 2:
+            message = (
+                f"the largest result comes in up to {most_parts} parts: raise "
+                "maximum_inline_result_characters or lower maximum_tool_result_characters, "
+                "so it is read in half of maximum_tool_calls_per_turn"
+            )
+            raise ValueError(message)
+        return self
 
 
 class LiveUpdatesSettings(SettingsSection):

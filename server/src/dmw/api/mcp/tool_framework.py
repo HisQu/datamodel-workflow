@@ -34,6 +34,21 @@ class McpToolSchema(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", use_attribute_docstrings=True)
 
 
+class ResultPart(McpToolSchema):
+    """Any tool's answer when its result is larger than one answer gives
+    (`maximum_inline_result_characters`): one part of it (mcp-endpoint.md, Results in parts)."""
+
+    result: str
+    """Names the result to `read_result_part`."""
+    tool: str
+    """The tool whose result this is."""
+    part: int
+    parts: int
+    text: str
+    """This part of the result's JSON text. The parts joined in order are that one JSON text;
+    a part alone is no JSON."""
+
+
 @dataclass(frozen=True, slots=True)
 class ToolContext:
     content: ContentModule
@@ -119,9 +134,16 @@ class McpTool(ABC):
                     maximum_type_bytes=scope.maximum_input_type_bytes,
                     omitted_shape=self.omitted_shape,
                 ),
-                "outputSchema": client_schema(self.output_model.model_json_schema()),
+                "outputSchema": _or_in_parts(client_schema(self.output_model.model_json_schema())),
             },
         )
+
+
+def _or_in_parts(output: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """A tool's output schema, or one part of its result: clients check an answer's
+    structured content against the schema."""
+    part = client_schema(ResultPart.model_json_schema())
+    return output if output == part else {"type": "object", "anyOf": [output, part]}
 
 
 _DESCRIPTORS: Final = BoundedCache[tuple[str, ToolScope], dict[str, JsonValue]](maximum=256)
