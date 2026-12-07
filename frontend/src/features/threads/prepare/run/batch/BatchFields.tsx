@@ -4,7 +4,7 @@ import type { CorpusSummary } from "../../../../../api/content/corporaApi";
 import { previewScope, type ScopePreview } from "../../../../../api/threads/batchesApi";
 import ErrorNotice from "../../../../../errors/ErrorNotice";
 import { useSubmission } from "../../../../../shared/state/useSubmission";
-import { useSegmentNamer } from "../../../../sources";
+import { segmentNamer } from "../../../../../shared/formatting/segmentNames";
 import AppButton from "../../../../../ui/buttons/AppButton";
 import Field from "../../../../../ui/forms/Field";
 import OptionLabel from "../../../../../ui/forms/OptionLabel";
@@ -34,7 +34,7 @@ interface BatchFieldsProps {
  * runs once per document chosen above.
  */
 export default function BatchFields({ projectId, form, onChange, chosenKeys, corpus, corpusVersion, vetted, disabled }: BatchFieldsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // A preview is of one scope at one corpus version; another shows none until asked (Sol r1).
   const [preview, setPreview] = useState<{ readonly of: string; readonly units: ScopePreview } | null>(null);
   const [folded, setFolded] = useState(true);
@@ -42,7 +42,7 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
   const plan = batchPlanOf(form, chosenKeys);
   const previewed = "scope" in plan ? JSON.stringify([corpusVersion, plan.scope]) : null;
   const shown = preview !== null && preview.of === previewed ? preview.units : null;
-  const nameSegment = useSegmentNamer(corpus?.corpusId ?? null);
+  const nameSegment = segmentNamer(corpus === null ? [] : [corpus], i18n.language);
   const change = (changed: Partial<BatchForm>) => { onChange({ ...form, ...changed }); };
   const showPreview = () => {
     if (!("scope" in plan) || corpusVersion === null) return;

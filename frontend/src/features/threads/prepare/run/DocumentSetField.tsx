@@ -92,7 +92,7 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
         </ul>
       )}
       {narrows && unitCorpus !== undefined && unitCorpus.unitTypes.length > 0 && entries[0] !== undefined && entries.every((entry) => entry.document.documentId === entries[0]?.document.documentId) ? (
-        <UnitChoice subject={entries[0]} unitTypes={unitCorpus.unitTypes} corpusId={unitCorpus.corpusId} disabled={disabled} onChoose={(chosen) => { onChange(chosen, null); }} />
+        <UnitChoice subject={entries[0]} corpus={unitCorpus} disabled={disabled} onChoose={(chosen) => { onChange(chosen, null); }} />
       ) : null}
       {needed === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{needed}</p>}
       {disabled ? null : (

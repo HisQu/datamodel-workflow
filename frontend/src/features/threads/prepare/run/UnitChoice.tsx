@@ -1,9 +1,13 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { SegmentNode } from "../../../../api/content/documentSegments";
 import Field from "../../../../ui/forms/Field";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
-import { useSegmentNamer, useSourceDocument } from "../../../sources";
+import type { CorpusSummary } from "../../../../api/content/corporaApi";
+import { readSourceDocument } from "../../../../api/content/sourcesApi";
+import { segmentNamer } from "../../../../shared/formatting/segmentNames";
+import { useLoad } from "../../../../shared/loading/useLoad";
 import type { ThreadSubject } from "../threadIntent";
 import { withContext } from "./entrySelection";
 
@@ -13,9 +17,8 @@ const WHOLE_DOCUMENT = "";
 interface UnitChoiceProps {
   /** The subject, a whole document or one unit of it. */
   subject: ThreadSubject;
-  /** The kinds of unit its corpus declares (`unit_types`), none empty. */
-  unitTypes: readonly string[];
-  corpusId: string;
+  /** Its corpus, which declares the kinds of unit (`unit_types`) and names them. */
+  corpus: CorpusSummary;
   onChoose: (entries: readonly [ThreadSubject, ...ThreadSubject[]]) => void;
   disabled: boolean;
 }
@@ -25,14 +28,17 @@ interface UnitChoiceProps {
  * (#258): the units its corpus declares, named as everywhere and with the start of their text. A unit comes with the
  * segment that leads it, as a start from it on its document does (#104).
  */
-export default function UnitChoice({ subject, unitTypes, corpusId, onChoose, disabled }: UnitChoiceProps) {
-  const { t } = useTranslation();
-  const { state, reload } = useSourceDocument(subject.document);
-  const nameSegment = useSegmentNamer(corpusId);
+export default function UnitChoice({ subject, corpus, onChoose, disabled }: UnitChoiceProps) {
+  const { t, i18n } = useTranslation();
+  // Read through the API, not the Documents feature, which imports the Run's preparation (check:entry-cycles).
+  const { document: reference } = subject;
+  const load = useCallback((signal: AbortSignal) => readSourceDocument(reference, signal), [reference]);
+  const { state, reload } = useLoad(load);
+  const nameSegment = segmentNamer([corpus], i18n.language);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("sources.document.loading")} onRetry={reload} compact />;
   const document = state.value;
   // From the segment tree, not the shown segments, which leave out a unit its children cover (Sol r1).
-  const units = unitsOf(document.tree, unitTypes);
+  const units = unitsOf(document.tree, corpus.unitTypes);
   if (units.length === 0) return null;
   // Offsets count code points, as segment text is cut everywhere (`documentSegments.ts`).
   const points = Array.from(document.fullText);

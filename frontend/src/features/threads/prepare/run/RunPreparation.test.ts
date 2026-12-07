@@ -20,7 +20,7 @@ import type { Decision } from "../../../../api/access/decisions";
 import { RefusalRemedyContext } from "../../../../ui/feedback/refusalRemedy";
 import { AccessRemedy } from "../../../access";
 import { controlBatch, planBatch } from "../../../../api/threads/batchesApi";
-import { SourceDocumentContext } from "../../../sources";
+import { readSourceDocument } from "../../../../api/content/sourcesApi";
 import RunPreparation from "./RunPreparation";
 
 /**
@@ -32,17 +32,17 @@ import RunPreparation from "./RunPreparation";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 const COMMIT = "c".repeat(40);
-const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, unitTypes: [] });
+const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, unitTypes: [], segmentLabels: {} });
 const LETTERS = corpus("letters", "Fictional letters");
 const CHARTERS = corpus("charters", "Fictional charters");
 /** A corpus whose vitae hold regests, each led by its vita's head: its units (#104). */
 const VITAE = { ...corpus("vitae", "Fictional vitae"), unitTypes: ["subentry"] };
 // The corpus worked in, which another tab may change while a preparation stays open.
 const workedIn = vi.hoisted(() => ({ corpusId: "letters" }));
-vi.mock("../../../sources/corpus/corpusSelectionContext", async () => ({
-  CorpusSelectionContext: (await import("react")).createContext(null),
+vi.mock("../../../sources/corpus/corpusSelectionContext", () => ({
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS, VITAE] }, selectedCorpus: workedIn.corpusId === "letters" ? LETTERS : CHARTERS, hiddenCorpusIds: new Set() }),
 }));
+vi.mock("../../../../api/content/sourcesApi", async (original) => ({ ...await original(), readSourceDocument: vi.fn() }));
 vi.mock("../../../../api/threads/batchesApi", async (original) => ({ ...await original(), planBatch: vi.fn().mockResolvedValue({ batchId: "batch-1", state: "planned" }), controlBatch: vi.fn() }));
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ reference: "project@model", commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
@@ -438,13 +438,14 @@ it("narrows the one vita started from to one of its regests, which the Run reads
   const node = (path: string, segmentType: string, start: number, end: number, children: readonly SegmentNode[] = []): SegmentNode => ({ path, segmentType, start, end, context: null, children });
   const tree = node("", "entry", 0, 35, [node("head", "head", 0, 15), { ...node("subentry.2", "subentry", 16, 35, [node("subentry.2/sentence.1", "sentence", 16, 35)]), context: "head" }]);
   const read = { ref: vita, corpusId: "vitae", key: "Vita 12", metadata: {}, fullText: "Fictional head. A fictional regest.", segments: [segment("head", "head", "Fictional head.", 0), segment("subentry.2/sentence.1", "sentence", "A fictional regest.", 16)], unitContexts: new Map([["subentry.2", "head"]]), tree };
-  const reader = { read: () => Promise.resolve(read), name: () => Promise.resolve("Vita 12"), watch: () => () => undefined };
+  vi.mocked(readSourceDocument).mockResolvedValue(read);
   await act(async () => {
-    root.render(inProject(createElement(SourceDocumentContext.Provider, { value: reader }, createElement(RunPreparation, {
+    root.render(inProject(createElement(RunPreparation, {
       intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: vita, label: "Vita 12" }], corpusVersion: `vitae@${COMMIT}` },
+      key: "request-2",
       requestKey: "request-2",
       onStarted: vi.fn(),
-    }))));
+    })));
     await settle();
   });
   await choose("Fictional annotation");
