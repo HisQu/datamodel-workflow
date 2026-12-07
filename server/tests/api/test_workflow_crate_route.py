@@ -241,7 +241,7 @@ def test_a_floating_selector_reads_the_current_version_beside_an_older_pin(
             identifiers = {
                 entity["identifier"]
                 for entity in entities.values()
-                if isinstance(entity, dict) and "identifier" in entity
+                if isinstance(entity, dict) and isinstance(entity.get("identifier"), str)
             }
             assert {older, current} <= identifiers
     finally:
