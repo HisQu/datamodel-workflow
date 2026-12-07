@@ -49,10 +49,10 @@
           "within": 60000
         },
         {"click": "Edit", "exact": true, "nth": 1, "role": "button"},
-        {"until": "By hand", "within": 60000},
-        {"click": "By hand", "wait": 500},
+        {"role": "radio", "until": "By hand", "within": 60000},
+        {"click": "By hand", "role": "radio", "wait": 500},
         {"click": "Open the form", "role": "button", "wait": 1000},
-        {"until": "Why it is resolved", "within": 60000},
+        {"role": "textbox", "until": "Why it is resolved", "within": 60000},
         {
           "fill": "Modelled as the witness role in the imported data model.",
           "label": "Why it is resolved"
@@ -67,6 +67,7 @@
         {"click": "Open its review", "role": "link", "wait": 1500},
         {
           "full": true,
+          "role": "button",
           "shot": "07-review",
           "until": "Merge this version",
           "wait": 2000,
@@ -81,11 +82,11 @@
           "wait": 2000,
           "within": 60000
         },
-        {"click": "Witnesses without a role", "nth": 0, "wait": 1500},
+        {"click": "Witnesses without a role", "nth": 0, "role": "link", "wait": 1500},
         {
           "full": true,
           "shot": "09-issue-view",
-          "until": "Resolution",
+          "until": "Modelled as the witness role in the imported data model.",
           "wait": 1500,
           "within": 60000
         }
