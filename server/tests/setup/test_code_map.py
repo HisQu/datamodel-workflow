@@ -175,30 +175,38 @@ def test_the_ui_catalogue_lists_each_part_with_its_doc_job_and_users_and_goes_st
     assert "frontend/docs/ui-primitives.md is stale" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("files", "named"),
+    [
+        (
+            {
+                "server/src/dmw/threads/runner.py": "",
+                "server/src/dmw/content/corpus/__init__.py": "",
+                "frontend/src/theme/README.md": "# theme/\n\n## Tokens\n",
+            },
+            (
+                "server/src/dmw/threads: no purpose statement (the first paragraph of its"
+                " __init__.py",
+                "server/src/dmw/content/corpus: no purpose statement",
+                "frontend/src/theme: no purpose statement (the first paragraph of its README.md)",
+            ),
+        ),
+        (
+            {"scripts/code_map.toml": INPUTS.replace('"Web app"\n', '"Frontend team"\n')},
+            ("owner 'Frontend team' is not a building block in docs/architecture.md §4",),
+        ),
+    ],
+    ids=["a package without its statement", "an owner the architecture lacks"],
+)
 def test_a_package_without_its_statement_fails(
-    code_map: ModuleType, repository: Path, capsys: pytest.CaptureFixture[str]
+    code_map: ModuleType,
+    repository: Path,
+    capsys: pytest.CaptureFixture[str],
+    files: dict[str, str],
+    named: tuple[str, ...],
 ) -> None:
-    _write(repository, "server/src/dmw/threads/runner.py", "")
-    _write(repository, "server/src/dmw/content/corpus/__init__.py", "")
-    _write(repository, "frontend/src/theme/README.md", "# theme/\n\n## Tokens\n")
+    for relative, text in files.items():
+        _write(repository, relative, text)
     assert code_map.main(["--root", str(repository), "--check"]) == 1
     errors = capsys.readouterr().err
-    assert (
-        "server/src/dmw/threads: no purpose statement (the first paragraph of its __init__.py"
-        in errors
-    )
-    assert "server/src/dmw/content/corpus: no purpose statement" in errors
-    assert (
-        "frontend/src/theme: no purpose statement (the first paragraph of its README.md)" in errors
-    )
-
-
-def test_an_owner_must_be_a_building_block_of_the_architecture(
-    code_map: ModuleType, repository: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _write(repository, "scripts/code_map.toml", INPUTS.replace('"Web app"\n', '"Frontend team"\n'))
-    assert code_map.main(["--root", str(repository), "--check"]) == 1
-    assert (
-        "owner 'Frontend team' is not a building block in docs/architecture.md §4"
-        in capsys.readouterr().err
-    )
+    assert all(message in errors for message in named)

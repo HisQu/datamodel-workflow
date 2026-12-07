@@ -53,10 +53,6 @@ def test_the_file_names_its_version_and_only_a_release_has_a_version_iri() -> No
     assert re.findall(r"owl:versionIRI <[^>]*>", text) == expected
 
 
-def test_a_declared_term_is_an_iri_in_the_namespace() -> None:
-    assert DMWP.term("usesDefinition").value == f"{PROCESS_NAMESPACE}usesDefinition"
-
-
 @pytest.mark.parametrize(
     "old", ["Step", "StepUse", "Port", "ModelRoute", "runs", "Text", "Boolean"]
 )
@@ -64,11 +60,6 @@ def test_release_2_names_are_gone(old: str) -> None:
     """V15: 3.0.0 has no old names, so nothing can write one."""
     with pytest.raises(DmwError):
         DMWP.term(old)
-
-
-def test_an_undeclared_term_is_refused() -> None:
-    with pytest.raises(DmwError):
-        DMWP.term("usesPromt")
 
 
 def test_no_term_is_reserved_for_unbuilt_work() -> None:

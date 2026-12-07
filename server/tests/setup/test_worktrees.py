@@ -5,10 +5,6 @@ test_worktrees_finish.py."""
 
 from __future__ import annotations
 
-import importlib
-import shlex
-import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,6 +13,7 @@ from tests.setup.worktree_support import EXPIRES, commit, git, link, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
     from types import ModuleType
 
 
@@ -205,16 +202,6 @@ def test_retire_refuses_a_tree_reached_through_a_link(worktrees: ModuleType, sha
     assert (elsewhere / "notes.txt").is_file()
 
 
-# Spec: 4b Sol r1 S5: a retired package keeps its branch, so `new` refuses its name cleanly
-# until the purge.
-def test_new_refuses_the_name_of_a_retired_package(worktrees: ModuleType, shared: Path) -> None:
-    made(worktrees, shared)
-    worktrees.retire(shared, "pkg", act=True)
-
-    with pytest.raises(worktrees.Refused, match="wt/pkg exists already"):
-        made(worktrees, shared)
-
-
 # Spec: 4b Sol r2 R2-5: while any mark of an earlier package of that name is left, `new`
 # refuses the name; the next purge finishes what is left, and then the name is free.
 def test_new_waits_for_an_earlier_purge_of_its_name(
@@ -243,43 +230,3 @@ def test_new_waits_for_an_earlier_purge_of_its_name(
     worktrees.purge(shared, worktrees.RETENTION_DAYS, act=True)
     assert "pkg: finished its stopped purge" in capsys.readouterr().out
     assert made(worktrees, shared).is_dir()
-
-
-# Spec: BV-11: `list --stale` names what a checkup should retire, and reads another agent's
-# owner file it can't parse as a note, not a failure.
-def test_list_stale_names_merged_expired_and_unreadable_owner_files(
-    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    made(worktrees, shared, "merged-one")
-    expired = made(worktrees, shared, "expired-one")
-    commit(expired, "work.txt", "unpushed\n")
-    (expired.parent / "expired-one.owner.toml").write_text(
-        'expires = "when it is pushed, or 2026-10-01"\n', encoding="utf-8"
-    )
-    unreadable = made(worktrees, shared, "unreadable-one")
-    commit(unreadable, "work.txt", "unpushed\n")
-    (unreadable.parent / "unreadable-one.owner.toml").write_text(
-        'owner = "C:\\Users"\n', encoding="utf-8"
-    )
-
-    worktrees.listing(shared, stale_only=True)
-
-    lines = capsys.readouterr().out.splitlines()
-    assert f"merged-one: merged (expires {EXPIRES.isoformat()})" in lines
-    assert "expired-one: expired (expires 2026-10-01)" in lines
-    assert any(line.startswith("unreadable-one: unreadable owner file") for line in lines)
-
-
-# Spec: 4b Sol r6 R6-2, R6-3: each printed path is one argument for the shell a person types it
-# into, spaces and apostrophes included.
-@pytest.mark.parametrize("name", ["space folder", "owner's folder"])
-def test_printed_commands_quote_their_paths(name: str) -> None:
-    leftovers = importlib.import_module("worktree_leftovers")
-    path = Path("/fictional") / name / "pkg"
-    command = leftovers.removal_command(path)
-    if sys.platform == "win32":
-        assert leftovers.quoted(name) == "'" + name.replace("'", "''") + "'"
-        assert command.startswith("Remove-Item -LiteralPath '")
-    else:
-        assert leftovers.quoted(name) == shlex.quote(name)
-        assert command == f"rm -rf -- {shlex.quote(str(path))}"

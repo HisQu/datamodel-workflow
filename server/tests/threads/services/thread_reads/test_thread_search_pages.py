@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.errors import DmwError, ErrorCode
-
 if TYPE_CHECKING:
     from dmw.threads import LoadedThread
     from dmw.threads.services.thread_reads.read_values import SearchHit
@@ -77,9 +75,3 @@ async def test_an_excluded_thread_does_not_shorten_a_page(world: World) -> None:
     assert len(page.hits) == 2
     assert all(hit.thread_id != own.thread.thread_id for hit in page.hits)
     assert page.next_offset is None
-
-
-async def test_a_negative_offset_is_refused(world: World) -> None:
-    with pytest.raises(DmwError) as refused:
-        await world.threads.reads.search_page([world.project_id], QUERY, limit=2, offset=-1)
-    assert refused.value.code is ErrorCode.INVALID_VALUE

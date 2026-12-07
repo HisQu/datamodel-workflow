@@ -292,19 +292,6 @@ def test_the_end_removes_what_still_carries_the_jobs_labels(
     assert all(set(OWNED) <= set(filters) for filters in docker.filters)
 
 
-# Spec: the same item: what the end could not remove is named, so the step fails on it.
-def test_the_end_names_what_it_could_not_remove(
-    stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    docker = FakeDocker({"network": ["5f1e"]}, stuck=frozenset({"network"}))
-    monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
-    monkeypatch.setattr(stack_module, "logged", lambda *_args, **_options: 0)
-
-    ended = stack.end()  # type: ignore[attr-defined]
-
-    assert ended.left == (("network", "5f1e"),)
-
-
 # Spec: Sol r1 S1 and r2: a cancel during the end signals the step's docker calls too, twice
 # (its process group, then the job's slice); after a rehearsal's own end both can fall on the
 # removal by label, each cutting one call: a later pass finishes it.

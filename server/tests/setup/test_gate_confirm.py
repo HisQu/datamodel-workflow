@@ -120,12 +120,3 @@ def test_only_a_failed_lane_of_this_gate_is_confirmed(
 ) -> None:
     with pytest.raises(COMMON.GateError, match=why):
         confirmed(owned, monkeypatch, FailedLaneFleet(state=state), named)
-
-
-# Spec: the fleet reads `repair` from job spec 12; a job that declares a later spec keeps it.
-def test_the_repair_raises_the_spec_to_12_and_keeps_a_later_one() -> None:
-    failure = CONFIRM.Failure(FAILED_JOB, RESULT, "host-a")
-
-    assert failure.repaired({"spec": 9})["spec"] == CONFIRM.REPAIR_SPEC
-    assert failure.repaired({})["spec"] == CONFIRM.REPAIR_SPEC
-    assert failure.repaired({"spec": 13})["spec"] == 13

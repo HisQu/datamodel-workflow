@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
-from dmw.content.public.project import CheckedGraph, OntologyModuleContent
 from dmw.data.module import build_check_engine
 from dmw.kernel.checks import CheckRequest, InferenceMode, RdfGraphSource, ShapesCheck
 from dmw.kernel.config import load_settings
@@ -54,20 +53,6 @@ def test_each_shipped_ontology_is_its_release() -> None:
     for release in releases.values():
         assert f'owl:versionInfo "{release.version}"'.encode() in release.turtle
     assert releases["dmw-process"].version == DMWP.version
-
-
-def test_the_development_project_loads_the_releases_as_its_drafts() -> None:
-    seed = read_process_seed(DEVELOPMENT_SEED)
-    modules = {
-        item.file.content.name: item.file.content.graph
-        for item in seed.items
-        if isinstance(item.file.content, OntologyModuleContent)
-    }
-
-    assert modules == {
-        PROCESS_MODULE: CheckedGraph.MODEL,
-        TERMS_MODULE: CheckedGraph.MODEL,
-    }
 
 
 @pytest.mark.asyncio

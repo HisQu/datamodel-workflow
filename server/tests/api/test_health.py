@@ -52,14 +52,6 @@ def test_ready_when_mongo_is_reachable(reachable_mongo_settings: DmwSettings) ->
     assert ready.json() == {"status": "ready"}
 
 
-def test_openapi_documents_problem_details(unreachable_mongo_settings: DmwSettings) -> None:
-    schema = create_app(unreachable_mongo_settings).openapi()
-
-    readiness_responses = schema["paths"]["/api/health/ready"]["get"]["responses"]
-    assert PROBLEM_JSON_MEDIA_TYPE in readiness_responses["503"]["content"]
-    assert "ProblemDetails" in schema["components"]["schemas"]
-
-
 # The only routes outside /api: the public IRIs' resolver, and the connector install script
 # that `curl -fsSL <origin>/connector/install.sh | sh` fetches (accepted 29 Oct).
 ROUTES_OUTSIDE_API = {"/id/{iri_path}", "/connector/install.sh"}

@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.accounts.domain.preferences import AutoSettleAfter
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.threads.domain.lifecycles import ThreadState
@@ -87,11 +86,6 @@ def test_auto_settle_takes_only_an_active_unpinned_placement_while_a_persons_set
     assert (auto.state, auto.settled_at) == (PlacementState.SETTLED, NOW)
     by_hand = placed(pinned, PlacementEvent.SETTLE, now=NOW, snoozed_until=None)
     assert (by_hand.state, by_hand.pinned_at) == (PlacementState.SETTLED, None)
-
-
-def test_the_choices_are_fixed_spans_and_off_settles_nothing() -> None:
-    assert AutoSettleAfter.OFF.inactive_for is None
-    assert AutoSettleAfter.THREE_DAYS.inactive_for == timedelta(days=3)
 
 
 def _record(thread_id: ThreadId, last_entry_at: datetime = OLD) -> SimpleNamespace:

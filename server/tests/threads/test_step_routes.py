@@ -4,6 +4,8 @@ effort keeps the bytes routes were stored with before efforts existed. Fictional
 
 from __future__ import annotations
 
+import pytest
+
 from dmw.threads import AgentRoute, ApiKeyRoute, ThreadSettings, TurnTools
 
 _DEFAULT = AgentRoute(kind="agent", agent_id="codex", model_id=None)
@@ -23,21 +25,22 @@ def _settings(**changes: object) -> ThreadSettings:
     return ThreadSettings.model_validate({**fields, **changes})
 
 
-def test_a_step_runs_on_its_own_route_else_the_threads_default() -> None:
-    settings = _settings(step_routes={"tag": _OWN})
+@pytest.mark.parametrize(
+    ("settings", "step", "route", "own"),
+    [
+        (_settings(step_routes={"tag": _OWN}), "tag", _OWN, True),
+        (_settings(step_routes={"tag": _OWN}), "check", _DEFAULT, False),
+        (_settings(route=None), "tag", None, False),  # without a default, no route
+    ],
+    ids=["its own route", "the Thread's default", "no default"],
+)
+def test_a_step_runs_on_its_own_route_else_the_threads_default(
+    settings: ThreadSettings, step: str, route: AgentRoute | ApiKeyRoute | None, *, own: bool
+) -> None:
+    found = settings.step_route(step)
 
-    tag = settings.step_route("tag")
-    check = settings.step_route("check")
-
-    assert (tag.route, tag.own) == (_OWN, True)
-    assert (check.route, check.own) == (_DEFAULT, False)
-    assert settings.route_for("tag") == tag.route
-
-
-def test_without_a_default_a_step_without_its_own_route_has_none() -> None:
-    step = _settings(route=None).step_route("tag")
-
-    assert (step.route, step.own) == (None, False)
+    assert (found.route, found.own) == (route, own)
+    assert settings.route_for(step) == route
 
 
 def test_a_route_without_an_effort_keeps_its_stored_bytes_and_one_with_it_round_trips() -> None:

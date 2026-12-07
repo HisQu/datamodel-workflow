@@ -93,31 +93,33 @@ def _step(**inputs: dict[str, object]) -> StepContent:
 
 
 @pytest.mark.parametrize(
-    ("after", "expected"),
+    ("before", "after", "expected"),
     [
         (
+            {},
             {"notes": {"accepts": ["text"], "required": False}},
             (VersionBump.MINOR, ChangeReason.INPUTS_ADDED),
         ),
         (
+            {},
             {"notes": {"accepts": ["text"], "required": True}},
             (VersionBump.MAJOR, ChangeReason.REQUIRED_INPUTS_ADDED),
         ),
+        (
+            {"notes": {"accepts": ["text"], "required": False}},
+            {"notes": {"accepts": ["text"], "required": True}},
+            (VersionBump.MAJOR, ChangeReason.INPUTS_BECAME_REQUIRED),
+        ),
     ],
+    ids=["an optional input added", "a required input added", "an optional input required"],
 )
 def test_a_steps_inputs_decide_its_bump(
-    after: dict[str, dict[str, object]], expected: tuple[VersionBump, ChangeReason]
+    before: dict[str, dict[str, object]],
+    after: dict[str, dict[str, object]],
+    expected: tuple[VersionBump, ChangeReason],
 ) -> None:
-    bump, reasons = _bump(ProjectItemKind.STEP, _step(), _step(**after))
+    bump, reasons = _bump(ProjectItemKind.STEP, _step(**before), _step(**after))
     assert (bump, expected[1] in reasons) == (expected[0], True)
-
-
-def test_an_optional_input_becoming_required_is_major() -> None:
-    before = _step(notes={"accepts": ["text"], "required": False})
-    after = _step(notes={"accepts": ["text"], "required": True})
-    bump, reasons = _bump(ProjectItemKind.STEP, before, after)
-    assert bump is VersionBump.MAJOR
-    assert ChangeReason.INPUTS_BECAME_REQUIRED in reasons
 
 
 def test_a_step_pinning_its_reworded_prompt_is_minor() -> None:
@@ -243,30 +245,6 @@ BASE_SHAPES: Final = (
 )
 
 
-@pytest.mark.parametrize(
-    ("added", "change_kind"),
-    [
-        (
-            'ex:PersonName sh:name "Name"@en ; sh:description "As written"@en ; sh:order 1 ;\n'
-            "    sh:group ex:Identity ; dash:viewer dash:LiteralViewer ;\n"
-            "    dash:editor dash:TextFieldEditor .\n"
-            'ex:Identity a sh:PropertyGroup ; rdfs:label "Identity"@en ; sh:order 0 .\n',
-            ChangeKind.EDITORIAL,
-        ),
-        ("ex:PersonName sh:maxCount 1 .\n", ChangeKind.DATA_MODEL),
-        (
-            "ex:PersonName a sh:PropertyGroup ; sh:maxCount 1 .\n",
-            ChangeKind.DATA_MODEL,
-        ),
-    ],
-)
-def test_only_display_hints_make_a_shapes_change_editorial(
-    added: str, change_kind: ChangeKind
-) -> None:
-    before = _shapes(BASE_SHAPES)
-    assert _class(ProjectItemKind.SHAPES, before, _shapes(BASE_SHAPES + added)) is change_kind
-
-
 ANONYMOUS_SHAPES: Final = (
     "ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n"
     '    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:name "Name"@en ] .\n'
@@ -276,15 +254,44 @@ ANONYMOUS_SHAPES: Final = (
 @pytest.mark.parametrize(
     ("before", "after", "change_kind"),
     [
-        ('sh:name "Name"@en', 'sh:name "Full name"@en', ChangeKind.EDITORIAL),
-        ("sh:minCount 1", "sh:minCount 2", ChangeKind.DATA_MODEL),
+        (
+            BASE_SHAPES,
+            BASE_SHAPES
+            + 'ex:PersonName sh:name "Name"@en ; sh:description "As written"@en ; sh:order 1 ;\n'
+            "    sh:group ex:Identity ; dash:viewer dash:LiteralViewer ;\n"
+            "    dash:editor dash:TextFieldEditor .\n"
+            'ex:Identity a sh:PropertyGroup ; rdfs:label "Identity"@en ; sh:order 0 .\n',
+            ChangeKind.EDITORIAL,
+        ),
+        (BASE_SHAPES, BASE_SHAPES + "ex:PersonName sh:maxCount 1 .\n", ChangeKind.DATA_MODEL),
+        (
+            BASE_SHAPES,
+            BASE_SHAPES + "ex:PersonName a sh:PropertyGroup ; sh:maxCount 1 .\n",
+            ChangeKind.DATA_MODEL,
+        ),
+        (
+            ANONYMOUS_SHAPES,
+            ANONYMOUS_SHAPES.replace('sh:name "Name"@en', 'sh:name "Full name"@en'),
+            ChangeKind.EDITORIAL,
+        ),
+        (
+            ANONYMOUS_SHAPES,
+            ANONYMOUS_SHAPES.replace("sh:minCount 1", "sh:minCount 2"),
+            ChangeKind.DATA_MODEL,
+        ),
+    ],
+    ids=[
+        "display hints",
+        "a count",
+        "a group that counts",
+        "an anonymous shape's name",
+        "an anonymous shape's count",
     ],
 )
-def test_an_anonymous_shapes_display_hint_is_editorial(
+def test_only_display_hints_make_a_shapes_change_editorial(
     before: str, after: str, change_kind: ChangeKind
 ) -> None:
-    edited = _shapes(ANONYMOUS_SHAPES.replace(before, after))
-    assert _class(ProjectItemKind.SHAPES, _shapes(ANONYMOUS_SHAPES), edited) is change_kind
+    assert _class(ProjectItemKind.SHAPES, _shapes(before), _shapes(after)) is change_kind
 
 
 @pytest.mark.parametrize(

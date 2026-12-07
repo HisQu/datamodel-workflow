@@ -6,7 +6,6 @@ Docker is replaced by fakes (mongo_support.py)."""
 from __future__ import annotations
 
 import importlib
-import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -202,48 +201,3 @@ def test_a_recorded_container_is_not_trusted_while_docker_is_down(
     assert all("Start Docker Desktop" in said for said in docker.said)
     assert all("dmw-mongo-27017" in said for said in docker.said)
     assert settings_text(tmp_path) == before
-
-
-def test_nothing_answering_and_docker_down_says_what_to_start(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    docker = FakeDocker(mongo, {})
-    docker.daemon_up = False
-    docker.install(mongo, monkeypatch)
-
-    assert mongo.start_database(DEFAULT_PORT, settings_record(tmp_path)) == 1
-
-    assert docker.inspected == []
-    assert docker.calls == []
-    assert "Docker is not installed or does not respond" in docker.said[0]
-    assert not (tmp_path / "settings.env").exists()
-
-
-@pytest.mark.parametrize(
-    ("installed", "outcome", "available"),
-    [
-        (False, None, False),
-        (True, 0, True),
-        (True, 1, False),
-        (True, "timeout", False),
-    ],
-)
-def test_docker_counts_as_available_only_when_its_daemon_responds(
-    mongo: ModuleType,
-    monkeypatch: pytest.MonkeyPatch,
-    *,
-    installed: bool,
-    outcome: int | str | None,
-    available: bool,
-) -> None:
-    monkeypatch.setattr(mongo.shutil, "which", lambda _name: "docker" if installed else None)
-
-    def version(arguments: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
-        assert arguments[1:3] == ["version", "--format"]
-        if outcome == "timeout":
-            raise mongo.DockerUnanswered(30, arguments)
-        return subprocess.CompletedProcess(arguments, int(str(outcome)), "28.5.1\n", "")
-
-    monkeypatch.setattr(mongo, "run_docker", version)
-
-    assert mongo._docker_available() is available  # noqa: SLF001

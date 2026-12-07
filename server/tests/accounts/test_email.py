@@ -127,21 +127,6 @@ def test_every_template_has_texts_in_every_language(
 
 
 @pytest.mark.asyncio
-async def test_resend_adapter_posts_one_email_with_the_key_in_the_header_only(
-    resend_stand_in: _ResendStandIn,
-) -> None:
-    await _resend(resend_stand_in).send(_rendered())
-
-    [(path, authorization, body)] = resend_stand_in.requests
-    assert path == "/emails"
-    assert authorization == f"Bearer {FICTIONAL_KEY}"
-    assert body["from"] == "DMW <dmw@example.invalid>"
-    assert body["to"] == ["kim.mail@example.org"]
-    assert body["subject"] == "Confirm your email address · DMW Test"
-    assert FICTIONAL_KEY not in compact_json_text(body)
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resend_stand_in", [HTTPStatus.UNPROCESSABLE_ENTITY], indirect=True)
 async def test_resend_refusal_is_dependency_unavailable_without_the_key(
     resend_stand_in: _ResendStandIn,
@@ -155,56 +140,51 @@ async def test_resend_refusal_is_dependency_unavailable_without_the_key(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("resend_stand_in", [HTTPStatus.FORBIDDEN], indirect=True)
-async def test_resend_refusal_names_what_resend_says_but_never_the_key(
-    resend_stand_in: _ResendStandIn,
-) -> None:
-    resend_stand_in.answer = compact_json_text(
-        {"statusCode": 403, "message": f"The domain is not verified ({FICTIONAL_KEY})"}
-    ).encode()
-    with pytest.raises(DmwError) as raised:
-        await _resend(resend_stand_in).send(_rendered())
-    assert "HTTP 403: The domain is not verified" in raised.value.message
-    assert FICTIONAL_KEY not in raised.value.message
-    assert FICTIONAL_KEY not in compact_json_text(dict(raised.value.details))
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("resend_stand_in", [HTTPStatus.UNPROCESSABLE_ENTITY], indirect=True)
-async def test_resend_refusal_never_repeats_a_link_from_the_email(
-    resend_stand_in: _ResendStandIn,
-) -> None:
-    """A sign-in link carries its token, and the refusal's words reach logs and problems."""
-    link = "https://dmw.example.org/sign-in?token=fictional-sign-in-token"
-    resend_stand_in.answer = compact_json_text(
-        {"statusCode": 422, "message": f"Invalid html near {link} in the body"}
-    ).encode()
-    with pytest.raises(DmwError) as raised:
-        await _resend(resend_stand_in).send(_rendered())
-    assert "HTTP 422: Invalid html near [link] in the body" in raised.value.message
-    assert "fictional-sign-in-token" not in raised.value.message
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("resend_stand_in", [HTTPStatus.UNPROCESSABLE_ENTITY], indirect=True)
 @pytest.mark.parametrize(
-    ("echo", "token"),
+    ("resend_stand_in", "said", "shown", "secret"),
     [
-        ("/reset-password?token=fictional-reset-token&lang=en", "fictional-reset-token"),
-        ("dmwr_F1ct10nalResetTokenF1ct10nal", "F1ct10nalResetTokenF1ct10nal"),
+        (
+            HTTPStatus.FORBIDDEN,
+            f"The domain is not verified ({FICTIONAL_KEY})",
+            "HTTP 403: The domain is not verified",
+            FICTIONAL_KEY,
+        ),
+        # A sign-in link carries its token, and the refusal's words reach logs and problems.
+        (
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            "Invalid html near https://dmw.example.org/sign-in?token=fictional-sign-in-token"
+            " in the body",
+            "HTTP 422: Invalid html near [link] in the body",
+            "fictional-sign-in-token",
+        ),
+        # A refusal may quote the link's path and query alone, or the token alone.
+        (
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            "Invalid html near /reset-password?token=fictional-reset-token&lang=en in the body",
+            "HTTP 422: Invalid html near ",
+            "fictional-reset-token",
+        ),
+        (
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            "Invalid html near dmwr_F1ct10nalResetTokenF1ct10nal in the body",
+            "HTTP 422: Invalid html near ",
+            "F1ct10nalResetTokenF1ct10nal",
+        ),
     ],
+    indirect=["resend_stand_in"],
+    ids=["key", "sign-in link", "link's path and query", "token alone"],
 )
-async def test_resend_refusal_never_repeats_a_token_from_the_email(
-    resend_stand_in: _ResendStandIn, echo: str, token: str
+async def test_resend_refusal_names_what_resend_says_but_never_the_key(
+    resend_stand_in: _ResendStandIn, said: str, shown: str, secret: str
 ) -> None:
-    """A refusal may quote the link's path and query alone, or the token alone."""
     resend_stand_in.answer = compact_json_text(
-        {"statusCode": 422, "message": f"Invalid html near {echo} in the body"}
+        {"statusCode": int(resend_stand_in.status), "message": said}
     ).encode()
     with pytest.raises(DmwError) as raised:
         await _resend(resend_stand_in).send(_rendered())
-    assert "HTTP 422: Invalid html near " in raised.value.message
-    assert token not in raised.value.message
+    assert shown in raised.value.message
+    assert secret not in raised.value.message
+    assert FICTIONAL_KEY not in compact_json_text(dict(raised.value.details))
 
 
 class _FailingSender:

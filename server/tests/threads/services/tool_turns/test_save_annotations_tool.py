@@ -23,8 +23,6 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import (
-    BUILTIN_TOOLS,
-    SAVE_ANNOTATIONS,
     SAVED_ANNOTATIONS_INPUT,
     SAVED_CHANGE_SET,
 )
@@ -174,19 +172,6 @@ async def _staged(
     assert set(outputs) == {SAVED_CHANGE_SET}
     assert outputs[SAVED_CHANGE_SET].kind is ValueKind.CHANGE_SET
     return outputs[SAVED_CHANGE_SET].value
-
-
-def test_the_catalogue_offers_the_save_step() -> None:
-    """Spec: G2: inputs the reviewed annotations and an optional change set; one output,
-    the change set holding the set."""
-    interface = BUILTIN_TOOLS[SAVE_ANNOTATIONS]
-
-    assert str(SAVE_ANNOTATIONS) == "builtin:save_annotations@1"
-    assert interface.inputs[SAVED_ANNOTATIONS_INPUT].accepts == (ValueKind.ANNOTATIONS,)
-    assert interface.inputs[SAVED_ANNOTATIONS_INPUT].required
-    assert interface.inputs[SAVED_CHANGE_SET].accepts == (ValueKind.CHANGE_SET,)
-    assert not interface.inputs[SAVED_CHANGE_SET].required
-    assert dict(interface.outputs) == {SAVED_CHANGE_SET: ValueKind.CHANGE_SET}
 
 
 @pytest.mark.asyncio

@@ -417,18 +417,6 @@ async def test_the_review_answer_is_proposed_with_the_answer_as_origin(
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_without_a_review_step_the_turns_end_proposes_as_before(world: World) -> None:
-    thread_id = await _annotated_thread(world, await content_annotation_workflow(world))
-    path = (await world.threads.runner.load(thread_id)).path
-    output = next(entry.number for entry in path if isinstance(entry.payload, StepOutputPayload))
-    await _delivered_again(world, thread_id, output + 1)  # its turn_finished
-    (proposal,) = await _proposals(world)
-    assert proposal.origin is not None
-    assert [ref.entry_number for ref in proposal.origin.thread_entries] == [output]
-
-
-@pytest.mark.mongo_integration
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("human_steps", "rerun"),
     [

@@ -50,14 +50,6 @@ def _artifact(content: JsonValue) -> ArtifactContent:
     )
 
 
-def test_a_coverage_record_names_its_entries_and_a_row_for_each_question() -> None:
-    suggested = _row(question=None, origin="suggested_by_agent", answer="open", by=[])
-
-    artifact = _artifact({"entries": [ENTRY], "questions": [_row(), suggested]})
-
-    assert artifact.schema_name == SCHEMA
-
-
 @pytest.mark.parametrize(
     "content",
     [

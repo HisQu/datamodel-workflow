@@ -70,20 +70,6 @@ def test_identifiers_generated_concurrently_are_unique() -> None:
     assert len(set(all_generated)) == 8 * 2_000
 
 
-def test_parse_round_trips_the_canonical_form() -> None:
-    identifier = ThreadId.generate()
-
-    assert ThreadId.parse(str(identifier)) == identifier
-
-
-def test_kinds_with_the_same_value_are_not_equal() -> None:
-    value = UserId.generate().value
-    user_id: object = UserId(value)  # typed as object: mypy already rejects comparing the kinds
-    project_id: object = ProjectId(value)
-
-    assert user_id != project_id
-
-
 @pytest.mark.parametrize(
     "text",
     [

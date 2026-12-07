@@ -74,21 +74,35 @@ def test_a_document_or_a_segment_of_the_named_type_fills_a_subject() -> None:
     assert not eligible(())
 
 
-def test_started_from_a_document_only_workflows_that_take_one_are_offered() -> None:
-    assert workflow_eligible((LIMIT,), (), (), None, TYPES, first_step_inputs=(LIMIT,))
-    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(LIMIT,))
-
-
-def test_started_from_a_document_its_first_step_must_take_it() -> None:
+@pytest.mark.parametrize(
+    ("inputs", "available", "first_step_inputs", "eligible"),
+    [
+        ((LIMIT,), (), (LIMIT,), True),
+        ((LIMIT,), (DOCUMENT,), (LIMIT,), False),
+        ((PASSAGES,), (DOCUMENT,), (LIMIT,), False),
+        ((PASSAGES,), (DOCUMENT,), (PASSAGES, LIMIT), True),
+    ],
+    ids=[
+        "no document, none needed",
+        "a document no input takes",
+        "the document read only after the first step (Sol S1)",
+        "the first step reads the document (Sol S2)",
+    ],
+)
+def test_started_from_a_document_its_first_step_must_take_it(
+    inputs: tuple[WorkflowInputDeclaration, ...],
+    available: tuple[GivenType, ...],
+    first_step_inputs: tuple[WorkflowInputDeclaration, ...],
+    *,
+    eligible: bool,
+) -> None:
     """F123: what the first step declares decides, not where the Workflow exposes an input.
     One that embeds examples first and reads the document in a later step doesn't consume
     the document it starts from (Sol S1); one that exposes the document at a later step
     but whose first step reads the bound document does (Sol S2)."""
-    assert not workflow_eligible(
-        (PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(LIMIT,)
-    )
-    assert workflow_eligible(
-        (PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(PASSAGES, LIMIT)
+    assert (
+        workflow_eligible(inputs, (), available, None, TYPES, first_step_inputs=first_step_inputs)
+        is eligible
     )
 
 

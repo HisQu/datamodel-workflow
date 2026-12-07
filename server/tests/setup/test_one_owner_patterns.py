@@ -217,34 +217,47 @@ def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
 
 
 @pytest.mark.parametrize(
-    ("rule", "relative", "text"),
+    ("rule", "relative", "text", "outsider"),
     [
-        ("check-admission", "threads/services/output_checks/a.py", "model_problems(value)\n"),
-        ("merged-history", "content/versioning/a.py", "store.first_parent_history(head)\n"),
-        ("scope-grammar", "content/corpus/a.py", "from scopes import UnionScope\n"),
-        ("outward-http", "kernel/provider_http.py", "import urllib.request\n"),
+        (
+            "check-admission",
+            "threads/services/output_checks/a.py",
+            "model_problems(value)\n",
+            "api/outsider.py",
+        ),
+        (
+            "merged-history",
+            "content/versioning/a.py",
+            "store.first_parent_history(head)\n",
+            "api/outsider.py",
+        ),
+        (
+            "scope-grammar",
+            "content/corpus/a.py",
+            "from scopes import UnionScope\n",
+            "api/outsider.py",
+        ),
+        ("outward-http", "kernel/provider_http.py", "import urllib.request\n", "api/outsider.py"),
+        # Spec: ADR-0043's Consequences: `declarations/fitting.py` decides whether an input
+        # takes what it is given; the same comparison elsewhere in the process code is a site.
+        (
+            "value-kind-fit",
+            "content/process/declarations/fitting.py",
+            "fits = frozenset(slot.accepts) <= accepts\n",
+            "content/process/workflow_rules.py",
+        ),
     ],
 )
 def test_the_declared_owners_can_do_their_job(
     check: ModuleType,
     tmp_path: Path,
+    *,
     rule: str,
     relative: str,
     text: str,
+    outsider: str,
 ) -> None:
     _write(tmp_path, f"server/src/dmw/{relative}", text)
     assert check.find(tmp_path) == {}
-    outsider = "server/src/dmw/api/outsider.py"
-    _write(tmp_path, outsider, text)
-    assert check.find(tmp_path) == {(rule, outsider): [1]}
-
-
-def test_only_fitting_compares_value_kinds(check: ModuleType, tmp_path: Path) -> None:
-    """Spec: ADR-0043's Consequences: `declarations/fitting.py` decides whether an input takes
-    what it is given; the same comparison elsewhere in the process code is a site."""
-    text = "fits = frozenset(slot.accepts) <= accepts\n"
-    _write(tmp_path, "server/src/dmw/content/process/declarations/fitting.py", text)
-    assert check.find(tmp_path) == {}
-    outsider = "server/src/dmw/content/process/workflow_rules.py"
-    _write(tmp_path, outsider, text)
-    assert check.find(tmp_path) == {("value-kind-fit", outsider): [1]}
+    _write(tmp_path, f"server/src/dmw/{outsider}", text)
+    assert check.find(tmp_path) == {(rule, f"server/src/dmw/{outsider}"): [1]}

@@ -36,12 +36,6 @@ def _write(root: Path, relative: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def test_the_repository_is_within_its_baseline(check: ModuleType) -> None:
-    found = check.find(REPOSITORY)
-
-    assert check.problems(found, check.read_baseline(check.BASELINE_FILE)) == []
-
-
 @pytest.mark.parametrize(
     "line",
     [

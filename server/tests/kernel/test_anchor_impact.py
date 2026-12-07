@@ -19,46 +19,59 @@ def test_equal_segment_text_is_unchanged_even_if_the_document_around_it_changed(
     assert outcome.impact.carries_forward
 
 
-def test_a_quote_found_once_in_the_changed_segment_moved() -> None:
-    new = "Ortwin Fabelmann, canon. Asks for a benefice; granted."
-
+@pytest.mark.parametrize(
+    ("new_segment", "new_document"),
+    [
+        (
+            "Ortwin Fabelmann, canon. Asks for a benefice; granted.",
+            "Ortwin Fabelmann, canon. Asks for a benefice; granted.",
+        ),
+        (None, "Preface.\n" + OLD),
+    ],
+    ids=["in the changed segment", "in the document after its segment went"],
+)
+def test_a_quote_found_once_in_the_changed_segment_moved(
+    new_segment: str | None, new_document: str
+) -> None:
     outcome = classify_anchor(
-        old_segment_text=OLD, quote=QUOTE, new_segment_text=new, new_document_text=new
+        old_segment_text=OLD,
+        quote=QUOTE,
+        new_segment_text=new_segment,
+        new_document_text=new_document,
     )
 
     assert outcome.impact is AnchorImpact.MOVED
-    assert outcome.new_span == (new.index(QUOTE), new.index(QUOTE) + len(QUOTE))
+    start = new_document.index(QUOTE)
+    assert outcome.new_span == (start, start + len(QUOTE))
     assert outcome.impact.carries_forward
 
 
-def test_a_quote_found_once_in_the_document_after_its_segment_went_moved() -> None:
-    document = "Preface.\n" + OLD
-
-    outcome = classify_anchor(
-        old_segment_text=OLD, quote=QUOTE, new_segment_text=None, new_document_text=document
-    )
-
-    assert outcome.impact is AnchorImpact.MOVED
-    assert outcome.new_span == (document.index(QUOTE), document.index(QUOTE) + len(QUOTE))
-
-
 @pytest.mark.parametrize(
-    ("quote", "new_segment"),
+    ("quote", "new_segment", "new_document"),
     [
-        (QUOTE, "Ortwin Fabelmann, cleric. Asks for protection; refused."),
-        (QUOTE, f"{QUOTE} {QUOTE}"),
-        (None, "Ortwin Fabelmann, cleric. Asks for protection; refused."),
-        ("", "A new text."),
+        (
+            QUOTE,
+            "Ortwin Fabelmann, cleric. Asks for protection; refused.",
+            "Ortwin Fabelmann, cleric. Asks for protection; refused.",
+        ),
+        (QUOTE, f"{QUOTE} {QUOTE}", f"{QUOTE} {QUOTE}"),
+        (
+            None,
+            "Ortwin Fabelmann, cleric. Asks for protection; refused.",
+            "Ortwin Fabelmann, cleric. Asks for protection; refused.",
+        ),
+        ("", "A new text.", "A new text."),
+        (QUOTE, None, f"{QUOTE}\n{QUOTE}"),  # repeated in the document after its segment went
     ],
 )
 def test_other_text_a_repeated_quote_or_no_quote_is_changed(
-    quote: str | None, new_segment: str
+    quote: str | None, new_segment: str | None, new_document: str
 ) -> None:
     outcome = classify_anchor(
         old_segment_text=OLD,
         quote=quote,
         new_segment_text=new_segment,
-        new_document_text=new_segment,
+        new_document_text=new_document,
     )
 
     assert outcome.impact is AnchorImpact.CHANGED
@@ -80,14 +93,3 @@ def test_a_gone_document_or_a_gone_segment_without_its_quote_is_removed() -> Non
     assert gone_document.impact is AnchorImpact.REMOVED
     assert gone_segment.impact is AnchorImpact.REMOVED
     assert gone_whole_segment_anchor.impact is AnchorImpact.REMOVED
-
-
-def test_a_quote_repeated_in_the_document_after_its_segment_went_is_changed() -> None:
-    outcome = classify_anchor(
-        old_segment_text=OLD,
-        quote=QUOTE,
-        new_segment_text=None,
-        new_document_text=f"{QUOTE}\n{QUOTE}",
-    )
-
-    assert outcome.impact is AnchorImpact.CHANGED

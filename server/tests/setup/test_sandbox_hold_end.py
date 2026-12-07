@@ -143,13 +143,6 @@ class RecordedReplies:
         self.sent.append((data, self.ended.is_set()))
 
 
-class GoneReplies:
-    """A request's connection whose session has gone: the answer can't be sent."""
-
-    def sendall(self, data: bytes, /) -> None:
-        raise ConnectionResetError(data)
-
-
 # Spec: the race fix's invariant 1 (4 Nov): the hold step answers ENDING only once its end is
 # set, so a session that has read the answer finds the hold ending. The badge coder's gate on
 # origin/v2 failed when `down` read ENDING before the hold step had set its end.
@@ -160,6 +153,13 @@ def test_the_hold_answers_ending_only_once_its_end_is_set() -> None:
     held.answer_request(connection, f"{JOB}\n".encode(), JOB, ended)
 
     assert connection.sent == [(sandbox_runner.ENDING, True)]
+
+
+class GoneReplies:
+    """A request's connection whose session has gone: the answer can't be sent."""
+
+    def sendall(self, data: bytes, /) -> None:
+        raise ConnectionResetError(data)
 
 
 # Spec: the race fix's invariant 2 (4 Nov): a request naming the job ends the hold even if its

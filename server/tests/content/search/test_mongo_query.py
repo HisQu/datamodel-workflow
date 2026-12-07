@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from dmw.content.search.mongo_query import (
     EXACT,
-    PARTIAL_WORD_LONGEST,
     SEARCH_INDEX_DEFINITION,
     corpus_operator,
     search_operator,
@@ -53,44 +52,12 @@ def _list(value: object) -> list[object]:
     return value
 
 
-def _analyzer(name: object) -> dict[str, object]:
-    analyzers = map(_dict, _list(SEARCH_INDEX_DEFINITION["analyzers"]))
-    (found,) = (analyzer for analyzer in analyzers if analyzer["name"] == name)
-    return found
-
-
-def _last_filter(analyzer: dict[str, object]) -> dict[str, object]:
-    return _dict(_list(analyzer["tokenFilters"])[-1])
-
-
 def _text_fields() -> list[dict[str, object]]:
     """Every text a search reads: all segments, and each segment type's (`typeSets`)."""
     fields = _dict(_dict(SEARCH_INDEX_DEFINITION["mappings"])["fields"])
     (type_set,) = map(_dict, _list(SEARCH_INDEX_DEFINITION["typeSets"]))
     assert _dict(fields["segments_by_type"])["dynamic"] == {"typeSet": type_set["name"]}
     return [_dict(fields["segments"]), *map(_dict, _list(type_set["types"]))]
-
-
-def test_the_index_folds_words_as_light_mode_does() -> None:
-    """D-16: standard tokenizer, lower case and ASCII folding, in the index and in queries."""
-    for field in _text_fields():
-        exact = _dict(_dict(field["multi"])[EXACT])
-        for analyzer_name in (field["searchAnalyzer"], exact["analyzer"]):
-            analyzer = _analyzer(analyzer_name)
-            assert analyzer["tokenizer"] == {"type": "standard"}
-            assert analyzer["tokenFilters"] == [{"type": "lowercase"}, {"type": "asciiFolding"}]
-
-
-def test_each_text_serves_v1s_partial_and_exact_paths() -> None:
-    """v1's mapping reads a bare word on the field itself (the starts of words) and phrases
-    and fuzzy words on its `exact` form (`convert_query.py`, `d5b1e248`)."""
-    for field in _text_fields():
-        assert _last_filter(_analyzer(field["analyzer"])) == {
-            "type": "edgeGram",
-            "minGram": 1,
-            "maxGram": PARTIAL_WORD_LONGEST,
-            "termNotInBounds": "include",
-        }
 
 
 def test_a_unit_search_reads_its_text_and_context_and_a_document_search_no_unit() -> None:

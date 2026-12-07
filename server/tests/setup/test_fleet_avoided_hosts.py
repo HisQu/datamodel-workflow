@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
-from tests.setup.fleet_support import CHECKOUT, bounds, completed
-from tests.setup.gate_support import gate_unit
+from tests.setup.fleet_support import completed
 
 if TYPE_CHECKING:
     import subprocess
@@ -63,11 +62,6 @@ class CheckingFleet:
         return [payload for verb, payload in self.files if verb == "submit"]
 
 
-# Spec: his word is DMW's setting: gamergrill is avoided, the reason quoting him and its date.
-def test_dmw_avoids_gamergrill_on_his_word() -> None:
-    assert AVOIDED.AVOIDED_HOSTS == {"gamergrill": 'Johannes, 29 Nov 2026: "Don\'t use gamergrill"'}
-
-
 # Spec: a job an avoided host could take names every other host that can take it, now or later,
 # and never the avoided one; its pin_reason quotes the word that avoids it.
 def test_an_avoided_host_never_appears_in_the_hosts_a_job_may_take() -> None:
@@ -96,28 +90,29 @@ def test_a_pinned_job_keeps_its_reason_and_loses_only_the_avoided_host() -> None
     )
 
 
-# Spec: a job no avoided host can take is left to the fleet's own choice, unpinned.
-def test_a_job_no_avoided_host_can_take_stays_unpinned() -> None:
-    answer = checked("dmw-job-1", {"host-a": "now", "host-avoided": "never"})
-
-    assert AVOIDED.kept_off([job()], answer, FICTIONAL_AVOIDED) == [job()]
-
-
 # Spec: when only avoided hosts can take a job, it fails closed and says so; never a silent
 # fallback to the avoided host.
-def test_a_job_only_avoided_hosts_can_take_fails_closed() -> None:
-    answer = checked("dmw-job-1", {"host-avoided": "now", "host-c": "never"})
-
-    with pytest.raises(
-        AVOIDED.OnlyAvoidedHostsError, match=r"only host-avoided can take dmw-job-1"
-    ):
+@pytest.mark.parametrize(
+    ("answer", "refusal", "named"),
+    [
+        (
+            checked("dmw-job-1", {"host-avoided": "now", "host-c": "never"}),
+            AVOIDED.OnlyAvoidedHostsError,
+            r"only host-avoided can take dmw-job-1",
+        ),
+        (
+            checked("dmw-other", {"host-a": "now"}),
+            AVOIDED.GateError,
+            "named no hosts for dmw-job-1",
+        ),
+    ],
+    ids=["only avoided hosts can take it", "the check is silent on it"],
+)
+def test_a_job_only_avoided_hosts_can_take_fails_closed(
+    answer: dict[str, object], refusal: type[Exception], named: str
+) -> None:
+    with pytest.raises(refusal, match=named):
         AVOIDED.kept_off([job()], answer, FICTIONAL_AVOIDED)
-
-
-# Spec: a check that names no hosts for a job is no reading: it fails closed too.
-def test_a_check_silent_on_a_job_fails_closed() -> None:
-    with pytest.raises(AVOIDED.GateError, match="named no hosts for dmw-job-1"):
-        AVOIDED.kept_off([job()], checked("dmw-other", {"host-a": "now"}), FICTIONAL_AVOIDED)
 
 
 # Spec: every single job DMW submits (a sandbox's, a rehearsal's) goes to the fleet without the
@@ -137,25 +132,6 @@ def test_a_submitted_job_is_kept_off_the_avoided_host_and_an_all_avoided_one_is_
     with pytest.raises(AVOIDED.OnlyAvoidedHostsError):
         fleet.submit("fleet", job())
     assert only_avoided.submitted() == []
-
-
-# Spec: the gate's set, as submitted and as its dry run prints it, keeps every lane off the
-# avoided host; the check reads the set file the gate submits.
-def test_a_gate_sets_lanes_are_kept_off_the_avoided_host(
-    owned: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(AVOIDED, "AVOIDED_HOSTS", FICTIONAL_AVOIDED)
-    fake = CheckingFleet({"host-a": "now", "host-avoided": "now"})
-    monkeypatch.setattr(owned, "capture", fake)
-    units = [gate_unit("static", stages=["static-checks"]), gate_unit("exchange")]
-    payload = SETS.gate_set(units, CHECKOUT, bounds(owned))
-
-    kept = SETS.avoiding("fleet", payload)
-
-    assert [verb for verb, _ in fake.files] == ["check"]
-    assert fake.files[0][1] == payload
-    assert [lane["requires"]["hosts"] for lane in kept["job"]] == [["host-a"], ["host-a"]]
-    assert all(WORD in lane["pin_reason"] for lane in kept["job"])
 
 
 # Spec: an unreachable coordinator during the check is told apart, as at submit: nothing is

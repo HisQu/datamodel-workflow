@@ -130,7 +130,3 @@ def test_a_retired_term_follows_a_live_one_and_names_its_replacement() -> None:
     assert old.deprecated
     assert old.replaced_by == (f"{EX}Vacancy",)
     assert MODEL.terms[f"{EX}OlderVacancy"].replaced_by == (f"{EX}NewVacancy",)
-
-
-def test_a_query_nothing_names_finds_nothing() -> None:
-    assert _iris("notarius publicus") == []

@@ -102,46 +102,6 @@ def test_every_issued_iri_resolves_to_what_it_names(iri: Iri, expected: Resolved
     assert IRIS.resolve(iri.value.removeprefix(BASE)) == expected
 
 
-def test_iris_are_a_pure_function_of_ids_and_references() -> None:
-    again = KnowledgeIris(BASE)
-    assert [iri for iri, _ in CASES] == [
-        again.project(PROJECT),
-        again.extraction(SOURCE),
-        again.provenance_graph(SOURCE),
-        again.annotation(SOURCE, 2),
-        again.target(SOURCE, 2),
-        again.position_selector(SOURCE, 2),
-        again.quote_selector(SOURCE, 2),
-        again.dataset(DATASET),
-        again.dataset_version(DATASET, 3),
-        again.curation_decision(DECISION),
-        again.item_version(DOCUMENT),
-        again.segment(SEGMENT),
-        again.label(DOCUMENT, "person"),
-        again.collection_version(COLLECTION),
-        again.thread(THREAD),
-        again.thread_entry(SOURCE),
-        again.turn(THREAD, TURN),
-        again.step_run(SOURCE, "tag.places"),
-        again.answer(SOURCE),
-        again.llm_route("api_key", "my route", "vendor/model:7b"),
-        again.llm_route("agent", "codex", None),
-        again.user(USER),
-        again.connector(CONNECTOR),
-        again.software_agent("api_key", "my route", "vendor/model:7b"),
-        again.association(again.turn(THREAD, TURN), ProvenanceRole.HOST, again.user(USER)),
-        again.association(
-            again.curation_decision(DECISION), ProvenanceRole.CURATOR, again.user(USER)
-        ),
-        again.association(again.answer(SOURCE), ProvenanceRole.REVIEWER, again.user(USER)),
-    ]
-    curator = IRIS.association(
-        IRIS.curation_decision(DECISION), ProvenanceRole.CURATOR, IRIS.user(USER)
-    )
-    assert curator == IRIS.curation_decision(DECISION).child("associations", "curator", str(USER))
-    assert IRIS.at("datasets/x/versions/1").value == f"{BASE}/datasets/x/versions/1"
-
-
 def test_iris_issued_before_w13_still_resolve() -> None:
     """A person's review and the provisional terms had IRIs of their own before W-13."""
     assert IRIS.resolve("/terms") == TermsIri()

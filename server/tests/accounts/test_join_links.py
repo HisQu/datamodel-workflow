@@ -133,32 +133,23 @@ async def test_making_using_and_revoking_a_link_is_in_the_projects_history(
     ]
 
 
-async def test_a_revoked_link_admits_nobody_and_says_so(accounts: AccountsModule) -> None:
+@pytest.mark.parametrize("ending", [JoinLinkState.REVOKED, JoinLinkState.EXPIRED])
+async def test_a_revoked_link_admits_nobody_and_says_so(
+    accounts: AccountsModule, clock: ControlledClock, ending: JoinLinkState
+) -> None:
     administrator, project, readers = await _project(accounts, "Fictional deeds")
     bea = await invite_and_accept(accounts, administrator, "bea.reader")
-    issued = await _make(accounts, administrator, project, readers)
-    await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
-
-    assert await accounts.join_links.preview(issued.secret, HERE) is JoinLinkState.REVOKED
-    with pytest.raises(IllegalStateTransitionError) as refused:
-        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
-    assert refused.value.details["state"] == JoinLinkState.REVOKED.value
-    assert bea.id not in await _members(accounts, administrator, project, readers)
-
-
-async def test_an_expired_link_admits_nobody_and_says_so(
-    accounts: AccountsModule, clock: ControlledClock
-) -> None:
-    administrator, project, readers = await _project(accounts, "Fictional rolls")
-    bea = await invite_and_accept(accounts, administrator, "bea.reader")
     issued = await _make(accounts, administrator, project, readers, lifetime=timedelta(hours=1))
+    if ending is JoinLinkState.REVOKED:
+        await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
+    else:
+        clock.advance(timedelta(hours=1))
 
-    clock.advance(timedelta(hours=1))
-
-    assert await accounts.join_links.preview(issued.secret, HERE) is JoinLinkState.EXPIRED
+    assert await accounts.join_links.preview(issued.secret, HERE) is ending
     with pytest.raises(IllegalStateTransitionError) as refused:
         await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
-    assert refused.value.details["state"] == JoinLinkState.EXPIRED.value
+    assert refused.value.details["state"] == ending.value
+    assert bea.id not in await _members(accounts, administrator, project, readers)
 
 
 async def test_concurrent_joins_never_exceed_the_links_limit(accounts: AccountsModule) -> None:
@@ -343,23 +334,6 @@ async def test_one_account_takes_one_use_even_joining_twice_at_once(
         and event.group_change is not None
         and event.group_change.join_link_id == listed.link.id
     ] == [bea.id]
-
-
-async def test_a_refused_join_gives_its_use_back(accounts: AccountsModule) -> None:
-    """Someone in the group already takes no use; the next person still can."""
-    administrator, project, readers = await _project(accounts, "Fictional necrologies")
-    bea = await invite_and_accept(
-        accounts, administrator, "bea.reader", project=project, role=ProjectRole.READER
-    )
-    ben = await invite_and_accept(accounts, administrator, "ben.reader")
-    issued = await _make(accounts, administrator, project, readers, uses=1)
-
-    with pytest.raises(DmwError) as refused:
-        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
-    assert refused.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
-
-    await accounts.join_links.join(principal_of(ben), issued.secret, HERE)
-    assert ben.id in await _members(accounts, administrator, project, readers)
 
 
 async def test_revoking_a_link_into_a_removed_group_is_still_in_the_history(

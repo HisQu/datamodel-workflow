@@ -69,7 +69,6 @@ extend-exclude = [
     "src/dmw/content/search/mongo_convert_query.py",
     "src/dmw/content/search/query_language/search_query_directives.py",
     "tests/content/search/query_language/test_*.py",
-    "tests/content/search/test_mongo_convert_query.py",
 ]
 
 [tool.ruff.lint]
@@ -180,7 +179,6 @@ module = [
     "dmw.content.search.mongo_convert_query",
     "dmw.content.search.query_language.search_query_directives",
     "tests.content.search.query_language.*",
-    "tests.content.search.test_mongo_convert_query",
 ]
 ignore_errors = true
 

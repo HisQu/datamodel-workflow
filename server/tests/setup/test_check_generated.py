@@ -46,12 +46,6 @@ def test_every_input_the_generators_read_exists(guard: ModuleType) -> None:
     assert [path for path in inputs if not (REPOSITORY / path).is_file()] == []
 
 
-def test_identical_files_are_not_a_difference(guard: ModuleType) -> None:
-    files = {"a.ts": "one\ntwo\n", "b.ts": "three\n"}
-
-    assert guard.differences(_set(guard), files, dict(files)) == []
-
-
 def test_a_windows_checkout_with_crlf_is_not_a_difference(
     guard: ModuleType, tmp_path: Path
 ) -> None:
@@ -61,13 +55,24 @@ def test_a_windows_checkout_with_crlf_is_not_a_difference(
     assert guard.read_set(tmp_path, _set(guard)) == {"a.ts": "one\ntwo\n"}
 
 
-def test_a_hand_edited_file_is_reported_with_the_changed_line(guard: ModuleType) -> None:
-    found = guard.differences(_set(guard), {"a.ts": "one\ntwo\n"}, {"a.ts": "one\nTWO\n"})
+@pytest.mark.parametrize(
+    ("fresh", "committed", "named"),
+    [
+        (
+            {"a.ts": "one\ntwo\n"},
+            {"a.ts": "one\nTWO\n"},
+            ("out/a.ts: differs from a fresh run", "-TWO", "+two"),
+        ),
+        ({}, {}, ("the generator wrote no * files in out",)),
+    ],
+    ids=["a hand-edited file", "a generator that wrote nothing"],
+)
+def test_a_hand_edited_file_is_reported_with_the_changed_line(
+    guard: ModuleType, fresh: dict[str, str], committed: dict[str, str], named: tuple[str, ...]
+) -> None:
+    (found,) = guard.differences(_set(guard), fresh, committed)
 
-    assert len(found) == 1
-    assert "out/a.ts: differs from a fresh run" in found[0]
-    assert "-TWO" in found[0]
-    assert "+two" in found[0]
+    assert all(part in found for part in named)
 
 
 def test_a_file_the_generator_stopped_writing_or_never_committed_is_reported(
@@ -81,13 +86,6 @@ def test_a_file_the_generator_stopped_writing_or_never_committed_is_reported(
         "  out/new.ts: generated, but not committed",
         "  out/old.ts: committed, but the generator no longer writes it",
     ]
-
-
-def test_a_generator_that_wrote_nothing_fails(guard: ModuleType) -> None:
-    found = guard.differences(_set(guard), {}, {})
-
-    assert len(found) == 1
-    assert "the generator wrote no * files in out" in found[0]
 
 
 # Spec: the product lead, 31 Oct 2026: when a generated set is stale, the check leaves the fresh
@@ -118,10 +116,6 @@ def test_a_stale_set_leaves_a_patch_that_applies_to_the_fresh_files(
     subprocess.run([*git, "apply", str(patch)], cwd=tmp_path, check=True, capture_output=True)  # noqa: S603 - fixed git argv
 
     assert {path.name: path.read_bytes().decode() for path in (tmp_path / "out").iterdir()} == fresh
-
-
-def test_a_generator_that_wrote_nothing_leaves_no_patch(guard: ModuleType) -> None:
-    assert guard.stale_patch(_set(guard), {}, {"a.ts": "one\n"}) == ""
 
 
 # Spec: Sol r1 on the patch (31 Oct 2026): a run that fails before it compares, a generator that

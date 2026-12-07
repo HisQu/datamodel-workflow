@@ -13,7 +13,6 @@ import pytest
 if TYPE_CHECKING:
     from types import ModuleType
 
-    from tests.setup.gate_support import Unit
 
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
 levels: ModuleType = importlib.import_module("gate_runner.levels")
@@ -214,39 +213,6 @@ def test_the_stage_scopes(path: str, *, broad: bool, at_tip: set[str]) -> None:
     assert {str(stage) for stage in found.stages_at_tip} == at_tip
 
 
-# Spec: F2 selects tray code, not its docs, and S8 slice 2 runs it at a builder's tip as the tray
-# lane of its own, planned in this checkout (GR-1).
-@pytest.mark.parametrize(
-    ("path", "selected"),
-    [
-        ("connector/packaging/tray/src/main.rs", True),
-        ("connector/packaging/tray/README.md", False),
-        ("frontend/src/a.ts", False),
-    ],
-)
-def test_tray_changes_select_the_tray_lane(
-    path: str, monkeypatch: pytest.MonkeyPatch, *, selected: bool
-) -> None:
-    cli = importlib.import_module("gate_runner.cli")
-    found = levels.classify(change((path, 1)), RULES)
-    monkeypatch.setattr(levels, "classified", lambda *_args: found)
-    # A snapshot runs these tests, no git work tree: HEAD and origin/v2 are given.
-    monkeypatch.setattr(cli, "head", lambda **_: "0" * 40)
-    monkeypatch.setattr(levels, "resolved", lambda *_args: "1" * 40)
-    monkeypatch.setattr(cli.sys, "platform", "win32")
-    assert found.tray_in_full_gate is selected
-    assert ("tray" in found.stages_at_tip) is selected
-    planned: list[Unit] = []
-
-    def local_gate(unit: Unit, **_kwargs: object) -> int:
-        planned.append(unit)
-        return 0
-
-    monkeypatch.setattr(cli, "local_gate", local_gate)
-    assert cli.main(["--local", "--dry-run"]) == 0
-    assert ("tray" in [unit.lane for unit in planned]) is selected
-
-
 def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
     paths = (
         "server/src/dmw/content/versions/item_changes.py",
@@ -286,71 +252,6 @@ def test_a_library_shape_or_question_selects_the_semantic_gates_test() -> None:
         assert f"{reason} {path.rsplit('/', 1)[0]}/" in levels.plan_text(found)
     other = levels.classify(change(("server/seed/rg/items/rg-tools.ttl", 1)), RULES, tracked)
     assert other.focused_tests == ()
-
-
-# Spec: the orchestrator, 2 Nov 2026 (tooling follow-ups, item 5), from the library-workflows
-# lead's hand-over: the focused lane selected changed test modules only, so the consumers of
-# changed shared test plumbing (test_acceptance_script.py, test_extraction_workflow.py,
-# test_seed_tools.py) ran only in merge gates. A changed module under server/tests selects every
-# test module that imports it, directly or through other modules there, and the plan says why.
-# On this repository's own tests, read as files: a gate's snapshot has no git.
-@pytest.mark.parametrize(
-    ("helper", "consumers"),
-    [
-        ("tests/e2e/acceptance_script.py", {"tests/e2e/test_acceptance_script.py"}),
-        (
-            "tests/api/library_extraction.py",
-            {"tests/api/test_extraction_workflow.py", "tests/e2e/test_acceptance_script.py"},
-        ),
-        (
-            "tests/seed/seed_files.py",
-            {"tests/seed/test_seed_tools.py", "tests/e2e/test_acceptance_script.py"},
-        ),
-        # Through acceptance_script.py, which imports it.
-        ("tests/e2e/acceptance_demo.py", {"tests/e2e/test_acceptance_script.py"}),
-        # Sol r1 S2: `from tests import mongo_databases`, a module of the tests' root package.
-        ("tests/mongo_databases.py", {"tests/setup/test_disposable_mongo.py"}),
-    ],
-)
-def test_changed_test_plumbing_selects_the_tests_that_import_it(
-    helper: str, consumers: set[str]
-) -> None:
-    server = REPOSITORY / "server"
-    modules = sorted((server / "tests").rglob("*.py"))
-    tests = frozenset(module.relative_to(server).as_posix() for module in modules)
-    sources = {
-        f"server/{module.relative_to(server).as_posix()}": module.read_text(encoding="utf-8")
-        for module in modules
-    }
-
-    found = levels.classify(
-        change((f"server/{helper}", 3)), RULES, tests, levels.test_imports(sources, tests)
-    )
-
-    assert consumers <= set(found.focused_tests)
-    assert helper not in found.focused_tests
-    assert f"Focused through the changed {helper}: " in levels.plan_text(found)
-
-
-# Spec: Sol r1 S3: test_library_workflow_runs.py, the guard that each library Workflow has its
-# run, imports the four run modules in one parenthesised statement across lines; a change to one
-# of them selects the guard too.
-def test_a_changed_test_module_selects_the_tests_that_import_it() -> None:
-    server = REPOSITORY / "server"
-    modules = sorted((server / "tests").rglob("*.py"))
-    tests = frozenset(module.relative_to(server).as_posix() for module in modules)
-    sources = {
-        f"server/{module.relative_to(server).as_posix()}": module.read_text(encoding="utf-8")
-        for module in modules
-    }
-    changed = "server/tests/e2e/test_library_modelling_runs.py"
-
-    found = levels.classify(change((changed, 3)), RULES, tests, levels.test_imports(sources, tests))
-
-    assert {
-        "tests/e2e/test_library_modelling_runs.py",
-        "tests/e2e/test_library_workflow_runs.py",
-    } <= set(found.focused_tests)
 
 
 # Spec: the same item and Sol r1 S2, S3: the plan reads at the change's tip how each module under

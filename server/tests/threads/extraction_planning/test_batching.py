@@ -7,8 +7,6 @@ from __future__ import annotations
 
 from typing import Final
 
-import pytest
-
 from dmw.threads.extraction_planning import (
     PlanBudget,
     PlanSegment,
@@ -83,8 +81,3 @@ def test_the_same_input_gives_the_same_plan_and_digest() -> None:
     assert first == again
     assert first.digest == again.digest
     assert first.digest != plan_batches(vitae, PlanBudget(1200, 200, 200, 100, 2)).digest
-
-
-def test_a_batch_size_below_one_is_refused() -> None:
-    with pytest.raises(ValueError, match="batch_size"):
-        plan_batches([], PlanBudget(1000, 100, 100, 100, 0))

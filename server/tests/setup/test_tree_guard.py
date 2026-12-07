@@ -53,17 +53,36 @@ def python(code: str) -> list[str]:
 
 
 # Spec: check-run-guard brief: a run during which the tree changed fails, naming the paths.
+@pytest.mark.parametrize(
+    ("prepare", "written"),
+    [
+        (None, "module.py"),
+        (None, "added.py"),  # a new untracked file counts
+        ("assume-unchanged", "other.py"),
+        ("ignored", "other.py"),  # a tracked file an ignore rule matches still counts
+    ],
+    ids=["a changed file", "a new untracked file", "assume-unchanged", "matched by an ignore rule"],
+)
 def test_a_run_that_edits_a_changed_file_fails_and_names_it(
-    guard: ModuleType, checkout: Path, capfd: pytest.CaptureFixture[str]
+    guard: ModuleType,
+    checkout: Path,
+    capfd: pytest.CaptureFixture[str],
+    prepare: str | None,
+    written: str,
 ) -> None:
+    if prepare == "assume-unchanged":
+        git(checkout, "update-index", "--assume-unchanged", written)
+    elif prepare == "ignored":
+        (checkout / ".git" / "info").mkdir(exist_ok=True)
+        (checkout / ".git" / "info" / "exclude").write_bytes(f"{written}\n".encode())
     index = (checkout / ".git" / "index").read_bytes()
-    edit = "from pathlib import Path; Path('module.py').write_bytes(b'first = 3\\n')"
+    edit = f"from pathlib import Path; Path({written!r}).write_bytes(b'changed = 3\\n')"
 
     assert guard.run_guarded(checkout, python(edit)) == 1
 
     output = capfd.readouterr().out
     assert "The tree changed during this run; its result doesn't count." in output
-    assert "  module.py" in output
+    assert f"  {written}" in output
     assert (checkout / ".git" / "index").read_bytes() == index, "the real index is untouched"
 
 
@@ -71,32 +90,6 @@ def test_a_run_that_edits_a_changed_file_fails_and_names_it(
 def test_an_untouched_run_keeps_its_exit_code(guard: ModuleType, checkout: Path) -> None:
     assert guard.run_guarded(checkout, python("pass")) == 0
     assert guard.run_guarded(checkout, python("raise SystemExit(3)")) == 3
-
-
-# Spec: check-run-guard brief: a new untracked file counts as a change too.
-def test_a_new_untracked_file_counts(guard: ModuleType, checkout: Path) -> None:
-    create = "from pathlib import Path; Path('added.py').write_bytes(b'x = 1\\n')"
-
-    assert guard.run_guarded(checkout, python(create)) == 1
-
-
-# Spec: check-run-guard review round 1: the index's flags never hide an edit.
-def test_an_assume_unchanged_file_still_counts(guard: ModuleType, checkout: Path) -> None:
-    git(checkout, "update-index", "--assume-unchanged", "other.py")
-    edit = "from pathlib import Path; Path('other.py').write_bytes(b'other = 2\\n')"
-
-    assert guard.run_guarded(checkout, python(edit)) == 1
-
-
-# Spec: check-run-guard review round 2: a tracked file an ignore rule matches is still tracked.
-def test_a_tracked_file_an_ignore_rule_matches_still_counts(
-    guard: ModuleType, checkout: Path
-) -> None:
-    (checkout / ".git" / "info").mkdir(exist_ok=True)
-    (checkout / ".git" / "info" / "exclude").write_bytes(b"other.py\n")
-    edit = "from pathlib import Path; Path('other.py').write_bytes(b'other = 2\\n')"
-
-    assert guard.run_guarded(checkout, python(edit)) == 1
 
 
 # Spec: check-run-guard review round 1: a commit during the run names its paths, not only HEAD.

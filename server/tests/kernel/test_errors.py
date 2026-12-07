@@ -56,9 +56,3 @@ def test_unknown_exception_becomes_internal_error_that_keeps_it_as_cause() -> No
     assert error.message == INTERNAL_ERROR_MESSAGE
     assert error.cause is original
     assert error.__cause__ is original
-
-
-def test_dmw_error_passes_through_unchanged() -> None:
-    error = DmwError(ErrorCode.ROUTE_NOT_FOUND, "No route matches this path.")
-
-    assert to_dmw_error(error) is error

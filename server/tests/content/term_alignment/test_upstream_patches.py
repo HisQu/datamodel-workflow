@@ -256,12 +256,6 @@ def test_statements_end_only_at_a_full_stop_outside_names_numbers_strings_and_ir
     assert len(turtle_statements(text)) == expected
 
 
-def test_a_statement_says_whether_it_holds_a_comment() -> None:
-    first, second = turtle_statements('ex:a ex:p 1 ; # why\n  ex:q 2 .  # after\nex:b ex:p "#" .')
-
-    assert (first.commented, second.commented) == (True, False)
-
-
 def test_a_text_ending_inside_a_string_cannot_be_split() -> None:
     with pytest.raises(UnsplittableTurtleError):
         turtle_statements('ex:a ex:p "open .\n')

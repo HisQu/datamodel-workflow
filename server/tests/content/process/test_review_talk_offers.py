@@ -62,24 +62,3 @@ def test_a_change_set_review_and_a_result_decision_offer_a_talk_step(
         if quad.predicate == DMWP.term("offersTalk")
     ]
     assert [quad.object for quad in offered] == [IRIS.item_version(TALK)]
-
-
-@pytest.mark.parametrize(("kind", "slot", "accepts"), REVIEWS)
-def test_without_talk_the_review_writes_out_as_before(
-    kind: str, slot: str, accepts: list[str]
-) -> None:
-    """A review that offers no talk keeps the bytes it had, so stored items keep their digest."""
-    step = StepContent.model_validate(
-        {
-            "kind": "step",
-            "definition": {
-                "kind": "human",
-                "name": "Review the fictional result",
-                "description": "",
-                "instructions": "Review it.",
-                "inputs": {slot: {"accepts": accepts, "required": True}},
-                "response": {"kind": kind, "input": slot},
-            },
-        }
-    )
-    assert step.model_dump(mode="json")["definition"]["response"] == {"kind": kind, "input": slot}

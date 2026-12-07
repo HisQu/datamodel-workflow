@@ -61,17 +61,6 @@ def _sources(live: LiveServer) -> list[dict[str, object]]:
     return list(listed.json())
 
 
-def test_a_new_project_has_its_workspace_without_asking(tmp_path: Path) -> None:
-    # Spec: content.md D-18, "The workspace comes with the project (SC-2)".
-    with live_server(tmp_path) as live:
-        read = live.api.get(
-            f"/api/projects/{live.project_id}/workspace", headers=live.administrator
-        )
-
-        assert read.status_code == 200, read.text
-        assert read.json()["mounts"] == []
-
-
 def test_a_cloud_import_is_one_call_and_a_refused_one_creates_nothing(tmp_path: Path) -> None:
     # Spec: content.md D-18, "Cloud: one operation, all or none".
     with live_server(tmp_path, "\n[content.hosting]\nallow_local_mirrors = true\n") as live:

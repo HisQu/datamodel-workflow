@@ -70,35 +70,33 @@ def _project_with_ranks() -> tuple[ScopeBuilder, ProjectId, dict[str, GroupId], 
     return scope, project, groups, people
 
 
-def test_a_manager_manages_only_the_groups_below_their_highest() -> None:
+@pytest.mark.parametrize(
+    ("actor", "group", "administrator", "manages"),
+    [
+        ("lea", "administrators", False, False),
+        ("lea", "leads", False, False),
+        ("lea", "reviewers", False, True),
+        ("lea", "readers", False, True),
+        # A project's Administrators manage their own group.
+        ("ada", "administrators", False, True),
+        # The installation's administrators manage every group.
+        (None, "administrators", True, True),
+    ],
+)
+def test_a_manager_manages_only_the_groups_below_their_highest(
+    actor: str | None, group: str, *, administrator: bool, manages: bool
+) -> None:
     scope, project, groups, people = _project_with_ranks()
 
-    def manages(group: str) -> bool:
-        return may_manage_group(
-            scope.state, groups[group], project_id=project, actor=people["lea"], administrator=False
+    assert (
+        may_manage_group(
+            scope.state,
+            groups[group],
+            project_id=project,
+            actor=ACTOR if actor is None else people[actor],
+            administrator=administrator,
         )
-
-    assert (manages("administrators"), manages("leads")) == (False, False)
-    assert (manages("reviewers"), manages("readers")) == (True, True)
-
-
-def test_a_projects_administrators_manage_their_own_group() -> None:
-    scope, project, groups, people = _project_with_ranks()
-
-    assert may_manage_group(
-        scope.state,
-        groups["administrators"],
-        project_id=project,
-        actor=people["ada"],
-        administrator=False,
-    )
-
-
-def test_the_installations_administrators_manage_every_group() -> None:
-    scope, project, groups, _ = _project_with_ranks()
-
-    assert may_manage_group(
-        scope.state, groups["administrators"], project_id=project, actor=ACTOR, administrator=True
+        is manages
     )
 
 

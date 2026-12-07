@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+import pytest
+
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.run_needs import RunNeeds, run_needs_of
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
@@ -30,33 +32,35 @@ def _needs(outline: WorkflowOutline, log: LogBuilder | None = None) -> RunNeeds:
     return run_needs_of(fold_path(log.entries, outline, first_own_number=1), outline)
 
 
-def test_person_steps_and_server_tools_need_no_connector_and_no_llm() -> None:
-    # "Release the knowledge data": person steps, then built-in tools the server runs.
-    outline = replace(
-        OUTLINE,
-        steps=(
-            _PERSON,
-            _tool("release", runs_on_server=True),
-            _tool("publish", runs_on_server=True),
+@pytest.mark.parametrize(
+    ("steps", "needs"),
+    [
+        # "Release the knowledge data": person steps, then built-in tools the server runs.
+        (
+            (
+                _PERSON,
+                _tool("release", runs_on_server=True),
+                _tool("publish", runs_on_server=True),
+            ),
+            RunNeeds(connector=False, llm=False),
         ),
-    )
-
-    assert _needs(outline) == RunNeeds(connector=False, llm=False)
-
-
-def test_a_tool_that_runs_on_a_connector_needs_one_but_no_llm() -> None:
-    outline = replace(OUTLINE, steps=(_PERSON, _tool("convert", runs_on_server=False)))
-
-    assert _needs(outline) == RunNeeds(connector=True, llm=False)
-
-
-def test_a_server_tool_that_runs_units_as_agent_sub_runs_needs_a_connector_and_an_llm() -> None:
-    # "Extraction: extract instance data": person and built-in tool steps only, but
-    # `run_plan_units` runs each unit as a sub-Run on the Run's connector with its LLM.
-    units = replace(_tool("run_units", runs_on_server=True), starts_sub_runs=True)
-    outline = replace(OUTLINE, steps=(_PERSON, units))
-
-    assert _needs(outline) == RunNeeds(connector=True, llm=True)
+        (
+            (_PERSON, _tool("convert", runs_on_server=False)),
+            RunNeeds(connector=True, llm=False),
+        ),
+        # "Extraction: extract instance data": person and built-in tool steps only, but
+        # `run_plan_units` runs each unit as a sub-Run on the Run's connector with its LLM.
+        (
+            (_PERSON, replace(_tool("run_units", runs_on_server=True), starts_sub_runs=True)),
+            RunNeeds(connector=True, llm=True),
+        ),
+    ],
+    ids=["person steps and server tools", "a connector's tool", "a server tool's sub-Runs"],
+)
+def test_person_steps_and_server_tools_need_no_connector_and_no_llm(
+    steps: tuple[OutlineStep, ...], needs: RunNeeds
+) -> None:
+    assert _needs(replace(OUTLINE, steps=steps)) == needs
 
 
 def test_an_agent_step_after_person_steps_is_needed_from_the_start() -> None:

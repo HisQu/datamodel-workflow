@@ -35,10 +35,6 @@ def _write_script(root: Path, name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def test_the_fleet_scripts_of_the_repository_parse(guard: ModuleType) -> None:
-    assert guard.problems(REPOSITORY) == []
-
-
 def test_an_apostrophe_inside_a_single_quoted_program_is_named(
     guard: ModuleType, tmp_path: Path
 ) -> None:

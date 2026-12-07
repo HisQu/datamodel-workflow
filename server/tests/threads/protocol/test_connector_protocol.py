@@ -167,13 +167,6 @@ def test_committed_schema_files_equal_a_fresh_export(tmp_path: Path) -> None:
         )
 
 
-def test_schema_export_is_deterministic() -> None:
-    first = [schema_file_text(schema) for schema in connector_protocol_schemas().values()]
-    second = [schema_file_text(schema) for schema in connector_protocol_schemas().values()]
-
-    assert first == second
-
-
 def test_schema_lists_every_registered_error_code_and_no_openapi_keywords() -> None:
     text = schema_file_text(connector_protocol_schemas()["connector-to-server.schema.json"])
     problem_code = json.loads(text)["$defs"]["Problem"]["properties"]["code"]

@@ -31,25 +31,25 @@ def _record(state: HostOfferState, lifetime: timedelta) -> StoredHostOffer:
 
 
 @pytest.mark.parametrize(
-    ("event", "target"),
+    ("state", "event", "target"),
     [
-        (HostOfferEvent.APPROVE, HostOfferState.ACCEPTED),
-        (HostOfferEvent.DECLINE, HostOfferState.DECLINED),
-        (HostOfferEvent.WITHDRAW, HostOfferState.WITHDRAWN),
-        (HostOfferEvent.EXPIRE, HostOfferState.EXPIRED),
+        (HostOfferState.REQUESTED, HostOfferEvent.APPROVE, HostOfferState.ACCEPTED),
+        (HostOfferState.REQUESTED, HostOfferEvent.DECLINE, HostOfferState.DECLINED),
+        (HostOfferState.REQUESTED, HostOfferEvent.WITHDRAW, HostOfferState.WITHDRAWN),
+        (HostOfferState.REQUESTED, HostOfferEvent.EXPIRE, HostOfferState.EXPIRED),
+        # Only the host approves a request, and only the taker accepts an offer.
+        (HostOfferState.REQUESTED, HostOfferEvent.ACCEPT, None),
+        (HostOfferState.PENDING, HostOfferEvent.APPROVE, None),
     ],
 )
-def test_a_request_is_approved_declined_withdrawn_or_expires(
-    event: HostOfferEvent, target: HostOfferState
+def test_only_the_host_approves_a_request_and_only_the_taker_accepts_an_offer(
+    state: HostOfferState, event: HostOfferEvent, target: HostOfferState | None
 ) -> None:
-    assert HOST_OFFER_STATE_MACHINE.apply(HostOfferState.REQUESTED, event) is target
-
-
-def test_only_the_host_approves_a_request_and_only_the_taker_accepts_an_offer() -> None:
-    with pytest.raises(IllegalStateTransitionError):
-        HOST_OFFER_STATE_MACHINE.apply(HostOfferState.REQUESTED, HostOfferEvent.ACCEPT)
-    with pytest.raises(IllegalStateTransitionError):
-        HOST_OFFER_STATE_MACHINE.apply(HostOfferState.PENDING, HostOfferEvent.APPROVE)
+    if target is None:
+        with pytest.raises(IllegalStateTransitionError):
+            HOST_OFFER_STATE_MACHINE.apply(state, event)
+    else:
+        assert HOST_OFFER_STATE_MACHINE.apply(state, event) is target
 
 
 @pytest.mark.parametrize(

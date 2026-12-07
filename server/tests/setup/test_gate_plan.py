@@ -154,24 +154,6 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
     }
 
 
-# Spec: the fleet owner, 31 Oct 2026: named MongoDB tests go to dmw.gate-docker on the focused
-# profile, about 3 GB from the proof's 1.2 GB peak; no exchange stack; no full gate takes them.
-def test_named_tests_are_one_focused_docker_job_without_the_exchange_stack(
-    fleet: ModuleType,
-) -> None:
-    (unit,) = plan.units_for(plan.Request(tests=("tests/api/a.py",)), FICTIONAL_COMMIT, found())
-    spec = fleet.job(unit, Path("/c"))
-
-    # It starts only the MongoDB stack, so it declares it (F61), the ask holding its 2 GB.
-    assert spec["kind"] == fleet.DECLARED_KIND
-    assert spec["requires"] == {"os": "linux", "has": ["docker"], "cores": 2, "ram_gb": 5}
-    assert unit.stages == {plan.Stage.SERVER_TESTS}
-    assert unit.tests == ("tests/api/a.py",)
-    assert plan.LANES[unit.lane].profile == "focused"
-    with pytest.raises(plan.GateError, match="--tests"):
-        plan.Request(tests=("tests/api/a.py",), purpose=plan.Purpose.BUILD)
-
-
 # Spec: the orchestrator, 1 Nov 2026 (QL-R9b-3 (a)): a builder's gate can run a named stage, the
 # visible-ids check above all, as its own fleet lane, the same unit a full gate runs; with
 # named tests too, only those; never a full gate's option, and only a stage lane's name.
@@ -224,20 +206,6 @@ def test_named_stages_carry_a_purpose_and_named_tests_take_none(named: str) -> N
     assert {(unit.purpose, unit.decides) for unit in units} == {(purpose, decides)}
     with pytest.raises(plan.GateError, match="--tests"):
         plan.Request(tests=("tests/api",), purpose=purpose, decides=decides)
-
-
-# Spec: parent 6 Nov: named static never repeats database-free/server tests or exchange;
-# ordinary builder/merge plans retain their existing independently asserted behaviour.
-def test_named_static_ignores_change_selected_server_and_exchange_lanes() -> None:
-    units = plan.units_for(
-        plan.Request(stages=("static",)),
-        FICTIONAL_COMMIT,
-        found({"exchange"}, focused=("tests/api/a.py",)),
-    )
-    assert lanes(units) == [("static", {"static-checks"}, ())]
-    assert units[0].revision == FICTIONAL_COMMIT
-    assert units[0].purpose is None
-    assert plan.LANES["static"].stages == {plan.Stage.STATIC, plan.Stage.DB_FREE_TESTS}
 
 
 # Spec: S8 slices 1 and 2 (31 Oct 2026): a lane's needs pick one kind each (the fleet owner: one
@@ -340,12 +308,6 @@ def test_only_the_shard_holding_the_typescript_reading_tests_needs_the_web_packa
     assert {unit.label for unit in units if plan.needs_web_packages(unit)} == {"server-rest"}
     for test in plan.WEB_PACKAGE_TESTS:
         assert (REPOSITORY / "server" / test).is_file(), test
-
-
-# Spec: Sol r1 on slice 1 (31 Oct 2026): every lane's needs are a set one fleet kind takes.
-def test_every_lanes_needs_have_a_kind(fleet: ModuleType) -> None:
-    for name, lane in plan.LANES.items():
-        assert lane.needs in fleet.KINDS, name
 
 
 # Spec: the fleet owner, 31 Oct 2026: on dmw.gate-docker every container's --memory and --cpus

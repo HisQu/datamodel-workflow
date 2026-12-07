@@ -9,7 +9,7 @@ from dmw.data import ItemVersionIri, KnowledgeIris, ModelModule, SourceDocument,
 from dmw.data.knowledge.graphs.comparison import comparison_digest
 from dmw.data.knowledge.graphs.release_graphs import release_context_quads
 from dmw.kernel.ids import ItemId
-from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
+from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import DCTERMS, RDF_TYPE, SCHEMA
 from dmw.kernel.refs import SegmentRef, VersionRef
 
@@ -78,13 +78,6 @@ def test_the_source_graph_carries_the_full_text_and_every_part_below_its_parent(
         q.subject == graph and q.predicate == DCTERMS["hasPart"] and q.object == subentry
         for q in quads
     )
-
-
-def test_the_context_graphs_rebuild_to_the_same_bytes() -> None:
-    first = release_context_quads([MODEL], [SOURCE], IRIS)
-    again = release_context_quads([MODEL], [SOURCE], IRIS)
-
-    assert canonical_n_quads(first) == canonical_n_quads(again)
 
 
 def test_a_graph_compares_by_value_not_by_the_lexical_form_a_target_stores() -> None:

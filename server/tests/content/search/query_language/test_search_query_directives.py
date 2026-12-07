@@ -58,23 +58,21 @@ def test_recognizes_clear_and_removes_it_from_the_search_query():
     assert parse_search_query_directives(" /clear ") == {"query": "", "clear": True}
 
 
-def test_rejects_a_value_supplied_to_clear():
-    with pytest.raises(ValueError, match=re.escape("The /clear directive does not accept a value.")):
-        parse_search_query_directives("/clear:true")
-
-
-def test_rejects_the_previous_equals_syntax():
-    with pytest.raises(ValueError, match=re.escape("Use ':' instead of '=' to assign search directive values.")):
-        parse_search_query_directives("/type=raw")
-
-
 def test_keeps_short_regest_ids_containing_a_slash_intact():
     assert parse_search_query_directives("3/57")["query"] == "3/57"
 
 
-def test_rejects_unknown_directives():
-    with pytest.raises(ValueError, match=re.escape("Unknown search directive: /unknown")):
-        parse_search_query_directives("term /unknown:value")
+@pytest.mark.parametrize(
+    ("query", "message"),
+    [
+        ("term /unknown:value", "Unknown search directive: /unknown"),
+        ("/clear:true", "The /clear directive does not accept a value."),
+        ("/type=raw", "Use ':' instead of '=' to assign search directive values."),
+    ],
+)
+def test_rejects_unknown_directives(query, message):
+    with pytest.raises(ValueError, match=re.escape(message)):
+        parse_search_query_directives(query)
 
 
 def test_resolves_available_labels_and_defaults_to_no_labels_for_unknown_values():

@@ -59,43 +59,10 @@ def _instance_data(*claims: ClaimKind) -> ExtractionRecord:
     return record.model_copy(update={"facts": facts})
 
 
-@pytest.mark.parametrize("claims", [(), (ClaimKind.EXPLICIT,), (ClaimKind.INTERPRETIVE,)])
-def test_a_proposed_result_with_nothing_ambiguous_may_be_decided_with_others(
-    claims: tuple[ClaimKind, ...],
-) -> None:
-    record = extraction() if not claims else _instance_data(*claims)
-
-    assert bulk_refusal(record, [record]) is None
-
-
-def test_a_result_with_an_ambiguous_statement_stays_open_for_its_own_decision() -> None:
-    record = _instance_data(ClaimKind.EXPLICIT, ClaimKind.UNRESOLVED)
-
-    assert bulk_refusal(record, [record]) is BulkDecisionRefusal.UNCERTAIN_STATEMENT
-
-
-@pytest.mark.parametrize(
-    ("state", "kind"),
-    [
-        (CurationState.ACCEPTED, CurationDecisionKind.ACCEPT),
-        (CurationState.REJECTED, CurationDecisionKind.REJECT),
-    ],
-)
-def test_a_decided_result_is_never_decided_again_in_bulk(
-    state: CurationState, kind: CurationDecisionKind
-) -> None:
-    record = extraction()
-    decided = record.model_copy(update={"state": state, "decisions": (decision(record, kind),)})
-
-    assert bulk_refusal(decided, [decided]) is BulkDecisionRefusal.RESULT_DECIDED
-
-
-def test_a_result_whose_acceptance_closes_a_newer_proposal_stays_open_for_its_own_decision() -> (
-    None
-):
-    record = extraction()
+def _newer_than(record: ExtractionRecord) -> ExtractionRecord:
+    """Another proposal of the same result, recorded a minute later."""
     newer = extraction(output_entry=8)
-    newer = newer.model_copy(
+    return newer.model_copy(
         update={
             "facts": newer.facts.model_copy(
                 update={"recorded_at": record.facts.recorded_at + timedelta(minutes=1)}
@@ -103,8 +70,52 @@ def test_a_result_whose_acceptance_closes_a_newer_proposal_stays_open_for_its_ow
         }
     )
 
-    assert bulk_refusal(record, [record, newer]) is BulkDecisionRefusal.CLOSES_OTHER_PROPOSALS
-    assert bulk_refusal(newer, [record, newer]) is None
+
+def _decided(state: CurationState, kind: CurationDecisionKind) -> ExtractionRecord:
+    record = extraction()
+    return record.model_copy(update={"state": state, "decisions": (decision(record, kind),)})
+
+
+OLDER: Final = extraction()
+NEWER: Final = _newer_than(OLDER)
+NOTHING_AMBIGUOUS: Final = (
+    extraction(),
+    _instance_data(ClaimKind.EXPLICIT),
+    _instance_data(ClaimKind.INTERPRETIVE),
+)
+AMBIGUOUS: Final = _instance_data(ClaimKind.EXPLICIT, ClaimKind.UNRESOLVED)
+ACCEPTED: Final = _decided(CurationState.ACCEPTED, CurationDecisionKind.ACCEPT)
+REJECTED: Final = _decided(CurationState.REJECTED, CurationDecisionKind.REJECT)
+
+
+@pytest.mark.parametrize(
+    ("record", "proposed", "refusal"),
+    [
+        *((record, [record], None) for record in NOTHING_AMBIGUOUS),
+        (AMBIGUOUS, [AMBIGUOUS], BulkDecisionRefusal.UNCERTAIN_STATEMENT),
+        (ACCEPTED, [ACCEPTED], BulkDecisionRefusal.RESULT_DECIDED),
+        (REJECTED, [REJECTED], BulkDecisionRefusal.RESULT_DECIDED),
+        # Accepting the older proposal would close the newer one; the newest may go in bulk.
+        (OLDER, [OLDER, NEWER], BulkDecisionRefusal.CLOSES_OTHER_PROPOSALS),
+        (NEWER, [OLDER, NEWER], None),
+    ],
+    ids=[
+        "no statements",
+        "explicit",
+        "interpretive",
+        "ambiguous",
+        "accepted",
+        "rejected",
+        "closes a newer proposal",
+        "the newer proposal",
+    ],
+)
+def test_a_proposed_result_with_nothing_ambiguous_may_be_decided_with_others(
+    record: ExtractionRecord,
+    proposed: list[ExtractionRecord],
+    refusal: BulkDecisionRefusal | None,
+) -> None:
+    assert bulk_refusal(record, proposed) is refusal
 
 
 @pytest.mark.parametrize(
