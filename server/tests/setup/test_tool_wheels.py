@@ -37,17 +37,6 @@ def _tool_wheels() -> ModuleType:
     return _load("tool_wheels")
 
 
-def test_a_package_of_this_repository_needs_its_reviewed_digest() -> None:
-    module = _tool_wheels()
-
-    with pytest.raises(ValueError, match="sha256"):
-        module.read_manifest('[[packages]]\nname = "x"\nversion = "1.0"\npath = "tools/x"\n')
-    with pytest.raises(ValueError, match="sha256"):
-        module.read_manifest(
-            f'[[packages]]\nname = "x"\nversion = "1.0"\npath = "../x"\nsha256 = "{"a" * 64}"\n'
-        )
-
-
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv builds the wheels")
 def test_this_checkout_builds_exactly_the_reviewed_wheels(tmp_path: Path) -> None:
     module = _tool_wheels()
@@ -110,15 +99,47 @@ SOURCE: Final = "ssh://git@example.invalid/x.git"
 
 
 @pytest.mark.parametrize(
-    ("version", "git", "commit"),
-    [("1.0", SOURCE, "main"), (">=1", SOURCE, COMMIT), ("1.0", "file:///tmp/x", COMMIT)],
+    ("manifest", "refusal"),
+    [
+        ('[[packages]]\nname = "x"\nversion = "1.0"\npath = "tools/x"\n', "sha256"),
+        (
+            f'[[packages]]\nname = "x"\nversion = "1.0"\npath = "../x"\nsha256 = "{"a" * 64}"\n',
+            "sha256",
+        ),
+        # A git package's digest is a full sha256, or none.
+        (
+            f'[[packages]]\nname = "x"\nversion = "1.0"\ngit = "{SOURCE}"\ncommit = "{COMMIT}"\n',
+            None,
+        ),
+        (
+            f'[[packages]]\nname = "x"\nversion = "1.0"\ngit = "{SOURCE}"\ncommit = "{COMMIT}"\n'
+            'sha256 = "abc"\n',
+            "sha256",
+        ),
+        *(
+            (
+                f'[[packages]]\nname = "x"\nversion = "{version}"\ngit = "{git}"\n'
+                f'commit = "{commit}"\n',
+                r"version|commit",
+            )
+            for version, git, commit in (
+                ("1.0", SOURCE, "main"),
+                (">=1", SOURCE, COMMIT),
+                ("1.0", "file:///tmp/x", COMMIT),
+            )
+        ),
+    ],
 )
-def test_an_unpinned_package_is_refused(version: str, git: str, commit: str) -> None:
+def test_a_package_of_this_repository_needs_its_reviewed_digest(
+    manifest: str, refusal: str | None
+) -> None:
     module = _tool_wheels()
-    entry = f'name = "x"\nversion = "{version}"\ngit = "{git}"\ncommit = "{commit}"'
+    if refusal is None:
+        assert module.read_manifest(manifest)[0].sha256 == ""
+        return
 
-    with pytest.raises(ValueError, match=r"version|commit"):
-        module.read_manifest(f"[[packages]]\n{entry}\n")
+    with pytest.raises(ValueError, match=refusal):
+        module.read_manifest(manifest)
 
 
 def test_the_version_comes_from_the_wheel_name() -> None:
@@ -172,40 +193,32 @@ def test_a_release_carries_a_git_package_as_its_reviewed_bytes(tmp_path: Path) -
 
 
 @pytest.mark.parametrize(
-    ("files", "refusal"),
+    ("files", "sha256", "refusal"),
     [
-        ({WHEEL: b"another build of the same commit"}, "sha256"),
-        ({"dmw_fictional-0.9-py3-none-any.whl": REVIEWED}, "no wheel"),
-        ({}, "no wheel"),
-        ({WHEEL: REVIEWED, "dmw_fictional-1.0-py3-none-win_amd64.whl": REVIEWED}, "2 wheels"),
+        ({WHEEL: b"another build of the same commit"}, None, "sha256"),
+        ({"dmw_fictional-0.9-py3-none-any.whl": REVIEWED}, None, "no wheel"),
+        ({}, None, "no wheel"),
+        ({WHEEL: REVIEWED, "dmw_fictional-1.0-py3-none-win_amd64.whl": REVIEWED}, None, "2 wheels"),
         # Packaging carries only `*.whl` (package-sea.mjs): a `.WHL` it would drop without a word.
-        ({WHEEL.removesuffix(".whl") + ".WHL": REVIEWED}, "no wheel"),
+        ({WHEEL.removesuffix(".whl") + ".WHL": REVIEWED}, None, "no wheel"),
+        ({WHEEL: REVIEWED}, "", "no reviewed sha256"),
     ],
-    ids=["other bytes", "other version", "missing", "two candidates", "upper-case suffix"],
+    ids=[
+        "other bytes",
+        "other version",
+        "missing",
+        "two candidates",
+        "upper-case suffix",
+        "a git package with no reviewed digest",
+    ],
 )
 def test_a_release_refuses_anything_but_the_reviewed_bytes(
-    tmp_path: Path, files: dict[str, bytes], refusal: str
+    tmp_path: Path, files: dict[str, bytes], sha256: str | None, refusal: str
 ) -> None:
     module = _tool_wheels()
     given = _folder(tmp_path, files)
+    pinned = _pinned(module) if sha256 is None else _pinned(module, sha256=sha256)
 
     with pytest.raises(RuntimeError, match=refusal):
-        module.carry_reviewed_wheels([_pinned(module)], given, tmp_path / "out")
+        module.carry_reviewed_wheels([pinned], given, tmp_path / "out")
     assert not (tmp_path / "out").exists() or not any((tmp_path / "out").iterdir())
-
-
-def test_a_release_refuses_a_git_package_with_no_reviewed_digest(tmp_path: Path) -> None:
-    module = _tool_wheels()
-    given = _folder(tmp_path, {WHEEL: REVIEWED})
-
-    with pytest.raises(RuntimeError, match="no reviewed sha256"):
-        module.carry_reviewed_wheels([_pinned(module, sha256="")], given, tmp_path / "out")
-
-
-def test_a_git_package_s_digest_is_a_full_sha256() -> None:
-    module = _tool_wheels()
-    entry = f'name = "x"\nversion = "1.0"\ngit = "{SOURCE}"\ncommit = "{COMMIT}"'
-
-    assert module.read_manifest(f"[[packages]]\n{entry}\n")[0].sha256 == ""
-    with pytest.raises(ValueError, match="sha256"):
-        module.read_manifest(f'[[packages]]\n{entry}\nsha256 = "abc"\n')

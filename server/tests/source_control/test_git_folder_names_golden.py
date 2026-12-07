@@ -22,11 +22,14 @@ def _read(name: str) -> str:
     return re.sub(r"<U\+([0-9A-F]{4})>", lambda found: chr(int(found[1], 16)), name)
 
 
-@pytest.mark.parametrize("name", NAMES["refused"])
-def test_the_server_refuses_each_golden_name_of_gits_own_folder(name: str) -> None:
-    assert names_git_folder(_read(name))
-
-
-@pytest.mark.parametrize("name", NAMES["accepted"])
-def test_the_server_accepts_each_golden_look_alike(name: str) -> None:
-    assert not names_git_folder(_read(name))
+@pytest.mark.parametrize(
+    ("name", "refused"),
+    [
+        *((name, True) for name in NAMES["refused"]),
+        *((name, False) for name in NAMES["accepted"]),  # the look-alikes
+    ],
+)
+def test_the_server_refuses_each_golden_name_of_gits_own_folder(
+    name: str, *, refused: bool
+) -> None:
+    assert bool(names_git_folder(_read(name))) is refused

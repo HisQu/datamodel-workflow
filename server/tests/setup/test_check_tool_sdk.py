@@ -113,16 +113,13 @@ def test_recording_adds_the_declared_version_and_keeps_the_old_one(guard: Module
 CHANGED_V2: Final = {**V2_FILES, "dmw_tool_sdk.py": PYTHON_V2 + b"def scope_of(name): ...\n"}
 
 
-def test_recording_refuses_a_version_the_integration_branch_recorded(guard: ModuleType) -> None:
+@pytest.mark.parametrize("integrated", [True, False], ids=["on origin/v2", "history unknown"])
+def test_recording_refuses_a_version_the_integration_branch_recorded(
+    guard: ModuleType, *, integrated: bool
+) -> None:
     lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
     with pytest.raises(ValueError, match="recorded already"):
-        guard.recorded_lock(CHANGED_V2, lock, lock)
-
-
-def test_recording_refuses_a_held_version_when_the_history_is_unknown(guard: ModuleType) -> None:
-    lock = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES})
-    with pytest.raises(ValueError, match="recorded already"):
-        guard.recorded_lock(CHANGED_V2, lock, None)
+        guard.recorded_lock(CHANGED_V2, lock, lock if integrated else None)
 
 
 def test_a_version_still_being_built_is_recorded_again(guard: ModuleType) -> None:

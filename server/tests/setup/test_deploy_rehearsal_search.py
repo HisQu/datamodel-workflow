@@ -78,36 +78,33 @@ def test_a_start_that_prepares_the_index_while_searches_answer_passes(
     assert f"index ready, answered in 0.2 s, found {search.FOUND}" in ready
 
 
-def test_a_search_that_waits_for_the_index_fails_the_rehearsal(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """The release before SG-8: the first search builds the index inside the request."""
-    seed = _new_stack(monkeypatch, tmp_path, [(120.0, "ready", True)])
-
-    with pytest.raises(sandbox.SandboxError, match="must not wait for the index"):
-        search.answered(ORIGIN, seed)
-
-
-def test_an_index_never_prepared_fails_the_rehearsal(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """Nobody's search prepares it, so a start that never does leaves search unusable."""
-    seed = _new_stack(monkeypatch, tmp_path, [(0.2, "preparing", False)])
-
-    with pytest.raises(sandbox.SandboxError, match="did not find within"):
-        search.answered(ORIGIN, seed)
-
-
-def test_an_index_ready_only_after_the_bound_fails_the_rehearsal(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def _ready_just_past_the_bound() -> list[tuple[float, str, bool]]:
     """Sol r3 R3-2: the search finds, but past READY_SECONDS. Each preparing answer and its
     pause take 5.2 s, so the last one comes before the bound and the find just after it."""
     step = 0.2 + search.POLL_SECONDS
     preparing = int(search.READY_SECONDS // step)
     found_after = search.READY_SECONDS - preparing * step + 1.0  # well within ANSWER_SECONDS
-    late = [(0.2, "preparing", False)] * preparing
-    seed = _new_stack(monkeypatch, tmp_path, [*late, (found_after, "ready", True)])
+    return [*[(0.2, "preparing", False)] * preparing, (found_after, "ready", True)]
 
-    with pytest.raises(sandbox.SandboxError, match="did not find within"):
+
+@pytest.mark.parametrize(
+    ("answers", "named"),
+    [
+        # The release before SG-8: the first search builds the index inside the request.
+        ([(120.0, "ready", True)], "must not wait for the index"),
+        # Nobody's search prepares it, so a start that never does leaves search unusable.
+        ([(0.2, "preparing", False)], "did not find within"),
+        (_ready_just_past_the_bound(), "did not find within"),
+    ],
+    ids=["waits for the index", "never prepared", "ready only after the bound"],
+)
+def test_a_search_that_waits_for_the_index_fails_the_rehearsal(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    answers: list[tuple[float, str, bool]],
+    named: str,
+) -> None:
+    seed = _new_stack(monkeypatch, tmp_path, answers)
+
+    with pytest.raises(sandbox.SandboxError, match=named):
         search.answered(ORIGIN, seed)

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
+
 from dmw.content.domain.collections import CollectionKind, CollectionRecord
 from dmw.content.git_host.checkpoints.layout import (
     checkpoint_reference,
@@ -40,40 +42,40 @@ def _record(collection_id: CollectionId, kind: CollectionKind, name: str) -> Col
     )
 
 
-def test_a_branch_keeps_its_name_under_its_repositorys_kind_and_id() -> None:
-    # Spec: ADR-0042 D2; the IDs keep two repositories' `main` apart (SC-22).
-    assert checkpoint_reference(CollectionKind.SOURCE, SOURCE_A, _ref("refs/heads/main")) == _ref(
-        f"refs/heads/source/{SOURCE_A}/main"
-    )
-    assert checkpoint_reference(
-        CollectionKind.WORKSPACE, WORKSPACE, _ref("refs/heads/users/u1/work")
-    ) == _ref(f"refs/heads/workspace/{WORKSPACE}/users/u1/work")
-
-
-def test_every_other_kept_ref_is_a_tag_under_the_same_prefix() -> None:
-    # Spec: ADR-0042 D2: DMW's never-moved refs (archived change sets, a project's start)
-    # and any tag stay in the checkpoint as tags; the original name follows the prefix.
-    content = CollectionKind.PROJECT_CONTENT
-    assert checkpoint_reference(content, CONTENT, _ref("refs/dmw/change-sets/c1/merged")) == _ref(
-        f"refs/tags/project_content/{CONTENT}/dmw/change-sets/c1/merged"
-    )
-    assert checkpoint_reference(content, CONTENT, _ref("refs/dmw/start")) == _ref(
-        f"refs/tags/project_content/{CONTENT}/dmw/start"
-    )
-    assert checkpoint_reference(CollectionKind.SOURCE, SOURCE_A, _ref("refs/tags/v1")) == _ref(
-        f"refs/tags/source/{SOURCE_A}/tags/v1"
-    )
-
-
-def test_a_mirrors_tracking_refs_and_a_pushs_intake_are_left_out() -> None:
-    # Spec: ADR-0042 D2: tracking refs hold an upstream's state, not DMW's; the intake
-    # namespace holds a push still being checked.
-    assert (
-        checkpoint_reference(CollectionKind.SOURCE, SOURCE_A, _ref("refs/dmw/mirror/main")) is None
-    )
-    assert (
-        checkpoint_reference(
-            CollectionKind.SOURCE, SOURCE_A, _ref("refs/namespaces/q/refs/heads/main")
-        )
-        is None
-    )
+@pytest.mark.parametrize(
+    ("kind", "collection", "ref", "kept_as"),
+    [
+        # Spec: ADR-0042 D2; the IDs keep two repositories' `main` apart (SC-22).
+        (CollectionKind.SOURCE, SOURCE_A, "refs/heads/main", f"refs/heads/source/{SOURCE_A}/main"),
+        (
+            CollectionKind.WORKSPACE,
+            WORKSPACE,
+            "refs/heads/users/u1/work",
+            f"refs/heads/workspace/{WORKSPACE}/users/u1/work",
+        ),
+        # Spec: ADR-0042 D2: DMW's never-moved refs (archived change sets, a project's start)
+        # and any tag stay in the checkpoint as tags; the original name follows the prefix.
+        (
+            CollectionKind.PROJECT_CONTENT,
+            CONTENT,
+            "refs/dmw/change-sets/c1/merged",
+            f"refs/tags/project_content/{CONTENT}/dmw/change-sets/c1/merged",
+        ),
+        (
+            CollectionKind.PROJECT_CONTENT,
+            CONTENT,
+            "refs/dmw/start",
+            f"refs/tags/project_content/{CONTENT}/dmw/start",
+        ),
+        (CollectionKind.SOURCE, SOURCE_A, "refs/tags/v1", f"refs/tags/source/{SOURCE_A}/tags/v1"),
+        # Spec: ADR-0042 D2: tracking refs hold an upstream's state, not DMW's; the intake
+        # namespace holds a push still being checked.
+        (CollectionKind.SOURCE, SOURCE_A, "refs/dmw/mirror/main", None),
+        (CollectionKind.SOURCE, SOURCE_A, "refs/namespaces/q/refs/heads/main", None),
+    ],
+)
+def test_a_branch_keeps_its_name_under_its_repositorys_kind_and_id(
+    kind: CollectionKind, collection: CollectionId, ref: str, kept_as: str | None
+) -> None:
+    expected = None if kept_as is None else _ref(kept_as)
+    assert checkpoint_reference(kind, collection, _ref(ref)) == expected

@@ -55,13 +55,24 @@ def test_a_windows_checkout_with_crlf_is_not_a_difference(
     assert guard.read_set(tmp_path, _set(guard)) == {"a.ts": "one\ntwo\n"}
 
 
-def test_a_hand_edited_file_is_reported_with_the_changed_line(guard: ModuleType) -> None:
-    found = guard.differences(_set(guard), {"a.ts": "one\ntwo\n"}, {"a.ts": "one\nTWO\n"})
+@pytest.mark.parametrize(
+    ("fresh", "committed", "named"),
+    [
+        (
+            {"a.ts": "one\ntwo\n"},
+            {"a.ts": "one\nTWO\n"},
+            ("out/a.ts: differs from a fresh run", "-TWO", "+two"),
+        ),
+        ({}, {}, ("the generator wrote no * files in out",)),
+    ],
+    ids=["a hand-edited file", "a generator that wrote nothing"],
+)
+def test_a_hand_edited_file_is_reported_with_the_changed_line(
+    guard: ModuleType, fresh: dict[str, str], committed: dict[str, str], named: tuple[str, ...]
+) -> None:
+    (found,) = guard.differences(_set(guard), fresh, committed)
 
-    assert len(found) == 1
-    assert "out/a.ts: differs from a fresh run" in found[0]
-    assert "-TWO" in found[0]
-    assert "+two" in found[0]
+    assert all(part in found for part in named)
 
 
 def test_a_file_the_generator_stopped_writing_or_never_committed_is_reported(
@@ -75,13 +86,6 @@ def test_a_file_the_generator_stopped_writing_or_never_committed_is_reported(
         "  out/new.ts: generated, but not committed",
         "  out/old.ts: committed, but the generator no longer writes it",
     ]
-
-
-def test_a_generator_that_wrote_nothing_fails(guard: ModuleType) -> None:
-    found = guard.differences(_set(guard), {}, {})
-
-    assert len(found) == 1
-    assert "the generator wrote no * files in out" in found[0]
 
 
 # Spec: the product lead, 31 Oct 2026: when a generated set is stale, the check leaves the fresh

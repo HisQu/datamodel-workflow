@@ -92,19 +92,27 @@ def test_a_pinned_job_keeps_its_reason_and_loses_only_the_avoided_host() -> None
 
 # Spec: when only avoided hosts can take a job, it fails closed and says so; never a silent
 # fallback to the avoided host.
-def test_a_job_only_avoided_hosts_can_take_fails_closed() -> None:
-    answer = checked("dmw-job-1", {"host-avoided": "now", "host-c": "never"})
-
-    with pytest.raises(
-        AVOIDED.OnlyAvoidedHostsError, match=r"only host-avoided can take dmw-job-1"
-    ):
+@pytest.mark.parametrize(
+    ("answer", "refusal", "named"),
+    [
+        (
+            checked("dmw-job-1", {"host-avoided": "now", "host-c": "never"}),
+            AVOIDED.OnlyAvoidedHostsError,
+            r"only host-avoided can take dmw-job-1",
+        ),
+        (
+            checked("dmw-other", {"host-a": "now"}),
+            AVOIDED.GateError,
+            "named no hosts for dmw-job-1",
+        ),
+    ],
+    ids=["only avoided hosts can take it", "the check is silent on it"],
+)
+def test_a_job_only_avoided_hosts_can_take_fails_closed(
+    answer: dict[str, object], refusal: type[Exception], named: str
+) -> None:
+    with pytest.raises(refusal, match=named):
         AVOIDED.kept_off([job()], answer, FICTIONAL_AVOIDED)
-
-
-# Spec: a check that names no hosts for a job is no reading: it fails closed too.
-def test_a_check_silent_on_a_job_fails_closed() -> None:
-    with pytest.raises(AVOIDED.GateError, match="named no hosts for dmw-job-1"):
-        AVOIDED.kept_off([job()], checked("dmw-other", {"host-a": "now"}), FICTIONAL_AVOIDED)
 
 
 # Spec: every single job DMW submits (a sandbox's, a rehearsal's) goes to the fleet without the
