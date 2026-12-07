@@ -601,6 +601,7 @@
     "definition": "Show the definition",
     "display": "Display",
     "displays": {"graph": "Graph", "list": "List"},
+    "downloadCrate": "Download as RO-Crate (draft)",
     "editing": "Editing this process schema",
     "expandAll": "Expand all inputs",
     "loading": "Loading the process schema…",

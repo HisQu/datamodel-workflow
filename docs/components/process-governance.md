@@ -1,7 +1,7 @@
 # C-B4b · Process governance: the process library as a governed data model
 
 Status: accepted 2026-10-20 ([ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md)); lanes A and B built 2026-10-20, see [As built, lane A](#as-built-lane-a-2026-10-20) and [lane B](#as-built-lane-b-2026-10-20) · Owners: module B (vocabulary, process graph, lifecycle,
-bindings, libraries), module D (check engine, unchanged; RO-Crate packaging later),
+bindings, libraries), module D (check engine, unchanged; Run RO-Crates later), module B also Workflow RO-Crates (built provisionally, awaiting acceptance),
 module A (curation rules, library access) · Decision record:
 [ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md) · Extends
 [processes.md](processes.md), [skills.md](skills.md) and
@@ -779,6 +779,8 @@ packages land as engine changes beside it, in two lanes with separate files.
 | GW-9 | Authoring provenance in the process graph (item version `prov:wasGeneratedBy` its merge, origin Thread) | A | GW-2 | open |
 | GW-10 | Process health page; curation rules | A | GW-4, Q-29 | open |
 | GW-11 | Workflow RO-Crate and Provenance Run Crate exports; `dmw-provenance@2` | A | GW-2 | open |
+
+As built (GW-11, 2026-12-07, a draft): a reviewed Workflow version downloads as a Workflow RO-Crate 1.1 zip (`GET …/workflows/{workflow}/ro-crate`; B, `ontology_releases/workflow_crate.py`). Its main entity is `File`, `SoftwareSourceCode`, `ComputationalWorkflow` and `HowTo`, with `HowToStep`s, as the profile requires of a workflow that lists steps, so the `HowTo` typing above holds and `ComputationalWorkflow` joins it. It names no licence and no DOI. Its process graph is the whole content version's. The Provenance Run Crate and `dmw-provenance@2` are still open.
 
 If GW-5 lands before the campaign's first task merges, its steps use roles. Otherwise
 they use floating IDs, and one later change set per step switches them.

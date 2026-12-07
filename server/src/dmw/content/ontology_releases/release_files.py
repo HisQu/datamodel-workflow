@@ -15,7 +15,6 @@ version. Nothing about a target is in code.
 
 from __future__ import annotations
 
-import hashlib
 import re
 from dataclasses import dataclass
 from enum import StrEnum
@@ -24,6 +23,7 @@ from typing import TYPE_CHECKING, Annotated, Final
 from pydantic import AfterValidator, Field, StringConstraints
 
 from dmw.content.process.definition_values import DefinitionModel
+from dmw.kernel.digests import sha256_hex
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -80,7 +80,7 @@ class ReleaseFile:
 
     @property
     def sha256(self) -> str:
-        return hashlib.sha256(self.content).hexdigest()
+        return sha256_hex(self.content)
 
 
 def release_files(

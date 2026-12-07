@@ -46,6 +46,7 @@ dev = [
     "pytest>=9.1,<10",
     "pytest-asyncio>=1.4,<2",
     "pytest-xdist>=3.8,<4",
+    "roc-validator>=0.14,<0.15",
     "ruff>=0.17,<0.18",
 ]
 
@@ -162,6 +163,11 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "ex
 # The tool SDK (src/dmw/threads/tool_runs/sdk/) runs in a tool's interpreter, not the server's; a
 # tool indexes its request and inputs as any JSON, so its public values are explicit `Any`,
 # counted in scripts/typing_escapes_baseline.toml.
+# roc-validator, a dev dependency of the Workflow RO-Crate test (GW-11), ships no types.
+[[tool.mypy.overrides]]
+module = ["rocrate_validator", "rocrate_validator.*"]
+ignore_missing_imports = true
+
 [[tool.mypy.overrides]]
 module = ["dmw.threads.tool_runs.sdk.dmw_tool_sdk"]
 disallow_any_explicit = false

@@ -4842,6 +4842,7 @@
   "workflows.view.display": "34e108c0896d0158",
   "workflows.view.displays.graph": "32ab018fd38a7b42",
   "workflows.view.displays.list": "6f202f54a7b2d8fe",
+  "workflows.view.downloadCrate": "7541b21cf2a9811a",
   "workflows.view.editing": "91af8cfdc2d79e67",
   "workflows.view.expandAll": "b6b77875e27f0ea9",
   "workflows.view.loading": "a00bd3bc23375686",

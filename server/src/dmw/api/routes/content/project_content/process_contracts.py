@@ -14,9 +14,9 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 """
 
 from collections.abc import Mapping
-from typing import Annotated, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
@@ -61,6 +61,7 @@ from dmw.kernel.refs import VersionRef
 
 process_contracts_router = APIRouter(tags=["project content"])
 
+ZIP: Final = "application/zip"
 VersionQuery = Annotated[str | None, Query(description="Commit ID of the model version.")]
 TextQuery = Annotated[str | None, Query(description="Text in the name or description.")]
 
@@ -332,6 +333,46 @@ async def read_workflow_step_plans(
     project's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:
     "pins inside reviewed items are the project's own content or its libraries'"). A draft's
     plans are the editor's (WD-1+3 slice 4)."""
+    project, reference = await _named_workflow(caller, project_id, workflow)
+    model_version = await caller.model_version(project, version)
+    plans = await caller.content.process_contracts.step_plans(
+        model_version, reference, WiringFacts()
+    )
+    return WorkflowStepPlansBody(
+        version=str(model_version), steps=[StepPlanBody.of(plan, language) for plan in plans]
+    )
+
+
+@process_contracts_router.get(
+    "/projects/{project_id}/content/workflows/{workflow}/ro-crate",
+    summary="One exact Workflow version as a draft Workflow RO-Crate 1.1 zip, its pins resolved "
+    "at the project's latest reviewed model version; writes nothing",
+    responses={
+        **CONTENT_READ_RESPONSES,
+        200: {"description": "The crate (GW-11).", "content": {ZIP: {}}},
+    },
+    response_class=Response,
+)
+async def read_workflow_crate(project_id: str, workflow: str, caller: Caller) -> Response:
+    """The Workflow version the step plans read, packaged with their pinned closure: its
+    item files, the data model it is checked against and the process graph. A draft: no
+    licence chosen, no DOI. Only at the latest reviewed version: an unmerged commit's pins
+    were never reviewed (Sol r1 P1)."""
+    project, reference = await _named_workflow(caller, project_id, workflow)
+    model_version = await caller.model_version(project, None)
+    crate = await caller.content.process_graphs.workflow_crate(model_version, reference)
+    name = f"{reference.item_id}-{str(reference.version)[:12]}.crate.zip"
+    return Response(
+        content=crate,
+        media_type=ZIP,
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
+async def _named_workflow(
+    caller: Caller, project_id: str, workflow: str
+) -> tuple[ProjectId, VersionRef]:
+    """A reviewed Workflow version the project may name, for a caller who may read it."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     reference = VersionRef.parse(workflow)
@@ -345,10 +386,4 @@ async def read_workflow_step_plans(
             "No Workflow version this project can name matches this reference.",
             details={"resource_kind": "workflow", "reference": str(reference)},
         )
-    model_version = await caller.model_version(project, version)
-    plans = await caller.content.process_contracts.step_plans(
-        model_version, reference, WiringFacts()
-    )
-    return WorkflowStepPlansBody(
-        version=str(model_version), steps=[StepPlanBody.of(plan, language) for plan in plans]
-    )
+    return project, reference

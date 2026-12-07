@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessDecisions, AccessRefusal, Decision } from "../../../api/access/decisions";
+import type * as VersionsApi from "../../../api/content/versionsApi";
 import type { ProjectSummary } from "../../../api/projectsApi";
 import { chosenProject, inProjects } from "../../../projects/projectContextFixture";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
@@ -19,7 +20,8 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, valu
 vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }), useEntryStartDecision: () => (dialogs.starting.current === "retired" ? { startsNewWork: false } : { startsNewWork: true, decision: dialogs.starting.current }) }));
 /** Module B's word on updating this Workflow: a library's can't be (ADR-0033 D4). */
 const editChoice = vi.hoisted(() => ({ updateUnavailable: null as string | null }));
-vi.mock("../../../api/content/versionsApi", () => ({
+vi.mock("../../../api/content/versionsApi", async (importOriginal) => ({
+  workflowCrateUrl: (await importOriginal<typeof VersionsApi>()).workflowCrateUrl,
   getWorkflowEditChoice: () => Promise.resolve({ defaultEdit: "update", updateUnavailable: editChoice.updateUnavailable, current: "1.2.0", updated: "1.3.0", mayChangeMethod: false }),
 }));
 
@@ -158,6 +160,15 @@ it("says once that running and editing need the permission the person lacks, off
   expect(count("refusals.blocked.needFor(workflows.view.runningOrEditing)")).toBe(1);
   expect(count("refusals.blocked.needFor")).toBe(1);
   expect(count("refusals.blocked.canAdd")).toBe(1);
+});
+
+// Spec: GW-11, S5 of the 7 Dec plan: reading is enough to download this exact version as a draft Workflow RO-Crate,
+// offered last and quiet, so it stays when running and editing give way.
+it("offers a reader this version's draft RO-Crate as a download", async () => {
+  await show(READER);
+  const link = container.querySelector<HTMLAnchorElement>("a[download]");
+  expect(link?.textContent).toBe("workflows.view.downloadCrate");
+  expect(link?.getAttribute("href")).toContain(`/projects/fictional-project/content/workflows/${encodeURIComponent(REFERENCE)}/ro-crate`);
 });
 
 // Spec: E2-V1 and Sol's round on de7371b62 (S5): a Run refused for another permission than the edits, such as releasing,
