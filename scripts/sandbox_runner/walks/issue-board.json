@@ -62,17 +62,22 @@
         },
         {"full": true, "shot": "06-resolution-filled", "wait": 3000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
-        {"role": "link", "until": "Open its review", "wait": 1000, "within": 60000},
-        {"click": "Open its review", "role": "link", "wait": 1500},
         {
           "full": true,
           "role": "button",
           "shot": "07-review",
-          "until": "Merge this version",
+          "until": "Approve",
           "wait": 2000,
           "within": 120000
         },
-        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 8000},
+        {"click": "Approve", "role": "button", "wait": 1500},
+        {"click": "Approve", "nth": 1, "role": "button", "wait": 3000},
+        {"click": "Merge this version", "role": "button", "wait": 1500},
+        {
+          "fill": "The resolved issue, merged for the walk.",
+          "selector": "textarea[placeholder='Why merge this version?']"
+        },
+        {"click": "Merge this version", "nth": 1, "role": "button", "wait": 8000},
         {"goto": "@board"},
         {
           "full": true,
