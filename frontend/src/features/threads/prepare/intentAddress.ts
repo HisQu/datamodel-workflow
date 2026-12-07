@@ -11,6 +11,7 @@ import {
   readString,
   type JsonObject,
 } from "../../../api/http/jsonDecoding";
+import { readThreadSettings } from "../../../api/threads/liveMessages";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import { appPaths, PREPARATION_INTENT_PARAMETER, PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
@@ -32,7 +33,7 @@ export interface PreparationAddress {
   readonly requestKey: string;
 }
 
-const INTENT_KINDS = ["run", "author", "edit", "import", "batch", "fork", "memory", "release"] as const satisfies readonly ThreadIntentKind[];
+const INTENT_KINDS = ["run", "author", "edit", "import", "fork", "memory", "release"] as const satisfies readonly ThreadIntentKind[];
 
 export function preparationPath({ intent, requestKey }: PreparationAddress): AppPath {
   if (intent.kind !== "author" && intent.kind !== "edit") return appPaths.threadPreparation(JSON.stringify(intent), requestKey);
@@ -65,6 +66,7 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
     case "run": {
       const contentVersion = readOptionalString(intent, "contentVersion");
       const inputValues = intent["inputValues"] === undefined ? undefined : readTextValues(readObject(intent["inputValues"], "input values"));
+      const vetted = intent["batchFrom"] === undefined ? undefined : readObject(intent["batchFrom"], "vetted Run");
       return {
         ...base,
         kind,
@@ -72,6 +74,7 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
         ...readRunEntries(intent),
         ...(contentVersion === undefined ? {} : { contentVersion }),
         ...(inputValues === undefined ? {} : { inputValues }),
+        ...(vetted === undefined ? {} : { batchFrom: { title: readString(vetted, "title"), settings: readThreadSettings(vetted["settings"]), corpusVersion: readString(vetted, "corpusVersion") } }),
       };
     }
     case "author": {
@@ -96,8 +99,6 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
     }
     case "import":
       return { ...base, kind, corpusId: readNullableString(intent, "corpusId") };
-    case "batch":
-      return { ...base, kind, fromThreadId: readString(intent, "fromThreadId") };
     case "fork":
       return { ...base, kind, threadId: readString(intent, "threadId"), atEntry: readInteger(intent, "atEntry") };
     case "memory": {

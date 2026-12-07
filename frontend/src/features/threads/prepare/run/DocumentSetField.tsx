@@ -8,6 +8,7 @@ import { CorpusSearch, type CorpusSearchHit } from "../../../search";
 import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
+import UnitChoice from "./UnitChoice";
 import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError, withContext, type SelectionError } from "./entrySelection";
 
 const NO_CORPORA = [] as const;
@@ -25,6 +26,8 @@ interface DocumentSetFieldProps {
   disabled: boolean;
   /** What the start still needs here, in words (F101); `null` when nothing. */
   needed: string | null;
+  /** One Run on one document may narrow it to one of its units (#258); a batch takes its units by type. */
+  narrows: boolean;
 }
 
 /**
@@ -32,9 +35,11 @@ interface DocumentSetFieldProps {
  * the search Documents shows, over the corpora it shows. The first chip is the subject. A
  * Thread binds one corpus version, so once an entry is chosen the search stays in its version.
  */
-export default function DocumentSetField({ projectId, entries, searchIn, onChange, disabled, needed }: DocumentSetFieldProps) {
+export default function DocumentSetField({ projectId, entries, searchIn, onChange, disabled, needed, narrows }: DocumentSetFieldProps) {
   const { t } = useTranslation();
   const { corpora, hiddenCorpusIds } = useCorpusSelection();
+  // The corpus of the chosen entries, whose declared units one of them may be narrowed to (#258).
+  const unitCorpus = searchIn === null || corpora?.status !== "loaded" ? undefined : corpora.value.find((corpus) => corpus.corpusId === searchIn.collectionId);
   const [message, setMessage] = useState<string | null>(null);
   // A new search after each pick: the results close once their entry is chosen (TR-A2-07).
   const [searchRound, setSearchRound] = useState(0);
@@ -86,6 +91,9 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
           ))}
         </ul>
       )}
+      {narrows && unitCorpus !== undefined && unitCorpus.unitTypes.length > 0 && entries[0] !== undefined && entries.every((entry) => entry.document.documentId === entries[0]?.document.documentId) ? (
+        <UnitChoice subject={entries[0]} unitTypes={unitCorpus.unitTypes} corpusId={unitCorpus.corpusId} disabled={disabled} onChoose={(chosen) => { onChange(chosen, null); }} />
+      ) : null}
       {needed === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{needed}</p>}
       {disabled ? null : (
         <CorpusSearch

@@ -540,15 +540,16 @@ view?" (F42), the narrow toggle and the sidebar-layout preference (I-6). The own
   - the Workflows that can start from this context, from the server's `prepare` (ADR-0032 D7);
   - fresh, continue or branch from an earlier run (F30);
   - the inputs, generated from the declarations, each showing where its value comes from;
-  - one document search field for a document set, using the one search (F31).
+  - one document search field for a document set, using the one search (F31); one document can
+    be narrowed there to one of the units its corpus declares, such as a vita's regest, read
+    with its head (#258).
 
   The title is generated, and the Thread can be renamed afterwards.
 - **It replaces** the start dialog (SB-08), "Ask the agent" and "New … with the agent" (SB-10,
   SB-11), "Write with the agent" (SB-12), the second Thread creator (SB-13), the segment's own
   start button (SB-09: the header's start action binds the focused segment), Open, Edit and Ask
   as three surfaces (SB-16, ADR-0031 D2), the fork dialog (SB-22), Keep as memory (SB-18) and
-  Import (WA-12). "Run on many documents" (SB-21) keeps its dialog until the orchestrator
-  Workflow exists, and stays in the check's baseline until then.
+  Import (WA-12) and "Run on many documents" (SB-21): a batch is a switch in the Run's preparation.
 - **Modals that stay** are short decisions: confirming a destructive action, an unsaved draft,
   attaching a connector, handing off, WA-10's split question, and New project (name only,
   WA-5). Full-size readers of a text (`SourceView`, `SourceDiff`) start no work.

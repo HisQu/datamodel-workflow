@@ -4,6 +4,7 @@
  */
 export { default as SourcesSidebar } from "./sidebar/SourcesSidebar";
 export { default as CorpusSelectionProvider } from "./corpus/CorpusSelectionProvider";
+export { useCorpusSelection } from "./corpus/corpusSelectionContext";
 export { default as DocumentVersionName } from "./document/DocumentVersionName";
 export { default as TextWithStatements } from "./document/regest/TextWithStatements";
 export type { PlacedStatement, RegestResult } from "../../vendor/regest-view";

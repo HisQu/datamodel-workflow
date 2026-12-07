@@ -268,16 +268,6 @@
         "reason": "import ABoxView from \"../knowledgeData/abox/ABoxView\"; import { assembleResults } from \"../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
       },
       {
-        "file": "features/batches/StartBatchDialog.test.ts",
-        "imports": "features/profile",
-        "reason": "vi.mock(\"../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
-      },
-      {
-        "file": "features/batches/StartBatchDialog.tsx",
-        "imports": "features/threads",
-        "reason": "import LlmPicker from \"../threads/llmChoice/LlmPicker\"; import { withoutEffort } from \"../threads/llmChoice/llmOptions\"; import { useLlmChoices } from \"../threads/llmChoice/useLlmChoices\"; import { optionOf, settingsWithChoice, type TurnRoute } from \"../threads/hosting/routeChoices\"; export these bindings from features/threads/index.ts."
-      },
-      {
         "file": "features/chatReferences/SelectionToChat.test.ts",
         "imports": "features/threads",
         "reason": "vi.mock(\"../threads/prepare\") mocks useThreadPreparation, useHerePath; export useThreadPreparation, useHerePath from features/threads/index.ts and mock that public entry."
@@ -1241,11 +1231,6 @@
         "file": "features/threads/llmChoice/llmOptions.ts",
         "imports": "features/workflows",
         "reason": "import { resolvePresentation } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
-      },
-      {
-        "file": "features/threads/page/ThreadActions.tsx",
-        "imports": "features/batches",
-        "reason": "import StartBatchDialog from \"../../batches/StartBatchDialog\"; export these bindings from features/batches/index.ts."
       },
       {
         "file": "features/threads/page/ThreadActions.tsx",

@@ -36,12 +36,14 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
   const { projectId, workflow, contentVersion } = value;
   const readHost = useCallback((signal: AbortSignal) => readStartAutomaticHost({ projectId, workflow, contentVersion }, signal), [projectId, workflow, contentVersion]);
   const { state: host } = useLoad(readHost);
+  const { firstDraft } = value;
   useEffect(() => {
-    if (draft !== undefined || host.status === "loading") return;
+    if (draft !== undefined || host.status === "loading" || (firstDraft !== undefined && state.status === "loading")) return;
     const chosen = host.status === "loaded" ? host.value : null;
     // A start that asks has an agent step, so hosting's choice carries a route.
-    onDraftChange(chosen === null || chosen.route === null ? null : { connectorId: chosen.connectorId, route: chosen.route, stepRoutes: {} });
-  }, [draft, host, onDraftChange]);
+    const automatic = chosen === null || chosen.route === null ? null : { connectorId: chosen.connectorId, route: chosen.route, stepRoutes: {} };
+    onDraftChange(firstDraft === undefined ? automatic : firstDraft(state.status === "loaded" ? state.value : [], automatic));
+  }, [draft, host, onDraftChange, firstDraft, state]);
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
 
   return (

@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { ConnectorOptions } from "./llmOptions";
 import type { StartRouteDraft } from "./startRouteDraft";
 
 /**
@@ -15,6 +16,8 @@ export interface StartRoutesValue {
   readonly draft: StartRouteDraft | null | undefined;
   readonly onDraftChange: (draft: StartRouteDraft | null) => void;
   readonly disabled: boolean;
+  /** The first choice from the PCs' options and automatic hosting's (`automatic`); absent: automatic hosting's. A batch's own rule (`suggestedBatchDraft`). */
+  readonly firstDraft?: (choices: readonly ConnectorOptions[], automatic: StartRouteDraft | null) => StartRouteDraft | null;
 }
 
 export const StartRoutesContext = createContext<StartRoutesValue | null>(null);

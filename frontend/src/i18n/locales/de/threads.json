@@ -646,8 +646,10 @@
       "limit_one": "Eine Arbeit umfasst höchstens {{count}} Dokument.",
       "limit_other": "Eine Arbeit umfasst höchstens {{count}} Dokumente.",
       "overlap": "Dieses Dokument ist schon gewählt, oder es enthält ein gewähltes Segment oder liegt darin.",
+      "part": "Teil",
       "remove": "{{document}} entfernen",
-      "subject": "Gegenstand"
+      "subject": "Gegenstand",
+      "wholeDocument": "Das ganze Dokument"
     },
     "earlier": {
       "branch": "Von einem Schritt aus forken …",
@@ -680,8 +682,6 @@
       "noWorkflowTitle": "Dieses Projekt kann noch keine Erinnerungen behalten",
       "threadTitle": "Erinnerung behalten: {{title}}"
     },
-    "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Durchlauf-Ansicht um.",
-    "notYetTitle": "Hier noch nicht vorbereitet",
     "release": {
       "intro": "Wählen Sie Ergebnisse, Ziel und Lizenz und sehen Sie dann die Datenveröffentlichung durch.",
       "noContentBody": "Dieses Projekt hat noch keine Inhalte: kein Datenmodell, keine angenommenen Ergebnisse und kein Prozessschema zur Datenveröffentlichung.",
@@ -732,7 +732,6 @@
     "starting": "Wird gestartet…",
     "titles": {
       "author": "Neues Element erstellen",
-      "batch": "Auf vielen Dokumenten ausführen",
       "edit": "An einem Element arbeiten",
       "editCopy": "Kopie nach {{project}}: {{name}}",
       "editNamed": "{{name}} ändern",

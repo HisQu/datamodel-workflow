@@ -1,0 +1,54 @@
+import { useTranslation } from "react-i18next";
+import Field from "../../../../ui/forms/Field";
+import LoadStatus from "../../../../ui/feedback/LoadStatus";
+import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
+import { useSegmentNamer, useSourceDocument } from "../../../sources";
+import type { ThreadSubject } from "../threadIntent";
+import { withContext } from "./entrySelection";
+
+const EXCERPT = 60;
+const WHOLE_DOCUMENT = "";
+
+interface UnitChoiceProps {
+  /** The subject, a whole document or one unit of it. */
+  subject: ThreadSubject;
+  /** The kinds of unit its corpus declares (`unit_types`), none empty. */
+  unitTypes: readonly string[];
+  corpusId: string;
+  onChoose: (entries: readonly [ThreadSubject, ...ThreadSubject[]]) => void;
+  disabled: boolean;
+}
+
+/**
+ * Narrows the one document the Run works on to one of its units, such as one regest of a vita, or widens it back
+ * (#258): the units its corpus declares, named as everywhere and with the start of their text. A unit comes with the
+ * segment that leads it, as a start from it on its document does (#104).
+ */
+export default function UnitChoice({ subject, unitTypes, corpusId, onChoose, disabled }: UnitChoiceProps) {
+  const { t } = useTranslation();
+  const { state, reload } = useSourceDocument(subject.document);
+  const nameSegment = useSegmentNamer(corpusId);
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("sources.document.loading")} onRetry={reload} compact />;
+  const document = state.value;
+  const units = document.segments.filter((segment) => segment.continuation !== true && unitTypes.includes(segment.segmentType));
+  if (units.length === 0) return null;
+  const choose = (path: string) => {
+    const whole = { document: subject.document, label: subject.label };
+    onChoose(path === WHOLE_DOCUMENT ? [whole] : withContext({ ...whole, segmentPath: path }, document.unitContexts.get(path) ?? null));
+  };
+
+  return (
+    <Field label={t("threads.prepare.documents.part")}>
+      {(control) => (
+        <select {...control} className={FORM_SELECT_CLASS} value={subject.segmentPath ?? WHOLE_DOCUMENT} disabled={disabled} onChange={(event) => { choose(event.target.value); }}>
+          <option value={WHOLE_DOCUMENT}>{t("threads.prepare.documents.wholeDocument")}</option>
+          {units.map((unit) => {
+            // By code points, as segment text is cut everywhere (`documentSegments.ts`).
+            const points = Array.from(unit.text.trim());
+            return <option key={unit.segmentPath} value={unit.segmentPath}>{`${nameSegment(unit.segmentPath)}: ${points.slice(0, EXCERPT).join("")}${points.length > EXCERPT ? "…" : ""}`}</option>;
+          })}
+        </select>
+      )}
+    </Field>
+  );
+}

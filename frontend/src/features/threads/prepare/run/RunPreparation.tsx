@@ -32,6 +32,14 @@ import { useFocusOnInputs } from "./useFocusOnInputs";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
 import { StartRoutes } from "../../llmChoice/StartRoutes";
+import type { ConnectorOptions } from "../../llmChoice/llmOptions";
+import { appPaths } from "../../../../shared/routing/appPaths";
+import { useWorkspace } from "../../../../shell/workspace";
+import OptionLabel from "../../../../ui/forms/OptionLabel";
+import { startBatch } from "../startCommands";
+import BatchFields from "./batch/BatchFields";
+import { batchPlanOf, NEW_BATCH, type BatchForm } from "./batch/batchForm";
+import { suggestedBatchDraft } from "./batch/batchRoutes";
 import { StartRoutesContext } from "../../llmChoice/startRoutesContext";
 import type { StartRouteDraft } from "../../llmChoice/startRouteDraft";
 import { useStartRouteNeed } from "../../llmChoice/useStartRouteNeed";
@@ -118,6 +126,11 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const headingId = useId();
   const { projectId } = intent;
   const { corpora, selectedCorpus } = useCorpusSelection();
+  const workspace = useWorkspace();
+  // A batch, one Run per document or unit (SB-21), or `null` for one Run; started from a vetted Run, a batch (UC-8).
+  const vetted = intent.batchFrom ?? null;
+  const [batch, setBatch] = useEntryState<BatchForm | null>("run.batch", vetted === null ? null : NEW_BATCH);
+  const batchMode = batch !== null;
   const loadWorkflows = useCallback(
     (signal: AbortSignal) => (commit === null ? NO_CONTENT_YET : listWorkflows(projectId, commit, signal)),
     [projectId, commit],
@@ -131,13 +144,17 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // `undefined` until the start's PCs are read for this Workflow.
   const routeDraft = chosenRoutes?.forItem === pickedItem ? chosenRoutes.draft : undefined;
   const onRouteDraftChange = useCallback((draft: StartRouteDraft | null) => { setChosenRoutes({ forItem: pickedItem, draft }); }, [pickedItem, setChosenRoutes]);
+  // A batch's first LLM is its own suggestion in the one picker (workflows.md, batch runs).
+  const vettedRoute = vetted?.settings.route ?? null;
+  const firstBatchDraft = useCallback((choices: readonly ConnectorOptions[], automatic: StartRouteDraft | null) => suggestedBatchDraft(choices, vettedRoute, automatic), [vettedRoute]);
   const contentVersion = listing.status === "loaded" ? (listing.value?.version ?? null) : null;
-  // The Thread binds the corpus its entries are in; only without entries, the corpus worked in.
-  const runCorpus = entryCorpus ?? selectedCorpus?.latestVersion ?? null;
+  // The Thread binds the corpus its entries are in; without entries, a vetted Run's (UC-8), else the corpus worked in.
+  const runCorpus = entryCorpus ?? (vetted === null ? null : parseCollectionVersionRef(vetted.corpusVersion)) ?? selectedCorpus?.latestVersion ?? null;
   const corpusVersion = runCorpus === null ? null : formatCollectionVersionRef(runCorpus);
   const bindings = useMemo(
-    () => (contentVersion === null ? null : { content_version: contentVersion, corpus_version: corpusVersion, ...entryBindings(entries) }),
-    [contentVersion, corpusVersion, entries],
+    // A batch's child Run gets one unit: the start is prepared and checked as for the first one.
+    () => (contentVersion === null ? null : { content_version: contentVersion, corpus_version: corpusVersion, ...entryBindings(batchMode ? entries.slice(0, 1) : entries) }),
+    [contentVersion, corpusVersion, entries, batchMode],
   );
   // Started from documents, only the Workflows that take them are offered, before any pick
   // (F28, F123): module B decides which, as it decides Start's reasons; without documents, all.
@@ -182,14 +199,19 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
   const boundEntries = takesEntries ? entries : NO_ENTRIES;
-  const blockers = workflow === null || plan === null ? null : startBlockers(plan, t);
+  const blockers = workflow === null || plan === null ? null : startBlockers(plan, t, batch !== null);
+  const batchPlan = batch === null ? null : batchPlanOf(batch, entries.map((entry) => entry.label));
   // Start waits for the server's answer on exactly these bindings and values (F101).
   // Whether the start needs an LLM is the server's answer (route options' `needsRoute`), asked before any PC is chosen.
   // Only then does it choose LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
-  const choosesRoutes = workflow !== null && routeNeed.status === "loaded" && routeNeed.value;
+  // A batch runs on a PC's LLM in every case: the server plans none without a route.
+  const choosesRoutes = workflow !== null && (batch !== null || (routeNeed.status === "loaded" && routeNeed.value));
   // An LLM the start needs and nobody chose, with none to choose until a PC connects: Start asks for it (TR-B5-01, F101).
   const lacksLlm = choosesRoutes && routeDraft === null;
-  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && (!choosesRoutes || (routeDraft !== undefined && routeDraft !== null)));
+  const routeChosen = !choosesRoutes || (routeDraft !== undefined && routeDraft !== null);
+  const ready = batch !== null
+    ? workflow !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && routeChosen
+    : workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && routeChosen);
   const missingSentences = [blockers?.text ?? null, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
   const missing = ready || missingSentences.length === 0 ? null : missingSentences.join(" ");
 
@@ -217,9 +239,30 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   // A Workflow picked but not in this content version: Start waits for a choice (F52).
   const chosenMissing = pickedItem !== null && pickedItem !== FREE_THREAD && workflow === null;
-  const corpusName = runCorpus === null || corpora?.status !== "loaded" ? null : (corpora.value.find((corpus) => corpus.corpusId === runCorpus.collectionId)?.name ?? null);
+  const runCorpusSummary = runCorpus === null || corpora?.status !== "loaded" ? null : (corpora.value.find((corpus) => corpus.corpusId === runCorpus.collectionId) ?? null);
+  const corpusName = runCorpusSummary?.name ?? null;
 
   const start = () => {
+    if (batch !== null) {
+      submit(async () => {
+        if (workflow === null || contentVersion === null || corpusVersion === null || batchPlan === null || !("scope" in batchPlan) || routeDraft === undefined || routeDraft === null) return;
+        const batchId = await startBatch({
+          projectId,
+          title: `${title} · ${t("batches.start.many")}`,
+          workflow: workflow.reference,
+          contentVersion,
+          corpusVersion,
+          scope: batchPlan.scope,
+          settings: batchPlan.settings,
+          threadSettings: vetted !== null && batch.keepsVetted ? vetted.settings : null,
+          inputValues: values,
+          routes: routeDraft,
+          requestKey,
+        });
+        workspace.open(appPaths.batch(batchId));
+      });
+      return;
+    }
     submit(async () => {
       const thread = await startRun({
         projectId,
@@ -236,7 +279,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     });
   };
 
-  const routes = workflow === null || contentVersion === null || !choosesRoutes ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting };
+  const routes = workflow === null || contentVersion === null || !choosesRoutes ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting, ...(batch === null ? {} : { firstDraft: firstBatchDraft }) };
 
   return (
     <StartRoutesContext.Provider value={routes}>
@@ -259,7 +302,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
             <h3 id={headingId} className="app-title text-sm font-semibold">{t("threads.prepare.run.worksOn")}</h3>
             {runCorpus === null ? (
               <p className={FORM_HELP_TEXT_CLASS}>{entries.length === 0 ? t("threads.prepare.run.noCorpus") : entries.map((entry) => entry.label).join(", ")}</p>
-            ) : (
+            ) : batch !== null && batch.documents !== "chosen" ? null : (
               <DocumentSetField
                 projectId={projectId}
                 entries={entries}
@@ -267,11 +310,21 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
                 onChange={changeEntries}
                 disabled={starting}
                 needed={blockers?.entries === true ? t("threads.prepare.run.chooseEntry") : null}
+                narrows={batch === null}
               />
+            )}
+            {workflow === null ? null : (
+              <OptionLabel>
+                <input type="checkbox" checked={batch !== null} disabled={starting} onChange={(event) => { setBatch(event.target.checked ? NEW_BATCH : null); setChosenRoutes(null); }} />
+                {t("batches.start.asBatch")}
+              </OptionLabel>
+            )}
+            {batch === null ? null : (
+              <BatchFields projectId={projectId} form={batch} onChange={setBatch} chosenKeys={entries.map((entry) => entry.label)} corpus={runCorpusSummary} corpusVersion={corpusVersion} vetted={vetted} disabled={starting} />
             )}
           </section>
         ) : null}
-        {boundEntries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={boundEntries[0]} />}
+        {batch !== null || boundEntries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={boundEntries[0]} />}
         {workflow === null ? null : (
           <StartPlan projectId={projectId} bindings={bindings} state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
         )}
