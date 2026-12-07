@@ -52,7 +52,7 @@
         {"role": "radio", "until": "By hand", "within": 60000},
         {"click": "By hand", "role": "radio", "wait": 500},
         {"click": "Open the form", "role": "button", "wait": 1000},
-        {"role": "textbox", "until": "Why it is resolved", "within": 60000},
+        {"until": "Why it is resolved", "within": 60000},
         {
           "fill": "Modelled as the witness role in the imported data model.",
           "label": "Why it is resolved"
