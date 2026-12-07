@@ -649,7 +649,8 @@
       "part": "Teil",
       "remove": "{{document}} entfernen",
       "subject": "Gegenstand",
-      "wholeDocument": "Das ganze Dokument"
+      "wholeDocument": "Das ganze Dokument",
+      "withContext": "mit {{context}}"
     },
     "earlier": {
       "branch": "Von einem Schritt aus forken …",

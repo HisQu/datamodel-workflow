@@ -649,7 +649,8 @@
       "part": "Part",
       "remove": "Remove {{document}}",
       "subject": "subject",
-      "wholeDocument": "The whole document"
+      "wholeDocument": "The whole document",
+      "withContext": "with {{context}}"
     },
     "earlier": {
       "branch": "Fork from a step…",

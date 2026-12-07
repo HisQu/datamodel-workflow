@@ -14,7 +14,7 @@ const INTENTS: readonly ThreadIntent[] = [
     projectId: "fictional-project",
     returnTo: "/documents/letter-1@v2#part.1",
     workflow: "workflow-1@abc",
-    entries: [{ document: { documentId: "letter-1", version: "v2" }, label: "Letter 1", segmentPath: "part.1" }, { document: { documentId: "letter-1", version: "v2" }, label: "Letter 1", segmentPath: "head", leads: true }],
+    entries: [{ document: { documentId: "letter-1", version: "v2" }, label: "Letter 1", segmentPath: "part.1", context: "head" }],
     corpusVersion: "letters@c1",
   },
   { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: { text: "Fictional prompt" }, name: "" },
@@ -73,4 +73,13 @@ it("keeps a form's draft out of the address: this tab reads it back, another tab
   window.sessionStorage.clear();
   const { draft: _carried, ...withoutDraft } = intent;
   expect(readPreparationAddress(searchOf(path))?.intent).toEqual(withoutDraft);
+});
+
+// Spec: #104 with #258: before an entry held its context, a start from Documents wrote a regest's head as an entry of
+// its own; such an address reads back as that regest with its head, not as two entries (Sol r3).
+it("reads an older start from Documents, a regest and its head, as the regest with its head", () => {
+  const document = { documentId: "vita-1", version: "v1" };
+  const older = { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, corpusVersion: "vitae@c1", entries: [{ document, label: "1/1", segmentPath: "subentry.2" }, { document, label: "1/1", segmentPath: "head" }] };
+  const read = readPreparationAddress(searchOf(`/threads/new?intent=${encodeURIComponent(JSON.stringify(older))}&request=request-1`));
+  expect(read?.intent).toMatchObject({ entries: [{ document, label: "1/1", segmentPath: "subentry.2", context: "head" }] });
 });

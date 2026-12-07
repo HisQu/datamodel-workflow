@@ -45,7 +45,7 @@ export default function UnitChoice({ subject, corpus, onChoose, disabled }: Unit
   const points = Array.from(document.fullText);
   const choose = (path: string) => {
     const whole = { document: subject.document, label: subject.label };
-    onChoose(path === WHOLE_DOCUMENT ? [whole] : withContext({ ...whole, segmentPath: path }, document.unitContexts.get(path) ?? null));
+    onChoose([path === WHOLE_DOCUMENT ? whole : withContext({ ...whole, segmentPath: path }, document.unitContexts.get(path) ?? null)]);
   };
 
   return (

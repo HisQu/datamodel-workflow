@@ -9,7 +9,8 @@ import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
 import UnitChoice from "./UnitChoice";
-import { addEntry, entryReference, MAXIMUM_ENTRIES, removeEntry, selectionError, withContext, type SelectionError } from "./entrySelection";
+import { segmentNamer } from "../../../../shared/formatting/segmentNames";
+import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError, withContext } from "./entrySelection";
 
 const NO_CORPORA = [] as const;
 
@@ -36,32 +37,22 @@ interface DocumentSetFieldProps {
  * Thread binds one corpus version, so once an entry is chosen the search stays in its version.
  */
 export default function DocumentSetField({ projectId, entries, searchIn, onChange, disabled, needed, oneRun }: DocumentSetFieldProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { corpora, hiddenCorpusIds } = useCorpusSelection();
   // The corpus of the chosen entries, whose declared units one of them may be narrowed to (#258).
   const unitCorpus = searchIn === null || corpora?.status !== "loaded" ? undefined : corpora.value.find((corpus) => corpus.corpusId === searchIn.collectionId);
+  const nameSegment = segmentNamer(unitCorpus === undefined ? [] : [unitCorpus], i18n.language);
   const [message, setMessage] = useState<string | null>(null);
   // A new search after each pick: the results close once their entry is chosen (TR-A2-07).
   const [searchRound, setSearchRound] = useState(0);
 
   // A unit hit, such as one regest, comes with the segment that leads it, as a start from it on its document does (#104, #218).
   const add = (hit: CorpusSearchHit) => {
-    const found: ThreadSubject = { document: hit.document, label: hit.documentKey, passage: hit.snippet, ...(hit.unitPath === null ? {} : { segmentPath: hit.unitPath }) };
-    // A head another regest of its vita brought along already is not added twice.
-    const chosen = new Set(entries.map(entryReference));
-    const [unit, ...lead] = withContext(found, hit.contextPath);
-    const candidates = [unit, ...lead.filter((each) => !chosen.has(entryReference(each)))];
-    // The unit and its head come together or not at all: each is checked against what is chosen with the one before.
-    let chosenNext = entries;
-    let error: SelectionError | null = null;
-    for (const candidate of candidates) {
-      error = selectionError(chosenNext, candidate);
-      if (error !== null) break;
-      chosenNext = addEntry(chosenNext, candidate);
-    }
+    const found = withContext({ document: hit.document, label: hit.documentKey, passage: hit.snippet, ...(hit.unitPath === null ? {} : { segmentPath: hit.unitPath }) }, hit.contextPath);
+    const error = selectionError(entries, found);
     setMessage(error === null ? null : t(`threads.prepare.documents.${error}`, { count: MAXIMUM_ENTRIES }));
     if (error === null) {
-      onChange(chosenNext, hit.corpusVersion);
+      onChange(addEntry(entries, found), hit.corpusVersion);
       setSearchRound((round) => round + 1);
     }
   };
@@ -74,21 +65,19 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
             <li key={entryReference(entry)} className="app-card flex items-start gap-2 p-2">
               <span className="min-w-0 flex-1 space-y-0.5">
                 <span className="block text-sm font-semibold">
-                  {entry.label}{entry.segmentPath === undefined ? "" : ` #${entry.segmentPath}`}
+                  {entry.label}{entry.segmentPath === undefined ? "" : ` · ${nameSegment(entry.segmentPath)}`}{entry.context === undefined ? "" : ` ${t("threads.prepare.documents.withContext", { context: nameSegment(entry.context) })}`}
                   {index === 0 && entries.length > 1 && oneRun ? <span className="app-text-muted font-normal"> · {t("threads.prepare.documents.subject")}</span> : null}
                 </span>
                 {entry.passage === undefined ? null : <HighlightedSnippet snippet={entry.passage} />}
               </span>
-              {entry.leads === true ? null : (
-                <IconButton
-                  className="p-0.5"
-                  label={t("threads.prepare.documents.remove", { document: entry.label })}
-                  disabled={disabled}
-                  onClick={() => { onChange(removeEntry(entries, index), null); }}
-                >
-                  <XMarkIcon className="h-3 w-3" aria-hidden="true" />
-                </IconButton>
-              )}
+              <IconButton
+                className="p-0.5"
+                label={t("threads.prepare.documents.remove", { document: entry.label })}
+                disabled={disabled}
+                onClick={() => { onChange(entries.filter((_, position) => position !== index), null); }}
+              >
+                <XMarkIcon className="h-3 w-3" aria-hidden="true" />
+              </IconButton>
             </li>
           ))}
         </ul>

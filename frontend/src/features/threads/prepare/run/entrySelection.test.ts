@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addEntry, entryBindings, removeEntry, selectionError, withContext } from "./entrySelection";
+import { addEntry, entryBindings, selectionError, withContext } from "./entrySelection";
 import type { ThreadSubject } from "../threadIntent";
 
 const entry = (id: string, segmentPath?: string): ThreadSubject => ({ document: { documentId: id, version: "v1" }, label: id, ...(segmentPath === undefined ? {} : { segmentPath }) });
@@ -28,11 +28,12 @@ it("keeps the order and makes the first entry the subject", () => {
   expect(entryBindings([entry("a")])).toEqual({ subject: "a@v1" });
 });
 
-// Spec: #104 with #258: a regest is read with its head, so the head goes with it and can't be removed alone (image check).
-it("keeps a unit's leading segment with it: removing the unit removes its head, another entry keeps it", () => {
-  const [regest, head] = withContext(entry("vita", "subentry.2"), "head");
-  expect(head).toEqual({ ...entry("vita", "head"), leads: true });
-  const entries = [regest, head as ThreadSubject, entry("b")];
-  expect(removeEntry(entries, 0)).toEqual([entry("b")]);
-  expect(removeEntry(entries, 2)).toEqual([regest, head]);
+// Spec: #104 with #258: a regest holds the head it is read with; a head two regests of one vita share is read once, and
+// it stays while a regest it leads does (Sol r3: removing the first regest took the shared head along).
+it("reads each entry with its context, a shared head once, and keeps the head while a regest it leads stays", () => {
+  const first = withContext(entry("vita", "subentry.1"), "head");
+  const second = withContext(entry("vita", "subentry.2"), "head");
+  expect(entryBindings([first, second])).toEqual({ subject: "vita@v1#subentry.1", selection: ["vita@v1#subentry.1", "vita@v1#head", "vita@v1#subentry.2"] });
+  expect(entryBindings([first, second].filter((each) => each !== first))).toEqual({ subject: "vita@v1#subentry.2", selection: ["vita@v1#subentry.2", "vita@v1#head"] });
+  expect(withContext(entry("vita"), null)).toEqual(entry("vita"));
 });
