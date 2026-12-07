@@ -605,6 +605,7 @@
     "definition": "Definition anzeigen",
     "display": "Ansicht",
     "displays": {"graph": "Graph", "list": "Liste"},
+    "downloadCrate": "Als RO-Crate herunterladen (Entwurf)",
     "editing": "Das Bearbeiten dieses Prozessschemas",
     "expandAll": "Alle Eingaben aufklappen",
     "loading": "Prozessschema wird geladen …",

@@ -1,3 +1,4 @@
+import { browserApiUrl } from "../http/apiConfiguration";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray } from "../http/jsonDecoding";
 import {
@@ -66,6 +67,11 @@ export function listDataModelChanges(projectId: string, signal?: AbortSignal): P
     signal,
     decodeResponse: (body) => readArray(body, "data model changes", readVersionLabel),
   });
+}
+
+/** One Workflow version, `<item id>@<version>`, as a draft Workflow RO-Crate zip the browser downloads (GW-11). */
+export function workflowCrateUrl(projectId: string, workflow: string): string {
+  return browserApiUrl(`${projectPath(projectId)}/content/workflows/${encodeURIComponent(workflow)}/ro-crate`);
 }
 
 /** Whether an edit of the Workflow updates it or saves a derived one, and which is the default (F33). */

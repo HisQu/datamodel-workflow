@@ -147,7 +147,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                     plan,
                     context,
                     edit_index=index,
-                    path=item_path(content.item_kind, item_id, _suffix_of(content)),
+                    path=item_path(content.item_kind, item_id, file_suffix_of(content)),
                     item_id=item_id,
                     content=content,
                     stored_blob=None,
@@ -155,7 +155,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
             case ReplaceItem(item_id=item_id, content=content, based_on=based_on):
                 stored = _existing(context, plan, content.item_kind, item_id, based_on)
                 content = _with_held_history(context, content, stored.blob)
-                path = item_path(content.item_kind, item_id, _suffix_of(content))
+                path = item_path(content.item_kind, item_id, file_suffix_of(content))
                 if path != stored.path:
                     plan.changes.append(RemoveFile(stored.path))
                 if _write(
@@ -378,7 +378,7 @@ def _types_after(context: ItemEditContext, plan: _Plan) -> TypeModel:
     )
 
 
-def _suffix_of(content: AnyItemContent) -> str | None:
+def file_suffix_of(content: AnyItemContent) -> str | None:
     """The file suffix a content needs where its kind has several (artifacts, tools)."""
     return content.file_suffix if isinstance(content, ArtifactContent | ToolContent) else None
 

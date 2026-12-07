@@ -1,8 +1,9 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { getWorkflowEditChoice } from "../../../api/content/versionsApi";
+import { getWorkflowEditChoice, workflowCrateUrl } from "../../../api/content/versionsApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 import BlockedState from "../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { requirementOf } from "../../../ui/feedback/requirement";
@@ -57,18 +58,18 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   const runButton = runLocked === null && entry?.startsNewWork !== false ? <AppButton variant="primary" size="sm" requires={starting ?? undefined} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [], corpusVersion: null }); }}>{t("workflows.view.run")}</AppButton> : null;
   return (
     <div className="space-y-2 pt-1">
-      {runButton === null && locked !== null ? null : (
-        <div className="flex flex-wrap gap-2">
-          {runButton}
-          {locked === null ? (
-            <>
-              <AppButton variant="secondary" size="sm" requires={newThread.decision} unavailable={noNewVersion ?? undefined} onClick={() => { edit("by_hand"); }}>{t("workflows.edit.newVersion")}</AppButton>
-              <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("by_hand", true); }}>{t("workflows.edit.derive")}</AppButton>
-              <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("with_the_agent"); }}>{t("workflows.edit.inThread")}</AppButton>
-            </>
-          ) : null}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {runButton}
+        {locked === null ? (
+          <>
+            <AppButton variant="secondary" size="sm" requires={newThread.decision} unavailable={noNewVersion ?? undefined} onClick={() => { edit("by_hand"); }}>{t("workflows.edit.newVersion")}</AppButton>
+            <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("by_hand", true); }}>{t("workflows.edit.derive")}</AppButton>
+            <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("with_the_agent"); }}>{t("workflows.edit.inThread")}</AppButton>
+          </>
+        ) : null}
+        {/* Reading is enough to download a draft crate (GW-11), so it stays when running and editing give way. */}
+        <ButtonLink href={workflowCrateUrl(projectId, reference)} download variant="ghost">{t("workflows.view.downloadCrate")}</ButtonLink>
+      </div>
       {choice.status === "failed" ? <LoadStatus state={choice} loadingLabel={t("versions.edit.loading")} onRetry={readChoiceAgain} compact={true} /> : null}
       {runLocked === null || alike ? null : <BlockedState decision={runLocked} action={t("workflows.view.running")} />}
       {locked === null ? null : <BlockedState decision={locked} action={t(alike ? "workflows.view.runningOrEditing" : "workflows.view.editing")} />}

@@ -1,6 +1,7 @@
 """The process graph of a content version (process-governance.md PG-2): read the process
 items at a commit, describe each one (cached per blob) and the whole (cached per content
-version). Derived data: nothing is written.
+version); and one Workflow version packaged with it as a draft Workflow RO-Crate (GW-11).
+Derived data: nothing is written.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.process.run_versions import definition_reader
 from dmw.content.services.process.version_catalog import searched_modules
+from dmw.content.services.process.workflow_crates import workflow_crate_at
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
@@ -35,7 +37,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.context import ContentContext
-    from dmw.content.versioning.ports import VersionStore
+    from dmw.content.versioning.ports import CommitSummary, VersionStore
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.rdf import Quad
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
@@ -54,20 +56,44 @@ class ProcessGraphService:
     async def process_graph(self, reference: CollectionVersionRef) -> bytes:
         """The graph of a project content version as canonical N-Triples; the caller has
         checked `read_project`. `RESOURCE_NOT_FOUND` for an unknown collection or commit."""
+        project_id, curators, _summary = await self._content_version(reference)
+        return await in_worker_thread(
+            lambda: process_graph_at(self._context, reference, project_id, curators)
+        )
+
+    async def workflow_crate(self, reference: CollectionVersionRef, workflow: VersionRef) -> bytes:
+        """One Workflow version at a content version as a draft Workflow RO-Crate zip, with
+        this graph (GW-11); the caller has checked that the project may read and name it.
+        `RESOURCE_NOT_FOUND` for an unknown commit or a reference that is no Workflow."""
+        project_id, curators, summary = await self._content_version(reference)
+        context = self._context
+        return await in_worker_thread(
+            lambda: workflow_crate_at(
+                context,
+                reference,
+                workflow,
+                summary.committed_at,
+                process_graph_at(context, reference, project_id, curators),
+            )
+        )
+
+    async def _content_version(
+        self, reference: CollectionVersionRef
+    ) -> tuple[ProjectId, ModuleCurators, CommitSummary]:
+        """The project and module curators of a content version that exists, and its commit."""
         record = await self._context.collection(
             reference.collection_id, CollectionKind.PROJECT_CONTENT
         )
         store = self._context.open_store(reference.collection_id)
-        if await in_worker_thread(lambda: store.commit_summary(reference.commit)) is None:
+        summary = await in_worker_thread(lambda: store.commit_summary(reference.commit))
+        if summary is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "The project content has no version with this commit.",
                 details={"resource_kind": "collection_version", "version": str(reference)},
             )
         curators = await module_curators(self._context, reference, record.project_id)
-        return await in_worker_thread(
-            lambda: process_graph_at(self._context, reference, record.project_id, curators)
-        )
+        return record.project_id, curators, summary
 
 
 async def module_curators(
