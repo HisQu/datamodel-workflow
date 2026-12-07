@@ -226,6 +226,19 @@ it("keeps the focus mounted when the Run's margins come and go", async () => {
   expect(focusMounts.count).toBe(mounted);
 });
 
+// Spec: usability round 4 (4 Nov), P2: at 1,277 and 1,440 px the message box covered the ends of the Outline and the
+// Context in the page's margins. A pane in a margin ends above it (the Run page keeps its height in
+// --run-composer-height; components.css .app-run-margin-pane).
+it("ends the outline and the context above the message box when they sit in the Run page's margins", async () => {
+  review.subject = null;
+  review.units = true;
+  const margins = { left: document.createElement("div"), right: document.createElement("div") };
+  await show({ kind: "step", threadId: "thread-1" }, margins);
+  review.units = false;
+  expect(margins.left.querySelector(".app-run-margin-pane")).not.toBeNull();
+  expect(margins.right.querySelector(".app-run-margin-pane")).not.toBeNull();
+});
+
 // Spec: usability round 5, P2-4 (4 Nov): "Open on the change in readable terms, with the annotations folded as its
 // evidence. Keep the decision within reach." A Run's review step hands the review what the change was made from; the
 // review draws it right under its decision, before its units, never at the end of a review that may run to 20,000 px.

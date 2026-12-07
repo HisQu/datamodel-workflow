@@ -8,6 +8,19 @@ import { sendToChat } from "../../chatReferences/referenceTray";
 import Composer from "./Composer";
 import type { ComposerFacts } from "./answeringState";
 
+// Spec: CP-11, Q-93, SOT-06a: one short line where the outlook speaks, the reason worded as the LLM choice words it.
+describe("a Run whose route the host's connector can't run now", () => {
+  it.each([
+    ["no_key", "no API key"],
+    ["blocked", "key refused or no credit"],
+    ["not_logged_in", "not logged in"],
+    ["model_unavailable", "this LLM is not offered"],
+  ] as const)("says the agent can't answer: %s", async (reason, words) => {
+    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, routeUnavailableBecause: reason }, onFork: vi.fn() })); await Promise.resolve(); });
+    expect(container.textContent).toContain(`The agent can't answer on the PC this Run runs on: ${words}.`);
+  });
+});
+
 const TOOL = vi.hoisted(() => ({ kind: "tool", reference: "0190c2d4-1c2a-7b1e-9f00-0000000000a1@fictional", name: "expand_abbreviations" }) as const);
 
 const KEYS = vi.hoisted(() => ({ made: 0 }));
@@ -163,6 +176,22 @@ describe("text selected in another view and sent to the chat (F96)", () => {
       await click(i18n.t("threads.composer.send"));
       expect(sentText()).toBe("Hello");
     }
+  });
+
+  // Spec: Bärbel's session, 26 Nov (IM-THREAD): the chat window says it asks, not corrects, and the chosen action is
+  // outlined in red so it is easy to see.
+  it("says the message is a question about what was sent, outlined as the chosen action until it is sent", async () => {
+    const box = () => container.firstElementChild;
+    expect(box()?.classList.contains("app-chosen-action")).toBe(false);
+    await act(async () => {
+      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain(i18n.t("chatReferences.chips"));
+    expect(box()?.classList.contains("app-chosen-action")).toBe(true);
+    await type("Is this the right class?");
+    await click(i18n.t("threads.composer.send"));
+    expect(box()?.classList.contains("app-chosen-action")).toBe(false);
   });
 });
 

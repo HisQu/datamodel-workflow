@@ -111,6 +111,17 @@ describe("the approval page server", () => {
     expect((await request(target, "OPTIONS", "/api/answer", { origin: "http://127.0.0.1:5173" })).headers["access-control-allow-origin"]).toBeUndefined();
   });
 
+  it("serves the shell in the browser's language, which the script reads from <html lang>", async () => {
+    const { page: target } = await started();
+    const english = await request(target, "GET", "/", { "accept-language": "en-GB,de;q=0.9" });
+    expect(english.body).toContain('<html lang="en">');
+    expect(english.body).toContain("<title>DMW on this PC</title>");
+    const german = await request(target, "GET", "/", { "accept-language": "de-DE,de;q=0.9" });
+    expect(german.body).toContain('<html lang="de">');
+    expect(german.body).toContain("<title>DMW auf diesem PC</title>");
+    expect(german.body).toContain("Diese Seite braucht JavaScript.");
+  });
+
   it("opens from the web app's Approve on this PC, and shows a readable page to any other site", async () => {
     const { page: target } = await started();
     const navigation = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
@@ -386,6 +397,25 @@ describe("what the owner is told about a requested sign-in link", () => {
       expect(printed.join("\n")).not.toMatch(/The connector opened/);
     } finally {
       await new Promise<void>((resolve) => { older.close(() => { resolve(); }); });
+    }
+  });
+
+  it.each([
+    ["never", /printed a one-time sign-in link in its window/, /print a one-time sign-in link in its window/],
+    ["on_request", /opened http:\/\/127\.0\.0\.1:\d+\/ in your browser/, /opens a signed-in page in your browser/],
+  ] as const)("with %s, tools page and the refusal page say what happens", async (openBrowser, toolsPageLine, refusalLine) => {
+    const folder = temporaryDirectory("approval-page-words");
+    const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, () => undefined, () => Promise.resolve(true));
+    const printed: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((line: string) => { printed.push(line); });
+    try {
+      expect(await openPage(folder, "http://127.0.0.1:5173")).toBe(0);
+      expect(printed.join("\n")).toMatch(toolsPageLine);
+      const refused = await fetch(new URL("/nowhere", running.url ?? ""), { headers: { "sec-fetch-dest": "document", "sec-fetch-site": "none" } });
+      expect(await refused.text()).toMatch(refusalLine);
+    } finally {
+      await running.stop();
     }
   });
 });

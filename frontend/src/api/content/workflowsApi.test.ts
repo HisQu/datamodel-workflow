@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JsonContractError } from "../http/jsonDecoding";
 import { processVocabulary } from "../generated/processVocabulary";
-import { literalType } from "./processTerms";
+import { literalType, processTerm } from "./processTerms";
 import { decodeStepListing, decodeWorkflowListing } from "./workflowsApi";
 
 // A fictional body in the shape of `GET /projects/{project_id}/content/steps`.
@@ -38,12 +38,83 @@ const LISTING = {
 
 describe("decodeStepListing", () => {
 
+  it("reads each step with its kind, source library, typed inputs and outputs", () => {
+    const listing = decodeStepListing(LISTING);
+    expect(listing.version).toBe("c0ffee1");
+    expect(listing.steps[0]?.searchText).toContain("Aussagen annotieren");
+    expect(listing.steps.map((step) => [step.name, step.stepKind, step.library])).toEqual([
+      ["Annotate candidate claims", "agent", null],
+      ["Review the claims", "human", "fictional-dmw-library"],
+    ]);
+    expect(listing.steps[0]?.inputs).toEqual([
+      {
+        name: "candidate_claims",
+        accepts: [
+          { type: STRING, many: false, segmentType: null, holds: [] },
+          { type: `${P}Annotation`, many: true, segmentType: null, holds: [] },
+        ],
+        required: true,
+        defaultValue: null,
+        label: "Candidate claims",
+        description: "The claims to check.",
+      },
+      {
+        name: "guideline",
+        accepts: [
+          { type: `${P}Artifact`, many: false, segmentType: null, holds: [] },
+          { type: `${P}Segment`, many: false, segmentType: "entry", holds: [] },
+        ],
+        required: false,
+        defaultValue: { item: "fictional-guideline" },
+        label: "Guideline",
+        description: "",
+      },
+    ]);
+    expect(listing.steps[0]?.outputs).toEqual([{ name: "result", produces: [{ type: `${P}ChangeSet`, many: false, segmentType: null, holds: [`${P}Prompt`] }] }]);
+  });
+
   it("refuses a step kind outside the contract", () => {
     expect(() => decodeStepListing({ ...LISTING, steps: [{ ...LISTING.steps[1], step_kind: "robot" }] })).toThrow(JsonContractError);
   });
 });
 
 describe("decodeWorkflowListing", () => {
+
+  it("reads each Workflow's class and the general Workflow it is a kind of, in the shape the server sends", () => {
+    const listing = decodeWorkflowListing({
+      version: "c0ffee1",
+      workflows: [
+        {
+          reference: "0192f0e2-aaaa-7000-8000-00000000000c@b10b0003",
+          name: "Release the dataset",
+          description: "",
+          step_count: 2,
+          reads_source_version: false,
+          runs_in_project: true,
+          abstract: false,
+          lifecycle: { state: "retired", reason: "Fictional: merged.", replaced_by: "0192f0e2-aaaa-7000-8000-00000000000d" },
+          starts_new_work: false,
+          inputs: [],
+          outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }, { name: "summary", produces: [{ type: STRING }] }],
+          purpose: null,
+          kind_class: `${P}Workflow`,
+          search_text: "Fictional release",
+          kind_of: { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
+        },
+      ],
+    });
+    // Spec: P-19, its class and the general Workflow it is a kind of.
+    expect([listing.workflows[0]?.kindClass, listing.workflows[0]?.kindOf]).toEqual([
+      processTerm("Workflow"),
+      { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
+    ]);
+    expect(listing.workflows[0]?.abstract).toBe(false);
+    // Spec: #251, PG-6: a retired one, what replaces it, and that it starts no new Run.
+    expect([listing.workflows[0]?.lifecycle, listing.workflows[0]?.startsNewWork]).toEqual([
+      { state: "retired", reason: "Fictional: merged.", replacedBy: "0192f0e2-aaaa-7000-8000-00000000000d" },
+      false,
+    ]);
+  });
 
   // Spec: ADR-0043 D1, the listing says which Workflows leave a required step for the nesting Workflow to bind.
   it("reads whether a Workflow is abstract, and refuses a listing that does not say", () => {

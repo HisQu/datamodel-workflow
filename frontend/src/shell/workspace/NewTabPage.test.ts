@@ -75,6 +75,16 @@ describe("the new-tab page (SH-1a)", () => {
     expect(controller.getSnapshot().activeLocation.pathname).toBe("/threads");
   });
 
+  // Spec: Johannes, 30 Nov 14:47 (IM-SHELL): the + "also gives you recently closed ones underneith the options", as
+  // the removed "v" menu listed them; with nothing closed there is no heading for an empty list.
+  it("says nothing of closed tabs while none was closed", async () => {
+    await i18n.changeLanguage("de");
+    const { controller, newTab } = workspaceWithClosed("/documents", []);
+    await show(controller, newTab);
+    expect(host.textContent).toBe("Neuer DurchlaufDokumenteDurchläufeProzessschemataDatenmodell");
+    expect(host.querySelector("section")).toBeNull();
+  });
+
   it("lists the closed tabs below its choices, newest first, and shows one again in this tab when chosen", async () => {
     await i18n.changeLanguage("de");
     const { controller, newTab } = workspaceWithClosed("/documents", [["/workflows", "Ablauf A"], ["/profile", "Mein Profil"]]);

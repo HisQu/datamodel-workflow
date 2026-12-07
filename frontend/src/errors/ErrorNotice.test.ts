@@ -7,6 +7,16 @@ import i18n from "../i18n";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import ErrorNotice from "./ErrorNotice";
 
+const CONNECTOR_ID = "01a18ef4-0000-7000-8000-0000000000c1";
+
+const OUTDATED: ProblemDetails = {
+  type: "urn:dmw:error:tool_runtime_unavailable", title: "", status: 422, instance: "", code: "tool_runtime_unavailable", requestId: "",
+  detail: "This connector is older than the tool needs: once updated, it fetches the tool's embedding model by itself.",
+  details: { reason: "connector_outdated", feature: "tool_model_provisioning/1", connector_id: CONNECTOR_ID },
+};
+
+const outdated = () => createElement(ErrorNotice, { error: { kind: "problem", problem: OUTDATED } });
+
 /**
  * Spec: NFR-5: the one error presenter says each error in the reader's language. Here as outside
  * the working app, as at sign-in: the names the working app supplies (a project, one's own PC) and
@@ -44,10 +54,36 @@ async function show(language: string, element: ReactElement): Promise<string> {
 
 const notice = () => createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSAL } });
 
+// Spec (live, 30 Nov; Sol round 4): a request that got no answer in time says only that, in German
+// and English: the server may be busy, say with a large import; never that it is known to run.
+it("says a request got no answer in time, in German and English, without claiming the server runs", async () => {
+  const timedOut = () => createElement(MemoryRouter, null, createElement(ErrorNotice, { error: { kind: "serverTimedOut" } }));
+  const german = await show("de", timedOut());
+  expect(german).toContain("Keine rechtzeitige Antwort");
+  expect(german).toContain("Der Server hat nicht rechtzeitig geantwortet. Vielleicht ist er ausgelastet, etwa durch einen großen Import");
+  const english = await show("en", timedOut());
+  expect(english).toContain("No answer in time");
+  expect(english).toContain("The server did not answer in time. It may be busy, for example with a large import");
+  expect(`${german} ${english}`).not.toMatch(/läuft|runs|running/);
+});
+
 it("says another project's library where the projects list is not at hand, with the request's reference", async () => {
   const shown = await show("de", notice());
   expect(shown).toContain("Gehört zur Bibliothek eines anderen Projekts");
   expect(shown).toContain("fictional-request");
+});
+
+// Spec: PK2-T1 taste round (P3): the server's technical explanation folds under its own label, never a second bare "Details" beside the step's.
+it("folds the server's explanation under its own label", async () => {
+  await show("de", outdated());
+  expect(container.querySelector("summary")?.textContent).toBe("Technische Details");
+  await show("en", outdated());
+  expect(container.querySelector("summary")?.textContent).toBe("Technical details");
+});
+
+// Spec: TA-4: another person's PC stays unnamed; outside the working app no PC is named.
+it("says the PC the Run runs on where no PC of the reader's own is named", async () => {
+  expect(await show("en", outdated())).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
 });
 
 /** A write Accounts refused, as `AccessControl.require` sends it: the refusal's code and no remedy. */

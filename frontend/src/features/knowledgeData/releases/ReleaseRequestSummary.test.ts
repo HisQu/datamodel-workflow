@@ -28,6 +28,37 @@ vi.mock("../datasets/acceptedResults", async (original) => ({
 
 const request = { model_version: "c0ffee1", members: ["run-7#4"], expected_latest_version: 0, metadata: { title: "Fictional register", licence: "CC-BY-4.0", description: "", keywords: [] }, publish_to_researchspace: true };
 
+it("shows each chosen result as the chooser did, with the content version, title, licence and destination", async () => {
+  // Spec: the orchestrator, 16 Nov (the ui-review's P1): before a person confirms "under your
+  // name", they see what the release holds: each result by its document, its size, who made
+  // and who accepted it, the process schema and Run that produced it, linked; and the content
+  // version, title, licence and destination. The review step showed only "1 result".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  for (const language of ["en", "de"]) {
+    await i18n.changeLanguage(language);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      await act(async () => { root.render(createElement(ReleaseRequestSummary, { projectId: "fictional-project", request })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+      const text = host.textContent;
+      expect(text).toContain("Version c0ffee1");
+      expect(text).toContain(i18n.t("data.index.statements", { count: 3 }));
+      expect(text).toContain("Document fiction@v1");
+      // Who made it ("… started by Ada Fiktiva") and who accepted it ("… you").
+      expect(text).toContain("Ada Fiktiva");
+      expect(text).toContain(language === "en" ? "Accepted by you" : "Von Ihnen angenommen");
+      expect(text).toContain("Schema fictional-extract@2");
+      expect(host.querySelector('a[href="/threads/run-7"]')?.textContent).toBe(i18n.t("data.release.origin.run"));
+      expect(text).toContain("Fictional register");
+      expect(text).toContain("CC-BY-4.0");
+      expect(text).toContain(i18n.t("data.release.step.toResearchSpace"));
+    } finally {
+      await act(async () => { root.unmount(); await Promise.resolve(); });
+    }
+  }
+  await i18n.changeLanguage("en");
+});
+
 it("keeps showing the chosen results when the request is read afresh, loading them once", async () => {
   // Spec: the Run view reads the request from its entry on every render; the summary must stay
   // shown, not fall back to loading, or a person would never see it settle.

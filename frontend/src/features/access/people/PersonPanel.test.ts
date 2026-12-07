@@ -76,6 +76,16 @@ const ran = (): readonly string[] => vi.mocked(CHANGES.run).mock.calls.map(([cha
 const buttonNamed = (name: string) => [...container.querySelectorAll("button")].find((button) => button.textContent === name || button.getAttribute("aria-label") === name);
 const takeOut = (group: string) => i18n.t("access.takeOut", { name: "Clara Muster", group });
 
+// Spec: Sol critique C12 (21923ae51, PersonPanelBody.managers): the panel names the people who may
+// change this person's access, not their groups; Administrators where it names nobody.
+it("names the people who may change this person's access", async () => {
+  await show(["Ada Fiktiva", "Bruno Beispiel"]);
+  expect(container.textContent).toContain("Ada Fiktiva and Bruno Beispiel can change this access.");
+
+  await show([]);
+  expect(container.textContent).toContain(i18n.t("access.panel.managedByAdministrators"));
+});
+
 // Spec: Johannes, 4 Nov ("why can'T i administer groups in the users direct card, i would expect i can add
 // their permissions here or groups"; docs/sources/johannes-intent-2026-10-27-frontend.md). Rights come from
 // groups only, so the card changes the person's groups, exactly as the server answers for this person: the

@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { JsonContractError } from "../http/jsonDecoding";
 import { readReview } from "./reviewDecoders";
 
+// Spec: 3 Dec, module B counts the open decisions (`rules.open_decisions`); the web reads them as served.
+describe("review open decisions", () => {
+  it("reads module B's count, approvals and next step as served", () => {
+    expect(readReview(response()).openDecisions).toEqual({
+      blocked: true, confirmation: true, coveredFindings: 2, coveredQuestions: 1, approvalItems: [{ kind: "workflow", itemId: "w" }], count: 3, nextStep: "blocked",
+    });
+  });
+});
+
 const finding = { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation", involved_triples: [] };
 const violation = { check_id: "shapes@b", check_title: "Fictional shapes", finding };
 const warning = { ...violation, finding: { ...finding, severity: "warning" } };

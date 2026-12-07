@@ -81,3 +81,17 @@ it("signs out the person's own login only after saying it signs it out for every
     await page.unmount();
   }
 });
+
+// Spec: the brief, 30 Nov: a connector too old to sign agents out (0.1.12 and older) is told to update; its own page
+// has no sign-out either, so nothing else is offered.
+it("tells the person to update a connector too old to sign agents out", async () => {
+  api.startAgentSignOut.mockResolvedValue("update_needed");
+  const page = await rendered("en");
+  try {
+    await page.click("Sign out on Fictional laptop");
+    await page.click("Sign out");
+    expect(page.text()).toContain("The DMW Connector on Fictional laptop is too old to sign agents out. Update it, then try again.");
+  } finally {
+    await page.unmount();
+  }
+});

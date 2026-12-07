@@ -10,6 +10,10 @@ import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepInputs } from "./HumanStepEntries";
 
+async function headings(language: string, payload: HumanStepRequestedPayload): Promise<HTMLElement[]> {
+  return (await rendered(language, payload)).summaries;
+}
+
 // Spec: usability round 5, P2-3 (inspector, 4 Nov): "section headings 'Annotation check · #10', 'Annotationen · #6',
 // 'Question flags · #84' … bare numbers don't say what they count. #84 can't be a step in an 11-step Run, and '#n'
 // already means a statement number in the regest viewer. … the collapsed check doesn't show its result." The
@@ -82,4 +86,22 @@ it.each([
     [fromCheck, appPaths.thread("fictional-thread", 10), true],
     [fromNotes, appPaths.thread("fictional-thread", 84), true],
   ]);
-});
+})
+
+// The verdict always shows, and the findings beside it: a passing check may hold warnings (Sol r1 S1).
+it.each([
+  ["de", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, ["Fehlgeschlagen", "2 Befunde"]],
+  ["en", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, ["Fail", "2 findings"]],
+  ["de", { status: "fail", results: [checkResult("fail", 1)] }, ["Fehlgeschlagen", "1 Befund"]],
+  ["de", { status: "pass", results: [checkResult("pass", 2)] }, ["Bestanden", "2 Befunde"]],
+  ["de", { status: "cannot_run", results: [checkResult("cannot_run", 1)] }, ["Nicht ausführbar", "1 Befund"]],
+  ["de", { status: "pass", results: [checkResult("pass", 0)] }, ["Bestanden"]],
+  ["en", { status: "pass", results: [checkResult("pass", 0)] }, ["Pass"]],
+])("a folded check shows its result in its heading (%s, %j)", async (language, report, result) => {
+  const [check, notes] = await headings(language, request(report));
+  expect(check?.parentElement?.hasAttribute("open")).toBe(false);
+  for (const words of result) {
+    expect(check?.textContent).toContain(words);
+    expect(notes?.textContent).not.toContain(words);
+  }
+});;

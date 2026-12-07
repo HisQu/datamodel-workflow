@@ -3,6 +3,22 @@ import type { ProblemDetails } from "../api/http/problemDetails";
 import englishErrors from "../i18n/locales/en/errors.json";
 import { DESCRIBED_PROBLEM_CODES, describeUiError, UNDESCRIBED_PROBLEM_CODES } from "./errorDescriptions";
 
+describe("a change that does not merge or parse (REV-02, review of 10 Nov)", () => {
+  // Spec: each says what happened and what to do in the reader's language; the server's own explanation
+  // follows where it names what to fix (the items changed on both sides, where the Turtle fails).
+  it.each([
+    ["change_set_merge_conflict", 409, "English detail"],
+    ["merge_blocked_by_inconsistency", 409, null],
+    ["rdf_syntax_invalid", 422, "English detail"],
+  ] as const)("words %s itself", (code, status, technicalDetail) => {
+    expect(describeUiError({ kind: "problem", problem: problem(code, status) })).toMatchObject({
+      titleKey: `errors.problem.${code}.title`,
+      messageKey: `errors.problem.${code}.message`,
+      technicalDetail,
+    });
+  });
+});
+
 function problem(code: string, status: number, requestId = ""): ProblemDetails {
   return { type: `urn:dmw:error:${code}`, title: "", status, detail: "English detail", instance: "/", code, requestId, details: {} };
 }
@@ -68,6 +84,17 @@ describe("describeUiError", () => {
     });
   });
 
+  it("says what is missing for kinds of record with their own not-found text", () => {
+    const pairing = { ...problem("resource_not_found", 404), details: { resource_kind: "device_authorization" } };
+    const project = { ...problem("resource_not_found", 404), details: { resource_kind: "project" } };
+    expect(describeUiError({ kind: "problem", problem: pairing }).messageKey).toBe(
+      "errors.problem.resource_not_found.resourceKinds.device_authorization",
+    );
+    expect(describeUiError({ kind: "problem", problem: project }).messageKey).toBe(
+      "errors.problem.resource_not_found.message",
+    );
+  });
+
   // Spec: J2-09, PK-4+5: a refusal's reason says what to do; a library's item names its library, the server's English stays out.
   it("reads a refusal by its code and reason, before its kind of record", () => {
     const library = { ...problem("resource_not_found", 404), details: { resource_kind: "item", reason: "held_by_library", owning_project_id: "fictional-library" } };
@@ -80,6 +107,19 @@ describe("describeUiError", () => {
     const other = { ...problem("resource_not_found", 404), details: { resource_kind: "thread", reason: "unlisted" } };
     expect(describeUiError({ kind: "problem", problem: other })).toMatchObject({ messageKey: "errors.problem.resource_not_found.resourceKinds.thread" });
     expect(describeUiError({ kind: "problem", problem: other })).not.toHaveProperty("namedProject");
+  });
+
+  // Spec: PK2-T1: a connector older than the tool needs gets the one remedy, an update on its PC; any other cause keeps the code's text.
+  it("reads a connector that is too old as an update on its PC, and other runtime refusals by their code", () => {
+    const outdated = { ...problem("tool_runtime_unavailable", 422), details: { reason: "connector_outdated", feature: "tool_model_provisioning/1", connector_id: "fictional-connector" } };
+    expect(describeUiError({ kind: "problem", problem: outdated })).toMatchObject({
+      titleKey: "errors.problem.tool_runtime_unavailable.reasons.connector_outdated.title",
+      messageKey: "errors.problem.tool_runtime_unavailable.reasons.connector_outdated.message",
+      namedPc: "fictional-connector",
+    });
+    const noRuntime = { ...problem("tool_runtime_unavailable", 422), detail: "This PC does not offer the tool's runtime." };
+    expect(describeUiError({ kind: "problem", problem: noRuntime })).toMatchObject({ titleKey: "errors.problem.tool_runtime_unavailable.title", messageKey: "errors.problem.tool_runtime_unavailable.message" });
+    expect(describeUiError({ kind: "problem", problem: noRuntime })).not.toHaveProperty("namedPc");
   });
 
   // Spec: #206, #214: a tool's setup names its real cause; "check the internet" only for a network failure.
@@ -95,6 +135,34 @@ describe("describeUiError", () => {
     const texts = englishErrors.problem.tool_environment_failed;
     expect(texts.reasons.network.message).toMatch(/internet/);
     expect([texts.message, texts.reasons.package_not_carried.message].join(" ")).not.toMatch(/internet/);
+  });
+
+  // Spec (live, 30 Nov): a service that did not answer in time, such as GitHub in a Cloud import's
+  // check, reads as having taken too long, with the server's sentence naming it; others keep theirs.
+  it("reads a dependency that did not answer in time as taking too long", () => {
+    const slow = { ...problem("dependency_unavailable", 503), details: { provider: "GitHub", reason: "timeout" } };
+    expect(describeUiError({ kind: "problem", problem: slow })).toMatchObject({
+      titleKey: "errors.problem.dependency_unavailable.reasons.timeout.title",
+      messageKey: "errors.problem.dependency_unavailable.reasons.timeout.message",
+      technicalDetail: "English detail",
+      retryable: true,
+    });
+    expect(describeUiError({ kind: "problem", problem: problem("dependency_unavailable", 503) }).messageKey).toBe("errors.problem.dependency_unavailable.message");
+  });
+
+  // Spec: SOT-01b: a turn ended because its host may no longer read the project says so; any other refusal keeps "your role".
+  it("reads a turn ended by its host's lost access as that, and other refusals by their code", () => {
+    const ended = { ...problem("permission_denied", 403), details: { reason: "project_access_ended" } };
+    expect(describeUiError({ kind: "problem", problem: ended }).messageKey).toBe("errors.problem.permission_denied.reasons.project_access_ended.message");
+    expect(describeUiError({ kind: "problem", problem: problem("permission_denied", 403) }).messageKey).toBe("errors.problem.permission_denied.message");
+  });
+
+  // Spec: IM-THREAD (30 Nov 11:29): a turn stopped by the LLM account's limit says so, not "the agent failed".
+  it("reads an agent stopped by its account's limit as that, and other agent failures by their code", () => {
+    const limited = { ...problem("agent_failed", 502), details: { reason: "usage_limit", limit: "weekly" } };
+    expect(describeUiError({ kind: "problem", problem: limited })).toMatchObject({ titleKey: "errors.problem.agent_failed.reasons.usage_limit.title", ownReason: true });
+    const failed = { ...problem("agent_failed", 502), details: { reason: "error" } };
+    expect(describeUiError({ kind: "problem", problem: failed }).titleKey).toBe("errors.problem.agent_failed.title");
   });
 
   // Spec: CN-11 and F133: a turn stopped at its time limit names that limit and what to do; an older record, without
@@ -118,6 +186,30 @@ describe("describeUiError", () => {
   });
 });
 
+// Spec: review of E3 round 3 (5): a Workflow saved as new under a held name is refused in the reader's language, naming the
+// held Workflow from the refusal's details; the server's English sentence stays folded behind Details.
+it("names the Workflow holding the name from the refusal's details, the English sentence folded", () => {
+  const held = { ...problem("definition_invalid", 422), detail: "The name is held by own@1.", details: { rule: "workflow_name_held", name: "Straße lesen", workflow: "own@1" } };
+  expect(describeUiError({ kind: "problem", problem: held })).toMatchObject({
+    messageKey: "errors.problem.definition_invalid.reasons.workflow_name_held.message",
+    messageValues: { name: "Straße lesen" },
+    technicalDetailFolded: true,
+  });
+  expect(englishErrors.problem.definition_invalid.reasons.workflow_name_held.message).toContain("{{name}}");
+});
+
+// Spec: #227: an import from a repository that no connection or App installation grants is refused with one text, the
+// repository named, on every import form: the Cloud import's refusal, a pinned modules' Run and the Cloud check's notice.
+it("words an ungranted repository's refusal itself, naming the repository", () => {
+  const refused = { ...problem("permission_denied", 403), details: { reason: "repository_not_granted", provider: "github", name: "other-org/letters" } };
+  expect(describeUiError({ kind: "problem", problem: refused })).toMatchObject({
+    messageKey: "errors.problem.permission_denied.reasons.repository_not_granted.message",
+    messageValues: { name: "other-org/letters" },
+    ownReason: true,
+  });
+  expect(englishErrors.problem.permission_denied.reasons.repository_not_granted.message).toContain("{{name}}");
+});
+
 describe("a tool that failed (tool_failed, round-B release test)", () => {
   it("has its own wording and keeps the tool's own message, folded behind Details", () => {
     const description = describeUiError({ kind: "problem", problem: { ...problem("tool_failed", 502), detail: "fictional_tool.py: line 12: KeyError 'regest'" } });
@@ -131,6 +223,29 @@ describe("a tool that failed (tool_failed, round-B release test)", () => {
       const description = describeUiError({ kind: "problem", problem: { ...problem("tool_failed", 502), detail, details: { reason: "memory_exhausted", exit_code: 71 } } });
       expect(description).toMatchObject({ titleKey: "errors.problem.tool_failed.reasons.memory_exhausted.title", technicalDetail: detail });
     }
+  });
+});
+
+// Spec: Sol round 1 of package 15, P2-6: a batch item's or rebuild's recorded problem now shows through the shared
+// notice, so its text must fit what happened there.
+describe("problems batches and rebuilds record", () => {
+  it("reads a rebuild whose Run was closed as that, not as a PC offline", () => {
+    const closed = { ...problem("thread_not_live", 409), detail: "Its Run was closed.", details: { reason: "run_closed" } };
+    expect(describeUiError({ kind: "problem", problem: closed }).titleKey).toBe("errors.problem.thread_not_live.reasons.run_closed.title");
+    expect(describeUiError({ kind: "problem", problem: problem("thread_not_live", 409) }).titleKey).toBe("errors.problem.thread_not_live.title");
+  });
+
+  it("keeps the output a turn did not hand in, and words it for agent and tool turns alike", () => {
+    const missing = { ...problem("output_missing", 422), detail: "The rebuild's turn gave no output 'register'." };
+    expect(describeUiError({ kind: "problem", problem: missing }).technicalDetail).toContain("'register'");
+    expect(englishErrors.problem.output_missing.message).not.toContain("agent");
+  });
+
+  it("words a withdrawn item, never the generic text with its code", () => {
+    expect(describeUiError({ kind: "problem", problem: problem("item_withdrawn", 422) })).toMatchObject({
+      titleKey: "errors.problem.item_withdrawn.title",
+      technicalDetail: "English detail",
+    });
   });
 });
 

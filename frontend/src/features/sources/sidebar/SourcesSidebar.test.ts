@@ -224,6 +224,30 @@ describe("Documents sidebar with several corpora", () => {
     expect(host.querySelectorAll("form")).toHaveLength(0);
   });
 
+  // Spec: F137 (Johannes, 2 Nov: the card "takes too much space"; meta information "collapsed under a
+  // small arrow right of the name of the corpus"): the card shows the corpus's name and the arrow; its
+  // latest version, document count and the lists' order are behind it, the order with its label whole.
+  it("folds a corpus's version, count and order behind the small arrow beside its name", async () => {
+    await render();
+    const letters = corpusSection("Fictional letters");
+    const arrow = letters?.querySelector<HTMLButtonElement>("button[aria-expanded]");
+    expect(arrow?.getAttribute("aria-expanded")).toBe("false");
+    expect(arrow?.previousElementSibling?.textContent).toBe("Fictional letters");
+    expect(letters?.textContent).not.toContain("Latest version");
+    expect(letters?.textContent).not.toContain("1 document");
+    expect(letters?.querySelector("select")).toBeNull();
+
+    await unfoldCorpus("Fictional letters");
+    expect(arrow?.getAttribute("aria-expanded")).toBe("true");
+    expect(letters?.textContent).toContain("Latest version");
+    expect(letters?.textContent).toContain("1 document");
+    const order = letters?.querySelector<HTMLSelectElement>("select");
+    expect(order?.labels[0]?.textContent).toBe("Order");
+    expect(order?.labels[0]?.classList.contains("sr-only")).toBe(false);
+    // The other corpus stays folded.
+    expect(corpusSection("Fictional plays")?.querySelector("select")).toBeNull();
+  });
+
   // Spec: F20 with WA-12: the search follows the sidebar's corpora, also one an import in the other pane just made.
   it("searches a corpus the other pane just imported", async () => {
     vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [] });

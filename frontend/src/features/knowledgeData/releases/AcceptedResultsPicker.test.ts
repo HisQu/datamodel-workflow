@@ -72,3 +72,20 @@ it("chooses an older revision instead of the head and can switch back", async ()
     expect(members).toEqual(["new#3", "independent#1"]);
   } finally { await unmount(); }
 });
+
+it("says what each result is: its document, its size, who made and accepted it, and the process schema and Run it came from", async () => {
+  // Spec: Johannes, 12 Nov 10:50: the release step gave "no overview what actually is released
+  // there"; todo 3.1: per result its document with a link, its kind, who made and who accepted it;
+  // the orchestrator, 16 Nov: and the process schema and Run that produced it, linked.
+  const { host, unmount } = await render(() => undefined);
+  try {
+    const row = [...host.querySelectorAll("li")].find((item) => item.textContent.includes("Document fiction@v") && item.textContent.includes("Made by"));
+    expect(row?.textContent).toContain("1 statement");
+    expect(row?.textContent).toContain("Made by an agent step started by Ada Fiktiva");
+    expect(row?.textContent).toContain("Accepted by you");
+    expect([...(row?.querySelectorAll('a[href^="/"]') ?? [])].map((link) => link.textContent)).toEqual(["Open the result", "Open the Run"]);
+    expect(row?.querySelector('a[href="/threads/run-7"]')).not.toBeNull();
+    expect(row?.textContent).toContain("Process schema");
+    expect(row?.textContent).toContain("Schema fictional-extract@2");
+  } finally { await unmount(); }
+});

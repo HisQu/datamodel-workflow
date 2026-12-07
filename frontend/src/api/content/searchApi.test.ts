@@ -95,6 +95,14 @@ describe("the corpus search request", () => {
     expect(urlOf(1).searchParams.getAll("attached")).toEqual(["none"]);
   });
 
+  // Spec: SG-8, Johannes 16 Nov ("120 Sekunden" is not usable): a search whose index the server is
+  // still preparing answers at once and says so, so the screen can say it instead of "Nothing found."
+  it("reads that the search index is being prepared", async () => {
+    stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, next_offset: null, index: "preparing" });
+    const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "bm25", unit: null, offset: 0, limit: 5 });
+    expect(result.index).toBe("preparing");
+  });
+
   // Spec: #218: a hit can be one unit, such as a regest with its head; the request names the unit and
   // the page, and a hit reads its own segment, its context's and where its matches lie, brackets of the
   // text's own staying text.

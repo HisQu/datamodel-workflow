@@ -33,3 +33,9 @@ it("names the terms an item relies on by their labels, renamed ones too", () => 
   expect(markup).not.toContain("trigger_bearer");
   expect(markup).not.toContain("bearer_trigger");
 });
+
+it("says a term has no label rather than showing its IRI's end", () => {
+  const markup = text(reliesOn([{ iri: `${EX}trigger_bearer`, renamedTo: null }]), {});
+  expect(markup).toContain(i18n.t("reviews.unnamedTerm"));
+  expect(markup).not.toContain("trigger_bearer");
+});

@@ -6,7 +6,14 @@ import { edgeRoutes } from "../model/edgeRoutes";
 import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { workflowGraph } from "../model/workflowGraph";
-import { canvasSize, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport } from "./graphViewport";
+import { canvasSize, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, fitsAt, pageCanvasHeight } from "./graphViewport";
+
+describe("graphBounds", () => {
+  it("is the box around all boxes, and null without any", () => {
+    expect(graphBounds([{ x: 10, y: 20, width: 100, height: 50 }, { x: -40, y: 90, width: 20, height: 30 }])).toEqual({ x: -40, y: 20, width: 150, height: 100 });
+    expect(graphBounds([])).toBeNull();
+  });
+});
 
 const { padding, readableZoom, maxZoom, minHeight } = GRAPH_VIEWPORT;
 
@@ -38,6 +45,13 @@ describe("openingViewport", () => {
     expect(viewport.zoom).toBe(maxZoom);
     expect(viewport.x + (small.x + small.width / 2) * viewport.zoom).toBeCloseTo(500);
     expect(viewport.y + small.y * viewport.zoom).toBeCloseTo(padding);
+  });
+});
+
+describe("pageCanvasHeight", () => {
+  it("fills the window below the canvas, at least the minimum", () => {
+    expect(pageCanvasHeight(300, 1000)).toBe(1000 - 300 - GRAPH_VIEWPORT.pageBottomGap);
+    expect(pageCanvasHeight(900, 1000)).toBe(GRAPH_VIEWPORT.pageMinHeight);
   });
 });
 
@@ -97,5 +111,13 @@ describe("keepInView", () => {
     expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 300, height: 200 }, canvas)).toBeNull();
     // shows the top left of a box bigger than the canvas.
     expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 2000, height: 1000 }, canvas)).toEqual({ x: padding - 100, y: padding - 100, zoom: 1 });
+  });
+});
+
+describe("fitsAt", () => {
+  it("says whether the whole graph is in view at a zoom", () => {
+    expect(fitsAt({ x: 0, y: 0, width: 900, height: 400 }, 1, { width: 1000, height: 600 })).toBe(true);
+    expect(fitsAt({ x: 0, y: 0, width: 990, height: 400 }, 1, { width: 1000, height: 600 })).toBe(false);
+    expect(fitsAt({ x: 0, y: 0, width: 990, height: 400 }, 0.8, { width: 1000, height: 600 })).toBe(true);
   });
 });

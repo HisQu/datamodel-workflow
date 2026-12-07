@@ -17,4 +17,11 @@ describe("tool call display preferences", () => {
     // defaults to condensed when absent.
     expect((await store()).getToolCallDisplay()).toBe("condensed");
   });
+
+  it("persists the profile choice", async () => {
+    const preferences = await store();
+    preferences.setToolCallDisplay("hidden");
+    expect(preferences.setItem).toHaveBeenCalledWith(preferences.TOOL_CALL_DISPLAY_STORAGE_KEY, "hidden");
+    expect(preferences.getToolCallDisplay()).toBe("hidden");
+  });
 });

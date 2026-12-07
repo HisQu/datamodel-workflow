@@ -130,6 +130,14 @@ it("leads with the recently started Workflows that aren't starred, after the fav
   expect(recentRows()).toEqual(["prepare"]);
 });
 
+// Spec: #251: a list shows a retired Workflow as retired; an active one carries no state.
+it("marks a retired Workflow as retired", async () => {
+  const retired = listedWorkflow("old", { startsNewWork: false, lifecycle: { state: "retired", reason: "Fictional: merged.", replacedBy: "own" } });
+  await render([listedWorkflow("own"), retired]);
+  expect(row("old")?.textContent).toContain("reviews.lifecycle.state.retired");
+  expect(row("own")?.textContent).not.toContain("reviews.lifecycle.state");
+});
+
 // Spec: #275: on the Workflows landing page the list is the page, so a first visit shows the project's own Workflows
 // at once, even when each belongs to a work area; the DMW basis keeps its categories folded (#251), and the sidebar
 // keeps its own folding.

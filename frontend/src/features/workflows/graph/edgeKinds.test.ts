@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import { workflowGraph } from "../model/workflowGraph";
-import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
+import { EDGE_KIND_ORDER, EDGE_KINDS, edgeClassName } from "./edgeKinds";
 
 /** A locale's texts by dotted key, as i18next reads `workflows.json`. */
 function texts(language: string): ReadonlyMap<string, unknown> {
@@ -31,5 +31,11 @@ describe("edge kinds", () => {
         }
       }
     }
+  });
+
+  it("dots only a then into a step that runs on request", () => {
+    expect(edgeClassName("then", true)).toContain("app-flow-edge-optional");
+    expect(edgeClassName("step_result", true)).not.toContain("app-flow-edge-optional");
+    expect(edgeClassName("read", false)).toBe("app-flow-edge app-flow-edge-read");
   });
 });

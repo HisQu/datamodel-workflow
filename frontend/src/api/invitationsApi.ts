@@ -151,7 +151,7 @@ export function decodeOfferedHolding(holding: JsonObject): OfferedHolding {
   };
 }
 
-function decodeIssuedInvitation(response: unknown): IssuedInvitation {
+export function decodeIssuedInvitation(response: unknown): IssuedInvitation {
   const issued = readObject(response, "issued invitation");
   const invitation = readObject(issued["invitation"], "invitation");
   return {

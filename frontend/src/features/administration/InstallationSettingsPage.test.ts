@@ -53,6 +53,13 @@ afterEach(async () => {
 
 const labelled = (text: string) => [...container.querySelectorAll("label")].find((label) => label.textContent === text)?.querySelector("input");
 
+// Spec: GS-5 and Sol critique C8 narrowed: what new projects start with is the server's four
+// starter groups and what each allows, read-only, with no copy in the web.
+it("shows the groups new projects start with and what each allows, as the server says them", () => {
+  const starter = [...container.querySelectorAll("ul > li")].map((item) => item.textContent);
+  expect(starter).toEqual(["AdministratorsViewManage", "CuratorsCurate every kind", "ContributorsViewPropose", "ReadersView"]);
+});
+
 // Spec: GS-8 (one installation setting, on by default) and ST-1: switching asking for access off
 // is a change with its reason.
 it("switches asking for access off as a change with its reason", async () => {

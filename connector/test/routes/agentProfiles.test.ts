@@ -10,7 +10,7 @@ import { openAcpSession, PersonalSetupRefusedError } from "../../src/routes/acp/
 import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
 import { claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
+import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff, personalSetupRefusalDetail } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
 import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
 import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { SecretStore } from "../../src/secrets/secretStore.js";
@@ -249,6 +249,11 @@ describe("a Codex turn whose starting folder turns its memories on", () => {
       expect(personalSetupRefusal("claude", agent("claude"), claude, "extend")).toBeNull();
       expect(personalSetupRefusal("codex", agent("codex"), null, "extend")).toBeNull();
     }
+  });
+
+  it("tells the person the key to change, or to run DMW only", () => {
+    expect(personalSetupRefusalDetail({ kind: "memories_on", file: null })).toMatch(/memories = false.*\[features\].*DMW only/s);
+    expect(personalSetupRefusalDetail({ kind: "memories_on", file: "agent-profiles/codex/config.toml" })).toMatch(/memories = false.*\[features\].*agent-profiles\/codex\/config\.toml/s);
   });
 
   it("refuses the turn before the agent starts, keeping what it would have run with", async () => {

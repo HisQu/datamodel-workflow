@@ -231,6 +231,7 @@ describe("the ACP route against a scripted fake agent", () => {
     const result = test.result.build();
     expect(result).toMatchObject({ outcome: "completed" });
     expect(result.agent.reasoning_effort).toBe(ran);
+    expect(Object.hasOwn(result.agent, "reasoning_effort")).toBe(ran !== undefined);
     expect(test.readRecord().promptSelection?.effort).toBe(ran);
   });
 

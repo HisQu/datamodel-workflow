@@ -69,7 +69,9 @@ describe("MenuButton", () => {
     expect(steps).toEqual(["Quellmar letters", "Settings of Quellmar letters", "Guide"]);
     await key(document.activeElement, { key: "ArrowDown" });
     expect(focusedText()).toBe("Settings");
-    // opens on the last item with ArrowUp; Home and End move to the first and the last.
+  });
+
+  it("opens on the last item with ArrowUp; Home and End move to the first and the last", async () => {
     await render();
     await key(trigger(), { key: "ArrowUp" });
     expect(focusedText()).toBe("Guide");

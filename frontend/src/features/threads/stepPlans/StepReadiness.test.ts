@@ -52,6 +52,15 @@ describe("what a step it waits for is doing in the Run", () => {
   const said = (state: StepDisplayState | null) =>
     renderToStaticMarkup(createElement(StepReadiness, { plan: waiting, plans, stepName: (key: string) => key, values: {}, onChange: () => undefined, stateOf: () => state }));
 
+  it.each([
+    ["queued", "threads.plan.producer.queued"],
+    ["slot", "threads.plan.producer.waiting"],
+    ["input", "threads.plan.producer.input"],
+    ["running", "threads.plan.producer.running"],
+  ] as const)("says C's %s", (state, word) => {
+    expect(said(state)).toContain(word);
+  });
+
   it("leaves the words to the plan where C says no more than it", () => {
     expect(said("upcoming")).toContain("threads.plan.producer.ready");
     expect(said(null)).toContain("threads.plan.producer.ready");

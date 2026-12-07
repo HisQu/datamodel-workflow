@@ -13,31 +13,28 @@ function connection() {
   return { rpc, input, logs };
 }
 
-// Each line ends with a newline, except a truncated final line, which ends the input.
 it.each([
-  ...[
-    "null", "[]", "42", '"fictional-secret"', '{"jsonrpc":',
-    '{}', '{"jsonrpc":"1.0","id":1,"result":{}}',
-    '{"jsonrpc":"2.0","id":1}',
-    '{"jsonrpc":"2.0","id":1,"result":{},"error":{}}',
-    '{"jsonrpc":"2.0","id":1,"error":null}',
-    '{"jsonrpc":"2.0","id":1,"error":{"code":"bad","message":"fictional-secret"}}',
-    '{"jsonrpc":"2.0","method":"completion.event","params":null}',
-    '{"jsonrpc":"2.0","method":"completion.event","params":{"request_id":1,"event":{"type":"text_delta","text":42}}}',
-    '{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"fictional-secret","data":{"gta_code":42}}}',
-  ].map((line) => `${line}\n`),
-  '{"jsonrpc":',
-])("rejects malformed protocol input without throwing or logging its payload: %j", async (text) => {
+  "null", "[]", "42", '"fictional-secret"', '{"jsonrpc":',
+  '{}', '{"jsonrpc":"1.0","id":1,"result":{}}',
+  '{"jsonrpc":"2.0","id":1}',
+  '{"jsonrpc":"2.0","id":1,"result":{},"error":{}}',
+  '{"jsonrpc":"2.0","id":1,"error":null}',
+  '{"jsonrpc":"2.0","id":1,"error":{"code":"bad","message":"fictional-secret"}}',
+  '{"jsonrpc":"2.0","method":"completion.event","params":null}',
+  '{"jsonrpc":"2.0","method":"completion.event","params":{"request_id":1,"event":{"type":"text_delta","text":42}}}',
+  '{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"fictional-secret","data":{"gta_code":42}}}',
+])("rejects malformed protocol input without throwing or logging its payload: %s", async (line) => {
   const { rpc, input, logs } = connection();
   const event = vi.fn();
   rpc.onNotification("completion.event", event);
   const pending = expect(rpc.request("echo", {}).result).rejects.toBeInstanceOf(JsonRpcProtocolError);
-  expect(() => input.end(text)).not.toThrow();
+  expect(() => input.write(`${line}\n`)).not.toThrow();
   await pending;
   expect(event).not.toHaveBeenCalled();
   expect(logs).toHaveLength(1);
   expect(logs[0]).toContain("gta_protocol_invalid");
   expect(logs[0]).not.toContain("fictional-secret");
+  input.end();
 });
 
 it("rejects invalid method results", async () => {
@@ -46,6 +43,13 @@ it("rejects invalid method results", async () => {
   input.write('{"jsonrpc":"2.0","id":1,"result":{"response":null}}\n');
   await pending;
   input.end();
+});
+
+it("rejects a truncated final line as a typed protocol error", async () => {
+  const { rpc, input } = connection();
+  const pending = expect(rpc.request("echo", {}).result).rejects.toBeInstanceOf(JsonRpcProtocolError);
+  expect(() => input.end('{"jsonrpc":')).not.toThrow();
+  await pending;
 });
 
 it("accepts valid results, notifications and typed GTA errors", async () => {

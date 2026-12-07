@@ -30,6 +30,15 @@ it("offers a reader who may not edit to propose a possible duplicate", () => {
   expect(host.textContent).toContain("reviews.curation.candidates.propose");
 });
 
+// Spec: P-E and P-F, as the review's other parts since usability round 4 (the orchestrator, 4 Nov, follow-up 4): a
+// possible duplicate's target is named by the review's names (reader's language) before the server summary's English
+// label, and never by its IRI.
+it("names a candidate's target by the review's names, not the summary's English label", () => {
+  showTargets([view("urn:fictional:Frater", "Friar")], { "urn:fictional:Frater": "Bettelmönch" });
+  expect(host.textContent).toContain("Bettelmönch");
+  expect(host.textContent).not.toContain("Friar");
+});
+
 const view = (target: string, summaryLabel: string | null): CandidateView => ({
   candidate: {
     candidateId: target,

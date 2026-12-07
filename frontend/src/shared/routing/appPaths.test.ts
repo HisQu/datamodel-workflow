@@ -77,3 +77,12 @@ describe("thread paths", () => {
     expect(entryNumberOfFragment("#subentry.2")).toBeNull();
   });
 });
+
+describe("Workflow paths", () => {
+  it("puts the Workflow version in one readable path segment", () => {
+    expect(appPaths.workflow(`${DOCUMENT_ID}@${BLOB_ID}`)).toBe(`/workflows/${DOCUMENT_ID}@${BLOB_ID}`);
+    expect(appPaths.workflows()).toBe("/workflows");
+    expect(appPaths.workflows("artifacts")).toBe("/workflows?tab=artifacts");
+    expect(appPaths.newStep()).toBe("/workflows/new/step");
+  });
+});

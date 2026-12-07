@@ -23,6 +23,14 @@ describe("the connector settings `just configure-local` writes", () => {
     expect(configuration.agents["gemini-cli"]?.command).toEqual(["gemini", "--experimental-acp"]);
     expect(configuration.api_routes["kisski"]?.key_hint).toBe("just connector-key kisski");
   });
+
+  it("open the MVP 2 workspace to reviewed tools only, and name the converter's wheel folder", () => {
+    const configuration = parseConfiguration(templateText(), templateFile);
+    const profile = configuration.permission_profiles["annual-reports"];
+    expect(profile).toMatchObject({ workspace: "annual-reports", read: "deny", write: "deny", execute: "deny", fetch: "deny", item_tools: "allow", item_tools_workspace: "read", skill_servers: [] });
+    expect(configuration.workspaces["annual-reports"]?.path).toBe("C:/dmw/.local/dmw/workspace");
+    expect(configuration.tool_runtimes.python.find_links).toEqual(["C:/dmw/.local/dmw/wheels"]);
+  });
 });
 
 /** The template as `scripts/local_setup.py` fills it, with fictional folders. */

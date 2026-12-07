@@ -304,6 +304,14 @@ it("lets the host switch Stop before agent steps, changing that one setting of t
   expect(threadsApi.changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 9, { ...settings, stop_before_agent_steps: true }, bindings);
 });
 
+// Spec: F149 (Johannes, 2 Nov: "where do i find that? … I am not seeing any button for that anywhere?"): the Run's graph
+// opens from the Run's header, named as the Run's graph; the steps keep no second, small "Graph" button.
+it("keeps no graph button of its own: the Run's graph opens from the Run's header", async () => {
+  await show({ slice: "due" }, { stepKey: "slice", position: 1, state: "ready", shown: "ready" });
+  expect(button("threads.steps.graph")).toHaveLength(0);
+  expect(button("threads.runGraph.label")).toHaveLength(0);
+});
+
 // Spec: Sol r1 S1 (F148: what is reviewed before the step goes is what it sends): a skipped step's opened row reads its
 // prompt parts with the values typed in that row, the ones its Run sends.
 it("fills a skipped step's prompt in its row with the values typed there, the ones its Run sends", async () => {

@@ -77,6 +77,23 @@ it("submits no profile before the server suggests one, then the suggested one", 
   expect(submitted.map((choice) => choice.permissionProfile)).toEqual(["reviewed-b"]);
 });
 
+// Spec: threads.md T-3c (built provisionally, awaiting acceptance): the one permission choice of a Run, at Start, names
+// what each profile opens: a profile without a workspace is the Run's box only, one with a workspace adds a folder.
+it("names each profile by what it opens: the box only, or the box and a folder", async () => {
+  const boxed = { ...pcB, status: { ...pcB.status, permissionProfiles: [{ name: "dmw_tools_only", hasWorkspace: false, itemToolsWorkspace: "none" }, ...pcB.status.permissionProfiles] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([boxed]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "dmw_tools_only", connectorId: null };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Go live", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+
+  const options = [...container.querySelectorAll("option")].map((option) => [option.value, option.textContent]);
+  expect(options).toEqual(expect.arrayContaining([["dmw_tools_only", "Box only · dmw_tools_only"], ["reviewed-b", "Box and a folder of yours · reviewed-b"]]));
+});
+
 // Spec: W-07 with F106 question 3: Change picks where. The Thread's LLM goes along only where the PC's newest report offers it; else the form says so and goes live without it, nothing falls back, and the "Runs with" row asks.
 it("goes live without the Thread's LLM where the PC's newest report no longer lists it", async () => {
   const withModels = (modelIds: readonly string[]) =>

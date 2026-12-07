@@ -37,24 +37,25 @@ it("keeps an unavailable button focusable, describes it by its reason, shows the
 
   act(() => { button?.click(); });
   expect(pressed).not.toHaveBeenCalled();
-  // stays focusable and says why when its caller also disables it (W-22).
-  {
-    act(() => { root.render(createElement(AppButton, { disabled: true, unavailable: "Fictional reason" }, "Run")); });
-    const button = host.querySelector("button");
-    expect(button?.disabled).toBe(false);
-    act(() => { button?.focus(); });
-    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Fictional reason");
-  }
-  // acts as before without a reason.
-  {
-    const pressed = vi.fn();
-    act(() => { root.render(createElement(AppButton, { onClick: pressed }, "Act")); });
-    const button = host.querySelector("button");
-    expect(button?.hasAttribute("aria-disabled")).toBe(false);
-    expect(button?.hasAttribute("aria-describedby")).toBe(false);
-    act(() => { button?.click(); });
-    expect(pressed).toHaveBeenCalledOnce();
-  }
+});
+
+it("stays focusable and says why when its caller also disables it (W-22)", () => {
+  act(() => { root.render(createElement(AppButton, { disabled: true, unavailable: "Fictional reason" }, "Run")); });
+  const button = host.querySelector("button");
+  expect(button?.disabled).toBe(false);
+  expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
+  act(() => { button?.focus(); });
+  expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Fictional reason");
+});
+
+it("acts as before without a reason", () => {
+  const pressed = vi.fn();
+  act(() => { root.render(createElement(AppButton, { onClick: pressed }, "Act")); });
+  const button = host.querySelector("button");
+  expect(button?.hasAttribute("aria-disabled")).toBe(false);
+  expect(button?.hasAttribute("aria-describedby")).toBe(false);
+  act(() => { button?.click(); });
+  expect(pressed).toHaveBeenCalledOnce();
 });
 
 it("doesn't submit its form while unavailable (Sol r1 S2)", () => {

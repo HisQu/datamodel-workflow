@@ -8,6 +8,8 @@ import { createMemoryRouter } from "react-router";
 import { WorkspaceController } from "../workspaceController";
 import TabLayoutView from "./TabLayoutView";
 import i18n from "../../../i18n";
+import fs from "node:fs";
+import path from "node:path";
 
 vi.mock("./TabHost", () => ({ default: () => null }));
 // The window's projects, still loading unless a test lists them: tabs carry no project's name.
@@ -112,6 +114,45 @@ describe("the tab layout (F90)", () => {
     expect(controller.getSnapshot().openRoutes).toEqual(["/threads"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/workflows", "/documents"]);
     detach();
+  });
+
+  // Spec: Johannes, 30 Nov 14:47 (IM-SHELL): the strip keeps only + and x, which "could move tothe right of the right
+  // most tab"; the "v" goes "completely". So each strip has exactly those two, with no menu, and they sit in the
+  // strip's button bar, which follows its tab row (workspace-tabs.css), never inside the row that scrolls its tabs.
+  it("gives each strip only + and x, right after its tab row and outside its scrolling part", async () => {
+    await i18n.changeLanguage("de");
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "strip-buttons");
+    const detach = controller.attach();
+    controller.open(controller.getSnapshot().activeTab, "/workflows", "beside");
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
+    const strips = [...host.querySelectorAll<HTMLElement>(".flexlayout__tabset_tabbar_outer")];
+    expect(strips).toHaveLength(2);
+    for (const strip of strips) {
+      const buttons = [...strip.querySelectorAll<HTMLButtonElement>(".app-tab-strip-buttons button")];
+      expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Neuer Tab", "Tabs in diesem Bereich schließen"]);
+      expect(strip.querySelector("[aria-haspopup]:not(.flexlayout__tab_button_overflow)")).toBeNull();
+      const bar = strip.querySelector(".app-tab-strip-buttons")?.closest(".flexlayout__tab_toolbar");
+      expect(bar?.previousElementSibling?.classList.contains("flexlayout__mini_scrollbar_container")).toBe(true);
+      expect(strip.querySelector(".flexlayout__tabset_tabbar_inner .app-tab-strip-buttons")).toBeNull();
+    }
+    detach();
+  });
+
+  // Spec: Johannes, 2 Dec 15:33, which hidden-tab controls stay: "Keep » N, one on phone". A wide strip keeps
+  // FlexLayout's "» N"; a phone (the shell's phone layout, below 640 px) has only the top bar's "N ⌄", so the strip's
+  // own "» N" never shows there.
+  it.each([[390, "none"], [639, "none"], [640, ""], [1440, ""]] as const)("at %i px the strip's \"» N\" has display %j", (width, display) => {
+    const style = document.createElement("style");
+    style.textContent = fs.readFileSync(path.resolve(import.meta.dirname, "../../../theme/base/workspace-tabs.css"), "utf8");
+    document.head.append(style);
+    // happy-dom's own handle on the window it simulates.
+    (window as unknown as { happyDOM: { setViewport: (size: { width: number; height: number }) => void } }).happyDOM.setViewport({ width, height: 800 });
+    host.innerHTML = '<div class="app-tabs"><button class="flexlayout__tab_button_overflow">» 3</button></div>';
+    const overflow = host.querySelector(".flexlayout__tab_button_overflow");
+    if (overflow === null) throw new Error("missing overflow button");
+    expect(getComputedStyle(overflow).display === "none" ? "none" : "").toBe(display);
+    style.remove();
   });
 
   // Spec: SH-1a: each group's + opens the new-tab page in that group; its choices are in the project of the strip's

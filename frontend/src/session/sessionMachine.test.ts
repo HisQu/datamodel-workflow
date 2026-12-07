@@ -29,6 +29,10 @@ const SIGNED_IN: SessionState = { status: "signedIn", session: SESSION };
 
 describe("session state machine", () => {
 
+  it("starts by checking for a session", () => {
+    expect(INITIAL_SESSION_STATE).toEqual({ status: "checking" });
+  });
+
   it("expires a signed-in session the server reports as ended, and signs in again from there", () => {
     const expired = transitionSession(SIGNED_IN, { type: "sessionEnded" });
     expect(expired).toEqual({ status: "expired" });

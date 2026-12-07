@@ -87,4 +87,8 @@ describe("thread log", () => {
     expect(numbers(update.log.entries)).toEqual([3, 4]);
     expect(update.violations).toEqual([{ kind: "gap", expectedNumber: 2, receivedNumber: 1 }]);
   });
+
+  it("rejects a negative base", () => {
+    expect(() => emptyThreadLog(THREAD, -1)).toThrow(RangeError);
+  });
 });

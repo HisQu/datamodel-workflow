@@ -422,7 +422,7 @@ export function readModelVersionChecks(projectId: string, commit: string | null,
   });
 }
 
-function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
+export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
   const report = readObject(body, "model version checks");
   const process = readObject(report["process"], "process checks");
   const readiness = readObject(report["readiness"], "readiness");

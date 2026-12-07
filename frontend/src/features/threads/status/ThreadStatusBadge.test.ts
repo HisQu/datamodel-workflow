@@ -81,6 +81,23 @@ describe("the badge says a Run's progress in his colours", () => {
   });
 });
 
+// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working (a turn not started yet
+// too: T3 Code's Connecting ranks and colours as Working, a21d7887 Sidebar.logic.ts), Failed, Done while unseen; nothing
+// for ready, closed and offline (the connection shows apart). F54's set holds at the Run level (the orchestrator, 28 Nov).
+describe("the T3 labels a Run row shows", () => {
+  it.each([
+    ["input", "Eingabe", "Input"],
+    ["working", "Arbeitet", "Working"],
+    ["waiting", "Arbeitet", "Working"],
+    ["failed", "Fehlgeschlagen", "Failed"],
+    ["closed", "", ""],
+    ["offline", "", ""],
+  ] as const)("shows %s as %j / %j", async (status, de, en) => {
+    expect(await label("de", { status })).toBe(de);
+    expect(await label("en", { status })).toBe(en);
+  });
+});
+
 // Spec: T3 Code's precedence (the orchestrator, 23:36): Approval > Input > Working > Failed > Woke > Done > none. A woken
 // Run's "Woke" gives way to those four and takes Done's place.
 it("lets Approval, Input, Working and Failed outrank Woke, and Woke outrank Done", () => {
