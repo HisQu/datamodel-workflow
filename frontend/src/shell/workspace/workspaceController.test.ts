@@ -290,32 +290,32 @@ describe("the workspace owner (F90)", () => {
     await settle();
     expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads", "/profile"]);
     expect(second.address()).toBe("/p/fictional-project/threads");
-    // Spec: a section's own address is the top bar's section button (Q3): its newest tab in the last project, also one
-    // that moved on (`/threads` to Start work, F108).
-    // focuses the last project's newest tab of a section a project-less section address names.
-    {
-      rememberLastProject("fictional-project");
-      const first = start("/p/fictional-project/threads/new?request=r-1");
-      const startWork = first.active();
-      first.controller.open(startWork, "/p/fictional-project/documents", "newTab");
-      first.detach();
+  });
 
-      const second = start("/threads");
-      expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/new?request=r-1", "/p/fictional-project/documents"]);
-      expect(second.active()).toBe(startWork);
-    }
-    // Spec: a content link to a section from a project's tab is the section button too (Q3), in that project.
-    // focuses the tab's project's newest tab of a section a content link names.
-    {
-      const { controller, active, mountAll } = start("/p/fictional-project/threads/new?request=r-1");
-      const startWork = active();
-      controller.open(startWork, "/p/fictional-project/documents", "newTab");
-      mountAll();
-      controller.workspaceOf(active(), true).open("/threads", { placement: "content" });
-      await settle();
-      expect(controller.listTabs()).toHaveLength(2);
-      expect(active()).toBe(startWork);
-    }
+  // Spec: a section's own address is the top bar's section button (Q3): its newest tab in the last project, also one
+  // that moved on (`/threads` to Start work, F108).
+  it("focuses the last project's newest tab of a section a project-less section address names", () => {
+    rememberLastProject("fictional-project");
+    const first = start("/p/fictional-project/threads/new?request=r-1");
+    const startWork = first.active();
+    first.controller.open(startWork, "/p/fictional-project/documents", "newTab");
+    first.detach();
+
+    const second = start("/threads");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/new?request=r-1", "/p/fictional-project/documents"]);
+    expect(second.active()).toBe(startWork);
+  });
+
+  // Spec: a content link to a section from a project's tab is the section button too (Q3), in that project.
+  it("focuses the tab's project's newest tab of a section a content link names", async () => {
+    const { controller, active, mountAll } = start("/p/fictional-project/threads/new?request=r-1");
+    const startWork = active();
+    controller.open(startWork, "/p/fictional-project/documents", "newTab");
+    mountAll();
+    controller.workspaceOf(active(), true).open("/threads", { placement: "content" });
+    await settle();
+    expect(controller.listTabs()).toHaveLength(2);
+    expect(active()).toBe(startWork);
   });
 
   // Spec: each opening of a preparation makes its own Start key (`request`), but the same work is one tab (IM-SHELL).

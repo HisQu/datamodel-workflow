@@ -125,8 +125,10 @@ it("holds Try again while the step's LLM isn't run, and while its replacement is
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
 
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", {});
-  // Spec: review R2-01: until the PC's answer is read, nothing confirms the LLM runs, so Try again waits for it.
-  // holds Try again while the PC's LLMs are read.
+});
+
+// Spec: review R2-01: until the PC's answer is read, nothing confirms the LLM runs, so Try again waits for it.
+it("holds Try again while the PC's LLMs are read", async () => {
   vi.mocked(listRouteOptions).mockReturnValue(new Promise<RouteOptionListing>(() => undefined));
   await show(modelB);
 

@@ -74,7 +74,9 @@ it("opens on People with the person's panel when the address names a person", as
   await open("/access?person=dora");
   expect(pressed()).toEqual([i18n.t("access.people")]);
   expect(container.querySelector(`button[aria-label="${i18n.t("access.panel.close")}"]`)).not.toBeNull();
-  // opens on Groups without a person.
+});
+
+it("opens on Groups without a person", async () => {
   await open("/access");
   expect(pressed()).toEqual([i18n.t("access.groups")]);
 });
@@ -131,22 +133,22 @@ it("starts Add people at the project's Readers until the project chooses another
   await open("/access");
   await openAddPeople();
   expect(chosen()).toBe("Fictional helpers");
-  // Spec: Sol's round on b7ef5eb7f, P2 2: Add people starts only at a group its maker may give a
-  // newcomer, as the server says for a join link (GS-4): a lower group that gives Release, which
-  // the maker lacks, is not preset though it is the project's new-member group.
-  // starts Add people at the least powerful group the maker may give where the project's new-member group is not one.
-  {
-    const groups = [group("helpers", "Fictional helpers", "fictional-project", true), group("releasers", "Fictional releasers", "fictional-project", true)];
-    newMemberGroup = "releasers";
-    vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
-    vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(0, 1)));
-    await open("/access");
-    await openAddPeople();
+});
 
-    expect(chosenInAddPeople()).toBe("Fictional helpers");
-    // Walk 5 of 17 Nov, fault 3: the fallback was silent. One line says why it starts elsewhere.
-    expect(container.textContent).toContain(i18n.t("access.newMembers.startsElsewhere", { group: "Fictional releasers", start: "Fictional helpers" }));
-  }
+// Spec: Sol's round on b7ef5eb7f, P2 2: Add people starts only at a group its maker may give a
+// newcomer, as the server says for a join link (GS-4): a lower group that gives Release, which
+// the maker lacks, is not preset though it is the project's new-member group.
+it("starts Add people at the least powerful group the maker may give where the project's new-member group is not one", async () => {
+  const groups = [group("helpers", "Fictional helpers", "fictional-project", true), group("releasers", "Fictional releasers", "fictional-project", true)];
+  newMemberGroup = "releasers";
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(0, 1)));
+  await open("/access");
+  await openAddPeople();
+
+  expect(chosenInAddPeople()).toBe("Fictional helpers");
+  // Walk 5 of 17 Nov, fault 3: the fallback was silent. One line says why it starts elsewhere.
+  expect(container.textContent).toContain(i18n.t("access.newMembers.startsElsewhere", { group: "Fictional releasers", start: "Fictional helpers" }));
 });
 
 // Spec: Sol's round on b7ef5eb7f, P2 1: Change rules is its own permission, apart from Manage

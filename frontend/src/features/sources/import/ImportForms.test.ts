@@ -259,9 +259,11 @@ describe("Lokal", () => {
 
     expect(reason).toContain("still installing the DMW library");
     expect(reason).not.toMatch(/restart|next start/);
-    // Spec: the 27 Oct defect: a project without content has no import Workflow, and the form says so beside the
-    // button. The server gives every project the DMW library (ADR-0037 D2); nothing here adds it.
-    // says why it can't import documents into a project without content.
+  });
+
+  // Spec: the 27 Oct defect: a project without content has no import Workflow, and the form says so beside the
+  // button. The server gives every project the DMW library (ADR-0037 D2); nothing here adds it.
+  it("says why it can't import documents into a project without content", async () => {
     expect(await reasonWithoutContent()).toContain("This project has no content yet");
     expect(document.body.textContent).not.toContain("Add the DMW library");
   });
