@@ -106,6 +106,19 @@ class PhaseLog:
         self.started_at = now()
         self.phases: list[Phase] = []
         self.containers: dict[str, object] = {}
+        self._stopping = False
+
+    def stop(self) -> None:
+        """Stop what every phase runs; a phase begun from now on fails before it runs anything.
+        A phase is listed before it looks, so one begun meanwhile is stopped either way."""
+        self._stopping = True
+        for phase in list(self.phases):
+            phase.stop()
+
+    def _refuse_if_stopping(self, name: str) -> None:
+        if self._stopping:
+            message = f"{name} not started: the run is stopping"
+            raise InterruptedError(message)
 
     @contextlib.contextmanager
     def phase(self, name: str) -> Iterator[Phase]:
@@ -113,6 +126,7 @@ class PhaseLog:
         self.phases.append(phase)
         started = time.monotonic()
         try:
+            self._refuse_if_stopping(name)
             yield phase
         except BaseException:
             phase.status = PhaseStatus.FAILED

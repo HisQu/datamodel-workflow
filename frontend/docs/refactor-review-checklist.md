@@ -9,4 +9,4 @@
 5. Status changes go through a state machine; illegal transitions throw.
 6. New user-facing text is in both locales (`npm test` checks parity).
 7. Links use `appPaths`; item addresses are in the path, view state in the query.
-8. `npm run check` passes: types, lint, tests, file size (500 lines) and build.
+8. `just check-web` passes: types, lint, tests, file size (500 lines) and build.

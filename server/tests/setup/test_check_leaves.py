@@ -191,6 +191,51 @@ def test_the_gate_runs_every_leaf_whatever_the_record_says(checkout: Path) -> No
     assert [phase.name for phase in log.phases] == leaves
 
 
+# Spec: gate-speed-runner brief #7 (7 Dec 2026): the static lane runs its leaves side by side,
+# the first (check-generated) alone before the rest; every leaf still runs past a failure, the
+# failures are named in the list's order, and each leaf's output is printed whole, not interleaved.
+def test_side_by_side_the_first_leaf_runs_alone_and_every_leaf_runs(
+    checkout: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    static_checks: ModuleType = importlib.import_module("gate_runner.static_checks")
+    phases: ModuleType = importlib.import_module("gate_runner.phases")
+    log = phases.PhaseLog("dmw-gate-0000abcd", "0000abc", phases.Scope.STATIC_ONLY)
+    leaves = ["check-first", "check-last", "check-broken"]
+
+    with pytest.raises(static_checks.GateError, match=r"1 of 3 recipes failed: check-broken$"):
+        static_checks.run_static_checks(checkout, log, keep_going=True, recipes=leaves, parallel=2)
+
+    ran = {phase.name: phase for phase in log.phases}
+    assert set(ran) == set(leaves)
+    assert all(ran["check-first"].ended_at <= ran[leaf].started_at for leaf in leaves[1:])
+    # Each block of the side-by-side leaves, from its header to the next: its own output alone.
+    blocks = capfd.readouterr().out.split("\n== ")[1:]
+    assert sorted(block.split("\n", 1)[0] for block in blocks) == [
+        "check-broken: FAILED",
+        "check-last: passed",
+    ]
+    for block in blocks:
+        assert ("last-ran" in block) == block.startswith("check-last")
+        assert ("(exit 3)" in block) == block.startswith("check-broken")
+
+
+# Spec: Sol r1 S1 on gate-speed-runner (7 Dec 2026): once a run stops, a phase begun afterwards
+# fails before its body runs, so a leaf a worker picked up late starts no command.
+def test_a_phase_begun_after_the_run_stopped_runs_nothing() -> None:
+    phases: ModuleType = importlib.import_module("gate_runner.phases")
+    log = phases.PhaseLog("dmw-gate-0000abcd", "0000abc", phases.Scope.STATIC_ONLY)
+    ran: list[str] = []
+    log.stop()
+
+    with pytest.raises(InterruptedError), log.phase("check-late"):
+        ran.append("check-late")
+
+    assert ran == []
+    assert [(phase.name, phase.status) for phase in log.phases] == [
+        ("check-late", phases.PhaseStatus.FAILED)
+    ]
+
+
 # Spec: the orchestrator, 31 Oct 2026 (PK-4+5: tsc failed against a stale generated OpenAPI type
 # and hid the generated patch): check-generated is the first static leaf, before the typechecks
 # that read what it generates, in every run of the list (the gate, `just check-leaves`, `just
@@ -202,4 +247,4 @@ def test_check_generated_is_the_first_static_leaf() -> None:
     leaves = static_checks.check_recipes(repository)
 
     assert leaves[0] == "check-generated"
-    assert {"check-web", "check-connector"} <= set(leaves[1:])
+    assert {"check-web-types", "check-web-lint", "check-connector"} <= set(leaves[1:])

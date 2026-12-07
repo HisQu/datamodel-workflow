@@ -163,10 +163,10 @@ def gate(
                 leaves = [leaf for leaf in leaves if leaf != SERVER_TESTS_RECIPE]
             # Every leaf runs past a failure, so one round names every failing check (PK-2: six
             # fleet rounds for six findings, 31 Oct 2026); a merge gate's too, whose failures
-            # are fixed together. The rest cost minutes within this one job.
+            # are fixed together, `workers` at once (9 min one after another, 7 Dec 2026).
             try:
                 run_static_checks(
-                    checkout, phases, environment=environment, keep_going=True, recipes=leaves
+                    checkout, phases, environment, keep_going=True, recipes=leaves, parallel=workers
                 )
             finally:
                 print(f"\nThe static checks, leaf by leaf:\n{leaf_table(leaves, phases)}")

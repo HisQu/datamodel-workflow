@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Final, TextIO, override
 from . import avoided_hosts
 from .common import CHECK_OUTPUTS_RESULT, COORDINATOR_UNREACHABLE, GateError, capture
 from .memory import memory_sampled
-from .plan import LANES, SHARD_ASKS, UNIT_VARIABLE, Need, Purpose, declared_containers
+from .plan import LANES, LONGEST_RUN, SHARD_ASKS, UNIT_VARIABLE, Need, Purpose, declared_containers
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -46,6 +46,9 @@ DONE: Final = "done"
 CANCELLED: Final = "cancelled"
 # DMW's jobs stay at or below 550, after OWL-RS's (the fleet's owner, 26 Oct 2026).
 PRIORITY: Final = 540
+# A gate waits for its longest lane, so the longest asks for 550 and each shorter one a point less
+# per minute: the fleet starts equal priorities shortest first (its TR-220, gate report 7 Dec 2026).
+PRIORITY_CEILING: Final = 550
 PRIORITY_REASON: Final = "DMW's gate before a push (`just gate`); DMW stays at or below 550"
 GROUP: Final = "dmw"
 # Inside a job: the host's DMW cache (scripts/fleet/README.md), the root the Linux toolchain uses
@@ -204,7 +207,7 @@ def job(
         "id": job_stem(unit),
         "group": GROUP,
         "kind": kind,
-        "priority": PRIORITY,
+        "priority": max(PRIORITY, PRIORITY_CEILING - (LONGEST_RUN - ask.est_min)),
         "priority_reason": unit.decides if unit.purpose is Purpose.MERGE else PRIORITY_REASON,
         "est_min": ask.est_min,
         "steps": [step],
