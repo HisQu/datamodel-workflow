@@ -52,14 +52,15 @@ const readProposalOutcome = (body: unknown): ProposalOutcome =>
 /**
  * Open a change set with the edits as its first commit, unless they change nothing. A new
  * Workflow under a name a current one holds saves as its next version where its edit says so
- * (`intent`; `exact_items` is a seed loader's, never the app's). With `retryKey`, a proposal
- * sent again, such as after a lost response, finds the change set the first one opened.
+ * (`intent`; `exact_items` and `replays_recorded_history` are a seed loader's, never the
+ * app's). With `retryKey`, a proposal sent again, such as after a lost response, finds the
+ * change set the first one opened.
  */
 export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[], retryKey?: string): Promise<ProposalOutcome> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
-    body: jsonBody({ title, description: "", edits: [...edits], exact_items: false, client_key: retryKey ?? null } satisfies ApiSchema<"ChangeSetProposalBody">),
+    body: jsonBody({ title, description: "", edits: [...edits], exact_items: false, replays_recorded_history: false, client_key: retryKey ?? null } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readProposalOutcome,
   });
 }
@@ -69,7 +70,7 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
   return requestJson({
     method: "POST",
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}/commits`,
-    body: jsonBody({ expected_head: expectedHead, edits: [...edits], exact_items: false } satisfies ApiSchema<"ChangeSetCommitBody">),
+    body: jsonBody({ expected_head: expectedHead, edits: [...edits], exact_items: false, replays_recorded_history: false } satisfies ApiSchema<"ChangeSetCommitBody">),
     decodeResponse: () => undefined,
   });
 }
