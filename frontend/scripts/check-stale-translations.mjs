@@ -10,13 +10,16 @@
 //   npm run i18n:stale -- --accept  record the current English as the source of every
 //                                   German text, after a translation pass
 //   npm run i18n:stale -- --accept <key> …  the same for single keys
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { translationState } from "../src/i18n/translationState.ts";
 import { readableJsonText } from "../src/shared/formatting/readableJson.ts";
-import { hashText, LOCALES, readLocale } from "./localeTexts.mjs";
+import { LOCALES, readLocale } from "./localeTexts.mjs";
 
 const SOURCES = path.resolve(LOCALES, "..", "translation-sources.de.json");
+
+export const hashText = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 16);
 
 function writeSources(sources) {
   fs.writeFileSync(SOURCES, `${readableJsonText(Object.fromEntries(sources))}\n`);

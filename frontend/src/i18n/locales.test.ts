@@ -125,11 +125,6 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "closed_by_participant",
     "reopened_by_host",
   ],
-  // Terra TR-B1b-05: the log showed the raw key `threads.events.workflow.run_to`.
-  "threads.events.workflow": [...WORKFLOW_EVENT_KINDS, ...WORKFLOW_EVENT_VARIANTS],
-  "versions.reasons": CHANGE_REASONS,
-  "workflows.legend.samples": LEGEND_SAMPLES,
-  "workflows.legend.meanings": LEGEND_SAMPLES,
   "threads.handOff.offerStates": ["pending", "accepted", "declined", "withdrawn", "expired"],
   "threads.hosting.unavailable": ["not_installed", "not_logged_in", "failed", "no_key"],
   "threads.hosting.fit": ["no", "unknown"],
@@ -177,6 +172,15 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "ontologyViewer.proposals.problems": DRAFT_PROBLEMS,
 };
 
+/** Keys built at run time and translated without a count, so only the key itself, never a plural form, gives words. */
+const KEY_GROUPS_WITHOUT_COUNT: Record<string, readonly string[]> = {
+  // Terra TR-B1b-05: the log showed the raw key `threads.events.workflow.run_to`.
+  "threads.events.workflow": [...WORKFLOW_EVENT_KINDS, ...WORKFLOW_EVENT_VARIANTS],
+  "versions.reasons": CHANGE_REASONS,
+  "workflows.legend.samples": LEGEND_SAMPLES,
+  "workflows.legend.meanings": LEGEND_SAMPLES,
+};
+
 function keysBuiltAtRunTime(): string[] {
   return [
     ...Object.entries(KEY_GROUPS_BUILT_AT_RUN_TIME).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`)),
@@ -216,6 +220,8 @@ describe("locales", () => {
 
   it.each(Object.entries(LOCALES))("%s has every key the code builds at run time", (_language, locale) => {
     expect(keysBuiltAtRunTime().filter((key) => !hasKey(locale, key))).toEqual([]);
+    const exact = Object.entries(KEY_GROUPS_WITHOUT_COUNT).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`));
+    expect(exact.filter((key) => !locale.has(key))).toEqual([]);
   });
 
   // Spec: the orchestrator's item of 3 Nov ("1 neuere Vorschläge" in the knowledge data inbox): words after a count

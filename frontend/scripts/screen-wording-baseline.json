@@ -1,7 +1,8 @@
 {
-  "connector/page.json adapter C-german": {"count": 1, "reason": "\"Adapter\" is German too"},
-  "connector/page.json details C-german": {"count": 1, "reason": "\"Details\" is German too"},
-  "connector/page.json version C-german": {"count": 1, "reason": "\"Version\" is German too"},
+  "src/features/batches/BatchPage.tsx \"{value} #{value}\" C-entry-number": {
+    "count": 1,
+    "reason": "a document's key and its segment path (<document> #<segment>), not an entry number"
+  },
   "src/features/connectors/GetTheConnector.tsx \"SHA-256\" C-jsx-words": {
     "count": 1,
     "reason": "the name of the checksum, the same in every language"
@@ -60,7 +61,7 @@
   },
   "web errors.referenceLabel C-id-placeholder": {
     "count": 1,
-    "reason": "the request reference a person quotes when they report a failure; behind the failure's details"
+    "reason": "the request reference a person quotes when they report a failure, shown with the report button"
   },
   "web errors.requestReference C-id-placeholder": {
     "count": 1,
@@ -84,7 +85,7 @@
   },
   "web sources.document.title C-id-placeholder": {
     "count": 1,
-    "reason": "a document's key is its name in its corpus; the heading waits until it is read"
+    "reason": "the heading names a document by its metadata title, and by its key in its corpus only where it has none (documentNames)"
   },
   "web sources.import.result.uploaded_one C-id-placeholder": {
     "count": 1,
@@ -96,10 +97,14 @@
   },
   "web threads.toolTurn.sourceVersionSummary C-id-placeholder": {
     "count": 1,
-    "reason": "a tool's input source at its short git commit (shortReference); IM-RULES wants a readable version instead: routed to the orchestrator"
+    "reason": "a tool's input source shown as its full <collection ID>@<commit ID> and again its short commit (shortReference); IM-RULES wants a readable version: routed to the orchestrator"
   },
   "web workflows.edit.key C-id-placeholder": {
     "count": 1,
     "reason": "a step's key in the editor's inspector, in code type, which the author binds by"
+  },
+  "web workflows.legend.portSample \"corpus · Text\" C-german": {
+    "count": 1,
+    "reason": "the legend's sample port names a value kind as the graph prints it, the same in both languages"
   }
 }

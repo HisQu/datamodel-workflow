@@ -1,6 +1,5 @@
 // The UI texts as the frontend's checks read them: one map per language from the locale files,
 // and the screen texts the seed items bring with them.
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,9 +8,6 @@ const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const REPOSITORY = path.dirname(FRONTEND);
 export const LOCALES = path.join(FRONTEND, "src", "i18n", "locales");
 export const SEED = path.join(REPOSITORY, "server", "seed");
-
-/** How `translation-sources.de.json` records the English text a German one was translated from. */
-export const hashText = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 16);
 
 /** Every leaf as `area.dotted.key -> text`, with the area taken from the file name. */
 export function readLocale(language) {
