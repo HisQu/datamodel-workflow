@@ -61,34 +61,31 @@ async def test_diff_preserves_the_original_typed_literal_without_false_changes(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("operation", ["LOAD", "CLEAR", "DROP", "ADD", "MOVE", "COPY"])
-async def test_graph_management_is_refused_even_when_silent(
-    store: OxigraphKnowledgeStore, operation: str
-) -> None:
-    with pytest.raises(DmwError) as refused:
-        await store.scratch_update(
-            [], Iri("urn:marker"), (f"{operation} SILENT GRAPH <urn:marker>",)
-        )
-    assert refused.value.code is ErrorCode.COMPANION_EDIT_UNSUPPORTED
-    assert refused.value.details["reason"] == "unsupported_operation"
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "update",
     [
-        "\\u004cOAD <https://fictional.invalid/never-fetch>",
-        "INSERT { GRAPH <urn:marker> { <urn:s> <urn:p> ?o } } "
-        "WHERE { service <https://fictional.invalid/never-fetch> { ?s ?p ?o } }",
-        "INSERT DATA { } # x\r; LOAD <https://fictional.invalid/never-fetch>",
+        *(
+            pytest.param(f"{operation} SILENT GRAPH <urn:marker>", id=f"{operation} SILENT")
+            for operation in ("LOAD", "CLEAR", "DROP", "ADD", "MOVE", "COPY")
+        ),
+        pytest.param("\u004cOAD <https://fictional.invalid/never-fetch>", id="escaped LOAD"),
+        pytest.param(
+            "INSERT { GRAPH <urn:marker> { <urn:s> <urn:p> ?o } } "
+            "WHERE { service <https://fictional.invalid/never-fetch> { ?s ?p ?o } }",
+            id="SERVICE in WHERE",
+        ),
+        pytest.param(
+            "INSERT DATA { } # x\r; LOAD <https://fictional.invalid/never-fetch>",
+            id="LOAD after a comment ended by CR",
+        ),
     ],
-    ids=["escaped LOAD", "SERVICE in WHERE", "LOAD after a comment ended by CR"],
 )
-async def test_remote_operations_are_refused_through_the_one_guard(
+async def test_graph_management_is_refused_even_when_silent(
     store: OxigraphKnowledgeStore, update: str
 ) -> None:
     with pytest.raises(DmwError) as refused:
         await store.scratch_update([], Iri("urn:marker"), (update,))
+    assert refused.value.code is ErrorCode.COMPANION_EDIT_UNSUPPORTED
     assert refused.value.details["reason"] == "unsupported_operation"
 
 

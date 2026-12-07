@@ -60,19 +60,22 @@ FAILED: Final = CheckStatus.FAILED
 CANNOT_RUN: Final = CheckStatus.CANNOT_RUN
 
 
-def test_a_report_without_the_reasoning_cannot_run_and_never_passes() -> None:
-    """A shapes-only pass is the hidden pass section 9 forbids."""
-    report = _report(shapes=PASSED)
-    assert report.status is PASSED, "the report alone would read as a pass"
+@pytest.mark.parametrize(
+    ("report", "reads_as"),
+    [
+        # A shapes-only pass is the hidden pass section 9 forbids.
+        (_report(shapes=PASSED), PASSED),
+        (_report(), None),
+    ],
+    ids=["shapes only", "empty"],
+)
+def test_a_report_without_the_reasoning_cannot_run_and_never_passes(
+    report: CheckReport, reads_as: CheckStatus | None
+) -> None:
+    if reads_as is not None:
+        assert report.status is reads_as, "the report alone would read as a pass"
 
     gate = acceptance_gate(report)
-
-    assert gate.status is CANNOT_RUN
-    assert gate.reasoning_missing
-
-
-def test_an_empty_report_cannot_run() -> None:
-    gate = acceptance_gate(_report())
 
     assert gate.status is CANNOT_RUN
     assert gate.reasoning_missing

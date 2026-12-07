@@ -61,24 +61,31 @@ def test_a_changed_file_is_read_as_the_pre_release_it_names(version: str) -> Non
 
 
 @pytest.mark.parametrize(
-    "version",
-    ["1.1.0", "1.1.0-dev", "1.0.9-dev", "2.0.0", "1.2.0-..", "1.2.0-01", "01.2.0-dev"],
+    "turtle",
+    [
+        *(
+            pytest.param(_changed_file(version), id=version)
+            for version in (
+                "1.1.0",
+                "1.1.0-dev",
+                "1.0.9-dev",
+                "2.0.0",
+                "1.2.0-..",
+                "1.2.0-01",
+                "01.2.0-dev",
+            )
+        ),
+        pytest.param(
+            _changed_file("1.2.0-dev")
+            + b"<https://w3id.org/hisqu/dmw/terms> <http://www.w3.org/2002/07/owl#versionInfo>"
+            b' "1.1.0" .\n',
+            id="a second version statement in the full IRI spelling",
+        ),
+    ],
 )
-def test_a_changed_file_that_names_no_later_pre_release_is_refused(version: str) -> None:
+def test_a_changed_file_that_names_no_later_pre_release_is_refused(turtle: bytes) -> None:
     """W-12: the file, not the record, says it is a pre-release; only a SemVer pre-release
     of a later version follows the release."""
-    with pytest.raises(DmwError) as refused:
-        released_ontologies._identify("dmw-terms", _ENTRY, _changed_file(version))  # noqa: SLF001
-
-    assert refused.value.code is ErrorCode.STORED_CONTENT_INVALID
-
-
-def test_a_second_version_statement_in_the_full_iri_spelling_is_refused() -> None:
-    owl_version_info = "<http://www.w3.org/2002/07/owl#versionInfo>"
-    turtle = _changed_file("1.2.0-dev") + (
-        f'<https://w3id.org/hisqu/dmw/terms> {owl_version_info} "1.1.0" .\n'.encode()
-    )
-
     with pytest.raises(DmwError) as refused:
         released_ontologies._identify("dmw-terms", _ENTRY, turtle)  # noqa: SLF001
 

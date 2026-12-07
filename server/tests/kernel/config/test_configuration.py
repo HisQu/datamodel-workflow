@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import tomllib
-from importlib import resources
 from typing import TYPE_CHECKING
 from unittest.mock import ANY
 
 import pytest
 
 from dmw.kernel.config import (
-    DEFAULTS_FILE_NAME,
     LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE,
     load_settings,
 )
@@ -77,33 +74,35 @@ def test_environment_overrides_local_file(tmp_path: Path, monkeypatch: pytest.Mo
     assert settings.server.host == "192.0.2.10"
 
 
+@pytest.mark.parametrize(
+    ("variable", "value", "setting", "secret"),
+    [
+        ("DMW_SERVER__PORT", "not-a-port-7731", "server.port", "not-a-port-7731"),
+        (
+            "DMW_MONGO__CONNECTION_URL",
+            "http://fictional-user:hunter2@db.invalid",
+            "mongo.connection_url",
+            "hunter2",
+        ),
+    ],
+    ids=["an invalid value", "a secret"],
+)
 def test_invalid_environment_value_names_the_setting_but_not_the_value(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, variable: str, value: str, setting: str, secret: str
 ) -> None:
-    monkeypatch.setenv("DMW_SERVER__PORT", "not-a-port-7731")
+    monkeypatch.setenv(variable, value)
 
     with pytest.raises(DmwError) as raised:
         load_settings(local_configuration_file=None)
 
     error = raised.value
     assert error.code is ErrorCode.CONFIGURATION_INVALID
-    assert "server.port" in error.message
+    assert setting in error.message
     assert error.details["problems"] == [
-        {"setting": "server.port", "environment_variable": "DMW_SERVER__PORT", "problem": ANY}
+        {"setting": setting, "environment_variable": variable, "problem": ANY}
     ]
-    assert "not-a-port-7731" not in str(error)
-    assert "not-a-port-7731" not in str(error.details)
-
-
-def test_secret_setting_value_is_never_echoed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DMW_MONGO__CONNECTION_URL", "http://fictional-user:hunter2@db.invalid")
-
-    with pytest.raises(DmwError) as raised:
-        load_settings(local_configuration_file=None)
-
-    assert "mongo.connection_url" in raised.value.message
-    assert "hunter2" not in str(raised.value)
-    assert "hunter2" not in str(raised.value.details)
+    assert secret not in str(error)
+    assert secret not in str(error.details)
 
 
 @pytest.mark.parametrize(
@@ -129,17 +128,14 @@ def test_invalid_local_file_names_the_setting(
     assert named_setting in raised.value.message
 
 
-def test_missing_local_file_stops_startup(tmp_path: Path) -> None:
+@pytest.mark.parametrize("local_file", [None, "[server\nport = "], ids=["missing", "not TOML"])
+def test_missing_local_file_stops_startup(tmp_path: Path, local_file: str | None) -> None:
+    local = tmp_path / "local.toml"
+    if local_file is not None:
+        local.write_text(local_file, encoding="utf-8")
+
     with pytest.raises(DmwError) as raised:
-        load_settings(local_configuration_file=tmp_path / "does-not-exist.toml")
-
-    assert raised.value.code is ErrorCode.CONFIGURATION_INVALID
-    assert raised.value.cause is not None
-
-
-def test_local_file_that_is_not_toml_stops_startup(tmp_path: Path) -> None:
-    with pytest.raises(DmwError) as raised:
-        settings_with_local_configuration(tmp_path, "[server\nport = ")
+        load_settings(local_configuration_file=local)
 
     assert raised.value.code is ErrorCode.CONFIGURATION_INVALID
     assert raised.value.cause is not None

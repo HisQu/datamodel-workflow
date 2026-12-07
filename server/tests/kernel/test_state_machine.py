@@ -82,23 +82,21 @@ def test_unlisted_transition_raises_typed_error(
     )
 
 
-def test_ambiguous_definition_is_rejected() -> None:
+@pytest.mark.parametrize(
+    "transitions",
+    [
+        [
+            Transition(ChangeSetState.OPEN, ChangeSetEvent.SUBMIT, ChangeSetState.IN_REVIEW),
+            Transition(ChangeSetState.OPEN, ChangeSetEvent.SUBMIT, ChangeSetState.MERGED),
+        ],
+        [],
+    ],
+    ids=["ambiguous", "empty"],
+)
+def test_ambiguous_definition_is_rejected(
+    transitions: list[Transition[ChangeSetState, ChangeSetEvent]],
+) -> None:
     with pytest.raises(DmwError) as raised:
-        StateMachine(
-            name="ambiguous",
-            transitions=[
-                Transition(ChangeSetState.OPEN, ChangeSetEvent.SUBMIT, ChangeSetState.IN_REVIEW),
-                Transition(ChangeSetState.OPEN, ChangeSetEvent.SUBMIT, ChangeSetState.MERGED),
-            ],
-        )
-
-    assert raised.value.code is ErrorCode.STATE_MACHINE_DEFINITION_INVALID
-
-
-def test_empty_definition_is_rejected() -> None:
-    empty_transitions: list[Transition[ChangeSetState, ChangeSetEvent]] = []
-
-    with pytest.raises(DmwError) as raised:
-        StateMachine(name="empty", transitions=empty_transitions)
+        StateMachine(name="invalid", transitions=transitions)
 
     assert raised.value.code is ErrorCode.STATE_MACHINE_DEFINITION_INVALID
