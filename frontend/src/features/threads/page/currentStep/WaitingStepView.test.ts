@@ -101,15 +101,15 @@ it("offers Talk with the agent below a change set's review whose request offers 
   // A curator who may decide but not run the agent (a saved Run they don't host) sees why the talk isn't theirs.
   await show(request({ kind: "review_change_set", input: "change_set", talk: "talk-step@1" }, [changeSetInput]), null, "saved_not_host");
   expect(container.textContent).toMatch(/^review of cs-fictional in step thread-1 talk about change_set at 7, not now: .+/);
-});
-
-// Proposal 0.8, O1, "How E2 is built" (Johannes, 3 Nov): the talk is the common review part's, so a memory review offers it too.
-it("offers Talk with the agent below a memory review whose request offers it", async () => {
-  const memoryInput = { slot: "memory", from_entry: 5, text: "", value: null } as unknown as HumanStepRequestedPayload["inputs"][number];
-  await show(request({ kind: "review_memory", input: "memory", talk: "talk-step@1" }, [memoryInput]), null);
-  expect(container.textContent).toBe("memory review talk about ? at 7");
-  await show(request({ kind: "review_memory", input: "memory" }, [memoryInput]), null);
-  expect(container.textContent).toBe("memory review");
+  // Proposal 0.8, O1, "How E2 is built" (Johannes, 3 Nov): the talk is the common review part's, so a memory review offers it too.
+  // offers Talk with the agent below a memory review whose request offers it.
+  {
+    const memoryInput = { slot: "memory", from_entry: 5, text: "", value: null } as unknown as HumanStepRequestedPayload["inputs"][number];
+    await show(request({ kind: "review_memory", input: "memory", talk: "talk-step@1" }, [memoryInput]), null);
+    expect(container.textContent).toBe("memory review talk about ? at 7");
+    await show(request({ kind: "review_memory", input: "memory" }, [memoryInput]), null);
+    expect(container.textContent).toBe("memory review");
+  }
 });
 
 // Spec: F105, TR-B1b-04, and the orchestrator's web audit of 25 Nov (item A): a review a talk renewed opens on the person's

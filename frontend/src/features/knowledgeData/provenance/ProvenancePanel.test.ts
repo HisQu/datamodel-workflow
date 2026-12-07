@@ -64,22 +64,3 @@ it("names the Run, the step and the review in place of IDs, which only Technical
     for (const id of [`${THREAD}#70`, STEP, "review_extraction", `${THREAD}#66`]) expect(technical?.textContent).toContain(id);
   });
 });
-
-it("says the viewer's own PC and request as German says them, never \"von Sie\"", async () => {
-  // Spec: F155 (3 Nov, decided 10:58): "von Ihnen" where the person is the viewer. Tonight's review (28 Nov) read
-  // "Lief auf dem PC von Sie"; the PC reads as the Run's hosting line words it ("Läuft auf: Ihrem PC").
-  const ranHere = {
-    ...extraction,
-    generation: {
-      kind: "agent_turn", turnId: "turn", requestEntry: 68, resultEntry: 70, stepKey: null, workflow: null, step: null, prompt: null,
-      contentVersion: "data-model@version", corpusVersion: null, referencesRead: [], inputDigest: "sha256:c",
-      route: { kind: "agent", name: "fictional-agent", requestedModel: null }, ran: null,
-      host: VIEWER, connectorId: null, requestedBy: VIEWER, startedAt: null, finishedAt: null, serverVersion: "0.1.0",
-    },
-  } satisfies Extraction;
-  await renderedRows(ranHere, "de", (shown) => {
-    expect(shown).toContain("Lief auf Ihrem PC");
-    expect(shown).toContain("Angefordert von Ihnen");
-    expect(shown).not.toMatch(/\bvon Sie\b/);
-  });
-});

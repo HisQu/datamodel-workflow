@@ -142,14 +142,10 @@ describe("unitName", () => {
     const review = checked([]);
     expect(unitName(monk, named(review, "en"))).toBe("Monk");
     expect(unitName(monk, named(review, "de"))).toBe("Mönch");
+    // Sol S2: an added label is read by the one N-Triples parser, escapes included.
+    const abbey: ReviewUnit = { ...termUnit("Abbey", "class"), addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`] };
+    expect(unitName(abbey, named({ ...fictionalReview(), conflictCheck: null }, "de"))).toBe('Abtei "Nord"');
   });
-});
-
-// Sol S2: an added label is read by the one N-Triples parser, escapes included.
-it("reads an added label with escaped quotes as its text", () => {
-  const abbey: ReviewUnit = { ...termUnit("Abbey", "class"), addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`] };
-  const review = fictionalReview();
-  expect(unitName(abbey, named({ ...review, conflictCheck: null }, "de"))).toBe('Abtei "Nord"');
 });
 
 // Usability round 4 (P1, P-F, his "raw iris"): "trigger_bearer" in the outline is a raw identifier. "Show labels;
@@ -171,9 +167,7 @@ describe("a term without a label in the conflict check", () => {
   // set; the review's term names hold the data model's label at the change set's model version.
   it("is named by the data model's label the review's term names hold", () => {
     expect(unitName(removed([]), named(unchecked, "en", { [`${EX}trigger_bearer`]: "Holder trigger" }))).toBe("Holder trigger");
-  });
-
-  it("is named by a label among its removed triples, any label property", () => {
+    // Else by a label among its removed triples, any label property.
     expect(unitName(removed([`<${EX}trigger_bearer> ${PREFERRED} "Pfründeninhaber"@de .`]), named(unchecked, "de"))).toBe("Pfründeninhaber");
   });
 

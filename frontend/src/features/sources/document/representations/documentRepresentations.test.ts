@@ -7,17 +7,11 @@ describe("the representation a document opens with", () => {
     expect(openingRepresentation(["annotations", "questions"], null, null)).toBe("annotations");
     expect(openingRepresentation([], null, null)).toBeNull();
     expect(openingRepresentation(["questions"], null, null)).toBeNull();
-  });
-
-  it("is the remembered choice where this document has it", () => {
+    // is the remembered choice where this document has it.
     expect(openingRepresentation(["statements", "annotations"], null, "annotations")).toBe("annotations");
-  });
-
-  it("falls back to the rule where the remembered choice is missing on this document", () => {
+    // falls back to the rule where the remembered choice is missing on this document.
     expect(openingRepresentation(["statements"], null, "questions")).toBe("statements");
-  });
-
-  it("is the one a shared address names, before the remembered one", () => {
+    // is the one a shared address names, before the remembered one.
     expect(openingRepresentation(["statements", "annotations"], "statements", "annotations")).toBe("statements");
   });
 });

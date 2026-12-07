@@ -69,19 +69,19 @@ it("names the library a refused item belongs to, in German and English, without 
   expect(await show("en", inWorkingApp(notice(REFUSAL)))).toContain("Belongs to the library Fictional basis");
 });
 
-// Spec: P-B: where it can be done: the library's name opens it where the reader may open it.
-it("links the library's name to the library where the reader may open it", async () => {
-  await show("de", inWorkingApp(notice(REFUSAL), true));
-  const link = container.querySelector("a");
-  expect(link?.textContent).toBe("Fictional basis");
-  expect(link?.getAttribute("href")).toBe(`/p/${LIBRARY_ID}/settings`);
-});
-
 // Spec: Sol B1: a project's name is text, never markup that could point the link elsewhere.
 it("shows a library name holding markup as text, with the link still to the library", async () => {
   const name = '</project><project to="https://example.invalid">Fictional basis</project><project>';
   await show("en", inWorkingApp(notice(REFUSAL), true, name));
   expect([...container.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[name, `/p/${LIBRARY_ID}/settings`]]);
+  // Spec: P-B: where it can be done: the library's name opens it where the reader may open it.
+  // links the library's name to the library where the reader may open it.
+  {
+    await show("de", inWorkingApp(notice(REFUSAL), true));
+    const link = container.querySelector("a");
+    expect(link?.textContent).toBe("Fictional basis");
+    expect(link?.getAttribute("href")).toBe(`/p/${LIBRARY_ID}/settings`);
+  }
 });
 
 const OUTDATED: ProblemDetails = {
@@ -99,14 +99,14 @@ it("tells the reader to update the connector on their own PC, by its name, in Ge
   const english = await show("en", inWorkingApp(notice(OUTDATED)));
   expect(english).toContain("DMW Connector is out of date");
   expect(english).toContain("Update the DMW Connector on Fictional laptop, then run the step again.");
-});
-
-// Spec: TA-4: another person's PC stays unnamed, even where the reader has PCs of their own.
-it("says the PC the Run runs on where the connector isn't one of the reader's own", async () => {
-  ownConnectors.splice(0, ownConnectors.length, { connectorId: "01a18ef4-0000-7000-8000-0000000000c2", name: "Fictional desktop", status: { online: true } });
-  const english = await show("en", inWorkingApp(notice(OUTDATED)));
-  expect(english).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
-  expect(english).not.toContain("Fictional desktop");
+  // Spec: TA-4: another person's PC stays unnamed, even where the reader has PCs of their own.
+  // says the PC the Run runs on where the connector isn't one of the reader's own.
+  {
+    ownConnectors.splice(0, ownConnectors.length, { connectorId: "01a18ef4-0000-7000-8000-0000000000c2", name: "Fictional desktop", status: { online: true } });
+    const english = await show("en", inWorkingApp(notice(OUTDATED)));
+    expect(english).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
+    expect(english).not.toContain("Fictional desktop");
+  }
 });
 
 /** A refused project creation as the server sends it since GS-8: an installation permission, with no project. */

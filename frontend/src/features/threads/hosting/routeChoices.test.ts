@@ -38,14 +38,13 @@ const UNLISTED: RouteOption = {
 };
 
 describe("how a route fits the Thread's turns (Q-63)", () => {
-  it("is unchecked until the server answered, or for a route it did not list", () => {
-    expect(routeFitOf(null, KNOWN.route)).toEqual({ kind: "unchecked" });
-    expect(routeFitOf([KNOWN], { kind: "api_key", route_id: "elsewhere", model_id: "m" })).toEqual({ kind: "unchecked" });
-    expect(routeFitOf([KNOWN], null)).toEqual({ kind: "unchecked" });
-  });
 
   it("fits when the server found every turn's capabilities", () => {
     expect(routeFitOf([KNOWN, UNLISTED], { kind: "agent", agent_id: "fake", model_id: "fake-model-a" })).toEqual({ kind: "fits" });
+    // is unchecked until the server answered, or for a route it did not list.
+    expect(routeFitOf(null, KNOWN.route)).toEqual({ kind: "unchecked" });
+    expect(routeFitOf([KNOWN], { kind: "api_key", route_id: "elsewhere", model_id: "m" })).toEqual({ kind: "unchecked" });
+    expect(routeFitOf([KNOWN], null)).toEqual({ kind: "unchecked" });
   });
 
   it("names each turn's gaps, and keeps unknown apart from lacking", () => {

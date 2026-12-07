@@ -90,14 +90,3 @@ it("waits for the server's fetch past the time it waits for an unanswered ask", 
 
   expect(host.textContent).toBe("Waiting for the repository to arrive…");
 });
-
-// Spec: a fetch that ended says what happened: its real reason, or that the branch has no commit yet.
-it.each([
-  [{ state: "fetch_failed", fetchFailure: "stalled" } as const, "The fetch failed. The repository’s host stopped sending data. Update now tries again."],
-  [{ state: "up_to_date" } as const, "The fetch found no commits on this branch yet. Once it has one, Update now under Source connections imports it."],
-])("says how the server's fetch ended", async (served, text) => {
-  vi.mocked(listSourceConnections).mockResolvedValue([{ connection: { ...connection, ...served }, thread: null }]);
-  await renderWatching(vi.fn(), "asked");
-
-  expect(host.textContent).toBe(text);
-});

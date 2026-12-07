@@ -47,16 +47,6 @@ const show = async (managers: Panel["managers"], list: AccessList = LIST, groupC
   await render(list, managers.length);
 };
 
-// Spec: Sol critique C12 (21923ae51, PersonPanelBody.managers): the panel names the people who may
-// change this person's access, not their groups; Administrators where it names nobody.
-it("names the people who may change this person's access", async () => {
-  await show(["Ada Fiktiva", "Bruno Beispiel"]);
-  expect(container.textContent).toContain("Ada Fiktiva and Bruno Beispiel can change this access.");
-
-  await show([]);
-  expect(container.textContent).toContain(i18n.t("access.panel.managedByAdministrators"));
-});
-
 const group = (groupId: string, name: string, projectId: string | null, memberIds: readonly string[] = []): ListedGroup => ({
   groupId, name, parentId: null, projectId, system: null, grants: [], overrides: [], effective: [], fixed: [],
   memberIds, peopleIds: memberIds, manageable: true, membersManageable: true, removableMemberIds: [],

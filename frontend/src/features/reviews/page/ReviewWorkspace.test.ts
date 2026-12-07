@@ -183,23 +183,17 @@ it("in a Run's step, puts the outline and the context in the Run page's margins"
   expect(container.textContent).toContain("focus:");
   expect(container.textContent).not.toContain("outline");
   expect(container.textContent).not.toContain("context:");
-});
-
-// Spec: brief of 4 Nov: where the pane has no room for margins, and on the standalone review page, the outline and the
-// context stay beside the overview as today.
-it.each<[string, ReviewPlace, boolean]>([
-  ["a Run's step without margins", { kind: "step", threadId: "thread-1" }, false],
-  ["the review's own page", { kind: "address" }, true],
-])("in %s, keeps the outline and the context beside the overview", async (_name, place, marginsOffered) => {
-  review.subject = null;
-  review.units = true;
-  const margins = { left: document.createElement("div"), right: document.createElement("div") };
-  await show(place, marginsOffered ? margins : null);
-  review.units = false;
-  expect(container.textContent).toContain("outline");
-  expect(container.textContent).toContain("context:");
-  expect(margins.left.textContent).toBe("");
-  expect(margins.right.textContent).toBe("");
+  // In a Run's step without margins, and on the review's own page, they stay beside the overview.
+  for (const [place, marginsOffered] of [[{ kind: "step", threadId: "thread-1" }, false], [{ kind: "address" }, true]] as const) {
+    review.units = true;
+    const unused = { left: document.createElement("div"), right: document.createElement("div") };
+    await show(place, marginsOffered ? unused : null);
+    review.units = false;
+    expect(container.textContent).toContain("outline");
+    expect(container.textContent).toContain("context:");
+    expect(unused.left.textContent).toBe("");
+    expect(unused.right.textContent).toBe("");
+  }
 });
 
 // Spec: usability round 3, 4 Nov, P1: in a Run without room for margins, three panes in the column squeezed the review's
@@ -232,19 +226,6 @@ it("keeps the focus mounted when the Run's margins come and go", async () => {
   expect(focusMounts.count).toBe(mounted);
 });
 
-// Spec: usability round 4 (4 Nov), P2: at 1,277 and 1,440 px the message box covered the ends of the Outline and the
-// Context in the page's margins. A pane in a margin ends above it (the Run page keeps its height in
-// --run-composer-height; components.css .app-run-margin-pane).
-it("ends the outline and the context above the message box when they sit in the Run page's margins", async () => {
-  review.subject = null;
-  review.units = true;
-  const margins = { left: document.createElement("div"), right: document.createElement("div") };
-  await show({ kind: "step", threadId: "thread-1" }, margins);
-  review.units = false;
-  expect(margins.left.querySelector(".app-run-margin-pane")).not.toBeNull();
-  expect(margins.right.querySelector(".app-run-margin-pane")).not.toBeNull();
-});
-
 // Spec: usability round 5, P2-4 (4 Nov): "Open on the change in readable terms, with the annotations folded as its
 // evidence. Keep the decision within reach." A Run's review step hands the review what the change was made from; the
 // review draws it right under its decision, before its units, never at the end of a review that may run to 20,000 px.
@@ -261,37 +242,37 @@ it("draws a Run step's evidence right under its decision, before the review's un
   expect(text.indexOf("decision")).toBeGreaterThan(-1);
   expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("decision"));
   expect(text.indexOf("outline")).toBeGreaterThan(text.indexOf("made from"));
-});
-
-// Spec: the orchestrator, 4 Nov 15:57: "In a fork the inputs must still show, as before." A fork's step can't answer the
-// review it inherited (P3), and its log leaves the step's inputs to the step (F104): under the owner's link they stay.
-it("in a fork, still draws the step's evidence under the link to the owning Thread", async () => {
-  review.subject = { threadId: "thread-1", stepKey: "review" };
-  await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "fork-of-thread-1" }, evidence: "made from" })))));
-    await Promise.resolve();
-  });
-  await act(async () => { await Promise.resolve(); });
-  const text = container.textContent;
-  expect(text).not.toContain("decision");
-  expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("reviews.inThread.openOwner"));
-});
-
-// Spec: the orchestrator, 4 Nov 21:02 (b89; P2-4 open point 1, Sol R1 S2): while the review fails to load, the step's
-// inputs, its evidence, still show, under the failure and its retry. While it only loads, nothing changes (15:57).
-it("still draws a Run step's evidence under the failure when its review cannot be read", async () => {
-  review.subject = null;
-  review.fails = true;
-  await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" })))));
-    await Promise.resolve();
-  });
-  await act(async () => { await Promise.resolve(); });
-  review.fails = false;
-  const retry = container.querySelector("button");
-  expect(retry).not.toBeNull();
-  expect(container.textContent).not.toContain("decision");
-  expect(container.textContent).toContain("made from");
-  // The failure and its retry come first; the evidence follows them.
-  expect(container.textContent.indexOf("made from")).toBeGreaterThan(container.textContent.indexOf(retry?.textContent ?? "\u0000"));
+  // Spec: the orchestrator, 4 Nov 15:57: "In a fork the inputs must still show, as before." A fork's step can't answer the
+  // review it inherited (P3), and its log leaves the step's inputs to the step (F104): under the owner's link they stay.
+  // in a fork, still draws the step's evidence under the link to the owning Thread.
+  {
+    review.subject = { threadId: "thread-1", stepKey: "review" };
+    await act(async () => {
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "fork-of-thread-1" }, evidence: "made from" })))));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); });
+    const text = container.textContent;
+    expect(text).not.toContain("decision");
+    expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("reviews.inThread.openOwner"));
+  }
+  // Spec: the orchestrator, 4 Nov 21:02 (b89; P2-4 open point 1, Sol R1 S2): while the review fails to load, the step's
+  // inputs, its evidence, still show, under the failure and its retry. While it only loads, nothing changes (15:57).
+  // still draws a Run step's evidence under the failure when its review cannot be read.
+  {
+    review.subject = null;
+    review.fails = true;
+    await act(async () => {
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" })))));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); });
+    review.fails = false;
+    const retry = container.querySelector("button");
+    expect(retry).not.toBeNull();
+    expect(container.textContent).not.toContain("decision");
+    expect(container.textContent).toContain("made from");
+    // The failure and its retry come first; the evidence follows them.
+    expect(container.textContent.indexOf("made from")).toBeGreaterThan(container.textContent.indexOf(retry?.textContent ?? "\u0000"));
+  }
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeMemory, type Memory } from "../../api/threads/memoriesApi";
-import { deferredToItsThread, memoryActions, passagePreview } from "./memoryActions";
+import { deferredToItsThread, memoryActions } from "./memoryActions";
 
 const fictional: Memory = {
   memoryId: "01a15d66-5dbb-777c-925f-79bdd2ffe997",
@@ -35,18 +35,9 @@ describe("memoryActions", () => {
     expect(memoryActions({ ...fictional, state: "retired" })).toEqual(["restore"]);
     expect(memoryActions({ ...fictional, state: "proposed", mayConfirm: true })).toEqual(["confirm", "discard"]);
     expect(memoryActions({ ...fictional, state: "discarded" })).toEqual([]);
-  });
-
-  it("offers nothing to a reader without the right", () => {
+    // offers nothing to a reader without the right.
     expect(memoryActions({ ...fictional, mayChange: false })).toEqual([]);
     expect(memoryActions({ ...fictional, state: "proposed" })).toEqual([]);
-  });
-});
-
-describe("passagePreview", () => {
-  it("keeps short passages and cuts long ones", () => {
-    expect(passagePreview("short")).toBe("short");
-    expect(passagePreview("a".repeat(10), 5)).toBe("aaaa…");
   });
 });
 

@@ -11,9 +11,7 @@ describe("an agent that isn't ready on the host's PC", () => {
   it("is named with the PC it happened on when module C says it isn't signed in or installed there (Sol r2 R2-2)", () => {
     expect(routeNotReadyOf(problem("capability_mismatch", { missing: ["not_logged_in"], agent_id: "claude-code", connector_id: "pc-a" }))).toEqual({ reason: "not_logged_in", agentId: "claude-code", connectorId: "pc-a" });
     expect(routeNotReadyOf(problem("capability_mismatch", { missing: ["not_installed"], agent_id: "codex", connector_id: "pc-a" }))).toEqual({ reason: "not_installed", agentId: "codex", connectorId: "pc-a" });
-  });
-
-  it("is not claimed for any other reason, another code, or a problem that names no agent", () => {
+    // is not claimed for any other reason, another code, or a problem that names no agent.
     expect(routeNotReadyOf(problem("capability_mismatch", { missing: ["route"] }))).toBeNull();
     expect(routeNotReadyOf(problem("capability_mismatch", { missing: ["failed"], agent_id: "codex" }))).toBeNull();
     expect(routeNotReadyOf(problem("capability_mismatch", { missing: ["not_logged_in"] }))).toBeNull();
@@ -32,9 +30,7 @@ describe("an agent a turn found not ready on its PC", () => {
     expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_id: "claude-code", agent_error_code: -32000 }), "pc-a")).toEqual({ reason: "not_logged_in", agentId: "claude-code", connectorId: "pc-a" });
     expect(routeNotReadyOf(found({ reason: "not_installed", agent_id: "codex" }), "pc-a")).toEqual({ reason: "not_installed", agentId: "codex", connectorId: "pc-a" });
     expect(routeNotReadyOf(found({ reason: "permission_mode_unavailable", agent_id: "codex" }), "pc-a")).toEqual({ reason: "permission_mode_unavailable", agentId: "codex", connectorId: "pc-a" });
-  });
-
-  it("keeps the general words for a record that names no agent or PC, and for any other reason", () => {
+    // keeps the general words for a record that names no agent or PC, and for any other reason.
     // A connector from before it named the agent.
     expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_error_code: -32000 }), "pc-a")).toBeNull();
     expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_id: "codex" }))).toBeNull();
@@ -55,13 +51,9 @@ describe("an agent whose LLM account reached its limit", () => {
       connectorId: "pc-a",
       usageLimit: { limit: "weekly", resetsAt: "2026-12-01T15:00:00.000Z" },
     });
-  });
-
-  it("calls a limit it doesn't know a usage limit, with no reset where none is reported", () => {
+    // calls a limit it doesn't know a usage limit, with no reset where none is reported.
     expect(routeNotReadyOf(stopped({ reason: "usage_limit", limit: "monthly", agent_id: "codex" }), "pc-a")?.usageLimit).toEqual({ limit: "usage", resetsAt: null });
-  });
-
-  it("keeps the general words where the record names no agent or PC", () => {
+    // keeps the general words where the record names no agent or PC.
     expect(routeNotReadyOf(stopped({ reason: "usage_limit", limit: "weekly" }), "pc-a")).toBeNull();
     expect(routeNotReadyOf(stopped({ reason: "usage_limit", limit: "weekly", agent_id: "codex" }))).toBeNull();
   });

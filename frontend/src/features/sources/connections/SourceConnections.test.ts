@@ -62,10 +62,8 @@ it("says why an update failed and offers to update again (P-B)", async () => {
   expect(host.textContent).toContain("sources.connections.states.failed");
   expect(host.textContent).toContain("sources.connections.failures.corpus_missing");
   expect(host.querySelector("button")?.textContent).toBe("sources.connections.updateNow");
-});
-
-// Spec: a failed fetch says its real reason and what to do, and Update now asks again.
-it("says why the source's fetch failed and offers to update again", async () => {
+  // Spec: a failed fetch says its real reason and what to do, and Update now asks again.
+  // says why the source's fetch failed and offers to update again.
   vi.mocked(listSourceConnections).mockResolvedValue([{ thread: null, connection: {
     connectionId: "connection", sourceId: "source", sourceName: "Fictional source", sourceRemote: "https://example.invalid/team/letters.git", corpusId: "corpus",
     branch: "main", host: "fictional-host", policy: "automatic", upstream: null, imported: null, upstreamAt: null, importedAt: null, requests: [],

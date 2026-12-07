@@ -293,7 +293,7 @@ async function readVersion(programPath: string): Promise<string | null> {
 }
 
 /** The first `major.minor.patch` in a program's version output, such as `2.1.311 (Claude Code)` or `codex-cli 0.164.0`. */
-export function versionIn(output: string): string | null {
+function versionIn(output: string): string | null {
   return /\b(\d+\.\d+\.\d+)\b/.exec(output)?.[1] ?? null;
 }
 

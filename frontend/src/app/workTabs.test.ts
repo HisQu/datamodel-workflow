@@ -181,26 +181,24 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     expect(container().textContent).toContain(i18n.t("projects.placeGate.title", { thing: i18n.t("projects.placeGate.things.run") }));
     // Not found is no failure: nothing to try again.
     expect([...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"))).toBe(false);
-  });
-
-  // Spec: P-B (a refusal says why and where), and the audit of 19 Nov: one notice for a project the person can't open.
-  it("says a thing is in a project the person can't open, as a tab of that project does, and never shows the page", async () => {
+    // Spec: P-B (a refusal says why and where), and the audit of 19 Nov: one notice for a project the person can't open.
+    // says a thing is in a project the person can't open, as a tab of that project does, and never shows the page.
     vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException(problem("permission_denied", 403)));
     await open(["/p/project-b/threads/run-closed"]);
     expect(shown).toEqual([]);
     expect(container().textContent).toContain(i18n.t("projects.outOfReach.title"));
-  });
-
-  it("offers a retry when the check failed, and shows the page once it succeeds", async () => {
-    vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
-    const { routes } = await open(["/p/project-b/threads/run-b"]);
-    expect(shown).toEqual([]);
-    const retry = [...container().querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
-    expect(retry).toBeDefined();
-    await act(async () => { retry?.click(); await Promise.resolve(); });
-    await settle();
-    expect(routes()).toEqual(["/p/project-b/threads/run-b"]);
-    expect(shown.at(-1)).toBe("project-b:/threads/run-b");
+    // offers a retry when the check failed, and shows the page once it succeeds.
+    {
+      vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+      const { routes } = await open(["/p/project-b/threads/run-b"]);
+      expect(shown).toEqual([]);
+      const retry = [...container().querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
+      expect(retry).toBeDefined();
+      await act(async () => { retry?.click(); await Promise.resolve(); });
+      await settle();
+      expect(routes()).toEqual(["/p/project-b/threads/run-b"]);
+      expect(shown.at(-1)).toBe("project-b:/threads/run-b");
+    }
   });
 });
 
@@ -264,24 +262,24 @@ describe("what a tab reads to open a thing of another project under this project
     expect(opened.filter((read) => read.includes("project-b"))).toEqual([]);
     expect(opened.filter((read) => read === "readThread \"run-a\"")).toHaveLength(1);
     expect(opened).toEqual(expect.arrayContaining(["GET /api/projects/project-a/threads", "live Runs of project-a"]));
-  });
-
-  it("reads nothing of a document, in its page or its sidebar, before its project is known, and then only in that project", async () => {
-    sidebar.real = true;
-    const reads = recordReads();
-    let answer: (corpus: string) => void = () => undefined;
-    vi.mocked(findDocumentCorpus).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
-    const { routes } = await open(["/p/project-b/documents/doc-1@v1"], TAB_ROUTES);
-    const waiting = reads();
-    await act(async () => { answer("corpus-a"); await Promise.resolve(); });
-    await settle();
-    expect(routes()).toEqual(["/p/project-a/documents/doc-1@v1"]);
-    // Waiting: the lookup's first read, and this tab's own project's corpora; nothing of the page or the sidebar.
-    expect(waiting).toEqual(["findDocumentCorpus \"doc-1\"", "listCorpora \"project-b\""]);
-    // Then the lookup's second read, and the page and the sidebar, only in the document's project; the lookup isn't read again.
-    const opened = readsAfter(reads(), waiting);
-    expect(opened.filter((read) => read.includes("project-b") || read.startsWith("findDocumentCorpus"))).toEqual([]);
-    expect(opened).toEqual(expect.arrayContaining(["readCorpusProject \"corpus-a\"", "GET /api/corpora/corpus-a/versions/c1/documents", "readSourceDocument {\"documentId\":\"doc-1\",\"version\":\"v1\"}"]));
+    // reads nothing of a document, in its page or its sidebar, before its project is known, and then only in that project.
+    {
+      sidebar.real = true;
+      const reads = recordReads();
+      let answer: (corpus: string) => void = () => undefined;
+      vi.mocked(findDocumentCorpus).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+      const { routes } = await open(["/p/project-b/documents/doc-1@v1"], TAB_ROUTES);
+      const waiting = reads();
+      await act(async () => { answer("corpus-a"); await Promise.resolve(); });
+      await settle();
+      expect(routes()).toEqual(["/p/project-a/documents/doc-1@v1"]);
+      // Waiting: the lookup's first read, and this tab's own project's corpora; nothing of the page or the sidebar.
+      expect(waiting).toEqual(["findDocumentCorpus \"doc-1\"", "listCorpora \"project-b\""]);
+      // Then the lookup's second read, and the page and the sidebar, only in the document's project; the lookup isn't read again.
+      const opened = readsAfter(reads(), waiting);
+      expect(opened.filter((read) => read.includes("project-b") || read.startsWith("findDocumentCorpus"))).toEqual([]);
+      expect(opened).toEqual(expect.arrayContaining(["readCorpusProject \"corpus-a\"", "GET /api/corpora/corpus-a/versions/c1/documents", "readSourceDocument {\"documentId\":\"doc-1\",\"version\":\"v1\"}"]));
+    }
   });
 });
 

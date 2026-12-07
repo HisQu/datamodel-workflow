@@ -198,9 +198,7 @@ it("follows the end again when this page sends a message, keeping the newest ent
   scroll.mockClear();
   await show(live(1, 7), null, "opened", "newestEntry", 6);
   expect(scroll.mock.contexts).toEqual([end]);
-});
-
-it("follows a send past an address whose entry it has shown", async () => {
+  // follows a send past an address whose entry it has shown.
   await show(live(1, 5), null, "opened", "paneEnd");
   await show(live(1, 5), 3, "entry link", "paneEnd");
   expect(document.activeElement).toBe(entryElement(3));

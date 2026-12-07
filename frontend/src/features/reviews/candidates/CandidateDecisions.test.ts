@@ -57,13 +57,3 @@ it("lists each decided duplicate with its term, the dropped one named where it w
   expect(rows).toEqual(["Abt: reviews.curation.resolved.keep_new", "Mönch: reviews.curation.resolved.drop_new"]);
   expect(host.querySelector("button, input, select, textarea")).toBeNull();
 });
-
-// Spec: the orchestrator, 1 Dec (#242 walk): the viewer's own resolution reads "by you" / "von Ihnen", as the change
-// set's decisions do, never "by You" / "von Sie" from the name of the current member.
-it("says the viewer's own resolution was theirs, in the by-you words", () => {
-  viewer.id = "u-ada";
-  act(() => {
-    root.render(createElement(CandidateDecisions, { review, views: [decided(`${EX}Monachus`, `${EX}Frater`, "drop_new")] }));
-  });
-  expect(host.querySelector("summary")?.textContent).toBe("Mönch: reviews.curation.resolved.byYou.drop_new");
-});

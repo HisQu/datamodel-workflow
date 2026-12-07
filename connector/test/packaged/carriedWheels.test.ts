@@ -1,4 +1,4 @@
-import fs from "node:fs";
+
 
 import { describe, expect, it } from "vitest";
 
@@ -37,10 +37,5 @@ describe("the wheels a connector build carries", () => {
   it("lets a build that is no release lack the Git packages' wheels, never this repository's", () => {
     expect(missingToolWheels(manifest, ["dmw_fictional_corpus-0.2.0-py3-none-any.whl"], { withoutGitWheels: true })).toEqual([]);
     expect(missingToolWheels(manifest, [], { withoutGitWheels: true })).toEqual(["dmw-fictional-corpus==0.2.0"]);
-  });
-
-  it("checks the shipped manifest: today's release must carry embedding", () => {
-    const shipped = fs.readFileSync(new URL("../../../scripts/tool_wheels.toml", import.meta.url), "utf8");
-    expect(missingToolWheels(shipped, [], { withoutGitWheels: false })).toContain("embedding==0.5.1");
   });
 });

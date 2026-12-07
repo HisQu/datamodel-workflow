@@ -44,6 +44,8 @@ describe("the connector's presence in the top bar", () => {
   it("says not connected while the PC is offline, and connected once it reconnects", () => {
     expect(statusOf([pc("laptop", { online: false })])).toBe("offline");
     expect(statusOf([pc("laptop", { runningVersion: "0.1.11" })])).toBe("connected");
+    // shows nothing without a paired PC: the setup leads there.
+    expect(statusOf([])).toBe("no_pc");
   });
 
   it("speaks of the PC this browser is on among several, and of any of them while that is unknown", () => {
@@ -52,9 +54,5 @@ describe("the connector's presence in the top bar", () => {
     expect(statusOf(pcs, "laptop")).toBe("offline");
     expect(statusOf(pcs, "desktop")).toBe("connected");
     expect(statusOf(pcs, "none")).toBe("connected");
-  });
-
-  it("shows nothing without a paired PC: the setup leads there", () => {
-    expect(statusOf([])).toBe("no_pc");
   });
 });

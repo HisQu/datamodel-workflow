@@ -49,16 +49,12 @@ it("drops a saved default that names DMW's own project", async () => {
   await startWith(CORE.projectId);
   expect(kept).not.toHaveBeenCalled();
   expect(readLastProject()).toBeNull();
-});
-
-it("drops a saved default that names a project that is gone", async () => {
+  // drops a saved default that names a project that is gone.
   vi.mocked(listProjects).mockResolvedValue([CORE, WORKSHOP]);
   await startWith("deleted-project");
   expect(kept).not.toHaveBeenCalled();
   expect(readLastProject()).toBeNull();
-});
-
-it("gives the workspace a saved default the list confirms", async () => {
+  // gives the workspace a saved default the list confirms.
   vi.mocked(listProjects).mockResolvedValue([CORE, WORKSHOP]);
   await startWith(WORKSHOP.projectId);
   expect(kept).toHaveBeenCalledWith(WORKSHOP.projectId);

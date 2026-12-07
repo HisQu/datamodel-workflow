@@ -10,6 +10,8 @@ const facts = (current: ProjectedStep | null, more: Partial<StepFocusFacts> = {}
 
 it("puts the Run at the step module C names, with its place in the Workflow", () => {
   expect(stepFocus(facts(at("review", "ready"))).current).toEqual({ stepKey: "review", position: 2, state: "ready", shown: "ready" });
+  // has no current step when C names none, as once the Workflow was left or completed.
+  expect(stepFocus(facts(null)).current).toBeNull();
 });
 
 it("offers the person's answer for C's Input, never Running, while a person step waits (X06)", () => {
@@ -28,10 +30,6 @@ it("puts a step whose tool waits for its approval at Waiting for approval, neith
 it("says Needs input when C says a person gives an input first, or module B's plan names a value that doesn't fit", () => {
   expect(stepFocus(facts(at("extract", "needs_input"))).current?.state).toBe("needsInput");
   expect(stepFocus(facts(at("extract", "ready"), { planLacksInput: (stepKey) => stepKey === "extract" })).current?.state).toBe("needsInput");
-});
-
-it("has no current step when C names none, as once the Workflow was left or completed", () => {
-  expect(stepFocus(facts(null)).current).toBeNull();
 });
 
 it("lets changed values make a step Ready or Needs input only as module B answers for them, and holds Run while it answers", () => {

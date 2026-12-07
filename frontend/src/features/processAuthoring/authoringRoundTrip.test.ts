@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement, type ReactElement } from "react";
+import { act, createElement, Fragment, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeProcessItemContent, type ArtifactContent, type PromptContent } from "../../api/content/authoring/processContentDecoders";
@@ -54,9 +54,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** Mounts the element as a new form, so a case that mounts several forms starts each from its own base. */
 async function mount(element: ReactElement) {
-  await act(async () => { root.render(element); await Promise.resolve(); });
+  mounts += 1;
+  await act(async () => { root.render(createElement(Fragment, { key: mounts }, element)); await Promise.resolve(); });
 }
+let mounts = 0;
 
 function control(label: string): HTMLInputElement | HTMLTextAreaElement {
   const labelled = [...container.querySelectorAll("label")].find((candidate) => candidate.textContent === label);
@@ -90,28 +93,26 @@ describe("authoring round trips", () => {
     expect(control("authoring.artifact.description").value).toBe(ARTIFACT.description);
     await change("authoring.artifact.content", "Changed **text**.\n");
     expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...ARTIFACT, content: "Changed **text**.\n" } });
-  });
-
-  // Spec: PS-1/B6: authors can supply the description through the artifact form; the server owns its constraints.
-  it.each([ARTIFACT.description, null, undefined])("saves an artifact description edit from %j", async (description) => {
-    const stored = { ...ARTIFACT, description };
-    const decoded = decodeProcessItemContent("artifact", stored);
-    if (decoded?.kind !== "artifact") throw new Error("fixture");
-    await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
-    expect(control("authoring.artifact.description").value).toBe(description ?? "");
-    await change("authoring.artifact.description", "Edited description. ");
-    expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...ARTIFACT, description: "Edited description. " } });
-  });
-
-  // Spec: ADR-0032 D8: label-list form updates retain stored lifecycle and kind_of.
-  // Spec: B6, reviews.md R-3: a cleared description is none, so the save goes through and the review's shapes say what that means.
-  it("saves a cleared artifact description as no description", async () => {
-    const decoded = decodeProcessItemContent("artifact", ARTIFACT);
-    if (decoded?.kind !== "artifact") throw new Error("expected an artifact");
-    await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
-    await change("authoring.artifact.description", "");
-    const { description: _cleared, ...withoutDescription } = ARTIFACT;
-    expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: withoutDescription });
+    // Spec: ADR-0032 D8: label-list form updates retain stored lifecycle and kind_of.
+    // Spec: B6, reviews.md R-3: a cleared description is none, so the save goes through and the review's shapes say what that means.
+    // saves a cleared artifact description as no description.
+    {
+      const decoded = decodeProcessItemContent("artifact", ARTIFACT);
+      if (decoded?.kind !== "artifact") throw new Error("expected an artifact");
+      await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
+      await change("authoring.artifact.description", "");
+      const { description: _cleared, ...withoutDescription } = ARTIFACT;
+      expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: withoutDescription });
+    }
+    // Spec: PS-1/B6: authors can supply the description through the artifact form; the server owns its constraints.
+    for (const description of [ARTIFACT.description, null, undefined]) {
+      const stored = decodeProcessItemContent("artifact", { ...ARTIFACT, description });
+      if (stored?.kind !== "artifact") throw new Error("fixture");
+      await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: stored.definition } }));
+      expect(control("authoring.artifact.description").value).toBe(description ?? "");
+      await change("authoring.artifact.description", "Edited description. ");
+      expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...ARTIFACT, description: "Edited description. " } });
+    }
   });
 
   // Spec: AU-3 (draft/itemEdits.ts): a new item is saved under the ID its form chose, so a save after another edit is the same item.

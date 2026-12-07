@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement, createRef } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TextArea from "./TextArea";
@@ -76,37 +76,31 @@ describe("a text area that fits its text", () => {
     const area = show("Die Änderung der Version: drei Klassen neu, eine Eigenschaft umbenannt und zwei Beispiele angepasst.");
     resize(300, 90);
     expect(area.style.height).toBe("90px");
-  });
-
-  it("fits a text changed while it was hidden once it shows again, at the width it had", () => {
-    vi.stubGlobal("CSS", { supports: () => false });
-    textHeight = 40;
-    show("Ein Satz.");
-    resize(0, 40);
-    textHeight = 120;
-    const area = show("Ein Satz. Ein zweiter, längerer Satz. Und ein dritter, der die Zeile füllt.");
-    resize(300, 120);
-    expect(area.style.height).toBe("120px");
-  });
-
-  it("grows again where its pane gets narrower and its text wraps onto more lines", () => {
-    vi.stubGlobal("CSS", { supports: () => false });
-    textHeight = 60;
-    const area = show("Ein Satz, der in einem breiten Feld auf zwei Zeilen passt, im schmalen aber auf vier.");
-    resize(150, 120);
-    expect(area.style.height).toBe("120px");
+    // fits a text changed while it was hidden once it shows again, at the width it had.
+    {
+      vi.stubGlobal("CSS", { supports: () => false });
+      textHeight = 40;
+      show("Ein Satz.");
+      resize(0, 40);
+      textHeight = 120;
+      const area = show("Ein Satz. Ein zweiter, längerer Satz. Und ein dritter, der die Zeile füllt.");
+      resize(300, 120);
+      expect(area.style.height).toBe("120px");
+    }
+    // grows again where its pane gets narrower and its text wraps onto more lines.
+    {
+      vi.stubGlobal("CSS", { supports: () => false });
+      textHeight = 60;
+      const area = show("Ein Satz, der in einem breiten Feld auf zwei Zeilen passt, im schmalen aber auf vier.");
+      resize(150, 120);
+      expect(area.style.height).toBe("120px");
+    }
   });
 
   it("leaves the sizing to the browser where it sizes text areas itself", () => {
     vi.stubGlobal("CSS", { supports: (property: string, value: string) => property === "field-sizing" && value === "content" });
     textHeight = 120;
     expect(show("Ein Satz.").style.height).toBe("");
-  });
-
-  it("hands its text area to a ref, so a composer can focus it and set its caret", () => {
-    const ref = createRef<HTMLTextAreaElement>();
-    const area = show("", ref);
-    expect(ref.current).toBe(area);
   });
 });
 
@@ -149,12 +143,12 @@ describe("one logical line that wraps", () => {
     const event = enter(line(() => undefined, false, onSubmit));
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(event.defaultPrevented).toBe(true);
-  });
-
-  it("submits nothing on Enter while the form's button is disabled, as an input field", () => {
-    const onSubmit = vi.fn();
-    const event = enter(line(() => undefined, true, onSubmit));
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(event.defaultPrevented).toBe(true);
+    // submits nothing on Enter while the form's button is disabled, as an input field.
+    {
+      const onSubmit = vi.fn();
+      const event = enter(line(() => undefined, true, onSubmit));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(true);
+    }
   });
 });

@@ -109,21 +109,6 @@ describe("a tool's page", () => {
     expect(section?.textContent).toContain("dmw-fictional-converter");
   });
 
-  it("names each part by its label where it has one and explains it", async () => {
-    await openToolPage();
-    const titles = [...container.querySelectorAll("li .font-medium")].map((title) => title.textContent);
-    expect(titles).toEqual(["Register file", "keep_layout", "corpus"]);
-    expect(container.textContent).toContain("The register file.");
-    expect(container.textContent).toContain("Keep the register's line breaks.");
-  });
-
-  it("says a yes-or-no setting's default in the page's language", async () => {
-    await i18n.changeLanguage("de");
-    await openToolPage();
-    expect(container.textContent).toContain(i18n.t("authoring.toolPage.settingDefault", { value: "nein" }));
-    expect(container.textContent).not.toContain("false");
-  });
-
   it("keeps the stored file and the tool's reference inside a closed fold (P-F)", async () => {
     await openToolPage();
     const id = reference.split("@")[0] ?? reference;

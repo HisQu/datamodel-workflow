@@ -11,12 +11,12 @@ describe("csrfHeaderFor", () => {
     expect(csrfHeaderFor(method, CSRF_TOKEN)).toEqual([CSRF_TOKEN_HEADER, CSRF_TOKEN]);
   });
 
-  it.each(["GET", "HEAD", "OPTIONS"] as const)("sends nothing on the safe method %s", (method) => {
-    expect(csrfHeaderFor(method, CSRF_TOKEN)).toBeNull();
-  });
-
-  it("sends nothing without a session", () => {
-    expect(csrfHeaderFor("POST", null)).toBeNull();
+  it.each([
+    ["GET", CSRF_TOKEN], ["HEAD", CSRF_TOKEN], ["OPTIONS", CSRF_TOKEN],
+    // Without a session.
+    ["POST", null],
+  ] as const)("sends nothing on the safe method %s, or with the token %j", (method, token) => {
+    expect(csrfHeaderFor(method, token)).toBeNull();
   });
 });
 

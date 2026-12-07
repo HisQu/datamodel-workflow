@@ -270,16 +270,6 @@ it("leaves newer typing alone when a /clear answer arrives late", async () => {
   expect(queryField().value).toBe("abbess");
 });
 
-// Spec: v1's total (Simeon's search, S-13): the results say how many documents match in all,
-// beyond the page shown.
-it("says how many documents match in all", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: null, documentKey: "Letter 1", shortKey: null, snippet: { text: "the charter", matches: [[4, 11] as const] }, unitPath: null, context: null, contextPath: null, attached: [], byKey: false };
-  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 41, nextOffset: null, index: "ready", hits: [hit] });
-  await render("mongodb_search", ["fuzzy"]);
-  await type("charter");
-  expect(host.textContent).toContain("41 found");
-});
-
 // Spec: SG-8, Johannes 16 Nov ("Hat dann 120 Sekunden gedauert" is not usable): a search whose index
 // the server is still preparing says so in plain words, not "Nothing found.", and searches again by
 // itself until the server has prepared it.

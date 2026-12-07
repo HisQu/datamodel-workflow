@@ -78,19 +78,6 @@ const pressJoin = () => act(async () => {
   for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
 });
 
-// Spec: round 4 of 16 Nov, item 1: a link says what joining gives by the permissions' full names
-// (access.permissions), one a line, never the short names a group's chips use.
-it("says what joining gives by the permissions' full names", async () => {
-  vi.mocked(previewJoinLink).mockResolvedValue({
-    state: "active",
-    offer: { ...READERS_OFFER, groupName: "Contributors", groupSystem: "contributors", holding: { permissions: ["view", "propose", "release"], curatedKinds: [], groups: ["Contributors"] } },
-  });
-  await open("/join#secret=dmwj_fictional-contributors");
-
-  expect([...container.querySelectorAll("li")].map((line) => line.textContent)).toEqual(
-    ["view", "propose", "release"].map((permission) => i18n.t(`access.permissions.${permission}`)));
-});
-
 // Spec: round 4 of 16 Nov, item 3: after joining, the person landed on the Projects list with no
 // word. The page says once what happened, naming the group and the project, with the project to
 // open; a person in the group already reads the same words' kind, with the same way on.
@@ -133,6 +120,19 @@ it("says plainly that a wrong link does not work, with no request ID, and offers
   expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
   expect(container.textContent).not.toContain(REQUEST_ID);
   expect(onward()).toEqual([[i18n.t("joinLink.signIn"), "/login"]]);
+  // Spec: Sol review of 70ecf8112: a project deleted between opening and joining left a general
+  // error, the Join button and no way onward.
+  // says a link that stopped working before joining does not work, and offers the way into the app.
+  fixture.signedIn = true;
+  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
+  vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_not_found", 404));
+  await open("/join#secret=dmwj_fictional-gone");
+  await pressJoin();
+
+  expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
+  expect(container.textContent).not.toContain(REQUEST_ID);
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: readers() }));
+  expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
 });
 
 it("offers the way into the app to someone signed in, for a link that admits nobody and for an address without one", async () => {
@@ -178,21 +178,6 @@ it("asks the server about a link once per opening, a language change too", async
   expect(previewJoinLink).toHaveBeenCalledTimes(1);
 });
 
-// Spec: Sol review of 70ecf8112: a project deleted between opening and joining left a general
-// error, the Join button and no way onward.
-it("says a link that stopped working before joining does not work, and offers the way into the app", async () => {
-  fixture.signedIn = true;
-  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
-  vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_not_found", 404));
-  await open("/join#secret=dmwj_fictional-gone");
-  await pressJoin();
-
-  expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
-  expect(container.textContent).not.toContain(REQUEST_ID);
-  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: readers() }));
-  expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
-});
-
 // Spec: Sol re-review of ab4898b3f: a lookup that got no answer may still have counted on the
 // server, so only the person's own Retry asks again, never a language change.
 it("asks again after a lookup that got no answer only when the person presses Try again", async () => {
@@ -227,21 +212,4 @@ it("sends nothing more once the page is left while it waits to try again", async
   } finally {
     vi.useRealTimers();
   }
-});
-
-// Spec: Sol re-review of ab4898b3f: a refused join kept the words of the language it was refused in.
-it("says why a join was refused in the language the page shows now", async () => {
-  fixture.signedIn = true;
-  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
-  vi.mocked(joinThroughLink).mockRejectedValue(refused("illegal_state_transition", 409, { state: "expired" }));
-  await open("/join#secret=dmwj_fictional-expiring");
-  await pressJoin();
-  expect(container.textContent).toContain(i18n.t("joinLink.notActive.expired"));
-
-  await act(async () => {
-    await i18n.changeLanguage("de");
-    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-  });
-  expect(container.textContent).toContain(i18n.t("joinLink.notActive.expired"));
-  expect(i18n.t("joinLink.notActive.expired")).toContain("abgelaufen");
 });

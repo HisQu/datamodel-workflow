@@ -98,11 +98,17 @@ describe("the one list of check results", () => {
     expect(markup).toContain("2 questions: 1 checked, 1 not checked.");
     expect(markup).toContain("Pass Question Which fictional petitions name a beneficiary? Gave exactly the 2 expected solutions.");
     expect(markup).toContain("Not checked Question Which fictional benefices fell vacant? No query yet");
+    // shows no question line for a run without questions.
+    {
+      const consistency: CheckResult = { ...question("pass", "", "No rule fired."), kind: "consistency", title: null };
+
+      expect(text([consistency])).not.toContain("questions:");
+    }
   });
 
   // Spec: usability round 4 (P1, P-F): "PCQ-9" and "PCQ-10" in the Run's log are internal IDs; a question reads as
   // its sentence. The ID stays in the question's own text (its item), never on the screen.
-  it("names a question by its sentence, without the ID its text starts with", () => {
+  it("names a question by its sentence, without the ID its text starts with", async () => {
     const markup = text([
       question("not_checked", "PCQ-9: Which fictional results came from a withdrawn item?", "Gave 0 results."),
       question("not_checked", "CQ-12a: Which fictional benefices fell vacant?", "Gave 0 results."),
@@ -111,6 +117,16 @@ describe("the one list of check results", () => {
     expect(markup).toContain("Question Which fictional benefices fell vacant?");
     expect(markup).not.toContain("PCQ-9");
     expect(markup).not.toContain("CQ-12a");
+    // A readiness question too, in each language.
+    for (const language of ["en", "de"]) {
+      await i18n.changeLanguage(language);
+      const asked = text([{ ...question("pass", "CQ-8: Which fictional amount does the report state?", "Recovered its rows."), kind: "question" }]);
+      expect(asked).toContain("Which fictional amount does the report state?");
+      expect(asked).not.toContain("CQ-8");
+      expect(asked).toContain(i18n.t("reviews.checks.kinds.competency_question"));
+      expect(asked).not.toContain("question: ");
+      expect(asked).not.toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }));
+    }
   });
 
   // Spec: usability round 6 on the b88 sandbox, P1 (4 Nov 21:30 brief, item 1): rule codes ("cax-dw", "AL-5") and full
@@ -135,27 +151,6 @@ describe("the one list of check results", () => {
     expect(markup).toContain("term BirthImpedimentState has an exact/close mapping to reference concept Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.");
     expect(markup).not.toContain("https://");
     expect(markup).not.toContain("AL-5");
-  });
-
-  it("shows no question line for a run without questions", () => {
-    const consistency: CheckResult = { ...question("pass", "", "No rule fired."), kind: "consistency", title: null };
-
-    expect(text([consistency])).not.toContain("questions:");
-  });
-
-  // Spec: #216 cut 2 (ADR-0045) and P-F: a question asked over an example for the version's readiness reads by its
-  // sentence alone, as the question's own check does, and counts in no question line of the checks.
-  it.each(["en", "de"])("names a readiness question by its sentence, without its ID (%s)", async (language) => {
-    await i18n.changeLanguage(language);
-    const asked = { ...question("pass", "CQ-8: Which fictional amount does the report state?", "Recovered its rows."), kind: "question" };
-
-    const markup = text([asked]);
-
-    expect(markup).toContain("Which fictional amount does the report state?");
-    expect(markup).not.toContain("CQ-8");
-    expect(markup).toContain(i18n.t("reviews.checks.kinds.competency_question"));
-    expect(markup).not.toContain("question: ");
-    expect(markup).not.toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }));
   });
 
   // Spec: Johannes, 30 Nov 10:40 (gap 1): a Run's check of its extraction says which of the data model's questions

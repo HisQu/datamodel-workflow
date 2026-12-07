@@ -40,10 +40,5 @@ describe("the provider boundary check (ADR-0020)", () => {
     expect(output).not.toContain("codex-acp");
     expect(output).not.toMatch(/^\s+src\/gta\//m);
   });
-
-  it("passes on the connector itself", () => {
-    const { status, output } = check(connectorDirectory);
-    expect(output).toContain("no provider SDK or wire format outside src/gta/");
-    expect(status).toBe(0);
-  });
+  // The connector itself is checked by `npm run check:provider-boundary`, the step of `npm run check` (just check-connector).
 });

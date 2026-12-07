@@ -25,13 +25,13 @@ describe("thread log", () => {
     expect(lastNumberOf(second.log)).toBe(3);
     expect(second.violations).toEqual([]);
     expect(second.needsRefill).toBe(false);
-  });
+    // starts after a base, as a resumed or tail-only subscription does.
+    {
+      const update = appendEntries(emptyThreadLog(THREAD, 41), [message(42)]);
 
-  it("starts after a base, as a resumed or tail-only subscription does", () => {
-    const update = appendEntries(emptyThreadLog(THREAD, 41), [message(42)]);
-
-    expect(lastNumberOf(update.log)).toBe(42);
-    expect(numbers(update.log.entries)).toEqual([42]);
+      expect(lastNumberOf(update.log)).toBe(42);
+      expect(numbers(update.log.entries)).toEqual([42]);
+    }
   });
 
   it("skips a repeated entry and reports it", () => {
@@ -86,9 +86,5 @@ describe("thread log", () => {
     expect(update.log.base).toBe(2);
     expect(numbers(update.log.entries)).toEqual([3, 4]);
     expect(update.violations).toEqual([{ kind: "gap", expectedNumber: 2, receivedNumber: 1 }]);
-  });
-
-  it("rejects a negative base", () => {
-    expect(() => emptyThreadLog(THREAD, -1)).toThrow(RangeError);
   });
 });

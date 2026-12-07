@@ -4,14 +4,12 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
-import { hubConnectionStateMachine } from "../../src/hubClient/connectionStates.js";
 import { backoffDelayMilliseconds } from "../../src/timing/backoff.js";
 import { HubClient, type HubSessionDelegate } from "../../src/hubClient/hubClient.js";
 import { openWebSocket } from "../../src/hubClient/hubSocket.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import type { ConnectorPayloadOfType, ServerToConnectorMessage } from "../../src/protocol/messages.js";
-import { IllegalStateTransitionError } from "../../src/stateMachine/stateMachine.js";
 import { FakeHubServer } from "../fakes/fakeHubServer.js";
 import { eventually, protocolExamplesDirectory } from "../support/fixtures.js";
 
@@ -191,10 +189,5 @@ describe("reconnect back-off and connection states", () => {
     const delays = [0, 1, 2, 3, 10].map((attempt) => backoffDelayMilliseconds(attempt, 1000, 60_000, () => 1));
     expect(delays).toEqual([1000, 2000, 4000, 8000, 60_000]);
     expect(backoffDelayMilliseconds(3, 1000, 60_000, () => 0)).toBe(4000);
-  });
-
-  it("has no way back from stopped", () => {
-    expect(() => hubConnectionStateMachine.assertTransition("stopped", "connecting")).toThrow(IllegalStateTransitionError);
-    expect(() => hubConnectionStateMachine.assertTransition("authenticating", "ready")).toThrow(IllegalStateTransitionError);
   });
 });

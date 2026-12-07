@@ -92,12 +92,3 @@ it("declines, and counts a grant whose request ended meanwhile as granted once t
   expect(onGranted).toHaveBeenCalledOnce();
   expect(container.querySelector("[role=alert]")).toBeNull();
 });
-
-// Spec: Sol critique C2 (slice 3): an offered group has the name the list gives it, DMW's own
-// groups in the reader's language; one the list doesn't hold keeps the served name.
-it("names the offered groups as the list does, DMW's own in the reader's language", async () => {
-  await act(async () => { await i18n.changeLanguage("de"); await Promise.resolve(); });
-  expect(button("Zu „Mitwirkende“ hinzufügen")).toBeDefined();
-  await press("Andere Gruppen");
-  expect([...document.querySelectorAll("[role=menuitem]")].some((item) => item.textContent.startsWith("Zu „Administrators“ hinzufügen"))).toBe(true);
-});

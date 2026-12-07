@@ -67,6 +67,13 @@ describe("a statement's evidence folds by its project's view profile (AB-5)", ()
         evidence: [["claim", ["hasSource", "usesEvidenceSet", "hasStatus"]], ["set", ["evidences"]], ["regest1", []]],
       },
     ]);
+    // shows every row open for a project without a profile.
+    {
+      // Spec: AB-5: "a project without one gets a plain list"; DMW names no project's classes.
+      const layout = layOutStatement(describeStatement(claimSays, individuals), NO_VIEW_PROFILE, parentsOf);
+      expect(layout.evidence).toEqual([]);
+      expect(layout.said.flatMap((description) => description.rows)).toHaveLength(6);
+    }
   });
 
   it("keeps a class under an evidence class open until the data model's parents are read", () => {
@@ -74,13 +81,6 @@ describe("a statement's evidence folds by its project's view profile (AB-5)", ()
     // be a mention, so it shows rather than being hidden on a guess.
     const layout = layOutStatement(describeStatement(personSays, individuals), PROFILE, () => []);
     expect(shape(layout).said.map(([iri]) => iri)).toEqual(["ortwin", "mention"]);
-  });
-
-  it("shows every row open for a project without a profile", () => {
-    // Spec: AB-5: "a project without one gets a plain list"; DMW names no project's classes.
-    const layout = layOutStatement(describeStatement(claimSays, individuals), NO_VIEW_PROFILE, parentsOf);
-    expect(layout.evidence).toEqual([]);
-    expect(layout.said.flatMap((description) => description.rows)).toHaveLength(6);
   });
 });
 

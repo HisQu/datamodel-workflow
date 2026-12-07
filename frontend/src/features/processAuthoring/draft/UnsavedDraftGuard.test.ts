@@ -114,6 +114,16 @@ describe("unsaved editor lifecycle", () => {
     expect(container.querySelector("output")).toBeNull();
     await click("Reopen");
     expect(container.querySelector("output")?.textContent).toBe("empty");
+    // discards an explicit Workflow close without asking a second time.
+    {
+      const router = await mount(true);
+      await click("Open drawer");
+      await click("Edit");
+      await click("Close Workflow");
+      await click("authoring.unsaved.drop");
+      expect(router.state.location.pathname).toBe("/away");
+      expect(asks()).toBe(false);
+    }
   });
   it("counts another edit after saving as dirty again", async () => {
     await mount();
@@ -156,15 +166,6 @@ describe("unsaved editor lifecycle", () => {
     await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 30); }); });
     expect(saved.mock.calls).toEqual([["edit"], ["workflow:repinned"]]);
     expect(router.state.location.pathname).toBe("/away");
-  });
-  it("discards an explicit Workflow close without asking a second time", async () => {
-    const router = await mount(true);
-    await click("Open drawer");
-    await click("Edit");
-    await click("Close Workflow");
-    await click("authoring.unsaved.drop");
-    expect(router.state.location.pathname).toBe("/away");
-    expect(asks()).toBe(false);
   });
   it("keeps intervening edits dirty when an earlier snapshot finishes saving", async () => {
     await mount();

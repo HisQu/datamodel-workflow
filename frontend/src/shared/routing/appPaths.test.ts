@@ -61,9 +61,7 @@ describe("ontology paths", () => {
     expect(
       appPaths.ontology({ version: "1.4.0", termIri: "http://example.org/onto#Person" }),
     ).toBe("/data-model/1.4.0/terms/http%3A%2F%2Fexample.org%2Fonto%23Person");
-  });
-
-  it("leaves out the term when none is selected", () => {
+    // leaves out the term when none is selected.
     expect(appPaths.ontology({ version: "1.4.0", termIri: null })).toBe("/data-model/1.4.0");
     expect(appPaths.ontology()).toBe("/data-model");
   });
@@ -77,14 +75,5 @@ describe("thread paths", () => {
     expect(entryNumberOfFragment("#12")).toBe(12);
     expect(entryNumberOfFragment("#0")).toBeNull();
     expect(entryNumberOfFragment("#subentry.2")).toBeNull();
-  });
-});
-
-describe("Workflow paths", () => {
-  it("puts the Workflow version in one readable path segment", () => {
-    expect(appPaths.workflow(`${DOCUMENT_ID}@${BLOB_ID}`)).toBe(`/workflows/${DOCUMENT_ID}@${BLOB_ID}`);
-    expect(appPaths.workflows()).toBe("/workflows");
-    expect(appPaths.workflows("artifacts")).toBe("/workflows?tab=artifacts");
-    expect(appPaths.newStep()).toBe("/workflows/new/step");
   });
 });

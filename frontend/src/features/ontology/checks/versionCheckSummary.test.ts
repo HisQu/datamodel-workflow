@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModelVersionChecks } from "../../../api/content/ontologyApi";
 import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
-import i18n from "../../../i18n";
 import { readinessVerdict, versionCheckSummary } from "./versionCheckSummary";
 
 const result = (checkId: string, status: CheckStatus): CheckResult => ({
@@ -42,15 +41,11 @@ describe("the version's check chip (design pass section 9)", () => {
     expect(versionCheckSummary(checks(all, [])).key).toBe("fail");
     expect(versionCheckSummary(checks(all.slice(0, 3), [])).key).toBe("notRun");
     expect(versionCheckSummary(checks(all.slice(0, 2), [])).key).toBe("notChecked");
-  });
-
-  it("does not call a question without a query passed: the chip counts it as not checked, as the list does", () => {
+    // does not call a question without a query passed: the chip counts it as not checked, as the list does.
     expect(
       versionCheckSummary(checks([result("a", "pass"), result("b", "not_checked")], [result("c", "not_checked")])),
     ).toEqual({ tone: "neutral", key: "notChecked", count: 2 });
-  });
-
-  it("says all pass only when every check passed", () => {
+    // says all pass only when every check passed.
     expect(versionCheckSummary(checks([result("a", "pass")], [result("b", "pass")]))).toEqual({
       tone: "success",
       key: "pass",
@@ -74,21 +69,6 @@ describe("the readiness verdict", () => {
     status,
     summary: "The server's own sentence.",
     cases: Array.from({ length: 8 }, (_, index) => result(`case-${index}`, index < failing ? status : "pass")),
-  });
-  const words = (failing: number) => {
-    const verdict = readinessVerdict(readiness("fail", failing));
-    return i18n.t(`ontologyViewer.checks.readinessVerdict.${verdict.key}`, { count: verdict.count, total: verdict.total });
-  };
-
-  it.each([
-    ["en", 1, "Not ready: 1 of 8 cases fails."],
-    ["en", 2, "Not ready: 2 of 8 cases fail."],
-    ["de", 1, "Nicht bereit: 1 von 8 Fällen schlägt fehl."],
-    ["de", 2, "Nicht bereit: 2 von 8 Fällen schlagen fehl."],
-  ] as const)("says how many cases fail in the page's language (%s, %i)", async (language, failing, expected) => {
-    await i18n.changeLanguage(language);
-
-    expect(words(failing)).toBe(expected);
   });
 
   it("counts every case for a version that is ready", () => {

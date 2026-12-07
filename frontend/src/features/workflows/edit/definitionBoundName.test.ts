@@ -37,9 +37,7 @@ it("names the abstract step a binding changes by its label", async () => {
   const html = shown();
   expect(html).toContain("Produce the draft");
   expect(html).not.toContain("<code>produce</code>");
-});
-
-it("keeps the abstract step's key technical where the nested process schema is not at hand", async () => {
+  // keeps the abstract step's key technical where the nested process schema is not at hand.
   await i18n.changeLanguage("en");
   expect(shown(fixtureCatalogue())).toContain("<code>produce</code>");
 });

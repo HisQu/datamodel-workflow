@@ -54,9 +54,7 @@ describe("a person step's comment field", () => {
     await type("A fictional intent");
     expect(labels()).toContain(i18n.t("threads.humanStep.commentRequired"));
     expect(labels()).not.toContain(i18n.t("threads.humanStep.comment"));
-  });
-
-  it("is optional where the step offers a choice", async () => {
+    // is optional where the step offers a choice.
     await show(request({ kind: "choice", options: [{ key: "keep", label: "Keep" }] }));
     expect(labels()).toContain(i18n.t("threads.humanStep.comment"));
   });

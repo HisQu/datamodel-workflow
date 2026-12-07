@@ -33,12 +33,12 @@ describe("a tool step's card (sweep 1, 4)", () => {
     expect(words.fact).toBeNull();
     expect(words.label).not.toContain("run_checks");
     expect(words.label).not.toMatch(/Embedding/u);
-  });
-
-  it("names no built-in tool and no model use in the card's details", () => {
-    const text = details(node("check")).flatMap((line) => line.values.map((value) => value.text)).join(" ");
-    expect(text).not.toContain("run_checks");
-    expect(text).not.toMatch(/Embedding/u);
+    // names no built-in tool and no model use in the card's details.
+    {
+      const text = details(node("check")).flatMap((line) => line.values.map((value) => value.text)).join(" ");
+      expect(text).not.toContain("run_checks");
+      expect(text).not.toMatch(/Embedding/u);
+    }
   });
 });
 
@@ -48,12 +48,12 @@ describe("a port's name (sweep 2)", () => {
     expect(words.type).toBeNull();
     expect(words.purpose).not.toBe("report");
     expect(words.purpose).toBe(portWords(node("check"), { ...portOf(node("check"), "output", "report"), name: "result" }, german).purpose);
-  });
-
-  it("shows an input without a declared label by its type alone, never its slot id", () => {
-    const words = portWords(node("check"), portOf(node("check"), "input", "change_set"), german);
-    expect(words).toEqual({ purpose: words.purpose, type: null });
-    expect(words.purpose).not.toMatch(/change.set/u);
+    // shows an input without a declared label by its type alone, never its slot id.
+    {
+      const words = portWords(node("check"), portOf(node("check"), "input", "change_set"), german);
+      expect(words).toEqual({ purpose: words.purpose, type: null });
+      expect(words.purpose).not.toMatch(/change.set/u);
+    }
   });
 
   // Sol round 1 (S1): a step's outputs of one type must stay apart ("Read the pinned ontology files" gives modules,
@@ -99,12 +99,12 @@ describe("an input the start form fills (Johannes, 15:15)", () => {
     expect(portFacts(port, english)).toContain("from the start form");
     expect(portFacts(port, german)).toContain("aus dem Startformular");
     expect(portFacts(port, english)).toContain(port.need === "required" ? "Required" : "Optional");
-  });
-
-  it("says nothing of the start form for an input it doesn't fill", () => {
-    const port = portOf(propose(unbound), "input", "annotations");
-    expect(portStart(port, english)).toBeNull();
-    expect(portFacts(port, english)).not.toContain("start form");
+    // says nothing of the start form for an input it doesn't fill.
+    {
+      const port = portOf(propose(unbound), "input", "annotations");
+      expect(portStart(port, english)).toBeNull();
+      expect(portFacts(port, english)).not.toContain("start form");
+    }
   });
 
   // Sol round 1 (S3), as module B's input_fills: a wire fills its slot before a declared destination does.

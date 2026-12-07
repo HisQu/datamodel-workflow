@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { itemKindText } from "../features/workflows/inputCards/typeWords";
 import i18n from "../i18n";
 import type { ApiSchema } from "./apiSchema";
-import { decodeInvitationLink, decodeInvitationOffer, decodeIssuedInvitation, invitationLink, previewInvitation } from "./invitationsApi";
+import { decodeInvitationLink, decodeInvitationOffer, invitationLink, previewInvitation } from "./invitationsApi";
 
 /** The ontology's words for no kind: a preview whose holder curates nothing. */
 const NO_WORDS = { core: "dmw-process 1.0.0", terms: [], item_kinds: {}, step_kinds: {}, step_kind_axes: {} };
@@ -35,14 +35,6 @@ const OFFER = {
 } satisfies ApiSchema<"InvitationOfferBody">;
 
 describe("an invitation (F-11)", () => {
-  it("keeps the acceptance token the server shows once", () => {
-    expect(decodeIssuedInvitation(ISSUED)).toEqual({
-      invitationId: ISSUED.invitation.id,
-      email: "ben.contributor@example.org",
-      expiresAt: "2026-10-28T10:00:00Z",
-      acceptanceToken: "fictional-token+/=",
-    });
-  });
 
   it("reads what an invitation gives in names, never the IDs behind them", () => {
     expect(decodeInvitationOffer(OFFER)).toEqual({

@@ -32,6 +32,14 @@ describe("decision rules", () => {
     const covered = at("merge");
     const ownMerge = { ...covered, summary: { ...covered.summary, uncovered: [{ kind: "ontology_module" as const, itemId: "core" }] } };
     expect(primaryAction(offeredActions(ownMerge), ownMerge, loaded)).toBe("merge");
+    // weights merge once possible, else approve, and resubmit when sent back.
+    {
+      const review = fictionalReview();
+      expect(primaryAction(offeredActions(review), review, loaded)).toBe("merge");
+      const waiting = fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) });
+      expect(primaryAction(offeredActions(waiting), waiting, loaded)).toBe("approve");
+      expect(primaryAction(offeredActions(sentBack(true)), sentBack(true), loaded)).toBe("resubmit");
+    }
   });
   // Spec: Johannes, 4 Nov 19:22 ("he didn't get guided clearly") and 3 Dec 11:10 ("do i need to go through 62 manually"):
   // the action that settles the next admission decision leads; unmarked units decide nothing, so the one confirmation
@@ -117,13 +125,5 @@ describe("decision rules", () => {
     const waiting = fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) });
     expect(actionAvailable("merge", waiting, acknowledged)).toBe(false);
     expect(actionAvailable("merge", fictionalReview({ head: "h2" }), acknowledged)).toBe(false);
-  });
-
-  it("weights merge once possible, else approve, and resubmit when sent back", () => {
-    const review = fictionalReview();
-    expect(primaryAction(offeredActions(review), review, loaded)).toBe("merge");
-    const waiting = fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) });
-    expect(primaryAction(offeredActions(waiting), waiting, loaded)).toBe("approve");
-    expect(primaryAction(offeredActions(sentBack(true)), sentBack(true), loaded)).toBe("resubmit");
   });
 });

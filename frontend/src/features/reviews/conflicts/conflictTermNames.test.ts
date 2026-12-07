@@ -22,13 +22,9 @@ describe("the review's term names", () => {
   it("names a term the change set doesn't label by its label in the data model, in the reader's language", () => {
     expect(reviewTermNames(checked, cards, "de")[`${EX}trigger_bearer`]).toBe("Auslöser Inhaber");
     expect(reviewTermNames(checked, cards, "en")[`${EX}trigger_bearer`]).toBe("Holder trigger");
-  });
-
-  it("keeps the conflict check's label first", () => {
+    // keeps the conflict check's label first.
     expect(reviewTermNames(checked, cards, "en")[`${EX}Monk`]).toBe("Monk");
-  });
-
-  it("names nothing it has no label for", () => {
+    // names nothing it has no label for.
     expect(reviewTermNames(checked, null, "en")[`${EX}trigger_bearer`]).toBeUndefined();
   });
 });

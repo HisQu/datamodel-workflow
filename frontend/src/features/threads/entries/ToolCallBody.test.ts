@@ -20,9 +20,7 @@ describe("ToolCallBody", () => {
     expect(shown).toContain("rdf_syntax_invalid");
     expect(shown).toContain('role="alert"');
     expect(shown).toContain(detail);
-  });
-
-  it("renders older calls without a diagnostic", () => {
+    // renders older calls without a diagnostic.
     expect(renderToStaticMarkup(createElement(ToolCallBody, { payload: call }))).not.toContain('role="alert"');
   });
 });

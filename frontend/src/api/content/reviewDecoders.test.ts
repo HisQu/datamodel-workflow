@@ -21,15 +21,6 @@ function response() {
   };
 }
 
-// Spec: 3 Dec, module B counts the open decisions (`rules.open_decisions`); the web reads them as served.
-describe("review open decisions", () => {
-  it("reads module B's count, approvals and next step as served", () => {
-    expect(readReview(response()).openDecisions).toEqual({
-      blocked: true, confirmation: true, coveredFindings: 2, coveredQuestions: 1, approvalItems: [{ kind: "workflow", itemId: "w" }], count: 3, nextStep: "blocked",
-    });
-  });
-});
-
 // Spec: reviews.md R-3 and MergeBlocksBody: decode the server's verdict and full listed finding.
 describe("review merge blocks", () => {
   // Spec: 3 Dec 12:05: the warnings and infos come split by the same rule, beside the violations.

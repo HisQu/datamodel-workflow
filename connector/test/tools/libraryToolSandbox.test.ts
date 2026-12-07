@@ -57,11 +57,10 @@ const fixtures = fs.readdirSync(seed).flatMap((library) => {
   });
 });
 
-describe("the library tools in the connector's sandbox", () => {
-  it("has fixtures to run", () => {
-    expect(fixtures.length).toBeGreaterThan(0);
-  });
+// The per-tool table below would pass with no rows.
+if (fixtures.length === 0) throw new Error("No library tool has a fixture to run.");
 
+describe("the library tools in the connector's sandbox", () => {
   describe.skipIf(!uvIsInstalled())("each runnable tool, once", () => {
     const stderr = new Map<string, string>();
     const logger: Logger = {

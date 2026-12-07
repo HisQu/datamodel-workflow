@@ -57,22 +57,6 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(messages[2]).toContain("may not import src/routes/");
   });
 
-  // Spec: QL-R9b-2 R2 applies layer boundaries to constant-template dynamic imports.
-  it("refuses an upward constant-template dynamic import", () => {
-    expect(messagesOf("protocol/a.ts", 'export const later = import(`../routes/a.js`);')).toEqual([
-      expect.stringContaining("may not import src/routes/"),
-    ]);
-  });
-
-  // Spec: QL-R9b-2 fix round 2 makes Vitest's literal and constant-template loaders obey layers.
-  it.each(vitestLoaders)("refuses an upward vi.%s load", (loader) => {
-    for (const source of ['"../routes/a.js"', '`../routes/a.js`']) {
-      expect(messagesOf("protocol/a.ts", `vi.${loader}(${source});`)).toEqual([
-        expect.stringContaining("may not import src/routes/"),
-      ]);
-    }
-  });
-
   it("lets folders in one layer import each other when the declaration says so", () => {
     expect(messagesOf("gta/client.ts", 'import { b } from "../hub/b.js";\nexport const all = [b];\n', [], "free")).toEqual([]);
   });
@@ -104,10 +88,13 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(messagesOf("protocol/a.ts", 'export * from "../bootstrap.js";', [], "independent", declared)).toEqual([expect.stringContaining("may not import src/bootstrap.ts/")]);
   });
 
-  // Spec: finding 5 applies the same layer rule to TypeScript import forms.
+  // Spec: finding 5 applies the same layer rule to TypeScript import forms; QL-R9b-2 R2 to constant-template dynamic
+  // imports, and its fix round 2 to Vitest's literal and constant-template loaders.
   it.each([
     'export type S = typeof import("../routes/a.js").default;',
     'import S = require("../routes/a.js");',
+    'export const later = import(`../routes/a.js`);',
+    ...vitestLoaders.flatMap((loader) => [`vi.${loader}("../routes/a.js");`, `vi.${loader}(\`../routes/a.js\`);`]),
   ])("rejects the upward TypeScript dependency %s", (code) => {
     expect(messagesOf("protocol/a.ts", code)).toEqual([expect.stringContaining("may not import src/routes/")]);
   });
@@ -143,28 +130,17 @@ function surfaceMessagesOf(file: string, code: string, baseline: readonly Baseli
 
 // Spec: DR-A-08. Code outside features/X/ imports only features/X/index.ts.
 describe("the public surface of a feature folder (ESLint dmw/public-surface)", () => {
-  it("refuses a reach into another feature's internals, as reviews once read the Thread member names", () => {
-    const code = 'import { useMemberNames } from "../../threads/data/useMemberNames";\nexport const all = [useMemberNames];\n';
-    expect(surfaceMessagesOf("features/reviews/page/ReviewPage.tsx", code)).toEqual([
-      expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
+  // Spec: also a constant-template dynamic import (QL-R9b-2 R2) and Vitest's loaders (its fix round 2, GraphLegend.test.ts:13).
+  it.each([
+    ["features/reviews/page/ReviewPage.tsx", 'import { useMemberNames } from "../../threads/data/useMemberNames";\nexport const all = [useMemberNames];\n', "threads"] as const,
+    ["shared/routing/appPaths.ts", 'export { LIBRARY_TAB_PARAMETER } from "../../features/workflows/library/libraryTabs";\n', "workflows"] as const,
+    ["shared/routing/appPaths.ts", 'export const later = import(`../../features/threads/status/threadStatus`);', "threads"] as const,
+    ...vitestLoaders.flatMap((loader) => ['"../../help/content/en/glossary.md?raw"', '`../../help/content/en/glossary.md?raw`'].map((source) =>
+      ["features/workflows/graph/GraphLegend.test.ts", `vi.${loader}(${source});`, "help"] as const)),
+  ])("refuses a reach into another feature's internals, as reviews once read the Thread member names: %s, %s", (file, code, feature) => {
+    expect(surfaceMessagesOf(file, code)).toEqual([
+      expect.stringContaining(`src/features/${feature}/ shows only its index.ts to code outside it`),
     ]);
-    expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export { LIBRARY_TAB_PARAMETER } from "../../features/workflows/library/libraryTabs";\n')).toHaveLength(1);
-  });
-
-  // Spec: DR-A-08 applies to constant-template dynamic imports (QL-R9b-2 R2).
-  it("refuses a constant-template dynamic import of another feature's internals", () => {
-    expect(surfaceMessagesOf("shared/routing/appPaths.ts", 'export const later = import(`../../features/threads/status/threadStatus`);')).toEqual([
-      expect.stringContaining("src/features/threads/ shows only its index.ts to code outside it"),
-    ]);
-  });
-
-  // Spec: DR-A-08 covers the Vitest loader bypass in QL-R9b-2 fix round 2, GraphLegend.test.ts:13.
-  it.each(vitestLoaders)("refuses a vi.%s load of another feature's internals", (loader) => {
-    for (const source of ['"../../help/content/en/glossary.md?raw"', '`../../help/content/en/glossary.md?raw`']) {
-      expect(surfaceMessagesOf("features/workflows/graph/GraphLegend.test.ts", `vi.${loader}(${source});`)).toEqual([
-        expect.stringContaining("src/features/help/ shows only its index.ts to code outside it"),
-      ]);
-    }
   });
 
   it("allows the feature's own files and its index.ts", () => {

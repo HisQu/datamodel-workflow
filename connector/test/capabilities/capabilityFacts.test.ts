@@ -60,12 +60,12 @@ describe("the fact store", () => {
     const reopened = new FactStore(directory).facts();
     expect(reopened.map((fact) => `${fact.source}:${fact.key}=${String(fact.value)}`)).toEqual(["probed:reasoning=true"]);
     expect(reopened.every((fact) => fact.subject.route_id === "codex" && fact.subject.route_kind === "agent")).toBe(true);
-  });
-
-  it("starts empty from a damaged file", () => {
-    const directory = temporaryDirectory("facts-damaged");
-    fs.writeFileSync(path.join(directory, "capability-facts.json"), "{ not json");
-    expect(new FactStore(directory).facts()).toEqual([]);
+    // starts empty from a damaged file.
+    {
+      const directory = temporaryDirectory("facts-damaged");
+      fs.writeFileSync(path.join(directory, "capability-facts.json"), "{ not json");
+      expect(new FactStore(directory).facts()).toEqual([]);
+    }
   });
 });
 

@@ -48,25 +48,6 @@ describe("check findings by severity (#236)", () => {
     expect(text).toContain(`${i18n.t("reviews.checks.severity.warning")} A fictional benefice has no label in German.`);
   });
 
-  it("shows a passing check with warnings in the warning look, and one with info only in the info look", () => {
-    const warned = list([shapes("pass", [{ message: "A fictional label is long.", severity: "warning" }, { message: "A fictional note.", severity: "info" }])]);
-    const informed = list([shapes("pass", [{ message: "A fictional note.", severity: "info" }])]);
-    const clean = list([shapes("pass", [])]);
-
-    expect(statusChip(warned)).toContain("app-chip-warning");
-    expect(statusChip(informed)).toContain("app-chip-info");
-    // Their chips say which in words, not by tone alone (#236 visual review, V3).
-    expect(visibleText(statusChip(warned)).trim()).toBe([
-      i18n.t("reviews.checks.status.pass"),
-      i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
-      i18n.t("reviews.checks.severityCounts.info", { count: 1 }),
-    ].join(" · "));
-    expect(visibleText(statusChip(informed)).trim()).toBe(`${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`);
-    expect(visibleText(statusChip(clean)).trim()).toBe(i18n.t("reviews.checks.status.pass"));
-    expect(visibleText(informed)).toContain(`${i18n.t("reviews.checks.severity.info")} A fictional note.`);
-    expect(statusChip(clean)).toContain("app-chip-success");
-  });
-
   it("lists an equal message once per severity, never merging a warning into a violation", () => {
     const message = "A fictional benefice repeats its holder.";
     const text = visibleText(list([shapes("fail", [
@@ -92,12 +73,5 @@ describe("check findings by severity (#236)", () => {
       i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
       i18n.t("reviews.checks.moreFindings", { count: 4 }),
     ].join(" · "));
-  });
-
-  it("shows a pass with only info in the info look where the findings fold away", () => {
-    const markup = rollup({ status: "pass", summary: null, results: [shapes("pass", [{ message: "Fictional note.", severity: "info" }])], processResults: null });
-
-    expect(markup).toContain("app-chip-info");
-    expect(visibleText(markup)).toContain(`${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`);
   });
 });

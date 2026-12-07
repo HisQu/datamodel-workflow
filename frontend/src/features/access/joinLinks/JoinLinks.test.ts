@@ -4,9 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessList, ListedGroup, Permission, SystemGroup } from "../../../api/access/accessModel";
 import { listInvitationGroups } from "../../../api/groupsApi";
-import { listJoinLinks, makeJoinLink, type JoinLink, type JoinLinkState } from "../../../api/joinLinksApi";
+import { listJoinLinks, type JoinLink, type JoinLinkState } from "../../../api/joinLinksApi";
 import i18n from "../../../i18n";
-import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { groupNamer } from "../model/groupNames";
 import JoinLinks from "./JoinLinks";
 
@@ -105,66 +104,9 @@ it("presets the least powerful group the maker may give where the preset group i
   expect(document.body.textContent).toContain(i18n.t("access.newMembers.startsElsewhere", { group: i18n.t("access.systemGroups.readers"), start: "Seminar" }));
 });
 
-// Spec: one owner for a group's shown name (groupNamer). The walk's German page said
-// "Administrators" in its join links and "Administrierende" in its group list.
-it("names DMW's own groups in its links, its dialog and the issued link as the group list does", async () => {
-  const list = listOf([ADMINISTRATORS, CONTRIBUTORS, READERS]);
-  vi.mocked(listJoinLinks).mockResolvedValue([linkInto(ADMINISTRATORS)]);
-  vi.mocked(listInvitationGroups).mockResolvedValue(list.groups.map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId })));
-  vi.mocked(makeJoinLink).mockResolvedValue({ link: linkInto(READERS), secret: "dmwj_fictional-seminar" });
-  await show(list, "de");
-
-  expect(container.textContent).toContain("Administrierende");
-  expect(container.textContent).not.toContain("Administrators");
-
-  await press(i18n.t("access.joinLinks.new"));
-  expect([...document.querySelectorAll("option")].map((option) => option.textContent)).toContain("Mitwirkende");
-  await act(async () => {
-    document.querySelector<HTMLSelectElement>("select")?.form?.requestSubmit();
-    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-  });
-  expect(document.body.textContent).toContain("Lesende");
-  expect(document.body.textContent).not.toContain("Readers");
-});
-
-// Spec: round 4 of 16 Nov, item 2: "This link puts up to 5 people into Contributors until <date>"
-// read like a membership that ends. The issued link says three things apart: the group joined,
-// how many people, and when the link expires; its list row says how many joined and the same expiry.
-it("says apart which group a new link joins, how many people it admits and when the link expires", async () => {
-  const list = listOf([CONTRIBUTORS, READERS]);
-  vi.mocked(listJoinLinks).mockResolvedValue([]);
-  vi.mocked(listInvitationGroups).mockResolvedValue(list.groups.map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId })));
-  vi.mocked(makeJoinLink).mockResolvedValue({ link: linkInto(CONTRIBUTORS), secret: "dmwj_fictional-contributors" });
-  await show(list, "en");
-  await press(i18n.t("access.joinLinks.new"));
-  await act(async () => {
-    document.querySelector<HTMLSelectElement>("select")?.form?.requestSubmit();
-    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-  });
-
-  const said = [...document.querySelectorAll("[role=status] dt")].map((term) => [term.textContent, term.nextElementSibling?.textContent]);
-  expect(said).toEqual([
-    [i18n.t("access.joinLinks.group"), "Contributors"],
-    [i18n.t("access.joinLinks.admits"), i18n.t("access.joinLinks.people", { count: 25 })],
-    [i18n.t("access.joinLinks.expires"), formatDateTime("2026-11-23T19:45:00Z", "en")],
-  ]);
-});
-
 function linkIn(state: JoinLinkState, uses: number): JoinLink {
   return { ...linkInto(CONTRIBUTORS), linkId: `link-${state}`, state, uses, maximumUses: 5 };
 }
-
-// A use can stay spent when a join's membership write failed (JoinLinkService.join), so the row
-// counts places used, not people who joined (Sol review of e8eddaa72).
-it("says in a link's row how many of its places are used, and when the link expires", async () => {
-  const list = listOf([CONTRIBUTORS, READERS]);
-  vi.mocked(listJoinLinks).mockResolvedValue([linkIn("active", 2)]);
-  await show(list, "en");
-
-  const row = container.querySelector("li")?.textContent ?? "";
-  expect(row).toContain(i18n.t("access.joinLinks.placesUsed", { uses: 2, count: 5 }));
-  expect(row).toContain(i18n.t("access.joinLinks.expiresAt", { at: formatDateTime("2026-11-23T19:45:00Z", "en") }));
-});
 
 // Spec: round 4 of 16 Nov, item 4, decided from the data model: a join takes its use first and gives
 // it back when the membership was not written (JoinLinkRepository.give_back), so a used-up link

@@ -22,6 +22,12 @@ describe("both languages side by side (WD-1+3 D-9)", () => {
     const translations: Translations = { en: { name: "Old name", description: "A person checks it." } };
     expect(withColumnText(translations, "en", NAME, "Check the entry")).toEqual({ en: { name: "Check the entry", description: "A person checks it." } });
     expect(withColumnText(null, "en", NAME, "Check the entry")).toBeUndefined();
+    // writes an item's own text from the English column and its German entry from the German one.
+    {
+      const step = { name: "Check the entry", description: "A person checks it.", translations: null };
+      expect(withItemText(step, "en", "name", "Check the letter")).toEqual({ name: "Check the letter", description: "A person checks it.", translations: null });
+      expect(withItemText(step, "de", "name", "Den Brief prüfen")).toEqual({ ...step, translations: { de: { name: "Den Brief prüfen", description: "" } } });
+    }
   });
 
   it("makes a German entry with its first text, keeps other languages, and drops the entry once it holds nothing", () => {
@@ -32,20 +38,17 @@ describe("both languages side by side (WD-1+3 D-9)", () => {
     expect(described?.["de"]).toEqual({ name: "Den Eintrag prüfen", description: "Eine Person prüft ihn." });
     expect(withColumnText(withColumnText(described, "de", NAME, ""), "de", DESCRIPTION, "")).toEqual(french);
     expect(withColumnText({ de: { name: "x", description: "" } }, "de", NAME, "")).toBeUndefined();
-  });
-
-  it("writes and clears one choice's label in a language", () => {
-    const yes = { field: "choice_labels", key: "yes" } as const;
-    const labelled = withColumnText({ de: { name: "Prüfen", description: "Prüft." } }, "de", yes, "Ja");
-    expect(labelled?.["de"]?.choice_labels).toEqual({ yes: "Ja" });
-    expect(columnText(labelled, "de", yes, "Yes")).toBe("Ja");
-    expect(withColumnText(labelled, "de", yes, "")?.["de"]?.choice_labels).toBeNull();
-  });
-
-  it("writes an item's own text from the English column and its German entry from the German one", () => {
-    const step = { name: "Check the entry", description: "A person checks it.", translations: null };
-    expect(withItemText(step, "en", "name", "Check the letter")).toEqual({ name: "Check the letter", description: "A person checks it.", translations: null });
-    expect(withItemText(step, "de", "name", "Den Brief prüfen")).toEqual({ ...step, translations: { de: { name: "Den Brief prüfen", description: "" } } });
+    // writes and clears one choice's label in a language.
+    {
+      const yes = { field: "choice_labels", key: "yes" } as const;
+      const labelled = withColumnText({ de: { name: "Prüfen", description: "Prüft." } }, "de", yes, "Ja");
+      expect(labelled?.["de"]?.choice_labels).toEqual({ yes: "Ja" });
+      expect(columnText(labelled, "de", yes, "Yes")).toBe("Ja");
+      expect(withColumnText(labelled, "de", yes, "")?.["de"]?.choice_labels).toBeNull();
+    }
+    // Sol 4c r1 C4: an entry left with nothing doesn't block the save as a half translation.
+    // drops a language's entry once removing a choice leaves it empty.
+    expect(withChoiceKey({ de: { name: "", description: "", choice_labels: { yes: "Ja" } } }, "yes", null)).toBeUndefined();
   });
 
   it("moves a choice's labels with its key, and drops them with the choice", () => {
@@ -61,11 +64,6 @@ describe("both languages side by side (WD-1+3 D-9)", () => {
     expect(columnFallback(german, "de", instructions, "Old rule")).toBe("Old rule");
     expect(columnFallback({ de: { name: "Prüfen", description: "Prüft.", instructions: "Neue Regel" } }, "de", instructions, "Old rule")).toBeUndefined();
     expect(columnFallback(german, "en", instructions, "Old rule")).toBeUndefined();
-  });
-
-  // Sol 4c r1 C4: an entry left with nothing doesn't block the save as a half translation.
-  it("drops a language's entry once removing a choice leaves it empty", () => {
-    expect(withChoiceKey({ de: { name: "", description: "", choice_labels: { yes: "Ja" } } }, "yes", null)).toBeUndefined();
   });
 
   it("names a language whose entry lacks its name or description, which the format needs both of", () => {

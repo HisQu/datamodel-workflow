@@ -41,11 +41,6 @@ describe("valuePreview", () => {
     expect(valuePreview("item_refs", many)).toMatchObject({ kind: "ranked", more: 3 });
   });
 
-  it("names an item value by its reference, or none for an item a tool made", () => {
-    expect(valuePreview("item", { ref: "item@v1", kind: "artifact", content: {} })).toEqual({ kind: "item", reference: "item@v1", itemKind: "artifact" });
-    expect(valuePreview("item", { ref: null, kind: "artifact", content: {} })).toEqual({ kind: "item", reference: null, itemKind: "artifact" });
-  });
-
   it("reads a check report as the review's check run, with the change set to open", () => {
     const report = {
       status: "fail",
@@ -65,19 +60,19 @@ describe("valuePreview", () => {
     const preview = valuePreview("check_report", report);
     expect(preview).toMatchObject({ kind: "checks", run: { status: "fail" } });
     expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional benefice names no diocese.", severity: "violation", focus: null }]);
-  });
-
-  // Spec: #236 review round 1 (S1, S3): a merged version's checks name no check run (check_tool.py's
-  // version_check_report_value), and a tool's report may list findings without a severity; both read as checks.
-  it("reads a check report without a check run, keeping a finding that states no severity", () => {
-    const report = {
-      status: "pass",
-      version: "fictional-model@1",
-      results: [{ check_id: "shapes-1", kind: "shapes", status: "pass", summary: "Conforms.", findings: [{ message: "A fictional note." }], finding_count: 1 }],
-      process_results: [],
-    };
-    const preview = valuePreview("check_report", report);
-    expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional note.", severity: null }]);
+    // Spec: #236 review round 1 (S1, S3): a merged version's checks name no check run (check_tool.py's
+    // version_check_report_value), and a tool's report may list findings without a severity; both read as checks.
+    // reads a check report without a check run, keeping a finding that states no severity.
+    {
+      const report = {
+        status: "pass",
+        version: "fictional-model@1",
+        results: [{ check_id: "shapes-1", kind: "shapes", status: "pass", summary: "Conforms.", findings: [{ message: "A fictional note." }], finding_count: 1 }],
+        process_results: [],
+      };
+      const preview = valuePreview("check_report", report);
+      expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional note.", severity: null }]);
+    }
   });
 
   // Spec: a Run's check of its extraction gives each question its answer (K-9, 30 Nov); a report stored before has

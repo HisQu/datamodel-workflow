@@ -17,10 +17,6 @@ function run(events: readonly LiveConnectionEvent[], from: LiveConnectionState =
 const NORMAL_CLOSE = 1006;
 
 describe("live connection", () => {
-  it("opens when something is watched", () => {
-    expect(run([{ type: "wanted" }])).toEqual({ status: "connecting", failures: 0 });
-    expect(run([{ type: "wanted" }, { type: "opened" }])).toEqual({ status: "open" });
-  });
 
   it("retries a dropped socket soon, then backs off while attempts fail", () => {
     const dropped = run([{ type: "wanted" }, { type: "opened" }, { type: "closed", code: NORMAL_CLOSE }]);
@@ -31,9 +27,10 @@ describe("live connection", () => {
       dropped,
     );
     expect(failedTwice).toEqual({ status: "waitingToRetry", failures: 2, retryInMilliseconds: 2000 });
-  });
-
-  it("caps the delay", () => {
+    // opens when something is watched.
+    expect(run([{ type: "wanted" }])).toEqual({ status: "connecting", failures: 0 });
+    expect(run([{ type: "wanted" }, { type: "opened" }])).toEqual({ status: "open" });
+    // caps the delay.
     expect(retryDelayMilliseconds(0)).toBe(500);
     expect(retryDelayMilliseconds(3)).toBe(4000);
     expect(retryDelayMilliseconds(20)).toBe(30_000);

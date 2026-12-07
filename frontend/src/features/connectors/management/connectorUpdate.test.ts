@@ -34,6 +34,14 @@ describe("what a PC's line offers about a newer connector release", () => {
   it("offers Update through the tray to a connected PC that runs an older release, with its installer as the fallback", () => {
     const offered = release("0.1.8");
     expect(updateOffer(pc(), offered)).toEqual({ version: "0.1.8", through: "tray", install: { kind: "installer", download: offered.downloads[0] } });
+    // follows the server's release when it rolls over to a newer one.
+    {
+      const linux = pc({ platformOs: "linux", runningVersion: "0.1.8" });
+      expect(updateOffer(linux, release("0.1.8"))).toBeNull();
+      expect(updateOffer(linux, release("0.1.9"))).toEqual({ version: "0.1.9", through: "installer", install: LINUX_COMMAND });
+      const next = release("0.1.9");
+      expect(updateOffer(pc({ runningVersion: "0.1.8" }), next)?.install).toEqual({ kind: "installer", download: next.downloads[0] });
+    }
   });
 
   it("offers nothing when nothing is newer, and never an older release", () => {
@@ -57,14 +65,6 @@ describe("what a PC's line offers about a newer connector release", () => {
 
   it("offers an ARM Linux PC nothing from a release that has only an x86-64 package: the script would refuse it", () => {
     expect(updateOffer(pc({ platformOs: "linux", platformArch: "arm64" }), release("0.1.8"))?.install).toEqual({ kind: "none" });
-  });
-
-  it("follows the server's release when it rolls over to a newer one", () => {
-    const linux = pc({ platformOs: "linux", runningVersion: "0.1.8" });
-    expect(updateOffer(linux, release("0.1.8"))).toBeNull();
-    expect(updateOffer(linux, release("0.1.9"))).toEqual({ version: "0.1.9", through: "installer", install: LINUX_COMMAND });
-    const next = release("0.1.9");
-    expect(updateOffer(pc({ runningVersion: "0.1.8" }), next)?.install).toEqual({ kind: "installer", download: next.downloads[0] });
   });
 
   it("compares releases by number, part by part", () => {

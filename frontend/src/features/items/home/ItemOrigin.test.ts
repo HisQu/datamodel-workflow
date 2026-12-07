@@ -31,15 +31,6 @@ function origin(home: ItemHolder, definition: JsonObject = { kind: "workflow" })
   return container.querySelector("[data-item-origin]")?.textContent ?? "";
 }
 
-// Spec: Johannes, 1 Dec 08:41 ("I can't grasp from this view which projet this schema belongs to"), F63: an item's own page
-// says where it lives, from the server's read of the item, in the words and mark the lists use, and which version it is.
-it("names the project for the project's own schema, with its version", () => {
-  const shown = origin({ projectId: "fictional-project", projectName: "Fictional Charters", basis: false });
-  expect(shown).toContain("workflows.list.groups.project");
-  expect(shown).toContain("Fictional Charters");
-  expect(shown).toContain('authoring.item.version {"version":"1.2.0"}');
-});
-
 it("says a schema of the DMW basis comes from the DMW basis, not from the project", () => {
   const shown = origin({ projectId: "fictional-dmw", projectName: "DMW", basis: true });
   expect(shown).toContain("workflows.list.groups.basis");

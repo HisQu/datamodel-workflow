@@ -42,12 +42,12 @@ it("folds a long text output to its first line", () => {
   expect(summary).not.toContain("Anchors");
   expect(markup.slice(markup.indexOf("</summary>"))).toContain("Fictional Event · class");
   expect(markup).not.toMatch(/<details[^>]* open/u);
-});
-
-it("leaves a short text output open", () => {
-  const markup = markupOf("Picked 3 terms.\nAll anchored.");
-  expect(markup).not.toContain("<details");
-  expect(markup).toContain("Picked 3 terms.");
+  // leaves a short text output open.
+  {
+    const markup = markupOf("Picked 3 terms.\nAll anchored.");
+    expect(markup).not.toContain("<details");
+    expect(markup).toContain("Picked 3 terms.");
+  }
 });
 
 // Spec: document-view.md I1 and I4: once Documents reads natively, a page a tool recorded opens only from its Run, from the

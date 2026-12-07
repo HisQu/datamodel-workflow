@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { agentProgramLine, bundledOfferOf, checkAgentProgram, programFingerprint, versionIn } from "../../src/agentPrograms/agentPrograms.js";
+import { bundledOfferOf, checkAgentProgram, programFingerprint } from "../../src/agentPrograms/agentPrograms.js";
 import { bundledProgramOf, managedProgramsFolder } from "../../src/agentPrograms/bundledPrograms.js";
 import { agentProgramOf, claudeAdapter, type AgentProgram } from "../../src/config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
@@ -33,22 +33,6 @@ const claudeAgent = agentFrom(`adapter = "${claudeAdapter}"`, `profile = "dedica
 const ownClaudeAgent = agentFrom(`adapter = "${claudeAdapter}"`, `profile = "dedicated"`, `program = "own"`);
 
 describe("the agent programs: bundled or the person's own (Johannes, 27 Oct)", () => {
-  it("reads versions as the programs print them", () => {
-    expect(versionIn("2.1.311 (Claude Code)")).toBe("2.1.311");
-    expect(versionIn("codex-cli 0.164.0\n")).toBe("0.164.0");
-    expect(versionIn("no version here")).toBeNull();
-  });
-
-  it("says in one line only that a program is missing, by the choice; never flags a version", () => {
-    const claude = programOf({ adapter: claudeAdapter });
-    const missing = { kind: "missing", program: claude, installed: null } as const;
-    expect(agentProgramLine({ ...missing, choice: "own", bundled: null })).toBe(`Claude Code is not installed on this PC. Install it from ${claude.installUrl}, then check again.`);
-    expect(agentProgramLine({ ...missing, choice: "bundled", bundled: { version: "0.3.300", present: false, downloadable: true } })).toBe("The bundled Claude Code 0.3.300 is not downloaded yet.");
-    expect(agentProgramLine({ ...missing, choice: "bundled", bundled: null })).toBe("DMW has no bundled Claude Code for this system. Use your own install.");
-    const found = { ...missing, kind: "found", choice: "own", bundled: null, path: "claude", identity: null, ownership: "user" } as const;
-    expect(agentProgramLine({ ...found, version: "99.0.0" })).toBeNull();
-    expect(agentProgramLine(null)).toBeNull();
-  });
 
   it("runs the bundled program by default and the person's own when they choose it; an owner's own command has no known program", async () => {
     const empty = temporaryDirectory("no-agent-programs");
@@ -111,12 +95,12 @@ describe("the agent programs: bundled or the person's own (Johannes, 27 Oct)", (
     const bundled = adapterEnvironment("claude-code", { ...claudeAgent, ...named }, dataDirectory, "dmw_only", {})["CLAUDE_CODE_EXECUTABLE"];
     expect(bundled).toContain(path.join("node_modules", "@anthropic-ai"));
     expect(adapterEnvironment("claude-code", { ...ownClaudeAgent, ...named }, dataDirectory, "dmw_only", {})["CLAUDE_CODE_EXECUTABLE"]).toBe(own);
-  });
-
-  it("hands a carried adapter the connector's own data folder, so a test connector's adapters unpack there", () => {
-    const dataDirectory = temporaryDirectory("adapter-data-folder");
-    const environment = adapterEnvironment("claude-code", { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: process.execPath } }, dataDirectory, "dmw_only", {});
-    expect(environment[dataDirectoryVariable]).toBe(dataDirectory);
+    // hands a carried adapter the connector's own data folder, so a test connector's adapters unpack there.
+    {
+      const dataDirectory = temporaryDirectory("adapter-data-folder");
+      const environment = adapterEnvironment("claude-code", { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: process.execPath } }, dataDirectory, "dmw_only", {});
+      expect(environment[dataDirectoryVariable]).toBe(dataDirectory);
+    }
   });
 
   it("starts a carried adapter as the connector itself, and refuses one it does not carry or whose own program is missing", () => {

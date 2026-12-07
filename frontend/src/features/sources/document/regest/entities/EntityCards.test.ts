@@ -63,6 +63,16 @@ it("follows a card's words and statements into the text: pointing previews, a cl
   } finally {
     await unmount();
   }
+  // draws nothing for a document without entities.
+  {
+    // Spec: Daniel's render_entities returns "" without entities; IM-RULES: no empty frames.
+    const { container, unmount } = await rendered([], { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() });
+    try {
+      expect(container.innerHTML).toBe("");
+    } finally {
+      await unmount();
+    }
+  }
 });
 
 it("names a related line without a number as plain words, not as a statement's chip", async () => {
@@ -78,16 +88,6 @@ it("names a related line without a number as plain words, not as a statement's c
     expect(numbered?.querySelector(".app-chip")?.textContent).toBe("Provision");
     expect(relation).toBeDefined();
     expect(relation?.querySelector(".app-chip")).toBeNull();
-  } finally {
-    await unmount();
-  }
-});
-
-it("draws nothing for a document without entities", async () => {
-  // Spec: Daniel's render_entities returns "" without entities; IM-RULES: no empty frames.
-  const { container, unmount } = await rendered([], { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() });
-  try {
-    expect(container.innerHTML).toBe("");
   } finally {
     await unmount();
   }

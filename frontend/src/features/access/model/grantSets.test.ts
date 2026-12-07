@@ -19,6 +19,10 @@ describe("changing a group's set", () => {
     expect(switchesOnServerKeys([VIEW], [VIEW, KEYS])).toBe(true);
     expect(switchesOnServerKeys([VIEW, KEYS], [VIEW])).toBe(false);
     expect(switchesOnServerKeys([KEYS], [KEYS, VIEW])).toBe(false);
+    // An included installation group switches the keys on when 'off here' goes back to 'as the installation'.
+    const base: readonly Grant[] = [VIEW, KEYS];
+    expect(switchesOnServerKeys(grantedHere(base, [{ ...KEYS, override: "off" }]), grantedHere(base, []))).toBe(true);
+    expect(switchesOnServerKeys(grantedHere([VIEW], [{ ...KEYS, override: "off" }]), grantedHere([VIEW], []))).toBe(false);
   });
 });
 
@@ -32,12 +36,6 @@ describe("what an included installation group gives here", () => {
     expect(grantedHere(base, [{ ...KEYS, override: "off" }])).toEqual([VIEW]);
     expect(grantedHere([VIEW], [{ ...KEYS, override: "on" }])).toEqual([VIEW, KEYS]);
   });
-
-  it("switches the keys on when 'off here' goes back to 'as the installation'", () => {
-    const base: readonly Grant[] = [VIEW, KEYS];
-    expect(switchesOnServerKeys(grantedHere(base, [{ ...KEYS, override: "off" }]), grantedHere(base, []))).toBe(true);
-    expect(switchesOnServerKeys(grantedHere([VIEW], [{ ...KEYS, override: "off" }]), grantedHere([VIEW], []))).toBe(false);
-  });
 });
 
 describe("what an included installation group does in one project", () => {
@@ -45,11 +43,11 @@ describe("what an included installation group does in one project", () => {
 
   it("switches off only what the installation gives, and Curate's kinds together", () => {
     expect(withInclusionChoice([], "curate", "off", installation, KINDS)).toEqual([{ permission: "curate", itemKind: "artifact", override: "off" }]);
-  });
-
-  it("switches on Curate for every kind, and goes back to the installation's choice", () => {
-    const on = withInclusionChoice([], "curate", "on", [], KINDS);
-    expect(on.map((override) => override.itemKind)).toEqual(KINDS);
-    expect(withInclusionChoice(on, "curate", "inherit", [], KINDS)).toEqual([]);
+    // switches on Curate for every kind, and goes back to the installation's choice.
+    {
+      const on = withInclusionChoice([], "curate", "on", [], KINDS);
+      expect(on.map((override) => override.itemKind)).toEqual(KINDS);
+      expect(withInclusionChoice(on, "curate", "inherit", [], KINDS)).toEqual([]);
+    }
   });
 });

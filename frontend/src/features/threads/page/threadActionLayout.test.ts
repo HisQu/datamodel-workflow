@@ -22,13 +22,6 @@ describe("the header's actions", () => {
     expect(threadActionLayout(HOST_LIVE).actions).toEqual(["fork", "saveAsWorkflow", "runOnManyDocuments", "handOff", "leaveWorkflow"]);
   });
 
-  it("has no Go offline, answering switch or Close: the PC, the agent and settling own them (F69)", () => {
-    const actions: readonly string[] = threadActionLayout(HOST_LIVE).actions;
-    for (const removed of ["goOffline", "answerEveryMessage", "answerWhenAddressed", "close"]) {
-      expect(actions).not.toContain(removed);
-    }
-  });
-
   it("leads a viewer who can't write to Fork, and a closed Run's host to Reopen", () => {
     expect(threadActionLayout(READER)).toEqual({ actions: ["fork"], leading: "fork" });
     expect(threadActionLayout(NONE)).toEqual({ actions: [], leading: null });

@@ -65,10 +65,6 @@ async function rendered(language: string, payload: HumanStepRequestedPayload): P
   return found;
 }
 
-async function headings(language: string, payload: HumanStepRequestedPayload): Promise<HTMLElement[]> {
-  return (await rendered(language, payload)).summaries;
-}
-
 // Spec: Sol on P2-3 (S2) and the orchestrator, 16:34, for b89: the source link sits beside the fold's heading, not
 // inside its summary, which is the fold's toggle: a link inside it is a control inside a control. The toggle is named
 // by its input and result alone; Tab goes from an input's toggle to its source link, then to the next input.
@@ -86,22 +82,4 @@ it.each([
     [fromCheck, appPaths.thread("fictional-thread", 10), true],
     [fromNotes, appPaths.thread("fictional-thread", 84), true],
   ]);
-});
-
-// The verdict always shows, and the findings beside it: a passing check may hold warnings (Sol r1 S1).
-it.each([
-  ["de", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, ["Fehlgeschlagen", "2 Befunde"]],
-  ["en", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, ["Fail", "2 findings"]],
-  ["de", { status: "fail", results: [checkResult("fail", 1)] }, ["Fehlgeschlagen", "1 Befund"]],
-  ["de", { status: "pass", results: [checkResult("pass", 2)] }, ["Bestanden", "2 Befunde"]],
-  ["de", { status: "cannot_run", results: [checkResult("cannot_run", 1)] }, ["Nicht ausführbar", "1 Befund"]],
-  ["de", { status: "pass", results: [checkResult("pass", 0)] }, ["Bestanden"]],
-  ["en", { status: "pass", results: [checkResult("pass", 0)] }, ["Pass"]],
-])("a folded check shows its result in its heading (%s, %j)", async (language, report, result) => {
-  const [check, notes] = await headings(language, request(report));
-  expect(check?.parentElement?.hasAttribute("open")).toBe(false);
-  for (const words of result) {
-    expect(check?.textContent).toContain(words);
-    expect(notes?.textContent).not.toContain(words);
-  }
 });

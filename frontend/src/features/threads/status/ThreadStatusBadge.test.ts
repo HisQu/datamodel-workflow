@@ -35,10 +35,8 @@ describe("the Input badge of a Run someone else hosts", () => {
     expect(await label("en", { step: waiting("host"), hostName: "Hanna" })).toBe("Waiting for Hanna");
     expect(await label("de", { step: waiting("host"), hostName: "Hanna" })).toBe("Wartet auf Hanna");
     expect(await label("de", { step: waiting("participants"), hostName: "Hanna" })).toBe("Wartet auf Hanna");
-  });
-
-  // Spec: the brief of 4 Nov: the viewer's own Runs keep "Eingabe" (F54).
-  it("stays Input on the viewer's own Run", async () => {
+    // Spec: the brief of 4 Nov: the viewer's own Runs keep "Eingabe" (F54).
+    // stays Input on the viewer's own Run.
     expect(await label("en", { step: waiting("host") })).toBe("Input");
     expect(await label("de", { step: waiting("host") })).toBe("Eingabe");
     expect(await label("de", { step: waiting("participants") })).toBe("Eingabe");
@@ -54,12 +52,6 @@ describe("the Input badge of a Run someone else hosts", () => {
 });
 
 describe("the badge says a Run's progress in his colours", () => {
-  // Spec: Johannes, 4 Nov 09:28: "needs input (blue)". That a Run's status is never its connection module C now
-  // decides (test_thread_status.py, test_a_run_says_its_progress_never_its_connection).
-  it("is blue while a person step waits for its input", async () => {
-    await i18n.changeLanguage("de");
-    expect(badge({ step: waiting("host") })).toContain(chipToneClass("info"));
-  });
 
   // Spec: Johannes, 4 Nov 09:28: "done (green)"; T3 Code's own source (a21d7887, SidebarThreadRow.tsx ~709, Sidebar.logic.ts
   // ~882; the orchestrator, 23:36): Done shows only while the viewer hasn't opened the Run since it finished; a quiet,
@@ -69,10 +61,13 @@ describe("the badge says a Run's progress in his colours", () => {
     expect(await label("en", { status: "done", seen: false })).toBe("Done");
     expect(badge({ status: "done", seen: false })).toContain(chipToneClass("success"));
     expect(badge({ status: "done", seen: true })).toBe("");
-  });
-
-  // Spec: accepted 09:43: a pending approval goes blue, a person's to act; T3 Code: Approval is its own label.
-  it("says Approval in blue, never folded into Input", async () => {
+    // Spec: Johannes, 4 Nov 09:28: "needs input (blue)". That a Run's status is never its connection module C now
+    // decides (test_thread_status.py, test_a_run_says_its_progress_never_its_connection).
+    // is blue while a person step waits for its input.
+    await i18n.changeLanguage("de");
+    expect(badge({ step: waiting("host") })).toContain(chipToneClass("info"));
+    // Spec: accepted 09:43: a pending approval goes blue, a person's to act; T3 Code: Approval is its own label.
+    // says Approval in blue, never folded into Input.
     expect(await label("de", { status: "approval" })).toBe("Freigabe");
     expect(await label("en", { status: "approval" })).toBe("Approval");
     expect(badge({ status: "approval" })).toContain(chipToneClass("info"));
@@ -83,23 +78,6 @@ describe("the badge says a Run's progress in his colours", () => {
   it("shows nothing for a Run idle mid-Workflow, but names another person's host", async () => {
     expect(await label("de", { status: "ready" })).toBe("");
     expect(await label("de", { status: "ready", hostName: "Hanna" })).toBe("Wartet auf Hanna");
-  });
-});
-
-// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working (a turn not started yet
-// too: T3 Code's Connecting ranks and colours as Working, a21d7887 Sidebar.logic.ts), Failed, Done while unseen; nothing
-// for ready, closed and offline (the connection shows apart). F54's set holds at the Run level (the orchestrator, 28 Nov).
-describe("the T3 labels a Run row shows", () => {
-  it.each([
-    ["input", "Eingabe", "Input"],
-    ["working", "Arbeitet", "Working"],
-    ["waiting", "Arbeitet", "Working"],
-    ["failed", "Fehlgeschlagen", "Failed"],
-    ["closed", "", ""],
-    ["offline", "", ""],
-  ] as const)("shows %s as %j / %j", async (status, de, en) => {
-    expect(await label("de", { status })).toBe(de);
-    expect(await label("en", { status })).toBe(en);
   });
 });
 

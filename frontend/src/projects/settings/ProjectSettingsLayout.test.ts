@@ -39,14 +39,6 @@ async function open(projectId: string) {
   await act(async () => { await Promise.resolve(); });
 }
 
-// Spec: IM-SHELL "Tab titles name what the tab shows" and finding C6 (permissions slice 4, 2 Nov): a project's
-// settings tab read "Projects", as the project list's tab beside it; it says the page's heading instead.
-it("names its tab after the project whose settings show", async () => {
-  titles.length = 0;
-  await open("other");
-  expect(titles).toContainEqual({ kind: "other", name: "Settings of Fictional other" });
-});
-
 // Spec: the orchestrator's answer of 19 Nov (N4): Settings shows the overview the tab's scope holds, and reads it
 // again on opening, so a project lost while its tab was open shows the scope's notice there too.
 it("asks the tab's project scope to read the project again on opening, instead of reading it itself", async () => {

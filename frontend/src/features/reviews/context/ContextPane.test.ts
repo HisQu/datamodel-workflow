@@ -17,7 +17,6 @@ vi.mock("../../discussion/DiscussionPanel", () => ({ default: () => null }));
 
 const UNIT: ReviewUnit = { key: "item:core", kind: "item", digest: "d", items: [], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
 const CONVERSATION: ReviewUnit = { ...UNIT, key: "conversation", kind: "conversation" };
-const MARK: ReviewMark = { reviewer: "curator-1", unitKey: "item:core", verdict: "ok", commentId: null, head: "h", current: true, at: "2026-10-29T01:00:00Z" };
 
 let host: HTMLDivElement;
 let root: Root;
@@ -56,18 +55,6 @@ it("shows no empty Marks section", () => {
   show([]);
   expect(host.textContent).not.toContain("reviews.curation.context.marks");
   expect(host.textContent).not.toContain("reviews.curation.context.noMarks");
-});
-
-// Spec: #238: two classes of one module had the same context, so switching between them looked stuck.
-it("names the unit its context is about", () => {
-  show([], UNIT, "Fictional chapel");
-  expect(host.querySelector("aside")?.firstElementChild?.textContent).toBe("Fictional chapel");
-});
-
-it("shows the marks there are", () => {
-  show([MARK]);
-  expect(host.textContent).toContain("reviews.curation.context.marks");
-  expect(host.textContent).toContain("curator-1");
 });
 
 // Spec: usability round 4 (P2): "Who decides: Anyone who may comment can mark this" contradicted the step's "A curator

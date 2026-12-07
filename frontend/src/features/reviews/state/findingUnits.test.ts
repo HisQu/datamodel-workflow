@@ -40,6 +40,8 @@ describe("findingUnits (#241: every counted finding shows where it is cleared)",
     // The fixture's conflict is about Monk; the open duplicate is Abbey's; a question that checks nothing shows its
     // result only in the overview's checks, not at its item.
     expect(keys).toEqual(["conversation", `term:${EX}Abbey`, `term:${EX}Monk`, "check:shapes@b"]);
+    // names nothing once nothing is open.
+    expect(keysFor({})).toEqual([]);
   });
 
   it("sends a missing run, or a finding no unit shows, to the overview", () => {
@@ -53,9 +55,5 @@ describe("findingUnits (#241: every counted finding shows where it is cleared)",
       conflictCheck: { conflictCheckId: "c", rulesVersion: "r", baseChecked: true, counts: { conflict: 1, check: 0, info: 0 }, findings: [{ ...termUsedFinding("example", "conflict"), term: null }], termLabels: {}, dependents: [], maintainOffers: [] },
     });
     expect(findingUnits(review, [...ROWS, row("affected:example", "affected")]).map((entry) => entry.key)).toEqual(["affected:example"]);
-  });
-
-  it("names nothing once nothing is open", () => {
-    expect(keysFor({})).toEqual([]);
   });
 });

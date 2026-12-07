@@ -35,13 +35,13 @@ describe("projectProcessReader", () => {
     expect(roles.roles.get("corpus_description")).toBe("0192f0e2-bbbb-7000-8000-000000000010");
     expect(counts.get("competency_question")).toBe(1);
     expect(readItemListing).toHaveBeenCalledTimes(1);
-  });
-
-  it("reads nothing without a project", async () => {
-    const { projectProcessReader } = await import("./projectProcessReader");
-    const reader = projectProcessReader(null, new AbortController().signal);
-    expect((await reader.findLatestItems(new Set(["0192f0e2-bbbb-7000-8000-000000000011"]))).size).toBe(0);
-    expect((await reader.countItemsByKind()).size).toBe(0);
-    expect(readItemListing).not.toHaveBeenCalled();
+    // reads nothing without a project.
+    {
+      const { projectProcessReader } = await import("./projectProcessReader");
+      const reader = projectProcessReader(null, new AbortController().signal);
+      expect((await reader.findLatestItems(new Set(["0192f0e2-bbbb-7000-8000-000000000011"]))).size).toBe(0);
+      expect((await reader.countItemsByKind()).size).toBe(0);
+      expect(readItemListing).not.toHaveBeenCalled();
+    }
   });
 });

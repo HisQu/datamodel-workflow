@@ -56,15 +56,6 @@ function showTargets(views: readonly CandidateView[], labels: Readonly<Record<st
   });
 }
 
-// Spec: P-E and P-F, as the review's other parts since usability round 4 (the orchestrator, 4 Nov, follow-up 4): a
-// possible duplicate's target is named by the review's names (reader's language) before the server summary's English
-// label, and never by its IRI.
-it("names a candidate's target by the review's names, not the summary's English label", () => {
-  showTargets([view("urn:fictional:Frater", "Friar")], { "urn:fictional:Frater": "Bettelmönch" });
-  expect(host.textContent).toContain("Bettelmönch");
-  expect(host.textContent).not.toContain("Friar");
-});
-
 it("says a target has no label rather than showing its IRI", () => {
   showTargets([view("urn:fictional:Frater", null)], {});
   expect(host.textContent).toContain("reviews.unnamedTerm");

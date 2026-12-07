@@ -21,11 +21,9 @@ describe("a link in a Run's text", () => {
 
   it("is an address DMW can't vouch for when it is in the model's namespace but not a term of it", () => {
     expect(runLinkKind(`${NS}ProposedTerm`, CARDS, new Set())).toBe("unvouched");
-  });
-
-  // The orchestrator's b89 decision (19:10, relaxing the provisional rule of 16:21): the model's modules declare their
-  // namespaces, a project's own extension too before its first term; an unknown address there is plain text.
-  it("is an address DMW can't vouch for when it is in a declared namespace with no term yet", () => {
+    // The orchestrator's b89 decision (19:10, relaxing the provisional rule of 16:21): the model's modules declare their
+    // namespaces, a project's own extension too before its first term; an unknown address there is plain text.
+    // is an address DMW can't vouch for when it is in a declared namespace with no term yet.
     expect(runLinkKind(`${EXTENSION}ProposedTerm`, CARDS, DECLARED)).toBe("unvouched");
   });
 

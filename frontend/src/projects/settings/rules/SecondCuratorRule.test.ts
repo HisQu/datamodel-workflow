@@ -39,35 +39,33 @@ describe("the second-curator rule", () => {
       await Promise.resolve();
     });
     expect(onChange).toHaveBeenCalledWith({ contributor: "never", projectAdministrator: "never" });
+    // shows the routine-work row beside the tools row and changes only that row.
+    {
+      const strict: MergeRule = { contributor: "only_when_alone", projectAdministrator: "only_when_alone" };
+      const allowed: MergeRule = { contributor: "allowed", projectAdministrator: "allowed" };
+      const rules = {
+        mergeRules: { executable: strict, process: allowed }, personalSkillsInSharedThreads: true,
+        publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null,
+      } as unknown as ProjectRules;
+      const onChange = vi.fn();
+      await act(async () => { root.render(createElement(ProjectRulesFields, { rules, onChange })); await Promise.resolve(); });
+      const ownWork = i18n.t("projects.settings.rules.ownRoutineWork");
+      expect(labels()).toContain(ownWork);
+      const select = [...container.querySelectorAll("label")].find((label) => label.textContent === ownWork)?.htmlFor;
+      const control = select ? container.querySelector<HTMLSelectElement>(`#${CSS.escape(select)}`) : null;
+      await act(async () => {
+        if (control) { control.value = "never"; control.dispatchEvent(new Event("change", { bubbles: true })); }
+        await Promise.resolve();
+      });
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+        mergeRules: { executable: strict, process: { contributor: "never", projectAdministrator: "never" } },
+      }));
+    }
   });
 
   it("shows each value on its own when they differ, never merging them", async () => {
     await show({ contributor: "never", projectAdministrator: "allowed" });
     expect(labels()).toEqual([i18n.t("access.systemGroups.project_administrators"), i18n.t("projects.settings.rules.otherAuthors")]);
     expect([...container.querySelectorAll("select")].map((select) => select.value)).toEqual(["allowed", "never"]);
-  });
-});
-
-describe("the Rules tab's own-change rows", () => {
-  it("shows the routine-work row beside the tools row and changes only that row", async () => {
-    const strict: MergeRule = { contributor: "only_when_alone", projectAdministrator: "only_when_alone" };
-    const allowed: MergeRule = { contributor: "allowed", projectAdministrator: "allowed" };
-    const rules = {
-      mergeRules: { executable: strict, process: allowed }, personalSkillsInSharedThreads: true,
-      publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null,
-    } as unknown as ProjectRules;
-    const onChange = vi.fn();
-    await act(async () => { root.render(createElement(ProjectRulesFields, { rules, onChange })); await Promise.resolve(); });
-    const ownWork = i18n.t("projects.settings.rules.ownRoutineWork");
-    expect(labels()).toContain(ownWork);
-    const select = [...container.querySelectorAll("label")].find((label) => label.textContent === ownWork)?.htmlFor;
-    const control = select ? container.querySelector<HTMLSelectElement>(`#${CSS.escape(select)}`) : null;
-    await act(async () => {
-      if (control) { control.value = "never"; control.dispatchEvent(new Event("change", { bubbles: true })); }
-      await Promise.resolve();
-    });
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-      mergeRules: { executable: strict, process: { contributor: "never", projectAdministrator: "never" } },
-    }));
   });
 });

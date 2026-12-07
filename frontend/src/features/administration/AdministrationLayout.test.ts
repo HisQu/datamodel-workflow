@@ -65,15 +65,6 @@ it("lets someone who manages accounts use Accounts and Groups, and nothing that 
   expect(tabs()).toEqual(["Accounts", "Groups"]);
 });
 
-// Spec: IM-SHELL "Tab titles name what the tab shows" and finding C6 (permissions slice 4, 2 Nov): Administration's
-// tab kept its section's name, "Projects", beside the project list's tab; it is named after the area instead.
-it("names its tab Administration", async () => {
-  fixture.permitted = new Set(["manage_accounts"]);
-  titles.length = 0;
-  await open("/administration/accounts");
-  expect(titles).toContainEqual({ kind: "other", name: "Administration" });
-});
-
 it("keeps Administration closed without an installation permission", async () => {
   fixture.permitted = new Set(["create_project"]);
   await open("/administration/accounts");

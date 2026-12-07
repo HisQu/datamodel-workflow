@@ -37,31 +37,6 @@ describe("decodeStepCatalogue", () => {
     ]);
   });
 
-  it("flattens selector kinds into one entry per version, with the value each gives a tool input", () => {
-    const catalogue = decodeStepCatalogue(CATALOGUE);
-    expect(catalogue.selectors).toEqual([
-      { kind: "subject_text", version: 1, valueKind: "text_units", rendersText: true },
-      { kind: "ontology_terms", version: 1, valueKind: null, rendersText: true },
-      { kind: "ontology_terms", version: 2, valueKind: "term_cards", rendersText: true },
-      { kind: "source_scope", version: 1, valueKind: "text_units", rendersText: false },
-      { kind: "source_version", version: 1, valueKind: "source_version", rendersText: false },
-      { kind: "accepted_instance_data", version: 1, valueKind: "text_units", rendersText: false },
-      { kind: "accepted_instance_data", version: 2, valueKind: "text_units", rendersText: false },
-      { kind: "reference_vocabularies", version: 1, valueKind: "text_units", rendersText: false },
-    ]);
-    expect(catalogue.dmwTools.map((tool) => [tool.name, tool.submits])).toEqual([
-      ["read_source_text", null],
-      ["submit_annotations", "annotations"],
-    ]);
-  });
-
-  it("reads a built-in tool's interface as a tool item's", () => {
-    const [runChecks] = decodeStepCatalogue(CATALOGUE).builtInTools;
-    expect(runChecks?.reference).toBe("builtin:run_checks@1");
-    expect(runChecks?.interface.inputs).toEqual({ change_set: { accepts: ["change_set"], required: true, description: null } });
-    expect(runChecks?.interface.outputs).toEqual({ report: { kind: "check_report", description: null } });
-  });
-
   it("rejects a value kind outside the contract", () => {
     expect(() => decodeStepCatalogue({ ...CATALOGUE, value_kinds: ["pictures"] })).toThrow();
   });

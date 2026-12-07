@@ -21,11 +21,11 @@ describe("paletteDrop", () => {
     writePaletteDrag(dragged, item);
     expect(paletteDrop(dragged, "above_pipeline")).toEqual({ item, role: "input" });
     expect(paletteDrop(dragged, "pipeline")).toEqual({ item, role: "main" });
-  });
-
-  it("takes nothing else dropped on the canvas", () => {
-    const other = transfer();
-    other.setData("text/plain", "fictional text");
-    expect(paletteDrop(other, "pipeline")).toBeNull();
+    // takes nothing else dropped on the canvas.
+    {
+      const other = transfer();
+      other.setData("text/plain", "fictional text");
+      expect(paletteDrop(other, "pipeline")).toBeNull();
+    }
   });
 });

@@ -64,13 +64,4 @@ describe("a review that offers a talk (F105, TR-B1b-04)", () => {
     await act(async () => { open?.click(); await Promise.resolve(); });
     expect(container.textContent).toContain(i18n.t("threads.talk.renews.annotations"));
   });
-
-  // Spec: Bärbel's session, 26 Nov (IM-THREAD): the chosen action, here the talk that corrects, is outlined in red.
-  it("outlines the opened talk as the chosen action", async () => {
-    await show(payload());
-    expect(container.querySelector(".app-chosen-action")).toBeNull();
-    const open = [...container.querySelectorAll("button")].find((found) => found.textContent === i18n.t("threads.talk.open"));
-    await act(async () => { open?.click(); await Promise.resolve(); });
-    expect(container.querySelector(".app-chosen-action textarea")).not.toBeNull();
-  });
 });

@@ -116,6 +116,12 @@ it("shows his example's change set once, at the tool step's result, and the agen
   expect(count(DESCRIBED)).toBe(1);
   expect(inBlock(31)?.textContent).toContain(DESCRIBED);
   expect(linkIn(inEntry(24), i18n.t("threads.output.revisedIn", { entry: 30 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 30));
+  // leaves a tool step's result a line inside its block when a later step's output shows the change set.
+  await page([...toolStep(29, 30, 31, "head-1"), made(40, "polish", "head-1")]);
+
+  expect(count(DESCRIBED)).toBe(1);
+  expect(inEntry(40)?.textContent).toContain(DESCRIBED);
+  expect(linkIn(inBlock(31), i18n.t("threads.output.shownIn", { entry: 40 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 40));
 });
 
 it("shows a change set three steps made once, at the newest; each earlier one says whether it was revised since", async () => {
@@ -124,14 +130,6 @@ it("shows a change set three steps made once, at the newest; each earlier one sa
   expect(count(DESCRIBED)).toBe(1);
   expect(inEntry(40)?.textContent).toContain(DESCRIBED);
   expect(linkIn(inEntry(24), i18n.t("threads.output.revisedIn", { entry: 40 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 40));
-  expect(linkIn(inBlock(31), i18n.t("threads.output.shownIn", { entry: 40 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 40));
-});
-
-it("leaves a tool step's result a line inside its block when a later step's output shows the change set", async () => {
-  await page([...toolStep(29, 30, 31, "head-1"), made(40, "polish", "head-1")]);
-
-  expect(count(DESCRIBED)).toBe(1);
-  expect(inEntry(40)?.textContent).toContain(DESCRIBED);
   expect(linkIn(inBlock(31), i18n.t("threads.output.shownIn", { entry: 40 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 40));
 });
 

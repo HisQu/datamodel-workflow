@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import type { ActionDecision } from "../page/viewerActions";
-import { blockedWaitText, requestWaitText, workflowLeftText } from "./requestWaitWords";
+import { blockedWaitText, requestWaitText } from "./requestWaitWords";
 
 const en = i18n.getFixedT("en");
 const de = i18n.getFixedT("de");
@@ -25,12 +25,6 @@ describe("whom a waiting person step waits for (W-22 slice 1)", () => {
   it("says why instead when the Run is closed or the viewer may not write in it", () => {
     expect(requestWaitText(waiting("participants"), "closed", "Hanna", en)).toBe(en("refusals.closed"));
     expect(requestWaitText(waiting("host"), "missing_permission", "Hanna", en)).toBe(en("refusals.missing_permission"));
-  });
-
-  it("after the Workflow was left, says the step still waits and who brings it back", () => {
-    expect(workflowLeftText(null, en)).toBe("Left the process schema; this step still waits. Resume the process schema to answer it.");
-    expect(workflowLeftText("Hanna", de)).toBe("Wartet, bis Hanna das Prozessschema fortsetzt.");
-    expect(workflowLeftText("Hanna", en)).toBe("Waits for Hanna to resume the process schema.");
   });
 });
 

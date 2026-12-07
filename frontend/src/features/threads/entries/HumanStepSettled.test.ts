@@ -27,15 +27,14 @@ beforeEach(async () => { await i18n.changeLanguage("en"); });
 
 // Spec: #209 1.3, IM-THREAD (a state reads as a state): a request no longer waiting reads as what happened; its recorded text stays.
 describe("a person step's request in the log", () => {
-  it("asks while it waits", () => {
-    expect(render(4)).toContain(i18n.t("threads.humanStep.requested"));
-  });
 
   it("reads as a status once settled, with its recorded instructions unchanged", () => {
     const markup = render(null);
     expect(markup).toContain(i18n.t("threads.humanStep.asked"));
     expect(markup).not.toContain(i18n.t("threads.humanStep.requested"));
     expect(markup).toContain(instructions);
+    // asks while it waits.
+    expect(render(4)).toContain(i18n.t("threads.humanStep.requested"));
   });
 });
 
@@ -64,13 +63,13 @@ describe("a person step's request in the log, reviewing an earlier entry's resul
     expect(markup).toContain(`href="${appPaths.thread("fictional-thread", 2)}"`);
     expect(markup).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 2 }));
     expect(markup).not.toContain("<section");
-  });
-
-  it("names instance data and links to the entry that drew it, without drawing a second regest", () => {
-    const markup = shown(reviewing(instanceData));
-    expect(markup).toContain(`href="${appPaths.thread("fictional-thread", 2)}"`);
-    expect(markup).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 2 }));
-    expect(markup).not.toContain("the drawn regest");
+    // names instance data and links to the entry that drew it, without drawing a second regest.
+    {
+      const markup = shown(reviewing(instanceData));
+      expect(markup).toContain(`href="${appPaths.thread("fictional-thread", 2)}"`);
+      expect(markup).toContain(i18n.t("threads.humanStep.inputFrom", { entry: 2 }));
+      expect(markup).not.toContain("the drawn regest");
+    }
   });
 
   // Sol r1 P2-1: a correction's instance data comes from the fork's own entry, which draws none, so it stays drawn here.

@@ -14,9 +14,7 @@ describe("toolApprovalOf", () => {
       connectorCommand: "dmw-connector tools approve --server http://127.0.0.1:5173",
       answerable: null,
     });
-  });
-
-  it("leaves other failures to the error notice", () => {
+    // leaves other failures to the error notice.
     expect(toolApprovalOf("item_tools_denied", TOOL, "http://127.0.0.1:5173", "prepare")).toBeNull();
     expect(toolApprovalOf("tool_failed", TOOL, "http://127.0.0.1:5173", "prepare")).toBeNull();
   });

@@ -10,7 +10,7 @@ import { openAcpSession, PersonalSetupRefusedError } from "../../src/routes/acp/
 import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
 import { claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, personalSetupRefusalDetail, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
+import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
 import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
 import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { SecretStore } from "../../src/secrets/secretStore.js";
@@ -239,21 +239,16 @@ describe("a Codex turn whose starting folder turns its memories on", () => {
     const on = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
     expect(personalSetupRefusal("codex", agent("codex"), on, "extend")).toEqual({ kind: "memories_on", file: null });
     expect(personalSetupRefusal("codex", agent("codex"), on, "dmw_only")).toEqual({ kind: "memories_on", file: "agent-profiles/codex/config.toml" });
-  });
-
-  it("is not refused with Codex's default or memories off, nor for Claude Code", () => {
-    for (const features of ["", "[features]\nmemories = false\n"]) {
-      const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWith(features) }));
-      expect(personalSetupRefusal("codex", agent("codex"), facts, "extend")).toBeNull();
+    // is not refused with Codex's default or memories off, nor for Claude Code.
+    {
+      for (const features of ["", "[features]\nmemories = false\n"]) {
+        const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWith(features) }));
+        expect(personalSetupRefusal("codex", agent("codex"), facts, "extend")).toBeNull();
+      }
+      const claude = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
+      expect(personalSetupRefusal("claude", agent("claude"), claude, "extend")).toBeNull();
+      expect(personalSetupRefusal("codex", agent("codex"), null, "extend")).toBeNull();
     }
-    const claude = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
-    expect(personalSetupRefusal("claude", agent("claude"), claude, "extend")).toBeNull();
-    expect(personalSetupRefusal("codex", agent("codex"), null, "extend")).toBeNull();
-  });
-
-  it("tells the person the key to change, or to run DMW only", () => {
-    expect(personalSetupRefusalDetail({ kind: "memories_on", file: null })).toMatch(/memories = false.*\[features\].*DMW only/s);
-    expect(personalSetupRefusalDetail({ kind: "memories_on", file: "agent-profiles/codex/config.toml" })).toMatch(/memories = false.*\[features\].*agent-profiles\/codex\/config\.toml/s);
   });
 
   it("refuses the turn before the agent starts, keeping what it would have run with", async () => {

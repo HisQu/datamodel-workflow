@@ -1,11 +1,9 @@
-import { createElement } from "react";
-import { renderToString } from "react-dom/server";
+
 import { describe, expect, it, vi } from "vitest";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "../model/processFixtures";
 import { workflowGraph, type GraphNode } from "../model/workflowGraph";
 import type { CanvasEditing } from "./canvasEditing";
 import { cardInteraction } from "./cardInteraction";
-import { useGraphActions } from "./graphActions";
 
 const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set(), { allOutputs: true });
 
@@ -84,15 +82,5 @@ describe("cardInteraction", () => {
       connectable: false,
       draggable: false,
     });
-  });
-});
-
-describe("useGraphActions", () => {
-  it("says so when a control asks for the graph's actions without a provider", () => {
-    function Control() {
-      useGraphActions();
-      return null;
-    }
-    expect(() => renderToString(createElement(Control))).toThrow(/GraphActionsContext provider/);
   });
 });

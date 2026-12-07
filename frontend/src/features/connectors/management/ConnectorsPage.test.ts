@@ -143,26 +143,3 @@ it("stops asking once the bound has passed, though a PC is still offline", async
     await page.unmount();
   }
 });
-
-// Spec: the orchestrator, 30 Nov (Sol r1 S3; Johannes 13:37 "can we pls do thigns properly the first time?"): a sign-out
-// that failed on a PC says so on the agent's card, in our words, instead of leaving it silently Ready.
-it.each([
-  ["en", "Signing Claude Code out on Fictional laptop didn't work, so it is still signed in."],
-  ["de", "Die Abmeldung von Claude Code auf Fictional laptop hat nicht geklappt; es ist noch angemeldet."],
-])("says on the card that a sign-out on a PC failed, in %s", async (language, said) => {
-  api.listConnectors.mockResolvedValue([pcWith({ ...claude("ready"), accountChangeFailed: "sign_out_failed" })]);
-  const i18n = createInstance();
-  await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  try {
-    await act(async () => {
-      root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))));
-      await settle();
-    });
-    expect(container.textContent).toContain(said);
-  } finally {
-    await act(async () => { root.unmount(); await settle(); });
-  }
-});

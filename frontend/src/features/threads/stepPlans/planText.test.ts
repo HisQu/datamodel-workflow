@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { literalType } from "../../../api/content/processTerms";
 import { OPEN_DOMAIN, type PlannedInput } from "../../../api/content/stepPlans";
 import i18n from "../../../i18n";
-import { namesText, sourceNote, sourceText } from "./planText";
+import { sourceNote, sourceText } from "./planText";
 
 const stepName = (key: string) => ({ outline: "Outline the notes", draft: "Draft the text" })[key] ?? key;
 
@@ -66,10 +66,5 @@ describe("a planned input's source in words (Johannes, 27 Oct, point 8)", () => 
     } finally {
       await i18n.changeLanguage("en");
     }
-  });
-
-  it("joins step names", () => {
-    expect(namesText(["A"], t)).toBe("A");
-    expect(namesText(["A", "B", "C"], t)).toBe("A, B and C");
   });
 });

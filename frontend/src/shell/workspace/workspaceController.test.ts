@@ -144,19 +144,19 @@ describe("the workspace owner (F90)", () => {
     await settle();
     expect(createPath(router.state.location)).toBe("/profile/memories");
     expect(address()).toBe("/profile/memories");
-  });
-
-  it("lets a page move its new tab before the tab registers its router, as /threads does (F108, Sol r2 N1)", async () => {
-    const { controller, active } = start("/documents");
-    controller.open(active(), "/threads", "newTab");
-    const fresh = active();
-    // TabHost creates the router at the tab's route, the page's effect moves the tab, then TabHost registers the router.
-    const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: ["/threads"] });
-    controller.open(fresh, "/threads/new?request=fictional", "active", true);
-    controller.mountTab(fresh, router);
-    await settle();
-    expect(createPath(router.state.location)).toBe("/threads/new?request=fictional");
-    expect(router.state.historyAction).toBe("REPLACE");
+    // lets a page move its new tab before the tab registers its router, as /threads does (F108, Sol r2 N1).
+    {
+      const { controller, active } = start("/documents");
+      controller.open(active(), "/threads", "newTab");
+      const fresh = active();
+      // TabHost creates the router at the tab's route, the page's effect moves the tab, then TabHost registers the router.
+      const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: ["/threads"] });
+      controller.open(fresh, "/threads/new?request=fictional", "active", true);
+      controller.mountTab(fresh, router);
+      await settle();
+      expect(createPath(router.state.location)).toBe("/threads/new?request=fictional");
+      expect(router.state.historyAction).toBe("REPLACE");
+    }
   });
 
   it("opens a route in place of the current one, without a step to go back to, when asked to replace (F108)", async () => {
@@ -290,32 +290,32 @@ describe("the workspace owner (F90)", () => {
     await settle();
     expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads", "/profile"]);
     expect(second.address()).toBe("/p/fictional-project/threads");
-  });
+    // Spec: a section's own address is the top bar's section button (Q3): its newest tab in the last project, also one
+    // that moved on (`/threads` to Start work, F108).
+    // focuses the last project's newest tab of a section a project-less section address names.
+    {
+      rememberLastProject("fictional-project");
+      const first = start("/p/fictional-project/threads/new?request=r-1");
+      const startWork = first.active();
+      first.controller.open(startWork, "/p/fictional-project/documents", "newTab");
+      first.detach();
 
-  // Spec: a section's own address is the top bar's section button (Q3): its newest tab in the last project, also one
-  // that moved on (`/threads` to Start work, F108).
-  it("focuses the last project's newest tab of a section a project-less section address names", () => {
-    rememberLastProject("fictional-project");
-    const first = start("/p/fictional-project/threads/new?request=r-1");
-    const startWork = first.active();
-    first.controller.open(startWork, "/p/fictional-project/documents", "newTab");
-    first.detach();
-
-    const second = start("/threads");
-    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/new?request=r-1", "/p/fictional-project/documents"]);
-    expect(second.active()).toBe(startWork);
-  });
-
-  // Spec: a content link to a section from a project's tab is the section button too (Q3), in that project.
-  it("focuses the tab's project's newest tab of a section a content link names", async () => {
-    const { controller, active, mountAll } = start("/p/fictional-project/threads/new?request=r-1");
-    const startWork = active();
-    controller.open(startWork, "/p/fictional-project/documents", "newTab");
-    mountAll();
-    controller.workspaceOf(active(), true).open("/threads", { placement: "content" });
-    await settle();
-    expect(controller.listTabs()).toHaveLength(2);
-    expect(active()).toBe(startWork);
+      const second = start("/threads");
+      expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/new?request=r-1", "/p/fictional-project/documents"]);
+      expect(second.active()).toBe(startWork);
+    }
+    // Spec: a content link to a section from a project's tab is the section button too (Q3), in that project.
+    // focuses the tab's project's newest tab of a section a content link names.
+    {
+      const { controller, active, mountAll } = start("/p/fictional-project/threads/new?request=r-1");
+      const startWork = active();
+      controller.open(startWork, "/p/fictional-project/documents", "newTab");
+      mountAll();
+      controller.workspaceOf(active(), true).open("/threads", { placement: "content" });
+      await settle();
+      expect(controller.listTabs()).toHaveLength(2);
+      expect(active()).toBe(startWork);
+    }
   });
 
   // Spec: each opening of a preparation makes its own Start key (`request`), but the same work is one tab (IM-SHELL).
@@ -439,28 +439,28 @@ describe("the workspace owner (F90)", () => {
     tab.state.blockers.get("draft")?.reset?.();
     await settle();
     expect(address()).toBe("/documents/d-1@v1");
-  });
-
-  it("keeps a Back the draft guard lets through, and the entries before and after it", async () => {
-    const { tabRouter, active, address, browser } = start("/threads");
-    const tab = tabRouter(active());
-    await tab.navigate("/documents");
-    await settle();
-    await tab.navigate("/documents/d-1@v1");
-    await settle();
-    tab.getBlocker("draft", () => true);
-    await browser.router.navigate(-1);
-    await settle();
-    tab.state.blockers.get("draft")?.proceed?.();
-    await settle();
-    tab.deleteBlocker("draft");
-    expect([address(), createPath(tab.state.location)]).toEqual(["/documents", "/documents"]);
-    await browser.router.navigate(-1);
-    await settle();
-    expect(address()).toBe("/threads");
-    await browser.router.navigate(2);
-    await settle();
-    expect(address()).toBe("/documents/d-1@v1");
+    // keeps a Back the draft guard lets through, and the entries before and after it.
+    {
+      const { tabRouter, active, address, browser } = start("/threads");
+      const tab = tabRouter(active());
+      await tab.navigate("/documents");
+      await settle();
+      await tab.navigate("/documents/d-1@v1");
+      await settle();
+      tab.getBlocker("draft", () => true);
+      await browser.router.navigate(-1);
+      await settle();
+      tab.state.blockers.get("draft")?.proceed?.();
+      await settle();
+      tab.deleteBlocker("draft");
+      expect([address(), createPath(tab.state.location)]).toEqual(["/documents", "/documents"]);
+      await browser.router.navigate(-1);
+      await settle();
+      expect(address()).toBe("/threads");
+      await browser.router.navigate(2);
+      await settle();
+      expect(address()).toBe("/documents/d-1@v1");
+    }
   });
 
   it("steps back from a page's own Back as the browser does, through a nested detour, and to the fallback with nothing before (F87, TR-A1-03)", async () => {

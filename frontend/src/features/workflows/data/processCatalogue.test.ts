@@ -79,6 +79,12 @@ describe("loadProcess", () => {
     expect(reads).toContain(LABEL_LIST.reference);
     // The input cards' readable versions, where an item has one (F61).
     expect(catalogue.versions).toEqual(new Map([[LABEL_LIST.reference, "2.1.0"]]));
+    // leaves a role the project does not bind unresolved.
+    {
+      const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader([], { roles: new Map() }));
+      expect(catalogue.artifacts.has("role:corpus_description")).toBe(false);
+      expect(catalogue.namedItems.has("role:label_list")).toBe(false);
+    }
   });
 
   it("reads the tool of each tool step, built-in ones from the step catalogue, and the counts it needs", async () => {
@@ -97,12 +103,6 @@ describe("loadProcess", () => {
     };
     const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, named);
     expect(catalogue.namedItems.get("abbreviation-table@1")).toMatchObject({ kind: "step", name: "Expand abbreviations" });
-  });
-
-  it("leaves a role the project does not bind unresolved", async () => {
-    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader([], { roles: new Map() }));
-    expect(catalogue.artifacts.has("role:corpus_description")).toBe(false);
-    expect(catalogue.namedItems.has("role:label_list")).toBe(false);
   });
 
   it("finds the Workflow that proposes an artifact made by hand", async () => {
