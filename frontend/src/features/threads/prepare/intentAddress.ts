@@ -139,6 +139,7 @@ function readSubject(value: unknown): ThreadSubject {
     label: readString(subject, "label"),
     ...(segmentPath === undefined ? {} : { segmentPath }),
     ...(passage === undefined ? {} : { passage }),
+    ...(subject["leads"] === true ? { leads: true as const } : {}),
   };
 }
 

@@ -35,7 +35,7 @@ export default function EntryQuestion({ input }: { input: PlannedInput }) {
           searchIn={corpus}
           disabled={state.status === "submitting"}
           needed={null}
-          narrows={false}
+          oneRun={true}
           onChange={([entry]) => {
             if (entry === undefined) return;
             submit(() => changeThreadSettings(overview, ({ settings, bindings }) => ({ settings, bindings: { ...bindings, subject: entryReference(entry) } })));

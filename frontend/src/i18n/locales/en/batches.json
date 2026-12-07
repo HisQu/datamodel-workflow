@@ -109,7 +109,7 @@
     "perDocument": "One Run per document",
     "perItem": "One change set per Run",
     "perUnit": "Runs",
-    "preview": "Show what it runs on",
+    "preview": "Preview the Runs",
     "problem": {
       "noDocuments": "Choose at least one document above.",
       "noMetadata": "Name a metadata field and its value.",

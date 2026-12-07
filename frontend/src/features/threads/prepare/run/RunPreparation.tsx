@@ -314,7 +314,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
                 onChange={changeEntries}
                 disabled={starting}
                 needed={blockers?.entries === true ? t("threads.prepare.run.chooseEntry") : null}
-                narrows={batch === null}
+                oneRun={batch === null}
               />
             )}
             {workflow === null ? null : (

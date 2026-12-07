@@ -19,6 +19,8 @@ export interface ThreadSubject {
   readonly document: DocumentVersionRef;
   readonly label: string;
   readonly segmentPath?: string;
+  /** It leads the entry before it, such as a regest's head (#104): read, kept and removed with that entry. */
+  readonly leads?: true;
   /** The passage the search found it by, with its matches (TR-A2-07); absent where it came another way. */
   readonly passage?: SearchSnippet;
 }

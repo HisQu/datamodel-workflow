@@ -117,7 +117,7 @@
     "perDocument": "Ein Durchlauf je Dokument",
     "perItem": "Ein Änderungssatz pro Durchlauf",
     "perUnit": "Durchläufe",
-    "preview": "Zeigen, worauf sie läuft",
+    "preview": "Durchläufe in der Vorschau zeigen",
     "problem": {
       "noDocuments": "Wählen Sie oben mindestens ein Dokument.",
       "noMetadata": "Nennen Sie ein Metadatenfeld und seinen Wert.",

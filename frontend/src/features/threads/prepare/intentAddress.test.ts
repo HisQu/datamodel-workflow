@@ -14,7 +14,7 @@ const INTENTS: readonly ThreadIntent[] = [
     projectId: "fictional-project",
     returnTo: "/documents/letter-1@v2#part.1",
     workflow: "workflow-1@abc",
-    entries: [{ document: { documentId: "letter-1", version: "v2" }, label: "Letter 1", segmentPath: "part.1" }],
+    entries: [{ document: { documentId: "letter-1", version: "v2" }, label: "Letter 1", segmentPath: "part.1" }, { document: { documentId: "letter-1", version: "v2" }, label: "Letter 1", segmentPath: "head", leads: true }],
     corpusVersion: "letters@c1",
   },
   { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: { text: "Fictional prompt" }, name: "" },

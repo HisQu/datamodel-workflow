@@ -9,7 +9,7 @@ import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
 import UnitChoice from "./UnitChoice";
-import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError, withContext, type SelectionError } from "./entrySelection";
+import { addEntry, entryReference, MAXIMUM_ENTRIES, removeEntry, selectionError, withContext, type SelectionError } from "./entrySelection";
 
 const NO_CORPORA = [] as const;
 
@@ -26,8 +26,8 @@ interface DocumentSetFieldProps {
   disabled: boolean;
   /** What the start still needs here, in words (F101); `null` when nothing. */
   needed: string | null;
-  /** One Run on one document may narrow it to one of its units (#258); a batch takes its units by type. */
-  narrows: boolean;
+  /** One Run on these entries, its subject first, which may narrow one document to a unit (#258); else a batch, one Run each. */
+  oneRun: boolean;
 }
 
 /**
@@ -35,7 +35,7 @@ interface DocumentSetFieldProps {
  * the search Documents shows, over the corpora it shows. The first chip is the subject. A
  * Thread binds one corpus version, so once an entry is chosen the search stays in its version.
  */
-export default function DocumentSetField({ projectId, entries, searchIn, onChange, disabled, needed, narrows }: DocumentSetFieldProps) {
+export default function DocumentSetField({ projectId, entries, searchIn, onChange, disabled, needed, oneRun }: DocumentSetFieldProps) {
   const { t } = useTranslation();
   const { corpora, hiddenCorpusIds } = useCorpusSelection();
   // The corpus of the chosen entries, whose declared units one of them may be narrowed to (#258).
@@ -75,23 +75,25 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
               <span className="min-w-0 flex-1 space-y-0.5">
                 <span className="block text-sm font-semibold">
                   {entry.label}{entry.segmentPath === undefined ? "" : ` #${entry.segmentPath}`}
-                  {index === 0 && entries.length > 1 ? <span className="app-text-muted font-normal"> · {t("threads.prepare.documents.subject")}</span> : null}
+                  {index === 0 && entries.length > 1 && oneRun ? <span className="app-text-muted font-normal"> · {t("threads.prepare.documents.subject")}</span> : null}
                 </span>
                 {entry.passage === undefined ? null : <HighlightedSnippet snippet={entry.passage} />}
               </span>
-              <IconButton
-                className="p-0.5"
-                label={t("threads.prepare.documents.remove", { document: entry.label })}
-                disabled={disabled}
-                onClick={() => { onChange(entries.filter((_, position) => position !== index), null); }}
-              >
-                <XMarkIcon className="h-3 w-3" aria-hidden="true" />
-              </IconButton>
+              {entry.leads === true ? null : (
+                <IconButton
+                  className="p-0.5"
+                  label={t("threads.prepare.documents.remove", { document: entry.label })}
+                  disabled={disabled}
+                  onClick={() => { onChange(removeEntry(entries, index), null); }}
+                >
+                  <XMarkIcon className="h-3 w-3" aria-hidden="true" />
+                </IconButton>
+              )}
             </li>
           ))}
         </ul>
       )}
-      {narrows && unitCorpus !== undefined && unitCorpus.unitTypes.length > 0 && entries[0] !== undefined && entries.every((entry) => entry.document.documentId === entries[0]?.document.documentId) ? (
+      {oneRun && unitCorpus !== undefined && unitCorpus.unitTypes.length > 0 && entries[0] !== undefined && entries.every((entry) => entry.document.documentId === entries[0]?.document.documentId) ? (
         <UnitChoice subject={entries[0]} corpus={unitCorpus} disabled={disabled} onChoose={(chosen) => { onChange(chosen, null); }} />
       ) : null}
       {needed === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{needed}</p>}

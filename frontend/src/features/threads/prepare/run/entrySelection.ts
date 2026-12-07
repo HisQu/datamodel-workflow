@@ -28,7 +28,12 @@ export function addEntry(entries: readonly ThreadSubject[], candidate: ThreadSub
  * names as its context, as a vita's head leads each of its regests, so the Run reads a regest with its head.
  */
 export function withContext(entry: ThreadSubject, contextPath: string | null): readonly [ThreadSubject, ...ThreadSubject[]] {
-  return contextPath === null ? [entry] : [entry, { document: entry.document, label: entry.label, segmentPath: contextPath }];
+  return contextPath === null ? [entry] : [entry, { document: entry.document, label: entry.label, segmentPath: contextPath, leads: true }];
+}
+
+/** Without the entry at `index`, and without the segment that leads it, which goes with it (#104). */
+export function removeEntry(entries: readonly ThreadSubject[], index: number): ThreadSubject[] {
+  return entries.filter((entry, position) => position !== index && !(position === index + 1 && entry.leads === true));
 }
 
 /** Omit selection for one subject so existing start requests keep their shape. */

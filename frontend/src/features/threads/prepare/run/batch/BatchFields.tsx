@@ -104,7 +104,7 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
         )}
         </div>
         {previewing.state.status === "failed" && asked === previewed ? <ErrorNotice error={previewing.state.error} compact={true} /> : null}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("batches.start.concurrency")}>
             {(control) => (
               <input {...control} className={FORM_CONTROL_CLASS} type="number" min={1} value={form.concurrency} placeholder={t("batches.start.concurrencyDefault")} disabled={disabled} onChange={(event) => { change({ concurrency: event.target.value }); }} />

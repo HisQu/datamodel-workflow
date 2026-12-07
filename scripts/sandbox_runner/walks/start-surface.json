@@ -49,7 +49,12 @@
         },
         {"dump": true, "full": true, "shot": "05-batch-on-three", "wait": 500},
         {"click": "Ablauf", "exact": true, "role": "button", "wait": 1000},
-        {"click": "Zeigen, worauf sie läuft", "exact": true, "role": "button", "wait": 3000},
+        {
+          "click": "Durchläufe in der Vorschau zeigen",
+          "exact": true,
+          "role": "button",
+          "wait": 3000
+        },
         {"dump": true, "full": true, "shot": "06-batch-fold-and-preview", "wait": 500}
       ],
       "as": "administrator",
