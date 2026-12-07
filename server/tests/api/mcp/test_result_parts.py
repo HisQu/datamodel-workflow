@@ -81,6 +81,7 @@ def _sent(part: ResultPart) -> tuple[str, str]:
     return str(at(answer, "content", 0, "text")), compact_json_text(answer["structuredContent"])
 
 
+@pytest.mark.asyncio
 async def test_a_result_over_the_limit_is_read_to_the_end_in_parts_that_join_to_its_json() -> None:
     limit = _defaults().maximum_inline_result_characters
     store, turn = ResultParts(), TurnId.generate()
@@ -104,6 +105,7 @@ async def test_a_result_over_the_limit_is_read_to_the_end_in_parts_that_join_to_
     assert "This is the last part." in _sent(parts[-1])[0]
 
 
+@pytest.mark.asyncio
 async def test_the_largest_result_is_read_in_half_of_a_turns_calls() -> None:
     """Even made of characters that escaping doubles, a result at the endpoint's cap."""
     settings = _defaults()
@@ -122,6 +124,7 @@ def test_settings_whose_largest_result_needs_more_than_half_a_turns_calls_are_re
         McpEndpointSettings.model_validate({**fields, "maximum_inline_result_characters": 1200})
 
 
+@pytest.mark.asyncio
 async def test_a_part_of_a_result_not_held_for_this_turn_says_to_call_the_tool_again() -> None:
     store, turn = ResultParts(), TurnId.generate()
     held = first_part(store, turn, "read_process_item", WHOLE, limit=20_000)
@@ -142,6 +145,7 @@ async def test_a_part_of_a_result_not_held_for_this_turn_says_to_call_the_tool_a
     assert evicted.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
+@pytest.mark.asyncio
 async def test_a_part_past_the_last_is_refused_with_the_number_of_parts() -> None:
     store, turn = ResultParts(), TurnId.generate()
     held = first_part(store, turn, "read_process_item", WHOLE, limit=20_000)

@@ -140,6 +140,10 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
         {"proposed": 2},
     ),
     "correct_reviewed_result": ({"messages": [8]}, {"review_entry": 7, "messages": [8]}),
+    "read_result_part": (
+        {"result": "a" * 32, "part": 2},
+        {"tool": "read_process_item", "part": 2, "parts": 3},
+    ),
 }
 
 

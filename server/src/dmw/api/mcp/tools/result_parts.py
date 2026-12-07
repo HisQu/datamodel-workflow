@@ -12,7 +12,13 @@ from typing import TYPE_CHECKING, ClassVar, Final, override
 
 from pydantic import Field
 
-from dmw.api.mcp.tool_framework import McpToolSchema, ResultPart, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import (
+    CallLine,
+    McpToolSchema,
+    ResultPart,
+    ToolResult,
+    TypedTool,
+)
 from dmw.api.mcp.tools.thread_entry_values import fitting_text
 from dmw.kernel.config import RESULT_PART_ENVELOPE_CHARACTERS
 
@@ -89,6 +95,10 @@ class ReadResultPart(TypedTool[ReadResultPartInput]):
     action: ClassVar[Action | None] = None
     """No right of its own: the call that made the result was admitted, and only its turn
     reads the parts."""
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read on in {tool}'s result → part {part} of {parts}",
+        de="Im Ergebnis von {tool} weitergelesen → Teil {part} von {parts}",
+    )
 
     @property
     @override
