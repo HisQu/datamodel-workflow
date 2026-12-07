@@ -299,10 +299,8 @@ class ReviewService:
         second_reviewer_required: SecondReviewerRequired = every_author,
         release: ReleaseNote | None = None,
     ) -> None:
-        """Raise what `merge` would refuse with, writing nothing but the checks of a head
-        that has none (`_admitted`). A curator asks to merge
-        in a Thread's review step with this; the merge step then runs `merge`, which asks
-        again (ADR-0026-D2, D7)."""
+        """Raise what `merge` would refuse with, writing only a head's missing checks (R-3).
+        A Thread's review step asks it; its merge step runs `merge`, asking again (ADR-0026)."""
         record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
         await self._admitted(
@@ -345,12 +343,8 @@ class ReviewService:
         )
         if uncovered:
             raise approvals_missing(uncovered, restrictions=restrictions)
-        if await self._context.records.check_runs.latest_for(change_set_id, reviewed_head) is None:
-            # Every write checks its head (D-13); one whose checks did not run is checked now,
-            # so the rules below judge what the checks find. A run that is new to the
-            # acknowledgement makes it stale: the curator sees the findings first.
-            await self._project_change_sets.run_checks(change_set_id)
-        await require_mergeable(self._context, record, reviewed_head, acknowledgement)
+        run_checks = self._project_change_sets.run_checks
+        await require_mergeable(self._context, record, reviewed_head, acknowledgement, run_checks)
         await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
         return await checked_acknowledgement(
             self._context, change_set_id, reviewed_head, acknowledgement, touched=touched

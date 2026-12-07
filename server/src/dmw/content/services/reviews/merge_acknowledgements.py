@@ -20,7 +20,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.change_sets import ChangeSetRecord
@@ -102,12 +102,19 @@ async def require_mergeable(
     record: ChangeSetRecord,
     head: GitObjectId,
     acknowledgement: AcknowledgementRequest | None,
+    run_checks: Callable[[ChangeSetId], Awaitable[object]],
 ) -> None:
     """Refuse what blocks the merge. A replay of a recorded merge is held to the
     inconsistency rule only (`AcknowledgementRequest.replays_recorded_history`), so its base
-    is never checked. Its caller checks a head no run covers first; one still without a run
-    moved on meanwhile."""
+    is never checked. A head no check run covers cannot show it is consistent: every write
+    checks its head (D-13), and one whose checks did not run is checked here first
+    (`run_checks`), so the rules judge what the checks find. A run new to the
+    acknowledgement then makes it stale, so the curator sees the findings; a head still
+    unchecked moved on meanwhile."""
     check_run = await context.records.check_runs.latest_for(record.change_set_id, head)
+    if check_run is None:
+        await run_checks(record.change_set_id)
+        check_run = await context.records.check_runs.latest_for(record.change_set_id, head)
     replay = acknowledgement is not None and acknowledgement.replays_recorded_history
     blocks = (
         merge_blocks(check_run, None, same_item=context.instance_iris.without_versions)
