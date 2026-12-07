@@ -196,7 +196,7 @@ it("names a version and a segment of a document by its key, in full or short", a
 it("names a document by its reference, shown by its key, and searches text that names none", async () => {
   searchWithKeys({});
   vi.mocked(readSourceDocument).mockImplementation((reference) => reference.documentId === ENTRY
-    ? Promise.resolve({ ref: reference, corpusId: "letters", key: "Letter 7", metadata: {}, fullText: "", unitContexts: new Map(), segments: [] })
+    ? Promise.resolve({ ref: reference, corpusId: "letters", key: "Letter 7", metadata: {}, fullText: "", unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [] })
     : Promise.reject(new UiErrorException(problem("resource_not_found", { resource_kind: "document_version" }))));
   await render("mongodb_search", ["fuzzy"], OPEN);
   await type(`${ENTRY}@${VERSION}#head`);

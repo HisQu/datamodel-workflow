@@ -67,6 +67,6 @@ it("starts work on a focused regest with its head and without the other regest (
   await act(async () => { root.render(createElement(DocumentAtVersion, { reference: PLAY, segmentPath: "subentry.2" })); await Promise.resolve(); });
   await act(async () => { host.querySelector("button")?.click(); await Promise.resolve(); });
   expect(prepare).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    entries: [expect.objectContaining({ document: PLAY, segmentPath: "subentry.2" }), expect.objectContaining({ document: PLAY, segmentPath: "head" })],
+    entries: [expect.objectContaining({ document: PLAY, segmentPath: "subentry.2", context: "head" })],
   }));
 });

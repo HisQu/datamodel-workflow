@@ -78,6 +78,18 @@ class ThreadStarts:
     def default_settings(self) -> ThreadSettings:
         return default_settings(self._context.policy)
 
+    def start_settings(
+        self, settings: ThreadSettings | None, routes: StartRoutes | None
+    ) -> ThreadSettings:
+        """What a start runs with: its settings or the defaults, with the LLM routes it chose
+        over them (F106), for a Thread, a batch's children and the questions asked before."""
+        chosen = settings or self.default_settings()
+        if routes is None:
+            return chosen
+        return chosen.model_copy(
+            update={"route": routes.route, "step_routes": dict(routes.step_routes)}
+        )
+
     async def purpose_of(self, project: ProjectId, workflow: VersionRef) -> WorkflowPurpose | None:
         """The job this project's Workflow does for the web app's entry points (ADR-0031 D3)."""
         await self.check_references(project, workflow)
@@ -122,13 +134,11 @@ class ThreadStarts:
 
         # A project held for the DMW process ontology 1.0.0 runs nothing but its repair (V21).
         await context.content.process_ontology.require_runnable(project_id, edited_items)
-        chosen = settings or self.default_settings()
-        if routes is not None:
-            chosen = chosen.model_copy(
-                update={"route": routes.route, "step_routes": dict(routes.step_routes)}
-            )
         chosen = await with_agent_step_stop(
-            context.content, chosen, workflow, continuing_job=continuing_job
+            context.content,
+            self.start_settings(settings, routes),
+            workflow,
+            continuing_job=continuing_job,
         )
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)

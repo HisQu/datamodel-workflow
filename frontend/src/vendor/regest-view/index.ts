@@ -6,14 +6,13 @@
  */
 export { RegestActionsContext, type AskSubject, type RegestActions, type TermLinkProps } from "./actions";
 export { isJsonObject, provideRegestHost, type AboxViews, type MarkedTextProps, type RegestHost, type TermCards, type ViewDocument, type ViewRead } from "./host";
-export { anchorProblems, servedResults, type ServedRegestView } from "./servedView";
+export { anchorProblems, commitOf, termCardsOf, type ServedIndividual, type ServedRegestView, type ServedResult, type ServedRow, type ServedStatement, type ServedValue } from "./servedView";
 // The statement cards on their own, as an app shows them beside other data (DMW's knowledge data pages).
 export { DETAIL_LEVELS, DetailLevelContext, useDetailLevel, type DetailLevel } from "./statements/detailLevel";
 export {
   absorbNamedIndividuals,
   classesAbove,
   describeStatement,
-  groupIndividuals,
   isEvidenceIndividual,
   layOutStatement,
   mostSpecificClasses,
@@ -34,6 +33,6 @@ export { DescriptionRows, type StatementReferences, type ValueReadings } from ".
 export { useCardMore } from "./statements/useCardMore";
 export { readDate, type ReadDate } from "./statements/valueReadings";
 export { sharedProfile } from "./statements/viewReads";
-export { isLaidOut, modelCommits, type PlacedStatement, type RegestResult } from "./view/regestParts";
+export { isLaidOut, modelCommits, wordsOf, type PlacedStatement, type RegestResult } from "./view/regestParts";
 export { regestDocument } from "./view/regestProjection";
 export { default as TextWithStatements } from "./view/TextWithStatements";

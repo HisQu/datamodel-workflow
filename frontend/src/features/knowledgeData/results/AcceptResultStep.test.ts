@@ -21,7 +21,7 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({ getExtraction: vi.fn() }));
 vi.mock("../../../api/threads/threadsApi", () => ({ answerHumanStep: vi.fn(), readEntries: vi.fn() }));
 vi.mock("../abox/ABoxView", () => ({
-  default: ({ extraction }: { extraction: { instanceStatements: readonly unknown[] } }) => createElement("p", { "data-testid": "abox" }, `statements:${String(extraction.instanceStatements.length)}`),
+  default: ({ subject }: { subject: { document: string; sources: readonly string[]; assembled?: boolean } }) => createElement("p", { "data-testid": "abox" }, `${subject.assembled === true ? "assembled" : "single"}:${subject.document}:${subject.sources.join(",")}`),
 }));
 
 const RUN = "01a00000-0000-7000-8000-0000000000aa";
@@ -106,7 +106,8 @@ it("shows an assembled vita from its parts and accepts it with one answer", asyn
   await render(request(true));
 
   expect(getExtraction).toHaveBeenCalledExactlyOnceWith(PART, expect.anything());
-  expect(container.querySelector('[data-testid="abox"]')?.textContent).toBe("statements:1");
+  // The vita is D's to assemble and serve, from the parts the manifest names (M4 P2).
+  expect(container.querySelector('[data-testid="abox"]')?.textContent).toBe(`assembled:${VITA}:${PART}`);
   // Its parts are instance data: accepting merges them, as for one result; with no newer proposal, at once.
   await act(async () => { button("data.lineage.merge")?.click(); await Promise.resolve(); });
 

@@ -11,11 +11,13 @@ import {
   readString,
   type JsonObject,
 } from "../../../api/http/jsonDecoding";
-import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
+import { readThreadSettings } from "../../../api/threads/liveMessages";
+import { formatDocumentVersionRef, parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import { appPaths, PREPARATION_INTENT_PARAMETER, PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
 import type { AppPath } from "../../../shell/workspace";
 import { keepPreparedDraft, readPreparedDraft } from "./preparedAnswer";
+import { withContext } from "./run/entrySelection";
 import type { EditWay, EntryPassageRef, RunEntries, ThreadIntent, ThreadIntentKind, ThreadSubject } from "./threadIntent";
 
 /**
@@ -32,7 +34,7 @@ export interface PreparationAddress {
   readonly requestKey: string;
 }
 
-const INTENT_KINDS = ["run", "author", "edit", "import", "batch", "fork", "memory", "release"] as const satisfies readonly ThreadIntentKind[];
+const INTENT_KINDS = ["run", "author", "edit", "import", "fork", "memory", "release"] as const satisfies readonly ThreadIntentKind[];
 
 export function preparationPath({ intent, requestKey }: PreparationAddress): AppPath {
   if (intent.kind !== "author" && intent.kind !== "edit") return appPaths.threadPreparation(JSON.stringify(intent), requestKey);
@@ -65,6 +67,7 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
     case "run": {
       const contentVersion = readOptionalString(intent, "contentVersion");
       const inputValues = intent["inputValues"] === undefined ? undefined : readTextValues(readObject(intent["inputValues"], "input values"));
+      const vetted = intent["batchFrom"] === undefined ? undefined : readObject(intent["batchFrom"], "vetted Run");
       return {
         ...base,
         kind,
@@ -72,6 +75,7 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
         ...readRunEntries(intent),
         ...(contentVersion === undefined ? {} : { contentVersion }),
         ...(inputValues === undefined ? {} : { inputValues }),
+        ...(vetted === undefined ? {} : { batchFrom: { title: readString(vetted, "title"), settings: readThreadSettings(vetted["settings"]), corpusVersion: readString(vetted, "corpusVersion") } }),
       };
     }
     case "author": {
@@ -96,8 +100,6 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
     }
     case "import":
       return { ...base, kind, corpusId: readNullableString(intent, "corpusId") };
-    case "batch":
-      return { ...base, kind, fromThreadId: readString(intent, "fromThreadId") };
     case "fork":
       return { ...base, kind, threadId: readString(intent, "threadId"), atEntry: readInteger(intent, "atEntry") };
     case "memory": {
@@ -119,9 +121,20 @@ function readReturnTo(intent: JsonObject): AppPath | null {
   return returnTo !== null && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
 }
 
+/**
+ * An address a start from Documents wrote before an entry held its context: a regest, then its head as an entry of its
+ * own (#104). It was the only writer of two entries, so these two are that pair, read as a start from Documents is now.
+ */
+function legacyPair(entries: readonly ThreadSubject[]): [ThreadSubject] | null {
+  const [unit, head, ...more] = entries;
+  if (unit === undefined || head?.segmentPath === undefined || more.length > 0 || unit.segmentPath === undefined || unit.context !== undefined) return null;
+  return formatDocumentVersionRef(unit.document) === formatDocumentVersionRef(head.document) ? [withContext(unit, head.segmentPath)] : null;
+}
+
 /** Entries come with the corpus version that holds them, or there are none (BA16-07). */
 function readRunEntries(intent: JsonObject): RunEntries {
-  const [first, ...rest] = readArray(intent["entries"], "entries", readSubject);
+  const read = readArray(intent["entries"], "entries", readSubject);
+  const [first, ...rest] = legacyPair(read) ?? read;
   if (first === undefined) return { entries: [], corpusVersion: null };
   const corpusVersion = readString(intent, "corpusVersion");
   if (parseCollectionVersionRef(corpusVersion) === null) throw new JsonContractError("Expected the entries' corpus version as `<collection id>@<commit>`.");
@@ -133,11 +146,13 @@ function readSubject(value: unknown): ThreadSubject {
   const document = readObject(subject["document"], "subject document");
   const segmentPath = readOptionalString(subject, "segmentPath");
   const passage = readSubjectPassage(subject["passage"]);
+  const context = readOptionalString(subject, "context");
   return {
     document: { documentId: readString(document, "documentId"), version: readString(document, "version") },
     label: readString(subject, "label"),
     ...(segmentPath === undefined ? {} : { segmentPath }),
     ...(passage === undefined ? {} : { passage }),
+    ...(context === undefined ? {} : { context }),
   };
 }
 

@@ -44,6 +44,7 @@ const BULK_REFUSALS = enumMembers<BulkRefusal>({
 /** A source scope (V-1, `source_scope@1`), as the server's grammar has it. */
 export type SourceScope = ApiSchema<"ScopePreviewRequestBody">["scope"];
 export type BatchSettings = ApiSchema<"BatchSettings">;
+type StartRoutes = ApiSchema<"StartRoutes">;
 
 export const BATCH_ITEM_STATES = enumMembers<BatchItemState>({
   pending: true,
@@ -335,7 +336,12 @@ export interface PlanBatchRequest {
   readonly corpusVersion: string;
   readonly scope: SourceScope;
   readonly settings: BatchSettings;
-  readonly threadSettings: ThreadSettings;
+  /** The vetted Run's settings, as the person kept them; `null`: a start's defaults. */
+  readonly threadSettings: ThreadSettings | null;
+  /** The LLM routes the preparation chose, over the settings (F106). */
+  readonly routes: StartRoutes | null;
+  /** The Workflow's input values every child Run starts with. */
+  readonly inputValues: Readonly<Record<string, unknown>>;
   readonly connectorId: string;
   readonly clientRequestId: string;
 }
@@ -349,7 +355,9 @@ export function planBatch(request: PlanBatchRequest): Promise<Batch> {
     corpus_version: request.corpusVersion,
     scope: request.scope,
     settings: request.settings,
-    thread_settings: completeSettings(request.threadSettings),
+    thread_settings: request.threadSettings === null ? null : completeSettings(request.threadSettings),
+    routes: request.routes,
+    input_values: request.inputValues,
     connector_id: request.connectorId,
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"PlanBatchBody">;

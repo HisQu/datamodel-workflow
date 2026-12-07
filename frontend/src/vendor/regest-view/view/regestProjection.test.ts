@@ -4,7 +4,7 @@ import { regestDocument } from "./regestProjection";
 import "regest-view-host";
 
 const fictional = { ref: { documentId: "fictional", version: "version" }, metadata: {} };
-const text = (sources: RegestSource[]) => regestDocument({ sources }, fictional);
+const text = (sources: RegestSource[]) => regestDocument(sources, fictional);
 const source = (key: string, words: string, start: number, parents: string[] = [], kind: string | null = null, ordinal: number | null = null): RegestSource => ({ key, text: words, start, end: start + Array.from(words).length, parents, kind, ordinal });
 
 it("renders ten sequential passages in offset order rather than identifier order", () => {

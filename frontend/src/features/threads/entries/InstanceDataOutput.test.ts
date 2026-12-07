@@ -4,7 +4,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
-import type { UnrecordedInstanceData } from "../../knowledgeData";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import InstanceDataOutput from "./InstanceDataOutput";
 
@@ -15,8 +14,7 @@ const CHILD = "01a24e00-0000-7000-8000-00000000ccc1";
 vi.mock("../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original<object>(), getExtraction: vi.fn() }));
 // What the view is told it may cite: the instance-data view itself is tested on its own.
 vi.mock("../../knowledgeData", () => ({
-  ABoxView: ({ extraction }: { extraction: UnrecordedInstanceData }) => createElement("output", null, extraction.recordedAs ?? "no capture"),
-  proposedStatements: () => [],
+  ABoxView: ({ subject }: { subject: { readonly recordedAs?: string | null } }) => createElement("output", null, subject.recordedAs ?? "no capture"),
 }));
 vi.mock("../../sources", () => ({ DocumentVersionName: () => null }));
 vi.mock("../../versions", () => ({ ContentVersionName: () => null }));

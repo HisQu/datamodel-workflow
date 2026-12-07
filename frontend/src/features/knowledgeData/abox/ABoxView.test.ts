@@ -4,43 +4,50 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
-import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { getRegest } from "../../../api/knowledgeData/regestApi";
 import i18n from "../../../i18n";
 import { ISSUE_STATEMENT_PARAMETER } from "../../../shared/routing/appPaths";
+import { LABEL, servedRegest, text, TYPE, type FixtureStatement } from "../../../vendor/regest-view/testing/servedRegest";
 import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
 import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
 import ABoxView from "./ABoxView";
-import type { UnrecordedInstanceData } from "./aboxViewModel";
+import type { ABoxSubject } from "./aboxViewModel";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
+vi.mock("../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
+vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, route }: { children: ReactNode; route?: string }) => createElement("a", { href: route }, children), useWorkspace: () => ({ open: vi.fn() }) }));
-// Without a project the term owner reads no terms: they are named by their local names.
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
 
 // Fictional people; no real person or source.
 const reference = "fictional@version";
-const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
-const span = (start: number, end: number, quote: string, document = reference) => ({ segment: `${document}#paragraph.1`, segmentIri: "", start, end, quote });
-const statements: InstanceStatement[] = [
-  { number: 1, iri: "", note: "", triples: [`<urn:dmw:entity:bert> <${TYPE}> <https://example.invalid/Person> .`, `<urn:dmw:entity:bert> <${LABEL}> "Bert" .`], evidence: [span(11, 15, "Bert")] },
-  { number: 2, iri: "", note: "", triples: [`<urn:dmw:entity:ada> <${TYPE}> <https://example.invalid/Person> .`, `<urn:dmw:entity:ada> <https://example.invalid/knows> <urn:dmw:entity:bert> .`], evidence: [span(7, 10, "Ada")] },
-  { number: 3, iri: "", note: "", triples: [`<urn:dmw:entity:ada> <${TYPE}> <https://example.invalid/Scholar> .`], evidence: [span(7, 15, "Ada Bert")] },
+const ENTITY = "urn:dmw:entity:";
+const PERSON = "https://example.invalid/Person";
+const words = (start: number, end: number, quote: string) => [{ start, end, quote, source: "urn:source:paragraph.1" }];
+const statements: FixtureStatement[] = [
+  { number: 1, says: [[`${ENTITY}bert`, TYPE, PERSON], [`${ENTITY}bert`, LABEL, text("Bert")]], words: words(11, 15, "Bert") },
+  { number: 2, says: [[`${ENTITY}ada`, TYPE, PERSON], [`${ENTITY}ada`, "https://example.invalid/knows", `${ENTITY}bert`]], words: words(7, 10, "Ada") },
+  { number: 3, says: [[`${ENTITY}ada`, TYPE, "https://example.invalid/Scholar"]], words: words(7, 15, "Ada Bert") },
 ];
+// The served text: the whole, then its paragraph by code points of the whole.
+const PARTS = [
+  { key: "urn:source:whole", text: "Intro \u{1F600}Ada Bert unmodelled.", start: null, end: null, parents: [] },
+  { key: "urn:source:paragraph.1", text: "\u{1F600}Ada Bert unmodelled.", start: 6, end: 27, parents: ["urn:source:whole"], kind: "paragraph", ordinal: 1 },
+];
+const served = (shown: readonly FixtureStatement[]) => servedRegest([{ source: "fictional-thread#7", statements: shown }], { document: { id: "fictional", version: "version" }, parts: PARTS });
 const source: SourceDocument = {
   ref: { documentId: "fictional", version: "version" }, corpusId: "fictional-corpus", key: "Fictional people", metadata: {},
   fullText: "Intro \u{1F600}Ada Bert unmodelled.",
-  unitContexts: new Map(), segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", text: "\u{1F600}Ada Bert unmodelled.", start: 6, end: 26 }],
+  unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", text: "\u{1F600}Ada Bert unmodelled.", start: 6, end: 26 }],
 };
-const proposal = (overrides: Partial<UnrecordedInstanceData> = {}): UnrecordedInstanceData => ({
-  source: "fictional-thread#7", projectId: undefined, project: null, document: reference, model: `model@${"c".repeat(40)}`, accepted: false, instanceStatements: statements, ...overrides,
-});
+const proposal = (overrides: Partial<ABoxSubject> = {}): ABoxSubject => ({ project: "fictional-project", document: reference, sources: ["fictional-thread#7"], accepted: false, askInProject: undefined, ...overrides });
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   vi.mocked(readSourceDocument).mockResolvedValue(source);
+  vi.mocked(getRegest).mockResolvedValue(served(statements));
   Element.prototype.scrollIntoView = vi.fn();
   container = document.createElement("div");
   document.body.append(container);
@@ -51,21 +58,22 @@ afterEach(async () => {
   container.remove();
   vi.clearAllMocks();
 });
-const render = async (extraction: UnrecordedInstanceData) => {
+const render = async (subject: ABoxSubject) => {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ABoxView, { extraction }))));
+    root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ABoxView, { subject }))));
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  for (let round = 0; round < 3; round += 1) await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 };
 const lines = () => [...container.querySelectorAll("li[data-statements]")];
 
 describe("instance data in its one view", () => {
-  it("draws the statements beside the part of the text that says them, counted as claims, with the Turtle one click away", async () => {
+  it("draws the statements D serves beside the part of the text that says them, counted as claims, with the Turtle one click away", async () => {
     // Spec: F154 (decided 10:54): the review shows the statements in the regest component the Documents page
-    // uses, with the Turtle one click away; F84 H-21: claims are counted, not triples.
+    // uses, with the Turtle one click away; F84 H-21: claims are counted, not triples; M4 P2: the web reads D's
+    // projection by the statements' source, never their triples.
     await render(proposal());
-    expect(readSourceDocument).toHaveBeenCalledWith({ documentId: "fictional", version: "version" }, expect.any(AbortSignal));
+    expect(getRegest).toHaveBeenCalledWith("fictional-project", reference, ["fictional-thread#7"], false, expect.any(AbortSignal));
     expect(container.textContent).toContain("3 statements · 2 individuals");
     const part = container.querySelector('section[aria-label="Paragraph 1"]');
     // The text itself, without the labels of the bars drawn under it (Johannes, 4 Nov 10:46: statements' spans as bars).
@@ -75,7 +83,7 @@ describe("instance data in its one view", () => {
     expect(lines().every((line) => part?.contains(line) === true)).toBe(true);
     const turtle = [...container.querySelectorAll("details")].find((element) => element.querySelector("summary")?.textContent === i18n.t("data.abox.technical"));
     expect(turtle?.open).toBe(false);
-    expect(turtle?.querySelector("pre")?.textContent).toBe([...new Set(statements.flatMap((statement) => statement.triples))].join("\n"));
+    expect(turtle?.querySelector("pre")?.textContent).toBe([...new Set(served(statements).results.flatMap((result) => result.statements.flatMap((statement) => statement.triples)))].join("\n"));
   });
 
   it("draws a proposal's statements apart from accepted ones", async () => {
@@ -88,22 +96,37 @@ describe("instance data in its one view", () => {
 
   it("offers to report a data model gap only from statements D recorded, cited by D's key", async () => {
     // Spec: J-XD1 A (an issue's occurrence is DMW's statement reference), round 4: capture cites only what D recorded,
-    // `<result>/statements/<n>`; output not recorded offers none, even where its entry is known.
+    // `<result>/statements/<n>`; statements not recorded offer none, even where their entry is known.
     const recorded = "01a24e00-0000-7000-8000-00000000a0a1#7";
-    await render(proposal({ source: recorded, projectId: "fictional-project", recordedAs: recorded }));
+    await render(proposal({ sources: [recorded], recordedAs: recorded }));
     const capture = [...container.querySelectorAll("a")].filter((link) => link.textContent === i18n.t("data.abox.addIssue"));
     const cited = capture.map((link) => new URL(link.getAttribute("href") ?? "", "http://dmw.test").searchParams.get(ISSUE_STATEMENT_PARAMETER));
     expect(cited).toContain(`${recorded}/statements/2`);
-    await render(proposal({ source: recorded, projectId: "fictional-project", recordedAs: null }));
+    await render(proposal({ sources: [recorded], recordedAs: null }));
     expect(container.textContent).not.toContain(i18n.t("data.abox.addIssue"));
   });
 
   it("still shows a statement with no words in the text drawn", async () => {
-    // Spec: F154 with W-15: a review shows everything it would accept; evidence may lie in another document.
-    const elsewhere: InstanceStatement = { number: 4, iri: "", note: "", triples: [`<urn:dmw:entity:cleo> <${TYPE}> <https://example.invalid/Person> .`, `<urn:dmw:entity:cleo> <${LABEL}> "Cleo" .`], evidence: [span(0, 4, "Cleo", "another@version")] };
-    await render(proposal({ instanceStatements: [...statements, elsewhere] }));
+    // Spec: F154 with W-15: a review shows everything it would accept; evidence may lie in another document, so D
+    // serves it on this one without words.
+    const elsewhere: FixtureStatement = { number: 4, says: [[`${ENTITY}cleo`, TYPE, PERSON], [`${ENTITY}cleo`, LABEL, text("Cleo")]] };
+    vi.mocked(getRegest).mockResolvedValue(served([...statements, elsewhere]));
+    await render(proposal());
     const heading = [...container.querySelectorAll("h4")].find((element) => element.textContent === i18n.t("sources.document.regest.unplaced"));
     expect(heading?.parentElement?.textContent).toContain("Cleo");
     expect(container.querySelector('section[aria-label="Paragraph 1"]')?.textContent).not.toContain("Cleo");
+  });
+
+  it("asks D for a vita assembled from its parts as one result", async () => {
+    // Spec: W-14 via D (orchestrator, 7 Dec: A): a vita's parts are served as the one result their assembly makes.
+    await render(proposal({ document: reference, sources: ["unit-a#3", "unit-b#5"], assembled: true }));
+    expect(getRegest).toHaveBeenCalledWith("fictional-project", reference, ["unit-a#3", "unit-b#5"], true, expect.any(AbortSignal));
+  });
+
+  it("loads once for the same sources, however often its caller draws them anew", async () => {
+    // Spec: M4 P2: the view asks D again only for other statements; a Run redraws its steps on every message.
+    await render(proposal({ sources: ["fictional-thread#7"] }));
+    await render(proposal({ sources: ["fictional-thread#7"] }));
+    expect(getRegest).toHaveBeenCalledTimes(1);
   });
 });

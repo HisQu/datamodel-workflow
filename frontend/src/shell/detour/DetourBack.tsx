@@ -1,8 +1,8 @@
-import { ChevronLeftIcon } from "@heroicons/react/20/solid";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatches } from "react-router";
 import { HOME_PATH } from "../../shared/routing/appPaths";
+import BackControl from "../../ui/navigation/BackControl";
 import { useWorkspace } from "../workspace";
 import { detourOfMatches, detourReturnOfMatches } from "./detourRoutes";
 
@@ -45,10 +45,7 @@ export default function DetourBack() {
   if (!detour) return null;
   return (
     <div className="pt-3">
-      <button type="button" className="app-action-link-muted -ml-1 inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-sm" title={t("shell.backKey")} aria-keyshortcuts="Escape" onClick={back}>
-        <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
-        {t("shell.back")}
-      </button>
+      <BackControl onBack={back} title={t("shell.backKey")} keyShortcuts="Escape" />
     </div>
   );
 }

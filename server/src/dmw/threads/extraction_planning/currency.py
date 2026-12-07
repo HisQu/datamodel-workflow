@@ -10,13 +10,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.kernel.refs import SegmentRef
-from dmw.threads.extraction_planning.assembly import PartOutput
+from dmw.data import VitaPart, vita_statements
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.threads.domain.turn_entries import InstanceDataSet
+    from dmw.threads.domain.turn_entries import InstanceDataSet, InstanceStatement
 
 
 def stale_units(
@@ -48,21 +47,13 @@ def stale_units(
 
 def vita_parts(
     vita: str, required: Sequence[str], outputs: Mapping[str, tuple[str, InstanceDataSet]]
-) -> list[PartOutput]:
+) -> list[VitaPart[InstanceStatement]]:
     """The parts of `vita` in plan order: each unit's statements with evidence in it."""
-    parts: list[PartOutput] = []
+    parts: list[VitaPart[InstanceStatement]] = []
     for unit in required:
         found = outputs.get(unit)
         if found is None:
             continue
         reference, output = found
-        # Grouped output membership is evidence-based, never graph reachability.
-        statements = tuple(
-            statement
-            for statement in output.statements
-            if any(
-                str(SegmentRef.parse(span.segment).document) == vita for span in statement.evidence
-            )
-        )
-        parts.append(PartOutput(unit, reference, statements))
+        parts.append(VitaPart(unit, reference, vita_statements(vita, output.statements)))
     return parts

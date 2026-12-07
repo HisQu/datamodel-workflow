@@ -1,6 +1,7 @@
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import type { SearchSnippet } from "../../../api/content/searchApi";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
+import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { AppPath } from "../../../shell/workspace";
 
 /**
@@ -18,6 +19,8 @@ export interface ThreadSubject {
   readonly document: DocumentVersionRef;
   readonly label: string;
   readonly segmentPath?: string;
+  /** The segment the server names as its context, such as a vita's head for a regest (#104): the Run reads it with this entry. */
+  readonly context?: string;
   /** The passage the search found it by, with its matches (TR-A2-07); absent where it came another way. */
   readonly passage?: SearchSnippet;
 }
@@ -60,7 +63,17 @@ export type RunIntent = IntentBase &
     readonly contentVersion?: string;
     /** Text values a page offers for the inputs of these names, of whichever Workflow is picked; the person can change them. */
     readonly inputValues?: Readonly<Record<string, string>>;
+    /** Start it as a batch, one Run per document or regest (SB-21), with this vetted Run's settings to begin from (UC-8). */
+    readonly batchFrom?: VettedRun;
   };
+
+/** The Run a batch was vetted in (UC-8): its settings are the batch's first values, shown and changeable. */
+export interface VettedRun {
+  readonly title: string;
+  readonly settings: ThreadSettings;
+  /** The corpus version it bound (`CollectionVersionRef`): the batch binds it too. */
+  readonly corpusVersion: string;
+}
 
 /** Make a new item, by agent or by hand (F37, SB-11, SB-12). */
 export interface AuthorIntent extends IntentBase {
@@ -105,12 +118,6 @@ export interface ImportIntent extends IntentBase {
   readonly corpusId: string | null;
 }
 
-/** Run a vetted Thread's Workflow on many documents (SB-21; its dialog stays until the orchestrator Workflow exists). */
-export interface BatchIntent extends IntentBase {
-  readonly kind: "batch";
-  readonly fromThreadId: string;
-}
-
 /** Fork a Thread at an entry (SB-22, T-10). */
 export interface ForkIntent extends IntentBase {
   readonly kind: "fork";
@@ -133,7 +140,7 @@ export interface ReleaseIntent extends IntentBase {
   readonly kind: "release";
 }
 
-export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | BatchIntent | ForkIntent | MemoryIntent | ReleaseIntent;
+export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | ForkIntent | MemoryIntent | ReleaseIntent;
 
 export type ThreadIntentKind = ThreadIntent["kind"];
 

@@ -108,7 +108,7 @@ Owner: DMW server.
     - **`capabilities/`** What a route and model can do: matching, resolution, overrides and route checks.
     - **`connector_hub/`** The connector hub: the server's end of the connector protocol (connector-protocol.md).
     - **`domain/`** Threads' domain layer: entries, paths, lifecycles and the runner's decisions, with no storage.
-    - **`extraction_planning/`** Batch planning and vita assembly for extraction runs (workflows.md W-14): pure, deterministic functions. The built-in tool steps that call them are in `threads/services/tool_turns/batch_tools.py`; the batch runner executes a plan unit by unit (`threads/batches/services/plan_execution.py`).
+    - **`extraction_planning/`** Batch planning for extraction runs (workflows.md W-14): pure, deterministic functions; vita assembly is knowledge data's (`dmw.data.assemble_vita`). The built-in tool steps that call them are in `threads/services/tool_turns/batch_tools.py`; the batch runner executes a plan unit by unit (`threads/batches/services/plan_execution.py`).
     - **`frozen_scopes/`** Frozen source manifests and bounded turn-scoped delivery.
     - **`import_retirements/`** Retiring imported example Runs a seed no longer ships, unless people built on them.
       - **`persistence/`** Stored records only the retirement of imported Runs reads and removes.
@@ -290,7 +290,7 @@ Baseline: 10 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 371 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 368 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

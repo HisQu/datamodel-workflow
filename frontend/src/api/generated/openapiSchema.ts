@@ -15024,10 +15024,15 @@ export interface components {
             content_version: string;
             /** Corpus Version */
             corpus_version: string;
+            /** Input Values */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            routes?: components["schemas"]["StartRoutes"] | null;
             scope?: components["schemas"]["SourceScope"] | null;
             settings: components["schemas"]["BatchSettings"];
             source?: components["schemas"]["BatchSource"] | null;
-            thread_settings: components["schemas"]["ThreadSettings"];
+            thread_settings?: components["schemas"]["ThreadSettings"] | null;
             /** Title */
             title: string;
             /** Workflow */
@@ -42907,6 +42912,8 @@ export interface operations {
                 document: string;
                 /** @description Result keys, or `<thread>#<entry>` of a Run's draft output; without, the results accepted on the document. */
                 sources?: string[] | null;
+                /** @description Read `sources`, in plan order, as the parts of the vita `document` and serve them as one result, merged by the assembly rule (W-14). */
+                assembled?: boolean;
             };
             header?: {
                 "accept-language"?: string | null;

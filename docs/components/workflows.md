@@ -1008,21 +1008,26 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
     planning.
 
   Planning and controls need `propose_change`, and only the starter controls a batch.
-- **Web app.** A Thread's host starts a batch from that Thread (**Run on many
-  documents**). The batch takes the vetted Thread's Workflow version, data model version,
-  corpus version, route, profile and connector (UC-8: vet on a few documents, then run
-  them all). In the dialog the host:
-  - picks the documents: the whole corpus, a list of keys, or a metadata value;
-  - optionally narrows them to one segment type;
+- **Web app.** A batch starts in the Run's preparation, the one start surface (F31, SB-21):
+  the person picks the Workflow and its inputs as for one Run and switches on one Run for each.
+  From a Run (**Run on many documents**), the preparation opens with that Run's Workflow version,
+  data model version and corpus version, and with its permission profile and tools, shown
+  and kept unless the person switches them off (UC-8: vet on a few documents, then run them
+  all). Without a vetted Run, the batch starts with a start's defaults. The person:
+  - runs on the documents chosen above by default; folded: the whole corpus or a metadata value;
+  - optionally runs once per unit of a type the corpus declares, such as each regest;
   - previews the units;
-  - picks the route: those that can run every turn, API-key routes first and suggested
-    (a metered quota of their own), subscription agents still allowed;
-  - sets concurrency, human-step handling and grouping.
+  - picks the LLM in the one picker, which suggests a route that can run every turn,
+    API-key routes first (a metered quota of their own), then the vetted Run's own;
+    subscription agents stay allowed;
+  - sets concurrency, human-step handling and grouping, folded.
+
+  The plan sends the routes over the settings, or over a start's defaults (`thread_settings`
+  absent), and the Workflow's input values every child Run starts with.
 
   `/batches/<id>` shows the progress, the controls, the change sets, and the items with
   links to their Threads and a retry for failed ones. The Threads page lists the
-  project's batches. Starting a batch from the Workflow page, without a vetted Thread, is
-  not built.
+  project's batches.
 - **Configuration** `[threads.batches]`: `maximum_items_per_batch` (2000),
   `maximum_concurrency` (16), `maximum_automatic_attempts` (3),
   `rate_limit_backoff_seconds` (60), `pause_after_consecutive_failures` (3).
@@ -1034,7 +1039,7 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
     queued and skipped human steps; the failure breaker; two days offline with a call in
     flight and a restarted connector; a spent route budget that holds the batch.
   - `tests/content/corpus/test_source_scopes.py`, `tests/api/routes/threads/test_batch_routes.py` and
-    `frontend/src/features/batches/scopeForm.test.ts`.
+    `frontend/src/features/threads/prepare/run/batch/batchForm.test.ts`.
 - **Live check (2026-10-20, disposable stack, Codex).** The setup:
   - "Annotate a document" from the text-corpus starter, over the 18 scenes of *Julius
     Caesar* (Project Gutenberg);

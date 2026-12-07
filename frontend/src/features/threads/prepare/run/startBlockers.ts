@@ -17,7 +17,8 @@ export interface StartBlockers {
  * by its input's label, and anything else is the reason's own sentence. Nothing here decides
  * what is required.
  */
-export function startBlockers(prepared: PreparedWorkflow, t: TFunction): StartBlockers {
+/** `perUnit`: a batch gives each child Run its own subject, so a missing subject blocks nothing (SB-21). */
+export function startBlockers(prepared: PreparedWorkflow, t: TFunction, perUnit = false): StartBlockers {
   const exposed = new Map(prepared.inputs.map((input) => [input.name, input]));
   const labelOf = (name: string) => workflowInputLabel(prepared, name);
   let entries = false;
@@ -25,7 +26,7 @@ export function startBlockers(prepared: PreparedWorkflow, t: TFunction): StartBl
   const problems: string[] = [];
   for (const reason of prepared.reasons) {
     const input = reason.input === null ? null : exposed.get(reason.input);
-    if (reason.code === "missing_context" && input?.binding === "subject") entries = true;
+    if (reason.code === "missing_context" && input?.binding === "subject") entries = !perUnit;
     else if (reason.code === "missing_context") needed.push(typesText(reason.accepts, t));
     else if (reason.code === "missing_input" && reason.input !== null) needed.push(t("threads.prepare.run.quoted", { input: labelOf(reason.input) }));
     else problems.push(`${reasonText(reason, t, labelOf)}.`);

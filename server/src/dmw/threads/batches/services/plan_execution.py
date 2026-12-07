@@ -6,13 +6,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import AboxBatchContent
+from dmw.data import assemble_vita
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.batches.domain.observation import ItemProblem
 from dmw.threads.batches.domain.states import BatchItemEvent, BatchItemState
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import InstanceDataSet
-from dmw.threads.extraction_planning.assembly import assemble_vita
 from dmw.threads.extraction_planning.currency import vita_parts
 from dmw.threads.preparation.earlier_results import read_context
 from dmw.threads.services.tool_turns.batch_steps import UnitParts

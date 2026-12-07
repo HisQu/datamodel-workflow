@@ -2,7 +2,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
+import type { ServedStatement } from "../../../../../vendor/regest-view";
 import ConclusionsSection from "../../../../../vendor/regest-view/view/conclusions/ConclusionsSection";
 
 vi.mock("../../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
@@ -12,12 +12,12 @@ vi.mock("../../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }:
 // A fictional conclusion resting on two factoids; no real person or term.
 const MODEL = "http://fictional.example.invalid/factoids#";
 const DERIVED_FROM = "http://www.w3.org/ns/prov#wasDerivedFrom";
-const statement: InstanceStatement = { number: 4, iri: "", note: "", triples: [], evidence: [] };
-const individual = (name: string, kind: string) => ({ iri: `<urn:fictional:${name}>`, name: null, words: null, classes: [`${MODEL}${kind}`], lines: [] });
+const statement: ServedStatement = { number: 4, key: "r#4", note: "", subjects: [], rows: [], evidence: [], anchors: [], triples: [] };
+const individual = (name: string, kind: string) => ({ iri: `<urn:fictional:${name}>`, name: null, words: null, classes: [`${MODEL}${kind}`] });
 const factoid = individual("factoidAnnates", "Factoid");
 const conclusion = {
   line: {
-    shown: { key: "r#4", source: "r", modelCommit: "c", accepted: true, statement },
+    shown: { key: "r#4", source: "r", modelCommit: "c", view: null, accepted: true, statement },
     layout: {
       said: [{ individual: individual("inference", "Assertion"), rows: [
         { property: `${MODEL}assertsEvent`, values: [{ kind: "individual" as const, individual: individual("annatesFor", "AnnatesFor") }] },

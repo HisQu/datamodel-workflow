@@ -257,16 +257,6 @@
     },
     {
       "check": "reference-format",
-      "file": "features/knowledgeData/abox/aboxViewModel.ts",
-      "reason": "The A-box view model keeps the evidence spans on the shown vita by cutting each segment reference at #. Audit package 9 (one regest projection, M4-1) replaces this browser graph building with the server's projection; until then the file belongs to that package, and documentOfSegmentRef is the reader it should use."
-    },
-    {
-      "check": "reference-format",
-      "file": "vendor/regest-view/view/entities/regestEntities.ts",
-      "reason": "The regest entities keep the evidence spans on the shown document by cutting each segment reference at #. Audit package 9 (one regest projection, M4-1) replaces this graph building with the server's projection; until then the file belongs to that package, and documentOfSegmentRef is the reader it should use."
-    },
-    {
-      "check": "reference-format",
       "file": "api/content/processDefinitions.ts",
       "reason": "itemIdOf slices a reference before @ to extract an item ID, preserving unversioned input. It is structural parsing rather than display shortening; shared/references/contentReferences.ts parseDocumentAddress should replace this duplicate when its invalid-input handling is reconciled."
     },

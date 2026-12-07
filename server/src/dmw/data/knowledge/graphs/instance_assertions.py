@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.graphs.ntriples import read_ntriples
+from dmw.data.knowledge.graphs.ntriples import read_ntriples, with_iris_renamed
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAMESPACE
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import (
@@ -31,7 +31,11 @@ from dmw.kernel.rdf_vocabularies import (
 from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts
+    from dmw.data.knowledge.domain.facts import (
+        ExtractionFacts,
+        InstanceDataFacts,
+        RecordedStatement,
+    )
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
     from dmw.kernel.ids import ItemId
@@ -142,10 +146,32 @@ def named_triples(facts: ExtractionFacts, iris: KnowledgeIris) -> list[list[tupl
     ]
 
 
+def naming_lineage(source: ThreadEntryRef, instance: InstanceDataFacts) -> ThreadEntryRef:
+    """The result whose individuals `instance` keeps (Q-118 (b)): its lineage's first, else
+    its own entry."""
+    return ThreadEntryRef.parse(instance.entity_root) if instance.entity_root else source
+
+
+def named_under(
+    statement: RecordedStatement, lineage: ThreadEntryRef, iris: KnowledgeIris
+) -> RecordedStatement:
+    """`statement` with each individual it creates named by its stable IRI under `lineage`,
+    as recording that lineage names it, so it keeps them when it joins another result."""
+
+    def named(iri: str) -> str:
+        local = iri.removeprefix(LOCAL_ENTITY_NAMESPACE)
+        if local == iri:
+            return iri
+        return iris.extracted_entity(lineage.thread_id, lineage.entry_number, local).value
+
+    lines = tuple(with_iris_renamed(line, named) for line in statement.triples)
+    return statement.model_copy(update={"triples": lines})
+
+
 def _named_triples(
     source: ThreadEntryRef, instance: InstanceDataFacts, iris: KnowledgeIris, number: int
 ) -> list[tuple[Iri, Iri, Term]]:
-    lineage = ThreadEntryRef.parse(instance.entity_root) if instance.entity_root else source
+    lineage = naming_lineage(source, instance)
 
     def named(term: Term) -> Term:
         if isinstance(term, Iri) and term.value.startswith(LOCAL_ENTITY_NAMESPACE):

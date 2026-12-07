@@ -234,7 +234,7 @@ function Described({ description, cards, commit, number = null }: Named & { desc
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         {number}
         {kindsOf(individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
-        {named ? <NameOf individual={individual} className="app-title font-semibold" /> : null}
+        {named ? <EntityName individual={individual} className="app-title font-semibold" /> : null}
       </p>
       {rows.length === 0 ? null : (
         <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5">
@@ -320,11 +320,11 @@ function Participant({ value, cards, commit }: Named & { value: StatementValue |
   return individual?.name == null ? <Value value={value} cards={cards} commit={commit} /> : <EntityName individual={individual} />;
 }
 
-/** A name with its own card on the page reads as a link to it, underlined as in Daniel's viewer; else plain. */
-function EntityName({ individual }: { individual: Individual }) {
+/** A name with its own card on the page reads as a link, underlined as in Daniel's viewer, to its words; else plain. */
+function EntityName({ individual, className }: { individual: Individual; className?: string }) {
   const { entityKind, onEntity } = useContext(ReferencesContext);
-  if (onEntity === undefined || entityKind?.(individual.iri) === undefined) return <NameOf individual={individual} />;
-  return <button type="button" className="app-link text-left underline underline-offset-2" onClick={() => { onEntity(individual.iri); }}><NameOf individual={individual} /></button>;
+  if (onEntity === undefined || entityKind?.(individual.iri) === undefined) return <NameOf individual={individual} className={className} />;
+  return <button type="button" className="app-link text-left underline underline-offset-2" onClick={() => { onEntity(individual.iri); }}><NameOf individual={individual} className={className} /></button>;
 }
 
 /** "genannt in: …", each part named a link to it where the page can lead there. */
@@ -355,7 +355,8 @@ function Value({ value, cards, commit }: Named & { value: StatementValue | { rea
       }
       const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
       if (individual.name === null && individual.words === null) return <>{kind === "" ? t("sources.document.regest.unnamed") : kind}</>;
-      return <><NameOf individual={individual} />{kind === "" ? null : <span className="app-text-muted text-xs"> {kind}</span>}</>;
+      // An entity with its own card reads as a link to its words in the text (#267).
+      return <><EntityName individual={individual} />{kind === "" ? null : <span className="app-text-muted text-xs"> {kind}</span>}</>;
     }
   }
 }
