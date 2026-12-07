@@ -1,4 +1,5 @@
-import { type AboxViews, type AcceptedResult, displayKeyOf, documentOfSegmentRef, type DocumentSegment, type InstanceStatement } from "../host";
+import { type AboxViews, displayKeyOf, type DocumentSegment } from "../host";
+import { commitOf, type ServedResult, type ServedStatement } from "../servedView";
 import { type ShownStatement } from "../statements/statementModel";
 
 /**
@@ -9,8 +10,20 @@ import { type ShownStatement } from "../statements/statementModel";
  */
 
 /** Statements the regest draws: accepted ones, or a result not accepted, such as a proposal under review (F154). */
-export interface RegestResult extends AcceptedResult {
+export interface RegestResult extends ServedResult {
   readonly accepted: boolean;
+}
+
+/** One span of words a statement rests on, in code points of the whole text. */
+export interface StatementWords {
+  readonly start: number;
+  readonly end: number;
+  readonly quote: string;
+}
+
+/** A statement's placed words in the text it is served on, in the order its evidence gives them. */
+export function wordsOf(statement: Pick<ServedStatement, "evidence">): StatementWords[] {
+  return statement.evidence.flatMap((anchor) => (anchor.start == null || anchor.end == null ? [] : [{ start: anchor.start, end: anchor.end, quote: anchor.quote ?? "" }]));
 }
 
 export interface PlacedStatement {
@@ -20,9 +33,11 @@ export interface PlacedStatement {
   readonly source: string;
   /** The commit of the model version it was written against, where its terms are named and open. */
   readonly modelCommit: string;
+  /** The view its result reads with, whose individuals it names (`individualsByView`). */
+  readonly view: string | null;
   /** Whether its result is accepted; a proposal's statements are told apart (F154). */
   readonly accepted: boolean;
-  readonly statement: InstanceStatement;
+  readonly statement: ServedStatement;
 }
 
 export interface RegestPlacement {
@@ -34,11 +49,8 @@ export interface RegestPlacement {
   readonly unplaced: readonly PlacedStatement[];
 }
 
-/**
- * Each statement in the part that holds most of its words in `document` (`<document>@<version>`;
- * offsets are document-wide).
- */
-export function regestParts(document: string, segments: readonly DocumentSegment[], results: readonly RegestResult[]): RegestPlacement {
+/** Each statement in the part that holds most of its served words (offsets are document-wide). */
+export function regestParts(segments: readonly DocumentSegment[], results: readonly RegestResult[]): RegestPlacement {
   const parts = segments.length === 0
     ? [{ segmentPath: "", start: 0, end: Number.MAX_SAFE_INTEGER }]
     : segments;
@@ -49,13 +61,12 @@ export function regestParts(document: string, segments: readonly DocumentSegment
       const shown: PlacedStatement = {
         key: `${result.source}#${String(statement.number)}`,
         source: result.source,
-        modelCommit: result.model.slice(result.model.indexOf("@") + 1),
+        modelCommit: commitOf(result.model),
+        view: result.view,
         accepted: result.accepted,
         statement,
       };
-      const spans = statement.evidence
-        .filter((span) => documentOfSegmentRef(span.segment) === document)
-        .map((span) => ({ span, part: parts.findIndex((part) => part.start <= span.start && span.start < part.end) }));
+      const spans = wordsOf(statement).map((span) => ({ span, part: parts.findIndex((part) => part.start <= span.start && span.start < part.end) }));
       const part = parts[mostCommon(spans.map((span) => span.part).filter((index) => index >= 0)) ?? -1];
       if (part === undefined) {
         unplaced.push(shown);
@@ -90,12 +101,12 @@ function mostCommon(values: readonly number[]): number | null {
 }
 
 /** The commits of the data-model versions `results` were written against (`<collection>@<commit>`), each once. */
-export function modelCommits(results: readonly RegestResult[]): string[] {
-  return [...new Set(results.filter((result) => result.statements.length > 0).map((result) => result.model.slice(result.model.indexOf("@") + 1)))].filter((commit) => commit !== "");
+export function modelCommits(results: readonly Pick<ServedResult, "model" | "statements">[]): string[] {
+  return [...new Set(results.filter((result) => result.statements.length > 0).map((result) => commitOf(result.model)))].filter((commit) => commit !== "");
 }
 
-/** Whether the statements can be laid out: every version's terms and view are read, and the project's current view.
- * Both always settle: a view or terms that can't be read fall back to none. */
-export function isLaidOut(commits: readonly string[], cards: ReadonlyMap<string, unknown>, views: AboxViews): boolean {
-  return views.current !== undefined && commits.every((commit) => cards.has(commit) && views.releases.has(commit));
+/** Whether the statements can be laid out: every version's view is read, and the project's current view. Both always
+ * settle: a view that can't be read falls back to none. Their terms come with the served view. */
+export function isLaidOut(commits: readonly string[], views: AboxViews): boolean {
+  return views.current !== undefined && commits.every((commit) => views.releases.has(commit));
 }

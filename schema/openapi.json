@@ -48576,6 +48576,18 @@
             }
           },
           {
+            "description": "Read `sources`, in plan order, as the parts of the vita `document` and serve them as one result, merged by the assembly rule (W-14).",
+            "in": "query",
+            "name": "assembled",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Read `sources`, in plan order, as the parts of the vita `document` and serve them as one result, merged by the assembly rule (W-14).",
+              "title": "Assembled",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "header",
             "name": "accept-language",
             "required": false,

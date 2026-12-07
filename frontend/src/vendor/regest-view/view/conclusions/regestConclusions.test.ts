@@ -1,21 +1,18 @@
 import { expect, it } from "vitest";
 import type { PlacedStatement } from "../regestParts";
 import { conclusionsOf, withoutPremiseRows } from "./regestConclusions";
-import { type InstanceStatement } from "../../host";
-import { type AboxViewProfile, absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE } from "../../statements/statementModel";
+import { individualsByView } from "../../servedView";
+import { type AboxViewProfile, absorbNamedIndividuals, describeStatement, type Individual, layOutStatement, NO_VIEW_PROFILE } from "../../statements/statementModel";
+import { placedOf, servedRegest, TYPE, type FixtureStatement, type Said } from "../../testing/servedRegest";
 import "regest-view-host";
 
 // A fictional vita shaped like the two inferences of Daniel's mockup vita (III 01482): two factoids drawn from
 // their regests, a conclusion from both, and a conclusion from a factoid and the first conclusion.
 const EX = "http://example.invalid/fictional#";
-const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const DERIVED_FROM = "http://www.w3.org/ns/prov#wasDerivedFrom";
-const iri = (name: string) => (name.startsWith("http") ? `<${name}>` : `<${EX}${name}>`);
-const triple = (subject: string, predicate: string, object: string) => `${iri(subject)} ${iri(predicate)} ${iri(object)} .`;
-const statement = (number: number, triples: string[], words = true): InstanceStatement => ({
-  number, iri: "", note: "", triples,
-  evidence: words ? [{ segment: "d1@aaa#subentry.1", segmentIri: "", start: number * 10, end: number * 10 + 5, quote: "words" }] : [],
-});
+const iri = (name: string) => (name.startsWith("http") ? name : `${EX}${name}`);
+const triple = (subject: string, predicate: string, object: string): Said => [iri(subject), iri(predicate), iri(object)];
+const statement = (number: number, says: Said[], words = true): FixtureStatement => ({ number, says, words: words ? [{ start: number * 10, end: number * 10 + 5, quote: "words" }] : [] });
 
 const STATEMENTS = [
   statement(1, [triple("regest1", TYPE, "Fragment")]),
@@ -41,10 +38,11 @@ const STATEMENTS = [
 
 const EVIDENCE_PROFILE: AboxViewProfile = { ...NO_VIEW_PROFILE, evidenceClasses: new Set([`${EX}Fragment`]) };
 
-function linesOf(statements: readonly InstanceStatement[], profile: AboxViewProfile) {
-  const individuals = groupIndividuals(statements, "en");
-  const placed: PlacedStatement[] = statements.map((one) => ({ key: `r1#${String(one.number)}`, source: "r1", modelCommit: "c1", accepted: true, statement: one }));
-  return absorbNamedIndividuals(placed, (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, () => []));
+function linesOf(statements: readonly FixtureStatement[], profile: AboxViewProfile) {
+  const body = servedRegest([{ source: "r1", statements }]);
+  const individuals = individualsByView(body).get(null) ?? new Map<string, Individual>();
+  const placed: PlacedStatement[] = placedOf(body);
+  return absorbNamedIndividuals(placed, (item) => layOutStatement(describeStatement(item.statement, individuals), profile, () => []));
 }
 
 /** Without a card shape, every line that says something is a statement. */

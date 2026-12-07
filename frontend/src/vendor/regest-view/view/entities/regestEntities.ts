@@ -1,5 +1,5 @@
-import type { PlacedStatement, RegestPlacement } from "../regestParts";
-import { parseNTriple, RDF_TYPE, type RdfTriple } from "../../host";
+import { type PlacedStatement, type RegestPlacement, wordsOf } from "../regestParts";
+import type { ServedStatement } from "../../servedView";
 import { type AboxViewProfile, classesAbove, type EntityGroupShape, type Individual, isEvidenceIndividual, type ShownStatement } from "../../statements/statementModel";
 
 /** The focus key of an entity's card and of all its marks, so each mention leads to its one card. */
@@ -11,8 +11,7 @@ export const entityKey = (iri: string): string => `entity:${iri}`;
  * reference once"), and a line that describes a text (an individual of the view's text classes, such as a part or
  * the vita) names the entities in it, never mentions them.
  */
-export function documentEntities({ document, lines, individuals, placement, profile, parentsOf }: {
-  readonly document: string;
+export function documentEntities({ lines, individuals, placement, profile, parentsOf }: {
   readonly lines: readonly ShownStatement<PlacedStatement>[];
   readonly individuals: readonly Individual[];
   readonly placement: RegestPlacement;
@@ -30,7 +29,6 @@ export function documentEntities({ document, lines, individuals, placement, prof
   const isOfAny = (individual: Individual, classes: readonly string[]) => [...individual.classes, ...above(individual.classes)].some((iri) => classes.includes(iri));
   const isText = (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, textClasses));
   return entityGroups({
-    document,
     lines: lines.filter((line) => !isText(line)),
     individuals: individuals.filter((individual) => !archived.has(individual.iri)),
     isEvidence: (individual) => isEvidenceIndividual(individual, profile, parentsOf),
@@ -86,11 +84,9 @@ export interface EntityGroup<G extends EntityClasses> {
 }
 
 export interface EntitySource {
-  /** `<document>@<version>`: only spans in this text are its words. */
-  readonly document: string;
   /** Every line shown, conclusions included, in the order their numbers follow. */
   readonly lines: readonly ShownStatement<PlacedStatement>[];
-  /** The individuals the statements describe (`groupIndividuals`), in the order they first appear. */
+  /** The individuals the statements describe, as D serves them, in the order they first appear. */
   readonly individuals: readonly Individual[];
   /** Whether an individual belongs to the evidence layer (the profile's evidence classes). */
   readonly isEvidence: (individual: Individual) => boolean;
@@ -129,10 +125,10 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
   const statements = source.lines.flatMap((line) => [
     { placed: line.shown, line: line.shown.key, says: source.isMention === undefined ? line.layout.said.some((description) => description.rows.length > 0) : !source.isMention(line) },
     ...line.absorbed.map((placed) => ({ placed, line: line.shown.key, says: false })),
-  ]).map((statement) => ({ ...statement, triples: statement.placed.statement.triples.flatMap((line) => parseNTriple(line) ?? []) }));
+  ]).map((statement) => ({ ...statement, links: individualRows(statement.placed.statement) }));
 
-  const introduced = new Set(statements.filter((statement) => !statement.says).flatMap((statement) => statement.triples
-    .flatMap((triple) => (triple.predicate === RDF_TYPE && triple.subject.kind === "iri" ? [`<${triple.subject.iri}>`] : []))));
+  // What a statement that says nothing else is about: the individuals it introduces by their class and words.
+  const introduced = new Set(statements.filter((statement) => !statement.says).flatMap((statement) => statement.placed.statement.subjects));
   const groupOf = new Map<string, G | null>();
   for (const individual of source.individuals) {
     if (source.isEvidence(individual) || individual.classes.length === 0) continue;
@@ -147,29 +143,28 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
   // those of them that say whose words a record carries.
   const linked = (by: ReadonlySet<string>) => {
     const standing = new Map<string, Set<string>>();
-    for (const { triples } of statements) {
-      for (const triple of triples) {
-        if (!by.has(triple.predicate) || triple.subject.kind !== "iri" || triple.object.kind !== "iri") continue;
-        const subject = `<${triple.subject.iri}>`;
-        standing.set(subject, new Set([...(standing.get(subject) ?? []), `<${triple.object.iri}>`]));
+    for (const { links } of statements) {
+      for (const { subject, predicate, object } of links) {
+        if (by.has(predicate)) standing.set(subject, new Set([...(standing.get(subject) ?? []), object]));
       }
     }
     return (named: ReadonlySet<string>) => [...new Set([...named].flatMap((iri) => [...(standing.get(iri) ?? [])]))];
   };
   const standsFor = linked(source.links);
-  const wordsOf = source.wordLinks === undefined ? standsFor : linked(source.wordLinks);
+  const wordOwners = source.wordLinks === undefined ? standsFor : linked(source.wordLinks);
 
   const mentions = new Map<string, EntityMention[]>();
   const spansOf = new Map<string, Map<string, { start: number; end: number }>>();
   const lines = new Map<string, string[]>();
   for (const statement of statements) {
-    const named = new Set(statement.triples.flatMap(namedIris));
+    // The individuals it names: its subjects and the individuals its rows give.
+    const named = new Set([...statement.placed.statement.subjects, ...statement.links.map((link) => link.object)]);
     // A declared mention is of the entity it stands for alone, not of what that entity's own description names (a
     // benefice's institution, its place): Daniel's mention -> attestation -> entity. A row's words are one entity's,
     // reached by a link that gives words: where those name several, the data does not say whose they are, and none
     // takes them (#256).
-    const owners = wordsOf(named);
-    const reached = source.isMention !== undefined && !statement.says ? (owners.length === 1 ? owners : []) : [...(statement.says && source.involvement !== undefined ? involved(statement.triples, source.involvement) : named), ...standsFor(named)];
+    const owners = wordOwners(named);
+    const reached = source.isMention !== undefined && !statement.says ? (owners.length === 1 ? owners : []) : [...(statement.says && source.involvement !== undefined ? involved(statement.links, source.involvement) : named), ...standsFor(named)];
     const touched = new Set(reached.filter((iri) => groupOf.has(iri)));
     for (const entity of touched) {
       if (statement.says) {
@@ -177,7 +172,7 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
         if (!listed.includes(statement.line)) lines.set(entity, [...listed, statement.line]);
         continue;
       }
-      const spans = statement.placed.statement.evidence.filter((span) => span.segment.split("#")[0] === source.document);
+      const spans = wordsOf(statement.placed.statement);
       if (spans.length === 0) continue;
       const marked = spansOf.get(entity) ?? new Map<string, { start: number; end: number }>();
       for (const { start, end } of spans) marked.set(`${String(start)}-${String(end)}`, { start, end });
@@ -207,22 +202,27 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
     .filter((group) => group.cards.length > 0);
 }
 
-/** The actors and roles of the participations of what a statement's own subject is about. */
-function involved(triples: readonly RdfTriple[], { content, participation, parties }: NonNullable<EntitySource["involvement"]>): string[] {
-  const objectsOf = (subjects: ReadonlySet<string>, predicates: ReadonlySet<string>) => new Set(triples
-    .filter((triple) => predicates.has(triple.predicate) && triple.subject.kind === "iri" && subjects.has(triple.subject.iri) && triple.object.kind === "iri")
-    .flatMap((triple) => (triple.object.kind === "iri" ? [triple.object.iri] : [])));
-  // Its own subject is the one that asserts content and that nothing else in it names (not a premise it rests on).
-  const named = new Set(triples.flatMap((triple) => (triple.object.kind === "iri" ? [triple.object.iri] : [])));
-  const subjects = new Set(triples.flatMap((triple) => (content.has(triple.predicate) && triple.subject.kind === "iri" && !named.has(triple.subject.iri) ? [triple.subject.iri] : [])));
-  const contents = objectsOf(subjects, content);
-  return [...objectsOf(objectsOf(contents, new Set([participation])), parties)].map((iri) => `<${iri}>`);
+/** A row of a statement that links one individual to another. */
+interface IndividualLink {
+  readonly subject: string;
+  readonly predicate: string;
+  readonly object: string;
 }
 
-/** The individuals a triple names, by IRI as N-Triples writes them; not the classes it gives. */
-function namedIris(triple: RdfTriple): string[] {
-  const subject = triple.subject.kind === "iri" ? [`<${triple.subject.iri}>`] : [];
-  const object = triple.object.kind === "iri" && triple.predicate !== RDF_TYPE ? [`<${triple.object.iri}>`] : [];
-  return [...subject, ...object];
+/** A statement's rows whose value is an individual, by the keys D serves. */
+function individualRows(statement: ServedStatement): IndividualLink[] {
+  return statement.rows.flatMap(({ subject, predicate, value }) => ("individual" in value ? [{ subject, predicate, object: value.individual }] : []));
+}
+
+/** The actors and roles of the participations of what a statement's own subject is about. */
+function involved(links: readonly IndividualLink[], { content, participation, parties }: NonNullable<EntitySource["involvement"]>): string[] {
+  const objectsOf = (subjects: ReadonlySet<string>, predicates: ReadonlySet<string>) => new Set(links
+    .filter((link) => predicates.has(link.predicate) && subjects.has(link.subject))
+    .map((link) => link.object));
+  // Its own subject is the one that asserts content and that nothing else in it names (not a premise it rests on).
+  const named = new Set(links.map((link) => link.object));
+  const subjects = new Set(links.flatMap((link) => (content.has(link.predicate) && !named.has(link.subject) ? [link.subject] : [])));
+  const contents = objectsOf(subjects, content);
+  return [...objectsOf(objectsOf(contents, new Set([participation])), parties)];
 }
 

@@ -4,7 +4,7 @@ import { listDocumentAnnotationSets } from "../../../../api/content/documentAnno
 import { listDocumentQuestions, type DocumentQuestion } from "../../../../api/content/documentQuestionsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
-import { getRegest, type RecordedResult, type RegestAnchor } from "../../../../api/knowledgeData/regestApi";
+import { getRegest } from "../../../../api/knowledgeData/regestApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { isAllowed } from "../../../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../../../projects/projectContext";
@@ -27,7 +27,7 @@ import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
 import { useProjectThreads } from "../../../threads";
 import DocumentVersionName from "../DocumentVersionName";
-import { regestDocument } from "../../../../vendor/regest-view";
+import { regestDocument, type ServedRegestView, type ServedStatement } from "../../../../vendor/regest-view";
 import TextWithStatements from "../regest/TextWithStatements";
 import { DetailLevelContext } from "../../../knowledgeData";
 import ConnectedQuestions from "../representations/ConnectedQuestions";
@@ -66,7 +66,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     const [sets, results, projection] = await Promise.all([
       listDocumentAnnotationSets(projectId, documentId, signal),
       listDocumentResults(projectId, documentId, signal),
-      getRegest(projectId, shown, signal),
+      getRegest(projectId, shown, null, false, signal),
     ]);
     return { ...addedToDocument(sets, results), projection };
   }, [projectId, documentId, shown]);
@@ -114,7 +114,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     [chosen, shown, labels],
   );
   const nameSegment = useSegmentNamer(document.corpusId);
-  const projected = useMemo(() => loaded === null ? null : regestDocument(loaded.projection, document, nameSegment), [loaded, document, nameSegment]);
+  const projected = useMemo(() => loaded === null ? null : regestDocument(loaded.projection.parts, document, nameSegment), [loaded, document, nameSegment]);
 
   if (opened !== null) {
     // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).
@@ -180,7 +180,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     // On the Documents page a part's name opens the part here, where its work starts (F27, #104).
     segmentLinks="local"
     project={projectId}
-    results={accepted}
+    regest={loaded.projection}
+    accepted
     annotations={drawn}
     representation={showing ?? "annotations"}
     after={showing === "questions" ? <ConnectedQuestions questions={questions} /> : undefined}
@@ -189,11 +190,11 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     onTarget={(statement) => { setTarget({ shown: "statements", statement }); }}
     span={address.span}
     onSpan={(span) => { setTarget({ shown: "annotations", span }); }}
-    anchors={loaded.projection.anchors}
+    anchorWarnings
     controls={controls}
     askInProject={projectId}
     askWith={askWith}
-    statementExtra={(statement) => <AnchorOutcomes anchors={loaded.projection.anchors.get(statement.key) ?? []} />}
+    statementExtra={(placed) => <AnchorOutcomes anchors={placed.statement.anchors} />}
   />;
   return (
     <div className="space-y-2">
@@ -220,7 +221,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
 }
 
 const NO_ANNOTATIONS: readonly AddedAnnotations[] = [];
-const NO_RESULTS: readonly RecordedResult[] = [];
+const NO_RESULTS: ServedRegestView["results"] = [];
 const NO_QUESTIONS: readonly DocumentQuestion[] = [];
 const NO_STATEMENTS: readonly AddedStatements[] = [];
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
@@ -282,7 +283,7 @@ function TargetLink({ target }: { target: AddedTarget }) {
 }
 
 /** Where each of a statement's anchors landed in the graph's text, at the technical level only. */
-function AnchorOutcomes({ anchors }: { anchors: readonly RegestAnchor[] }) {
+function AnchorOutcomes({ anchors }: { anchors: ServedStatement["anchors"] }) {
   if (useContext(DetailLevelContext) !== "technical") return null;
   return <ul className="app-text-muted break-all text-xs">{anchors.map((anchor, index) => <li key={index}><code>{[anchor.status, anchor.source, anchor.start === null ? null : `${String(anchor.start)}–${String(anchor.end)}`, anchor.target].filter((part) => part !== null).join(" ")}</code></li>)}</ul>;
 }

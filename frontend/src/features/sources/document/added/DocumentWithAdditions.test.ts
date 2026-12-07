@@ -7,8 +7,11 @@ import "../../../../i18n";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
-import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
-import { getRegest, type RecordedRegest, type RegestSource } from "../../../../api/knowledgeData/regestApi";
+import { getRegest } from "../../../../api/knowledgeData/regestApi";
+import type { ServedRegestView } from "../../../../vendor/regest-view";
+import { servedRegest, type FixtureStatement } from "../../../../vendor/regest-view/testing/servedRegest";
+
+type RegestSource = ServedRegestView["parts"][number];
 import { ALLOWED } from "../../../../api/access/decisionFixtures";
 import { chosenProjectDecision } from "../../../../projects/projectContext";
 import { setStoredString } from "../../../../shared/storage/storedString";
@@ -60,19 +63,15 @@ const merged = (blob: string) => ({
 });
 // The graph's sources: the text once, with opaque keys; the regest reads them, never shows them.
 const SOURCES: RegestSource[] = DOCUMENT.segments.map((segment) => ({ key: `urn:source:${segment.segmentPath}`, text: segment.text, start: segment.start, end: segment.end, parents: [], kind: null, ordinal: null }));
-const EMPTY: RecordedRegest = { sources: SOURCES, results: [], anchors: new Map() };
+const EMPTY = servedRegest([], { parts: SOURCES });
 const TERMS = "https://example.invalid/fictional#";
 const START = HEAD.length + 4, END = HEAD.length + 34;
-const claim = (property: string, number = 1): InstanceStatement => ({
-  number, iri: `https://dmw.example.invalid/id/statements/${String(number)}`, note: "",
-  triples: [`<${TERMS}petition> <${TERMS}${property}> <${TERMS}Sonstwo> .`],
-  evidence: [{ segment: SHOWN, segmentIri: "urn:source:subentry.1", start: START, end: END, quote: SUBENTRY.slice(3, 33) }],
+const claim = (property: string, number = 1): FixtureStatement => ({
+  number, says: [[`${TERMS}petition`, `${TERMS}${property}`, `${TERMS}Sonstwo`]],
+  words: [{ start: START, end: END, quote: SUBENTRY.slice(3, 33), source: "urn:source:subentry.1" }],
 });
 const MODEL = `fictional-model@${"c".repeat(40)}`;
-const recorded = (results: { source: string; statements: InstanceStatement[] }[], sources = SOURCES): RecordedRegest => ({
-  sources, results: results.map((result) => ({ ...result, model: MODEL, accepted: true })),
-  anchors: new Map(results.flatMap((result) => result.statements.map((statement) => [`${result.source}#${String(statement.number)}`, [{ target: "urn:target", source: "urn:source:subentry.1", start: START, end: END, quote: null, status: "placed" as const }]] as const))),
-});
+const recorded = (results: { source: string; statements: FixtureStatement[] }[], sources = SOURCES): ServedRegestView => servedRegest(results.map((result) => ({ ...result, model: MODEL })), { parts: sources });
 const ACCEPTED = recorded([{ source: "thread#4", statements: [claim("in")] }]);
 function withClaim() {
   vi.mocked(getRegest).mockResolvedValue(ACCEPTED);

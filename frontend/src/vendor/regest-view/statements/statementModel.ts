@@ -1,60 +1,17 @@
-import { isJsonObject, orderedLabels, parseNTriple, RDF_TYPE, readableTriple, type InstanceStatement, type JsonObject, type TermLabel } from "../host";
+import { isJsonObject, type JsonObject, type TermLabel } from "../host";
+import type { ServedStatement } from "../servedView";
 import { amountReadingOf, dateReadingOf, textFactsOf, titlesOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
 
-/** Predicates that name an individual: its name, not a row. D's regest view serves names by the same rule
- * (`regest_view.py`, `dmw-regest-view/2`); P2 reads them from there and removes this copy. */
-const NAME_PREDICATES: ReadonlySet<string> = new Set([
-  "http://www.w3.org/2000/01/rdf-schema#label",
-  "http://www.w3.org/2004/02/skos/core#prefLabel",
-]);
-
+/** An individual the statements describe, as D serves it (`dmw-regest-view/2` `individuals`). */
 export interface Individual {
-  /** `<iri>`, as N-Triples writes it. */
+  /** Its served key: an IRI, or a blank node's key within its result. */
   readonly iri: string;
-  /** The label the data gives it, in the reader's language where it has one; `null` without. */
+  /** The label the data gives it, in the reader's language, without the view's bookkeeping notes; `null` without. */
   readonly name: string | null;
   /** The words of the first statement that types it, which a page may name it by without a label. */
   readonly words: string | null;
   /** The IRIs of the classes it is typed with. */
-  readonly classes: string[];
-  readonly lines: { triple: string; text: string; statement: InstanceStatement }[];
-}
-
-/**
- * The individuals the statements describe, by subject, with their names and classes (F94): the
- * one grouping of instance data, for the result's view and a document's regest. Keep the
- * server's claim numbers: one statement may describe several individuals.
- */
-export function groupIndividuals(statements: readonly InstanceStatement[], language: string, nameNotes: readonly string[] = []): Individual[] {
-  const groups = new Map<string, Individual & { classes: string[]; lines: Individual["lines"][number][]; labels: TermLabel[]; words: string | null }>();
-  // Its name is a label the data gives it; its words, those of the first statement that types it.
-  for (const statement of statements) {
-    for (const triple of statement.triples) {
-      const parsed = parseNTriple(triple);
-      if (parsed?.subject.kind !== "iri") continue;
-      const iri = `<${parsed.subject.iri}>`;
-      let group = groups.get(iri);
-      if (group === undefined) {
-        group = { iri, name: null, words: null, classes: [], lines: [], labels: [] };
-        groups.set(iri, group);
-      }
-      const { predicate, object } = parsed;
-      if (predicate === RDF_TYPE && object.kind === "iri" && !group.classes.includes(object.iri)) group.classes.push(object.iri);
-      if (NAME_PREDICATES.has(predicate) && object.kind === "literal") group.labels.push(object);
-      if (predicate === RDF_TYPE && group.words === null && statement.evidence.length > 0) group.words = statement.evidence.map((span) => span.quote).join(" … ");
-      group.lines.push({ triple, text: readableTriple(triple), statement });
-    }
-  }
-  const firstOffset = (group: Individual) => Math.min(...group.lines.flatMap(({ statement }) => statement.evidence.map((span) => span.start)));
-  return [...groups.values()]
-    .map(({ iri, classes, lines, labels, words }) => ({ iri, name: withoutNotes(orderedLabels(labels, language)[0]?.value ?? null, nameNotes), words, classes, lines }))
-    .sort((a, b) => firstOffset(a) - firstOffset(b));
-}
-
-/** A name without a closing parenthesis that holds one of the view's note words ("(proxy, vita …)"), the project's bookkeeping. */
-function withoutNotes(name: string | null, notes: readonly string[]): string | null {
-  const note = name?.match(/\s*\(([^()]*)\)$/);
-  return name === null || note?.index === undefined || !notes.some((word) => note[1]?.includes(word) === true) ? name : name.slice(0, note.index);
+  readonly classes: readonly string[];
 }
 
 /** A value a statement gives a property: an individual the data describes, a model term, or text. */
@@ -70,45 +27,23 @@ export interface StatementDescription {
 }
 
 /**
- * What a statement says, individual by individual, as Daniel's regest viewer shows it (F94):
- * the properties other than its classes and names; an object the data describes as that
- * individual, a term of the data model (`isTerm`, the term owner's answer) as the term, and
- * any other IRI as an individual the data only names. `individuals` is `groupIndividuals`' answer.
+ * What a statement says, individual by individual, as Daniel's regest viewer shows it (F94), from its served rows: D
+ * has already left out its classes and names, told individuals from terms and chosen one language. A value the
+ * statements' individuals don't describe is an individual the data only names.
  */
-export function describeStatement(statement: InstanceStatement, individuals: readonly Individual[], isTerm: (iri: string) => boolean, language?: string): StatementDescription[] {
-  const byIri = new Map(individuals.map((individual) => [individual.iri, individual]));
-  const descriptions = new Map<string, Map<string, StatementValue[]>>();
-  // A text given in several languages reads in one, the reader's where it has it (document-view.md: two languages never
-  // run together); `language` absent keeps every one.
-  const tagged = new Map<StatementValue, string>();
-  for (const triple of statement.triples) {
-    const parsed = parseNTriple(triple);
-    if (parsed?.subject.kind !== "iri") continue;
-    const subject = `<${parsed.subject.iri}>`;
+export function describeStatement(statement: ServedStatement, individuals: ReadonlyMap<string, Individual>): StatementDescription[] {
+  const descriptions = new Map(statement.subjects.map((subject) => [subject, new Map<string, StatementValue[]>()] as const));
+  for (const { subject, predicate, value } of statement.rows) {
     const rows = descriptions.get(subject) ?? new Map<string, StatementValue[]>();
     descriptions.set(subject, rows);
-    const { predicate, object } = parsed;
-    if (predicate === RDF_TYPE || NAME_PREDICATES.has(predicate)) continue;
-    let value: StatementValue;
-    if (object.kind !== "iri") {
-      value = { kind: "text", text: object.kind === "literal" ? object.text : object.label };
-      if (object.kind === "literal" && object.language !== null) tagged.set(value, object.language);
-    } else {
-      const described = byIri.get(`<${object.iri}>`);
-      value = described !== undefined ? { kind: "individual", individual: described }
-        : isTerm(object.iri) ? { kind: "term", iri: object.iri }
-        : { kind: "individual", individual: { iri: `<${object.iri}>`, name: null, words: null, classes: [], lines: [] } };
-    }
-    rows.set(predicate, [...(rows.get(predicate) ?? []), value]);
+    const shown: StatementValue = "literal" in value ? { kind: "text", text: value.literal }
+      : "term" in value ? { kind: "term", iri: value.term }
+      : { kind: "individual", individual: individuals.get(value.individual) ?? { iri: value.individual, name: null, words: null, classes: [] } };
+    rows.set(predicate, [...(rows.get(predicate) ?? []), shown]);
   }
-  const inOneLanguage = (values: readonly StatementValue[]) => {
-    const labels = values.flatMap((value) => { const tag = tagged.get(value); return tag === undefined ? [] : [{ language: tag, text: "" }]; });
-    const chosen = language === undefined ? undefined : orderedLabels(labels, language)[0]?.language;
-    return chosen === undefined ? values : values.filter((value) => !tagged.has(value) || tagged.get(value) === chosen);
-  };
-  return [...descriptions].flatMap(([iri, rows]) => {
-    const individual = byIri.get(iri);
-    return individual === undefined ? [] : [{ individual, rows: [...rows].map(([property, values]) => ({ property, values: inOneLanguage(values) })) }];
+  return [...descriptions].flatMap(([key, rows]) => {
+    const individual = individuals.get(key);
+    return individual === undefined ? [] : [{ individual, rows: [...rows].map(([property, values]) => ({ property, values })) }];
   });
 }
 
@@ -306,7 +241,7 @@ export interface ShownStatement<T> {
  * `layOutStatement`, is the one answer both read (Sol review R1, 4 Nov). The first statement that
  * names it takes it; order is kept.
  */
-export function absorbNamedIndividuals<T extends { readonly statement: InstanceStatement }>(items: readonly T[], layOut: (item: T) => StatementLayout): ShownStatement<T>[] {
+export function absorbNamedIndividuals<T extends { readonly statement: Pick<ServedStatement, "note"> }>(items: readonly T[], layOut: (item: T) => StatementLayout): ShownStatement<T>[] {
   const laidOut = items.map((item) => ({ item, layout: layOut(item) }));
   const namedOnly = ({ said, evidence }: StatementLayout) => said.length + evidence.length > 0 && [...said, ...evidence].every((description) => description.rows.length === 0);
   const valuesShown = ({ said }: StatementLayout) => new Set(said.flatMap((description) => description.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : [])))));

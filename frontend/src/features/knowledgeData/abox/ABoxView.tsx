@@ -1,41 +1,47 @@
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { getRegest } from "../../../api/knowledgeData/regestApi";
+import { useLoad } from "../../../shared/loading/useLoad";
 import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Tabs from "../../../ui/navigation/Tabs";
-import { TextWithStatements, useSourceDocument, type PlacedStatement, type RegestResult } from "../../sources";
+import { regestDocument, type ServedRegestView } from "../../../vendor/regest-view";
+import { TextWithStatements, useSegmentNamer, useSourceDocument, type PlacedStatement } from "../../sources";
 import ProvenancePanel from "../provenance/ProvenancePanel";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
-import { groupIndividuals } from "../../../vendor/regest-view";
-import type { UnrecordedInstanceData } from "./aboxViewModel";
-
-/** Instance data to show: a recorded result, or statements not recorded as one. */
-export type ABoxSubject = Extraction | UnrecordedInstanceData;
+import type { ABoxSubject } from "./aboxViewModel";
 
 const TABS = ["overview", "provenance"] as const;
 type ABoxTab = (typeof TABS)[number];
 
 /**
- * The one view of instance data (F84 H-21, F154): its document's regest, each statement beside
- * the part of the text that says it (`TextWithStatements`, the Documents page's view), a
- * proposal's statements drawn apart from accepted ones; the Turtle one click away; and, for a
- * recorded result, its provenance. The result's page, its review steps and an assembled vita
- * show it alike, before and after acceptance. Where it is decided is its review step's job, not
- * this view's.
+ * The one view of instance data (F84 H-21, F154): its document's regest as D serves it, each
+ * statement beside the part of the text that says it (`TextWithStatements`, the Documents page's
+ * view), a proposal's statements drawn apart from accepted ones; the Turtle one click away; and,
+ * for a recorded result, its provenance. The result's page, its review steps and an assembled
+ * vita show it alike, before and after acceptance. Where it is decided is its review step's job.
  */
-export default function ABoxView({ extraction, statementParts }: { extraction: ABoxSubject; statementParts?: (number: number) => ReactNode }) {
-  const { t, i18n } = useTranslation();
+export default function ABoxView({ subject, recorded = null, statementParts }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode }) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
-  const recorded = "decisions" in extraction ? extraction : null;
-  const individuals = useMemo(() => groupIndividuals(extraction.instanceStatements, i18n.resolvedLanguage ?? "en").length, [extraction.instanceStatements, i18n.resolvedLanguage]);
+  const { project, document, assembled = false } = subject;
+  // Loaded again when the sources change, not when a caller draws the same ones in a new array.
+  const sources = JSON.stringify(subject.sources);
+  const load = useCallback((signal: AbortSignal) => getRegest(project, document, JSON.parse(sources) as string[], assembled, signal), [project, document, sources, assembled]);
+  const { state, reload } = useLoad(load);
+  // A step that asks to confirm these statements waits until they and their text are shown.
+  useReportShown(state);
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  const body = state.value;
+  const statements = body.results.flatMap((result) => result.statements);
   // Each tab has its own Technical details: the Turtle here, the recorded IDs with the provenance.
-  const regest = <><ABoxRegest subject={extraction} statementParts={statementParts} /><ABoxTechnicalDetails extraction={recorded ?? extraction} /></>;
+  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
-      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: extraction.instanceStatements.length }), individuals: t("data.counts.individuals", { count: individuals }) })}</h3>
+      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: statements.length }), individuals: t("data.counts.individuals", { count: new Set(body.individuals.map((individual) => individual.key)).size }) })}</h3>
       {recorded === null ? regest : (
         <Tabs label={t("data.abox.title")} options={TABS.map((name) => ({ key: name, label: t(`data.abox.${name}`) }))} selected={tab} onSelect={setTab}>
           {tab === "overview" ? regest : <ProvenancePanel extraction={recorded} />}
@@ -45,23 +51,17 @@ export default function ABoxView({ extraction, statementParts }: { extraction: A
   );
 }
 
-/** The statements drawn on their document's text, once it is read. */
-function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; statementParts: ((number: number) => ReactNode) | undefined }) {
+/** The served statements drawn on their document's text, as the Documents page draws it. */
+function ABoxRegest({ subject, body, statementParts }: { subject: ABoxSubject; body: ServedRegestView; statementParts: ((number: number) => ReactNode) | undefined }) {
   const { t } = useTranslation();
+  // The document's own facts (its page map, its corpus); its text is the served one.
   const { state, reload } = useSourceDocument(parseDocumentVersionRef(subject.document));
-  // A step that asks to confirm these statements waits until their text is shown.
   useReportShown(state);
-  const accepted = "decisions" in subject ? subject.state === "accepted" : subject.accepted;
-  const results = useMemo((): readonly RegestResult[] => [{
-    source: subject.source,
-    model: subject.model ?? "",
-    accepted,
-    statements: subject.instanceStatements,
-  }], [subject.source, subject.model, accepted, subject.instanceStatements]);
+  const source = state.status === "loaded" ? state.value : null;
+  const nameSegment = useSegmentNamer(source?.corpusId);
+  const projected = useMemo(() => (source === null ? null : regestDocument(body.parts, source, nameSegment)), [body.parts, source, nameSegment]);
   const extra = useMemo(() => (statementParts === undefined ? undefined : (placed: PlacedStatement) => statementParts(placed.statement.number)), [statementParts]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  if (state.value === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
-  // A recorded result belongs to its project; other statements say which they belong to.
-  const project = "decisions" in subject ? subject.projectId : subject.project;
-  return <TextWithStatements document={state.value} project={project} results={results} annotations={null} askInProject={subject.projectId} askWith={null} statementExtra={extra} />;
+  if (projected === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
+  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} />;
 }

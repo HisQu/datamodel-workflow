@@ -3,7 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import { servedRegest, type FixtureStatement, type Said } from "../../../../vendor/regest-view/testing/servedRegest";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
@@ -30,8 +30,8 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const MODEL = "https://example.invalid/fictional#";
 const ENTITY = "https://example.invalid/entities/";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const triple = (subject: string, predicate: string, object: string) => `<${ENTITY}${subject}> <${predicate}> ${object} .`;
-const statement = (number: number, triples: string[]): InstanceStatement => ({ number, iri: "", triples, note: "", evidence: [] });
+const triple = (subject: string, predicate: string, object: Said[2]): Said => [`${ENTITY}${subject}`, predicate, object];
+const statement = (number: number, says: Said[]): FixtureStatement => ({ number, says, note: "", words: [] });
 const source = { ref: { documentId: "document", version: "version" }, fullText: "Ada petitions.", segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }], metadata: {} };
 it("numbers a kind only where it repeats, the mark and its card alike, and opens the card an address names", async () => {
   // Spec: document-view.md §1 ("a local number where needed to tell several records of the same kind apart"; "Keep a
@@ -42,8 +42,8 @@ it("numbers a kind only where it repeats, the mark and its card alike, and opens
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
   const petition = (number: number, start: number, end: number) => ({
-    ...statement(number, [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}p${String(number)}>`), triple(`p${String(number)}`, TYPE, `<${MODEL}Petition>`)]),
-    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start, end, quote: "" }],
+    ...statement(number, [triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`), triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}p${String(number)}`), triple(`p${String(number)}`, TYPE, `${MODEL}Petition`)]),
+    words: [{ start, end, quote: "" }],
   });
   const onTarget = vi.fn();
   const container = document.createElement("div");
@@ -51,7 +51,7 @@ it("numbers a kind only where it repeats, the mark and its card alike, and opens
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-kinds", results: [{ source: "result-k", model: `model@${"k".repeat(40)}`, accepted: true, statements: [petition(1, 0, 3), petition(2, 4, 13)] }],
+        document: source, project: "project-kinds", regest: servedRegest([{ source: "result-k", model: `model@${"k".repeat(40)}`, statements: [petition(1, 0, 3), petition(2, 4, 13)] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null, target: "result-k#2", onTarget,
       })));
       await Promise.resolve();
@@ -79,16 +79,16 @@ it("says so when entity annotation is ticked on a text whose data gives no entit
     evidence: { classes: [`${MODEL}Attestation`] }, mentions: [`${MODEL}Mention`], entity_links: [`${MODEL}attests`],
     entities: [{ classes: [`${MODEL}Person`] }], statements: { content: [`${MODEL}asserts`], participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` } },
   } } }));
-  const words = (statementOf: InstanceStatement, start: number, end: number) => ({ ...statementOf, evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start, end, quote: "" }] });
-  const claim = words(statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}e1>`), triple("e1", TYPE, `<${MODEL}Petition>`),
-    triple("e1", `${MODEL}participation`, `<${ENTITY}p1>`), triple("p1", `${MODEL}actor`, `<${ENTITY}ada>`), triple("ada", TYPE, `<${MODEL}Person>`)]), 0, 14);
-  const attested = words(statement(2, [triple("a2", TYPE, `<${MODEL}Attestation>`), triple("a2", `${MODEL}attests`, `<${ENTITY}ada>`), triple("ada", TYPE, `<${MODEL}Person>`)]), 0, 3);
+  const words = (statementOf: FixtureStatement, start: number, end: number) => ({ ...statementOf, words: [{ start, end, quote: "" }] });
+  const claim = words(statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Petition`),
+    triple("e1", `${MODEL}participation`, `${ENTITY}p1`), triple("p1", `${MODEL}actor`, `${ENTITY}ada`), triple("ada", TYPE, `${MODEL}Person`)]), 0, 14);
+  const attested = words(statement(2, [triple("a2", TYPE, `${MODEL}Attestation`), triple("a2", `${MODEL}attests`, `${ENTITY}ada`), triple("ada", TYPE, `${MODEL}Person`)]), 0, 3);
   const container = document.createElement("div");
   const root = createRoot(container);
-  const show = async (statements: InstanceStatement[]) => {
+  const show = async (statements: FixtureStatement[]) => {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-kinds", results: [{ source: "result-e", model: `model@${"e".repeat(40)}`, accepted: true, statements }],
+        document: source, project: "project-kinds", regest: servedRegest([{ source: "result-e", model: `model@${"e".repeat(40)}`, statements }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -117,13 +117,13 @@ it("reports no empty entity layer for a view that has none", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
-  const petition = { ...statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}p1>`), triple("p1", TYPE, `<${MODEL}Petition>`)]), evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 0, end: 3, quote: "" }] };
+  const petition = { ...statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}p1`), triple("p1", TYPE, `${MODEL}Petition`)]), words: [{ start: 0, end: 3, quote: "" }] };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-plain", results: [{ source: "result-p", model: `model@${"p".repeat(40)}`, accepted: true, statements: [petition] }],
+        document: source, project: "project-plain", regest: servedRegest([{ source: "result-p", model: `model@${"p".repeat(40)}`, statements: [petition] }]), accepted: true,
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();

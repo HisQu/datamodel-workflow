@@ -10,9 +10,7 @@ import { sentenceCase } from "../api/content/processTermWords";
 import { orderedLabels, termName } from "../features/ontology";
 import { formatCalendarDate } from "../shared/formatting/dateTimes";
 import { segmentDisplayName } from "../shared/formatting/segmentNames";
-import { readableTriple } from "../shared/formatting/triples";
-import { parseNTriple } from "../shared/rdf/nTriples";
-import { documentOfSegmentRef, formatDocumentVersionRef } from "../shared/references/contentReferences";
+import { formatDocumentVersionRef } from "../shared/references/contentReferences";
 import { setStoredString, useStoredString } from "../shared/storage/storedString";
 import AppButton from "../ui/buttons/AppButton";
 import IconButton from "../ui/buttons/IconButton";
@@ -36,12 +34,9 @@ provideRegestHost({
   termName,
   segmentDisplayName: (segmentPath) => segmentDisplayName(segmentPath),
   formatCalendarDate,
-  readableTriple,
   displayKeyOf,
   partitionDisplaySources,
-  documentOfSegmentRef,
   formatDocumentVersionRef,
-  parseNTriple,
   useStoredString,
   setStoredString,
 });

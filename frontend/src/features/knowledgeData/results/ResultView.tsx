@@ -3,6 +3,7 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import type { AnnotationSet } from "../../../api/threads/liveMessages";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import ABoxView from "../abox/ABoxView";
+import { recordedSubject } from "../abox/aboxViewModel";
 import ProvenancePanel from "../provenance/ProvenancePanel";
 
 /**
@@ -12,7 +13,7 @@ import ProvenancePanel from "../provenance/ProvenancePanel";
  */
 export default function ResultView({ extraction }: { extraction: Extraction }) {
   const { t } = useTranslation();
-  if (extraction.instanceStatements.length > 0) return <ABoxView key={extraction.source} extraction={extraction} />;
+  if (extraction.instanceStatements.length > 0) return <ABoxView key={extraction.source} subject={recordedSubject(extraction)} recorded={extraction} />;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.extraction.title")}>
       <AnnotationSetView output={annotationSetOf(extraction)} />

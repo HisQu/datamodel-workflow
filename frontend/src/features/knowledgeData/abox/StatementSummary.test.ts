@@ -3,9 +3,10 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { TermCard } from "../../../api/content/ontologyApi";
-import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { individualsByView } from "../../../vendor/regest-view/servedView";
+import { LABEL, servedRegest, text, TYPE, type FixtureStatement, type Said } from "../../../vendor/regest-view/testing/servedRegest";
 import i18n from "../../../i18n";
-import { describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../vendor/regest-view/statements/statementModel";
+import { describeStatement, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../vendor/regest-view/statements/statementModel";
 import { DetailLevelContext, type DetailLevel } from "../../../vendor/regest-view/statements/detailLevel";
 import StatementSummary from "../../../vendor/regest-view/statements/StatementSummary";
 
@@ -14,8 +15,6 @@ import StatementSummary from "../../../vendor/regest-view/statements/StatementSu
 const FACTOIDS = "http://fictional.example.invalid/factoids#";
 const REGISTER = "http://fictional.example.invalid/register#";
 const ENTITY = "http://dmw.example.invalid/id/extractions/t1/4/entities/";
-const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
 const COMMIT = "c".repeat(40);
 const card = (iri: string, kind: TermCard["kind"], de: string, en: string, parents: string[] = []): TermCard => ({
   iri, kind, labels: [{ text: de, language: "de" }, { text: en, language: "en" }], definition: null, parents, domain: [], range: [], module: "module@commit",
@@ -42,32 +41,35 @@ vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await orig
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 
-const line = (subject: string, predicate: string, object: string) => `<${ENTITY}${subject}> <${predicate}> ${object} .`;
+const line = (subject: string, predicate: string, object: Said[2]): Said => [`${ENTITY}${subject}`, predicate, object];
 // As the regest lays it out: described by the model version's terms, folded by a project's profile.
-const laidOut = (statement: InstanceStatement, profile: AboxViewProfile) => layOutStatement(
-  describeStatement(statement, groupIndividuals([statement], "de"), (iri) => CARDS.some((each) => each.iri === iri)),
-  profile,
-  (iri) => CARDS.find((each) => each.iri === iri)?.parents ?? [],
-);
-const factoid: InstanceStatement = {
-  number: 1, iri: "", note: "",
-  evidence: [{ segment: "d1@aaa#head", segmentIri: "", start: 0, end: 20, quote: "supplicat Ortwinus" }],
-  triples: [
-    line("f1", TYPE, `<${FACTOIDS}Factoid>`),
-    line("f1", `${FACTOIDS}asserts`, `<${ENTITY}petition>`),
-    line("petition", TYPE, `<${REGISTER}Event>`),
-    line("petition", TYPE, `<${REGISTER}Petition>`),
-    line("petition", `${REGISTER}hasParticipation`, `<${ENTITY}p1>`),
-    line("petition", `${REGISTER}hasDate`, `<${ENTITY}d1>`),
+// D serves an object the model lists as its term; the rest as individuals. `among`: the statements served with it.
+const described = (statement: FixtureStatement, among: readonly FixtureStatement[] = [statement]) => {
+  const body = servedRegest([{ source: "t1#4", statements: among }], { terms: Object.fromEntries(CARDS.map((each) => [each.iri, {}])) });
+  const served = body.results[0]?.statements.find((each) => each.number === statement.number);
+  if (served === undefined) throw new Error("not served");
+  return describeStatement(served, individualsByView(body).get(null) ?? new Map());
+};
+const laidOut = (statement: FixtureStatement, profile: AboxViewProfile) => layOutStatement(described(statement), profile, (iri) => CARDS.find((each) => each.iri === iri)?.parents ?? []);
+const factoid: FixtureStatement = {
+  number: 1, note: "",
+  words: [{ start: 0, end: 20, quote: "supplicat Ortwinus" }],
+  says: [
+    line("f1", TYPE, `${FACTOIDS}Factoid`),
+    line("f1", `${FACTOIDS}asserts`, `${ENTITY}petition`),
+    line("petition", TYPE, `${REGISTER}Event`),
+    line("petition", TYPE, `${REGISTER}Petition`),
+    line("petition", `${REGISTER}hasParticipation`, `${ENTITY}p1`),
+    line("petition", `${REGISTER}hasDate`, `${ENTITY}d1`),
     // A property the model doesn't list here: kept, by its own name.
-    line("petition", `${REGISTER}unlistedDetail`, '"de gratia speciali"'),
-    line("p1", TYPE, `<${FACTOIDS}Participation>`),
-    line("p1", `${REGISTER}hasRole`, `<${REGISTER}Petitioner>`),
-    line("d1", TYPE, `<${FACTOIDS}DateRecord>`),
-    line("d1", `${FACTOIDS}inXSDDate`, '"1452-03-01"^^<http://www.w3.org/2001/XMLSchema#date>'),
-    line("d1", `${FACTOIDS}hasCalendar`, `<${FACTOIDS}julianCalendar>`),
-    line("ortwin", TYPE, `<${REGISTER}UnlistedClass>`),
-    line("ortwin", LABEL, '"Ortwin Fabelmann"@de'),
+    line("petition", `${REGISTER}unlistedDetail`, text("de gratia speciali")),
+    line("p1", TYPE, `${FACTOIDS}Participation`),
+    line("p1", `${REGISTER}hasRole`, `${REGISTER}Petitioner`),
+    line("d1", TYPE, `${FACTOIDS}DateRecord`),
+    line("d1", `${FACTOIDS}inXSDDate`, text("1452-03-01")),
+    line("d1", `${FACTOIDS}hasCalendar`, `${FACTOIDS}julianCalendar`),
+    line("ortwin", TYPE, `${REGISTER}UnlistedClass`),
+    line("ortwin", LABEL, text("Ortwin Fabelmann", "de")),
   ],
 };
 
@@ -81,7 +83,7 @@ it("draws any statement of the pinned model with the model's labels in the reade
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: factoid.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null }));
+      root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: factoid.note ?? "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null }));
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -111,9 +113,9 @@ it("names an individual without a label by the words that say it, on one line, w
   const container = document.createElement("div");
   const root = createRoot(container);
   // A place typed, without a label, by another statement, whose words are its only name here.
-  const place: InstanceStatement = { ...factoid, number: 2, triples: [line("sonstwo", TYPE, `<${REGISTER}Event>`)], evidence: [{ ...factoid.evidence[0], quote: "in eccl. par. de Sonstwo Nirgend. dioc." } as InstanceStatement["evidence"][number]] };
-  const petition: InstanceStatement = { ...factoid, triples: [line("petition", TYPE, `<${REGISTER}Petition>`), line("petition", `${REGISTER}hasDate`, `<${ENTITY}sonstwo>`)] };
-  const layout = layOutStatement(describeStatement(petition, groupIndividuals([petition, place], "de"), () => false), NO_VIEW_PROFILE, () => []);
+  const place: FixtureStatement = { ...factoid, number: 2, says: [line("sonstwo", TYPE, `${REGISTER}Event`)], words: [{ start: 0, end: 20, quote: "in eccl. par. de Sonstwo Nirgend. dioc." }] };
+  const petition: FixtureStatement = { ...factoid, says: [line("petition", TYPE, `${REGISTER}Petition`), line("petition", `${REGISTER}hasDate`, `${ENTITY}sonstwo`)] };
+  const layout = layOutStatement(described(petition, [petition, place]), NO_VIEW_PROFILE, () => []);
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout, note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
     const named = [...container.querySelectorAll("dd span[title]")].find((span) => span.textContent === "in eccl. par. de Sonstwo Nirgend. dioc.");
@@ -130,7 +132,7 @@ it("shows a line that is only evidence as it is, without a fold or a label of cl
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
-  const attestation: InstanceStatement = { ...factoid, triples: [line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)] };
+  const attestation: FixtureStatement = { ...factoid, says: [line("att", TYPE, `${FACTOIDS}Attestation`), line("att", `${FACTOIDS}attests`, `${ENTITY}ortwin`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -150,12 +152,12 @@ it("shows what a statement says open and its evidence closed, with the agent's n
   // on what a statement says stays beside it"). Every note can still be read (F154).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
-  const named: InstanceStatement = {
+  const named: FixtureStatement = {
     ...factoid,
     note: "Attested once in the head.",
-    triples: [line("ortwin", TYPE, `<${REGISTER}Person>`), line("ortwin", LABEL, '"Ortwin Fabelmann"'), line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)],
+    says: [line("ortwin", TYPE, `${REGISTER}Person`), line("ortwin", LABEL, text("Ortwin Fabelmann")), line("att", TYPE, `${FACTOIDS}Attestation`), line("att", `${FACTOIDS}attests`, `${ENTITY}ortwin`)],
   };
-  const claimed: InstanceStatement = { ...factoid, note: "The petition is granted.", triples: [...factoid.triples, line("f1", `${FACTOIDS}usesAttestation`, `<${ENTITY}att>`), line("att", TYPE, `<${FACTOIDS}Attestation>`)] };
+  const claimed: FixtureStatement = { ...factoid, note: "The petition is granted.", says: [...factoid.says, line("f1", `${FACTOIDS}usesAttestation`, `${ENTITY}att`), line("att", TYPE, `${FACTOIDS}Attestation`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
   const outsideFold = () => {
@@ -164,14 +166,14 @@ it("shows what a statement says open and its evidence closed, with the agent's n
     return copy.textContent;
   };
   try {
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(named, profile), note: named.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(named, profile), note: named.note ?? "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
     expect(container.querySelector("details")?.open).toBe(false);
     expect(container.querySelector("summary")?.textContent).toBe("Evidence");
     expect(outsideFold()).toContain("Ortwin Fabelmann");
     expect(outsideFold()).not.toContain("Attested once in the head.");
     expect(container.querySelector("details")?.textContent).toContain("Attested once in the head.");
 
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note ?? "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
     expect(outsideFold()).not.toContain("The petition is granted.");
     expect(container.querySelector("details")?.textContent).toContain("The petition is granted.");
     expect(outsideFold()).not.toContain("usesAttestation");
@@ -189,7 +191,7 @@ it("reads a statement as Daniel's card when the profile shapes one: number, kind
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
-  const withActor: InstanceStatement = { ...factoid, triples: [...factoid.triples, line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`)] };
+  const withActor: FixtureStatement = { ...factoid, says: [...factoid.says, line("p1", `${REGISTER}participant`, `${ENTITY}ortwin`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -221,7 +223,7 @@ it("keeps a participation that says more than who and in which role as written, 
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
-  const detailed: InstanceStatement = { ...factoid, triples: [...factoid.triples, line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`), line("p1", `${REGISTER}unlistedNote`, '"per procuratorem"')] };
+  const detailed: FixtureStatement = { ...factoid, says: [...factoid.says, line("p1", `${REGISTER}participant`, `${ENTITY}ortwin`), line("p1", `${REGISTER}unlistedNote`, text("per procuratorem"))] };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -244,12 +246,12 @@ it("reads a date as one date and an amount as one amount by the profile, keeping
     dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: `${FACTOIDS}hasCalendar`, expression: null },
     amounts: { classes: [`${REGISTER}Amount`], value: `${REGISTER}value`, unit: `${REGISTER}unit` },
   };
-  const dated: InstanceStatement = {
+  const dated: FixtureStatement = {
     ...factoid,
-    triples: [
-      ...factoid.triples.filter((triple) => !triple.includes("inXSDDate")),
-      line("d1", `${REGISTER}year`, '"1452"'), line("d1", `${REGISTER}month`, '"--03"'), line("d1", `${REGISTER}day`, '"---01"'),
-      line("petition", `${REGISTER}fee`, `<${ENTITY}fee1>`), line("fee1", TYPE, `<${REGISTER}Amount>`), line("fee1", `${REGISTER}value`, '"8"'), line("fee1", `${REGISTER}unit`, '"marks of silver"'),
+    says: [
+      ...factoid.says.filter((said) => !said[1].endsWith("inXSDDate")),
+      line("d1", `${REGISTER}year`, text("1452")), line("d1", `${REGISTER}month`, text("--03")), line("d1", `${REGISTER}day`, text("---01")),
+      line("petition", `${REGISTER}fee`, `${ENTITY}fee1`), line("fee1", TYPE, `${REGISTER}Amount`), line("fee1", `${REGISTER}value`, text("8")), line("fee1", `${REGISTER}unit`, text("marks of silver")),
     ],
   };
   const container = document.createElement("div");
@@ -271,12 +273,12 @@ it("shows the essentials, the details or the technical view, as Daniel's three l
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const profile: AboxViewProfile = { ...NO_VIEW_PROFILE, evidenceClasses: new Set([`${FACTOIDS}Attestation`]) };
-  const claimed: InstanceStatement = { ...factoid, note: "The petition is granted.", triples: [...factoid.triples, line("f1", `${FACTOIDS}usesAttestation`, `<${ENTITY}att>`), line("att", TYPE, `<${FACTOIDS}Attestation>`)] };
+  const claimed: FixtureStatement = { ...factoid, note: "The petition is granted.", says: [...factoid.says, line("f1", `${FACTOIDS}usesAttestation`, `${ENTITY}att`), line("att", TYPE, `${FACTOIDS}Attestation`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
   const show = async (level: DetailLevel) => {
     await act(async () => {
-      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS, number: 1, shape: null })));
+      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note ?? "", modelCommit: COMMIT, cards: TERMS, number: 1, shape: null })));
       await Promise.resolve();
     });
   };
@@ -301,7 +303,7 @@ it("shows a date's raw rows under its reading at the technical level", async () 
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
-  const dated: InstanceStatement = { ...factoid, triples: [...factoid.triples.filter((triple) => !triple.includes("inXSDDate")), line("d1", `${REGISTER}year`, '"1452"'), line("d1", `${REGISTER}month`, '"--03"'), line("d1", `${REGISTER}day`, '"---01"')] };
+  const dated: FixtureStatement = { ...factoid, says: [...factoid.says.filter((said) => !said[1].endsWith("inXSDDate")), line("d1", `${REGISTER}year`, text("1452")), line("d1", `${REGISTER}month`, text("--03")), line("d1", `${REGISTER}day`, text("---01"))] };
   const container = document.createElement("div");
   const root = createRoot(container);
   const show = async (level: DetailLevel) => {
@@ -328,7 +330,7 @@ it("reads a statement that is itself a date as one date, under its number and ki
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
-  const dateOnly: InstanceStatement = { ...factoid, triples: [line("d9", TYPE, `<${FACTOIDS}DateRecord>`), line("d9", `${REGISTER}year`, '"1458"'), line("d9", `${REGISTER}month`, '"--04"'), line("d9", `${REGISTER}day`, '"---29"')] };
+  const dateOnly: FixtureStatement = { ...factoid, says: [line("d9", TYPE, `${FACTOIDS}DateRecord`), line("d9", `${REGISTER}year`, text("1458")), line("d9", `${REGISTER}month`, text("--04")), line("d9", `${REGISTER}day`, text("---29"))] };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -347,12 +349,12 @@ it("names a role the data describes by its class, not with 'as', so a person isn
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
-  const provided: InstanceStatement = {
+  const provided: FixtureStatement = {
     ...factoid,
-    triples: [
-      ...factoid.triples.filter((triple) => !triple.includes(`${REGISTER}hasRole`)),
-      line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`), line("p1", `${REGISTER}hasRole`, `<${ENTITY}chapel>`),
-      line("chapel", TYPE, `<${REGISTER}Benefice>`), line("chapel", LABEL, '"chapel of St Mary"'),
+    says: [
+      ...factoid.says.filter((said) => said[1] !== `${REGISTER}hasRole`),
+      line("p1", `${REGISTER}participant`, `${ENTITY}ortwin`), line("p1", `${REGISTER}hasRole`, `${ENTITY}chapel`),
+      line("chapel", TYPE, `${REGISTER}Benefice`), line("chapel", LABEL, text("chapel of St Mary")),
     ],
   };
   const container = document.createElement("div");
@@ -375,12 +377,12 @@ it("words a role the data gives as an individual by the profile's role words, in
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const roleWords = [{ event: `${REGISTER}Petition`, roleClass: `${REGISTER}Benefice`, words: [{ language: "en", text: "petitioner for" }, { language: "de", text: "Bittsteller um" }] }];
   const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole`, roleWords } };
-  const provided: InstanceStatement = {
+  const provided: FixtureStatement = {
     ...factoid,
-    triples: [
-      ...factoid.triples.filter((triple) => !triple.includes(`${REGISTER}hasRole`)),
-      line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`), line("p1", `${REGISTER}hasRole`, `<${ENTITY}chapel>`),
-      line("chapel", TYPE, `<${REGISTER}Benefice>`), line("chapel", LABEL, '"chapel of St Mary"'),
+    says: [
+      ...factoid.says.filter((said) => said[1] !== `${REGISTER}hasRole`),
+      line("p1", `${REGISTER}participant`, `${ENTITY}ortwin`), line("p1", `${REGISTER}hasRole`, `${ENTITY}chapel`),
+      line("chapel", TYPE, `${REGISTER}Benefice`), line("chapel", LABEL, text("chapel of St Mary")),
     ],
   };
   const container = document.createElement("div");
@@ -405,16 +407,16 @@ it("names a value that another shown statement is about as that statement, '#4 V
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
-  const acknowledging: InstanceStatement = {
+  const acknowledging: FixtureStatement = {
     ...factoid,
-    triples: [
-      ...factoid.triples,
-      line("petition", `${REGISTER}acknowledges`, `<${ENTITY}vacancy>`),
-      line("vacancy", TYPE, `<${REGISTER}Vacancy>`), line("vacancy", LABEL, '"vac. p. o. Johannis"'),
+    says: [
+      ...factoid.says,
+      line("petition", `${REGISTER}acknowledges`, `${ENTITY}vacancy`),
+      line("vacancy", TYPE, `${REGISTER}Vacancy`), line("vacancy", LABEL, text("vac. p. o. Johannis")),
     ],
   };
   const chosen = vi.fn();
-  const references = { labelOf: new Map([[`<${ENTITY}vacancy>`, "#4 Vacancy"]]), onChoose: chosen };
+  const references = { labelOf: new Map([[`${ENTITY}vacancy`, "#4 Vacancy"]]), onChoose: chosen };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -426,7 +428,7 @@ it("names a value that another shown statement is about as that statement, '#4 V
     expect(reference).toBeDefined();
     expect(container.textContent).not.toContain("vac. p. o. Johannis");
     await act(async () => { reference?.click(); await Promise.resolve(); });
-    expect(chosen).toHaveBeenCalledWith(`<${ENTITY}vacancy>`);
+    expect(chosen).toHaveBeenCalledWith(`${ENTITY}vacancy`);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

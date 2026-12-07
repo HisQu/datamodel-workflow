@@ -1,20 +1,20 @@
 import { expect, it } from "vitest";
 import { partFacts, regestSummary } from "./regestFacts";
 import type { PlacedStatement } from "./regestParts";
-import { type InstanceStatement } from "../host";
+import type { ServedStatement } from "../servedView";
 import { type AboxViewProfile, type Individual, NO_VIEW_PROFILE, type ShownStatement } from "../statements/statementModel";
 import "regest-view-host";
 
 // A fictional register in the shape of a regest's text, its date record and its archive reference; no real term.
 const M = "https://example.invalid/fictional#";
-const individual = (iri: string, classes: string[], name: string | null = null, words: string | null = null): Individual => ({ iri, name, words, classes, lines: [] });
+const individual = (iri: string, classes: string[], name: string | null = null, words: string | null = null): Individual => ({ iri, name, words, classes });
 const text = (value: string) => ({ kind: "text" as const, text: value });
 const regest = individual("urn:regest1", [`${M}Regest`]);
 const archive = individual("urn:archive1", [`${M}Unit`], null, "S 484 184vs.");
 const date = individual("urn:date1", [`${M}DateRecord`]);
-const statement: InstanceStatement = { number: 1, iri: "", note: "", triples: [], evidence: [] };
+const statement: ServedStatement = { number: 1, key: "r#1", note: "", subjects: [], rows: [], evidence: [], anchors: [], triples: [] };
 const line = (key: string, accepted: boolean, said: ShownStatement<PlacedStatement>["layout"]["said"], evidence: ShownStatement<PlacedStatement>["layout"]["evidence"] = []): ShownStatement<PlacedStatement> => ({
-  shown: { key, source: "r", modelCommit: "c", accepted, statement },
+  shown: { key, source: "r", modelCommit: "c", view: null, accepted, statement },
   layout: { said, evidence },
   absorbed: [],
 });

@@ -6,7 +6,6 @@ import type { VitaAssembly } from "../../../api/threads/batchesApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ABoxView from "../abox/ABoxView";
-import { assembledVita, assembleResults } from "../abox/aboxViewModel";
 import ResultDecision from "./ResultDecision";
 import { recordedVitaDecision } from "./resultChoice";
 
@@ -27,13 +26,12 @@ export default function AcceptVitaStep({ threadId, entry, assembly, commentRequi
   const { t } = useTranslation();
   const headingId = useId();
   const load = useCallback(async (signal: AbortSignal) => {
-    const results = await Promise.all(assembly.partOutputs.map((source) => getExtraction(source, signal)));
-    const assembled = assembleResults(assembly, results);
-    return { results, assembled, vita: assembledVita(assembly.vita, results, assembled.statements) };
+    return Promise.all(assembly.partOutputs.map((source) => getExtraction(source, signal)));
   }, [assembly]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  const { results, vita } = state.value;
+  const results = state.value;
+  const project = results[0]?.projectId;
   // A decision begun on some parts is finished with the same answer, never decided afresh.
   const recorded = recordedVitaDecision(results);
   // The decision comes first, above the statements it decides on (usability round 1, 4 Nov).
@@ -54,7 +52,7 @@ export default function AcceptVitaStep({ threadId, entry, assembly, commentRequi
           commentRequired={commentRequired}
         />
       </section>
-      <ABoxView extraction={vita} />
+      {project === undefined ? null : <ABoxView subject={{ project, document: assembly.vita, sources: assembly.partOutputs, assembled: true, accepted: results.every((result) => result.state === "accepted"), askInProject: undefined }} />}
     </div>
   );
 }

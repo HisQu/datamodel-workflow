@@ -31,31 +31,6 @@ export interface TermCard {
 /** A data-model version's terms, by IRI. */
 export type TermCards = ReadonlyMap<string, TermCard>;
 
-/** One span a statement rests on: document-wide code points in `segment` (`<document>@<version>`). */
-export interface InstanceEvidence {
-  readonly segment: string;
-  readonly segmentIri: string;
-  readonly start: number;
-  readonly end: number;
-  readonly quote: string;
-}
-
-/** One statement: its triples (N-Triples lines) and the spans that say it. */
-export interface InstanceStatement {
-  readonly number: number;
-  readonly iri: string;
-  readonly note: string;
-  readonly triples: readonly string[];
-  readonly evidence: readonly InstanceEvidence[];
-}
-
-/** One result's statements and the data-model version (`<collection>@<commit>`) they were written against. */
-export interface AcceptedResult {
-  readonly source: string;
-  readonly model: string;
-  readonly statements: readonly InstanceStatement[];
-}
-
 /** Where one of a statement's anchors landed in the text (`dmw-regest-view/2`). */
 export interface RegestAnchor {
   readonly target?: string | null;
@@ -218,31 +193,15 @@ export interface RegestHost {
   readonly termName: (iri: string, cards: TermCards | null, language: string) => string;
   readonly segmentDisplayName: (segmentPath: string) => string;
   readonly formatCalendarDate: (year: number, month: number | null, day: number | null, language: string | undefined) => string;
-  readonly readableTriple: (line: string) => string;
   readonly displayKeyOf: (part: Pick<DocumentSegment, "segmentPath" | "displayKey">) => string;
   readonly partitionDisplaySources: (sources: readonly (DocumentSegment & { readonly parents: readonly string[] })[]) => DocumentSegment[];
-  readonly documentOfSegmentRef: (text: string) => string | null;
   readonly formatDocumentVersionRef: (reference: DocumentVersionRef) => string;
-  readonly parseNTriple: (line: string) => RdfTriple | null;
   readonly useStoredString: (storageKey: string) => string | null;
   readonly setStoredString: (storageKey: string, value: string | null) => void;
 }
 
-export type RdfTerm =
-  | { readonly kind: "iri"; readonly iri: string }
-  | { readonly kind: "blank"; readonly label: string }
-  | { readonly kind: "literal"; readonly text: string; readonly language: string | null };
-
-export interface RdfTriple {
-  readonly subject: RdfTerm;
-  readonly predicate: string;
-  readonly object: RdfTerm;
-}
-
 /** A JSON object, as a profile's fields are read. */
 export type JsonObject = Readonly<Record<string, unknown>>;
-
-export const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
 let provided: RegestHost | null = null;
 
@@ -265,12 +224,9 @@ export const orderedLabels = (labels: readonly TermLabel[], language: string) =>
 export const termName = (iri: string, cards: TermCards | null, language: string) => host().termName(iri, cards, language);
 export const segmentDisplayName = (segmentPath: string) => host().segmentDisplayName(segmentPath);
 export const formatCalendarDate = (year: number, month: number | null, day: number | null, language: string | undefined) => host().formatCalendarDate(year, month, day, language);
-export const readableTriple = (line: string) => host().readableTriple(line);
 export const displayKeyOf = (part: Pick<DocumentSegment, "segmentPath" | "displayKey">) => host().displayKeyOf(part);
 export const partitionDisplaySources = (sources: readonly (DocumentSegment & { readonly parents: readonly string[] })[]) => host().partitionDisplaySources(sources);
-export const documentOfSegmentRef = (text: string) => host().documentOfSegmentRef(text);
 export const formatDocumentVersionRef = (reference: DocumentVersionRef) => host().formatDocumentVersionRef(reference);
-export const parseNTriple = (line: string) => host().parseNTriple(line);
 export const useStoredString = (storageKey: string) => host().useStoredString(storageKey);
 export const setStoredString = (storageKey: string, value: string | null) => { host().setStoredString(storageKey, value); };
 
