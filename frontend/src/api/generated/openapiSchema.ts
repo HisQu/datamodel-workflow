@@ -7767,6 +7767,12 @@ export interface components {
              * @description The head the edits were made on.
              */
             expected_head: string;
+            /**
+             * Replays Recorded History
+             * @description A seed's replay of a change set its history records (ADR-0027): its heads get the model's checks only, no process checks, which would read today's process graph instead of the one the recorded version was checked on. Needs `manage_accounts`.
+             * @default false
+             */
+            replays_recorded_history: boolean;
         };
         ChangeSetEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"] | components["schemas"]["DeriveItemBody"] | components["schemas"]["CarryCopiesBody"];
         /**
@@ -7827,6 +7833,12 @@ export interface components {
              * @default false
              */
             exact_items: boolean;
+            /**
+             * Replays Recorded History
+             * @description A seed's replay of a change set its history records (ADR-0027): its heads get the model's checks only, no process checks, which would read today's process graph instead of the one the recorded version was checked on. Needs `manage_accounts`.
+             * @default false
+             */
+            replays_recorded_history: boolean;
             /** Title */
             title: string;
         };
@@ -8040,7 +8052,7 @@ export interface components {
             engine: string;
             /** Inferred Triple Count */
             inferred_triple_count: number | null;
-            /** @description The process graph's checks; null if the change set touches no process item or the project has no process shapes or questions. */
+            /** @description The process graph's checks; null if the change set touches no process item, replays recorded history, or the project has no process shapes or questions. */
             process: components["schemas"]["ProcessCheckReportBody"] | null;
             /**
              * Ran At

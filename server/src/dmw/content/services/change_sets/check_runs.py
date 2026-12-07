@@ -74,19 +74,23 @@ class ChangeScope:
     touched: Sequence[ItemLocation]
 
 
-async def run_checks_at(
+async def run_checks_at(  # noqa: PLR0913 - one check run, by keyword
     context: ContentContext,
     *,
     change_set_id: ChangeSetId,
     collection_id: CollectionId,
     commit: GitObjectId,
     change: ChangeScope | None,
+    process_checks: bool = True,
 ) -> CheckRun:
     """`change` is `None` where only the model's checks matter (a base the conflict check
-    compares with, `base_check_run`): no change context, no process checks."""
+    compares with, `base_check_run`): no change context, no process checks. Without
+    `process_checks` (a replay of recorded history) the model's checks run alone."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
-    wants_process_checks = change is not None and any(
-        item.kind in PROCESS_CHECK_TRIGGERS for item in change.touched
+    wants_process_checks = (
+        process_checks
+        and change is not None
+        and any(item.kind in PROCESS_CHECK_TRIGGERS for item in change.touched)
     )
     curators = (
         await module_curators(context, version, change.project_id)

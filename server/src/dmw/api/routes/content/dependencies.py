@@ -12,6 +12,7 @@ from fastapi import Depends, Request
 
 from dmw.accounts import (
     Action,
+    InstallationResource,
     ItemKindName,
     ItemResource,
     Principal,
@@ -100,6 +101,14 @@ class ContentCaller(ContentReads):
         _, collection = await self.content.project_change_sets.project_change_set(change_set)
         await self.require(Action.READ_PROJECT, collection.project_id)
         return change_set, collection.project_id
+
+    async def require_history_replay(self) -> None:
+        """Return if the caller may replay a seed's recorded history
+        (`replays_recorded_history`): who may restore its recorded reviews (ADR-0027);
+        otherwise `PERMISSION_DENIED`."""
+        await self.accounts.access.require(
+            self.principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+        )
 
     async def require_corpus_curation(self, project_id: ProjectId, corpus_id: CollectionId) -> None:
         """Return if the caller curates the corpus (Q-30); otherwise `PERMISSION_DENIED`."""

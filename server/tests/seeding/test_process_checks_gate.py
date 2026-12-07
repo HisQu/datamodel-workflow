@@ -18,7 +18,9 @@ from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResour
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.seeding import DmwApiClient
+from dmw.seeding.replay_titles import replayed_change_set_id
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryWorld
+from tests.api.test_dmw_library import _log_in_headers
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
     PASSWORD,
@@ -90,6 +92,38 @@ def test_a_process_violation_is_an_open_finding_in_the_same_check_run(
     )
     assert shapes["check_id"] in review.open_findings.failing_check_ids
     assert review.open_findings.needs_acknowledgement
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.library_install
+def test_the_library_history_replays_merge_on_their_model_checks_alone(
+    shipped_library_world: ShippedLibraryWorld,
+) -> None:
+    """A history's replay runs no process checks (`replays_recorded_history`): they would read
+    today's process graph, which its recorded version was never checked on. Its model checks
+    run and it merges. The library's history replays Workflows and steps, so before this every
+    such replay stored process results nobody acted on."""
+    client = shipped_library_world.client
+    headers = _log_in_headers(client)
+    library = shipped_library_world.starts.first.library
+    merged = client.get(
+        f"/api/projects/{library}/content/change-sets",
+        params={"state": "merged", "limit": 1000},
+        headers=headers,
+    )
+    assert merged.status_code == 200, merged.text
+    replays = [
+        str(entry["change_set_id"])
+        for entry in merged.json()
+        if replayed_change_set_id(str(entry["title"])) is not None
+    ]
+    assert replays, "The shipped library replays its history."
+    for change_set_id in replays:
+        view = client.get(f"/api/content/change-sets/{change_set_id}", headers=headers)
+        assert view.status_code == 200, view.text
+        checks = view.json()["checks"]
+        assert checks["results"], change_set_id
+        assert checks["process"] is None, change_set_id
 
 
 def _wait_until_pinned(client: TestClient, headers: dict[str, str], project_id: str) -> None:

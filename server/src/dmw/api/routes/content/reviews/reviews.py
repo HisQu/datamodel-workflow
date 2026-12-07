@@ -143,10 +143,7 @@ async def merge(
     release = body.release()
     acknowledgement = body.acknowledgement
     if acknowledgement is not None and acknowledgement.replays_recorded_history:
-        # Who may restore a seed's recorded reviews may replay its recorded merges (ADR-0027).
-        await caller.accounts.access.require(
-            caller.principal, Action.MANAGE_ACCOUNTS, InstallationResource()
-        )
+        await caller.require_history_replay()
     answer = ReviewAnswer(
         decision=ReviewDecisionKind.MERGE,
         reviewed_head=GitObjectId.parse(body.reviewed_head),

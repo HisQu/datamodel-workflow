@@ -39,6 +39,12 @@ EXACT_ITEMS_DESCRIPTION: Final = (
     "edit. For loaders replaying recorded history; needs `manage_project_settings` in the project."
 )
 
+REPLAYS_RECORDED_HISTORY_DESCRIPTION: Final = (
+    "A seed's replay of a change set its history records (ADR-0027): its heads get the model's "
+    "checks only, no process checks, which would read today's process graph instead of the one "
+    "the recorded version was checked on. Needs `manage_accounts`."
+)
+
 
 class ChangeSetProposalBody(_Body):
     client_key: str | None = Field(
@@ -55,6 +61,9 @@ class ChangeSetProposalBody(_Body):
         description="Item edits of the first commit; edits that change nothing open no change set."
     )
     exact_items: bool = Field(default=False, description=EXACT_ITEMS_DESCRIPTION)
+    replays_recorded_history: bool = Field(
+        default=False, description=REPLAYS_RECORDED_HISTORY_DESCRIPTION
+    )
 
 
 class ChangeSetCommitBody(_Body):
@@ -68,6 +77,9 @@ class ChangeSetCommitBody(_Body):
         "head it left, so a caller resuming its own commits sees whether anyone else committed.",
     )
     exact_items: bool = Field(default=False, description=EXACT_ITEMS_DESCRIPTION)
+    replays_recorded_history: bool = Field(
+        default=False, description=REPLAYS_RECORDED_HISTORY_DESCRIPTION
+    )
 
 
 class TransitionBody(_Body):
@@ -424,7 +436,7 @@ class CheckRunBody(CheckReportBody):
     ran_at: datetime
     process: ProcessCheckReportBody | None = Field(
         description="The process graph's checks; null if the change set touches no process "
-        "item or the project has no process shapes or questions."
+        "item, replays recorded history, or the project has no process shapes or questions."
     )
 
     @classmethod
