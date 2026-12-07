@@ -38,6 +38,11 @@ if TYPE_CHECKING:
 
     from dmw.api.resources import ApplicationResources
 
+GIT_HANG_SECONDS: Final = 60
+"""Stops a hung `git` call. It was 120 s while fetches could hang on the server's own race
+(cgi_backend.py feeds the whole request before answering since 7 Dec 2026); a fictional
+repository's fetch or push takes seconds, so 60 s leaves room for a loaded host."""
+
 
 @dataclass(frozen=True, slots=True)
 class GitResult:
@@ -152,7 +157,7 @@ def git(*arguments: str, cwd: Path, committed_at: datetime | None = None) -> Git
         env=environment,
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=GIT_HANG_SECONDS,
         check=False,
     )
     return GitResult(completed.returncode, completed.stdout + completed.stderr)

@@ -3,8 +3,8 @@
 DMW authorizes the request first (module A) and decides the push policy (B); this module
 only moves bytes between the HTTP request and Git. It never gives the process more than
 the CGI variables below, bounds the request body, and kills the process, with what it
-started, on a timeout or when the caller goes away. Responses stream, so a large clone
-never sits in memory.
+started, on a timeout or when the caller goes away. The request body reaches Git whole
+before the answer streams; the answer then streams, so a large clone never sits in memory.
 """
 
 from __future__ import annotations
@@ -60,7 +60,10 @@ async def run_http_backend(
     request: BackendRequest, body_prefix: bytes, body_rest: AsyncIterator[bytes] | None
 ) -> BackendResponse:
     """Start the backend, feed it `body_prefix` then `body_rest`, and return once the CGI
-    headers arrived. Exhaust `body` to finish (or cancel it, which kills the process)."""
+    headers arrived and the body is fed: an ASGI server's disconnect listener starts with the
+    response and takes the request's messages from then on, so Git would wait for a body
+    that never ends (Starlette below ASGI 2.4). Exhaust `body` to finish (or cancel it,
+    which kills the process)."""
     command = [request.git_executable]
     for key, value in request.git_settings:
         command += ["-c", f"{key}={value}"]
@@ -79,9 +82,9 @@ async def run_http_backend(
     feeder = asyncio.create_task(_feed(process.stdin, body_prefix, body_rest, request))
     stderr_reader = asyncio.create_task(process.stderr.read())
     try:
-        status, headers, first_chunk = await asyncio.wait_for(
-            _read_headers(process.stdout), request.timeout_seconds
-        )
+        async with asyncio.timeout(request.timeout_seconds):
+            status, headers, first_chunk = await _read_headers(process.stdout)
+            first_chunk += await _read_until_fed(process.stdout, feeder)
     except BaseException:
         await _kill(process, feeder, stderr_reader)
         raise
@@ -94,7 +97,6 @@ async def run_http_backend(
                 while chunk := await process.stdout.read(_READ_SIZE):  # type: ignore[union-attr]
                     yield chunk
                 await process.wait()
-                await feeder
         finally:
             await _kill(process, feeder, stderr_reader)
 
@@ -128,6 +130,27 @@ async def _feed(
     finally:
         with contextlib.suppress(ConnectionResetError, BrokenPipeError, OSError):
             stdin.close()
+
+
+async def _read_until_fed(stdout: asyncio.StreamReader, feeder: asyncio.Task[None]) -> bytes:
+    """What Git writes while its request body is still fed, so it never blocks on a full
+    pipe; raises what feeding raised. Git answers after reading its request, so this is
+    little."""
+    written = b""
+    while not feeder.done():
+        reading = asyncio.ensure_future(stdout.read(_READ_SIZE))
+        await asyncio.wait((feeder, reading), return_when=asyncio.FIRST_COMPLETED)
+        if not reading.done():
+            reading.cancel()  # A read waiting for data takes none when cancelled.
+            with contextlib.suppress(asyncio.CancelledError):
+                await reading
+            break
+        chunk = reading.result()
+        if not chunk:
+            break
+        written += chunk
+    await feeder
+    return written
 
 
 async def _read_headers(stdout: asyncio.StreamReader) -> tuple[int, list[tuple[str, str]], bytes]:
