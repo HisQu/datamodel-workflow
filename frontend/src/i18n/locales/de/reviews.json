@@ -667,7 +667,9 @@
       "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
       "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
     },
-    "nothingStops": "Nichts hält das Übernehmen auf"
+    "nothingStops": "Nichts hält das Übernehmen auf",
+    "questions_one": "{{count}} Frage ohne erwartete Antwort braucht vor dem Übernehmen Ihre eine Bestätigung",
+    "questions_other": "{{count}} Fragen ohne erwartete Antwort brauchen vor dem Übernehmen Ihre eine Bestätigung"
   },
   "termChanges": {
     "added": "neu",

@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useProjects } from "../../../projects/projectContext";
 import WorkflowLibrary from "./WorkflowLibrary";
 
-/** The Workflows section's sidebar: the project's Workflows, the one place to browse them (F36, SB-19). */
+/** The Workflows section's sidebar beside a Workflow's pages: the project's Workflows, as the landing page lists them, which
+ * has no sidebar (F36, SB-19, #275). */
 export default function WorkflowsSidebar() {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;

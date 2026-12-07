@@ -11,6 +11,8 @@ interface SidebarShelfProps {
   readonly dropZone?: { onDragOver: (event: DragEvent) => void; onDrop: (event: DragEvent) => void } | undefined;
   /** The rows, given whether the shelf is open. */
   readonly children: (open: boolean) => ReactNode;
+  /** Open until this browser keeps otherwise; closed by default. */
+  readonly openByDefault?: boolean;
 }
 
 /**
@@ -18,8 +20,8 @@ interface SidebarShelfProps {
  * in this browser (F44, F108): the Runs sidebar's shelves and the categories of a Workflow
  * list (#251). Closed, the rows a caller still shows, such as the open one, stay.
  */
-export default function SidebarShelf({ storageKey, title, dropZone, children }: SidebarShelfProps) {
-  const [open, setOpen] = useStoredOpen(storageKey, false);
+export default function SidebarShelf({ storageKey, title, dropZone, children, openByDefault = false }: SidebarShelfProps) {
+  const [open, setOpen] = useStoredOpen(storageKey, openByDefault);
   return (
     <section {...dropZone} className={dropZone === undefined ? undefined : "rounded outline-dashed outline-1"}>
       <button

@@ -220,6 +220,75 @@ def _split(
     )
 
 
+def brought_by_data(
+    head: Sequence[CheckResult], model: Sequence[CheckResult]
+) -> tuple[CheckResult, ...]:
+    """`head`, the checks of instance data with its data model, with each shapes check's
+    warnings and infos narrowed to those the data brought: compared with the same check of
+    the data model alone (`model`), by the review's rule above. A warning the data model has
+    without the data is the data model's own (its terms, its labels): counted in the summary,
+    not listed. Violations, the status and the acceptance gate stay as the engine gave them
+    (K-9): a finding's identity can match two constraints, so no refusal rests on it (Sol r1).
+    Only where both lists are whole is a check narrowed; else it stays as it is."""
+    return tuple(_brought(result, model) for result in head)
+
+
+def _brought(result: CheckResult, model: Sequence[CheckResult]) -> CheckResult:
+    key = check_key(result.check_id)
+    at_model = [r for r in model if r.kind is CheckKind.SHAPES and check_key(r.check_id) == key]
+    if (
+        result.kind is not CheckKind.SHAPES
+        or result.status not in {CheckStatus.PASSED, CheckStatus.FAILED}
+        or not _whole(result)
+        or len(at_model) != 1
+        or not _whole(at_model[0])
+    ):
+        return result
+    split = shape_violations((result,), at_model, same_item=lambda text: text).non_blocking
+    if not split.pre_existing:
+        return result
+    inherited = Counter(entry.finding for entry in split.pre_existing)
+    findings: list[CheckFinding] = []
+    for finding in result.findings:  # in the engine's order, violations first
+        if inherited[finding] > 0:
+            inherited[finding] -= 1
+        else:
+            findings.append(finding)
+    kept = Counter(finding.severity for finding in findings)
+    violations = kept[FindingSeverity.VIOLATION]
+    summary = (
+        f"{_counted(violations, 'violation')} of the shapes."
+        if violations
+        else "This data conforms to the shapes."
+    )
+    others = [
+        _counted(kept[severity], noun)
+        for severity, noun in ((FindingSeverity.WARNING, "warning"), (FindingSeverity.INFO, "info"))
+        if kept[severity]
+    ]
+    if others:
+        summary += f" Not blocking: {', '.join(others)}."
+    models = _counted(len(split.pre_existing), "more warning or info", "more warnings or infos")
+    return replace(
+        result,
+        summary=f"{summary} {models} the data model has without this data: the Data model page"
+        " lists them.",
+        findings=tuple(findings),
+        finding_count=len(findings),
+    )
+
+
+def _counted(count: int, noun: str, nouns: str | None = None) -> str:
+    return f"{count} {noun if count == 1 else nouns or noun + 's'}"
+
+
+def _whole(result: CheckResult) -> bool:
+    """Whether a check ran to its end and lists every finding it counted."""
+    return result.status is not CheckStatus.CANNOT_RUN and result.finding_count == len(
+        result.findings
+    )
+
+
 def broken_test_data(head: Sequence[CheckResult], base: Sequence[CheckResult]) -> ShapeViolations:
     """Split one report's failing test data against the same report at the base (D-3)."""
     base_stopped = any(

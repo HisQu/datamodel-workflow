@@ -15,11 +15,11 @@ import { NO_REPLACEMENT } from "../model/workflowRetirement";
 
 /**
  * The project's Workflows at its latest model version (FR-WF-1), in the Workflows
- * section's sidebar, the one place to browse them (F36, SB-19), grouped as every Workflow
+ * section's sidebar and on its landing page (F36, SB-19, #275), grouped as every Workflow
  * list is (`WorkflowGroupList`, F97, F111): searched there, each with its name, what it does
  * and how many steps it has, and its star. Each opens in the Workflow view.
  */
-export default function WorkflowLibrary({ projectId }: { projectId: string }) {
+export default function WorkflowLibrary({ projectId, landing = false }: { projectId: string; landing?: boolean }) {
   const { t } = useTranslation();
   // The sidebar sits outside the page's routes, so it reads the open Workflow from the address (Sol S1).
   const workflowAddress = useMatch(ROUTE_PATTERNS.workflow)?.params.workflowAddress ?? null;
@@ -35,6 +35,7 @@ export default function WorkflowLibrary({ projectId }: { projectId: string }) {
           projectId={projectId}
           workflows={state.value.workflows}
           current={workflowAddress}
+          landing={landing}
           row={(workflow, marks) => <WorkflowRow key={workflow.reference} projectId={projectId} workflow={workflow} current={workflowAddress === workflow.reference} marks={marks} />}
         />
       )}
