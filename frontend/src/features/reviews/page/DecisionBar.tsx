@@ -78,7 +78,7 @@ export default function DecisionBar({
   // Merge says the reason its command refuses with first (module B's order).
   const mergeRefusal = servedAction(review, "merge")?.refusal;
   const mergeReason =
-    mergeRefusal === "merge_blocked" ? t("reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: approvals }) : undefined;
+    mergeRefusal === "merge_blocked" ? t(review.mergeBlocks.unchecked ? "reviews.mergeBlocks.unchecked" : "reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: approvals }) : undefined;
 
   return (
     // The bar is its own size container: the summary sits beside the buttons only where the bar itself is wide, and never

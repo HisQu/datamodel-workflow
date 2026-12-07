@@ -16,7 +16,7 @@ function response() {
     actions: [{ action: "merge", allowed: false, refusal: "merge_blocked", concern: "prerequisite" }],
     open_findings: { check_run_missing: true, failing_check_ids: [], not_runnable_check_ids: [], conflict_check_missing: true, conflict_finding_count: 0, needs_acknowledgement: true },
     maximum_comment_characters: 10000,
-    merge_blocks: { blocked: true, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], unlisted_introduced: 3, uncompared_check_ids: ["shapes@1"], non_blocking: { introduced: [warning], pre_existing: [], unlisted_introduced: 0, uncompared_check_ids: [] } } },
+    merge_blocks: { blocked: true, unchecked: false, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], unlisted_introduced: 3, uncompared_check_ids: ["shapes@1"], non_blocking: { introduced: [warning], pre_existing: [], unlisted_introduced: 0, uncompared_check_ids: [] } } },
     open_decisions: { blocked: true, confirmation: true, covered_findings: 2, covered_questions: 1, approval_items: [{ kind: "workflow", item_id: "w" }], count: 3, next_step: "blocked" },
   };
 }
@@ -35,7 +35,7 @@ describe("review merge blocks", () => {
   // Spec: 3 Dec 12:05: the warnings and infos come split by the same rule, beside the violations.
   it("keeps introduced and pre-existing violations separate, including focus and omitted count, and the warnings beside them", () => {
     expect(readReview(response()).mergeBlocks).toEqual({
-      blocked: true, inconsistencyCheckIds: ["consistency"],
+      blocked: true, unchecked: false, inconsistencyCheckIds: ["consistency"],
       shapeViolations: {
         introduced: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation" } }],
         preExisting: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation" } }],

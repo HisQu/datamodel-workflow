@@ -37,6 +37,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
     <StatusMessage tone={blocks.blocked ? "error" : "info"} className="space-y-2 text-sm">
       {blocks.blocked ? (
         <div className="space-y-2">
+          {blocks.unchecked ? <p>{t("reviews.mergeBlocks.unchecked")}</p> : null}
           {revise ? <p>{t("reviews.mergeBlocks.explanation")}</p> : null}
           <MaintainedBlocks review={review} onChanged={onChanged} />
           {checks.length > 0 ? (

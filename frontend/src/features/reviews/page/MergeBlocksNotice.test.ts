@@ -109,3 +109,15 @@ it("names checks that could not be compared with the base", () => {
   expect(markup).toContain("shapes@big");
   expect(markup).not.toContain("This version cannot be merged");
 });
+
+// Spec: R-3 and D-13: a version no check ran on is blocked until it is checked again; the bar
+// and the notice say so once each, and neither asks to revise the data model.
+it("asks to check an unchecked version again instead of revising it", () => {
+  const openDecisions = { ...fictionalReview().openDecisions, blocked: true, nextStep: "blocked" as const };
+  const review = fictionalReview({ openDecisions, actions: fictionalBlockedReview().actions, mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true } });
+  const markup = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
+    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, hasUnresolved: false, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
+    createElement(MergeBlocksNotice, { review, technical: false, onChanged }))));
+  expect(markup).toContain("This version has not been checked, so it cannot be merged yet. Check it again, then decide.");
+  expect(markup).not.toContain("Revise the data model");
+});

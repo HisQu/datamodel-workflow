@@ -56,6 +56,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "merge_blocked_by_shape_violations",
   "merge_blocked_by_maintained_items",
   "merge_blocked_by_inconsistency",
+  "merge_blocked_unchecked",
   "change_set_merge_conflict",
   "rdf_syntax_invalid",
   "repository_reference_unreadable",

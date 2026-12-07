@@ -598,6 +598,7 @@
       "waiting_for_host": "The rebuild waits for its host's PC to come online."
     },
     "title": "This version cannot be merged",
+    "unchecked": "This version has not been checked, so it cannot be merged yet. Check it again, then decide.",
     "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
     "updateFromMain": "Update from main"
   },

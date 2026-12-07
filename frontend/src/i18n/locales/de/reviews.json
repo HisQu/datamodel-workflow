@@ -611,6 +611,7 @@
       "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
     },
     "title": "Diese Version kann nicht übernommen werden",
+    "unchecked": "Diese Version ist nicht geprüft und lässt sich deshalb noch nicht übernehmen. Prüfen Sie sie erneut und entscheiden Sie dann.",
     "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
     "updateFromMain": "Aus der Hauptversion aktualisieren"
   },

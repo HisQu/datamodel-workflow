@@ -3,7 +3,7 @@ import { ArrowPathIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import type { MaintainOffer } from "../../../api/content/conflictCheckDecoders";
 import { CONFLICT_LEVELS, type Review } from "../../../api/content/reviewDecoders";
-import { rerunConflictCheck } from "../../../api/content/reviewsApi";
+import { checkAgain } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -49,7 +49,7 @@ export default function ConflictsPanel({
             title={check !== null ? t("reviews.conflicts.rules", { version: check.rulesVersion }) : undefined}
             onClick={() => {
               rerun.submit(async () => {
-                await rerunConflictCheck(review.changeSet.changeSetId);
+                await checkAgain(review.changeSet.changeSetId);
                 onChanged();
               });
             }}
