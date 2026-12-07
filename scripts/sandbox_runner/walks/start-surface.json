@@ -1,0 +1,75 @@
+{
+  "seed": "staged:tests.e2e.start_surface_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@start-regest",
+          "shot": "01-start-surface",
+          "wait": 5000
+        },
+        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Ortwin/", "role": "button", "wait": 3000},
+        {"dump": true, "full": true, "shot": "02-vita-chosen", "wait": 500},
+        {
+          "label": "Teil",
+          "select": "Subentry 2: 2. Pays 30 fictional florins for the annates of Irgendwo.",
+          "wait": 3000
+        },
+        {"dump": true, "full": true, "shot": "03-regest-chosen", "wait": 500},
+        {"click": "Starten", "exact": true, "role": "button", "wait": 6000},
+        {"dump": true, "full": true, "shot": "04-run-on-the-regest", "wait": 500},
+        {"goto": "@start-batch", "wait": 5000},
+        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Ortwin/", "role": "button", "wait": 2000},
+        {"fill": "Fabelfrau", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Berta/", "role": "button", "wait": 2000},
+        {"fill": "Fabelsohn", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Kuno/", "role": "button", "wait": 2000},
+        {
+          "click": "Für jedes einen eigenen Durchlauf starten (Stapel)",
+          "role": "checkbox",
+          "wait": 4000
+        },
+        {"dump": true, "full": true, "shot": "05-batch-on-three", "wait": 500},
+        {"click": "Ablauf", "exact": true, "role": "button", "wait": 1000},
+        {"click": "Zeigen, worauf sie läuft", "exact": true, "role": "button", "wait": 3000},
+        {"dump": true, "full": true, "shot": "06-batch-fold-and-preview", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"goto": "@start-regest-360", "wait": 5000},
+        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Ortwin/", "role": "button", "wait": 3000},
+        {
+          "label": "Teil",
+          "select": "Subentry 2: 2. Pays 30 fictional florins for the annates of Irgendwo.",
+          "wait": 3000
+        },
+        {"full": true, "shot": "07-regest-chosen-360", "wait": 500},
+        {"goto": "@start-batch-360", "wait": 5000},
+        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Ortwin/", "role": "button", "wait": 2000},
+        {"fill": "Fabelfrau", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Berta/", "role": "button", "wait": 2000},
+        {"fill": "Fabelsohn", "selector": "input[type=search]", "wait": 3000},
+        {"click": "/Kuno/", "role": "button", "wait": 2000},
+        {
+          "click": "Für jedes einen eigenen Durchlauf starten (Stapel)",
+          "role": "checkbox",
+          "wait": 4000
+        },
+        {"click": "Ablauf", "exact": true, "role": "button", "wait": 1000},
+        {"full": true, "shot": "08-batch-on-three-360", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
