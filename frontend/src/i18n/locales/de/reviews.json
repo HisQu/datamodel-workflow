@@ -475,6 +475,7 @@
       "approvals_one": "Jetzt: {{count}} Element wartet auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
       "approvals_other": "Jetzt: {{count}} Elemente warten auf die Freigabe anderer Kuratorinnen oder Kuratoren.",
       "blocked": "Jetzt: Beheben Sie, was das Übernehmen verhindert, und schicken Sie die Änderung zurück.",
+      "check": "Jetzt: Prüfen Sie diese Version erneut und entscheiden Sie dann.",
       "confirm": "Jetzt: Sehen Sie sich die Konflikte an und übernehmen Sie dann mit einer Bestätigung und einer Begründung.",
       "merge": "Jetzt: Nichts braucht eine Entscheidung. Übernehmen Sie diese Version."
     },

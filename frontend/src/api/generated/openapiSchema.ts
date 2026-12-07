@@ -14191,7 +14191,7 @@ export interface components {
          * @description What to do now at a head, in the order merge admission refuses (R-1 to R-3).
          * @enum {string}
          */
-        NextStep: "blocked" | "approvals" | "confirm" | "merge";
+        NextStep: "check" | "blocked" | "approvals" | "confirm" | "merge";
         /**
          * NothingToChangeBody
          * @description A proposal whose every edit would store what the version holds: no change set

@@ -221,11 +221,10 @@ class ReviewService:
         fence: FencingToken | None = None,
     ) -> ReviewView:
         """Merge exactly `reviewed_head` if every touched item is covered (R-2), nothing
-        blocks it, and whatever else is open is acknowledged (R-3). Executable items need a
-        curator other than an author where module A says so of that author (ST-2). Nothing
-        is written otherwise. A `fence` older than one admitted for the change set is refused
-        (ADR-0026-D5): before the rules are checked, by the write of the merge decision, and
-        by the merge's own record write after Git."""
+        blocks it, and whatever else is open is acknowledged (R-3); executable items need a
+        curator other than an author where module A says so (ST-2). Nothing is written
+        otherwise. A `fence` older than one admitted is refused (ADR-0026-D5): before the
+        rules, by the merge decision's write, and by the merge's record write after Git."""
         record = await self._change_sets.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
             return await self._caller_view(
@@ -234,8 +233,9 @@ class ReviewService:
         await self._change_sets.require_effect_fence(change_set_id, fence)
         record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
-        # A recorded merge decision is durable intent: Git and the state record fail apart.
-        intent = await checked_merge_intent(self._context, self._change_sets, record, reviewed_head)
+        intent = await checked_merge_intent(
+            self._context, self._change_sets, record, reviewed_head, acknowledgement
+        )
         if intent is None:
             acknowledged = await self._admitted(
                 record,

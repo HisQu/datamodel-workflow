@@ -263,7 +263,7 @@ def open_decisions(
     a block, the approvals of other curators, the one confirmation (`blocked`: the served
     merge blocks, maintained items included)."""
     if blocked:
-        step = NextStep.BLOCKED
+        step = NextStep.CHECK if findings.check_run_missing else NextStep.BLOCKED
     elif not summary.caller_can_merge:
         step = NextStep.APPROVALS
     else:

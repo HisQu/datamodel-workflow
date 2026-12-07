@@ -13672,7 +13672,7 @@
       },
       "NextStep": {
         "description": "What to do now at a head, in the order merge admission refuses (R-1 to R-3).",
-        "enum": ["blocked", "approvals", "confirm", "merge"],
+        "enum": ["check", "blocked", "approvals", "confirm", "merge"],
         "title": "NextStep",
         "type": "string"
       },

@@ -119,7 +119,12 @@ async def require_mergeable(
         else await merge_blocks_at(context, record, check_run)
     )
     if blocks.unchecked:
-        raise _unchecked(record)
+        raise DmwError(
+            ErrorCode.MERGE_BLOCKED_UNCHECKED,
+            "No check run covers this head, so it cannot show it is consistent; an "
+            "acknowledgement cannot merge it. Run its checks, then decide on what they find.",
+            details={"change_set_id": str(record.change_set_id)},
+        )
     if blocks.inconsistency_check_ids:
         raise DmwError(
             ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,
@@ -155,13 +160,15 @@ async def checked_merge_intent(
     change_sets: ChangeSetService,
     record: ChangeSetRecord,
     head: GitObjectId,
+    acknowledgement: AcknowledgementRequest | None,
 ) -> ReviewDecision | None:
     """The merge decision recorded on `head`, whose merge is retried with its original audit
-    (`ChangeSetService.merge_intent`), only on a checked head: an earlier release recorded
-    merges of heads no check run covered. One Git already merged completes as recorded."""
+    (`ChangeSetService.merge_intent`). One Git has not published yet is held to what blocks
+    a merge now (R-3), as the retry acknowledges it: an earlier release recorded merges of
+    heads no check run covered. One Git already merged completes as recorded."""
     intent = await change_sets.merge_intent(record, head)
-    if intent is None or await context.records.check_runs.latest_for(record.change_set_id, head):
-        return intent
+    if intent is None:
+        return None
     completed = await in_worker_thread(
         lambda: find_completed_merge(
             context.open_store(record.collection_id),
@@ -170,17 +177,8 @@ async def checked_merge_intent(
         )
     )
     if completed is None:
-        raise _unchecked(record)
+        await require_mergeable(context, record, head, acknowledgement)
     return intent
-
-
-def _unchecked(record: ChangeSetRecord) -> DmwError:
-    return DmwError(
-        ErrorCode.MERGE_BLOCKED_UNCHECKED,
-        "No check run covers this head, so it cannot show it is consistent; an "
-        "acknowledgement cannot merge it. Run its checks, then decide on what they find.",
-        details={"change_set_id": str(record.change_set_id)},
-    )
 
 
 async def checked_acknowledgement(

@@ -207,6 +207,8 @@ class ReviewSummary:
 class NextStep(StrEnum):
     """What to do now at a head, in the order merge admission refuses (R-1 to R-3)."""
 
+    CHECK = "check"
+    """Check it again: no check ran on the head, which blocks until one has (R-3)."""
     BLOCKED = "blocked"
     """Send it back: a block no confirmation overrides."""
     APPROVALS = "approvals"

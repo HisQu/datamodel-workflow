@@ -6,7 +6,7 @@
         {"full": true, "goto": "@unchecked-en", "shot": "en-01-unchecked-blocked", "wait": 8000},
         {"click": "Review overview", "nth": 0, "wait": 1500},
         {"full": true, "shot": "en-02-check-again", "until": "Check again", "within": 30000},
-        {"click": "Check again", "role": "button", "wait": 2000},
+        {"click": "Check again", "exact": true, "role": "button", "wait": 2000},
         {
           "full": true,
           "gone": true,
@@ -35,7 +35,7 @@
         {"full": true, "goto": "@unchecked-de", "shot": "de-01-unchecked-blocked", "wait": 8000},
         {"click": "Review-Übersicht", "nth": 0, "wait": 1500},
         {"full": true, "shot": "de-02-check-again", "until": "Erneut prüfen", "within": 30000},
-        {"click": "Erneut prüfen", "role": "button", "wait": 2000},
+        {"click": "Erneut prüfen", "exact": true, "role": "button", "wait": 2000},
         {
           "full": true,
           "gone": true,

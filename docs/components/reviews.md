@@ -130,14 +130,18 @@ orchestrator's brief, not his words.
 - **An unchecked head blocks until it is checked:** a head no check run covers cannot
   show it is consistent, so it refuses the merge with `merge_blocked_unchecked` (409), and
   no acknowledgement overrides it. Every write checks its head (D-13); where those checks
-  did not run, the review shows the block (`unchecked` in `merge_blocks`), and "Check
-  again" runs them on request (`POST /content/change-sets/{id}/checks`, the checks with the
-  conflict check). The rules here then judge what they find. Neither the merge nor a
-  Thread's merge admission runs checks. A merge decision an earlier release recorded on
-  an unchecked head is retried only once its head is checked, unless Git already merged
-  it, in which case it completes as recorded. This differs from a check that ran and could
-  not decide (`cannot_run`), which keeps the acknowledgement (Q-40). Built provisionally,
-  awaiting acceptance: the orchestrator's reading of Q-40, not his words.
+  did not run, the review shows the block (`unchecked` in `merge_blocks`) with the next
+  step `check`, and "Check again" runs them on request (`POST
+  /content/change-sets/{id}/checks`, the checks with the conflict check). Who may propose
+  changes in the project, or curates an item the change set touches, may ask for it, so
+  every curator who may merge can. The rules here then judge what they find. Neither the
+  merge nor a Thread's merge admission runs the head's checks (the base's check that the
+  shapes ratchet compares with is still made and kept on first need, as before). A merge
+  decision recorded before Git published it is held to these rules when it is retried
+  (an earlier release recorded merges of unchecked heads); one Git already merged
+  completes as recorded. This differs from a check that ran and could not decide
+  (`cannot_run`), which keeps the acknowledgement (Q-40). Built provisionally, awaiting
+  acceptance: the orchestrator's reading of Q-40, not his words.
 - **New shapes violations block, as a ratchet:** a `sh:Violation` that a shapes check of
   the model or of the process graph (PG-3) finds at `reviewed_head` and that the change
   set's base did not have refuses the merge with `merge_blocked_by_shape_violations` (409):

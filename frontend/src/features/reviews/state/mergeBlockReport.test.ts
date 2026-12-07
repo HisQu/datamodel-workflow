@@ -21,6 +21,9 @@ it("pre-fills send-back with checks, shapes, readable focus, messages, and the o
 // Spec: send-back defaults apply only to a blocked head; other comments stay as before.
 it("keeps ordinary send-back notes and leaves other decisions empty", () => {
   expect(decisionComment("request_changes", fictionalReview(), "My note", i18n.t, "en")).toBe("My note");
+  // R-3: an unchecked version has no findings, so a send-back never asks to revise it.
+  const unchecked = fictionalReview({ mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true } });
+  expect(decisionComment("request_changes", unchecked, "My note", i18n.t, "en")).toBe("My note");
   expect(decisionComment("approve", fictionalBlockedReview(), "My note", i18n.t, "en")).toBe("");
 });
 

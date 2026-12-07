@@ -74,8 +74,9 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
   return true;
 }
 
-/** The action that settles each next step module B serves; merge's form takes the one confirmation. */
-const LEADS: Readonly<Record<Review["openDecisions"]["nextStep"], DecisionAction>> = { blocked: "request_changes", approvals: "approve", confirm: "merge", merge: "merge" };
+/** The action that settles each next step module B serves; merge's form takes the one confirmation. An unchecked
+ * version is settled by "Check again" in the overview, which is no decision (R-3). */
+const LEADS: Readonly<Record<Review["openDecisions"]["nextStep"], DecisionAction | null>> = { check: null, blocked: "request_changes", approvals: "approve", confirm: "merge", merge: "merge" };
 
 /**
  * The action that settles the next decision merge admission leaves, module B's next step (`open_decisions`; Johannes,
@@ -84,6 +85,7 @@ const LEADS: Readonly<Record<Review["openDecisions"]["nextStep"], DecisionAction
  */
 export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState): DecisionAction | null {
   const leading = LEADS[review.openDecisions.nextStep];
+  if (leading === null) return null;
   if (actions.includes(leading) && actionAvailable(leading, review, state)) {
     return leading;
   }

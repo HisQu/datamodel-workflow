@@ -462,6 +462,7 @@
       "approvals_one": "Now: {{count}} item waits for another curator's approval.",
       "approvals_other": "Now: {{count}} items wait for other curators' approval.",
       "blocked": "Now: fix what blocks the merge, then send the change back.",
+      "check": "Now: check this version again, then decide.",
       "confirm": "Now: look at the conflicts, then merge with one confirmation and a reason.",
       "merge": "Now: nothing needs a decision. Merge this version."
     },
