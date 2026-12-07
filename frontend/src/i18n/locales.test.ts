@@ -31,7 +31,10 @@ import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthorin
 import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs";
 import { NEW_ITEMS } from "../features/workflows/library/newItems";
 import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts";
-import { ENGLISH as en, ENGLISH_FILES, GERMAN as de, GERMAN_FILES } from "./localeResources";
+import { WORKFLOW_EVENT_KINDS, WORKFLOW_EVENT_VARIANTS } from "../features/threads/entries/workflowEventWords";
+import { EDGE_KINDS } from "../features/workflows/graph/edgeKinds";
+import { CHANGE_REASONS } from "../api/content/versionDecoders";
+import { ENGLISH as en, GERMAN as de } from "./localeResources";
 
 const MOJIBAKE_MARKERS = /[ÃÂâ�]/;
 
@@ -102,6 +105,9 @@ const AGENT_OUTLOOKS: Record<Extract<AgentOutlook, string> | keyof Extract<Agent
   needsRoute: true,
 };
 
+/** The graph legend's samples: one per edge kind, and the wait for a Run. */
+const LEGEND_SAMPLES = [...Object.values(EDGE_KINDS).map((kind) => kind.sample), "waitsForRun"];
+
 /** Keys the Thread views build from server enums and their own states. */
 const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "administration.accounts.states": ACCOUNT_STATES,
@@ -119,7 +125,11 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "closed_by_participant",
     "reopened_by_host",
   ],
-  "threads.events.workflow": ["started", "skipped", "left", "resumed", "completed"],
+  // Terra TR-B1b-05: the log showed the raw key `threads.events.workflow.run_to`.
+  "threads.events.workflow": [...WORKFLOW_EVENT_KINDS, ...WORKFLOW_EVENT_VARIANTS],
+  "versions.reasons": CHANGE_REASONS,
+  "workflows.legend.samples": LEGEND_SAMPLES,
+  "workflows.legend.meanings": LEGEND_SAMPLES,
   "threads.handOff.offerStates": ["pending", "accepted", "declined", "withdrawn", "expired"],
   "threads.hosting.unavailable": ["not_installed", "not_logged_in", "failed", "no_key"],
   "threads.hosting.fit": ["no", "unknown"],
@@ -195,18 +205,7 @@ function keysBuiltAtRunTime(): string[] {
 }
 
 describe("locales", () => {
-  it("have the same keys in English and German", () => {
-    const englishKeys = [...LOCALES.en.keys()].sort();
-    const germanKeys = [...LOCALES.de.keys()].sort();
-    expect(germanKeys).toEqual(englishKeys);
-    // have the same area files in English and German.
-    {
-      const areas = (files: Record<string, unknown>) =>
-        Object.keys(files).map((path) => path.slice(path.lastIndexOf("/") + 1)).sort();
-      expect(areas(GERMAN_FILES)).toEqual(areas(ENGLISH_FILES));
-    }
-  });
-
+  // Same keys and placeholders in both languages, and DMW's copy rules: frontend/scripts/copyRules.mjs.
   it.each(Object.entries(LOCALES))("%s has no empty texts", (_language, locale) => {
     expect([...locale].filter(([, text]) => text.trim() === "").map(([key]) => key)).toEqual([]);
   });
@@ -217,16 +216,6 @@ describe("locales", () => {
 
   it.each(Object.entries(LOCALES))("%s has every key the code builds at run time", (_language, locale) => {
     expect(keysBuiltAtRunTime().filter((key) => !hasKey(locale, key))).toEqual([]);
-  });
-
-  // Placeholders are structure, not translation: when English drops or renames one, German
-  // must too, or it shows the raw `{{name}}` until the next translation pass.
-  it("use the same placeholders in English and German", () => {
-    const placeholders = (text: string) => [...text.matchAll(/\{\{\s*([\w.]+)[^}]*\}\}/g)].map((m) => m[1]).sort();
-    const mismatched = [...LOCALES.en].filter(
-      ([key, text]) => placeholders(text).join() !== placeholders(LOCALES.de.get(key) ?? "").join(),
-    );
-    expect(mismatched.map(([key]) => key)).toEqual([]);
   });
 
   // Spec: the orchestrator's item of 3 Nov ("1 neuere Vorschläge" in the knowledge data inbox): words after a count

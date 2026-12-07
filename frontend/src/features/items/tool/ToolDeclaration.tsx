@@ -8,6 +8,7 @@ import { formatDuration } from "../../../shared/formatting/durations";
 import Section from "../../../ui/forms/Section";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
+import { settingValueText } from "./settingWords";
 import { CardMetaLine, InputCard, kindsText } from "../../workflows";
 
 /**
@@ -75,13 +76,8 @@ function parameterText(parameter: ToolParameter, t: TFunction): string {
   const type = parameter.type === "enum" ? t("authoring.toolPage.settingTypes.enum", { choices: parameter.values.join(", ") }) : t(`authoring.toolPage.settingTypes.${parameter.type}`);
   const range = parameter.type === "integer" || parameter.type === "number" ? rangeText(parameter.minimum ?? null, parameter.maximum ?? null, t) : null;
   const pattern = parameter.type === "string" && parameter.pattern !== undefined && parameter.pattern !== null ? t("authoring.toolPage.settingPattern", { pattern: parameter.pattern }) : null;
-  const fallback = parameter.default === null || parameter.default === undefined ? null : t("authoring.toolPage.settingDefault", { value: defaultText(parameter.default, t) });
+  const fallback = parameter.default === null || parameter.default === undefined ? null : t("authoring.toolPage.settingDefault", { value: settingValueText(parameter.default, t) });
   return [type, range, pattern, fallback].filter((part) => part !== null).join(", ");
-}
-
-/** A default as the page's language says it: yes or no for a boolean, the value as written otherwise. */
-function defaultText(value: string | number | boolean, t: TFunction): string {
-  return typeof value === "boolean" ? t(value ? "authoring.toolPage.settingYes" : "authoring.toolPage.settingNo") : String(value);
 }
 
 function rangeText(minimum: number | null, maximum: number | null, t: TFunction): string | null {

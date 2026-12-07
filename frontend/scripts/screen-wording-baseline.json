@@ -1,1 +1,105 @@
-{}
+{
+  "connector/page.json adapter C-german": {"count": 1, "reason": "\"Adapter\" is German too"},
+  "connector/page.json details C-german": {"count": 1, "reason": "\"Details\" is German too"},
+  "connector/page.json version C-german": {"count": 1, "reason": "\"Version\" is German too"},
+  "src/features/connectors/GetTheConnector.tsx \"SHA-256\" C-jsx-words": {
+    "count": 1,
+    "reason": "the name of the checksum, the same in every language"
+  },
+  "src/features/connectors/pairing/UserCodeForm.tsx \"XXXX-XXXX\" C-jsx-words": {
+    "count": 1,
+    "reason": "the pairing code's shape, not words"
+  },
+  "src/features/processAuthoring/artifacts/ArtifactForm.tsx \"JSON\" C-jsx-words": {
+    "count": 1,
+    "reason": "a format's name, the same in every language"
+  },
+  "src/features/processAuthoring/artifacts/ArtifactForm.tsx \"Markdown\" C-jsx-words": {
+    "count": 1,
+    "reason": "a format's name, the same in every language"
+  },
+  "src/features/processAuthoring/artifacts/ArtifactForm.tsx \"my-schema/1\" C-jsx-words": {
+    "count": 1,
+    "reason": "an example name in the form a name takes, not words"
+  },
+  "src/features/processAuthoring/skills/SkillForm.tsx \"report-navigation\" C-jsx-words": {
+    "count": 1,
+    "reason": "an example name in the form a name takes, not words"
+  },
+  "src/features/reviews/alignment/TermAlignmentsPanel.tsx \"skos:\" C-jsx-words": {
+    "count": 1,
+    "reason": "the SKOS prefix of a mapping property, the standard's own term"
+  },
+  "src/features/serverKeys/KeyForm.tsx \"Anthropic Server\" C-jsx-words": {
+    "count": 1,
+    "reason": "an example route name; it could be worded per language, kept as the example names a provider"
+  },
+  "src/features/sources/import/CloudImportForm.tsx \"https://example.org/team/letters.git\" C-jsx-words": {
+    "count": 1,
+    "reason": "an example address, not words"
+  },
+  "src/features/threads/entries/HumanStepEntries.tsx \"my-corpus/document.pdf\" C-jsx-words": {
+    "count": 1,
+    "reason": "an example path, not words"
+  },
+  "src/features/threads/hosting/RouteCapabilityDetails.tsx \"dmw-connector capabilities probe\" C-jsx-words": {
+    "count": 1,
+    "reason": "a command to type in a terminal, not words"
+  },
+  "web authoring.artifact.hints.duplicateKey C-id-placeholder": {
+    "count": 1,
+    "reason": "a label list's key as the author typed it, in the editor where the key is what they edit"
+  },
+  "web authoring.artifact.hints.noLabel C-id-placeholder": {
+    "count": 1,
+    "reason": "a label list's key as the author typed it, in the editor where the key is what they edit"
+  },
+  "web authoring.artifact.hints.unknownLabel C-id-placeholder": {
+    "count": 1,
+    "reason": "a label list's key as the author typed it, in the editor where the key is what they edit"
+  },
+  "web errors.referenceLabel C-id-placeholder": {
+    "count": 1,
+    "reason": "the request reference a person quotes when they report a failure; behind the failure's details"
+  },
+  "web errors.requestReference C-id-placeholder": {
+    "count": 1,
+    "reason": "the request reference a person quotes when they report a failure"
+  },
+  "web help.build C-id-placeholder": {
+    "count": 1,
+    "reason": "Help names the running deploy by its short commit, for an issue report (HelpMenu)"
+  },
+  "web ontologyViewer.upstream.understoodRef C-id-placeholder": {
+    "count": 1,
+    "reason": "a branch or tag: the name the data model's owners gave it"
+  },
+  "web reviews.firstLines.ref C-id-placeholder": {
+    "count": 1,
+    "reason": "a branch or tag: the name the data model's owners gave it"
+  },
+  "web serverKeys.routeNameSavedAs C-id-placeholder": {
+    "count": 1,
+    "reason": "the route ID made from the name the administrator types, shown as they type so they know what is saved"
+  },
+  "web sources.document.title C-id-placeholder": {
+    "count": 1,
+    "reason": "a document's key is its name in its corpus; the heading waits until it is read"
+  },
+  "web sources.import.result.uploaded_one C-id-placeholder": {
+    "count": 1,
+    "reason": "an upload's short git commit (shortReference); IM-RULES wants a readable version instead: routed to the orchestrator"
+  },
+  "web sources.import.result.uploaded_other C-id-placeholder": {
+    "count": 1,
+    "reason": "an upload's short git commit (shortReference); IM-RULES wants a readable version instead: routed to the orchestrator"
+  },
+  "web threads.toolTurn.sourceVersionSummary C-id-placeholder": {
+    "count": 1,
+    "reason": "a tool's input source at its short git commit (shortReference); IM-RULES wants a readable version instead: routed to the orchestrator"
+  },
+  "web workflows.edit.key C-id-placeholder": {
+    "count": 1,
+    "reason": "a step's key in the editor's inspector, in code type, which the author binds by"
+  }
+}

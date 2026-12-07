@@ -5,18 +5,8 @@ import { describe, expect, it } from "vitest";
 import { pageScript } from "../../src/approvalPage/pageScript.js";
 import { pageLanguageOf, pageTexts } from "../../src/approvalPage/pageTexts.js";
 
-function placeholdersOf(text: string): string[] {
-  return [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? "").sort();
-}
-
 describe("the PC's own page in English and German", () => {
-  it("has the same keys and the same placeholders in both languages", () => {
-    expect(Object.keys(pageTexts.de).sort()).toEqual(Object.keys(pageTexts.en).sort());
-    for (const [key, english] of Object.entries(pageTexts.en)) {
-      expect([key, placeholdersOf(pageTexts.de[key as keyof typeof pageTexts.de])]).toEqual([key, placeholdersOf(english)]);
-    }
-  });
-
+  // Same keys and placeholders in both languages, and DMW's copy rules: frontend/scripts/copyRules.mjs.
   it("asks only for words it has, and its script parses", () => {
     expect(() => new vm.Script(pageScript)).not.toThrow();
     for (const [, key] of pageScript.matchAll(/\bt\("(\w+)"/g)) expect(Object.keys(pageTexts.en)).toContain(key);
