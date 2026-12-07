@@ -14,7 +14,7 @@
 // (AGENTS.md, ratchet-baselines). A loop that isn't listed fails, and so does an entry that no
 // longer matches a loop exactly (a loop that shrank or split): update it.
 //
-//   npm run check:entry-cycles            the check (part of `npm run check`)
+//   npm run check:entry-cycles            the check (part of `just check-web`)
 //   npm run check:entry-cycles -- --list  every loop, with one import path round it
 import fs from "node:fs";
 import path from "node:path";

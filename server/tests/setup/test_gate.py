@@ -326,7 +326,8 @@ def test_the_static_lane_runs_the_server_test_leaf_only_in_a_builders_gate(
     unit = gate_unit("static", stages, workers=workers)
     assert gate.gate(unit, tmp_path, tmp_path, sample_run()) == 0
     expected = recipes if with_tests else [r for r in recipes if r != "check-server-tests"]
-    assert list(seen) == expected
+    # Side by side when the job has workers: every leaf, check-generated first (gate-speed-runner).
+    assert (next(iter(seen)), sorted(seen)) == (expected[0], sorted(expected))
     assert {environment["CHECK_WORKERS"] for environment in seen.values() if environment} == {
         str(workers or 1)
     }
@@ -364,7 +365,7 @@ def test_the_static_lane_names_every_failing_leaf_in_one_round(
     ):
         gate.gate(gate_unit("static", ["static-checks"]), tmp_path, tmp_path, sample_run())
 
-    assert ran == leaves
+    assert sorted(ran) == sorted(leaves)
     table = capsys.readouterr().out.split("leaf by leaf:\n", 1)[1]
     assert [line.endswith("FAILED") for line in table.strip().splitlines()[1:]] == [
         True,

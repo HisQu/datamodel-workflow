@@ -61,6 +61,11 @@ let networkChanged;
 // an error notice, a sign-in), so no raw IDs there says nothing (batches 24 and 31, 1 Nov 2026).
 const unshown = [];
 const SHOWN_TIMEOUT = 15000;
+// The dev server compiles the app on its first request; under a busy host that alone passed the
+// timed wait (two gates' NOT SHOWN documents, 6-7 Dec 2026). So the first page opens once, within
+// this, before any page is timed, and a page that doesn't show its data gets one reload.
+const WARM_TIMEOUT = 120000;
+const SCREENSHOT_TIMEOUT = 5000;
 // The page's requests not yet answered, with when each started, for a wait that runs out.
 const pending = new Map();
 
@@ -81,7 +86,7 @@ async function recordWait(page, language, name, waited) {
     const address = page.url().slice(origin.length);
     const record = { page: name, language, waited, address, pending: open, consoleErrors };
     fs.writeFileSync(`${stem}.json`, `${readableJsonText(record)}\n`);
-    const shot = await page.screenshot({ path: `${stem}.png`, fullPage: true }).then(
+    const shot = await page.screenshot({ path: `${stem}.png`, fullPage: true, timeout: SCREENSHOT_TIMEOUT }).then(
       () => `${EVIDENCE_IN_RESULTS}/${name}-${language}.png`,
       (error) => `no screenshot (${String(error).slice(0, 200)})`,
     );
@@ -93,6 +98,20 @@ async function recordWait(page, language, name, waited) {
   }
 }
 
+/** Whether the page shows `shows` in a visible tab's frame (the tab's sidebar and page, TabHost),
+ * not in the top bar or a tab title, where an earlier page's name stays. */
+async function showsOwnData(page, shows) {
+  return page.waitForFunction(
+    (expected) =>
+      [...document.querySelectorAll(".app-tabs .app-main")]
+        .filter((main) => main.getBoundingClientRect().width > 0)
+        .some((main) => (main.parentElement ?? main).innerText.replace(/\s+/g, " ").includes(expected)),
+    shows,
+    { timeout: SHOWN_TIMEOUT },
+  ).then(() => true, () => false);
+}
+
+let warm = false;
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
@@ -107,6 +126,12 @@ try {
       pending.delete(request);
       if (abortedByNetworkChange(request)) networkChanged = true;
     });
+    if (!warm) {
+      warm = true;
+      await page.goto(addressIn(origin, plan.pages[0][1]), { waitUntil: "networkidle", timeout: WARM_TIMEOUT }).catch(
+        (error) => { console.log(`Warming the dev server: ${String(error).split("\n")[0]}`); },
+      );
+    }
     for (const [name, address, shows] of plan.pages) {
       consoleErrors = [];
       networkChanged = false;
@@ -122,19 +147,19 @@ try {
         }
         networkChanged = true;
       }
-      // Its own data in a visible tab's frame (the tab's sidebar and page, TabHost), not in the top
-      // bar or a tab title, where an earlier page's name stays.
-      try {
-        await page.waitForFunction(
-          (expected) =>
-            [...document.querySelectorAll(".app-tabs .app-main")]
-              .filter((main) => main.getBoundingClientRect().width > 0)
-              .some((main) => (main.parentElement ?? main).innerText.replace(/\s+/g, " ").includes(expected)),
-          shows,
-          { timeout: SHOWN_TIMEOUT },
+      let showed = await showsOwnData(page, shows);
+      if (!showed) {
+        console.log(`${language} ${name}: "${shows}" not shown within ${String(SHOWN_TIMEOUT / 1000)} s; reloading once`);
+        // Only a new document counts: a reload that failed leaves the first one, read too late.
+        const reloaded = await page.reload({ waitUntil: "commit" }).then(
+          () => true,
+          (error) => { console.log(`Reload failed: ${String(error).split("\n")[0]}`); return false; },
         );
-      } catch {
-        const waited = `"${shows}" never showed within ${String(SHOWN_TIMEOUT / 1000)} s`;
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        showed = reloaded && (await showsOwnData(page, shows));
+      }
+      if (!showed) {
+        const waited = `"${shows}" never showed within ${String(SHOWN_TIMEOUT / 1000)} s, twice`;
         unshown.push(`${language} ${name}: ${waited}; ${await recordWait(page, language, name, waited)}`);
       }
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
