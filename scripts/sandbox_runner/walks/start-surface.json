@@ -23,8 +23,6 @@
           "wait": 3000
         },
         {"dump": true, "full": true, "shot": "03-regest-chosen", "wait": 500},
-        {"click": "Starten", "exact": true, "role": "button", "wait": 6000},
-        {"dump": true, "full": true, "shot": "04-run-on-the-regest", "wait": 500},
         {"goto": "@start-batch", "wait": 5000},
         {
           "fill": "Fabelmann",

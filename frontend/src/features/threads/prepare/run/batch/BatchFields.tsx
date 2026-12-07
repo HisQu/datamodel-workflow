@@ -37,6 +37,7 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
   const { t, i18n } = useTranslation();
   // A preview is of one scope at one corpus version; another shows none until asked (Sol r1).
   const [preview, setPreview] = useState<{ readonly of: string; readonly units: ScopePreview } | null>(null);
+  const [asked, setAsked] = useState<string | null>(null);
   const [folded, setFolded] = useState(true);
   const previewing = useSubmission();
   const plan = batchPlanOf(form, chosenKeys);
@@ -47,6 +48,7 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
   const showPreview = () => {
     if (!("scope" in plan) || corpusVersion === null) return;
     const of = JSON.stringify([corpusVersion, plan.scope]);
+    setAsked(of);
     previewing.submit(async () => { setPreview({ of, units: await previewScope(projectId, corpusVersion, plan.scope) }); });
   };
 
@@ -93,7 +95,7 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
-          <AppButton variant="secondary" size="sm" disabled={disabled || !("scope" in plan) || previewing.state.status === "submitting"} onClick={showPreview}>{t("batches.start.preview")}</AppButton>
+          <AppButton variant="secondary" size="sm" disabled={disabled || !("scope" in plan) || corpusVersion === null || previewing.state.status === "submitting"} onClick={showPreview}>{t("batches.start.preview")}</AppButton>
           {shown === null ? null : (
           <span className="app-text-muted text-xs">
             {t("batches.start.units", { count: shown.unitCount })}: {shown.units.slice(0, PREVIEW_SHOWN).map((unit) => (unit.segmentPath === null ? unit.documentKey : `${unit.documentKey} · ${nameSegment(unit.segmentPath)}`)).join(", ")}
@@ -101,7 +103,7 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
           </span>
         )}
         </div>
-        {previewing.state.status === "failed" ? <ErrorNotice error={previewing.state.error} compact={true} /> : null}
+        {previewing.state.status === "failed" && asked === previewed ? <ErrorNotice error={previewing.state.error} compact={true} /> : null}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={t("batches.start.concurrency")}>
             {(control) => (

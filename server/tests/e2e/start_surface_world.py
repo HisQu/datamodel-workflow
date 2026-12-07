@@ -6,7 +6,8 @@
 Stages, through every real module and with no LLM, the regest start world's vita and its
 one-step Workflow, and two more vitae in the same corpus. The page `start` is the preparation
 of a Run of that Workflow with nothing chosen yet, as "Run this Workflow" opens it: the walk
-narrows one vita to its second regest there, then starts the Workflow on three vitae as a batch.
+narrows one vita to its second regest there, then prepares the Workflow on three vitae as a batch.
+With no PC online, Start waits for an LLM: the starts themselves are `RunPreparation.test.ts`'s.
 Ada Fictional administers the project. Fictional people and texts only.
 """
 

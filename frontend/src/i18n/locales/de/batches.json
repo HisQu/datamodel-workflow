@@ -111,6 +111,7 @@
     "keepVetted": "Rechte und Werkzeuge aus „{{title}}“ übernehmen",
     "many": "viele Dokumente",
     "metadata": "Dokumente mit einem Metadatenwert",
+    "noPcWithProfile": "Keiner deiner PCs bietet die Rechte „{{profile}}“",
     "onPc": "auf {{pc}}",
     "open": "Auf viele Dokumente anwenden",
     "perDocument": "Ein Durchlauf je Dokument",

@@ -5,8 +5,8 @@ import Field from "../../../../ui/forms/Field";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
 import type { CorpusSummary } from "../../../../api/content/corporaApi";
-import { readSourceDocument } from "../../../../api/content/sourcesApi";
 import { segmentNamer } from "../../../../shared/formatting/segmentNames";
+import { useSourceDocumentReader } from "../../../../shared/loading/sourceDocumentReader";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import type { ThreadSubject } from "../threadIntent";
 import { withContext } from "./entrySelection";
@@ -30,9 +30,10 @@ interface UnitChoiceProps {
  */
 export default function UnitChoice({ subject, corpus, onChoose, disabled }: UnitChoiceProps) {
   const { t, i18n } = useTranslation();
-  // Read through the API, not the Documents feature, which imports the Run's preparation (check:entry-cycles).
+  // The session's reader, as the document beside it is read: one read, one outcome (Sol r2).
+  const documents = useSourceDocumentReader();
   const { document: reference } = subject;
-  const load = useCallback((signal: AbortSignal) => readSourceDocument(reference, signal), [reference]);
+  const load = useCallback((signal: AbortSignal) => documents.read(reference, signal), [documents, reference]);
   const { state, reload } = useLoad(load);
   const nameSegment = segmentNamer([corpus], i18n.language);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("sources.document.loading")} onRetry={reload} compact />;

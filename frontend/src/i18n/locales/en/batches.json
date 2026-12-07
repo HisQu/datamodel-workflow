@@ -103,6 +103,7 @@
     "keepVetted": "Keep the permissions and tools of “{{title}}”",
     "many": "many documents",
     "metadata": "Documents with a metadata value",
+    "noPcWithProfile": "None of your PCs offers the permissions “{{profile}}”",
     "onPc": "on {{pc}}",
     "open": "Apply to many documents",
     "perDocument": "One Run per document",

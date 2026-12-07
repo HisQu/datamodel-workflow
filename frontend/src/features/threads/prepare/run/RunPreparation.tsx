@@ -283,7 +283,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     });
   };
 
-  const routes = workflow === null || contentVersion === null || !choosesRoutes ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting, ...(batch === null ? {} : { firstDraft: firstBatchDraft }) };
+  const routes = workflow === null || contentVersion === null || !choosesRoutes ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting, ...(batch === null ? {} : { firstDraft: firstBatchDraft, ...(vetted !== null && batch.keepsVetted ? { profile: vetted.settings.permission_profile } : {}) }) };
 
   return (
     <StartRoutesContext.Provider value={routes}>
@@ -324,7 +324,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
               </OptionLabel>
             )}
             {batch === null ? null : (
-              <BatchFields projectId={projectId} form={batch} onChange={setBatch} chosenKeys={chosenDocuments} corpus={runCorpusSummary} corpusVersion={corpusVersion} vetted={vetted} disabled={starting} />
+              <BatchFields projectId={projectId} form={batch} onChange={(changed) => { if (changed.keepsVetted !== batch.keepsVetted) setChosenRoutes(null); setBatch(changed); }} chosenKeys={chosenDocuments} corpus={runCorpusSummary} corpusVersion={corpusVersion} vetted={vetted} disabled={starting} />
             )}
           </section>
         ) : null}
