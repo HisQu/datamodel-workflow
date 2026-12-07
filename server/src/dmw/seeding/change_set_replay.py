@@ -15,15 +15,20 @@ from dmw.content.public.project import read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
-from dmw.seeding.api_client import ReviewState
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.history_versions import RecordedVersions, Standing, held_revisions, held_versions
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, open_conflicts, review_path
+from dmw.seeding.review_reads import (
+    WITHOUT_BLOCKS,
+    nested_value,
+    open_conflicts,
+    review_findings,
+    review_path,
+)
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient
+    from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient, ReviewState
     from dmw.seeding.library_pins import ProjectPins
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
 
@@ -426,7 +431,7 @@ def _merge(
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
-    findings = ReviewState.model_validate(review).open_findings  # one snapshot with its run IDs
+    findings = review_findings(review)  # the same snapshot as the run IDs it acknowledges
     process_checks = _process_check_ids(review) if historical else set()
     stopping = [
         *(check for check in findings.failing_check_ids if check not in process_checks),
@@ -452,7 +457,7 @@ def _merge(
         change_set.merge_reason or f"Replayed from saved run {change_set.recorded_change_set_id}."
     )
     acknowledgement: JsonValue = None
-    if findings.needs_acknowledgement:
+    if findings.any:
         historical_note = (
             "Its process checks ran on today's process graph, which the version it recorded "
             "was not checked on. "
