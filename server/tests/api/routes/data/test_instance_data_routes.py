@@ -7,6 +7,7 @@ Fictional people, devices and texts only."""
 
 from __future__ import annotations
 
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -360,6 +361,13 @@ def _assert_recorded_regest(
     assert [each(row, "evidence") for row in each(merged, "statements")] == [
         each(row, "evidence") for row in shown
     ]
+    # A vita that names no parts yet reads nothing, not whatever is accepted on its document.
+    unnamed = world.client.get(
+        f"/api/projects/{world.project_id}/knowledge-data/regest-view",
+        headers=world.headers,
+        params={"document": document, "assembled": True},
+    )
+    assert unnamed.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     # The body is a function of what it names: a cache that holds it is told so.
     cached = world.client.get(
         f"/api/projects/{world.project_id}/knowledge-data/regest-view",

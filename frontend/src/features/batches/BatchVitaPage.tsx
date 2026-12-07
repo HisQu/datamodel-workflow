@@ -27,10 +27,11 @@ export default function BatchVitaPage() {
     {state.status === "loaded" ? <>
       {!state.value.manifest.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {state.value.manifest.missingUnits.join(", ")}</p> : null}
       <ul>{state.value.results.map((result) => <li key={result.source}><WorkspaceLink className="app-link underline" route={appPaths.extraction(result.threadId, result.outputEntry)}>{result.source}</WorkspaceLink></li>)}</ul>
-      <ABoxView subject={{ project: state.value.project, document: vita, sources: state.value.manifest.partOutputs, assembled: true, accepted: state.value.results.length > 0 && state.value.results.every((result) => result.state === "accepted"), askInProject: undefined }} statementParts={(number) => <div><span className="app-text-muted text-xs">{t("batches.statementParts")}</span><ul className="flex flex-wrap gap-2 text-xs">{state.value.manifest.membership[number - 1]?.map((source) => {
+      {/* A vita none of whose parts has finished shows only what it waits for. */}
+      {state.value.manifest.partOutputs.length === 0 ? null : <ABoxView subject={{ project: state.value.project, document: vita, sources: state.value.manifest.partOutputs, assembled: true, accepted: state.value.results.length > 0 && state.value.results.every((result) => result.state === "accepted"), askInProject: undefined }} statementParts={(number) => <div><span className="app-text-muted text-xs">{t("batches.statementParts")}</span><ul className="flex flex-wrap gap-2 text-xs">{state.value.manifest.membership[number - 1]?.map((source) => {
         const result = state.value.results.find((result) => result.source === source);
         return result === undefined ? null : <li key={source}><WorkspaceLink className="app-link underline" route={appPaths.extraction(result.threadId, result.outputEntry)}>{source}</WorkspaceLink></li>;
-      })}</ul></div>} />
+      })}</ul></div>} />}
     </> : null}
   </div>;
 }

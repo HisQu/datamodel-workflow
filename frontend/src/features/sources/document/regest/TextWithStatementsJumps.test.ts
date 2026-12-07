@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, useEffect, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -8,11 +8,12 @@ import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
 // The page's jumps and its "Zurück" (#266, #267); how marks and cards read is TextWithStatementsMarks.test.ts.
-const { readRole } = vi.hoisted(() => ({ readRole: vi.fn() }));
+const { readRole, history } = vi.hoisted(() => ({ readRole: vi.fn(), history: { steps: new Array<string | null>(), back: (): void => undefined } }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project-jumps" }) }));
 vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
 vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
-vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
+// The workspace's Back: the browser's one step back, here through the address below.
+vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn(), back: () => { history.back(); } }) }));
 vi.mock("../../../chatReferences", async (original) => ({ ...await original(), SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 
 // Fictional terms and text; no real person, source or term.
@@ -25,11 +26,25 @@ const source = { ref: { documentId: "document", version: "version" }, fullText: 
 const claim: FixtureStatement = { number: 1, note: "", words: [{ start: 4, end: 14, quote: "petitions." }], says: [triple("f1", TYPE, `${MODEL}Factoid`),
   triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Petition`), triple("e1", `${MODEL}petitioner`, `${ENTITY}ada`), triple("ada", TYPE, `${MODEL}Person`)] };
 const attested: FixtureStatement = { number: 2, note: "", words: [{ start: 0, end: 3, quote: "Ada" }], says: [triple("a2", TYPE, `${MODEL}Attestation`), triple("a2", `${MODEL}attests`, `${ENTITY}ada`), triple("ada", TYPE, `${MODEL}Person`), triple("ada", LABEL, text("Ada"))] };
-const ADA = `${ENTITY}ada`;
+const ADA = `entity:${ENTITY}ada`;
+
+/** The page's address as a history of the keys it named: a jump adds a step, anything else changes the last in place. */
+function Address({ opening }: { readonly opening: string | null }) {
+  const [steps, setSteps] = useState<readonly (string | null)[]>([opening]);
+  useEffect(() => {
+    history.steps = [...steps];
+    history.back = () => { setSteps((all) => all.slice(0, -1)); };
+  });
+  return createElement(TextWithStatements, {
+    document: source, project: "project-jumps", regest: servedRegest([{ source: "result-j", model: `model@${"j".repeat(40)}`, statements: [claim, attested] }]), accepted: true,
+    annotations: null, askInProject: undefined, askWith: null, target: steps.at(-1) ?? null,
+    onTarget: (key: string | null, jump: boolean) => { setSteps((all) => (jump ? [...all, key] : [...all.slice(0, -1), key])); },
+  });
+}
 
 let container: HTMLDivElement;
 let root: Root;
-const onTarget = vi.fn();
+let scrolled: ReturnType<typeof vi.fn<(options?: boolean | ScrollIntoViewOptions) => void>>;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
@@ -39,68 +54,73 @@ beforeEach(async () => {
     return (width > 0 ? [{ left: this.startOffset * 10, right: this.endOffset * 10, top: 0, bottom: 16, width, height: 16 }] : []) as unknown as DOMRectList;
   });
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  Element.prototype.scrollIntoView = vi.fn();
+  scrolled = vi.fn<(options?: boolean | ScrollIntoViewOptions) => void>();
+  Element.prototype.scrollIntoView = scrolled;
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: {
     evidence: { classes: [`${MODEL}Attestation`] }, entity_links: [`${MODEL}attests`], entities: [{ classes: [`${MODEL}Person`] }], statements: { content: [`${MODEL}asserts`] },
   } } }));
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-      document: source, project: "project-jumps", regest: servedRegest([{ source: "result-j", model: `model@${"j".repeat(40)}`, statements: [claim, attested] }]), accepted: true,
-      annotations: null, askInProject: undefined, askWith: null, onTarget,
-    })));
-    await Promise.resolve();
-  });
-  await settle();
 });
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   container.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  onTarget.mockClear();
 });
-// A jump moves once its step is in the history, and lands a frame later.
+const open = async (opening: string | null = null) => {
+  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(Address, { opening }))); await Promise.resolve(); });
+  await settle();
+};
+// A jump lands a frame later.
 const settle = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 40)); }); };
 const click = async (element: HTMLElement | null | undefined) => { await act(async () => { element?.focus(); element?.click(); await Promise.resolve(); }); await settle(); };
 const entityBars = () => [...container.querySelectorAll<HTMLElement>("button[data-annotation-id^='evidence:entity:']")];
 const layerBox = () => container.querySelector<HTMLInputElement>("input[type=checkbox]");
 const back = () => [...container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === i18n.t("shell.back"));
 const card = (key: string) => container.querySelector<HTMLElement>(`li[data-statements~=${JSON.stringify(key)}]`);
+const entityCard = () => container.querySelector<HTMLElement>(`li[data-entity=${JSON.stringify(`${ENTITY}ada`)}]`);
+const adaLink = () => [...card("result-j#1")?.querySelectorAll<HTMLButtonElement>("button.app-link") ?? []].find((button) => button.textContent.includes("Ada"));
 
-it("leads from a linked entity in a card to its words and their mark, and back, leaving the entity layer as the reader set it", async () => {
+it("leads from a linked entity in a card to its words and their mark, and back to the earlier key, leaving the entity layer as the reader set it", async () => {
   // Spec: #267 (a linked entity in a statement card leads to its text place and its annotation, and reads as a link);
-  // the orchestrator, 7 Dec: a jump that opens a layer the reader turned off doesn't change that choice, and
-  // "Zurück" restores the earlier key and leaves the layer as the reader set it; #266: "Zurück" for every jump.
-  expect(layerBox()?.checked).toBe(false);
+  // Q3: A (each jump a step in the tab's history, so its Back and "Zurück" return); the orchestrator, 7 Dec: a jump
+  // that shows a layer the reader turned off doesn't change that choice, and Back restores the earlier key.
+  await open();
   await click(card("result-j#1"));
-  expect(onTarget).toHaveBeenLastCalledWith("result-j#1");
-  const link = [...card("result-j#1")?.querySelectorAll<HTMLButtonElement>("button.app-link") ?? []].find((button) => button.textContent.includes("Ada"));
-  expect(link).toBeDefined();
-  await click(link);
+  expect(history.steps).toEqual([null, "result-j#1"]);
+  await click(adaLink());
+  expect(history.steps).toEqual([null, "result-j#1", ADA]);
   expect(entityBars().map((bar) => bar.getAttribute("aria-label"))).toEqual(["Person: Ada"]);
   expect(document.activeElement).toBe(entityBars()[0]);
   expect(layerBox()?.checked).toBe(false);
-  expect(onTarget).toHaveBeenLastCalledWith(`entity:${ADA}`);
   await click(back());
+  expect(history.steps).toEqual([null, "result-j#1"]);
   expect(entityBars()).toEqual([]);
   expect(layerBox()?.checked).toBe(false);
-  expect(onTarget).toHaveBeenLastCalledWith("result-j#1");
   expect(card("result-j#1")?.classList.contains("app-evidence-focused")).toBe(true);
-  expect(document.activeElement).toBe(link);
 });
 
-it("leads from an entity's mark to its card in the entity overview, and back to the mark", async () => {
-  // Spec: #266 (a click on a mark's bar leads to the entity's card; "Zurück" returns to where the reader came from).
+it("leads from an entity's mark to its card, also from the mark a link revealed, and only the reader's jumps are steps", async () => {
+  // Spec: #266 (a click on a mark's bar leads to the entity's card); Sol review of 7 Dec (a mark a link revealed leads
+  // to its card too); the orchestrator, 7 Dec: only a jump the reader makes is a step: not a layer toggle or a hover.
+  await open();
+  await click(adaLink());
+  await click(entityBars()[0]);
+  expect(document.activeElement).toBe(entityCard());
+  expect(entityBars()).toHaveLength(1);
+  expect(history.steps).toEqual([null, ADA]);
   await click(layerBox());
-  const bar = entityBars()[0];
-  await click(bar);
-  const entityCard = container.querySelector<HTMLElement>(`li[data-entity=${JSON.stringify(ADA)}]`);
-  expect(document.activeElement).toBe(entityCard);
-  await click(back());
-  expect(document.activeElement).toBe(entityBars()[0]);
+  await act(async () => { entityBars()[0]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+  expect(history.steps).toEqual([null, ADA]);
+});
+
+it("opens at the page's top, choosing nothing and saying nothing, for a key no longer on the page", async () => {
+  // Spec: the orchestrator, 7 Dec: Back to a key whose statement or entity isn't on the page (another result loaded)
+  // lands at the page top with no error.
+  await open("result-gone#4");
+  expect(container.querySelector(".app-evidence-focused")).toBeNull();
+  expect(scrolled.mock.contexts).toContain(container.firstElementChild);
   expect(back()).toBeUndefined();
-  expect(layerBox()?.checked).toBe(true);
 });

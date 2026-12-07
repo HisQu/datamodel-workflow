@@ -9,11 +9,11 @@ import RegestSections from "./RegestSections";
 import { documentEntities, entityKey, entityOfKey } from "./entities/regestEntities";
 import { clauseLinks, clauseReadings } from "./clauseReadings";
 import { entityPartsShown, useRegestReadability } from "./useRegestReadability";
-import { useRegestJumps } from "./regestJumps";
+import { useAddressedKey, useRegestJumps } from "./regestJumps";
 import { isLaidOut, itemKeys, modelCommits, regestParts, wordsOf, type PlacedStatement, type RegestResult } from "./regestParts";
 import { RegestActionsContext, type RegestActions } from "../actions";
 import { type AboxViews, displayKeyOf, type EvidenceMark, type MarkedTextProps, orderedLabels, sentenceCase, termName, type ViewDocument } from "../host";
-import { individualsByView, termCardsOf, type ServedRegestView } from "../servedView";
+import { commitOf, individualsByView, termCardsOf, type ServedRegestView } from "../servedView";
 import { DetailLevelContext } from "../statements/detailLevel";
 import { statementCard } from "../statements/statementCard";
 import { absorbNamedIndividuals, classesAbove, describeStatement, type EntityGroupShape, type Individual, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../statements/statementModel";
@@ -52,9 +52,12 @@ interface TextWithStatementsProps {
   readonly representation?: "statements" | "annotations" | "questions";
   /** What follows the text's first part where neither statements nor annotations do, such as its questions. */
   readonly after?: ReactNode;
-  /** The statement the address names (its key), chosen and revealed once laid out; `onTarget` follows each choice. */
+  /**
+   * The key the address names (a statement's or `entity:<iri>`), chosen and revealed once laid out; `onTarget` follows
+   * each choice, with `jump` where the reader jumped to it: a step of its own in the page's history (#266).
+   */
   readonly target?: string | null;
-  readonly onTarget?: (key: string | null) => void;
+  readonly onTarget?: (key: string | null, jump: boolean) => void;
   /** What shows with the text and its own actions, first in the reading's control row. */
   readonly controls?: ReactNode;
   /** Whether the page warns about anchors whose words could not be placed, each leading to its card. */
@@ -75,7 +78,10 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const container = useRef<HTMLDivElement>(null);
-  const { selected, setSelected, shownEntity, choose, jump, landOn } = useRegestJumps(container, actions, onTarget);
+  const choice = useRegestJumps(container, actions, onTarget);
+  const { selected, choose, landOn, reveal } = choice;
+  // A chosen entity's words are marked, whatever the reader chose to show (#267): the reader's choice stays theirs.
+  const chosenEntities = useMemo(() => new Set((selected ?? []).flatMap((key) => entityOfKey(key) ?? [])), [selected]);
   const language = i18n.resolvedLanguage ?? "en";
   const results = useMemo(() => regest.results.map((result): RegestResult => ({ ...result, accepted })), [regest, accepted]);
   const placement = useMemo(() => regestParts(document.segments, results), [document.segments, results]);
@@ -97,13 +103,24 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   const viewUnreadable = commits.some((commit) => views.get(commit)?.kind === "unreadable");
   // Results that read with the same view form one group and pool their name-only statements and links.
   const groupOf = useCallback((commit: string) => viewGroup(views.get(commit)), [views]);
+  // Their individuals pool as they are laid out, by the view the page reads them with: D pools by the view a release
+  // binds, and a release that binds none reads here with the project's current one.
+  const groupPools = useMemo(() => {
+    const byGroup = new Map<string, Map<string, Individual>>();
+    for (const result of results) {
+      const pool = byGroup.get(groupOf(commitOf(result.model))) ?? new Map<string, Individual>();
+      byGroup.set(groupOf(commitOf(result.model)), pool);
+      for (const [key, individual] of pools.get(result.view) ?? []) if (!pool.has(key)) pool.set(key, individual);
+    }
+    return byGroup;
+  }, [results, pools, groupOf]);
   const { byPart, unplaced } = useMemo(() => {
     // Each statement is laid out once, by its project's profile and its model version's terms
     // (AB-5); until both are read, the text shows without them, so nothing jumps when they come.
     if (!laidOut) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
-      const descriptions = describeStatement(placed.statement, pools.get(placed.view) ?? NO_INDIVIDUALS);
+      const descriptions = describeStatement(placed.statement, groupPools.get(groupOf(placed.modelCommit)) ?? NO_INDIVIDUALS);
       return layOutStatement(descriptions, profileOf(views.get(placed.modelCommit)), (iri) => terms?.get(iri)?.parents ?? []);
     };
     const absorbed = (statements: readonly PlacedStatement[]) => grouped(statements, (placed) => groupOf(placed.modelCommit)).flatMap((own) => absorbNamedIndividuals(own, layOut));
@@ -111,7 +128,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbed(statements))])),
       unplaced: saidFirst(absorbed(placement.unplaced)),
     };
-  }, [placement, laidOut, pools, groupOf, cards, views]);
+  }, [placement, laidOut, groupPools, groupOf, cards, views]);
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
   // Where the profile shapes a card, only a line that reads as one is a statement; one that only names an entity is not
   // numbered (usability round 3). Each line reads by the view of its own release (DV-4).
@@ -240,11 +257,11 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     });
     // With entity annotation on, each mention of an entity carries its kind's mark in its group's colour, alongside
     // the statements' (A4); every mention of one entity leads to its one card.
-    const entityMarks = entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap(piecesIn).filter((piece) => readability.entityParts.has(piece.part) || card.individual.iri === shownEntity).map((piece): EvidenceMark => ({
+    const entityMarks = entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap(piecesIn).filter((piece) => readability.entityParts.has(piece.part) || chosenEntities.has(card.individual.iri)).map((piece): EvidenceMark => ({
       key: entityKey(card.individual.iri), start: piece.start, end: piece.end, label: entityKind(card.individual, group.shape), tone: entityKind(card.individual, group.shape), ...(group.shape?.colour == null ? {} : { colour: group.shape.colour }),
     }))));
     return [...statementMarks, ...entityMarks];
-  }, [results, statementLabels, statementTones, statementColours, numbers, conclusions, clauses, clauseKind, entityKind, familyColour, t, readability.entityParts, shownEntity, piecesIn, entityGroupsShown]);
+  }, [results, statementLabels, statementTones, statementColours, numbers, conclusions, clauses, clauseKind, entityKind, familyColour, t, readability.entityParts, chosenEntities, piecesIn, entityGroupsShown]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -254,56 +271,32 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     onPoint: (keys: readonly string[] | null) => { startTransition(() => { setPointed(keys === null ? null : linesOf(keys)); }); },
     onSelect: (keys: readonly string[]) => {
       const lines = linesOf(keys);
-      if (selected !== null && lines.every((key) => selected.includes(key))) {
+      const chosen = selected !== null && lines.every((key) => selected.includes(key));
+      // An entity's mark leads to its card in the entity overview, also once its entity is chosen (#266).
+      const entity = lines.every((key) => entityOfKey(key) !== null) ? entityOfKey(lines[0] ?? "") : null;
+      if (entity !== null) {
+        choose(lines, !chosen);
+        requestAnimationFrame(() => { landOn(container.current?.querySelector(`[data-entity=${JSON.stringify(entity)}]`), "start", true); });
+      } else if (chosen) {
         choose(null);
-        return;
+      } else {
+        // A statement's leads to its card and its words.
+        choose(lines, true);
+        reveal(lines);
       }
-      // An entity's mark leads to its card in the entity overview (#266); a statement's, to its card and its words.
-      const entities = lines.flatMap((key) => { const iri = entityOfKey(key); return iri === null ? [] : [iri]; });
-      jump(() => {
-        choose(lines, shownEntity !== null && entities.includes(shownEntity) ? shownEntity : null);
-        if (entities.length === 0 || entities.length < lines.length) reveal(lines);
-        else requestAnimationFrame(() => { landOn(container.current?.querySelector(`[data-entity=${JSON.stringify(entities[0])}]`), "start", true); });
-      });
     },
   };
 
-  // The other side comes into view, clear of sticky parts (their `scroll-margin`): the card for chosen words, the words
-  // for a chosen card. `focusWords`: the card's source control moves focus to the words' mark too.
-  const reveal = useCallback((lines: readonly string[], focusWords = false) => {
-    requestAnimationFrame(() => {
-      const root = container.current;
-      landOn(root?.querySelector(`[data-statements~=${JSON.stringify(lines[0] ?? "")}]`), "nearest");
-      // The chosen lines' first words, by their keys: a preview still pending highlights other words (Sol review R3, #260).
-      const words = lines.length === 0 ? null : root?.querySelector<HTMLElement>(lines.map((key) => `[data-evidence-keys~=${JSON.stringify(key)}]`).join(", "));
-      landOn(words, "nearest");
-      if (!focusWords) return;
-      const bar = lines.map((key) => root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)).find((found) => found != null);
-      (bar ?? words)?.focus({ preventScroll: true });
-    });
-  }, [landOn]);
-  /** Chooses the statement as a jump, unlike `onSelect` never letting it go, and reveals both sides. */
+  /** Jumps to the statement, unlike `onSelect` never letting it go, and reveals both sides. */
   const show = (keys: readonly string[], focusWords = false) => {
     const lines = linesOf(keys);
-    jump(() => {
-      choose(lines);
-      reveal(lines, focusWords);
-    });
+    if (selected === null || !lines.every((key) => selected.includes(key))) choose(lines, true);
+    reveal(lines, focusWords);
   };
   const revealWords = (keys: readonly string[]) => { show(keys, true); };
-  // The statement a shared address names is chosen and revealed once it is laid out, and again when the address
-  // changes, as the warning's links change it.
-  // Each new target once: letting a statement go clears the address, and choosing one writes it, already shown.
-  const targetKey = target === null || !laidOut || !lineKeys.has(target) ? null : linesOf([target]).join(" ");
-  const targetShown = targetKey !== null && selected !== null && targetKey.split(" ").every((key) => selected.includes(key));
-  const [seenTarget, setSeenTarget] = useState<string | null>(null);
-  if (targetKey !== seenTarget) {
-    setSeenTarget(targetKey);
-    if (targetKey !== null && !targetShown) setSelected(targetKey.split(" "));
-  }
-  useEffect(() => {
-    if (targetKey !== null) reveal(targetKey.split(" "));
-  }, [targetKey, reveal]);
+  // The key the address names, a statement's or an entity's on the page; one no longer on it names nothing here.
+  const entityIris = useMemo(() => new Set(entityGroupsShown.flatMap((group) => group.cards.map((card) => card.individual.iri))), [entityGroupsShown]);
+  useAddressedKey(target === null || !laidOut ? null : lineKeys.has(target) || entityIris.has(entityOfKey(target) ?? "") ? linesOf([target]) : [], choice);
   const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
   // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
   const nameOf = useCallback((iri: string) => {
@@ -334,20 +327,18 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   const entityKinds = new Map(entityGroupsShown.flatMap((group) => group.cards.map((card) => [card.individual.iri, entityKind(card.individual, group.shape)] as const)));
   const entityKindOf = (iri: string) => entityKinds.get(iri);
   // A name with a card, or a part named in a card, leads there (Daniel's underlined names).
-  const leadTo = (selector: string) => { jump(() => { landOn(container.current?.querySelector(selector), "start", true); }); };
+  const leadTo = (selector: string) => { landOn(container.current?.querySelector(selector), "start", true); };
   const partOfName = new Map([...textNames].map(([segmentPath, name]) => [nameInDocument(name, documentName), `segment-${segmentPath}`] as const));
-  // A linked entity in a card leads to its words in the text and their mark (#267), drawn for this jump even where
+  // A linked entity in a card leads to its words in the text and their mark (#267), drawn while it is chosen even where
   // the reader turned entity annotation off, which stays their choice; an entity with no words here, to its card.
   const onEntity = (iri: string) => {
     const key = entityKey(iri);
-    jump(() => {
-      choose([key], iri);
-      requestAnimationFrame(() => {
-        const root = container.current;
-        const words = root?.querySelector(`[data-evidence-keys~=${JSON.stringify(key)}]`);
-        landOn(words ?? root?.querySelector(`[data-entity=${JSON.stringify(iri)}]`), "center", words == null);
-        root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)?.focus({ preventScroll: true });
-      });
+    choose([key], !(selected?.includes(key) ?? false));
+    requestAnimationFrame(() => {
+      const root = container.current;
+      const words = root?.querySelector(`[data-evidence-keys~=${JSON.stringify(key)}]`);
+      landOn(words ?? root?.querySelector(`[data-entity=${JSON.stringify(iri)}]`), "center", words == null);
+      root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)?.focus({ preventScroll: true });
     });
   };
   const leads = { entityKind: entityKindOf, onEntity, onPart: (name: string) => { const target = partOfName.get(name); if (target !== undefined) leadTo(`[id=${JSON.stringify(target)}]`); } };

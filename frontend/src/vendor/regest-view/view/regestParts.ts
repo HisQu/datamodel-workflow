@@ -33,8 +33,6 @@ export interface PlacedStatement {
   readonly source: string;
   /** The commit of the model version it was written against, where its terms are named and open. */
   readonly modelCommit: string;
-  /** The view its result reads with, whose individuals it names (`individualsByView`). */
-  readonly view: string | null;
   /** Whether its result is accepted; a proposal's statements are told apart (F154). */
   readonly accepted: boolean;
   readonly statement: ServedStatement;
@@ -62,7 +60,6 @@ export function regestParts(segments: readonly DocumentSegment[], results: reado
         key: `${result.source}#${String(statement.number)}`,
         source: result.source,
         modelCommit: commitOf(result.model),
-        view: result.view,
         accepted: result.accepted,
         statement,
       };

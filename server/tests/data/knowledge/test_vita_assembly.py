@@ -8,8 +8,18 @@ from typing import Final
 
 import pytest
 
-from dmw.data import RecordedEvidence, RecordedStatement, VitaPart, assemble_vita, vita_statements
+from dmw.data import (
+    KnowledgeIris,
+    RecordedEvidence,
+    RecordedStatement,
+    VitaPart,
+    assemble_vita,
+    vita_statements,
+)
+from dmw.data.knowledge.graphs.instance_assertions import named_under
 from dmw.kernel.checks import ClaimKind
+from dmw.kernel.ids import ThreadId
+from dmw.kernel.refs import ThreadEntryRef
 
 DOCUMENT: Final = "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40
 OTHER: Final = "0192f0c1-0000-7000-8000-000000000002@" + "a" * 40
@@ -96,3 +106,25 @@ def test_a_part_gives_its_vita_only_the_statements_with_words_in_it() -> None:
     elsewhere = _statement("<urn:dmw:entity:b> <http://x/p> <http://x/q> .", "B", 0, document=OTHER)
 
     assert vita_statements(DOCUMENT, [here, elsewhere]) == (here,)
+
+
+def test_a_statement_taken_into_a_vita_keeps_the_individuals_its_part_names() -> None:
+    # Spec: W-14 with Q-118 (b): an assembled vita served by D names each statement's
+    # individuals as its own part's recording does, so two parts' agents that both write
+    # `entity:p1` for different people still name two people.
+    iris = KnowledgeIris("http://dmw.example.invalid/id")
+    ada = _statement('<urn:dmw:entity:p1> <https://example.invalid/name> "Ada" .', "Ada", 0)
+    berta = _statement(
+        "<urn:dmw:entity:p1> <https://example.invalid/knows> <urn:dmw:entity:p2> .", "Ber", 4
+    )
+    first, second = ThreadEntryRef(ThreadId.generate(), 3), ThreadEntryRef(ThreadId.generate(), 5)
+
+    (named_ada,) = named_under(ada, first, iris).triples
+    (named_berta,) = named_under(berta, second, iris).triples
+
+    def entity(part: ThreadEntryRef, local: str) -> str:
+        return iris.extracted_entity(part.thread_id, part.entry_number, local).value
+
+    knows = "<https://example.invalid/knows>"
+    assert named_ada == f'<{entity(first, "p1")}> <https://example.invalid/name> "Ada" .'
+    assert named_berta == f"<{entity(second, 'p1')}> {knows} <{entity(second, 'p2')}> ."

@@ -103,5 +103,5 @@ export function servedRegest(results: readonly FixtureResult[], { document = { i
 
 /** The view's placed statements of a served body, in its results' order, as `regestParts` keys them. */
 export function placedOf(body: ServedRegestView, accepted = true) {
-  return body.results.flatMap((result) => result.statements.map((statement) => ({ key: `${result.source}#${String(statement.number)}`, source: result.source, modelCommit: result.model.slice(result.model.indexOf("@") + 1), view: result.view, accepted, statement })));
+  return body.results.flatMap((result) => result.statements.map((statement) => ({ key: `${result.source}#${String(statement.number)}`, source: result.source, modelCommit: result.model.slice(result.model.indexOf("@") + 1), accepted, statement })));
 }

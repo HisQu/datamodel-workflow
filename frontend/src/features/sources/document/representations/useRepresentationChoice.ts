@@ -1,5 +1,5 @@
 import { useCallback, useContext } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { SessionContext } from "../../../../session/sessionContext";
 import { setStoredString, useStoredString } from "../../../../shared/storage/storedString";
 import { openingRepresentation, representationOf, type Representation } from "./documentRepresentations";
@@ -12,8 +12,8 @@ export interface RepresentationChoice {
   readonly target: DocumentTarget;
   /** The person's choice: remembered for this project and written to the address. */
   readonly choose: (representation: Representation) => void;
-  /** Changes what the address names, in place, so it can be shared. */
-  readonly setTarget: (change: Partial<DocumentTarget>) => void;
+  /** Changes what the address names, so it can be shared: in place, or with `jump` as a step of its own (#266). */
+  readonly setTarget: (change: Partial<DocumentTarget>, jump?: boolean) => void;
 }
 
 /**
@@ -24,16 +24,14 @@ export interface RepresentationChoice {
  */
 export function useRepresentationChoice(projectId: string, available: readonly Representation[]): RepresentationChoice {
   const [search, setSearch] = useSearchParams();
-  // In place: the entry keeps its state, such as the step a jump on the page made (#266).
-  const state: unknown = useLocation().state;
   const target = documentTargetOf(search);
   const session = useContext(SessionContext)?.session;
   const person = session?.status === "signedIn" ? session.session.account.userId : "";
   const storageKey = `dmw.documents.representation.${person}.${projectId}`;
   const remembered = representationOf(useStoredString(storageKey));
-  const setTarget = useCallback((change: Partial<DocumentTarget>) => {
-    setSearch((current) => withDocumentTarget(current, change), { replace: true, state });
-  }, [setSearch, state]);
+  const setTarget = useCallback((change: Partial<DocumentTarget>, jump = false) => {
+    setSearch((current) => withDocumentTarget(current, change), { replace: !jump });
+  }, [setSearch]);
   const choose = useCallback((representation: Representation) => {
     setStoredString(storageKey, representation);
     setTarget({ shown: representation, statement: null, span: null });

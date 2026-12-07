@@ -64,7 +64,7 @@ it("numbers a kind only where it repeats, the mark and its card alike, and opens
     expect(second?.classList.contains("app-evidence-focused")).toBe(true);
     // Choosing the other card writes it to the address.
     await act(async () => { container.querySelector<HTMLElement>('li[data-statements~="result-k#1"]')?.click(); await Promise.resolve(); });
-    expect(onTarget).toHaveBeenLastCalledWith("result-k#1");
+    expect(onTarget).toHaveBeenLastCalledWith("result-k#1", true);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

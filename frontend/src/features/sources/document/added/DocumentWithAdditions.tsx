@@ -187,7 +187,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     after={showing === "questions" ? <ConnectedQuestions questions={questions} /> : undefined}
     target={address.statement}
     // A chosen record writes its representation too, so a shared address opens it whatever the reader chose before.
-    onTarget={(statement) => { setTarget({ shown: "statements", statement }); }}
+    onTarget={(statement, jump) => { setTarget({ shown: "statements", statement }, jump); }}
     span={address.span}
     onSpan={(span) => { setTarget({ shown: "annotations", span }); }}
     anchorWarnings

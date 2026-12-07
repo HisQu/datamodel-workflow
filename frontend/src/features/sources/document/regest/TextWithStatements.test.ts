@@ -474,9 +474,9 @@ async function lineOfX(project: string, yView: string): Promise<{ readonly line:
   const root = createRoot(container);
   act(() => {
     root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, { document: source, project, annotations: null, askInProject: undefined, askWith: null, accepted: true, regest: servedRegest([
-      // D pools the individuals of the results that read with one view (the one each release binds, as D reads it).
+      // As D serves them: each by the view its release binds, none (null) where D can't read one.
       { source: "result-x", model: `model@${x}`, view: "view@v1", statements: [provision] },
-      { source: "result-y", model: `model@${y}`, view: yView === "view@v2" ? yView : "view@v1", statements: [vacancy, { ...named, number: 2 }] },
+      { source: "result-y", model: `model@${y}`, view: yView === "unreachable" ? null : yView, statements: [vacancy, { ...named, number: 2 }] },
     ]) })));
   });
   await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });

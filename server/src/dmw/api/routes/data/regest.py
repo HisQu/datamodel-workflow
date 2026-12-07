@@ -39,15 +39,12 @@ from dmw.data import (
     InstanceDataFacts,
     RegestResultGraph,
     RegestView,
-    VitaPart,
-    assemble_vita,
     numbered_statements,
     project_regest,
     project_regest_turtle,
     regest_sources,
     source_graph_quads,
     source_segment_paths,
-    vita_statements,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
@@ -113,6 +110,9 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
         replace(text, segment_path=paths.get(text.key))
         for text in regest_sources(_graph(canonical_n_triples(source_quads)))
     )
+    if assembled and not sources:
+        # Without its parts, a vita would read whatever happens to be accepted on it.
+        raise DmwError(ErrorCode.REQUEST_VALIDATION_FAILED, "An assembled vita names its parts.")
     if sources is None:
         records = await knowledge.accepted_data.accepted_on_document(project, reference)
         data = [_recorded(record, reference, caller) for record in records]
@@ -156,31 +156,14 @@ def _recorded(record: ExtractionRecord, document: VersionRef, caller: DataCaller
 
 
 def _assembled(parts: list[_Data], vita: VersionRef, caller: DataCaller) -> _Data:
-    """The parts of `vita` as the one result its assembly makes (W-14): each part's statements
-    with words in it, merged by `assemble_vita`, written as a draft under the first part, so
-    a statement shared by parts shows once, numbered as the assembly's membership counts."""
-    if not parts:
-        raise DmwError(ErrorCode.REQUEST_VALIDATION_FAILED, "An assembled vita needs its parts.")
+    """The parts of `vita` as the one result its assembly makes (W-14), as D writes it
+    (`vita_on_document`): a statement shared by parts shows once, numbered as the assembly's
+    membership counts."""
     if len({part.instance.model for part in parts}) > 1:
         raise DmwError(ErrorCode.REQUEST_VALIDATION_FAILED, "A vita's parts share one data model.")
-    merged = assemble_vita(
-        str(vita),
-        (),
-        [
-            VitaPart(
-                str(part.source),
-                str(part.source),
-                vita_statements(str(vita), part.instance.statements),
-            )
-            for part in parts
-        ],
-    )
     first = parts[0]
-    instance = first.instance.model_copy(
-        update={"entity_root": None, "statements": merged.statements}
-    )
-    quads = caller.knowledge.accepted_data.draft_on_document(
-        first.project_id, first.source, instance, vita
+    instance, quads = caller.knowledge.accepted_data.vita_on_document(
+        first.project_id, [(part.source, part.instance) for part in parts], vita
     )
     revision = "assembled:" + ",".join(part.revision for part in parts)
     return _Data(first.source, revision, first.project_id, instance, quads)

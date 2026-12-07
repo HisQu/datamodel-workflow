@@ -14,7 +14,7 @@ const archive = individual("urn:archive1", [`${M}Unit`], null, "S 484 184vs.");
 const date = individual("urn:date1", [`${M}DateRecord`]);
 const statement: ServedStatement = { number: 1, key: "r#1", note: "", subjects: [], rows: [], evidence: [], anchors: [], triples: [] };
 const line = (key: string, accepted: boolean, said: ShownStatement<PlacedStatement>["layout"]["said"], evidence: ShownStatement<PlacedStatement>["layout"]["evidence"] = []): ShownStatement<PlacedStatement> => ({
-  shown: { key, source: "r", modelCommit: "c", view: null, accepted, statement },
+  shown: { key, source: "r", modelCommit: "c", accepted, statement },
   layout: { said, evidence },
   absorbed: [],
 });
