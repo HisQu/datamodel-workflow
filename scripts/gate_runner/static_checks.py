@@ -4,14 +4,17 @@
 
 from __future__ import annotations
 
+import io
 import json
-from typing import TYPE_CHECKING, Final
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from typing import TYPE_CHECKING, Final, TextIO
 
 from .common import CHECK_RECIPE, GateError, run, tool
 from .phases import PhaseStatus
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from .phases import PhaseLog
@@ -45,32 +48,71 @@ def check_recipes(snapshot: Path, *, group: str | None = None) -> list[str]:
     return [leaf for leaf in found if {"group": group} in recipes[leaf]["attributes"]]
 
 
-def run_static_checks(
+def run_static_checks(  # noqa: PLR0913 - the one way the static leaves run
     snapshot: Path,
     phases: PhaseLog,
     environment: dict[str, str] | None = None,
     *,
     keep_going: bool = False,
     recipes: list[str] | None = None,
+    parallel: int = 1,
 ) -> None:
     """Each recipe as its own phase, in order; the first failure ends them, as in just. With
     `keep_going` (the gate's static lane, `just check-leaves`), every recipe runs and the
-    failures end the run after. `recipes`, a subset in their order, leaves out those `just
-    check-leaves` may reuse; the gate runs every applicable leaf."""
+    failures end the run after; with `parallel` above 1 too (the gate's static lane), the
+    first recipe runs alone and the others that many at a time, each one's output printed whole
+    when it ends. `recipes`, a subset in their order, leaves out those `just check-leaves` may
+    reuse; the gate runs every applicable leaf."""
     recipes = check_recipes(snapshot) if recipes is None else recipes
-    failed: list[str] = []
-    for recipe in recipes:
+
+    def passed(recipe: str, output: TextIO | None = None) -> bool:
         try:
             with phases.phase(recipe) as phase:
-                run([tool("just"), recipe], snapshot, environment, phase=phase)
+                run([tool("just"), recipe], snapshot, environment, output=output, phase=phase)
         except GateError as failure:
             if not keep_going:
                 raise
-            print(failure, flush=True)
-            failed.append(recipe)
+            print(failure, file=output, flush=True)
+            return False
+        return True
+
+    if keep_going and parallel > 1 and recipes:
+        # The justfile's first, check-generated, names a stale generated file before the
+        # typechecks that read it run.
+        failed = [] if passed(recipes[0]) else recipes[:1]
+        failed += _side_by_side(recipes[1:], parallel, passed, phases)
+    else:
+        failed = [recipe for recipe in recipes if not passed(recipe)]
     if failed:
         message = f"{len(failed)} of {len(recipes)} recipes failed: {', '.join(failed)}"
         raise GateError(message)
+
+
+def _side_by_side(
+    recipes: list[str], workers: int, passed: Callable[[str, TextIO], bool], phases: PhaseLog
+) -> list[str]:
+    """The failed of `recipes`, run `workers` at a time; an interrupt stops what runs."""
+    printing = threading.Lock()
+
+    def buffered(recipe: str) -> bool:
+        output = io.StringIO()
+        outcome = passed(recipe, output)
+        with printing:
+            print(f"\n== {recipe}: {'passed' if outcome else 'FAILED'}", flush=True)
+            print(output.getvalue(), end="", flush=True)
+        return outcome
+
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        outcomes = dict(zip(recipes, pool.map(buffered, recipes), strict=True))
+    except BaseException:
+        pool.shutdown(wait=False, cancel_futures=True)
+        for phase in phases.phases:
+            phase.stop()
+        raise
+    finally:
+        pool.shutdown()
+    return [recipe for recipe in recipes if not outcomes[recipe]]
 
 
 def leaf_table(leaves: list[str], phases: PhaseLog, reused: Mapping[str, str] | None = None) -> str:

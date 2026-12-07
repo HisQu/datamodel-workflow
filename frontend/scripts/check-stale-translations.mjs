@@ -6,7 +6,7 @@
 // source whose German text is gone is listed too; `--accept` drops it.
 //
 //   npm run i18n:stale              list stale and untranslated keys
-//   npm run i18n:stale -- --summary print the counts only (part of `npm run check`)
+//   npm run i18n:stale -- --summary print the counts only (part of `just check-web`)
 //   npm run i18n:stale -- --accept  record the current English as the source of every
 //                                   German text, after a translation pass
 //   npm run i18n:stale -- --accept <key> …  the same for single keys

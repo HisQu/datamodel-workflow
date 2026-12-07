@@ -93,10 +93,13 @@ LANES: Final = {
     # The checks that need no database. Measured in dmw-gate-linux-8175497d-0afe (31 Oct 2026,
     # every static leaf and 2,765 database-free server tests): 4.4 GB peak rise, 5.6 min; ram_gb 5
     # since 29 Oct (the fleet owner's sizing of the same checks). est_min: 70 runs of the night of
-    # 31 Oct averaged 5.4 min.
+    # 31 Oct averaged 5.4 min. Since its leaves run side by side (gate-speed-runner, 7 Dec 2026):
+    # ram_gb 8 is a first guess, unmeasured: one after another they peaked at 3.0 GB anonymous of
+    # the 6 GB limit (dmw-gate-static-22662aba-47203245 and the five before), and the web app's
+    # lint and tests, the largest, now overlap.
     "static": Lane(
         needs=frozenset(),
-        ask=Ask(cores=4, ram_gb=5, est_min=8),
+        ask=Ask(cores=4, ram_gb=8, est_min=8),
         stages=frozenset({Stage.STATIC, Stage.DB_FREE_TESTS}),
         ships_gta=True,
         node=True,
