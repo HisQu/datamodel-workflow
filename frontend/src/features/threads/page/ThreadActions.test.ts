@@ -11,6 +11,8 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../hosting/HandOffDialog", () => ({ default: () => null }));
 vi.mock("../removal/RemoveRunDialog", () => ({ default: () => null }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
+const preparation = vi.hoisted(() => ({ prepare: vi.fn() }));
+vi.mock("../prepare", () => ({ useThreadPreparation: () => preparation }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -32,7 +34,10 @@ afterEach(async () => {
 async function show(fork: Record<string, unknown>, onForkAt: ((entryNumber: number) => void) | null, answer: Record<string, unknown> | null = null, latest: Record<string, unknown> = fork): Promise<void> {
   const answering = answer === null ? [] : [{ action: "answer_request", target: "2", ...answer }];
   const viewer = { actions: [{ action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" }, { action: "fork", target: null, ...fork }, { action: "fork_at_latest", target: null, ...latest }, ...answering] };
-  const overview = { projectId: "fictional-project", workflow: null, attachedConnector: null, bindings: {}, settings: {}, title: "Release the fictional register", viewer };
+  await render({ projectId: "fictional-project", workflow: null, attachedConnector: null, bindings: {}, settings: {}, title: "Release the fictional register", viewer }, onForkAt);
+}
+
+async function render(overview: Record<string, unknown>, onForkAt: ((entryNumber: number) => void) | null): Promise<void> {
   const context = { threadId: "thread-1", overview, onForkAt } as unknown as ThreadContextValue;
   const runner = { state: { status: "idle" }, act: vi.fn() } as unknown as StepRunner;
   await act(async () => {
@@ -40,6 +45,23 @@ async function show(fork: Record<string, unknown>, onForkAt: ((entryNumber: numb
     await Promise.resolve();
   });
 }
+
+it("starts many documents in the Run's preparation, beginning from this Run's process schema, versions and settings", async () => {
+  // Spec: SB-21, F31 and UC-8: no modal; a batch is a Run's preparation whose first values are the vetted Run's.
+  const settings = { route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, permission_profile: "dmw_tools_only" };
+  const bindings = { content_version: "content@c1", corpus_version: "letters@v1" };
+  const viewer = { actions: [{ action: "run_on_many", target: null, refusal: null, concern: null, remedy: null }] };
+  await render({ projectId: "fictional-project", workflow: "annotate@w1", attachedConnector: null, bindings, settings, title: "Annotate letter 1", viewer }, null);
+  const many = [...container.querySelectorAll("button")].find((button) => button.textContent === "batches.start.open");
+  await act(async () => { many?.click(); await Promise.resolve(); });
+  expect(preparation.prepare).toHaveBeenCalledWith(expect.objectContaining({
+    kind: "run",
+    workflow: "annotate@w1",
+    contentVersion: "content@c1",
+    entries: [],
+    batchFrom: { title: "Annotate letter 1", settings, corpusVersion: "letters@v1" },
+  }));
+});
 
 it("leads with Fork for a viewer who may propose changes but not write in the Run, and forks at the latest entry", async () => {
   // Spec: Sol's round on 2912df2bd, P2 1: opening a fork is the right to propose changes; whether a fork may start is its

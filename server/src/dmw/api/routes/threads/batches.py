@@ -89,10 +89,11 @@ async def plan_batch(project_id: str, body: PlanBatchBody, caller: Caller) -> Ba
             scope=body.scope,
             source=body.source,
             settings=body.settings,
-            thread_settings=body.thread_settings,
+            thread_settings=caller.threads.starts.start_settings(body.thread_settings, body.routes),
             connector_id=ConnectorId.parse(body.connector_id),
             actor=caller.principal.user_id,
             client_key=body.client_request_id,
+            child_inputs=body.input_values,
         )
     )
     return await _view(caller, batch)

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addEntry, entryBindings, selectionError } from "./entrySelection";
+import { addEntry, entryBindings, selectionError, withContext } from "./entrySelection";
 import type { ThreadSubject } from "../threadIntent";
 
 const entry = (id: string, segmentPath?: string): ThreadSubject => ({ document: { documentId: id, version: "v1" }, label: id, ...(segmentPath === undefined ? {} : { segmentPath }) });
@@ -26,4 +26,14 @@ it("keeps the order and makes the first entry the subject", () => {
   const entries = [entry("a"), entry("c", "part.1"), entry("b")];
   expect(entryBindings(entries)).toEqual({ subject: "a@v1", selection: ["a@v1", "c@v1#part.1", "b@v1"] });
   expect(entryBindings([entry("a")])).toEqual({ subject: "a@v1" });
+});
+
+// Spec: #104 with #258: a regest holds the head it is read with; a head two regests of one vita share is read once, and
+// it stays while a regest it leads does (Sol r3: removing the first regest took the shared head along).
+it("reads each entry with its context, a shared head once, and keeps the head while a regest it leads stays", () => {
+  const first = withContext(entry("vita", "subentry.1"), "head");
+  const second = withContext(entry("vita", "subentry.2"), "head");
+  expect(entryBindings([first, second])).toEqual({ subject: "vita@v1#subentry.1", selection: ["vita@v1#subentry.1", "vita@v1#head", "vita@v1#subentry.2"] });
+  expect(entryBindings([first, second].filter((each) => each !== first))).toEqual({ subject: "vita@v1#subentry.2", selection: ["vita@v1#subentry.2", "vita@v1#head"] });
+  expect(withContext(entry("vita"), null)).toEqual(entry("vita"));
 });

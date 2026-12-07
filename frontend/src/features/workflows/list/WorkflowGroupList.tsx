@@ -24,6 +24,9 @@ interface WorkflowGroupListProps {
   row: (workflow: WorkflowSummary, marks: ReactNode) => ReactNode;
   /** The Workflow this list has open or chosen: a folded group still shows its row. */
   current: string | null;
+  /** The list is the Workflows landing page (#275): the project's own categories start open there, and each category
+   * keeps its open or closed state apart from the sidebar's. */
+  landing?: boolean;
 }
 
 /**
@@ -34,7 +37,7 @@ interface WorkflowGroupListProps {
  * settings. The Thread view's chooser and the Workflows sidebar each bring only their row: a
  * choice, or a link.
  */
-export default function WorkflowGroupList({ projectId, workflows, row, current }: WorkflowGroupListProps) {
+export default function WorkflowGroupList({ projectId, workflows, row, current, landing = false }: WorkflowGroupListProps) {
   const { t } = useTranslation();
   const searchId = useId();
   const [query, setQuery] = useState("");
@@ -67,7 +70,7 @@ export default function WorkflowGroupList({ projectId, workflows, row, current }
         const key = `${group.name}:${group.kind?.key ?? ""}`;
         // A folded category shows its rows once opened, during a search, so a match is never hidden, and the Workflow open here.
         return group.folded ? (
-          <SidebarShelf key={key} storageKey={`dmw.workflows.shelf.${key}`} title={title}>
+          <SidebarShelf key={key} storageKey={`dmw.workflows.${landing ? "landing" : "shelf"}.${key}`} title={title} openByDefault={landing && group.name === "project"}>
             {(open) => <div className="space-y-2">{rows(group, open || words.length > 0 ? group.workflows : group.workflows.filter((workflow) => workflow.reference === current))}</div>}
           </SidebarShelf>
         ) : (

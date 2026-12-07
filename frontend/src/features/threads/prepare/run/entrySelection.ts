@@ -24,15 +24,15 @@ export function addEntry(entries: readonly ThreadSubject[], candidate: ThreadSub
 }
 
 /**
- * What a start from one entry works on (#104): the entry first, as the Run's subject, then the segment the server
- * names as its context, as a vita's head leads each of its regests, so the Run reads a regest with its head.
+ * An entry with the segment the server names as its context (#104), as a vita's head leads each of its regests: the
+ * entry holds it, so it comes and goes with the entry, and the Run reads a regest with its head.
  */
-export function withContext(entry: ThreadSubject, contextPath: string | null): readonly [ThreadSubject, ...ThreadSubject[]] {
-  return contextPath === null ? [entry] : [entry, { document: entry.document, label: entry.label, segmentPath: contextPath }];
+export function withContext(entry: ThreadSubject, contextPath: string | null): ThreadSubject {
+  return contextPath === null ? entry : { ...entry, context: contextPath };
 }
 
-/** Omit selection for one subject so existing start requests keep their shape. */
+/** Omit selection for one subject so existing start requests keep their shape; each entry is read with its context, a shared one once. */
 export function entryBindings(entries: readonly ThreadSubject[]): { subject: string | null; selection?: string[] } {
-  const references = entries.map(entryReference);
+  const references = [...new Set(entries.flatMap((entry) => [entryReference(entry), ...(entry.context === undefined ? [] : [formatSegmentRef(entry.document, entry.context)])]))];
   return { subject: references[0] ?? null, ...(references.length > 1 ? { selection: references } : {}) };
 }

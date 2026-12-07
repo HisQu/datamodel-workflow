@@ -46,8 +46,8 @@ async function rendered(language: "en" | "de") {
 // from the web page, with no console. Changing the account says first that the browser's account is the one the
 // new sign-in uses, and asks the PC only once confirmed.
 it.each([
-  ["en", "Change account on Fictional laptop", "the new sign-in uses the account signed in there", "Change account", "Its sign-in then opens there in the browser"],
-  ["de", "Auf Fictional laptop Konto wechseln", "Die neue Anmeldung nutzt das Konto, das dort angemeldet ist", "Konto wechseln", "Danach öffnet sich dort die Anmeldung im Browser"],
+  ["en", "Sign in with another account on Fictional laptop","the new sign-in uses the account signed in there", "Change account", "Its sign-in then opens there in the browser"],
+  ["de", "Auf Fictional laptop mit einem anderen Konto anmelden","Die neue Anmeldung nutzt das Konto, das dort angemeldet ist", "Konto wechseln", "Danach öffnet sich dort die Anmeldung im Browser"],
 ] as const)("changes the account after saying which browser account it uses, in %s", async (language, open, explanation, confirm, started) => {
   api.startAgentSignOut.mockResolvedValue("started");
   const page = await rendered(language);

@@ -159,6 +159,42 @@ def _no_waiting_results_and_bulk_refusals(world: ApiWorld, batch_id: str, run: s
     assert outside.status_code == 404, outside.text
 
 
+def test_a_batch_from_a_preparation_runs_on_the_chosen_llm_with_the_start_defaults(
+    api_world: ApiWorld,
+) -> None:
+    """Spec: SB-21 and F31: a batch started from a Run's preparation, without a vetted Run, sends
+    only the LLM it chose; its children run on that LLM with a
+    start's default profile. Without an LLM it is refused, as a batch with no route is."""
+    world = api_world
+    settings = facts_of(world.thread_body)["settings"]
+    assert isinstance(settings, dict)
+    body = {
+        key: value
+        for key, value in _plan_body(world, scope={"corpus": "bound"}).items()
+        if key != "thread_settings"
+    }
+    with connected_connector(world) as connector:
+        no_llm = world.client.post(
+            f"/api/projects/{world.project_id}/batches",
+            headers=world.headers,
+            json={**body, "client_request_id": "fictional-no-llm"},
+        )
+        assert no_llm.status_code == 422, no_llm.text
+        planned = world.client.post(
+            f"/api/projects/{world.project_id}/batches",
+            headers=world.headers,
+            json={**body, "routes": {"route": settings["route"]}},
+        )
+        assert planned.status_code == 201, planned.text
+        batch_id = str(at(planned.json(), "batch_id"))
+        started = world.client.post(f"/api/batches/{batch_id}/start", headers=world.headers)
+        assert started.status_code == 200, started.text
+        start = receive_until(connector, "turn.start")["payload"]
+    assert isinstance(start, dict)
+    assert start["route"] == settings["route"]
+    assert start["permission_profile"] == "dmw_tools_only"
+
+
 def test_refusals_name_the_problem(api_world: ApiWorld) -> None:
     world = api_world
     empty = world.client.post(
@@ -175,6 +211,18 @@ def test_refusals_name_the_problem(api_world: ApiWorld) -> None:
         )
         assert nothing.status_code == 422, nothing.text
         assert at(nothing.json(), "code") == "invalid_value"
+        # Spec: Sol r1 on start-surface: a profile its PC lacks refuses a batch, as its turns are.
+        body = _plan_body(world, scope={"corpus": "bound"})
+        settings = body["thread_settings"]
+        assert isinstance(settings, dict)
+        absent = {**settings, "permission_profile": "fictional_absent_profile"}
+        lacking = world.client.post(
+            f"/api/projects/{world.project_id}/batches",
+            headers=world.headers,
+            json={**body, "thread_settings": absent},
+        )
+        assert lacking.status_code == 422, lacking.text
+        assert at(lacking.json(), "details", "field") == "thread_settings.permission_profile"
     unknown_form = world.client.post(
         f"/api/projects/{world.project_id}/batches/scope-preview",
         headers=world.headers,

@@ -13,6 +13,7 @@ from dmw.content.public.reviews import version_reference
 
 IMPORT_UPSTREAM_MODULES: Final = BuiltinToolRef(name="import_upstream_modules", version=1)
 VERSION_INPUT: Final = "version"
+FOLDER_INPUT: Final = "folder"
 IMPORTED_CHANGE_SET: Final = "change_set"
 
 UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
@@ -27,6 +28,15 @@ UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
                             "A repository link in any usual form (https or ssh, with or "
                             "without .git, a branch, tag or commit link), or a branch, tag "
                             "or commit; empty: the branch or tag the pins follow."
+                        ),
+                    ),
+                    FOLDER_INPUT: ToolInput(
+                        accepts=(ValueKind.TEXT,),
+                        required=False,
+                        description=(
+                            "An Agent Skills folder in that repository (holding SKILL.md) to "
+                            "adopt as a skill with its references, pinned so the import "
+                            "follows them; empty: import the pinned files."
                         ),
                     ),
                 }
@@ -44,7 +54,8 @@ UPSTREAM_IMPORT_DESCRIPTIONS: Final = MappingProxyType(
     {
         IMPORT_UPSTREAM_MODULES: "Read the project's pinned ontology files at the version "
         "named, straight from their repository, and propose the modules whose file changed, "
-        "with the pins moved to that version, as one change set.",
+        "with the pins moved to that version, as one change set; or adopt a skill folder of "
+        "that repository as a pinned skill.",
     }
 )
 

@@ -646,8 +646,11 @@
       "limit_one": "Work can cover at most {{count}} document.",
       "limit_other": "Work can cover at most {{count}} documents.",
       "overlap": "This document is already chosen, or it contains or lies inside a chosen segment.",
+      "part": "Part",
       "remove": "Remove {{document}}",
-      "subject": "subject"
+      "subject": "subject",
+      "wholeDocument": "The whole document",
+      "withContext": "with {{context}}"
     },
     "earlier": {
       "branch": "Fork from a step…",
@@ -680,8 +683,6 @@
       "noWorkflowTitle": "This project can't keep memories yet",
       "threadTitle": "Keep a memory: {{title}}"
     },
-    "notYetBody": "This kind of work still starts from its own page. It moves into the Run view soon.",
-    "notYetTitle": "Not prepared here yet",
     "release": {
       "intro": "Choose the results, destination and licence, then review the data release.",
       "noContentBody": "This project has no content yet: no data model, no accepted results and no data release process schema.",
@@ -732,7 +733,6 @@
     "starting": "Starting…",
     "titles": {
       "author": "Make a new item",
-      "batch": "Run on many documents",
       "edit": "Work on an item",
       "editCopy": "Copy into {{project}}: {{name}}",
       "editNamed": "Change {{name}}",

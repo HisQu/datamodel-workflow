@@ -46,7 +46,7 @@ const DOCUMENT: SourceDocument = {
   key: "1/1",
   metadata: {},
   fullText: `${HEAD}\n${SUBENTRY}`,
-  unitContexts: new Map(), segments: [
+  unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [
     { segmentPath: "head", segmentType: "head", text: HEAD, start: 0, end: HEAD.length },
     { segmentPath: "subentry.1", segmentType: "subentry", text: SUBENTRY, start: HEAD.length + 1, end: HEAD.length + 1 + SUBENTRY.length },
   ],

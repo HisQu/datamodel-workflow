@@ -54,7 +54,7 @@ it("names a Run's document 'Document' when its name cannot be read, never by its
 it("names a Run's document by its name once it is read, in every language", async () => {
   vi.mocked(readSourceDocument).mockResolvedValue({
     ref: { documentId: DOCUMENT_ID, version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" },
-    corpusId: "fictional-corpus", key: "V12/0007", metadata: {}, fullText: "Ada Curator", unitContexts: new Map(), segments: [],
+    corpusId: "fictional-corpus", key: "V12/0007", metadata: {}, fullText: "Ada Curator", unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [],
   });
   expect((await rowLabel("de")).text).toBe("V12/0007");
   expect((await rowLabel("en")).text).toBe("V12/0007");

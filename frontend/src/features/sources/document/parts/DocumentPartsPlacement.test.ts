@@ -17,7 +17,7 @@ afterEach(() => { localStorage.clear(); });
 const text = "A fictional passage.";
 const document = {
   ref: { documentId: "fictional-letter", version: "v1" }, corpusId: "fictional", key: "Letter 1", metadata: {}, fullText: text,
-  unitContexts: new Map(), segments: [{ segmentPath: "head", segmentType: "head", text, start: 0, end: text.length }],
+  unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [{ segmentPath: "head", segmentType: "head", text, start: 0, end: text.length }],
 };
 
 // Spec: approved BND06 contract: each source's summaries/asides appear on its first piece only.

@@ -29,7 +29,7 @@ const statements: InstanceStatement[] = [
 const source: SourceDocument = {
   ref: { documentId: "fictional", version: "version" }, corpusId: "fictional-corpus", key: "Fictional people", metadata: {},
   fullText: "Intro \u{1F600}Ada Bert unmodelled.",
-  unitContexts: new Map(), segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", text: "\u{1F600}Ada Bert unmodelled.", start: 6, end: 26 }],
+  unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", text: "\u{1F600}Ada Bert unmodelled.", start: 6, end: 26 }],
 };
 const proposal = (overrides: Partial<UnrecordedInstanceData> = {}): UnrecordedInstanceData => ({
   source: "fictional-thread#7", projectId: undefined, project: null, document: reference, model: `model@${"c".repeat(40)}`, accepted: false, instanceStatements: statements, ...overrides,
