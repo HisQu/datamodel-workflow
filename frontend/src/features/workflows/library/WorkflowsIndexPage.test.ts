@@ -6,55 +6,55 @@ import { expect, it, vi } from "vitest";
 import WorkflowsIndexPage from "./WorkflowsIndexPage";
 
 const newThread = vi.hoisted((): { current: unknown } => ({ current: { status: "may", decision: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } } }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { action?: string }) => (values?.action === undefined ? key : `${key}(${values.action})`), i18n: { resolvedLanguage: "en" } }) }));
+const prepare = vi.hoisted(() => vi.fn());
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
-vi.mock("../../threads/prepare", () => ({ useHerePath: () => "/workflows", useThreadPreparation: () => ({ prepare: vi.fn() }), useNewThread: () => newThread.current }));
+vi.mock("../../threads/prepare", () => ({ useHerePath: () => "/workflows", useThreadPreparation: () => ({ prepare }), useNewThread: () => newThread.current }));
+vi.mock("./WorkflowLibrary", () => ({ default: ({ projectId }: { projectId: string }) => createElement("ul", { "data-testid": "workflow-list" }, projectId) }));
 
-// Spec: WA-10 and ADR-0039 allow two Workflows tabs together; each New section must
-// have its own accessible heading, so its reference cannot resolve into the other pane.
-it("names two mounted Workflows sections with their own distinct headings", () => {
+function rendered(): { host: HTMLElement; done: () => void } {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
+  act(() => { root.render(createElement(MemoryRouter, null, createElement(WorkflowsIndexPage))); });
+  return { host, done: () => { act(() => { root.unmount(); }); host.remove(); vi.unstubAllGlobals(); } };
+}
+
+// Spec: #275: the project's Workflows take the page; what can be made new waits behind one "New" menu until asked for,
+// and choosing one prepares it in the Thread view (F37).
+it("leads with the project's Workflows and keeps making something new behind one New menu", () => {
+  const { host, done } = rendered();
   try {
-    act(() => {
-      root.render(createElement(MemoryRouter, null, createElement(WorkflowsIndexPage), createElement(WorkflowsIndexPage)));
-    });
-    const sections = [...host.querySelectorAll("section[aria-labelledby]")];
-    expect(sections).toHaveLength(2);
-    const ids = sections.map((section) => {
-      const id = section.getAttribute("aria-labelledby");
-      expect(id).toBeTruthy();
-      expect(document.getElementById(id ?? "")).toBe(section.querySelector("h3"));
-      expect(section.querySelector("h3")?.textContent).toBe("workflows.index.new");
-      return id;
-    });
-    expect(new Set(ids).size).toBe(2);
+    expect(host.querySelector("[data-testid=workflow-list]")?.textContent).toBe("fictional-project");
+    expect(host.querySelectorAll("[role=menuitem]")).toHaveLength(0);
+    const trigger = host.querySelector<HTMLButtonElement>("button[aria-haspopup=menu]");
+    expect(trigger?.textContent).toBe("workflows.index.new");
+    act(() => { trigger?.click(); });
+    const items = [...host.querySelectorAll<HTMLButtonElement>("[role=menuitem]")];
+    expect(items.map((item) => item.textContent)).toContain("authoring.library.new.steps");
+    act(() => { items.find((item) => item.textContent === "authoring.library.new.steps")?.click(); });
+    expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "author", projectId: "fictional-project", itemKind: "step" }));
   } finally {
-    act(() => { root.unmount(); });
-    host.remove();
-    vi.unstubAllGlobals();
+    done();
   }
 });
 
-// Spec: GS-8 and the image review of 25 Nov (E2-V1): a person who may not propose changes reads one sentence for all
-// the new items, naming the permission and who can give it, not a lock on each.
+// Spec: GS-8 and the image review of 25 Nov (E2-V1): a person who may not propose changes reads once that making
+// something new needs the permission, on the one New button, not a lock on each item.
 it("says once that making something new needs the permission the person lacks (E2-V1)", () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   newThread.current = {
     status: "notPermitted",
     decision: { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: ["Fictional Curator"], canRequest: false }, projectId: "fictional-project" },
   };
-  const host = document.createElement("div");
-  const root = createRoot(host);
+  const { host, done } = rendered();
   try {
-    act(() => { root.render(createElement(MemoryRouter, null, createElement(WorkflowsIndexPage))); });
-    expect(host.querySelectorAll("section button")).toHaveLength(0);
-    expect(host.textContent.split("refusals.blocked.needFor(workflows.index.making)")).toHaveLength(2);
+    expect(host.querySelector("button[aria-haspopup=menu]")).toBeNull();
+    const locked = [...host.querySelectorAll("button[aria-disabled=true]")];
+    expect(locked.map((button) => button.textContent)).toEqual(["workflows.index.new"]);
+    act(() => { (locked[0] as HTMLButtonElement).click(); });
     expect(host.textContent.split("refusals.blocked.canAdd")).toHaveLength(2);
   } finally {
-    act(() => { root.unmount(); });
-    vi.unstubAllGlobals();
+    done();
   }
 });
