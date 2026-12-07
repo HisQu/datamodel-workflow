@@ -26,9 +26,7 @@ describe("a batch's first LLM", () => {
   it("is the vetted Run's own when no API-key route can run every turn", () => {
     const choices = [pc("pc-1", [option(kisski, true, false), option({ ...kisski, route_id: "offline" }, false), option(codex)])];
     expect(suggestedBatchDraft(choices, { ...codex, reasoning_effort: "high" }, automatic)).toEqual({ connectorId: "pc-1", route: codex, stepRoutes: {} });
-  });
-
-  it("is automatic hosting's choice otherwise", () => {
+    // is automatic hosting's choice otherwise.
     expect(suggestedBatchDraft([], codex, automatic)).toBe(automatic);
     expect(suggestedBatchDraft([pc("pc-1", [option(codex)])], null, null)).toBeNull();
   });

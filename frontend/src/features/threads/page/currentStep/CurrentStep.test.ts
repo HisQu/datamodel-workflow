@@ -245,18 +245,18 @@ it("shows the prompt of an agent step that needs input beside its question, outs
   expect(asked?.textContent).toContain("Summarise {notes}.");
   expect(asked?.querySelector('textarea[aria-label="Notes"]')).not.toBeNull();
   expect(container.querySelector(":scope section > details")?.textContent ?? "").not.toContain("Summarise {notes}.");
-});
-
-// Spec: the review of 25 Nov, R2-06: once the answer fits, the step is ready, and its prompt stays where the person
-// read it while they press Run, not folded away.
-it("keeps the prompt beside the question once the answer makes the step ready", async () => {
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
-  const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: "Follow {guide}.", llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
-  draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
-  await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
-  await act(async () => { button("pick-an-item")?.click(); await Promise.resolve(); });
-  expect(button("threads.current.run")?.disabled).toBe(false);
-  expect(container.querySelector("section > ul")?.textContent).toContain("Follow {guide}.");
+  // Spec: the review of 25 Nov, R2-06: once the answer fits, the step is ready, and its prompt stays where the person
+  // read it while they press Run, not folded away.
+  // keeps the prompt beside the question once the answer makes the step ready.
+  {
+    const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+    const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: "Follow {guide}.", llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
+    draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
+    await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
+    await act(async () => { button("pick-an-item")?.click(); await Promise.resolve(); });
+    expect(button("threads.current.run")?.disabled).toBe(false);
+    expect(container.querySelector("section > ul")?.textContent).toContain("Follow {guide}.");
+  }
 });
 
 // Spec: usability audit A3-1 (run-recovery brief, 26 Nov): a later person step asks for a required input nothing filled.
@@ -311,30 +311,30 @@ it("folds what the plan fills under Filled automatically, the prompt first (F56)
   expect(fold?.textContent).toContain("Summarise {outline}.");
   expect(fold?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Outline"]')?.value).toBe("Three points.");
   expect(button("threads.current.run")?.disabled).toBe(false);
-});
+  // Spec: #231 (the orchestrator's brief of 25 Nov): stopped before an agent step, its prompt and what is asked come
+  // first; the context it was given (the entry, the examples, the guideline) stays folded, on demand, each once.
+  // shows a stopped agent step's prompt first and leaves the context it was given folded.
+  {
+    const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
+    const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [outline], asked: [], prompt: "Summarise {outline} with {labels}.", llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
+    promptParts.current = {
+      prompt: "Summarise Three points. with the invented labels.",
+      parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: null, text: "the invented labels", referencesRead: [], referencesShown: [], problem: null }],
+    };
+    const stopping = { ...context, overview: { ...overview, settings: { route: null, stop_before_agent_steps: true } } } as unknown as ThreadContextValue;
+    await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, plans: new Map([["extract", plan]]) }, stopping);
 
-// Spec: #231 (the orchestrator's brief of 25 Nov): stopped before an agent step, its prompt and what is asked come
-// first; the context it was given (the entry, the examples, the guideline) stays folded, on demand, each once.
-it("shows a stopped agent step's prompt first and leaves the context it was given folded", async () => {
-  const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
-  const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [outline], asked: [], prompt: "Summarise {outline} with {labels}.", llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
-  promptParts.current = {
-    prompt: "Summarise Three points. with the invented labels.",
-    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: null, text: "the invented labels", referencesRead: [], referencesShown: [], problem: null }],
-  };
-  const stopping = { ...context, overview: { ...overview, settings: { route: null, stop_before_agent_steps: true } } } as unknown as ThreadContextValue;
-  await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, plans: new Map([["extract", plan]]) }, stopping);
-
-  const fold = container.querySelector<HTMLDetailsElement>(":scope section > details");
-  expect(fold?.open).toBe(false);
-  expect(fold?.textContent).not.toContain("Summarise Three points.");
-  expect(fold?.textContent).toContain("workflows.node.selectors.label_list");
-  // The prompt first, as written: as it will be sent, it repeats the context, so it opens on request (Sol r1 S1).
-  const firstCard = container.querySelector("section > ul");
-  expect(firstCard?.querySelector("p")?.textContent).toBe("Summarise {outline} with {labels}.");
-  const sent = firstCard?.querySelector("details");
-  expect(sent?.open).toBe(false);
-  expect(sent?.textContent).toContain("Summarise Three points. with the invented labels.");
+    const fold = container.querySelector<HTMLDetailsElement>(":scope section > details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.textContent).not.toContain("Summarise Three points.");
+    expect(fold?.textContent).toContain("workflows.node.selectors.label_list");
+    // The prompt first, as written: as it will be sent, it repeats the context, so it opens on request (Sol r1 S1).
+    const firstCard = container.querySelector("section > ul");
+    expect(firstCard?.querySelector("p")?.textContent).toBe("Summarise {outline} with {labels}.");
+    const sent = firstCard?.querySelector("details");
+    expect(sent?.open).toBe(false);
+    expect(sent?.textContent).toContain("Summarise Three points. with the invented labels.");
+  }
 });
 
 it("asks Which entry? when the Thread works on none, and makes the picked one its subject (F56)", async () => {

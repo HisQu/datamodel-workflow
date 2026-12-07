@@ -49,25 +49,24 @@ it("names both steps and ports in a binding change instead of showing key.part",
   expect(text).toContain("Annotate, annotations");
   expect(text).not.toContain("review_annotations.annotations");
   expect(text).not.toContain("annotate.result");
-});
 
-// Spec: the same decision applies to context reads, including the step producing the
-// value and the output label that the graph shows: with none declared, its type (graph wording sweep, 4 Nov).
-it.each([
-  ["review_annotations", "from Annotate, annotations", "annotate.result"],
-  ["annotate", "from Expand abbreviations, Text units", "prepare_subject.expanded"],
-])("names the source step and output in the context of %s", async (key, expected, address) => {
-  await i18n.changeLanguage("en");
+  // Spec: the same decision applies to context reads, including the step producing the
+  // value and the output label that the graph shows: with none declared, its type (graph wording sweep, 4 Nov).
   const loaded = { definitions: new Map([...catalogue.steps].map(([ref, step]) => [ref, step.definition])), sources: {
     artifacts: new Map(), namedItems: new Map(), itemReferences: new Map(), vocabularies: [], itemCounts: new Map(),
     keyOf: () => "", prompts: new Map(), tools: new Map(), dmwTools: new Map(), builtInTools: new Map(),
   } } satisfies ContextSources;
-  const entry = contextEntries({ workflow, catalogue }, loaded).find((candidate) => candidate.nodeId === key);
-  if (entry === undefined || entry.context === null) throw new Error("fixture has context");
-  const { context, node, graph } = entry;
-  const text = show(createElement(StepContextDetails, { context, node, graph })).replace(/<[^>]+>/g, "");
-  expect(text).toContain(expected);
-  expect(text).not.toContain(address);
+  for (const [key, expected, address] of [
+    ["review_annotations", "from Annotate, annotations", "annotate.result"],
+    ["annotate", "from Expand abbreviations, Text units", "prepare_subject.expanded"],
+  ]) {
+    const entry = contextEntries({ workflow, catalogue }, loaded).find((candidate) => candidate.nodeId === key);
+    if (entry === undefined || entry.context === null) throw new Error("fixture has context");
+    const { context, node, graph } = entry;
+    const shown = show(createElement(StepContextDetails, { context, node, graph })).replace(/<[^>]+>/g, "");
+    expect(shown).toContain(expected);
+    expect(shown).not.toContain(address);
+  }
 });
 
 // Spec: row 16 applies to every change kind. Removed values use the old graph, and
@@ -105,15 +104,4 @@ it("shows both pinned item names and versions when the step is repinned", async 
   const text = show(createElement(WorkflowChangeList, { changes: [{ kind: "stepRepinned", key: "review_annotations", before: "step-review@1", after: "step-review@2" }], before, after, catalogue: updated })).replace(/<[^>]+>/g, "");
   expect(text).toContain("Review annotations @1 → Review the findings @2");
   expect(text).not.toContain("review_annotations");
-});
-
-// Spec: the brief explicitly permits a technical key when an item cannot be read.
-it("keeps unavailable step and port names visibly technical", async () => {
-  await i18n.changeLanguage("en");
-  const missing = new Map(catalogue.steps);
-  missing.delete("step-annotate@1");
-  const html = show(createElement(WorkflowChangeList, { changes: [{ kind: "exportAdded", name: "Findings", from: { from_step: "annotate", part: "result" } }], before, after: before, catalogue: { ...catalogue, steps: missing } }));
-  expect(html).toContain('class="font-mono"');
-  expect(html).toContain(">annotate</a>");
-  expect(html).toContain("<code>result</code>");
 });

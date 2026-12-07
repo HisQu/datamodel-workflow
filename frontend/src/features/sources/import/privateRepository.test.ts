@@ -19,9 +19,7 @@ describe("a Cloud import of a private repository", () => {
     expect(repositoryBlocker(check("not_visible"), true)).toBe("installApp");
     expect(repositoryBlocker(check("ready"), false)).toBe("consentPrivate");
     expect(repositoryBlocker(check("ready"), true)).toBeNull();
-  });
-
-  it("names a connection only for a private repository the person may read", () => {
+    // names a connection only for a private repository the person may read.
     expect(importConnection(check("ready"))).toBe("connection");
     for (const outcome of ["public", "not_configured", "connect", "not_visible"] as const) {
       expect(importConnection(check(outcome))).toBeNull();

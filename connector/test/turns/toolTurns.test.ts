@@ -210,11 +210,11 @@ describe("tool turns on the connector", () => {
     expect(finished).toMatchObject({ outcome: "completed", provider_contact: "none", problem: null });
     expect(finished.run_report.runtime.model).toEqual(fictionalLocalModel);
     expect(finished.run_report.outputs["expanded"]?.value).toMatchObject([{ text: "example-org/fictional-embedder@0123456789abcdef0123456789abcdef01234567" }]);
-  });
-
-  it("names no model in the run of a tool that uses none", async () => {
-    const finished = await runToolTurn({});
-    expect(finished.run_report.runtime).not.toHaveProperty("model");
+    // names no model in the run of a tool that uses none.
+    {
+      const finished = await runToolTurn({});
+      expect(finished.run_report.runtime).not.toHaveProperty("model");
+    }
   });
 
   it("is refused as busy, retriable, when every tool run slot is taken", () => {

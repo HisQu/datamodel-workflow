@@ -33,6 +33,8 @@ describe("classExpressionText", () => {
 
     expect(classExpressionText(before, name, words)).toBe("benefice and (has office value canon)");
     expect(classExpressionText(after, name, words)).toBe("benefice and (has office at least one of {canon, senior canon})");
+    // reads a cardinality without a class.
+    expect(classExpressionText(node("min", [], "ex:hasOffice", 2), name, words)).toBe("has office at least 2");
   });
 
   // Sol r2 P2: "at least one of" belongs to an enumeration only; some of a class reads as membership, in both languages.
@@ -50,10 +52,6 @@ describe("classExpressionText", () => {
 
   it("names a part it cannot read instead of leaving it out", () => {
     expect(classExpressionText(node("and", [named("ex:Living"), node("unreadable", [])]), name, words)).toBe(`benefice and ${words("unreadable", {})}`);
-  });
-
-  it("reads a cardinality without a class", () => {
-    expect(classExpressionText(node("min", [], "ex:hasOffice", 2), name, words)).toBe("has office at least 2");
   });
 
   it("says a value's language or type, since another one is another value", () => {

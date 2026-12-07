@@ -42,7 +42,7 @@ it.each([
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
-});
+})
 
 // Spec: the 3 Nov taste finding, the orchestrator's follow-up 2 (shot de-6): on the run graph, what a card shows of its Run
 // scrolls with the card's own lines in one area, so neither is cut off at half the card's height, in either language.
@@ -69,4 +69,4 @@ it("puts the Run's lines in the card's one scrolling list", async () => {
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
-});
+});;

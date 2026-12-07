@@ -28,14 +28,14 @@ describe("the access panel's rows", () => {
     ]);
     expect(rows.map((row) => row.permission)).toEqual(["view", "curate"]);
     expect(rows[1]).toMatchObject({ allowed: true, kinds: ["artifact", "capability_overrides"], otherKinds: 1, sources: [HISTORIANS] });
-  });
-
-  it("names every group that would give Curate when no kind is covered", () => {
-    const rows = panelRows([
-      line("curate", false, { kind: "artifact", withIt: ["curators"] }),
-      line("curate", false, { kind: "competency_question", withIt: ["curators", "reviewers"] }),
-    ]);
-    expect(rows).toEqual([expect.objectContaining({ permission: "curate", allowed: false, kinds: [], withIt: ["curators", "reviewers"] })]);
+    // names every group that would give Curate when no kind is covered.
+    {
+      const rows = panelRows([
+        line("curate", false, { kind: "artifact", withIt: ["curators"] }),
+        line("curate", false, { kind: "competency_question", withIt: ["curators", "reviewers"] }),
+      ]);
+      expect(rows).toEqual([expect.objectContaining({ permission: "curate", allowed: false, kinds: [], withIt: ["curators", "reviewers"] })]);
+    }
   });
 
   it("keeps a block as the reason for a line nobody could hold", () => {

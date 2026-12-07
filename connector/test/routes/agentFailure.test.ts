@@ -9,14 +9,16 @@ const agentError = (code: number, message: string, details?: string) => ({ code,
 
 describe("an agent's failure reason (F-2)", () => {
   it.each([
-    [agentError(-32603, "Internal error", "Rate limit reached for requests"), "usage_limit"],
-    [agentError(-32603, "Internal error", "unexpected status 401 Unauthorized"), "not_logged_in"],
-    [agentError(-32603, "Internal error", "The model `fictional-9` does not exist or you do not have access to it."), "model_unavailable"],
-    [agentError(-32603, "Internal error", "This model's maximum context length is 8192 tokens"), "context_too_long"],
-    [agentError(-32603, "Internal error", "stream disconnected before completion"), "network"],
-    [agentError(-32603, "Internal error", "something new"), "error"],
-  ])("names the reason of %j", (error, reason) => {
-    expect(describeAgentFailure(error, false).reason).toBe(reason);
+    [agentError(-32603, "Internal error", "Rate limit reached for requests"), "usage_limit", -32603],
+    [agentError(-32603, "Internal error", "unexpected status 401 Unauthorized"), "not_logged_in", -32603],
+    [agentError(-32603, "Internal error", "The model `fictional-9` does not exist or you do not have access to it."), "model_unavailable", -32603],
+    [agentError(-32603, "Internal error", "This model's maximum context length is 8192 tokens"), "context_too_long", -32603],
+    [agentError(-32603, "Internal error", "stream disconnected before completion"), "network", -32603],
+    [agentError(-32603, "Internal error", "something new"), "error", -32603],
+    // A closed connection without a JSON-RPC code is an exit.
+    [new Error("connection closed"), "exited", null],
+  ])("names the reason of %j", (error, reason, agentErrorCode) => {
+    expect(describeAgentFailure(error, false)).toMatchObject({ reason, agentErrorCode });
   });
 
   // Spec: IM-THREAD (Johannes, 30 Nov 11:29): a step stopped by the LLM account's limit says which limit and when it is
@@ -30,34 +32,21 @@ describe("an agent's failure reason (F-2)", () => {
     // claude-agent-acp 0.93: Claude Code's own limit is a synthetic message passed on as the error's words, with no data.
     const claudeLimit = (words: string) => ({ code: -32603, message: `Internal error: ${words}` });
 
-    it("names Claude Code's weekly limit and its reset in the zone the agent names", () => {
-      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "weekly", resetsAt: "2026-12-01T15:00:00.000Z" });
-    });
-
-    it("names Claude Code's 5-hour limit, whose reset at a time alone is the next such time", () => {
-      expect(limitOf(claudeLimit("You've hit your session limit · resets 3pm (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "five_hour", resetsAt: "2026-11-30T14:00:00.000Z" });
-      expect(limitOf(claudeLimit("You've hit your session limit · resets 9:30am (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "five_hour", resetsAt: "2026-12-01T08:30:00.000Z" });
-    });
-
-    it("takes a reset date already past as next year's, in that date's own daylight-saving offset", () => {
-      expect(limitOf(claudeLimit("You've hit your Opus limit · resets Jul 3, 9am (Europe/Berlin)"))).toMatchObject({ limit: "weekly", resetsAt: "2027-07-03T07:00:00.000Z" });
-    });
-
-    it("gives no reset time where the words name no zone, or one the runtime doesn't know", () => {
-      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm"))).toEqual({ reason: "usage_limit", limit: "weekly", resetsAt: null });
-      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Dec 1, 4pm (Mars/Olympus)"))).toMatchObject({ resetsAt: null });
-    });
-
-    it("gives no reset time for a date the calendar lacks or a time the zone's clocks skip", () => {
-      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Feb 30, 4pm (Europe/Berlin)"))).toEqual({ reason: "usage_limit", limit: "weekly", resetsAt: null });
+    it.each([
+      ["a weekly limit, reset in the zone the agent names", "You've hit your weekly limit · resets Dec 1, 4pm (Europe/Berlin)", { reason: "usage_limit", limit: "weekly", resetsAt: "2026-12-01T15:00:00.000Z" }],
+      ["a 5-hour limit, reset at a time alone: the next such time today", "You've hit your session limit · resets 3pm (Europe/Berlin)", { reason: "usage_limit", limit: "five_hour", resetsAt: "2026-11-30T14:00:00.000Z" }],
+      ["a 5-hour limit, reset at a time alone: the next such time tomorrow", "You've hit your session limit · resets 9:30am (Europe/Berlin)", { reason: "usage_limit", limit: "five_hour", resetsAt: "2026-12-01T08:30:00.000Z" }],
+      ["a reset date already past: next year's, in that date's own daylight-saving offset", "You've hit your Opus limit · resets Jul 3, 9am (Europe/Berlin)", { limit: "weekly", resetsAt: "2027-07-03T07:00:00.000Z" }],
+      ["words that name no zone: no reset time", "You've hit your weekly limit · resets Dec 1, 4pm", { reason: "usage_limit", limit: "weekly", resetsAt: null }],
+      ["a zone the runtime doesn't know: no reset time", "You've hit your weekly limit · resets Dec 1, 4pm (Mars/Olympus)", { resetsAt: null }],
+      ["a date the calendar lacks: no reset time", "You've hit your weekly limit · resets Feb 30, 4pm (Europe/Berlin)", { reason: "usage_limit", limit: "weekly", resetsAt: null }],
       // Berlin's clocks go from 02:00 to 03:00 on 28 March 2027.
-      expect(limitOf(claudeLimit("You've hit your weekly limit · resets Mar 28, 2:30am (Europe/Berlin)"))).toMatchObject({ resetsAt: null });
-    });
-
-    it("takes the upcoming one of an hour the zone's clocks repeat, not next year's", () => {
+      ["a time the zone's clocks skip: no reset time", "You've hit your weekly limit · resets Mar 28, 2:30am (Europe/Berlin)", { resetsAt: null }],
       // New York's clocks show 1:30am twice on 1 November 2026: 05:30 and 06:30 UTC; it is 05:40 UTC.
-      const early = describeAgentFailure(claudeLimit("You've hit your weekly limit · resets Nov 1, 1:30am (America/New_York)"), false, new Date("2026-11-01T05:40:00Z"));
-      expect(early.details["resets_at"]).toBe("2026-11-01T06:30:00.000Z");
+      ["an hour the zone's clocks repeat: the upcoming one, not next year's", "You've hit your weekly limit · resets Nov 1, 1:30am (America/New_York)", { resetsAt: "2026-11-01T06:30:00.000Z" }, new Date("2026-11-01T05:40:00Z")],
+    ] as const)("names Claude Code's limit and its reset: %s", (_case, words, expected, at?: Date) => {
+      const { reason, details } = describeAgentFailure(claudeLimit(words), false, at ?? now);
+      expect({ reason, limit: details["limit"], resetsAt: details["resets_at"] }).toMatchObject(expected);
     });
 
     it("reads Codex's reset in this PC's zone, where Codex writes it", () => {
@@ -68,19 +57,15 @@ describe("an agent's failure reason (F-2)", () => {
       expect(resetOf("You've hit your usage limit. Upgrade to Pro, or try again later.")).toEqual({ limit: "usage", resetsAt: null });
     });
 
-    it("names a provider's rate limit and an account out of credit from claude-agent-acp's error kind", () => {
-      expect(limitOf({ code: -32603, message: "Internal error", data: { errorKind: "rate_limit" } })).toEqual({ reason: "usage_limit", limit: "rate", resetsAt: null });
-      expect(limitOf({ code: -32603, message: "Internal error", data: { errorKind: "billing_error" } })).toMatchObject({ reason: "usage_limit", limit: "usage" });
-    });
-
-    it("names Codex's usage and rate limits from codex-acp's error info", () => {
-      expect(limitOf({ code: -32603, message: "Internal error", data: { message: "Upgrade or come back later.", codexErrorInfo: "usageLimitExceeded" } })).toEqual({ reason: "usage_limit", limit: "usage", resetsAt: null });
-      expect(limitOf({ code: -32603, message: "Internal error", data: { codexErrorInfo: "rateLimitExceeded" } })).toMatchObject({ reason: "usage_limit", limit: "rate" });
-    });
-
-    it("leaves other error kinds to their own reasons", () => {
-      expect(limitOf({ code: -32603, message: "Internal error", data: { errorKind: "server_error" } })).toEqual({ reason: "error", limit: undefined, resetsAt: undefined });
-      expect(limitOf({ code: -32603, message: "Internal error", data: { codexErrorInfo: "contextWindowExceeded" } }).reason).toBe("error");
+    it.each([
+      ["claude-agent-acp's rate limit", { errorKind: "rate_limit" }, { reason: "usage_limit", limit: "rate", resetsAt: null }],
+      ["claude-agent-acp's account out of credit", { errorKind: "billing_error" }, { reason: "usage_limit", limit: "usage" }],
+      ["codex-acp's usage limit", { message: "Upgrade or come back later.", codexErrorInfo: "usageLimitExceeded" }, { reason: "usage_limit", limit: "usage", resetsAt: null }],
+      ["codex-acp's rate limit", { codexErrorInfo: "rateLimitExceeded" }, { reason: "usage_limit", limit: "rate" }],
+      ["another claude-agent-acp error kind: its own reason", { errorKind: "server_error" }, { reason: "error", limit: undefined, resetsAt: undefined }],
+      ["another codex-acp error info: its own reason", { codexErrorInfo: "contextWindowExceeded" }, { reason: "error" }],
+    ])("names the limit from the adapter's error kind: %s", (_case, data, expected) => {
+      expect(limitOf({ code: -32603, message: "Internal error", data })).toMatchObject(expected);
     });
 
     it("sends the limit's fields, and the agent's words only as its words", () => {
@@ -89,10 +74,6 @@ describe("an agent's failure reason (F-2)", () => {
       expect(failure.details.agent_message).toContain("hit your weekly limit");
       expect(failure.detail).not.toContain("hit your");
     });
-  });
-
-  it("calls a closed connection without a JSON-RPC code an exit", () => {
-    expect(describeAgentFailure(new Error("connection closed"), false)).toMatchObject({ reason: "exited", agentErrorCode: null });
   });
 
   // Spec: D-4 (Johannes, 2 Dec 17:22: "Redacted and bounded (Recommended)"): a Run is told DMW's own sentence for the reason and,
@@ -118,12 +99,11 @@ describe("an agent's failure reason (F-2)", () => {
     expect(Array.from(long.details.agent_message ?? "")).toHaveLength(agentMessageMaximum);
   });
 
-  it("keeps the agent's own words for the PC's log", () => {
-    expect(failure.agentMessage).toBe(`Internal error: ${words}`);
-  });
-
-  it("keeps no words for the log where the connection closed without a code", () => {
-    expect(describeAgentFailure(new Error("ACP connection closed"), false).agentMessage).toBeNull();
+  it.each([
+    ["the agent's own words", failure, `Internal error: ${words}`],
+    ["no words where the connection closed without a code", describeAgentFailure(new Error("ACP connection closed"), false), null],
+  ])("keeps for the PC's log %s", (_case, described, logged) => {
+    expect(described.agentMessage).toBe(logged);
   });
 });
 
@@ -147,20 +127,15 @@ describe("why an agent's session did not open", () => {
     expect(failure.detail).not.toContain("own install");
   });
 
-  it("says the program exited when it ends while it opens a session", () => {
-    const failure = describeSessionOpenFailure("session_new", new Error("The agent adapter exited."), null);
-    expect(failure.details).toMatchObject({ stage: "session_new", reason: "exited" });
-    expect(failure.detail).toContain("exited while it opened a session");
-  });
-
-  it("still names the stage for an agent without a known program", () => {
-    expect(describeSessionOpenFailure("initialize", new Error("connection closed"), null)).toMatchObject({ reason: "exited", details: { stage: "initialize", reason: "exited" } });
-  });
-
-  it("tells a program that did not answer in time from one that exited", () => {
-    const failure = describeSessionOpenFailure("initialize", new AgentAnswerTimeoutError("The agent did not answer initialize in time."), null);
-    expect(failure.details).toMatchObject({ stage: "initialize", reason: "timed_out" });
-    expect(failure.detail).toContain("did not answer in time");
+  // With no known program, the stage is still named; a program that did not answer in time is told from one that exited.
+  it.each([
+    ["session_new", new Error("The agent adapter exited."), "exited", "exited while it opened a session"],
+    ["initialize", new Error("connection closed"), "exited", "exited"],
+    ["initialize", new AgentAnswerTimeoutError("The agent did not answer initialize in time."), "timed_out", "did not answer in time"],
+  ] as const)("says at %s what the program did: %s gives %s", (stage, error, reason, words) => {
+    const failure = describeSessionOpenFailure(stage, error, null);
+    expect(failure).toMatchObject({ reason, details: { stage, reason } });
+    expect(failure.detail).toContain(words);
   });
 
   it("names a program the system would not start by the system's reason, never its path", () => {

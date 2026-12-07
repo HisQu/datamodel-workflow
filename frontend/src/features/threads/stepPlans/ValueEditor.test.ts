@@ -64,14 +64,14 @@ it("forwards a whole number as a number, and refuses a fraction where it is type
   expect(field.value).toBe("5.0000000000000001");
   expect(field.getAttribute("aria-invalid")).toBe("true");
   expect(container.textContent).toContain(i18n.t("threads.current.inputs.notNumber.integer"));
-});
-
-it("lets a decimal take a fraction", () => {
-  const onChange = show([DECIMAL]);
-  const field = container.querySelector<HTMLInputElement>('input[type="number"]');
-  if (field === null) throw new Error("no number field");
-  type(field, "2.5");
-  expect(onChange).toHaveBeenCalledWith(2.5);
+  // lets a decimal take a fraction.
+  {
+    const onChange = show([DECIMAL]);
+    const field = container.querySelector<HTMLInputElement>('input[type="number"]');
+    if (field === null) throw new Error("no number field");
+    type(field, "2.5");
+    expect(onChange).toHaveBeenCalledWith(2.5);
+  }
 });
 
 it("shows a whole number's declared bounds, and the field holds them", () => {

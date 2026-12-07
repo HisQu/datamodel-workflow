@@ -79,10 +79,8 @@ it("plans a drop as T3 Code does", () => {
   // Active keeps its own order; a working Thread doesn't move, nor settles while busy.
   expect(planThreadDrop(sections, "idle", { section: "active", beforeThreadId: null })).toEqual(NO_DROP);
   expect(planThreadDrop(sections, "busy", { section: "pinned", beforeThreadId: null })).toEqual(NO_DROP);
-});
-
-// Spec: F44 with Sol (27 Oct): a reorder is the person's new pin order in one request; it touches no neighbour's placement.
-it("reorders pins by one new order, with no pin sent for the neighbours", () => {
+  // Spec: F44 with Sol (27 Oct): a reorder is the person's new pin order in one request; it touches no neighbour's placement.
+  // reorders pins by one new order, with no pin sent for the neighbours.
   expect(planThreadDrop(sections, "pin-3", { section: "pinned", beforeThreadId: "pin-1" })).toEqual({
     changes: [],
     pinOrder: ["pin-3", "pin-1", "pin-2"],

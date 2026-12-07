@@ -16,9 +16,7 @@ it("names the newest acceptance, whatever order the decisions come in", () => {
     decisions: [decision("accept", "user-ben", "2026-11-12T10:00:00Z"), decision("withdraw", "user-ben", "2026-11-12T11:00:00Z"), decision("accept", "user-cleo", "2026-11-12T12:00:00Z"), decision("accept", "user-dora", "2026-11-11T09:00:00Z")],
   });
   expect(origin).toEqual({ made: { by: "review", reviewer: "user-ada" }, accepted: { curator: "user-cleo", at: "2026-11-12T12:00:00Z" } });
-});
-
-it("says nobody accepted a result without an acceptance", () => {
+  // says nobody accepted a result without an acceptance.
   expect(resultOrigin({ generation: review, decisions: [decision("reject", "user-ben", "2026-11-12T10:00:00Z")] }).accepted).toBeNull();
 });
 

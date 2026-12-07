@@ -27,6 +27,19 @@ describe("a tool's count of its work (F67)", () => {
       work: { kind: "work_progress", done: 12, total: 70 },
     };
     expect(applyTurnSnapshot(null, snapshot)?.work).toEqual({ done: 12, total: 70 });
+    // comes with the snapshot a browser gets when it joins during the download.
+    {
+      const snapshot: TurnSnapshotMessage = {
+        type: "turn_snapshot",
+        thread_id: "0192f0c6-3333-7000-8000-000000000001",
+        turn_id: TURN,
+        progress_sequence: 4,
+        messages: [],
+        tool_calls: [],
+        model_download: { kind: "model_download", received_bytes: 512_000_000, finished: false },
+      };
+      expect(applyTurnSnapshot(null, snapshot)?.modelBytes).toBe(512_000_000);
+    }
   });
 });
 
@@ -43,19 +56,6 @@ describe("the embedding model a tool's run fetches before its work (V-4)", () =>
     const fetching = applyTurnProgress(applyTurnProgress(null, download(1, 1_000)), download(2, 230_000_000));
     expect(fetching.modelBytes).toBe(230_000_000);
     expect(applyTurnProgress(fetching, download(3, 230_000_000, true)).modelBytes).toBeNull();
-  });
-
-  it("comes with the snapshot a browser gets when it joins during the download", () => {
-    const snapshot: TurnSnapshotMessage = {
-      type: "turn_snapshot",
-      thread_id: "0192f0c6-3333-7000-8000-000000000001",
-      turn_id: TURN,
-      progress_sequence: 4,
-      messages: [],
-      tool_calls: [],
-      model_download: { kind: "model_download", received_bytes: 512_000_000, finished: false },
-    };
-    expect(applyTurnSnapshot(null, snapshot)?.modelBytes).toBe(512_000_000);
   });
 });
 

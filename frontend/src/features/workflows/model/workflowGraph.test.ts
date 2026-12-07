@@ -122,26 +122,26 @@ describe("workflowGraph", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
     expect(graph.nodes.find((node) => node.id === LABELS_NODE)).toMatchObject({ kind: "selection", selector: { kind: "label_list" }, item: LABEL_LIST, count: 14, expandable: false });
     expect(graph.nodes.find((node) => node.id === QUESTIONS_NODE)).toMatchObject({ kind: "selection", selector: { kind: "competency_questions" }, item: null, count: 4 });
+    // draws an item other than an artifact that a role names as an input.
+    {
+      const named = { reference: "0192f0e2-bbbb-7000-8000-000000000012@d00d004", name: "Corpus notes", kind: "skill", labelCount: null };
+      const catalogue = fixtureCatalogue({
+        artifacts: new Map([[GUIDELINE_ITEM, GUIDELINE]]),
+        namedItems: new Map([
+          ["role:label_list", LABEL_LIST],
+          ["role:corpus_description", named],
+        ]),
+      });
+      const graph = workflowGraph(annotateAndModel, catalogue, new Set());
+      expect(graph.nodes.find((node) => node.id === "item:role:corpus_description")).toMatchObject({ kind: "item", item: named, band: "input" });
+      expect(edges(graph, "read")).toContain("item:role:corpus_description.out:out -> propose.in:corpus (feed)");
+    }
   });
 
   it("draws the ontology terms a step reads as an input of their own", () => {
     const graph = workflowGraph(fixtureWorkflow(BUILD_GUIDELINE), fixtureCatalogue(), new Set());
     expect(graph.nodes.find((node) => node.kind === "terms")).toMatchObject({ id: "terms:class:", band: "input", modules: [], selector: { term_kinds: ["class"] } });
     expect(edges(graph, "read")).toContain("terms:class:.out:out -> render.in:terms (feed)");
-  });
-
-  it("draws an item other than an artifact that a role names as an input", () => {
-    const named = { reference: "0192f0e2-bbbb-7000-8000-000000000012@d00d004", name: "Corpus notes", kind: "skill", labelCount: null };
-    const catalogue = fixtureCatalogue({
-      artifacts: new Map([[GUIDELINE_ITEM, GUIDELINE]]),
-      namedItems: new Map([
-        ["role:label_list", LABEL_LIST],
-        ["role:corpus_description", named],
-      ]),
-    });
-    const graph = workflowGraph(annotateAndModel, catalogue, new Set());
-    expect(graph.nodes.find((node) => node.id === "item:role:corpus_description")).toMatchObject({ kind: "item", item: named, band: "input" });
-    expect(edges(graph, "read")).toContain("item:role:corpus_description.out:out -> propose.in:corpus (feed)");
   });
 
   it("opens an artifact made by hand to the Workflow that declares it proposes it", () => {
@@ -165,9 +165,7 @@ describe("workflowGraph", () => {
     expect(numberOf("annotate")).toMatchObject({ number: "2" });
     expect(numberOf("assess")).toMatchObject({ number: "6" });
     expect(graph.nodes.find((node) => node.parentId === ARTIFACT_NODE)).toMatchObject({ stepKey: "render", number: null });
-  });
-
-  it("gives a Thread's step list the graph's numbers by progress key", () => {
+    // gives a Thread's step list the graph's numbers by progress key.
     expect([...stepNumbers(annotateAndModel, fixtureCatalogue())]).toEqual([
       ["prepare_subject.expand", "1.1"],
       ["annotate", "2"],
@@ -227,12 +225,12 @@ describe("graphRun", () => {
     expect(run.get("prepare_subject")).toEqual({ state: "failed", attempt: null, group: { settled: 1, steps: 1 } });
     expect(run.get("annotate")).toEqual({ state: "input", attempt, group: null });
     expect(run.has(ARTIFACT_NODE)).toBe(false);
-  });
-
-  it("gives an opened sub-workflow's steps their own states", () => {
-    const run = graphRun(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject"])), detail);
-    const inner = [...run.entries()].find(([id]) => id !== "prepare_subject" && id.startsWith("prepare_subject"));
-    expect(inner?.[1].state).toBe("done");
+    // gives an opened sub-workflow's steps their own states.
+    {
+      const run = graphRun(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject"])), detail);
+      const inner = [...run.entries()].find(([id]) => id !== "prepare_subject" && id.startsWith("prepare_subject"));
+      expect(inner?.[1].state).toBe("done");
+    }
   });
 });
 

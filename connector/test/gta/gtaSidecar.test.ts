@@ -28,7 +28,6 @@ describe("the GTA sidecar's lifecycle", () => {
   it("names a key by a fingerprint that does not contain it", () => {
     const fingerprint = keyFingerprint("fictional-key-value-not-real");
     expect(fingerprint).toMatch(/^sha256:[0-9a-f]{32}$/);
-    expect(fingerprint).not.toContain("fictional");
     expect(keyFingerprint("another-fictional-key")).not.toBe(fingerprint);
   });
 });

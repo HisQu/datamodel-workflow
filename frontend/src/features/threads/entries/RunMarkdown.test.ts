@@ -38,20 +38,26 @@ it("links a known term to DMW's term card, by its name", () => {
   expect(markup).toContain("data-workspace-link");
   expect(markup).toContain("Fictional person");
   expect(markup).not.toContain(`href="${NS}Person"`);
+  // links a known term with a non-ASCII name to its card.
+  {
+    const markup = render(`See ${NS}Gründung.`);
+    expect(markup).toContain("data-workspace-link");
+    expect(markup).toContain("Fictional founding");
+  }
 });
 
 it("shows a term DMW doesn't know as plain text, not a link", () => {
   const markup = render(`Proposed: ${NS}ProposedTerm`);
   expect(markup).toContain(`${NS}ProposedTerm`);
   expect(markup).not.toMatch(/<a[^>]*ProposedTerm/u);
-});
-
-// The orchestrator's b89 decision (19:10): Johannes's case is a project's own extension namespace with no term yet;
-// once the model declares it, an address there that isn't a known term is plain text, as the agent wrote it.
-it("shows an unknown address in a declared namespace with no term yet as plain text", () => {
-  const markup = render("Proposed: https://example.invalid/unregistered-extension#ProposedTerm");
-  expect(markup).toContain("https://example.invalid/unregistered-extension#ProposedTerm");
-  expect(markup).not.toMatch(/<a[^>]*unregistered-extension/u);
+  // The orchestrator's b89 decision (19:10): Johannes's case is a project's own extension namespace with no term yet;
+  // once the model declares it, an address there that isn't a known term is plain text, as the agent wrote it.
+  // shows an unknown address in a declared namespace with no term yet as plain text.
+  {
+    const markup = render("Proposed: https://example.invalid/unregistered-extension#ProposedTerm");
+    expect(markup).toContain("https://example.invalid/unregistered-extension#ProposedTerm");
+    expect(markup).not.toMatch(/<a[^>]*unregistered-extension/u);
+  }
 });
 
 // Sol round 2 (S5): the Markdown parser rewrites a bare address (non-ASCII percent-encoded, `www.` given `http://`);
@@ -68,20 +74,15 @@ it.each([
 });
 
 // The relaxation's point: a bare address outside the model's namespaces is a link again, a mail address too.
-it.each(["https://example.invalid/another-site#section", "nobody@example.invalid"])("keeps %s written bare a link", (address) => {
-  expect(render(`Write to ${address}.`)).toMatch(/<a[^>]*example\.invalid/u);
-});
-
-it("links a known term with a non-ASCII name to its card", () => {
-  const markup = render(`See ${NS}Gründung.`);
-  expect(markup).toContain("data-workspace-link");
-  expect(markup).toContain("Fictional founding");
-});
-
-// The relaxation ends option 2's named cost: a docs address an agent writes bare is a link again.
-it("keeps a web page a link, bare or written with its own words", () => {
-  expect(render("Read [the modelling guide](https://example.invalid/docs/modelling-guide) first.")).toContain('href="https://example.invalid/docs/modelling-guide"');
-  expect(render("Read https://example.invalid/docs/modelling-guide first.")).toContain('href="https://example.invalid/docs/modelling-guide"');
+const modellingGuide = /href="https:\/\/example\.invalid\/docs\/modelling-guide"/u;
+it.each([
+  ["Write to https://example.invalid/another-site#section.", /<a[^>]*example\.invalid/u],
+  ["Write to nobody@example.invalid.", /<a[^>]*example\.invalid/u],
+  // A web page, bare or written with its own words.
+  ["Read [the modelling guide](https://example.invalid/docs/modelling-guide) first.", modellingGuide],
+  ["Read https://example.invalid/docs/modelling-guide first.", modellingGuide],
+])("keeps a link in %j a link", (markdown, link) => {
+  expect(render(markdown)).toMatch(link);
 });
 
 // Sol round 1 (S3): the words a link was written with stay, around DMW's own term card.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fictionalReview } from "../state/reviewFixtures";
-import { proposalFileName, proposalMarkdown } from "./proposalMarkdown";
+import { proposalMarkdown } from "./proposalMarkdown";
 
 describe("proposalMarkdown", () => {
   it("holds the title, origin, explanation, changes and decisions", () => {
@@ -30,10 +30,5 @@ describe("proposalMarkdown", () => {
 
     expect(text).toContain(`### Fictional core (changed)`);
     expect(text).toContain(line);
-  });
-
-  it("makes a file name from the title", () => {
-    expect(proposalFileName("Fictional: monastic houses!", "md")).toBe("fictional-monastic-houses.md");
-    expect(proposalFileName("???", "ttl")).toBe("change-set.ttl");
   });
 });

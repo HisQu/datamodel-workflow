@@ -46,6 +46,13 @@ describe("check findings by severity (#236)", () => {
     expect(statusChip(markup)).toContain(i18n.t("reviews.checks.status.fail"));
     expect(text).toContain(`${i18n.t("reviews.checks.severity.violation")} A fictional benefice names no diocese.`);
     expect(text).toContain(`${i18n.t("reviews.checks.severity.warning")} A fictional benefice has no label in German.`);
+  })
+
+  it("shows a pass with only info in the info look where the findings fold away", () => {
+    const markup = rollup({ status: "pass", summary: null, results: [shapes("pass", [{ message: "Fictional note.", severity: "info" }])], processResults: null });
+
+    expect(markup).toContain("app-chip-info");
+    expect(visibleText(markup)).toContain(`${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`);
   });
 
   it("shows a passing check with warnings in the warning look, and one with info only in the info look", () => {
@@ -65,7 +72,7 @@ describe("check findings by severity (#236)", () => {
     expect(visibleText(statusChip(clean)).trim()).toBe(i18n.t("reviews.checks.status.pass"));
     expect(visibleText(informed)).toContain(`${i18n.t("reviews.checks.severity.info")} A fictional note.`);
     expect(statusChip(clean)).toContain("app-chip-success");
-  });
+  });;
 
   it("lists an equal message once per severity, never merging a warning into a violation", () => {
     const message = "A fictional benefice repeats its holder.";
@@ -92,12 +99,5 @@ describe("check findings by severity (#236)", () => {
       i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
       i18n.t("reviews.checks.moreFindings", { count: 4 }),
     ].join(" · "));
-  });
-
-  it("shows a pass with only info in the info look where the findings fold away", () => {
-    const markup = rollup({ status: "pass", summary: null, results: [shapes("pass", [{ message: "Fictional note.", severity: "info" }])], processResults: null });
-
-    expect(markup).toContain("app-chip-info");
-    expect(visibleText(markup)).toContain(`${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`);
   });
 });

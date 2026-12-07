@@ -27,16 +27,15 @@ const failedTries: readonly LiveConnectionState[] = [
 ];
 
 describe("what a Run's log shows before its first entries", () => {
-  it("says it is loading while the socket opens for the first time or is open and the answer is due", () => {
-    expect(logStartOf(undefined, firstTry)).toBe("loading");
-    expect(logStartOf(waiting(), firstTry)).toBe("loading");
-    expect(logStartOf(waiting(), open)).toBe("loading");
-  });
 
   it("says no live connection reaches the server once a try failed, instead of loading for good", () => {
     for (const connection of failedTries) {
       expect(logStartOf(waiting(), connection)).toBe("noConnection");
     }
+    // says it is loading while the socket opens for the first time or is open and the answer is due.
+    expect(logStartOf(undefined, firstTry)).toBe("loading");
+    expect(logStartOf(waiting(), firstTry)).toBe("loading");
+    expect(logStartOf(waiting(), open)).toBe("loading");
   });
 
   it("shows the log once entries came or the server answered, whatever the socket does since", () => {

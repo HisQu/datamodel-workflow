@@ -7,9 +7,7 @@ describe("versionName", () => {
     expect(versionName("Merge change set 'Model: two petitions (1450) (saved run 01a15820-420c)'\n\nDMW-Change-Set: 01a1\n")).toBe(
       "Model: two petitions (1450)",
     );
-  });
-
-  it("keeps any other subject", () => {
+    // keeps any other subject.
     expect(versionName("Create project content\n")).toBe("Create project content");
   });
 });
@@ -20,13 +18,11 @@ describe("resolveModelVersion", () => {
 
   it("shows the latest when the address names none", () => {
     expect(resolveModelVersion(versions, null)).toMatchObject({ commit: "c2", isLatest: true });
+    // has nothing to show before the project's first version.
+    expect(resolveModelVersion([], null)).toBeNull();
   });
 
   it("keeps a pinned version that is older than the listed page", () => {
     expect(resolveModelVersion(versions, "c0")).toEqual({ commit: "c0", listed: undefined, isLatest: false });
-  });
-
-  it("has nothing to show before the project's first version", () => {
-    expect(resolveModelVersion([], null)).toBeNull();
   });
 });

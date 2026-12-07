@@ -52,9 +52,7 @@ describe("what a run graph card says of its attempt", () => {
     expect(lines.get("write")).toBe("A fictional answer.");
     expect(lines.get("annotate")).toBe('threads.runGraph.count.annotations{"count":3}');
     expect(lines.get("propose")).toBe("threads.toolTurn.valueKinds.change_set");
-  });
-
-  it("says nothing for a step whose attempt made nothing yet", () => {
+    // says nothing for a step whose attempt made nothing yet.
     expect(lines.has("review")).toBe(false);
   });
 

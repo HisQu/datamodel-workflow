@@ -17,14 +17,10 @@ function textsFor(needs: { connector: boolean; llm: boolean }, texts: readonly P
 describe("the host role's texts", () => {
   it("name no PC, agent or subscription on a Run that needs no connector", () => {
     expect(textsFor({ connector: false, llm: false }).filter((text) => PC.test(text) || AGENT_CLAIMS.test(text))).toEqual([]);
-  });
-
-  it("say its tools run on the PC, with no agent, account or subscription, on a Run that uses a connector and no LLM", () => {
+    // say its tools run on the PC, with no agent, account or subscription, on a Run that uses a connector and no LLM.
     expect(textsFor({ connector: true, llm: false }).filter((text) => AGENT_CLAIMS.test(text))).toEqual([]);
     expect(textsFor({ connector: true, llm: false }, ["offerExplanation", "askExplanation", "handOffDescription", "nonePaired"]).filter((text) => !PC.test(text))).toEqual([]);
-  });
-
-  it("say its agent runs on the PC on a Run whose agent runs on a connector", () => {
+    // say its agent runs on the PC on a Run whose agent runs on a connector.
     expect(textsFor({ connector: true, llm: true }, ["offerExplanation", "askExplanation", "handOffDescription", "nonePaired"]).filter((text) => !/agent/i.test(text))).toEqual([]);
   });
 });

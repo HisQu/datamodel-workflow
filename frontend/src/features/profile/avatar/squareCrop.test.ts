@@ -5,10 +5,6 @@ const VIEWPORT = 200;
 const LANDSCAPE = { width: 800, height: 400 };
 
 describe("the kept square of a picture", () => {
-  it("starts centred, just covering the viewport", () => {
-    const frame = initialFrame(LANDSCAPE, VIEWPORT);
-    expect(sourceSquare(frame, LANDSCAPE, VIEWPORT)).toEqual({ left: 200, top: 0, size: 400 });
-  });
 
   it("never drags the picture off the viewport", () => {
     const start = initialFrame(LANDSCAPE, VIEWPORT);
@@ -23,5 +19,10 @@ describe("the kept square of a picture", () => {
     // Zooming back out pulls a moved picture back over the viewport.
     const moved = movedFrame(zoomed, LANDSCAPE, VIEWPORT, 0, 200);
     expect(sourceSquare(zoomedFrame(moved, LANDSCAPE, VIEWPORT, 1), LANDSCAPE, VIEWPORT)).toMatchObject({ top: 0, size: 400 });
+    // starts centred, just covering the viewport.
+    {
+      const frame = initialFrame(LANDSCAPE, VIEWPORT);
+      expect(sourceSquare(frame, LANDSCAPE, VIEWPORT)).toEqual({ left: 200, top: 0, size: 400 });
+    }
   });
 });

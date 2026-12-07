@@ -13,6 +13,18 @@ describe("listDisplaySegments", () => {
     expect(parts.map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
       ["", "A😀 ", 0, 3], ["line.1", "echo echo", 3, 12],
     ]);
+    // preserves nested prefixes, gaps and suffixes with stable piece keys (BND06).
+    {
+      const parts = () => listDisplaySegments("P😀 ab cd Z", node("entry", "", 0, 10, [
+        node("branch", "branch.1", 3, 8, [node("word", "branch.1/word.1", 3, 5), node("word", "branch.1/word.2", 6, 8)]),
+      ]));
+      expect(parts().map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
+        ["", "P😀 ", 0, 3], ["branch.1/word.1", "ab", 3, 5], ["branch.1", " ", 5, 6], ["branch.1/word.2", "cd", 6, 8], ["", " Z", 8, 10],
+      ]);
+      expect(parts().map(({ displayKey, continuation }) => [displayKey, continuation])).toEqual([
+        ['["",0]', undefined], [undefined, undefined], ['["branch.1",5]', undefined], [undefined, undefined], ['["",8]', true],
+      ]);
+    }
   });
 
   it("cuts by code points, so text after characters outside the BMP stays aligned", () => {
@@ -42,21 +54,7 @@ describe("listDisplaySegments", () => {
       ["subentry.1", " "],
       ["subentry.1/sentence.2", "Satz zwei."],
     ]);
-  });
-
-  it("preserves nested prefixes, gaps and suffixes with stable piece keys (BND06)", () => {
-    const parts = () => listDisplaySegments("P😀 ab cd Z", node("entry", "", 0, 10, [
-      node("branch", "branch.1", 3, 8, [node("word", "branch.1/word.1", 3, 5), node("word", "branch.1/word.2", 6, 8)]),
-    ]));
-    expect(parts().map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
-      ["", "P😀 ", 0, 3], ["branch.1/word.1", "ab", 3, 5], ["branch.1", " ", 5, 6], ["branch.1/word.2", "cd", 6, 8], ["", " Z", 8, 10],
-    ]);
-    expect(parts().map(({ displayKey, continuation }) => [displayKey, continuation])).toEqual([
-      ['["",0]', undefined], [undefined, undefined], ['["branch.1",5]', undefined], [undefined, undefined], ['["",8]', true],
-    ]);
-  });
-
-  it("lists nothing for a document without split rules", () => {
+    // lists nothing for a document without split rules.
     expect(listDisplaySegments("Ein Dokument.", node("document", "", 0, 13))).toEqual([]);
   });
 });

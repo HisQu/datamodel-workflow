@@ -7,9 +7,7 @@ const failure = (details: Record<string, unknown>) => ({ code: "agent_failed", t
 describe("a failed session's program, as a Run offers the tested one", () => {
   it("names the agent where the person's own install ran; which version to offer is the PC's now", () => {
     expect(testedProgramAgent(failure({ stage: "session_new", agent_id: "codex", program_choice: "own", program_version: "0.167.2", tested_version: "0.160.1" }))).toBe("codex");
-  });
-
-  it("names none where the tested program ran, or the connector predates the agent's ID", () => {
+    // names none where the tested program ran, or the connector predates the agent's ID.
     expect(testedProgramAgent(failure({ agent_id: "codex", program_choice: "bundled", tested_version: "0.160.1" }))).toBeNull();
     expect(testedProgramAgent(failure({ agent_id: "codex", program_choice: "own", tested_version: null }))).toBe("codex");
     expect(testedProgramAgent(failure({ program_choice: "own", tested_version: "0.160.1" }))).toBeNull();

@@ -42,9 +42,7 @@ describe("removing the connector's own folders (F-1)", () => {
 
     expect(left).toEqual(["probe-held"]);
     expect(fs.readdirSync(parent).sort()).toEqual(["probe-held", "probe-running"]);
-  });
-
-  it("finds nothing to sweep when the folder does not exist", () => {
+    // finds nothing to sweep when the folder does not exist.
     expect(removeLeftoverFolders(path.join(temporaryDirectory("leftovers"), "missing"))).toEqual([]);
   });
 });

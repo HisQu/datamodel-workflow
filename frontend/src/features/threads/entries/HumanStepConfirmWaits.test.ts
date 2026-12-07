@@ -129,15 +129,6 @@ it("sends no answer for a press on Confirm while the results load or after they 
   } finally { await shown.unmount(); }
 });
 
-it("leaves a step that embeds nothing that loads ready as before", async () => {
-  // Spec: as above; the rule binds only what reports itself, so a plain text review is confirmed at once.
-  const { confirm, unmount } = await render(reviewStep({ output_kind: "value", value_kind: "text", value: "A fictional note." }));
-  try {
-    expect(confirm()).toBeDefined();
-    expect(unavailable(confirm())).toBe(false);
-  } finally { await unmount(); }
-});
-
 const TEXT = "Ortwin Fabelmann, cleric of Sonstwo.";
 const DOCUMENT: SourceDocument = {
   ref: { documentId: "fictional", version: "v1" }, corpusId: "fictional-corpus", key: "1/1", metadata: {},
@@ -159,10 +150,12 @@ vi.mocked(getRegest).mockResolvedValue(servedRegest([{ source: "fictional-thread
 ] }));
 
 it.each([
-  ["a change set", { output_kind: "change_set", change_set_id: "change-1", head: "head-1", collection: "project_content" }],
-  ["annotations", { output_kind: "annotations", document: "fictional@v1", label_list: "labels@v1", annotations: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann", label: "person", note: "" }] }],
-  ["instance data", INSTANCE_DATA],
-])("holds Confirm while the %s it confirms is still loading, and lets it go once shown", async (_kind, value) => {
+  ["a change set", { output_kind: "change_set", change_set_id: "change-1", head: "head-1", collection: "project_content" }, true],
+  ["annotations", { output_kind: "annotations", document: "fictional@v1", label_list: "labels@v1", annotations: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann", label: "person", note: "" }] }, true],
+  ["instance data", INSTANCE_DATA, true],
+  // The rule binds only what reports itself, so a plain text review is confirmed at once.
+  ["plain text", { output_kind: "value", value_kind: "text", value: "A fictional note." }, false],
+])("holds Confirm while the %s it confirms is still loading, and lets it go once shown", async (_kind, value, loads) => {
   // Spec: as above, for every view a step embeds that loads (Sol r9 P1): the change set's review,
   // the annotations' and the statements' document text.
   let showDocument: (document: SourceDocument) => void = () => undefined;
@@ -170,7 +163,8 @@ it.each([
   vi.mocked(readSourceDocument).mockReturnValue(new Promise<SourceDocument>((resolve) => { showDocument = resolve; }));
   const { confirm, unmount } = await render(reviewStep(value));
   try {
-    expect(unavailable(confirm())).toBe(true);
+    expect(confirm()).toBeDefined();
+    expect(unavailable(confirm())).toBe(loads);
     if (value.output_kind !== "change_set") {
       await act(async () => { showDocument(DOCUMENT); await new Promise((resolve) => setTimeout(resolve, 0)); });
       expect(unavailable(confirm())).toBe(false);

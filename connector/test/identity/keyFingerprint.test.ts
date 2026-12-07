@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DeviceIdentity, keyFingerprint } from "../../src/identity/deviceIdentity.js";
+import { keyFingerprint, DeviceIdentity } from "../../src/identity/deviceIdentity.js";
 
 describe("key fingerprint", () => {
   it("matches the server's form for a fixed fictional key", () => {

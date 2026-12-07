@@ -7,9 +7,7 @@ describe("mentions", () => {
   it("sends each entry reference once, and never a person or the agent (F70)", () => {
     const text = `compare with ${ENTRY} and ${ENTRY.toUpperCase()}, as @Ada Fictional asked`;
     expect(mentionsOf(text)).toEqual([{ kind: "entry", entry: ENTRY }]);
-  });
-
-  it("needs no mention for the agent: every message is to it", () => {
+    // needs no mention for the agent: every message is to it.
     expect(mentionsOf("What is going on?")).toEqual([]);
   });
 

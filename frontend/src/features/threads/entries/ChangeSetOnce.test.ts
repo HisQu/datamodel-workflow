@@ -70,9 +70,7 @@ it("draws a change set a later review shows as one line that links to that revie
   expect(host.textContent).not.toContain("the change set in full");
   expect(host.textContent).toContain(i18n.t("threads.output.changeSetProposed"));
   expect(host.querySelector(`a[href="${appPaths.thread(THREAD, 90)}"]`)).not.toBeNull();
-});
-
-it("links to the current step when the current step is the review", async () => {
+  // links to the current step when the current step is the review.
   context.changeSetReviewAt = () => 90;
   context.requestInStep = 90;
 
@@ -100,18 +98,18 @@ it("finds the review that shows a change set among a Run's entries", () => {
 
   expect(changeSetReviews([review, other]).get("change-1")).toBe(90);
   expect(changeSetReviews([other]).get("change-1")).toBeUndefined();
-});
+  // Spec: Sol r1 S1: the standard library's "Review the change" answers with `review_change_set`; its curator's review
+  // draws the change set, so it counts as the review too.
+  // finds a curator's change set review among a Run's entries.
+  {
+    const review = entry(90, {
+      kind: "human_step_requested",
+      step_key: "review",
+      instructions: "",
+      response: { kind: "review_change_set", input: "change" },
+      inputs: [{ slot: "change", from_entry: 85, text: "", value: { output_kind: "change_set", change_set_id: "change-1", head: "head-3", collection: "project_content" } }],
+    } as unknown as HumanStepRequestedPayload);
 
-// Spec: Sol r1 S1: the standard library's "Review the change" answers with `review_change_set`; its curator's review
-// draws the change set, so it counts as the review too.
-it("finds a curator's change set review among a Run's entries", () => {
-  const review = entry(90, {
-    kind: "human_step_requested",
-    step_key: "review",
-    instructions: "",
-    response: { kind: "review_change_set", input: "change" },
-    inputs: [{ slot: "change", from_entry: 85, text: "", value: { output_kind: "change_set", change_set_id: "change-1", head: "head-3", collection: "project_content" } }],
-  } as unknown as HumanStepRequestedPayload);
-
-  expect(changeSetReviews([review]).get("change-1")).toBe(90);
+    expect(changeSetReviews([review]).get("change-1")).toBe(90);
+  }
 });

@@ -9,6 +9,14 @@ import ErrorNotice from "./ErrorNotice";
 
 const CONNECTOR_ID = "01a18ef4-0000-7000-8000-0000000000c1";
 
+const OUTDATED: ProblemDetails = {
+  type: "urn:dmw:error:tool_runtime_unavailable", title: "", status: 422, instance: "", code: "tool_runtime_unavailable", requestId: "",
+  detail: "This connector is older than the tool needs: once updated, it fetches the tool's embedding model by itself.",
+  details: { reason: "connector_outdated", feature: "tool_model_provisioning/1", connector_id: CONNECTOR_ID },
+};
+
+const outdated = () => createElement(ErrorNotice, { error: { kind: "problem", problem: OUTDATED } });
+
 /**
  * Spec: NFR-5: the one error presenter says each error in the reader's language. Here as outside
  * the working app, as at sign-in: the names the working app supplies (a project, one's own PC) and
@@ -44,6 +52,8 @@ async function show(language: string, element: ReactElement): Promise<string> {
   return container.textContent;
 }
 
+const notice = () => createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSAL } });
+
 // Spec (live, 30 Nov; Sol round 4): a request that got no answer in time says only that, in German
 // and English: the server may be busy, say with a large import; never that it is known to run.
 it("says a request got no answer in time, in German and English, without claiming the server runs", async () => {
@@ -57,20 +67,11 @@ it("says a request got no answer in time, in German and English, without claimin
   expect(`${german} ${english}`).not.toMatch(/läuft|runs|running/);
 });
 
-const notice = () => createElement(ErrorNotice, { error: { kind: "problem", problem: REFUSAL } });
-
 it("says another project's library where the projects list is not at hand, with the request's reference", async () => {
   const shown = await show("de", notice());
   expect(shown).toContain("Gehört zur Bibliothek eines anderen Projekts");
   expect(shown).toContain("fictional-request");
 });
-
-const OUTDATED: ProblemDetails = {
-  type: "urn:dmw:error:tool_runtime_unavailable", title: "", status: 422, instance: "", code: "tool_runtime_unavailable", requestId: "",
-  detail: "This connector is older than the tool needs: once updated, it fetches the tool's embedding model by itself.",
-  details: { reason: "connector_outdated", feature: "tool_model_provisioning/1", connector_id: CONNECTOR_ID },
-};
-const outdated = () => createElement(ErrorNotice, { error: { kind: "problem", problem: OUTDATED } });
 
 // Spec: PK2-T1 taste round (P3): the server's technical explanation folds under its own label, never a second bare "Details" beside the step's.
 it("folds the server's explanation under its own label", async () => {

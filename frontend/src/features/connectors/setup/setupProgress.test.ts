@@ -43,6 +43,9 @@ describe("how far the connector setup got (OB-1, OB-2)", () => {
     expect(setupProgressOf(facts([connector("pc", status({ reportReceivedAt: REPORT_AT, agents: [SIGNED_OUT_AGENT] }))])).phase).toBe("needs_route");
     const ready = setupProgressOf(facts([connector("pc", status({ reportReceivedAt: REPORT_AT, agents: [READY_AGENT] }))]));
     expect(ready).toMatchObject({ phase: "ready", complete: true, pcConnectorOnline: false });
+    // asks members for no address step once it is set, and shows them waiting while it is not.
+    expect(setupProgressOf(facts([])).steps.server_address).toBe("not_applicable");
+    expect(setupProgressOf(facts([], { serverAddressConfigured: false })).steps).toEqual({ server_address: "waiting_for_administrator", pair: "to_do", start: "to_do", agents: "to_do" });
   });
 
   it("never counts a DMW server host or a revoked connector as this PC", () => {
@@ -50,11 +53,6 @@ describe("how far the connector setup got (OB-1, OB-2)", () => {
     const revoked = connector("old", status({ online: true, reportReceivedAt: REPORT_AT, agents: [READY_AGENT] }), { state: "revoked" });
     const progress = setupProgressOf(facts([serverHost, revoked]));
     expect(progress).toMatchObject({ phase: "needs_pairing", pcConnectorOnline: false, anyConnectorOnline: true });
-  });
-
-  it("asks members for no address step once it is set, and shows them waiting while it is not", () => {
-    expect(setupProgressOf(facts([])).steps.server_address).toBe("not_applicable");
-    expect(setupProgressOf(facts([], { serverAddressConfigured: false })).steps).toEqual({ server_address: "waiting_for_administrator", pair: "to_do", start: "to_do", agents: "to_do" });
   });
 });
 

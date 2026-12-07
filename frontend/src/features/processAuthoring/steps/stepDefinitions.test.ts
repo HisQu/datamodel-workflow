@@ -118,12 +118,12 @@ describe("agent steps", () => {
   it("keeps name and description when the kind changes", () => {
     const human = withKind({ ...agentStep(), description: "Check it." }, "human");
     expect(human).toEqual({ kind: "human", name: "Annotate", description: "Check it.", instructions: "", inputs: {}, response: { kind: "text" } });
-  });
-
-  // Sol 4c r1 C1: a new step's kind change keeps its name and description in every language.
-  it("keeps the translated name and description when the kind changes, and drops what belongs to one kind", () => {
-    const translated = { ...agentStep(), translations: { de: { name: "Annotieren", description: "Markiert Orte.", instructions: "Prüfen.", choice_labels: { yes: "Ja" } } } };
-    expect(withKind(translated, "human").translations).toEqual({ de: { name: "Annotieren", description: "Markiert Orte." } });
+    // Sol 4c r1 C1: a new step's kind change keeps its name and description in every language.
+    // keeps the translated name and description when the kind changes, and drops what belongs to one kind.
+    {
+      const translated = { ...agentStep(), translations: { de: { name: "Annotieren", description: "Markiert Orte.", instructions: "Prüfen.", choice_labels: { yes: "Ja" } } } };
+      expect(withKind(translated, "human").translations).toEqual({ de: { name: "Annotieren", description: "Markiert Orte." } });
+    }
   });
 });
 

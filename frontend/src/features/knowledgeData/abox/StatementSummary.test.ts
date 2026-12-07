@@ -265,6 +265,25 @@ it("reads a date as one date and an amount as one amount by the profile, keeping
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
+  // reads a statement that is itself a date as one date, under its number and kind.
+  {
+    // Spec: round 4's render (4 Nov): a date record stated on its own line still showed its seven raw rows ("day ---29",
+    // "month --04", …); it reads as one date, as the dates inside statements do (usability round 3, P2).
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    await i18n.changeLanguage("en");
+    const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
+    const dateOnly: FixtureStatement = { ...factoid, says: [line("d9", TYPE, `${FACTOIDS}DateRecord`), line("d9", `${REGISTER}year`, text("1458")), line("d9", `${REGISTER}month`, text("--04")), line("d9", `${REGISTER}day`, text("---29"))] };
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dateOnly, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 7, shape: null, readings })); await Promise.resolve(); });
+      expect(container.querySelector("p")?.textContent).toContain("#7");
+      expect(container.textContent).toContain("29 Apr 1458");
+      expect(container.textContent).not.toContain("---29");
+    } finally {
+      await act(async () => { root.unmount(); await Promise.resolve(); });
+    }
+  }
 });
 
 it("shows the essentials, the details or the technical view, as Daniel's three levels do", async () => {
@@ -295,51 +314,32 @@ it("shows the essentials, the details or the technical view, as Daniel's three l
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
-});
-
-it("shows a date's raw rows under its reading at the technical level", async () => {
-  // Spec: Sol review R10 (4 Nov) and the design note: Technical shows the structure, here a date's own rows, under the
-  // one-line reading the other levels show (Daniel's level 3: raw dates).
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  await i18n.changeLanguage("en");
-  const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
-  const dated: FixtureStatement = { ...factoid, says: [...factoid.says.filter((said) => !said[1].endsWith("inXSDDate")), line("d1", `${REGISTER}year`, text("1452")), line("d1", `${REGISTER}month`, text("--03")), line("d1", `${REGISTER}day`, text("---01"))] };
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const show = async (level: DetailLevel) => {
-    await act(async () => {
-      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })));
-      await Promise.resolve();
-    });
-  };
-  try {
-    await show("details");
-    expect(container.textContent).toContain("1 Mar 1452");
-    expect(container.textContent).not.toContain("---01");
-    await show("technical");
-    expect(container.textContent).toContain("1 Mar 1452");
-    expect(container.textContent).toContain("---01");
-  } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
-  }
-});
-
-it("reads a statement that is itself a date as one date, under its number and kind", async () => {
-  // Spec: round 4's render (4 Nov): a date record stated on its own line still showed its seven raw rows ("day ---29",
-  // "month --04", …); it reads as one date, as the dates inside statements do (usability round 3, P2).
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  await i18n.changeLanguage("en");
-  const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
-  const dateOnly: FixtureStatement = { ...factoid, says: [line("d9", TYPE, `${FACTOIDS}DateRecord`), line("d9", `${REGISTER}year`, text("1458")), line("d9", `${REGISTER}month`, text("--04")), line("d9", `${REGISTER}day`, text("---29"))] };
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  try {
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dateOnly, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 7, shape: null, readings })); await Promise.resolve(); });
-    expect(container.querySelector("p")?.textContent).toContain("#7");
-    expect(container.textContent).toContain("29 Apr 1458");
-    expect(container.textContent).not.toContain("---29");
-  } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+  // shows a date's raw rows under its reading at the technical level.
+  {
+    // Spec: Sol review R10 (4 Nov) and the design note: Technical shows the structure, here a date's own rows, under the
+    // one-line reading the other levels show (Daniel's level 3: raw dates).
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    await i18n.changeLanguage("en");
+    const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
+    const dated: FixtureStatement = { ...factoid, says: [...factoid.says.filter((said) => !said[1].endsWith("inXSDDate")), line("d1", `${REGISTER}year`, text("1452")), line("d1", `${REGISTER}month`, text("--03")), line("d1", `${REGISTER}day`, text("---01"))] };
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const show = async (level: DetailLevel) => {
+      await act(async () => {
+        root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })));
+        await Promise.resolve();
+      });
+    };
+    try {
+      await show("details");
+      expect(container.textContent).toContain("1 Mar 1452");
+      expect(container.textContent).not.toContain("---01");
+      await show("technical");
+      expect(container.textContent).toContain("1 Mar 1452");
+      expect(container.textContent).toContain("---01");
+    } finally {
+      await act(async () => { root.unmount(); await Promise.resolve(); });
+    }
   }
 });
 

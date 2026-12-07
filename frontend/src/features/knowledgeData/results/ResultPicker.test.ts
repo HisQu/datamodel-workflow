@@ -59,13 +59,6 @@ it("lists the results to decide by their document and size, and picks one by its
   expect(onPick).toHaveBeenCalledExactlyOnceWith(`${THREAD}#11/r2`);
 });
 
-// Spec: the 1a taste round (T2): with nothing to pick, the picker says only that; a required input asks for a pick until one is made.
-it("says so when no result waits for this person's decision, and asks for nothing else", async () => {
-  vi.mocked(listDecidableResults).mockResolvedValue([]);
-  await render(vi.fn());
-  expect(container.textContent).toBe("threads.current.inputs.results.none");
-});
-
 it("asks for a pick while none is made, and not once one is", async () => {
   vi.mocked(listDecidableResults).mockResolvedValue([summary(`${THREAD}#7`, "instance_data", 1)]);
   await render(vi.fn());

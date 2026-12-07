@@ -54,9 +54,7 @@ describe("item and step kinds (V23)", () => {
   it("names a kind by its class's label", () => {
     expect(itemKindText("step", german)).toBe("Schrittdefinition");
     expect(stepKindText("human", english)).toBe("Human step definition");
-  });
-
-  it("names a kind the ontology has no class for by its own word", () => {
+    // names a kind the ontology has no class for by its own word.
     expect(itemKindText("knowledge_data", english)).toBe("Knowledge data");
   });
 });

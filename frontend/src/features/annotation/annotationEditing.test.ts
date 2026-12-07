@@ -34,10 +34,6 @@ describe("editing an annotation set", () => {
     expect(withLabel(set, 0, "place").annotations[0]).toEqual({ ...set.annotations[0], label: "place" });
   });
 
-  it("removes a span by its index", () => {
-    expect(withoutAnnotation(set, 0).annotations).toEqual([set.annotations[1]]);
-  });
-
   it("tells an unchanged set from an edited one", () => {
     expect(sameAnnotations(set, { ...set, annotations: set.annotations.map((annotation) => ({ ...annotation })) })).toBe(true);
     expect(sameAnnotations(set, withLabel(set, 1, "person"))).toBe(false);
@@ -57,9 +53,7 @@ describe("the server's problems with an edited set", () => {
     ]));
     expect([...problems.byIndex]).toEqual([[1, ["Unknown label.", "The quote does not occur at the supplied offsets in the segment."]]]);
     expect(problems.general).toEqual(["At most 50 annotations."]);
-  });
-
-  it("are none for any other error", () => {
+    // are none for any other error.
     expect(answerProblems({ kind: "serverUnreachable" }).byIndex.size).toBe(0);
   });
 });

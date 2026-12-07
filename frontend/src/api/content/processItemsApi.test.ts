@@ -25,11 +25,19 @@ describe("decodeProcessItem", () => {
     const items = [read({ ports }), read({ ports: { inputs: {}, outputs: null } }), read({})];
     expect(items.map((item) => (item.kind === "step" ? item.step.ports : undefined))).toEqual([ports, { inputs: {}, outputs: null }, null]);
   });
-  // Spec: RL-2: Thread step labels use the server's display words; editing keeps source text.
-  it.each(["agent", "human", "tool", "talk"] as const)("shows the localized %s step without rewriting its definition", (kind) => {
-    const definition = newStepDefinition(kind, "Fictional step", "Works on fictional text.");
-    const item = decodeProcessItem(itemBody("step", { kind: "step", definition }, { name: "Fiktiver Schritt", description: "Bearbeitet fiktiven Text." }));
-    expect(item.kind === "step" ? [item.step.name, item.step.description, item.step.definition] : null).toEqual(["Fiktiver Schritt", "Bearbeitet fiktiven Text.", definition]);
+  // Spec: RL-2: Thread step labels use the server's display words; editing keeps source text. P-21 (Sol German names
+  // S-detail): a Workflow's view shows the name and description the server gives in the person's language.
+  const workflowDefinition = { kind: "workflow", name: "Fictional ingest", description: "Ingests fictional texts.", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null };
+  it.each([
+    ...(["agent", "human", "tool", "talk"] as const).map((kind) => {
+      const definition = newStepDefinition(kind, "Fictional step", "Works on fictional text.");
+      return [`${kind} step`, itemBody("step", { kind: "step", definition }, { name: "Fiktiver Schritt", description: "Bearbeitet fiktiven Text." }), ["Fiktiver Schritt", "Bearbeitet fiktiven Text.", definition]] as const;
+    }),
+    ["Workflow", itemBody("workflow", workflowDefinition, { name: "Fiktiv einlesen", description: "Liest fiktive Texte ein." }), ["Fiktiv einlesen", "Liest fiktive Texte ein."]] as const,
+  ])("shows the localized %s without rewriting its definition", (_kind, body, shown) => {
+    const item = decodeProcessItem(body);
+    const words = item.kind === "step" ? [item.step.name, item.step.description, item.step.definition] : item.kind === "workflow" ? [item.workflow.name, item.workflow.description] : null;
+    expect(words).toEqual(shown);
   });
 
   it("reads a dmw-workflow/1 as a pipeline of main steps", () => {
@@ -53,13 +61,6 @@ describe("decodeProcessItem", () => {
         steps: [{ kind: "step", key: "annotate", role: "main", step: STEP_REFERENCE, start: "automatic", inputBindings: {} }],
       },
     });
-  });
-
-  // Spec: P-21 (Sol German names S-detail): the view shows the name and description the server gives in the person's language; the definition keeps its own words.
-  it("shows a Workflow's name and description in the person's language", () => {
-    const definition = { kind: "workflow", name: "Fictional ingest", description: "Ingests fictional texts.", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null };
-    const item = decodeProcessItem(itemBody("workflow", definition, { name: "Fiktiv einlesen", description: "Liest fiktive Texte ein." }));
-    expect(item.kind === "workflow" ? [item.workflow.name, item.workflow.description] : null).toEqual(["Fiktiv einlesen", "Liest fiktive Texte ein."]);
   });
 
   it("reads a dmw-workflow/2 with roles, a sub-workflow and exports", () => {

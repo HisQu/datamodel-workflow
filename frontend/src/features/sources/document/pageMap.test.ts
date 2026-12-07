@@ -5,9 +5,6 @@ import { pageAt, pageMapOf, pagesOfSpan, pdfPageUrl } from "./pageMap";
 const METADATA = { pages: '[[31,"29",4120],[30,"28",0],[32,"",8000]]', source_url: "https://example.invalid/fabelwerk/geschaeftsbericht-2025.pdf" };
 
 describe("page map", () => {
-  it("reads the map in offset order", () => {
-    expect(pageMapOf(METADATA)?.map((page) => page.pdfPage)).toEqual([30, 31, 32]);
-  });
 
   it("finds the page an offset falls on", () => {
     const pages = pageMapOf(METADATA) ?? [];
@@ -16,6 +13,8 @@ describe("page map", () => {
     expect(pageAt(pages, 4120)?.label).toBe("29");
     expect(pageAt(pages, 99999)?.pdfPage).toBe(32);
     expect(pageAt(pageMapOf({ pages: '[[30,"28",10]]' }) ?? [], 3)).toBeNull();
+    // reads the map in offset order.
+    expect(pageMapOf(METADATA)?.map((page) => page.pdfPage)).toEqual([30, 31, 32]);
   });
 
   it("gives the first and last page of a span; its end is exclusive", () => {

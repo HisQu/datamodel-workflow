@@ -50,6 +50,19 @@ describe("the step picker's entries", () => {
     for (const query of ["expand", "Abkürzungen", "text unit"]) {
       expect(searchPicker(groups, query, english).flatMap((group) => group.entries.map((entry) => entry.item.name))).toEqual(["Abkürzungen auflösen"]);
     }
+    // finds a step by a type it takes or gives, in words.
+    {
+      const found = searchPicker(pickerGroups(ITEMS, "self"), "text unit", english);
+      expect(found.flatMap((group) => group.entries.map((entry) => entry.item.reference))).toEqual(["expand-abbreviations@1", "expand-abbreviations@2", "annotate-entries@1"]);
+    }
+    // Spec: P-21 (Sol German names S5): a Workflow is found by what module B says it is found by, in every language it has,
+    // so its own English words find it while it is shown in German.
+    // finds a Workflow shown in German by its own words.
+    {
+      const german = { ...workflow("prepare@1", "Den Eintrag vorbereiten"), searchText: ["Den Eintrag vorbereiten", "Prepare the entry"].join(" "), proposedIn: null };
+      const groups = pickerGroups({ steps: [], workflows: [german] }, "self");
+      expect(searchPicker(groups, "prepare the entry", english).flatMap((group) => group.entries.map((entry) => entry.item.name))).toEqual(["Den Eintrag vorbereiten"]);
+    }
   });
 
   it("lists the project's own steps, then each pinned library's, then other Workflows, never the edited one", () => {
@@ -62,11 +75,6 @@ describe("the step picker's entries", () => {
     expect(groups[2]?.entries.map((entry) => entry.item.name)).toEqual(["Prepare the subject"]);
   });
 
-  it("finds a step by a type it takes or gives, in words", () => {
-    const found = searchPicker(pickerGroups(ITEMS, "self"), "text unit", english);
-    expect(found.flatMap((group) => group.entries.map((entry) => entry.item.reference))).toEqual(["expand-abbreviations@1", "expand-abbreviations@2", "annotate-entries@1"]);
-  });
-
   // Spec: #192 (tester, 14 Nov): "Add step" filters by the type a step takes and the type it gives, apart from each
   // other, where the text search matches both directions at once.
   it("filters the steps by the type they take and the type they give, each on its own side", () => {
@@ -76,13 +84,5 @@ describe("the step picker's entries", () => {
     expect(references({ takes: null, gives: TEXT_UNITS.type })).toEqual(["expand-abbreviations@1", "expand-abbreviations@2"]);
     expect(references({ takes: ANNOTATIONS.type, gives: ANNOTATIONS.type })).toEqual(["review-claims@1"]);
     expect(pickerPortTypes(groups, "takes", english).map((offered) => offered.iri).sort()).toEqual([TEXT.type, TEXT_UNITS.type, ANNOTATIONS.type].sort());
-  });
-
-  // Spec: P-21 (Sol German names S5): a Workflow is found by what module B says it is found by, in every language it has,
-  // so its own English words find it while it is shown in German.
-  it("finds a Workflow shown in German by its own words", () => {
-    const german = { ...workflow("prepare@1", "Den Eintrag vorbereiten"), searchText: ["Den Eintrag vorbereiten", "Prepare the entry"].join(" "), proposedIn: null };
-    const groups = pickerGroups({ steps: [], workflows: [german] }, "self");
-    expect(searchPicker(groups, "prepare the entry", english).flatMap((group) => group.entries.map((entry) => entry.item.name))).toEqual(["Den Eintrag vorbereiten"]);
   });
 });

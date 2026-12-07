@@ -6,9 +6,7 @@ import { edgeRoutes } from "../model/edgeRoutes";
 import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { workflowGraph } from "../model/workflowGraph";
-import { canvasSize, fitsAt, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
-
-const { padding, readableZoom, maxZoom, minHeight } = GRAPH_VIEWPORT;
+import { canvasSize, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, fitsAt, pageCanvasHeight } from "./graphViewport";
 
 describe("graphBounds", () => {
   it("is the box around all boxes, and null without any", () => {
@@ -17,6 +15,8 @@ describe("graphBounds", () => {
   });
 });
 
+const { padding, readableZoom, maxZoom, minHeight } = GRAPH_VIEWPORT;
+
 describe("openingViewport", () => {
   const wide = { x: 0, y: 0, width: 1400, height: 88 };
 
@@ -24,6 +24,19 @@ describe("openingViewport", () => {
     const viewport = openingViewport(wide, { width: 900, height: 300 });
     expect(viewport.zoom).toBe(readableZoom);
     expect(viewport.x).toBe(padding);
+    // fits a graph that is a little too wide, down to the readable zoom.
+    {
+      const viewport = openingViewport({ x: 0, y: 0, width: 1100, height: 300 }, { width: 1000, height: 600 });
+      expect(viewport.zoom).toBeCloseTo((1000 - 2 * padding) / 1100);
+      expect(viewport.zoom).toBeGreaterThan(readableZoom);
+    }
+    // shows the top of a graph taller than the canvas.
+    {
+      const tall = { x: 0, y: -200, width: 400, height: 900 };
+      const viewport = openingViewport(tall, { width: 1000, height: 300 });
+      expect(viewport.zoom).toBe(readableZoom);
+      expect(viewport.y + tall.y * viewport.zoom).toBe(padding);
+    }
   });
 
   it("centres a graph that fits across, at the top, at most at the maximum zoom", () => {
@@ -32,19 +45,6 @@ describe("openingViewport", () => {
     expect(viewport.zoom).toBe(maxZoom);
     expect(viewport.x + (small.x + small.width / 2) * viewport.zoom).toBeCloseTo(500);
     expect(viewport.y + small.y * viewport.zoom).toBeCloseTo(padding);
-  });
-
-  it("fits a graph that is a little too wide, down to the readable zoom", () => {
-    const viewport = openingViewport({ x: 0, y: 0, width: 1100, height: 300 }, { width: 1000, height: 600 });
-    expect(viewport.zoom).toBeCloseTo((1000 - 2 * padding) / 1100);
-    expect(viewport.zoom).toBeGreaterThan(readableZoom);
-  });
-
-  it("shows the top of a graph taller than the canvas", () => {
-    const tall = { x: 0, y: -200, width: 400, height: 900 };
-    const viewport = openingViewport(tall, { width: 1000, height: 300 });
-    expect(viewport.zoom).toBe(readableZoom);
-    expect(viewport.y + tall.y * viewport.zoom).toBe(padding);
   });
 });
 
@@ -105,15 +105,11 @@ describe("canvasSize", () => {
 describe("keepInView", () => {
   const canvas = { width: 1000, height: 600 };
 
-  it("leaves the viewport alone when the box is in view", () => {
-    expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 300, height: 200 }, canvas)).toBeNull();
-  });
-
   it("moves just enough, at the same zoom, to show a box that grew past the edge", () => {
     expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 800, y: 100, width: 380, height: 300 }, canvas)).toEqual({ x: 1000 - padding - 1180, y: 0, zoom: 1 });
-  });
-
-  it("shows the top left of a box bigger than the canvas", () => {
+    // leaves the viewport alone when the box is in view.
+    expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 300, height: 200 }, canvas)).toBeNull();
+    // shows the top left of a box bigger than the canvas.
     expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 2000, height: 1000 }, canvas)).toEqual({ x: padding - 100, y: padding - 100, zoom: 1 });
   });
 });

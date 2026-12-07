@@ -21,8 +21,6 @@ it("keeps the namespaces a model version declares with its term cards", () => {
   const cards = termCardsOf(listing);
   expect(cards.get(card.iri)).toBe(card);
   expect([...declaredNamespaces(cards)]).toEqual(["https://example.invalid/fictional-model#", "https://example.invalid/fictional-extension#"]);
-});
-
-it("knows no declared namespace for cards it didn't read", () => {
+  // knows no declared namespace for cards it didn't read.
   expect(declaredNamespaces(new Map([[card.iri, card]])).size).toBe(0);
 });

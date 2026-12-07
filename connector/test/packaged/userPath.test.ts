@@ -22,12 +22,12 @@ describe("the installed connector on the user's PATH, for the console backup (F1
     expect(path.stored()).toEqual({ value: `%USERPROFILE%\\.local\\bin;C:\\Fictional\\Müller Werkzeuge;D:\\工具;${installed}`, type: "ExpandString" });
     expect(addToUserPath(`${installed}\\`, path.store)).toBe(false);
     expect(path.writes).toHaveLength(1);
-  });
-
-  it("starts the value when the user has no PATH of their own", () => {
-    const path = storeWith(null);
-    expect(addToUserPath(installed, path.store)).toBe(true);
-    expect(path.stored()).toEqual({ value: installed, type: "ExpandString" });
+    // starts the value when the user has no PATH of their own.
+    {
+      const path = storeWith(null);
+      expect(addToUserPath(installed, path.store)).toBe(true);
+      expect(path.stored()).toEqual({ value: installed, type: "ExpandString" });
+    }
   });
 
   it("removes only its own folder when uninstalled, and writes nothing when it isn't there", () => {

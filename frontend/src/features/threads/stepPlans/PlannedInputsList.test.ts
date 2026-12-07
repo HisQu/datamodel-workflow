@@ -401,8 +401,6 @@ function widthsWhileTyping(declared: string | null, prefill: string | null): (bo
 
 it("keeps the compact card of a text with a short declared default, whatever its prefill and what is typed", () => {
   for (const prefill of [null, SHORT, LONG]) expect(widthsWhileTyping("abox", prefill), String(prefill)).toEqual([false, false, false, false]);
-});
-
-it("gives a text with no declared default the full row, whatever its prefill and what is typed", () => {
+  // gives a text with no declared default the full row, whatever its prefill and what is typed.
   for (const prefill of [null, SHORT, LONG]) expect(widthsWhileTyping(null, prefill), String(prefill)).toEqual([true, true, true, true]);
 });

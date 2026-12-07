@@ -102,9 +102,7 @@ describe("nodeText", () => {
 
   it("names a source's read setting when every step that reads it shares it", () => {
     expect(nodeText(questions([withoutSparql, withoutSparql]), null, t).fact).toBe('workflows.node.facts.questions{"count":4}, workflows.node.facts.withoutSparql');
-  });
-
-  it("leaves out a setting the steps that read a source do not share", () => {
+    // leaves out a setting the steps that read a source do not share.
     expect(nodeText(questions([withSparql, withoutSparql]), null, t).fact).toBe('workflows.node.facts.questions{"count":4}');
   });
 

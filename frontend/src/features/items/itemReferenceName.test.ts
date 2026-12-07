@@ -23,9 +23,7 @@ describe("an item reference without its version (a kept step's note)", () => {
     expect(shown).not.toContain("@111111");
     expect(shown).not.toContain("0192f0e2");
     expect(markup).toContain(`title="${REFERENCE}"`);
-  });
-
-  it("still shows the short version by default", () => {
+    // still shows the short version by default.
     expect(render({})).toContain("@111111");
   });
 });

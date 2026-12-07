@@ -1,27 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readModelVersionChecksBody, readOntologyTermListing } from "./ontologyApi";
-
-const listing = (extra: Record<string, unknown>) => ({ version: "content@" + "c".repeat(40), modules: [], terms: [], ...extra });
-
-// Spec: b89, the orchestrator's notice of 4 Nov: GET .../ontology/terms gains the additive field
-// `namespaces: [{prefix, namespace}]`, the namespaces the model's modules declare; the web reads it as optional, so a
-// server without it still reads as declaring none.
-describe("readOntologyTermListing", () => {
-  it("reads the namespaces the model's modules declare", () => {
-    const read = readOntologyTermListing(listing({ namespaces: [{ prefix: "ext", namespace: "https://example.invalid/fictional-extension#" }] }));
-    expect(read.namespaces).toEqual([{ prefix: "ext", namespace: "https://example.invalid/fictional-extension#" }]);
-  });
-
-  it("reads a listing without the field as declaring none", () => {
-    expect(readOntologyTermListing(listing({})).namespaces).toEqual([]);
-  });
-
-  it("reads the pinned repositories as module B groups them, with the branch each follows", () => {
-    const repositories = [{ repository: "https://example.invalid/harbour/ontology", ref: "main" }, { repository: "https://example.invalid/tides/ontology", ref: null }];
-    expect(readOntologyTermListing(listing({ upstream_repositories: repositories })).upstreamRepositories).toEqual(repositories);
-    expect(readOntologyTermListing(listing({})).upstreamRepositories).toEqual([]);
-  });
-});
+import { readOntologyTermListing, readModelVersionChecksBody } from "./ontologyApi";
 
 const checksBody = (readiness: Record<string, unknown>) => ({
   version: "content@" + "c".repeat(40),
@@ -30,6 +8,29 @@ const checksBody = (readiness: Record<string, unknown>) => ({
   results: [],
   process: { status: "pass", results: [] },
   readiness,
+});
+
+const listing = (extra: Record<string, unknown>) => ({ version: "content@" + "c".repeat(40), modules: [], terms: [], ...extra });
+
+// Spec: b89, the orchestrator's notice of 4 Nov: GET .../ontology/terms gains the additive field
+// `namespaces: [{prefix, namespace}]`, the namespaces the model's modules declare; the web reads it as optional, so a
+// server without it still reads as declaring none.
+describe("readOntologyTermListing", () => {
+
+  it("reads the namespaces the model's modules declare", () => {
+    const read = readOntologyTermListing(listing({ namespaces: [{ prefix: "ext", namespace: "https://example.invalid/fictional-extension#" }] }));
+    expect(read.namespaces).toEqual([{ prefix: "ext", namespace: "https://example.invalid/fictional-extension#" }]);
+  });
+
+  it("reads a listing without the field as declaring none", () => {
+    expect(readOntologyTermListing(listing({})).namespaces).toEqual([]);
+    // reads the pinned repositories as module B groups them, with the branch each follows.
+    {
+      const repositories = [{ repository: "https://example.invalid/harbour/ontology", ref: "main" }, { repository: "https://example.invalid/tides/ontology", ref: null }];
+      expect(readOntologyTermListing(listing({ upstream_repositories: repositories })).upstreamRepositories).toEqual(repositories);
+      expect(readOntologyTermListing(listing({})).upstreamRepositories).toEqual([]);
+    }
+  });
 });
 
 // Spec: #216 cut 2 (ADR-0045): the checks of a version carry its readiness for its examples; each case reads as a

@@ -256,10 +256,6 @@ describe("a tool step's block", () => {
     expect(offline).not.toContain("running…");
   });
 
-  it("shows an outcome that isn't the expected one", () => {
-    expect(text(render([toolRequested(44, "t1"), toolFinished(45, "t1", "failed")]))).toContain("Failed");
-  });
-
   // Spec: #209 2.3, IM-RULES no repetition (F104): the step says its failure once; the nested run keeps what is its own.
   it("shows a failed run's problem once, with Details open, and the nested run keeps its outcome and duration", () => {
     context.highlightedEntry = 45;
@@ -274,6 +270,8 @@ describe("a tool step's block", () => {
     expect(markup.match(/role="alert"/g)?.length).toBe(1);
     expect(text(markup)).toContain(i18n.t("threads.turn.outcome"));
     expect(text(markup)).toContain(i18n.t("threads.toolTurn.duration"));
+    // shows an outcome that isn't the expected one.
+    expect(text(render([toolRequested(44, "t1"), toolFinished(45, "t1", "failed")]))).toContain("Failed");
   });
 
   it("opens Details on a cited entry of the step, with each entry's number", () => {
@@ -324,9 +322,7 @@ describe("an agent turn's result", () => {
     expect(visible(markup)).not.toContain("claude-agent-acp");
     expect(visible(markup)).not.toContain("25,685");
     expect(text(markup)).toContain("claude-agent-acp");
-  });
-
-  it("shows a failure", () => {
+    // shows a failure.
     expect(visible(renderTurn("failed"))).toContain("Failed");
   });
 
