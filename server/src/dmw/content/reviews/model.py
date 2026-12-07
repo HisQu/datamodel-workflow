@@ -223,7 +223,10 @@ class OpenDecisions:
     confirmation: bool
     """The merge asks the one acknowledgement with a reason (`OpenFindings.any`)."""
     covered_findings: int
-    """The open findings that one confirmation covers."""
+    """The open findings that one confirmation covers, without its questions."""
+    covered_questions: int
+    """The questions the change adds or changes that check nothing (`not_checked`), which the
+    same confirmation covers: a question without an expected answer is no finding (#241)."""
     approval_items: tuple[ItemLocation, ...]
     next_step: NextStep
 

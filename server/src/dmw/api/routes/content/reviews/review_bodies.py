@@ -309,7 +309,13 @@ class OpenDecisionsBody(_Body):
 
     blocked: bool
     confirmation: bool = Field(description="The merge asks the one acknowledgement.")
-    covered_findings: int = Field(description="The open findings that confirmation covers.")
+    covered_findings: int = Field(
+        description="The open findings that confirmation covers, without its questions."
+    )
+    covered_questions: int = Field(
+        description="The questions the change adds or changes that check nothing, which the "
+        "same confirmation covers."
+    )
     approval_items: list[ItemLocationBody] = Field(
         description="Items that still need another curator's approval once the caller merges."
     )
@@ -405,6 +411,7 @@ class ReviewViewBody(_Body):
                 blocked=decisions.blocked,
                 confirmation=decisions.confirmation,
                 covered_findings=decisions.covered_findings,
+                covered_questions=decisions.covered_questions,
                 approval_items=[ItemLocationBody.of(item) for item in decisions.approval_items],
                 count=decisions.count,
                 next_step=decisions.next_step,
