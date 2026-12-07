@@ -1,6 +1,7 @@
 """Runs `builtin:import_upstream_modules@1` (open work E3): module B reads the pinned files at
 the version the person named and proposes the changed modules and the pins as one change set,
-by the path the background check takes (`UpstreamImports.proposed_update`). A private
+by the path the background check takes (`UpstreamImports.proposed_update`); with a skill
+folder named, it adopts that folder as a pinned skill instead (`proposed_adoption`). A private
 repository the project does not bind is read through the GitHub connection of the person who
 asked for the run, else the host's, and the change set is stored while that connection's
 grant holds (built provisionally, awaiting acceptance). It is keyed by the repository and the
@@ -18,6 +19,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (
+    FOLDER_INPUT,
     IMPORTED_CHANGE_SET,
     VERSION_INPUT,
 )
@@ -35,16 +37,19 @@ if TYPE_CHECKING:
 async def upstream_import_outputs(
     content: ContentModule, turn: TurnRecord, request: ToolTurnRequestedPayload
 ) -> dict[str, ToolValue]:
-    given = request.run.inputs.get(VERSION_INPUT)
-    named = given.value if given is not None and isinstance(given.value, str) else ""
+    named, folder = (_text(request, name) for name in (VERSION_INPUT, FOLDER_INPUT))
     person = UserId.parse(request.requested_by) if request.requested_by else turn.host
-    view = await content.upstream_imports.proposed_update(
-        turn.project_id,
-        CollectionVersionRef.parse(request.versions_used.content_version),
-        named,
-        actor=person,
-        person=person,
-        origin=run_origin(turn.thread_id, request),
+    version = CollectionVersionRef.parse(request.versions_used.content_version)
+    origin = run_origin(turn.thread_id, request)
+    imports = content.upstream_imports
+    view = (
+        await imports.proposed_adoption(
+            turn.project_id, version, named, folder, actor=person, person=person, origin=origin
+        )
+        if folder
+        else await imports.proposed_update(
+            turn.project_id, version, named, actor=person, person=person, origin=origin
+        )
     )
     if view is None:
         raise DmwError(
@@ -68,3 +73,8 @@ async def upstream_import_outputs(
             kind=ValueKind.CHANGE_SET, value=value, digest=tool_value_digest(value)
         )
     }
+
+
+def _text(request: ToolTurnRequestedPayload, name: str) -> str:
+    given = request.run.inputs.get(name)
+    return given.value.strip() if given is not None and isinstance(given.value, str) else ""
