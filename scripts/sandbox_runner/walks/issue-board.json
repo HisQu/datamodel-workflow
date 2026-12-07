@@ -28,7 +28,7 @@
         {"full": true, "shot": "03-issue-filled", "wait": 3000},
         {"click": "Add the new item to a change set", "role": "button"},
         {
-          "role": "button",
+          "role": "link",
           "shot": "04-issue-proposed",
           "until": "Open its review",
           "wait": 1500,
@@ -63,8 +63,8 @@
         },
         {"full": true, "shot": "06-resolution-filled", "wait": 3000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
-        {"role": "button", "until": "Open its review", "wait": 1000, "within": 60000},
-        {"click": "Open its review", "role": "button", "wait": 1500},
+        {"role": "link", "until": "Open its review", "wait": 1000, "within": 60000},
+        {"click": "Open its review", "role": "link", "wait": 1500},
         {
           "full": true,
           "shot": "07-review",
