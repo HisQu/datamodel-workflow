@@ -403,11 +403,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },
-  "index": {
-    "intro": "Choose a process schema in the sidebar.",
-    "making": "Making something new",
-    "new": "Make something new"
-  },
+  "index": {"new": "New"},
   "inputCard": {
     "edit": "Edit",
     "shownAs": "Shown as {{view}}; only {{type}} fits",

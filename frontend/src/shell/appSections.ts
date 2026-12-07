@@ -11,8 +11,9 @@ export interface AppSection {
   readonly id: AppSectionId;
   readonly path: string;
   readonly labelKey: string;
-  /** Whether the section has a sidebar; a page that needs only the full width has none. */
-  readonly sidebar: boolean;
+  /** Whether the section has a sidebar; a page that needs only the full width has none. `"beyondLanding"`: its landing
+   * page shows the sidebar's own list, so only its other pages have one, never both at once (SB-19, #275). */
+  readonly sidebar: boolean | "beyondLanding";
   readonly icon: typeof DocumentTextIcon;
 }
 
@@ -20,7 +21,7 @@ export const APP_SECTIONS: readonly AppSection[] = [
   // The four pages of F19, in his order: Documents, Threads, Workflows, Data model.
   { id: "sources", path: ROUTE_PATTERNS.sources, labelKey: "sections.sources", sidebar: true, icon: DocumentTextIcon },
   { id: "threads", path: ROUTE_PATTERNS.threads, labelKey: "sections.threads", sidebar: true, icon: ChatBubbleLeftRightIcon },
-  { id: "workflows", path: ROUTE_PATTERNS.workflows, labelKey: "sections.workflows", sidebar: true, icon: ShareIcon },
+  { id: "workflows", path: ROUTE_PATTERNS.workflows, labelKey: "sections.workflows", sidebar: "beyondLanding", icon: ShareIcon },
   // The Data model has one navigation level and a version picker in its header, no sidebar (F77).
   { id: "ontology", path: ROUTE_PATTERNS.ontology, labelKey: "sections.ontology", sidebar: false, icon: CircleStackIcon },
   // Nothing else (F19, ADR-0031): reviews are steps of Threads, whose list is their inbox
@@ -35,7 +36,8 @@ export type SidebarSectionId = Extract<AppSectionId, "threads" | "workflows" | "
 export function sidebarSectionOfPath(pathname: string): SidebarSectionId | null {
   const id = sectionOfPath(pathname);
   const section = APP_SECTIONS.find((candidate) => candidate.id === id);
-  return section?.sidebar === true ? (id as SidebarSectionId) : null;
+  if (section === undefined || section.sidebar === false) return null;
+  return section.sidebar === "beyondLanding" && pathname === section.path ? null : (id as SidebarSectionId);
 }
 
 /** The section a path belongs to, or `null` outside the sections (for example the profile). */

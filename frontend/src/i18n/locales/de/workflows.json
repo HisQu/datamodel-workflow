@@ -403,11 +403,7 @@
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern"
   },
-  "index": {
-    "intro": "Wählen Sie ein Prozessschema in der Seitenleiste.",
-    "making": "Das Anlegen von etwas Neuem",
-    "new": "Etwas Neues anlegen"
-  },
+  "index": {"new": "Neu"},
   "inputCard": {
     "edit": "Bearbeiten",
     "shownAs": "Angezeigt als {{view}}; nur {{type}} passt",
