@@ -119,6 +119,8 @@ function bareNumbers(id, text, problems) {
 
 /** Words written into the web app's JSX, or into a shown attribute, rather than taken from a translation. */
 function jsxWords() {
+  const files = [...sourceFiles(SOURCE)];
+  if (files.length === 0) return [];
   const ts = createRequire(import.meta.url)("typescript");
   const words = [];
   // `shown`: inside a `{…}` an element shows as its content, where a template such as ` (#${n})` becomes text.
@@ -134,7 +136,7 @@ function jsxWords() {
     const childShown = ts.isJsxAttribute(node) ? false : shown || (ts.isJsxExpression(node) && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)));
     ts.forEachChild(node, (child) => visit(file, source, child, childShown));
   };
-  for (const file of sourceFiles(SOURCE)) {
+  for (const file of files) {
     const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     visit(path.relative(path.dirname(SOURCE), file).split(path.sep).join("/"), source, source, false);
   }
