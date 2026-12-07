@@ -73,7 +73,6 @@ export default function ThreadPreparationPage() {
 }
 
 function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent; requestKey: string; onStarted: (threadId: string, connectorId?: string) => void }) {
-  const { t } = useTranslation();
   switch (intent.kind) {
     case "run":
       return <RunPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
@@ -88,13 +87,6 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
       return <ReleasePreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "memory":
       return <MemoryPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
-    case "batch":
-      // Its view comes with the package that moves its start here (plan §2).
-      return (
-        <StatusMessage tone="info" title={t("threads.prepare.notYetTitle")}>
-          <p>{t("threads.prepare.notYetBody")}</p>
-        </StatusMessage>
-      );
   }
 }
 

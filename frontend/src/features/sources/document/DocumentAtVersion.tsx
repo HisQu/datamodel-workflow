@@ -63,7 +63,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
             returnTo: appPaths.sourceDocument(reference, segmentPath),
             workflow: null,
             // A regest starts with its head and without the other regests (#104).
-            entries: withContext({ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }, contextPath),
+            entries: [withContext({ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }, contextPath)],
             corpusVersion: formatCollectionVersionRef(holdingCorpus.latestVersion),
           });
         }}

@@ -1,16 +1,8 @@
 import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
 import { SharedReads } from "../../../shared/loading/sharedReads";
+import type { SourceDocumentReader } from "../../../shared/loading/sourceDocumentReader";
 import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { documentDisplayName } from "./documentNames";
-
-/** Reads exact document versions and their names; a session's cache, or straight from the server. */
-export interface SourceDocumentReader {
-  read(reference: DocumentVersionRef, signal: AbortSignal): Promise<SourceDocument>;
-  /** The document's name (`documentDisplayName`). */
-  name(reference: DocumentVersionRef, signal: AbortSignal): Promise<string>;
-  /** Call `listener` whenever the version or its name is read; returns the way to stop. */
-  watch(reference: DocumentVersionRef, listener: () => void): () => void;
-}
 
 /** Signed out, nothing is kept: each read goes to the server. */
 export const READ_THROUGH: SourceDocumentReader = {

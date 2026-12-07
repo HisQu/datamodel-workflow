@@ -16,12 +16,6 @@ reason = "Not a guard: rewrites ResearchSpace's Blazegraph full-text SERVICE cal
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/batches/StartBatchDialog.tsx"
-count = 1
-reason = "SB-21, Run on many documents. Keeps its dialog until the orchestrator Workflow exists (WA-11)."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/ontology/proposals/AddSubclassDialog.tsx"
 count = 1
 reason = "SB-17, a term edit proposed in a modal. P3."
@@ -50,13 +44,7 @@ reason = "SB-12, the step form in a modal. P4."
 rule = "thread-start"
 path = "frontend/src/features/batches/BatchPage.tsx"
 count = 1
-reason = "SB-21: Start on a planned batch's page, through the same call as pause, resume and cancel. Stays with StartBatchDialog until the orchestrator Workflow exists (WA-11)."
-
-[[sites]]
-rule = "thread-start"
-path = "frontend/src/features/batches/StartBatchDialog.tsx"
-count = 2
-reason = "SB-21: plans the batch and starts it. Stays with its dialog until the orchestrator Workflow exists (WA-11)."
+reason = "SB-21: Start on a planned batch's page, through the same call as pause, resume and cancel; a new batch starts in threads.prepare."
 
 # view-lookup: views own their lookups (ADR-0039). Counted at 27113c96f with R1 to R4 of SE-14
 # fixed; what is left are the window's own pages (appRoutes WINDOW_ROUTES), which never show

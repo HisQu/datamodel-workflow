@@ -6,7 +6,8 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
-import StartBatchDialog from "../../batches/StartBatchDialog";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { useThreadPreparation, type RunIntent } from "../prepare";
 import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
 import type { MemberCandidate } from "../hosting/HandOffDialog";
 import { notifyThreadListChanged } from "../data/threadListEvents";
@@ -24,7 +25,7 @@ interface ThreadActionsProps {
   runner: StepRunner;
 }
 
-type OpenDialog = "handOff" | "batch" | "saveAsWorkflow" | "remove" | null;
+type OpenDialog = "handOff" | "saveAsWorkflow" | "remove" | null;
 
 /**
  * What can be done with the Thread, each one button on the header's row (F67): Fork, Save as
@@ -40,18 +41,19 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
   const may = (action: ViewerActionName) => allows(overview.viewer, action);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const { state, submit } = useSubmission();
-  // A batch runs this Thread's vetted Workflow, route and profile on its connector (UC-8).
-  const batchSource =
-    may("run_on_many") && overview.workflow !== null && overview.attachedConnector !== null && overview.bindings.corpus_version !== null && overview.settings.route !== null
+  const preparation = useThreadPreparation();
+  // A batch starts in the Run's preparation with this vetted Run's Workflow, versions and settings (UC-8, SB-21).
+  const batchIntent: RunIntent | null =
+    may("run_on_many") && overview.workflow !== null && overview.bindings.corpus_version !== null
       ? {
+          kind: "run",
           projectId: overview.projectId,
-          threadId,
-          title: overview.title,
+          returnTo: appPaths.thread(threadId),
           workflow: overview.workflow,
           contentVersion: overview.bindings.content_version,
-          corpusVersion: overview.bindings.corpus_version,
-          threadSettings: overview.settings,
-          connectorId: overview.attachedConnector,
+          entries: [],
+          corpusVersion: null,
+          batchFrom: { title: overview.title, settings: overview.settings, corpusVersion: overview.bindings.corpus_version },
         }
       : null;
   const forkOffer = latestForkOffer(overview.viewer, onForkAt !== null);
@@ -59,7 +61,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
     reopen: may("reopen"),
     fork: forkOffer !== null,
     saveAsWorkflow: may("save_as_workflow"),
-    runOnManyDocuments: batchSource !== null,
+    runOnManyDocuments: batchIntent !== null,
     handOff: may("offer_hosting"),
     leaveWorkflow: may("leave_workflow"),
     resumeWorkflow: may("resume_workflow"),
@@ -79,11 +81,13 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
       case "fork":
         onForkAt?.(lastEntryNumber);
         return;
-      case "saveAsWorkflow":
       case "runOnManyDocuments":
+        if (batchIntent !== null) preparation.prepare(batchIntent);
+        return;
+      case "saveAsWorkflow":
       case "handOff":
       case "remove":
-        setDialog(action === "runOnManyDocuments" ? "batch" : action);
+        setDialog(action);
         return;
       case "leaveWorkflow":
         runner.act("left", null);
@@ -110,7 +114,6 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
         </AppButton>
       ))}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full text-xs" /> : null}
-      {dialog === "batch" && batchSource !== null ? <StartBatchDialog source={batchSource} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "handOff" ? <HandOffDialog members={members} lastEntryNumber={lastEntryNumber} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "saveAsWorkflow" ? <SaveAsWorkflowDialog projectId={overview.projectId} threadId={threadId} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "remove" ? <RemoveRunDialog projectId={overview.projectId} threadId={threadId} title={overview.title} onClose={() => { setDialog(null); }} /> : null}

@@ -1,5 +1,7 @@
 import { openProjectContent } from "../../../api/content/workflowsApi";
+import { controlBatch, planBatch, type PlanBatchRequest } from "../../../api/threads/batchesApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
+import { jcsDigest } from "../../../shared/formatting/jcsDigest";
 import { forkThread, prepareStart, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
 import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from "../../memories/keep/passageInput";
 import { EDITED_ITEM_INPUT } from "../entries/humanStepResponse";
@@ -48,6 +50,24 @@ export async function startRun(start: RunStart): Promise<ThreadOverview> {
   });
   notifyThreadListChanged();
   return thread;
+}
+
+/** A batch from the Run's preparation (SB-21): its Workflow over a scope, one child Run per unit (FR-WF-5). */
+export interface BatchStart extends Omit<PlanBatchRequest, "clientRequestId" | "routes" | "connectorId"> {
+  readonly routes: StartRouteDraft;
+  readonly requestKey: string;
+}
+
+/**
+ * Plans and starts the batch; returns its ID. The key is the request key with the plan's digest: Start again after a
+ * failure finds the batch planned before and starts it once, and a changed plan plans a new batch.
+ */
+export async function startBatch({ requestKey, routes, ...plan }: BatchStart): Promise<string> {
+  const request = { ...plan, routes: startRoutesOf(routes), connectorId: routes.connectorId };
+  const digest = (await jcsDigest(request)).slice("sha256-jcs:".length, "sha256-jcs:".length + 20);
+  const batch = await planBatch({ ...request, clientRequestId: `${requestKey}:${digest}` });
+  if (batch.state === "planned") await controlBatch(batch.batchId, "start");
+  return batch.batchId;
 }
 
 export interface AuthoringStart {

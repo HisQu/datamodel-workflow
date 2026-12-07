@@ -1,19 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import type { SourceDocument } from "../../../api/content/sourcesApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
-import type { SourceDocumentReader } from "./sourceDocumentCache";
+import { useSourceDocumentReader as useSourceDocuments, type SourceDocumentReader } from "../../../shared/loading/sourceDocumentReader";
 
-export const SourceDocumentContext = createContext<SourceDocumentReader | null>(null);
-
-function useSourceDocuments(): SourceDocumentReader {
-  const documents = useContext(SourceDocumentContext);
-  if (documents === null) {
-    throw new Error("Reading source documents requires SourceDocumentProvider.");
-  }
-  return documents;
-}
+export { SourceDocumentContext } from "../../../shared/loading/sourceDocumentReader";
 
 /**
  * One exact document version, through the session's document cache; `null` without a

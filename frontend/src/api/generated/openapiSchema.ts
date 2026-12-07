@@ -14983,10 +14983,15 @@ export interface components {
             content_version: string;
             /** Corpus Version */
             corpus_version: string;
+            /** Input Values */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            routes?: components["schemas"]["StartRoutes"] | null;
             scope?: components["schemas"]["SourceScope"] | null;
             settings: components["schemas"]["BatchSettings"];
             source?: components["schemas"]["BatchSource"] | null;
-            thread_settings: components["schemas"]["ThreadSettings"];
+            thread_settings?: components["schemas"]["ThreadSettings"] | null;
             /** Title */
             title: string;
             /** Workflow */

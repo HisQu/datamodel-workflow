@@ -290,6 +290,15 @@ class BatchPlanning:
                 "A batch runs on one of your connectors that has reported to this server.",
                 details={"resource_kind": "connector", "connector_id": str(request.connector_id)},
             )
+        # Its turns are refused on a PC without the profile (`sessions.py`), so the batch is.
+        profile = request.thread_settings.permission_profile
+        profiles = report.capability_report().permission_profiles
+        if all(reported.name != profile for reported in profiles):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The chosen PC has no permission profile of this name.",
+                details={"field": "thread_settings.permission_profile"},
+            )
 
     async def _resolve(
         self, corpus_version: CollectionVersionRef, scope: SourceScope

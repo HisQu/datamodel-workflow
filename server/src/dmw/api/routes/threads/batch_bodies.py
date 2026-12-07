@@ -15,7 +15,7 @@ from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
 from dmw.content.public.corpus import ResolvedScope, SourceScope
 from dmw.content.public.process import AboxBatchContent, BatchUnit
 from dmw.data import BulkDecisionRefusal
-from dmw.threads import RecordedProblem, ThreadSettings, TurnOutcome
+from dmw.threads import RecordedProblem, StartRoutes, ThreadSettings, TurnOutcome
 from dmw.threads.public.batches import (
     BatchItemRecord,
     BatchItemState,
@@ -62,8 +62,13 @@ class PlanBatchBody(_Body):
     scope: SourceScope | None = None
     source: BatchSource | None = None
     settings: BatchSettings
-    thread_settings: ThreadSettings
-    """Every child Thread starts with these: route, permission profile, tools."""
+    thread_settings: ThreadSettings | None = None
+    """Every child Thread starts with these: route, permission profile, tools. None takes a
+    start's defaults, as a Run's preparation without a vetted Run has no others."""
+    routes: StartRoutes | None = None
+    """The LLM routes the preparation chose, over `thread_settings` or the defaults (F106)."""
+    input_values: dict[str, JsonValue] = Field(default_factory=dict)
+    """Values for the Workflow's inputs, by exposed name: every child Run starts with them."""
     connector_id: str
     """One of your paired connectors: every model call of the batch runs there."""
     client_request_id: ClientKey

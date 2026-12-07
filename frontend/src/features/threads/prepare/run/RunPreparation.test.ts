@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ALLOWED, allowing, refused } from "../../../../api/access/decisionFixtures";
 import { searchCorpora } from "../../../../api/content/searchApi";
+import type { SegmentNode } from "../../../../api/content/documentSegments";
 import { OPEN_DOMAIN, type ExposedInput, type PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
@@ -18,6 +19,8 @@ import { chosenProject, inProjects } from "../../../../projects/projectContextFi
 import type { Decision } from "../../../../api/access/decisions";
 import { RefusalRemedyContext } from "../../../../ui/feedback/refusalRemedy";
 import { AccessRemedy } from "../../../access";
+import { controlBatch, planBatch } from "../../../../api/threads/batchesApi";
+import { SourceDocumentContext } from "../../../../shared/loading/sourceDocumentReader";
 import RunPreparation from "./RunPreparation";
 
 /**
@@ -29,14 +32,17 @@ import RunPreparation from "./RunPreparation";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 const COMMIT = "c".repeat(40);
-const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {} });
+const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {}, unitTypes: [], segmentLabels: {} });
 const LETTERS = corpus("letters", "Fictional letters");
 const CHARTERS = corpus("charters", "Fictional charters");
+/** A corpus whose vitae hold regests, each led by its vita's head: its units (#104). */
+const VITAE = { ...corpus("vitae", "Fictional vitae"), unitTypes: ["subentry"] };
 // The corpus worked in, which another tab may change while a preparation stays open.
 const workedIn = vi.hoisted(() => ({ corpusId: "letters" }));
 vi.mock("../../../sources/corpus/corpusSelectionContext", () => ({
-  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS] }, selectedCorpus: workedIn.corpusId === "letters" ? LETTERS : CHARTERS, hiddenCorpusIds: new Set() }),
+  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS, VITAE] }, selectedCorpus: workedIn.corpusId === "letters" ? LETTERS : CHARTERS, hiddenCorpusIds: new Set() }),
 }));
+vi.mock("../../../../api/threads/batchesApi", async (original) => ({ ...await original(), planBatch: vi.fn().mockResolvedValue({ batchId: "batch-1", state: "planned" }), controlBatch: vi.fn() }));
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ reference: "project@model", commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
   listWorkflows: vi.fn().mockResolvedValue({
@@ -57,6 +63,7 @@ vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await ori
 vi.mock("../../../../api/content/versionsApi", () => ({ getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
+  fitThreadTitle: (title: string) => title,
   listThreads: vi.fn().mockResolvedValue([]),
   listRecentWorkflows: vi.fn().mockResolvedValue([]),
   readThread: vi.fn(),
@@ -421,4 +428,68 @@ it("moves the focus to the inputs again when the chosen Workflow is chosen again
   await choose("Fictional annotation");
   expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(0);
   expect(document.activeElement).toBe(search());
+});
+
+it("narrows the one vita started from to one of its regests, which the Run reads with its head (#258, #104)", async () => {
+  const vita = { documentId: "vita-12", version: "d".repeat(40) };
+  const segment = (segmentPath: string, segmentType: string, text: string, start: number) => ({ segmentPath, segmentType, text, start, end: start + text.length });
+  // The regest's sentences cover it wholly, so the shown segments leave it out; the tree holds it (Sol r1).
+  const node = (path: string, segmentType: string, start: number, end: number, children: readonly SegmentNode[] = []): SegmentNode => ({ path, segmentType, start, end, context: null, children });
+  const tree = node("", "entry", 0, 35, [node("head", "head", 0, 15), { ...node("subentry.2", "subentry", 16, 35, [node("subentry.2/sentence.1", "sentence", 16, 35)]), context: "head" }]);
+  const read = { ref: vita, corpusId: "vitae", key: "Vita 12", metadata: {}, fullText: "Fictional head. A fictional regest.", segments: [segment("head", "head", "Fictional head.", 0), segment("subentry.2/sentence.1", "sentence", "A fictional regest.", 16)], unitContexts: new Map([["subentry.2", "head"]]), tree };
+  const reader = { read: () => Promise.resolve(read), name: () => Promise.resolve("Vita 12"), watch: () => () => undefined };
+  await act(async () => {
+    root.render(inProject(createElement(SourceDocumentContext.Provider, { value: reader }, createElement(RunPreparation, {
+      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: vita, label: "Vita 12" }], corpusVersion: `vitae@${COMMIT}` },
+      key: "request-2",
+      requestKey: "request-2",
+      onStarted: vi.fn(),
+    }))));
+    await settle();
+  });
+  await choose("Fictional annotation");
+  // The start is prepared after the typing pause, then the vita is read.
+  await act(async () => { await settle(); });
+  const part = container.querySelector('option[value="subentry.2"]')?.parentElement as HTMLSelectElement;
+  expect(part.textContent).toContain("Subentry 2: A fictional regest.");
+  await act(async () => {
+    part.value = "subentry.2";
+    part.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+  });
+  await act(async () => { startButton().click(); await settle(0); });
+  const regest = `vita-12@${"d".repeat(40)}#subentry.2`;
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ bindings: expect.objectContaining({ subject: regest, selection: [regest, `vita-12@${"d".repeat(40)}#head`] }) as unknown }));
+});
+
+// Spec: SB-21 with F31: many documents start from the same preparation, as a batch on the LLM it suggests (workflows.md);
+// the documents are named by their versions, never by a title another document's key may equal (Sol r1, P1-1).
+it("starts the chosen Workflow on the chosen documents as a batch from the same preparation", async () => {
+  vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "pc-1", route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, settings: null, lastEntryNumber: null });
+  const charter = { documentId: "charter-7", version: "b".repeat(40) };
+  await act(async () => {
+    // Its own key: a new preparation, not the one the test began with.
+    root.render(inProject(createElement(RunPreparation, {
+      key: "request-3",
+      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: charter, label: "Charter 8" }], corpusVersion: `letters@${COMMIT}` },
+      requestKey: "request-3",
+      onStarted: vi.fn(),
+    })));
+    await settle();
+  });
+  await choose("Fictional annotation");
+  await choose("batches.start.asBatch");
+  // The batch's start is prepared again after the typing pause.
+  await act(async () => { await settle(); });
+  await act(async () => { startButton().click(); await settle(0); });
+  expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    workflow: "annotate@1",
+    corpusVersion: `letters@${COMMIT}`,
+    scope: { documents: [`charter-7@${"b".repeat(40)}`] },
+    threadSettings: null,
+    routes: { route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, step_routes: {} },
+    connectorId: "pc-1",
+  }));
+  expect(controlBatch).toHaveBeenCalledWith("batch-1", "start");
+  expect(startThread).not.toHaveBeenCalled();
 });

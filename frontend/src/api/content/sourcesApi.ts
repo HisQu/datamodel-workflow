@@ -7,7 +7,7 @@ import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
-import { listDisplaySegments, unitContexts, type DocumentSegment } from "./documentSegments";
+import { listDisplaySegments, unitContexts, type DocumentSegment, type SegmentNode } from "./documentSegments";
 import { ANY_ATTACHED, attachedFilterQuery, readAttachedForms, type AttachedFilter, type AttachedForm } from "./searchApi";
 
 /**
@@ -43,6 +43,8 @@ export interface SourceDocument {
   readonly segments: readonly DocumentSegment[];
   /** Each hit unit's path with the sibling that leads it, as a vita's head leads its regests (#104). */
   readonly unitContexts: ReadonlyMap<string, string>;
+  /** The server's segment tree: every segment, also one its children cover wholly (`segments` shows only those). */
+  readonly tree: SegmentNode;
 }
 
 /** One segment of an exact document version, opened by its segment reference. */
@@ -121,6 +123,7 @@ export function readSourceDocument(reference: DocumentVersionRef, signal?: Abort
         fullText,
         segments: listDisplaySegments(fullText, tree),
         unitContexts: unitContexts(tree),
+        tree,
       };
     },
   });
