@@ -13,11 +13,13 @@ export interface ABoxSubject {
   readonly accepted: boolean;
   /** Where selecting their words asks the agent about them (F96); `undefined`: not asked about here. */
   readonly askInProject: string | undefined;
+  /** D's key where D recorded these very statements as one result: what a data model issue cites (J-XD1). */
+  readonly recordedAs?: string | null;
 }
 
 /** A recorded result as the view shows it. */
 export function recordedSubject(extraction: Extraction): ABoxSubject {
-  return { project: extraction.projectId, document: extraction.document, sources: [extraction.source], accepted: extraction.state === "accepted", askInProject: extraction.projectId };
+  return { project: extraction.projectId, document: extraction.document, sources: [extraction.source], accepted: extraction.state === "accepted", askInProject: extraction.projectId, recordedAs: extraction.source };
 }
 
 /** Statements as one graph, for the Technical view's Turtle: their triples as D served them, each once. */

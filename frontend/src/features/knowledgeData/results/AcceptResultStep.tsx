@@ -1,6 +1,6 @@
 import { useId, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
+import { entryResultKey, getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { readEntries } from "../../../api/threads/threadsApi";
@@ -85,5 +85,5 @@ function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { th
 /** The result recorded at a path entry: of the Thread that entry belongs to, a fork's parent's included. */
 async function resultOfEntry(threadId: string, number: number, signal: AbortSignal): Promise<string> {
   const page = await readEntries(threadId, number - 1, 1, signal);
-  return `${page.entries[0]?.thread_id ?? threadId}#${String(number)}`;
+  return entryResultKey(page.entries[0]?.thread_id ?? threadId, number);
 }

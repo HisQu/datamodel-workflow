@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
 import { getRegest } from "../../../api/knowledgeData/regestApi";
 import i18n from "../../../i18n";
+import { ISSUE_STATEMENT_PARAMETER } from "../../../shared/routing/appPaths";
 import { LABEL, servedRegest, text, TYPE, type FixtureStatement } from "../../../vendor/regest-view/testing/servedRegest";
 import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
 import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
@@ -15,7 +16,7 @@ import type { ABoxSubject } from "./aboxViewModel";
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
 vi.mock("../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
-vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
+vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, route }: { children: ReactNode; route?: string }) => createElement("a", { href: route }, children), useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
 
 // Fictional people; no real person or source.
@@ -91,6 +92,18 @@ describe("instance data in its one view", () => {
     expect(lines().map((line) => line.textContent.includes(i18n.t("sources.document.regest.proposed")))).toEqual([true, true]);
     await render(proposal({ accepted: true }));
     expect(lines().some((line) => line.textContent.includes(i18n.t("sources.document.regest.proposed")))).toBe(false);
+  });
+
+  it("offers to report a data model gap only from statements D recorded, cited by D's key", async () => {
+    // Spec: J-XD1 A (an issue's occurrence is DMW's statement reference), round 4: capture cites only what D recorded,
+    // `<result>/statements/<n>`; statements not recorded offer none, even where their entry is known.
+    const recorded = "01a24e00-0000-7000-8000-00000000a0a1#7";
+    await render(proposal({ sources: [recorded], recordedAs: recorded }));
+    const capture = [...container.querySelectorAll("a")].filter((link) => link.textContent === i18n.t("data.abox.addIssue"));
+    const cited = capture.map((link) => new URL(link.getAttribute("href") ?? "", "http://dmw.test").searchParams.get(ISSUE_STATEMENT_PARAMETER));
+    expect(cited).toContain(`${recorded}/statements/2`);
+    await render(proposal({ sources: [recorded], recordedAs: null }));
+    expect(container.textContent).not.toContain(i18n.t("data.abox.addIssue"));
   });
 
   it("still shows a statement with no words in the text drawn", async () => {

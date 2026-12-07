@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { annotationSetContent } from "../../../api/content/documentAnnotationsApi";
+import { MODELLING_ISSUE_SCHEMA, WORK_BOARD_SCHEMA } from "../../../api/content/workItemsApi";
 import {
   annotationSetOf,
   checklistContent,
@@ -23,6 +24,9 @@ describe("artifact editors", () => {
     expect(editorOf("application/json", "dmw-disclosure-checklist/1")).toBe("checklist");
     expect(editorOf("application/json", "fabelwerk-figures/1")).toBe("json");
     expect(editorOf("text/markdown", "markdown")).toBe("markdown");
+    // A data model issue is edited in its fields; a board shows its cards (J-XD1, J-XD4).
+    expect(editorOf("application/json", MODELLING_ISSUE_SCHEMA)).toBe("issue");
+    expect(editorOf("application/json", WORK_BOARD_SCHEMA)).toBe("board");
   });
 });
 

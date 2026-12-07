@@ -3692,6 +3692,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/work-boards/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A work board's columns with the project's cards, each by its derived status */
+        get: operations["read_work_board_api_projects__project_id__content_work_boards__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/workflows": {
         parameters: {
             query?: never;
@@ -7088,6 +7105,30 @@ export interface components {
          * @enum {string}
          */
         Block: "project_not_active" | "not_deletable" | "dmw_core";
+        /** BoardCardBody */
+        BoardCardBody: {
+            /** Description */
+            description: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Reference
+             * @description The card's artifact version, `<item id>@<blob id>`.
+             */
+            reference: string;
+        };
+        /** BoardColumnBody */
+        BoardColumnBody: {
+            /** Cards */
+            cards: components["schemas"]["BoardCardBody"][];
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @description The status key its cards have, such as `open`.
+             */
+            status: string;
+        };
         /** BooleanExpectedResult */
         BooleanExpectedResult: {
             /**
@@ -22298,6 +22339,26 @@ export interface components {
          * @enum {string}
          */
         WorkArea: "corpus" | "ontology" | "knowledge_data" | "memories" | "process";
+        /** WorkBoardBody */
+        WorkBoardBody: {
+            /**
+             * Board
+             * @description The board version read at `content_version`, `<item id>@<blob id>`.
+             */
+            board: string;
+            /**
+             * Columns
+             * @description In the board's order.
+             */
+            columns: components["schemas"]["BoardColumnBody"][];
+            /** Content Version */
+            content_version: string;
+            /**
+             * Item Schema
+             * @description The artifact schema of its cards.
+             */
+            item_schema: string;
+        };
         /** WorkflowActionBody */
         WorkflowActionBody: {
             /**
@@ -40884,6 +40945,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CollectionVersionBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_work_board_api_projects__project_id__content_work_boards__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkBoardBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

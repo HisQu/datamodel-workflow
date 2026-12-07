@@ -143,6 +143,9 @@ export const HOME_PATH = ROUTE_PATTERNS.sources;
 export const WORKFLOW_ADD_PARAMETER = "add";
 /** The Workflow view's old address of a Run's graph (F103), which now opens the run graph (WD-4). */
 export const WORKFLOW_THREAD_PARAMETER = "thread";
+/** A new modelling issue's first occurrence on the artifact form's address: the statement and its words (J-XD1). */
+export const ISSUE_STATEMENT_PARAMETER = "statement";
+export const ISSUE_QUOTE_PARAMETER = "quote";
 
 /** The project a new tab's choices open in: the one of the tab whose "+" opened it (`newTabAddress`). */
 export const NEW_TAB_PROJECT_PARAMETER = "project";
@@ -344,8 +347,12 @@ export const appPaths = {
   newStep: () => ROUTE_PATTERNS.newStep,
   /** A new tool's file in the code view (P-2). */
   newTool: () => ROUTE_PATTERNS.newTool,
-  /** The artifact form for a new artifact (AU-5). */
-  newArtifact: () => ROUTE_PATTERNS.newArtifact,
+  /** The artifact form for a new artifact (AU-5); with a statement, a modelling issue seen in it. */
+  newArtifact: (issueFrom?: { readonly statement: string; readonly quote: string | null }) => {
+    if (issueFrom === undefined) return ROUTE_PATTERNS.newArtifact;
+    const query = new URLSearchParams({ [ISSUE_STATEMENT_PARAMETER]: issueFrom.statement, ...(issueFrom.quote === null ? {} : { [ISSUE_QUOTE_PARAMETER]: issueFrom.quote }) });
+    return `${ROUTE_PATTERNS.newArtifact}?${query.toString()}`;
+  },
   newSkill: () => ROUTE_PATTERNS.newSkill,
   newLabelList: () => ROUTE_PATTERNS.newLabelList,
   /** The capability overrides form (capabilities.md CAP-4), optionally with a first entry from its query. */

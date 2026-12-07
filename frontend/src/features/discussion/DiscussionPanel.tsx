@@ -37,6 +37,8 @@ interface DiscussionPanelProps {
   readonly onChanged?: () => void;
   /** The host's frame around the panel, such as its heading; hidden with it (W-09d). */
   readonly frame?: (panel: ReactNode) => ReactNode;
+  /** `false` where opening a discussion issue would read as a second way to add a work item, such as on a work board. */
+  readonly opensIssues?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ interface DiscussionPanelProps {
  * Hidden, with the host's frame, from someone who can't comment while there is nothing to
  * read (P-B, W-09d); loading and errors still show.
  */
-export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged, frame = (panel) => panel }: DiscussionPanelProps) {
+export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged, frame = (panel) => panel, opensIssues = true }: DiscussionPanelProps) {
   const { t } = useTranslation();
   const projects = useProjects();
   const { kind, value } = subject;
@@ -75,7 +77,7 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
           onChanged={changed}
         />
       )}
-      <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} onChanged={changed} />
+      <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} onChanged={changed} opensIssues={opensIssues} />
     </section>,
   );
 }
@@ -196,12 +198,14 @@ function CommentForm({
   changeSetId,
   issueId = null,
   onChanged,
+  opensIssues = true,
 }: {
   projectId: string;
   subject: DiscussionSubject;
   changeSetId: string | null;
   issueId?: string | null;
   onChanged: () => void;
+  opensIssues?: boolean;
 }) {
   const { t } = useTranslation();
   const projects = useProjects();
@@ -242,7 +246,7 @@ function CommentForm({
       />
       {/* Wraps, so in a narrow pane (a Run's margin) the button goes under the option instead of squeezing it. */}
       <div className="flex flex-wrap items-center gap-2">
-        {issueId === null ? (
+        {issueId === null && opensIssues ? (
           <OptionLabel size="small" className="app-text-muted min-w-0 flex-[1_1_12rem] gap-1">
             <input
               type="checkbox"

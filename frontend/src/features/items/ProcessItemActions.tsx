@@ -16,8 +16,9 @@ const PROCESS_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["prompt", "label
  * has one, or with the agent. The edit starts a Thread, so it follows the tab's decision on one
  * (`useNewThread`): in DMW's own project it says it is read-only; a permission the person lacks
  * is said in words in its place, with who can give it (the image review of 25 Nov, E2-V1).
+ * `label` names the target where the page shows more than one Edit, such as a board's cards.
  */
-export default function ProcessItemActions({ projectId, kind, name, reference }: { projectId: string; kind: ItemKind; name: string; reference: string }) {
+export default function ProcessItemActions({ projectId, kind, name, reference, label }: { projectId: string; kind: ItemKind; name: string; reference: string; label?: string }) {
   const { t } = useTranslation();
   const preparation = useThreadPreparation();
   const newThread = useNewThread(projectId);
@@ -30,7 +31,7 @@ export default function ProcessItemActions({ projectId, kind, name, reference }:
   return (
     <div className="flex flex-wrap items-center gap-2">
       <AppButton variant="primary" size="sm" title={t("authoring.item.editHint")} requires={newThread.decision} onClick={() => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, appPaths.item(reference))); }}>
-        {t("authoring.item.edit")}
+        {label ?? t("authoring.item.edit")}
       </AppButton>
     </div>
   );

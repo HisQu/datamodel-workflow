@@ -36,6 +36,7 @@ from dmw.content.process.graph.binding_triples import (
     project_bindings,
     selector_bindings,
 )
+from dmw.content.process.graph.board_triples import work_board
 from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import (
     declaration_statements,
@@ -83,6 +84,7 @@ from dmw.content.process.tool_steps import (
 )
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA, WorkBoard
 from dmw.content.process.workflows import (
     FORK_POINT_STEP,
     AbstractStepUse,
@@ -155,18 +157,26 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
         case SkillContent():
             _skill(triples, subject, content, iris)
         case ArtifactContent():
-            triples.add(subject, DCTERMS["format"], MEDIA_TYPES[content.media_type])
-            for source in content.derived_from:
-                triples.add(subject, PROV["wasDerivedFrom"], iris.version_reference(source))
-                _version_of(triples, source, iris)
-            bindings = project_bindings_of(content)
-            if bindings is not None:
-                project_bindings(triples, subject, bindings, iris)
+            _artifact(triples, subject, content, iris)
         case _:
             pass
     for tool in tool_pins(content):
         _pin(triples, subject, DMWP.term("usesTool"), str(tool), iris)
     return tuple(triples.quads)
+
+
+def _artifact(
+    triples: VersionTriples, subject: Iri, content: ArtifactContent, iris: InstanceIris
+) -> None:
+    triples.add(subject, DCTERMS["format"], MEDIA_TYPES[content.media_type])
+    for source in content.derived_from:
+        triples.add(subject, PROV["wasDerivedFrom"], iris.version_reference(source))
+        _version_of(triples, source, iris)
+    bindings = project_bindings_of(content)
+    if bindings is not None:
+        project_bindings(triples, subject, bindings, iris)
+    if content.schema_name == WORK_BOARD_SCHEMA:
+        work_board(triples, subject, WorkBoard.model_validate(content.content))
 
 
 def _description(content: ProcessContent) -> str | None:

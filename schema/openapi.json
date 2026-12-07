@@ -2500,6 +2500,46 @@
         "title": "Block",
         "type": "string"
       },
+      "BoardCardBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Description"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "reference": {
+            "description": "The card's artifact version, `<item id>@<blob id>`.",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["reference", "name", "description"],
+        "title": "BoardCardBody",
+        "type": "object"
+      },
+      "BoardColumnBody": {
+        "additionalProperties": false,
+        "properties": {
+          "cards": {
+            "items": {"$ref": "#/components/schemas/BoardCardBody"},
+            "title": "Cards",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "status": {
+            "description": "The status key its cards have, such as `open`.",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["status", "name", "cards"],
+        "title": "BoardColumnBody",
+        "type": "object"
+      },
       "BooleanExpectedResult": {
         "additionalProperties": false,
         "properties": {
@@ -27176,6 +27216,31 @@
         "title": "WorkArea",
         "type": "string"
       },
+      "WorkBoardBody": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "description": "The board version read at `content_version`, `<item id>@<blob id>`.",
+            "title": "Board",
+            "type": "string"
+          },
+          "columns": {
+            "description": "In the board's order.",
+            "items": {"$ref": "#/components/schemas/BoardColumnBody"},
+            "title": "Columns",
+            "type": "array"
+          },
+          "content_version": {"title": "Content Version", "type": "string"},
+          "item_schema": {
+            "description": "The artifact schema of its cards.",
+            "title": "Item Schema",
+            "type": "string"
+          }
+        },
+        "required": ["content_version", "board", "item_schema", "columns"],
+        "title": "WorkBoardBody",
+        "type": "object"
+      },
       "WorkflowActionBody": {
         "additionalProperties": false,
         "properties": {
@@ -46549,6 +46614,90 @@
         },
         "summary": "The project's model versions, newest first; none before its content is opened",
         "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/work-boards/{item_id}": {
+      "get": {
+        "operationId": "read_work_board_api_projects__project_id__content_work_boards__item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {"title": "Item Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/WorkBoardBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A work board's columns with the project's cards, each by its derived status",
+        "tags": ["work boards"]
       }
     },
     "/api/projects/{project_id}/content/workflows": {

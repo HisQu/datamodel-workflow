@@ -10,6 +10,7 @@
 
 import { ANNOTATION_SET_SCHEMA, readAnnotationSetContent } from "../../../api/content/documentAnnotationsApi";
 import { JsonContractError } from "../../../api/http/jsonDecoding";
+import { MODELLING_ISSUE_SCHEMA, WORK_BOARD_SCHEMA } from "../../../api/content/workItemsApi";
 import type { AnnotationSet } from "../../../api/threads/liveMessages";
 
 export const GLOSSARY_SCHEMA = "dmw-term-glossary/1";
@@ -17,7 +18,7 @@ export const CHECKLIST_SCHEMA = "dmw-disclosure-checklist/1";
 export const MARKDOWN_SCHEMA = "markdown";
 
 /** The schemas the form has an editor for; any other is edited as JSON. */
-export type ArtifactEditor = "markdown" | "glossary" | "checklist" | "annotations" | "json";
+export type ArtifactEditor = "markdown" | "glossary" | "checklist" | "annotations" | "issue" | "board" | "json";
 
 export function editorOf(mediaType: string, schema: string): ArtifactEditor {
   if (mediaType === "text/markdown") {
@@ -28,6 +29,12 @@ export function editorOf(mediaType: string, schema: string): ArtifactEditor {
   }
   if (schema === ANNOTATION_SET_SCHEMA) {
     return "annotations";
+  }
+  if (schema === MODELLING_ISSUE_SCHEMA) {
+    return "issue";
+  }
+  if (schema === WORK_BOARD_SCHEMA) {
+    return "board";
   }
   return schema === CHECKLIST_SCHEMA ? "checklist" : "json";
 }

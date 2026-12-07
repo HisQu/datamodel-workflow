@@ -13,6 +13,9 @@ import { TextWithStatements, useSegmentNamer, useSourceDocument, type PlacedStat
 import ProvenancePanel from "../provenance/ProvenancePanel";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
 import type { ABoxSubject } from "./aboxViewModel";
+import { statementOccurrence, type IssueOccurrence } from "../../../api/content/workItemsApi";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { WorkspaceLink } from "../../../shell/workspace";
 
 const TABS = ["overview", "provenance"] as const;
 type ABoxTab = (typeof TABS)[number];
@@ -60,8 +63,21 @@ function ABoxRegest({ subject, body, statementParts }: { subject: ABoxSubject; b
   const source = state.status === "loaded" ? state.value : null;
   const nameSegment = useSegmentNamer(source?.corpusId);
   const projected = useMemo(() => (source === null ? null : regestDocument(body.parts, source, nameSegment)), [body.parts, source, nameSegment]);
-  const extra = useMemo(() => (statementParts === undefined ? undefined : (placed: PlacedStatement) => statementParts(placed.statement.number)), [statementParts]);
+  // Only statements D recorded as one result can be cited by a data model issue (J-XD1), by D's key: `<result>/statements/<n>`.
+  const result = subject.recordedAs ?? null;
+  const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement) => (
+    <>
+      {statementParts?.(placed.statement.number)}
+      {result === null ? null : <AddIssueLink occurrence={statementOccurrence(result, placed.statement.number, [...placed.statement.evidence].sort((a, b) => (a.start ?? 0) - (b.start ?? 0)).flatMap((span) => (span.quote ? [span.quote] : [])))} />}
+    </>
+  )), [statementParts, result]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (projected === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
   return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} />;
+}
+
+/** Opens the issue form with a data model issue seen in this statement; saving it is the form's ordinary change set. */
+function AddIssueLink({ occurrence }: { occurrence: IssueOccurrence }) {
+  const { t } = useTranslation();
+  return <WorkspaceLink route={appPaths.newArtifact({ statement: occurrence.statement, quote: occurrence.quote ?? null })} className="app-link text-xs" onClick={(event) => { event.stopPropagation(); }}>{t("data.abox.addIssue")}</WorkspaceLink>;
 }

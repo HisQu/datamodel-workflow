@@ -35,7 +35,7 @@ Owner: DMW server.
       - **`content/`** HTTP routes of project content (module B): corpora, references to exact versions, the project's content and its ontology, its change sets, their reviews, and comments and issues.
         - **`change_sets/`** Routes of change sets: project and corpus change sets, imports, saved Workflows, impact and term alignments.
         - **`git_host/`** Routes of DMW's Git host: hosted sources, the workspace, mirrors and source connections.
-        - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology and the process graph.
+        - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology, the process graph and work boards.
         - **`reviews/`** Routes of review: curator decisions, working together in review, curation and discussions.
         - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
@@ -63,6 +63,7 @@ Owner: DMW server.
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
       - **`flattening/`** Flattening a Workflow version into one sequence of steps (processes.md P-13, ADR-0043 D5). Pure but for the definition reads it is given.
       - **`graph/`** The process graph: the DMW process ontology and the graph of a content version (process-governance.md PG-1, PG-2).
+      - **`work_items/`** Work items: typed artifacts a project tracks on a work board (J-XD1, J-XD4), and the board declaration that groups them by the status B derives from each item's own payload.
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
     - **`public/`** The public surface of project content (module B), one module per area (Q-132).
     - **`rdf/`** RDF for project content: DMW's own terms and triples, canonical graphs and Turtle, the triple-level diff, and the `RdfSyntax` port on pyoxigraph (D-9, D-12).

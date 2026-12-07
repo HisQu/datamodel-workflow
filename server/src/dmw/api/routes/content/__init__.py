@@ -23,6 +23,7 @@ from dmw.api.routes.content.project_content.ontology import ontology_router
 from dmw.api.routes.content.project_content.process_contracts import process_contracts_router
 from dmw.api.routes.content.project_content.process_graphs import process_graphs_router
 from dmw.api.routes.content.project_content.project_content import project_content_router
+from dmw.api.routes.content.project_content.work_boards import work_boards_router
 from dmw.api.routes.content.references import references_router
 from dmw.api.routes.content.reviews.curation import curation_router
 from dmw.api.routes.content.reviews.discussions import discussions_router
@@ -55,6 +56,7 @@ CONTENT_ROUTERS: Final = (
     content_reads_router,
     ontology_router,
     process_graphs_router,
+    work_boards_router,
     versions_router,
     process_contracts_router,
     process_terms_router,
