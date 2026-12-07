@@ -3,12 +3,11 @@ writes to a DMW on this PC unless a deploy recipe names the server (F144)."""
 
 from __future__ import annotations
 
-from typing import Final
-
 import pytest
 
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.urllib_transport import UrllibTransport
+
 
 @pytest.mark.parametrize(
     "origin",

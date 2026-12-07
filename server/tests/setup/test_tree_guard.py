@@ -76,7 +76,7 @@ def test_a_run_that_edits_a_changed_file_fails_and_names_it(
         (checkout / ".git" / "info").mkdir(exist_ok=True)
         (checkout / ".git" / "info" / "exclude").write_bytes(f"{written}\n".encode())
     index = (checkout / ".git" / "index").read_bytes()
-    edit = f"from pathlib import Path; Path({written!r}).write_bytes(b'changed = 3\n')"
+    edit = f"from pathlib import Path; Path({written!r}).write_bytes(b'changed = 3\\n')"
 
     assert guard.run_guarded(checkout, python(edit)) == 1
 

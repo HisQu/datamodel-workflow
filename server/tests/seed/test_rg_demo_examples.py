@@ -11,7 +11,6 @@ this file.
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -24,10 +23,6 @@ from dmw.content.process.definition_rules import (
     EditedDefinition,
     ResolvedItem,
     require_valid_definitions,
-)
-from dmw.content.process.steps import (
-    AgentStepDefinition,
-    StepContent,
 )
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind

@@ -68,7 +68,7 @@ async def test_diff_preserves_the_original_typed_literal_without_false_changes(
             pytest.param(f"{operation} SILENT GRAPH <urn:marker>", id=f"{operation} SILENT")
             for operation in ("LOAD", "CLEAR", "DROP", "ADD", "MOVE", "COPY")
         ),
-        pytest.param("\u004cOAD <https://fictional.invalid/never-fetch>", id="escaped LOAD"),
+        pytest.param("\\u004cOAD <https://fictional.invalid/never-fetch>", id="escaped LOAD"),
         pytest.param(
             "INSERT { GRAPH <urn:marker> { <urn:s> <urn:p> ?o } } "
             "WHERE { service <https://fictional.invalid/never-fetch> { ?s ?p ?o } }",

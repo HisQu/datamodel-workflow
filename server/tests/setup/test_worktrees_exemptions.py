@@ -5,7 +5,6 @@ command that removes them named. Every other guard: test_worktrees.py."""
 
 from __future__ import annotations
 
-import importlib
 from typing import TYPE_CHECKING
 
 import pytest
