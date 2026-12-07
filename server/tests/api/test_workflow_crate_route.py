@@ -238,7 +238,11 @@ def test_a_floating_selector_reads_the_current_version_beside_an_older_pin(
 
             entities = _crate(client, project_id, workflow, reader, tmp_path / "crate")
 
-            identifiers = {at(entity, "identifier") for entity in entities.values()}
+            identifiers = {
+                entity["identifier"]
+                for entity in entities.values()
+                if isinstance(entity, dict) and "identifier" in entity
+            }
             assert {older, current} <= identifiers
     finally:
         release_test_database(settings)
