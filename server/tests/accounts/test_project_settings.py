@@ -63,6 +63,18 @@ def _with_executable(
     return replace(settings, merge_rules={**settings.merge_rules, ChangeKind.EXECUTABLE: rule})
 
 
+def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
+    defaults = _shipped_project_defaults(tmp_path)
+    assert defaults.merge_rules[ChangeKind.EDITORIAL].contributor is SelfMerge.ALLOWED
+    assert defaults.merge_rules[ChangeKind.EXECUTABLE] == MergeRule(
+        contributor=SelfMerge.ONLY_WHEN_ALONE, project_administrator=SelfMerge.ONLY_WHEN_ALONE
+    )
+    # F-A (Johannes, 25 Nov): members merge their own routine process work.
+    assert defaults.merge_rules[ChangeKind.PROCESS] == MergeRule(
+        contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED
+    )
+
+
 @pytest.mark.parametrize(
     ("value", "other_curator", "protected", "counts"),
     [

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import EXPIRES, commit, git, made, stopped_purge
+from tests.setup.worktree_support import EXPIRES, commit, git, link, made, stopped_purge
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -212,6 +212,36 @@ def test_another_repositorys_worktree_at_the_tree_is_kept(
 
     assert "Look before deleting, another repository" in capsys.readouterr().out
     assert (retired / "pkg" / "uncommitted.txt").is_file()
+
+
+# Spec: 4b Sol r6 R6-1: a `.git` that is a link is not the tree's own, so nothing is read through
+# it, the listing shows no status, and the tree is kept.
+def test_a_linked_git_is_neither_read_nor_followed(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    retired = stopped_purge(worktrees, shared, monkeypatch)
+    outside = shared.parent / "outside-repository"
+    outside.mkdir()
+    git(outside, "init", "--quiet")
+    (outside / "outside-only-filename.txt").write_text("not this tree's\n", encoding="utf-8")
+    git_file = retired / "pkg" / ".git"
+    git_file.chmod(0o644)
+    git_file.unlink()
+    link(outside / ".git", git_file)
+    git(outside, "config", "core.worktree", str(outside))
+    capsys.readouterr()
+
+    worktrees.finish(shared, "pkg", act=True)
+    assert "isn't its own" in capsys.readouterr().out
+    worktrees.finish(shared, "pkg", act=False)
+
+    out = capsys.readouterr().out
+    assert "git status of the tree: not read" in out
+    assert "outside-only-filename.txt" not in out
+    assert (outside / "outside-only-filename.txt").is_file()
 
 
 def overwrite(git_file: Path, text: bytes) -> None:

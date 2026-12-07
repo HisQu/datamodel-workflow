@@ -194,6 +194,22 @@ def test_segmentation_and_documents_import_as_one_version(client: TestClient) ->
     assert last_clauses == ["granted.", "refused."]
 
 
+def test_corpus_response_carries_the_segmentation_of_its_latest_version(
+    client: TestClient,
+) -> None:
+    administrator = _administrator(client)
+    corpus_id = _corpus(client, administrator, FLAT_SEGMENTATION)
+    created = client.get(f"/api/corpora/{corpus_id}", headers=administrator).json()
+
+    _import_json_lines(
+        client, administrator, corpus_id, {"1/1": ENTRY_ONE}, segmentation=REGISTER_SEGMENTATION
+    )
+
+    changed = client.get(f"/api/corpora/{corpus_id}", headers=administrator).json()
+    assert created["segmentation"] == FLAT_SEGMENTATION.model_dump(mode="json")
+    assert changed["segmentation"] == REGISTER_SEGMENTATION.model_dump(mode="json")
+
+
 def test_entry_search_pages_exact_version_and_checks_permissions(client: TestClient) -> None:
     # Spec: M3-9-C7 requires bounded key matches against the selected corpus version.
     administrator = _administrator(client)

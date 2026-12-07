@@ -17,6 +17,7 @@ from tests.content.mongo_support import (
     release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
+    _assert_problem,
     _project_with_reader,
 )
 from tests.fictional_ontologies import (
@@ -158,3 +159,15 @@ def test_reader_browses_searches_and_reads_a_term(client: TestClient) -> None:
         "competency_question",
         "shapes",
     ]
+
+
+def test_unknown_terms_and_versions_are_not_found(client: TestClient) -> None:
+    project_id, reader, _ = _merged_model(client)
+    base = f"/api/projects/{project_id}/content/ontology"
+
+    unknown_term = client.get(f"{base}/term", params={"iri": f"{EX}Nobody"}, headers=reader)
+    unknown_version = client.get(f"{base}/terms", params={"version": "1" * 40}, headers=reader)
+
+    _assert_problem(unknown_term, 404, "resource_not_found")
+    assert unknown_term.json()["details"]["resource_kind"] == "ontology_term"
+    _assert_problem(unknown_version, 404, "resource_not_found")

@@ -10,6 +10,7 @@ import pytest
 
 from dmw.accounts import (
     AutoSettleAfter,
+    FavouriteWorkflowChange,
     InstallationSettingName,
     PersonalMemoryPolicy,
     PreferredReasoningLevel,
@@ -24,6 +25,7 @@ from dmw.accounts import (
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
+from dmw.kernel.ids import ItemId
 from dmw.kernel.persistence.documents import SortDirection
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import invite_and_accept, principal_of, set_up_administrator
@@ -44,6 +46,26 @@ async def test_a_change_is_kept_and_touches_only_its_own_account(accounts: Accou
     assert changed.workflow_graph_density is WorkflowGraphDensity.COMPACT
     assert await accounts.preferences.read(principal_of(member)) == changed
     assert await accounts.preferences.read(principal_of(administrator)) == UserPreferences()
+
+
+async def test_each_star_is_added_or_removed_on_its_own(accounts: AccountsModule) -> None:
+    # F97: two devices starring different Workflows keep both stars; unstarring keeps the rest.
+    administrator = await set_up_administrator(accounts)
+    principal = principal_of(administrator)
+    first = ItemId.parse("01a15806-d722-75c5-a78e-28ba8305c95a")
+    second = ItemId.parse("01a15806-d722-75c5-a78e-28bfc594d292")
+
+    def star(workflow: ItemId, *, favourite: bool = True) -> UserPreferencesChange:
+        change = FavouriteWorkflowChange(workflow, favourite)
+        return UserPreferencesChange(favourite_workflow=change)
+
+    await accounts.preferences.change(principal, star(first))
+    await accounts.preferences.change(principal, star(second))
+    starred = await accounts.preferences.change(principal, star(first))
+    assert starred.favourite_workflows == {str(first), str(second)}
+    unstarred = await accounts.preferences.change(principal, star(first, favourite=False))
+    assert unstarred.favourite_workflows == {str(second)}
+    assert (await accounts.preferences.read(principal)).favourite_workflows == {str(second)}
 
 
 async def test_each_llm_star_is_added_or_removed_on_its_own(accounts: AccountsModule) -> None:

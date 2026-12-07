@@ -288,6 +288,39 @@ async def test_opening_a_used_link_again_never_locks_the_address(accounts: Accou
     assert await _uses(accounts, administrator, project) == 1
 
 
+async def test_a_used_up_link_can_be_revoked(accounts: AccountsModule) -> None:
+    administrator, _, _, bea, issued = await _readers_link(accounts, "Fictional terms", uses=1)
+    await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    assert await accounts.join_links.preview(issued.secret, HERE) is JoinLinkState.USED_UP
+
+    revoked = await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
+
+    assert revoked.revoked_at is not None
+    assert await accounts.join_links.preview(issued.secret, HERE) is JoinLinkState.REVOKED
+
+
+async def test_of_two_people_joining_at_the_limit_one_gets_in(accounts: AccountsModule) -> None:
+    administrator, project, readers, bea, issued = await _readers_link(
+        accounts, "Fictional plea rolls", uses=1
+    )
+    ben = await invite_and_accept(accounts, administrator, "ben.reader")
+
+    outcomes = await asyncio.gather(
+        *(
+            accounts.join_links.join(principal_of(person), issued.secret, HERE)
+            for person in (bea, ben)
+        ),
+        return_exceptions=True,
+    )
+
+    (refused,) = [outcome for outcome in outcomes if isinstance(outcome, BaseException)]
+    assert isinstance(refused, IllegalStateTransitionError)
+    assert refused.details["state"] == JoinLinkState.USED_UP.value
+    members = await _members(accounts, administrator, project, readers)
+    assert len({bea.id, ben.id} & members) == 1
+    assert await _uses(accounts, administrator, project) == 1
+
+
 async def test_a_history_write_failing_after_the_membership_keeps_the_use_spent(
     accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
 ) -> None:

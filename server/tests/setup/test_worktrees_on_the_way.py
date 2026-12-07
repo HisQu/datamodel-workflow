@@ -5,7 +5,9 @@ test_worktrees_retention.py."""
 
 from __future__ import annotations
 
+import datetime
 import importlib
+import os
 import threading
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -19,6 +21,7 @@ from tests.setup.worktree_support import (
     expire,
     git,
     made,
+    stopped_purge,
     stopped_retire,
 )
 
@@ -38,6 +41,24 @@ def clock(worktrees: ModuleType, monkeypatch: pytest.MonkeyPatch, readings: list
         return readings.pop(0) if len(readings) > 1 else readings[0]
 
     monkeypatch.setattr(worktrees, "time", SimpleNamespace(monotonic=monotonic), raising=False)
+
+
+# Spec: the brief (18 Nov 2026): within its budget a step's purge reaches a purge that stopped
+# part way before any other package, so one its guards keep can't spend every step's turn first.
+def test_a_steps_purge_finishes_a_stopped_purge_first(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    retired = stopped_purge(worktrees, shared, monkeypatch)
+    made(worktrees, shared, "a-due")
+    worktrees.retire(shared, "a-due", act=True)
+    due = worktrees.today() - datetime.timedelta(days=worktrees.RETENTION_DAYS)
+    worktrees.write_mark(retired / "a-due.retired", worktrees.Stage.RETIRED, due)
+
+    assert worktrees.main(["tidy"]) == 0
+
+    assert not os.path.lexists(retired / "pkg.retired")
+    assert (retired / "a-due").is_dir()
 
 
 # Spec: Sol's fix check (P1, 18 Nov 2026), Johannes's decision of 19 Nov: on the way, nothing

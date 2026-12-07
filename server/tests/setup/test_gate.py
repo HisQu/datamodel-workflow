@@ -5,11 +5,13 @@ tests against the databases: test_gate_databases.py."""
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import io
 import os
 import re
 import tarfile
+import time
 from typing import TYPE_CHECKING
 
 import pytest
@@ -19,6 +21,7 @@ from tests.setup.gate_support import REPOSITORY, gate_unit, phase_log, sample_ru
 from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
     from types import ModuleType
 
@@ -338,6 +341,53 @@ def test_all_a_gate_run_starts_puts_the_runs_labels_on_what_it_creates(
     assert labels["dmw.owner"] == "gate"
     assert labels["fleet.job"] == "fictional-job"
     assert os.environ[docker_labels.ENVIRONMENT_VARIABLE] == "earlier=1"
+
+
+# Spec: the orchestrator, 31 Oct 2026: a Windows fleet step's own cleanup never runs when the
+# fleet stops it, so a gate starting on Windows removes the runs left behind longer than
+# `just gate-clean`'s age, by the same selection, each run and resource printed in its log
+# before it goes; a younger run stays, and a dry run removes nothing.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_gate_on_windows_removes_old_leftovers_after_naming_them(
+    gate: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    *,
+    dry_run: bool,
+) -> None:
+    runs = importlib.import_module("gate_runner.runs")
+    now = int(time.time())
+    left = [
+        runs.LeftoverRun("dmw-gate-00000001", now - 5 * 3600, [("container", "c1")]),
+        runs.LeftoverRun("dmw-gate-00000002", now - 60, [("volume", "v2")]),
+    ]
+    removed: list[str] = []
+
+    def remove_run(_docker: str, run_id: str) -> list[str]:
+        removed.append(run_id)
+        return []
+
+    @contextlib.contextmanager
+    def unlocked_slot(snapshots: Path) -> Iterator[Path]:
+        # Not the real slot: its lock takes the platform's own path, Windows' msvcrt here.
+        yield snapshots / "gate"
+
+    monkeypatch.setattr(gate.sys, "platform", "win32")
+    monkeypatch.setattr(gate, "claimed_snapshot", unlocked_slot)
+    monkeypatch.setattr(gate.shutil, "which", lambda _name: "docker")
+    monkeypatch.setattr(gate, "leftover_runs", lambda _docker: left)
+    monkeypatch.setattr(gate, "remove_run", remove_run)
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setattr(gate, "gate", lambda *_args, **_kwargs: 0)
+
+    assert gate.local_gate(gate_unit(), fleet_job=False, dry_run=dry_run) == 0
+
+    printed = capsys.readouterr().out
+    assert "earlier gate run dmw-gate-00000001: container c1." in printed
+    assert "dmw-gate-00000002" not in printed
+    assert removed == ([] if dry_run else ["dmw-gate-00000001"])
 
 
 # Spec: the product lead, 31 Oct 2026: what a check leaves to apply in the snapshot's
