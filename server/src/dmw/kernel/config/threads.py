@@ -43,6 +43,9 @@ class McpEndpointSettings(SettingsSection):
     maximum_tool_calls_per_turn: PositiveInt
     calls_per_minute_per_token: PositiveInt
     maximum_tool_result_characters: int = Field(ge=1000)
+    maximum_inline_result_characters: int = Field(ge=1000)
+    """The most of a result one answer gives: a larger one comes in parts that
+    `read_result_part` reads (mcp-endpoint.md, Results in parts)."""
     maximum_skill_folder_bytes: PositiveInt
     """The most bytes of a turn's skills as one connector fetches them into its Run's box
     (threads.md T-3c)."""

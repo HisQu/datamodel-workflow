@@ -223,6 +223,7 @@ from dmw.threads.server_keys import (
 )
 from dmw.threads.server_keys import Budget as KeyBudget
 from dmw.threads.services.mcp_calls.mcp_tool_calls import SessionTools, ToolCallRecord
+from dmw.threads.services.mcp_calls.result_parts import HeldResult, ResultParts
 from dmw.threads.services.mcp_calls.submissions import ActiveTurn
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
 from dmw.threads.services.output_checks.instance_data_drafts import (
@@ -318,6 +319,7 @@ __all__ = [
     "ForkPreview",
     "ForkRequest",
     "FrozenSourceVersion",
+    "HeldResult",
     "HostLacking",
     "HostOfferState",
     "HtmlPageFilter",
@@ -387,6 +389,7 @@ __all__ = [
     "RequirementOutcome",
     "ResolvedCapability",
     "ResolvedSource",
+    "ResultParts",
     "RetirementReport",
     "ReviewAnswer",
     "RouteCapabilities",

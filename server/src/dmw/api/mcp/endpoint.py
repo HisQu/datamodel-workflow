@@ -24,8 +24,9 @@ from pydantic import JsonValue, ValidationError
 
 from dmw.accounts import ProjectResource
 from dmw.api.mcp.skill_folders import add_skill_folder_route
-from dmw.api.mcp.tool_framework import ToolContext, ToolScope
+from dmw.api.mcp.tool_framework import ResultPart, ToolContext, ToolScope
 from dmw.api.mcp.tools.registry import MCP_TOOLS
+from dmw.api.mcp.tools.result_parts import READ_RESULT_PART, first_part, part_answer
 from dmw.api.request_body import bounded_body
 from dmw.api.resources import resources_of
 from dmw.api.threads_ports import skills_are_files
@@ -251,10 +252,25 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
     )
     if failure is not None or output is None:
         return _tool_error(request_id, failure or DmwError(ErrorCode.INTERNAL_ERROR, "No result."))
+    return _answer(request_id, resources, active, tool.name, output)
+
+
+def _answer(
+    request_id: object,
+    resources: ApplicationResources,
+    active: ActiveTurn,
+    tool: str,
+    output: McpToolSchema,
+) -> Response:
+    """The result in one answer; over `maximum_inline_result_characters` its first part, the
+    rest for `read_result_part` (mcp-endpoint.md, Results in parts); over
+    `maximum_tool_result_characters` a tool error."""
+    if isinstance(output, ResultPart):
+        return _rpc_result(request_id, part_answer(output))
     structured = output.model_dump(mode="json")
     text = compact_json_text(structured)
-    limit = resources.threads.settings.mcp_endpoint.maximum_tool_result_characters
-    if len(text) > limit:
+    limits = resources.threads.settings.mcp_endpoint
+    if len(text) > limits.maximum_tool_result_characters:
         return _tool_error(
             request_id,
             DmwError(
@@ -263,6 +279,18 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
                 details={"setting": "threads.mcp_endpoint.maximum_tool_result_characters"},
             ),
         )
+    if (
+        len(text) > limits.maximum_inline_result_characters
+        and READ_RESULT_PART in active.request.tools.dmw
+    ):
+        part = first_part(
+            resources.threads.tool_support.result_parts,
+            active.turn.turn_id,
+            tool,
+            structured,
+            limit=limits.maximum_inline_result_characters,
+        )
+        return _rpc_result(request_id, part_answer(part))
     return _rpc_result(
         request_id,
         {

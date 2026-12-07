@@ -166,6 +166,9 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
                 resource=ToolResource.CHANGE_SETS,
                 writes=True,
             ),
+            # The rest of a result too large for one answer (mcp-endpoint.md, Results in
+            # parts): what its own tool read, so every turn reaches it.
+            CatalogueTool("read_result_part", submits=None, resource=ToolResource.THREAD_HISTORY),
         )
     }
 )
