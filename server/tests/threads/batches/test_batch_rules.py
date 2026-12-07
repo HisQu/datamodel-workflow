@@ -45,26 +45,21 @@ NOW = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
         (BatchState.RUNNING, BatchEvent.FAIL, BatchState.FAILED),
         (BatchState.FAILED, BatchEvent.RETRY, BatchState.RUNNING),
         (BatchState.PAUSED, BatchEvent.CANCEL, BatchState.CANCELLED),
+        # A finished batch does not start again.
+        (BatchState.COMPLETED, BatchEvent.RESUME, None),
+        (BatchState.CANCELLED, BatchEvent.START, None),
+        (BatchState.PLANNED, BatchEvent.PAUSE, None),
+        (BatchState.COMPLETED, BatchEvent.RETRY, None),
     ],
 )
-def test_the_batch_moves_only_along_its_transitions(
-    state: BatchState, event: BatchEvent, target: BatchState
+def test_a_finished_batch_does_not_start_again(
+    state: BatchState, event: BatchEvent, target: BatchState | None
 ) -> None:
-    assert BATCH_STATE_MACHINE.apply(state, event) is target
-
-
-@pytest.mark.parametrize(
-    ("state", "event"),
-    [
-        (BatchState.COMPLETED, BatchEvent.RESUME),
-        (BatchState.CANCELLED, BatchEvent.START),
-        (BatchState.PLANNED, BatchEvent.PAUSE),
-        (BatchState.COMPLETED, BatchEvent.RETRY),
-    ],
-)
-def test_a_finished_batch_does_not_start_again(state: BatchState, event: BatchEvent) -> None:
-    with pytest.raises(IllegalStateTransitionError):
-        BATCH_STATE_MACHINE.apply(state, event)
+    if target is None:
+        with pytest.raises(IllegalStateTransitionError):
+            BATCH_STATE_MACHINE.apply(state, event)
+    else:
+        assert BATCH_STATE_MACHINE.apply(state, event) is target
 
 
 def test_an_item_retries_only_after_it_failed() -> None:

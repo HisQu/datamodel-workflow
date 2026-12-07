@@ -96,26 +96,44 @@ def _continues(path: Sequence[ThreadEntry]) -> bool:
     return draft.continues
 
 
-def test_the_first_turn_of_a_step_starts_an_empty_draft() -> None:
-    assert _continues(_path()) is False
-
-
-def test_a_turn_that_ended_without_its_output_leaves_its_draft_to_the_next() -> None:
-    assert _continues(_path(_requested("t1"), _finished("t1"))) is True
-
-
-def test_a_turn_that_recorded_its_output_leaves_nothing_to_continue() -> None:
-    assert _continues(_path(_requested("t1"), _output("t1"), _finished("t1"))) is False
-
-
-def test_only_the_steps_own_last_turn_decides() -> None:
-    other = _requested("t2", step_key="check")
-    path = _path(_requested("t1"), _finished("t1"), other, _finished("t2"))
-    assert _continues(path) is True
-    rerun_recorded = _path(
-        _requested("t1"), _finished("t1"), _requested("t3"), _output("t3"), _finished("t3")
-    )
-    assert _continues(rerun_recorded) is False
+@pytest.mark.parametrize(
+    ("path", "continues"),
+    [
+        (_path(), False),  # the first turn of a step starts an empty draft
+        (_path(_requested("t1"), _finished("t1")), True),  # ended without its output
+        (_path(_requested("t1"), _output("t1"), _finished("t1")), False),  # recorded it
+        (
+            _path(
+                _requested("t1"),
+                _finished("t1"),
+                _requested("t2", step_key="check"),
+                _finished("t2"),
+            ),
+            True,
+        ),
+        (
+            _path(
+                _requested("t1"),
+                _finished("t1"),
+                _requested("t3"),
+                _output("t3"),
+                _finished("t3"),
+            ),
+            False,
+        ),
+    ],
+    ids=[
+        "first turn",
+        "ended without its output",
+        "recorded its output",
+        "another step's turn last",
+        "a rerun recorded its output",
+    ],
+)
+def test_only_the_steps_own_last_turn_decides(
+    path: Sequence[ThreadEntry], *, continues: bool
+) -> None:
+    assert _continues(path) is continues
 
 
 def test_other_outputs_and_turns_without_a_step_write_no_draft() -> None:

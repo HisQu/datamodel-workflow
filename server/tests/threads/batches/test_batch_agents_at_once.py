@@ -50,17 +50,24 @@ def _batch(own: int | None = None) -> BatchRecord:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("reported", "expected"),
-    [(3, 3), (20, CAP), (None, CAP)],
-    ids=["the connector's limit", "never above the cap", "no limit: the cap"],
+    ("reported", "has_report", "own", "expected"),
+    [
+        (3, True, None, 3),
+        (20, True, None, CAP),
+        (None, True, None, CAP),
+        (None, True, 2, 2),
+        (5, False, None, 1),
+    ],
+    ids=[
+        "the connector's limit",
+        "never above the cap",
+        "no limit: the cap",
+        "the batch's own limit",
+        "a connector without a report: one",
+    ],
 )
 async def test_a_batch_follows_its_connectors_agents_at_once(
-    reported: int | None, expected: int
+    reported: int | None, *, has_report: bool, own: int | None, expected: int
 ) -> None:
-    assert await _scheduler(reported).concurrency(_batch()) == expected
-
-
-@pytest.mark.asyncio
-async def test_a_batchs_own_limit_and_a_connector_without_report_stay_as_they_were() -> None:
-    assert await _scheduler(None).concurrency(_batch(own=2)) == 2
-    assert await _scheduler(5, has_report=False).concurrency(_batch()) == 1
+    scheduler = _scheduler(reported, has_report=has_report)
+    assert await scheduler.concurrency(_batch(own)) == expected

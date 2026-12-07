@@ -12,6 +12,8 @@ from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+import pytest
+
 from dmw.content.public.process import NOTHING_NEEDED, OutputPartName, StepStart
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -191,49 +193,51 @@ def test_a_run_skips_a_step_on_request_that_nothing_on_the_way_reads_and_goes_on
     assert decision.step_key == "target"
 
 
-def test_a_run_runs_a_step_on_request_a_later_step_requires_and_never_skips_it() -> None:
-    """Johannes, 13 Nov 20:12: a skip must not leave a later step without its input. A run
-    to a step before that later step runs the step it requires (ADR-0047,
-    D1), and says so in what it skips."""
-    outline = _agents(
-        ("first", AUTO, None),
-        ("optional", ON_REQUEST, None),
-        ("target", AUTO, None),
-        ("later", AUTO, "optional"),
-    )
-    needed = {"optional": frozenset({"later.input"})}
+@pytest.mark.parametrize(
+    ("steps", "needed"),
+    [
+        # Johannes, 13 Nov 20:12: a skip must not leave a later step without its input. A run
+        # to a step before that later step runs the step it requires (ADR-0047, D1), and says
+        # so in what it skips.
+        (
+            (
+                ("first", AUTO, None),
+                ("optional", ON_REQUEST, None),
+                ("target", AUTO, None),
+                ("later", AUTO, "optional"),
+            ),
+            {"optional": frozenset({"later.input"})},
+        ),
+        # The target reads its output.
+        (
+            (("first", AUTO, None), ("optional", ON_REQUEST, None), ("target", AUTO, "optional")),
+            NOTHING_NEEDED,
+        ),
+        # An automatic step on the way reads it.
+        (
+            (
+                ("first", AUTO, None),
+                ("optional", ON_REQUEST, None),
+                ("reader", AUTO, "optional"),
+                ("target", ON_REQUEST, None),
+            ),
+            NOTHING_NEEDED,
+        ),
+    ],
+    ids=["a later step requires it", "the target reads it", "a step on the way reads it"],
+)
+def test_a_run_runs_a_step_on_request_a_later_step_requires_and_never_skips_it(
+    steps: tuple[tuple[str, StepStart, str | None], ...], needed: NeededSteps
+) -> None:
+    outline = _agents(*steps)
 
     decision = _decide(_first_done_running_to(outline, "target"), outline, needed)
 
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "optional"
-    assert run_skips(outline, needed)["target"] == ()
-    assert run_skips(outline, NOTHING_NEEDED)["target"] == ("optional",)
-
-
-def test_a_run_runs_a_step_on_request_whose_output_the_target_reads() -> None:
-    outline = _agents(
-        ("first", AUTO, None), ("optional", ON_REQUEST, None), ("target", AUTO, "optional")
-    )
-
-    decision = _decide(_first_done_running_to(outline, "target"), outline)
-
-    assert isinstance(decision, RequestAgentTurn)
-    assert decision.step_key == "optional"
-
-
-def test_a_run_runs_a_step_on_request_an_automatic_step_on_the_way_reads() -> None:
-    outline = _agents(
-        ("first", AUTO, None),
-        ("optional", ON_REQUEST, None),
-        ("reader", AUTO, "optional"),
-        ("target", ON_REQUEST, None),
-    )
-
-    decision = _decide(_first_done_running_to(outline, "target"), outline)
-
-    assert isinstance(decision, RequestAgentTurn)
-    assert decision.step_key == "optional"
+    if needed is not NOTHING_NEEDED:
+        assert run_skips(outline, needed)["target"] == ()
+        assert run_skips(outline, NOTHING_NEEDED)["target"] == ("optional",)
 
 
 def test_a_run_keeps_the_current_steps_typed_values_until_that_step_is_requested() -> None:
