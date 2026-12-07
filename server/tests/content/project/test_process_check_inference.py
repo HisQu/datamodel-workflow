@@ -93,23 +93,27 @@ async def test_a_process_change_without_optional_checks_still_gets_its_consisten
 
 
 @pytest.mark.asyncio
-async def test_a_change_to_a_process_ontology_module_alone_gets_the_process_checks(
-    content_module: ContentModule,
+@pytest.mark.parametrize(
+    ("graph", "process_checked"), [(CheckedGraph.PROCESS, True), (CheckedGraph.MODEL, False)]
+)
+async def test_an_ontology_module_alone_gets_the_process_checks_only_if_it_extends_them(
+    content_module: ContentModule, graph: CheckedGraph, *, process_checked: bool
 ) -> None:
     """PG-3: a module that extends the process ontology changes what the process checks read,
-    so a change set touching only that module is checked on the process graph too."""
+    so a change set touching only that module is checked on the process graph too. A domain
+    model module never reaches the process graph, so its change set gets the model's checks."""
     module = OntologyModuleContent(
         kind="ontology_module",
-        name="Fictional process extension",
+        name=f"Fictional {graph.value} extension",
         turtle=(
             "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
             "<https://example.org/fictional#Review> a owl:Class .\n"
         ),
-        graph=CheckedGraph.PROCESS,
+        graph=graph,
     )
     view = await content_module.project_change_sets.propose_change_set(
         project_id=ProjectId.generate(),
-        title="Fictional process extension",
+        title=f"Fictional {graph.value} extension",
         edits=[CreateItem(module)],
         actor=AUTHOR,
         admit_pins=admit_any_pins,
@@ -117,4 +121,4 @@ async def test_a_change_to_a_process_ontology_module_alone_gets_the_process_chec
 
     run = await content_module.project_change_sets.run_checks(view.record.change_set_id)
 
-    assert run.process_report is not None
+    assert (run.process_report is not None) is process_checked

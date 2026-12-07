@@ -30,12 +30,14 @@ from dmw.content.project.check_requests import (
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure
 from dmw.content.services.process.process_graphs import module_curators, process_graph_at
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.project.term_alignments import model_context_graphs
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
@@ -52,10 +54,9 @@ if TYPE_CHECKING:
 PROCESS_CHECK_TRIGGERS: Final = PROCESS_ITEM_KINDS | {
     ProjectItemKind.SHAPES,
     ProjectItemKind.COMPETENCY_QUESTION,
-    ProjectItemKind.ONTOLOGY_MODULE,
 }
-"""Touching one of these kinds runs the process checks: like shapes and questions, an ontology
-module may extend the process ontology the process checks read (`graph`)."""
+"""Touching one of these kinds runs the process checks; so does an ontology module that extends
+the process ontology (`touches_process_checks`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,8 +88,8 @@ async def run_checks_at(
     """`change` is `None` where only the model's checks matter (a base the conflict check
     compares with, `base_check_run`): no change context, no process checks."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
-    wants_process_checks = change is not None and any(
-        item.kind in PROCESS_CHECK_TRIGGERS for item in change.touched
+    wants_process_checks = change is not None and await in_worker_thread(
+        lambda: touches_process_checks(context.open_store(collection_id), commit, change)
     )
     curators = (
         await module_curators(context, version, change.project_id)
@@ -150,6 +151,24 @@ async def run_checks_at(
     )
     await context.records.check_runs.insert(run)
     return run
+
+
+def touches_process_checks(store: VersionStore, head: GitObjectId, change: ChangeScope) -> bool:
+    """Whether the change touches what the process checks read: a kind of
+    PROCESS_CHECK_TRIGGERS, or an ontology module that extends the process ontology at its head
+    or its base (PG-3). A domain module alone does not: its edits never reach the process graph."""
+    if any(item.kind in PROCESS_CHECK_TRIGGERS for item in change.touched):
+        return True
+    modules = {
+        item.item_id for item in change.touched if item.kind is ProjectItemKind.ONTOLOGY_MODULE
+    }
+    return bool(modules) and any(
+        read_rdf_item_header(required_blob(store, item_file.file.blob)).graph
+        is CheckedGraph.PROCESS
+        for version in (head, change.base)
+        for item_file in list_item_files(store, version)
+        if item_file.location.item_id in modules
+    )
 
 
 async def base_check_run(
