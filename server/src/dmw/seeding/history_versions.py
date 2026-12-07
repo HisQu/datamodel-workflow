@@ -24,7 +24,7 @@ from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import git_blob_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping
 
     from dmw.content.public.project import ItemFile
     from dmw.seeding.api_client import DmwApiClient
@@ -145,23 +145,6 @@ def held_versions(api: DmwApiClient, project_id: str) -> Callable[[str], frozens
             for origin in api.item_origins(project_id, item_id, str(latest.commit))
         )
 
-    return held
-
-
-def held_revisions(
-    api: DmwApiClient, project_id: str, head: str, revisions: Sequence[tuple[ReplayedItem, ...]]
-) -> int:
-    """How many of a change set's `revisions`, from the first, its `head` holds: the most
-    after which every item they write is at the version the latest of them records."""
-    at_head = {entry.item_id: entry.reference for entry in api.items(project_id, head)}
-    written = {item.item_id for items in revisions for item in items}
-    stored = {item_id: _stored(api, at_head.get(item_id)) for item_id in written}
-    recorded: dict[str, Version] = {}
-    held = 0
-    for number, items in enumerate(revisions, start=1):
-        recorded.update((item.item_id, _version(item)) for item in items)
-        if all(stored[item_id] == version for item_id, version in recorded.items()):
-            held = number
     return held
 
 

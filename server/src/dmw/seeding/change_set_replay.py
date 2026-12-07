@@ -16,7 +16,7 @@ from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.history_versions import RecordedVersions, Standing, held_revisions, held_versions
+from dmw.seeding.history_versions import RecordedVersions, Standing, held_versions
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
     nested_value,
@@ -110,13 +110,14 @@ def _existing_replay(
 ) -> ChangeSetReplay | None:
     """The replay an earlier load made, found by its title and resumed if unfinished;
     `None` if there is none."""
+    keys = _revision_keys(change_set)
     for state in _REPLAYED_STATES:
         for existing in api.change_sets(project_id, state=state):
             if existing.title != change_set.replay_title:
                 continue
             own_id = existing.change_set_id
             if state in {"open", "sent_back"}:
-                progress = _replay_progress(api, project_id, existing, change_set)
+                progress = _replay_progress(api, existing, keys)
                 if progress is None:
                     return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
                 if not _replayed_completely(
@@ -174,25 +175,16 @@ class _Progress:
 
 
 def _replay_progress(
-    api: DmwApiClient, project_id: str, existing: ChangeSetSummary, change_set: ReplayedChangeSet
+    api: DmwApiClient, existing: ChangeSetSummary, keys: list[str]
 ) -> _Progress | None:
-    """How far the replay got, as its head holds it (`held_revisions`). The key of its last
-    keyed write only bounds the revisions compared: a key is any caller's to give, and a
-    write that changed nothing keeps it on the head it was given. `None` if someone
-    committed after that write, or the head holds an item no revision writes, or none of
-    the revisions."""
-    keys, revisions = _revision_keys(change_set), _revisions(change_set)
+    """How far the replay got; `None` if someone else committed since its last write, or
+    the change set is no keyed replay of these revisions."""
     keyed = existing.last_keyed_commit
-    review = api.review(existing.change_set_id).review
-    if keyed is None or keyed.client_key not in keys or review.head != keyed.head:
+    if keyed is None or keyed.client_key not in keys:
         return None
-    if not {change.item_id for change in review.items} <= {
-        item.item_id for items in revisions for item in items
-    }:
+    if api.review(existing.change_set_id).review.head != keyed.head:
         return None
-    bound = revisions[: keys.index(keyed.client_key) + 1]
-    written = held_revisions(api, project_id, review.head, bound)
-    return _Progress(written=written, head=review.head) if any(bound[:written]) else None
+    return _Progress(written=keys.index(keyed.client_key) + 1, head=keyed.head)
 
 
 def _own_head(written: ChangeSetHead, key: str) -> str | None:
