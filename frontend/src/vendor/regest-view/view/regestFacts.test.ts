@@ -34,16 +34,6 @@ it("gives each text its date and archive reference from the profile's texts, thr
   expect(facts.get("subentry.1")?.date?.text).toBe("26 Aug 1455");
   expect(facts.get("subentry.1")?.archive).toEqual({ text: "S 484 184vs.", property: `${M}inArchive` });
   expect(partFacts(new Map([["subentry.1", [regestLine]]]), NO_VIEW_PROFILE, parents, "en").size).toBe(0);
-  // takes a text's date and its archive reference from different statements of its part.
-  {
-    // Spec: round 4's render (4 Nov): the data states a regest's date record and its archive location in two
-    // statements; the head still shows both, as Daniel's render_source does.
-    const dateLine = line("r#5", true, [], [{ individual: regest, rows: [{ property: `${M}dateRecord`, values: [{ kind: "individual", individual: date }] }] }, { individual: date, rows: [{ property: `${M}year`, values: [text("1455")] }] }]);
-    const archiveLine = line("r#6", true, [], [{ individual: regest, rows: [{ property: `${M}inArchive`, values: [{ kind: "individual", individual: archive }] }] }]);
-    const facts = partFacts(new Map([["subentry.1", [dateLine, archiveLine]]]), profile, parents, "en");
-    expect(facts.get("subentry.1")?.date?.text).toBe("1455");
-    expect(facts.get("subentry.1")?.archive?.text).toBe("S 484 184vs.");
-  }
 });
 
 it("sums up the regest as Daniel's header does: texts, statements, the years dated, how many accepted", () => {
@@ -52,4 +42,14 @@ it("sums up the regest as Daniel's header does: texts, statements, the years dat
   const statements = [line("r#2", true, []), line("r#3", false, []), line("r#4", true, [])];
   expect(regestSummary(3, statements, facts)).toEqual({ texts: 3, statements: 3, years: [1455, 1455], accepted: 2, proposed: 1 });
   expect(regestSummary(1, [], new Map()).years).toBeNull();
+});
+
+it("takes a text's date and its archive reference from different statements of its part", () => {
+  // Spec: round 4's render (4 Nov): the data states a regest's date record and its archive location in two
+  // statements; the head still shows both, as Daniel's render_source does.
+  const dateLine = line("r#5", true, [], [{ individual: regest, rows: [{ property: `${M}dateRecord`, values: [{ kind: "individual", individual: date }] }] }, { individual: date, rows: [{ property: `${M}year`, values: [text("1455")] }] }]);
+  const archiveLine = line("r#6", true, [], [{ individual: regest, rows: [{ property: `${M}inArchive`, values: [{ kind: "individual", individual: archive }] }] }]);
+  const facts = partFacts(new Map([["subentry.1", [dateLine, archiveLine]]]), profile, parents, "en");
+  expect(facts.get("subentry.1")?.date?.text).toBe("1455");
+  expect(facts.get("subentry.1")?.archive?.text).toBe("S 484 184vs.");
 });

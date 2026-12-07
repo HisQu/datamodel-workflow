@@ -89,9 +89,6 @@ it("gives each person, place and other entity a card with its words in reading o
   expect(ortwin?.mentions.map((mention) => [mention.words, mention.segmentPath])).toEqual([["Ortwin Fabelmann", "head"], ["d.", "subentry.1"]]);
   expect(ortwin?.statements).toEqual(["r1#9", "r1#7", "r1#8"]);
   expect(groups[0]?.cards[0]?.statements).toEqual(["r1#8"]);
-  // draws no cards for a project whose profile names no groups.
-  // Spec: C-B7 AB-5: "a project without one gets a plain list"; the section is omitted when empty, as Daniel's.
-  expect(entityGroups(sourceOf(STATEMENTS), [])).toEqual([]);
 });
 
 it("puts an entity in the group that names its class before one that names a class above it, and draws no card for the evidence layer", () => {
@@ -115,6 +112,11 @@ it("reaches an entity only through what stands for it, so a text that names its 
   expect(arch12?.mentions.map((mention) => mention.words)).toEqual(["Arch. 12"]);
   expect(arch12?.statements).toEqual([]);
   expect(groups[0]?.cards[1]?.statements).toEqual(["r1#9", "r1#7", "r1#8"]);
+});
+
+it("draws no cards for a project whose profile names no groups", () => {
+  // Spec: C-B7 AB-5: "a project without one gets a plain list"; the section is omitted when empty, as Daniel's.
+  expect(entityGroups(sourceOf(STATEMENTS), [])).toEqual([]);
 });
 
 it("marks the exact words of an entity its own line attests, with or without a mention, and none of a claim's", () => {
