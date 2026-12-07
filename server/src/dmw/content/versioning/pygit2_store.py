@@ -417,16 +417,23 @@ class Pygit2VersionStore:
                 yield StoredFile(RepositoryPath("/".join(segments)), _object_id(oid))
 
     def _walk_entries(self, tree: pygit2.Tree, prefix: PathSegments) -> Iterator[TreeEntry]:
-        """Like `_walk_files`, with every mode kept and each blob's size from its header."""
-        for raw_mode, name, oid in _raw_entries(tree):
-            mode, segments = raw_mode.decode("ascii"), (*prefix, name)
-            if mode == "40000":
-                subtree = self._repository[oid]
-                if isinstance(subtree, pygit2.Tree):
-                    yield from self._walk_entries(subtree, segments)
-                continue
-            size = 0 if mode == "160000" else self._repository.odb.read_header(oid)[1]
-            yield TreeEntry("/".join(segments), mode, _object_id(oid), size)
+        return walk_tree_entries(self._repository, tree, prefix)
+
+
+def walk_tree_entries(
+    repository: pygit2.Repository, tree: pygit2.Tree, prefix: PathSegments
+) -> Iterator[TreeEntry]:
+    """Every non-directory entry under `tree`, its path after `prefix`, with its mode kept and
+    each blob's size from its header, so nothing is read whole (`_walk_files` keeps files)."""
+    for raw_mode, name, oid in _raw_entries(tree):
+        mode, segments = raw_mode.decode("ascii"), (*prefix, name)
+        if mode == "40000":
+            subtree = repository[oid]
+            if isinstance(subtree, pygit2.Tree):
+                yield from walk_tree_entries(repository, subtree, segments)
+            continue
+        size = 0 if mode == "160000" else repository.odb.read_header(oid)[1]
+        yield TreeEntry("/".join(segments), mode, _object_id(oid), size)
 
 
 def _raw_entries(tree: pygit2.Tree) -> Iterator[tuple[bytes, str, pygit2.Oid]]:
