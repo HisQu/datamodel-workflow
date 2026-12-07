@@ -127,10 +127,10 @@ packaged-narrow = [
 # 131 of origin/v2's commits in the 7 days before, so narrow would add about 9 container-hours a
 # week to builders' gates. test_rg_data_location.py catches a top-level assignment that fails
 # where a checkout sits under `/`, and every merge gate runs the packaged lane before a push; a
-# miss costs one red merge gate and a send-back. Of the seeds, the packaged install proves the
-# shipped library's tools and the manifest its copy edits; the server-library shard gates the rest.
+# miss costs one red merge gate and a send-back. Of the seeds, the packaged lane proves the
+# shipped library tool it runs; the server-library shard gates the library install (7 Dec 2026).
 packaged-broad = [
-  "connector", "tools", "server/seed/library/items/tools", "server/seed/library/seed.json",
-  "scripts/gate_runner", "scripts/tool_wheels.*",
+  "connector", "tools", "server/seed/library/items/tools", "scripts/gate_runner",
+  "scripts/tool_wheels.*",
   "versions.toml", "justfile", ".github/workflows/connector-release.yml",
 ]

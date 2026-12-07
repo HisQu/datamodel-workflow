@@ -326,7 +326,8 @@ def test_the_static_lane_runs_the_server_test_leaf_only_in_a_builders_gate(
     unit = gate_unit("static", stages, workers=workers)
     assert gate.gate(unit, tmp_path, tmp_path, sample_run()) == 0
     expected = recipes if with_tests else [r for r in recipes if r != "check-server-tests"]
-    assert list(seen) == expected
+    # Side by side when the job has workers: every leaf, check-generated first (gate-speed-runner).
+    assert (next(iter(seen)), sorted(seen)) == (expected[0], sorted(expected))
     assert {environment["CHECK_WORKERS"] for environment in seen.values() if environment} == {
         str(workers or 1)
     }
