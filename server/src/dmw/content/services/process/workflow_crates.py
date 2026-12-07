@@ -3,11 +3,11 @@ packager (`ontology_releases/workflow_crate.py`) is given, read as a run reads i
 
 At a content version, the Workflow's pinned closure is what a run of it reads: its flattened
 steps and sub-workflows, every exact version their definitions pin (`run_closure`) and the
-items their floating selectors name (`run_reads`), each where the content version or a
-library it pins holds it (PG-5); then the data model it is checked against, the ontology
-modules of its closure (`ClosureView.WHOLE`) and the shapes it sees. The process graph is
-the content version's, which `ProcessGraphService` builds and caches. Derived data: nothing
-is written.
+current version of each item their floating `item` selectors name (W-5), each where the
+content version or a library it pins holds it (PG-5); then the data model it is checked
+against, the ontology modules of its closure (`ClosureView.WHOLE`) and the shapes it sees.
+Role selectors are not resolved yet. The process graph is the content version's, which
+`ProcessGraphService` builds. Derived data: nothing is written.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from dmw.content.ontology_releases.workflow_crate import (
     workflow_crate,
 )
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
+from dmw.content.process.definition_references import floating_items
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_edits import file_suffix_of
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind
@@ -32,13 +33,14 @@ from dmw.content.services.process.run_versions import (
     definition_reader,
     flatten_in,
     run_closure,
-    run_reads,
     workflow_roots,
 )
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from datetime import datetime
 
     from dmw.content.domain.project_items import ProjectItemVersion
@@ -52,10 +54,11 @@ def workflow_crate_at(
     version: CollectionVersionRef,
     workflow: VersionRef,
     committed_at: datetime,
-    process_graph: bytes,
+    process_graph: Callable[[ProcessItemVersion | None], bytes],
 ) -> bytes:
     """The crate's zip, for a worker thread: `workflow` at `version`, made at `committed_at`,
-    with the content version's `process_graph`. `RESOURCE_NOT_FOUND` for a reference that is
+    with the content version's `process_graph`, the exported version standing in for its
+    item's where the project holds another. `RESOURCE_NOT_FOUND` for a reference that is
     no Workflow version there."""
     codec = context.item_files
     searched = searched_modules(context, version)
@@ -69,8 +72,13 @@ def workflow_crate_at(
     flat = flatten_in(searched, workflow, codec)
     closure = run_closure(workflow_roots(flat), searched, codec, version_types(context, version))
     found = {reference: item for reference, item in closure.items() if item is not None}
-    pinned = {reference.item_id for reference in found}
-    for item_id in sorted(run_reads(closure) - pinned, key=str):
+    floating_ids = {
+        ItemId.parse(text)
+        for item in found.values()
+        if isinstance(item, ProcessItemVersion)
+        for text in floating_items(item.content)
+    }
+    for item_id in sorted(floating_ids, key=str):
         reference = searched.stored_item(ProjectItemKind, item_id)
         floating = (
             None if reference is None else item_version_from(searched.read_blob, reference, codec)
@@ -99,7 +107,9 @@ def workflow_crate_at(
         content_version=version,
         committed_at=committed_at,
     )
-    return workflow_crate(crate, files, process_graph)
+    own = searched.own_item((ProjectItemKind.WORKFLOW,), workflow.item_id)
+    graph = process_graph(main if own is not None and own != workflow else None)
+    return workflow_crate(crate, files, graph)
 
 
 def _file(searched: SearchedModules, reference: VersionRef, item: ProjectItemVersion) -> CrateFile:

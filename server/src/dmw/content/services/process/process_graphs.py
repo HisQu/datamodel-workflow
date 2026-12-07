@@ -73,7 +73,9 @@ class ProcessGraphService:
                 reference,
                 workflow,
                 summary.committed_at,
-                process_graph_at(context, reference, project_id, curators),
+                lambda draft: process_graph_at(
+                    context, reference, project_id, curators, draft=draft
+                ),
             )
         )
 

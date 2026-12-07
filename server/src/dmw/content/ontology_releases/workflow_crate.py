@@ -48,7 +48,6 @@ DRAFT_LICENCE: Final = "No licence chosen yet (draft)"
 
 RO_CRATE: Final = "https://w3id.org/ro/crate/1.3"
 WORKFLOW_RO_CRATE: Final = "https://w3id.org/workflowhub/workflow-ro-crate/1.1"
-_COMPUTATIONAL_WORKFLOW: Final = "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE"
 _FORMAL_PARAMETER: Final = "https://bioschemas.org/profiles/FormalParameter/1.0-RELEASE"
 _LANGUAGE_ID: Final = "#dmw-process-language"
 _ENCODINGS: Final = {
@@ -148,7 +147,6 @@ def crate_metadata(
             "@type": ["File", "SoftwareSourceCode", "ComputationalWorkflow", "HowTo"],
             "name": content.name,
             "description": content.description,
-            "conformsTo": {"@id": _COMPUTATIONAL_WORKFLOW},
             "programmingLanguage": {"@id": _LANGUAGE_ID},
             "input": [{"@id": item["@id"]} for item in inputs],
             "output": [{"@id": item["@id"]} for item in outputs],

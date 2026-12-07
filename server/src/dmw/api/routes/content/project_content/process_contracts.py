@@ -346,21 +346,20 @@ async def read_workflow_step_plans(
 @process_contracts_router.get(
     "/projects/{project_id}/content/workflows/{workflow}/ro-crate",
     summary="One exact Workflow version as a draft Workflow RO-Crate 1.1 zip, its pins resolved "
-    "at a model version (the latest if none is named); writes nothing",
+    "at the project's latest reviewed model version; writes nothing",
     responses={
         **CONTENT_READ_RESPONSES,
         200: {"description": "The crate (GW-11).", "content": {ZIP: {}}},
     },
     response_class=Response,
 )
-async def read_workflow_crate(
-    project_id: str, workflow: str, caller: Caller, version: VersionQuery = None
-) -> Response:
+async def read_workflow_crate(project_id: str, workflow: str, caller: Caller) -> Response:
     """The Workflow version the step plans read, packaged with their pinned closure: its
     item files, the data model it is checked against and the process graph. A draft: no
-    licence chosen, no DOI."""
+    licence chosen, no DOI. Only at the latest reviewed version: an unmerged commit's pins
+    were never reviewed (Sol r1 P1)."""
     project, reference = await _named_workflow(caller, project_id, workflow)
-    model_version = await caller.model_version(project, version)
+    model_version = await caller.model_version(project, None)
     crate = await caller.content.process_graphs.workflow_crate(model_version, reference)
     name = f"{reference.item_id}-{str(reference.version)[:12]}.crate.zip"
     return Response(
