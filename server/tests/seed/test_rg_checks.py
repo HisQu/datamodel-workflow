@@ -24,6 +24,10 @@ RUNNABLE_QUESTIONS: Final = frozenset(
 )
 
 
+# One worker checks RG's model for all of them; spread, each ran it (23 s).
+pytestmark = pytest.mark.xdist_group("rg_checks")
+
+
 @pytest.fixture(scope="module")
 def report() -> CheckReport:
     # Module scope runs before the autouse `isolated_environment`, so it keeps the
