@@ -89,12 +89,7 @@ def replay_change_set(
     head = _own_head(proposed, keys[first])
     if head is not None:
         head = _write_revisions(
-            api,
-            project_id,
-            change_set_id,
-            change_set,
-            _Progress(written=first + 1, head=head),
-            historical=historical,
+            api, project_id, change_set_id, change_set, _Progress(written=first + 1, head=head)
         )
     if head is None or not _finish_replay(
         api, change_set_id, change_set, "open", head, historical=historical
@@ -148,12 +143,7 @@ def _first_change(
             continue
         edits = [_edit(api, project_id, item) for item in revisions[index]]
         proposed = api.propose_unless_unchanged(
-            project_id,
-            change_set.replay_title,
-            edits,
-            client_key=keys[index],
-            exact_items=True,
-            replays_recorded_history=True,
+            project_id, change_set.replay_title, edits, client_key=keys[index], exact_items=True
         )
         if proposed is not None:
             return index, proposed
@@ -214,31 +204,23 @@ def _replayed_completely(
     return written == len(_revisions(change_set))
 
 
-def _write_revisions(  # noqa: PLR0913 - the replay and its progress, by keyword
+def _write_revisions(
     api: DmwApiClient,
     project_id: str,
     change_set_id: str,
     change_set: ReplayedChangeSet,
     progress: _Progress,
-    *,
-    historical: bool,
 ) -> str | None:
     """Write the revisions after `progress` on its head, each as its keyed write; the head
     the last of them left, or `progress.head` if none was left to write. `None`, and the
-    rest left unwritten, once someone committed after one of them. A history's writes
-    replay recorded history, so the server runs no process checks on them."""
+    rest left unwritten, once someone committed after one of them."""
     head = progress.head
     keys = _revision_keys(change_set)
     for key, items in list(zip(keys, _revisions(change_set), strict=True))[progress.written :]:
         edits = _edits_at(api, project_id, head, items)
         if edits:
             written = api.commit_item_edits(
-                change_set_id,
-                head,
-                edits,
-                client_key=key,
-                exact_items=True,
-                replays_recorded_history=historical,
+                change_set_id, head, edits, client_key=key, exact_items=True
             )
             own = _own_head(written, key)
             if own is None:
@@ -272,7 +254,7 @@ def _resume_replay(  # noqa: PLR0913 - the replay and its progress, by keyword
             json_body={"reason": "Resume the recorded seed proposal."},
         )
         state = "open"
-    head = _write_revisions(api, project_id, own_id, change_set, progress, historical=historical)
+    head = _write_revisions(api, project_id, own_id, change_set, progress)
     return head is not None and _finish_replay(
         api, own_id, change_set, state, head, historical=historical
     )
@@ -409,12 +391,11 @@ def _merge(
     acknowledged again with the recorded reason, and where the record names them
     (`acknowledged_conflicts`), only those: any other, such as an item that uses the term
     since, stops seeding for a curator, as the loader's own change sets do. A history replay
-    runs no process checks (its writes say `replays_recorded_history`): the process graph is
-    written by today's server, not by the release the change set was checked on, so the
-    recorded version's own shapes and questions would read it in terms it no longer has (V21:
-    old versions stay as history; the loader's `items/` brings the current ones). Failing
-    process checks a replay interrupted before then still holds are acknowledged as such, so
-    it resumes. A saved run replays on the current items,
+    also acknowledges failing process checks: the process graph is written by today's
+    server, not by the release the change set was checked on, so the recorded version's
+    own shapes and
+    questions read it in terms it no longer has (V21: old versions stay as history; the
+    loader's `items/` brings the current ones). A saved run replays on the current items,
     so its failing process checks are current ones and stop seeding. A failing model check,
     or a check that cannot run, always stops it: the model replays byte for byte, so its
     failure is a replay that went wrong."""

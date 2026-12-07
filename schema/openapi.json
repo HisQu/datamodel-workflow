@@ -3545,12 +3545,6 @@
             "description": "The head the edits were made on.",
             "title": "Expected Head",
             "type": "string"
-          },
-          "replays_recorded_history": {
-            "default": false,
-            "description": "A seed's replay of a change set its history records (ADR-0027): its heads get the model's checks only, no process checks, which would read today's process graph instead of the one the recorded version was checked on. Needs `manage_accounts`.",
-            "title": "Replays Recorded History",
-            "type": "boolean"
           }
         },
         "required": ["expected_head", "edits"],
@@ -3652,12 +3646,6 @@
             "default": false,
             "description": "Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.",
             "title": "Exact Items",
-            "type": "boolean"
-          },
-          "replays_recorded_history": {
-            "default": false,
-            "description": "A seed's replay of a change set its history records (ADR-0027): its heads get the model's checks only, no process checks, which would read today's process graph instead of the one the recorded version was checked on. Needs `manage_accounts`.",
-            "title": "Replays Recorded History",
             "type": "boolean"
           },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
@@ -4013,7 +4001,7 @@
               {"$ref": "#/components/schemas/ProcessCheckReportBody"},
               {"type": "null"}
             ],
-            "description": "The process graph's checks; null if the change set touches no process item, replays recorded history, or the project has no process shapes or questions."
+            "description": "The process graph's checks; null if the change set touches no process item or the project has no process shapes or questions."
           },
           "ran_at": {"format": "date-time", "title": "Ran At", "type": "string"},
           "results": {

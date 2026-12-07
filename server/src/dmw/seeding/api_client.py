@@ -336,7 +336,7 @@ class DmwApiClient:
             raise SeedingFailedError(message)
         return proposed
 
-    def propose_unless_unchanged(  # noqa: PLR0913 - one proposal, its flags by keyword
+    def propose_unless_unchanged(
         self,
         project_id: str,
         title: str,
@@ -344,15 +344,13 @@ class DmwApiClient:
         *,
         client_key: str | None,
         exact_items: bool = False,
-        replays_recorded_history: bool = False,
     ) -> ChangeSetHead | None:
         """The proposed change set; `None` when every edit would store what the project
         holds, so the server opened none (`nothing_to_change`). `exact_items` keeps the items
-        as declared, as every write of a seed load does (workflow-names WN-3f);
-        `replays_recorded_history` marks a history's replay, whose heads get no process checks."""
+        as declared, as every write of a seed load does (workflow-names WN-3f)."""
         body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
-        body |= {"exact_items": True} if exact_items else {}
-        body |= {"replays_recorded_history": True} if replays_recorded_history else {}
+        if exact_items:
+            body["exact_items"] = True
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/projects/{project_id}/content/change-sets"
@@ -361,7 +359,7 @@ class DmwApiClient:
         # 200 instead of 201: `nothing_to_change`, and no change set opened.
         return _read(ChangeSetHead, response) if response.status == _CREATED else None
 
-    def commit_item_edits(  # noqa: PLR0913 - one commit, its flags by keyword
+    def commit_item_edits(
         self,
         change_set_id: str,
         expected_head: str,
@@ -369,14 +367,12 @@ class DmwApiClient:
         *,
         client_key: str | None = None,
         exact_items: bool = False,
-        replays_recorded_history: bool = False,
     ) -> ChangeSetHead:
         """A further commit on an open change set, on the head the caller saw. The change
-        set keeps a `client_key` with the head this commit left. The flags: as
-        `propose_unless_unchanged` takes them."""
+        set keeps a `client_key` with the head this commit left."""
         body: dict[str, JsonValue] = {"expected_head": expected_head, "edits": list(edits)}
-        body |= {"exact_items": True} if exact_items else {}
-        body |= {"replays_recorded_history": True} if replays_recorded_history else {}
+        if exact_items:
+            body["exact_items"] = True
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/content/change-sets/{change_set_id}/commits"

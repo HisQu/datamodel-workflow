@@ -127,7 +127,6 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
         exact_items: bool = False,
-        replays_recorded_history: bool = False,
     ) -> ChangeSetView | NothingToChange:
         """Open a change set on the latest model version with `edits`, and check it.
 
@@ -137,16 +136,10 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         change set's base. `admit_pins` and `admit_kinds` are asked on each base they are
         planned on (JD-2). `exact_items` keeps every item as declared, a new Workflow under
         a held name included (`plan_project_edits`); its caller admits it.
-        `key_shared`: the key is module B's own, its first proposer's change set anyone's.
-        `replays_recorded_history`: its commit is replayed (`run_checks`); its caller admits it."""
+        `key_shared`: the key is module B's own, its first proposer's change set anyone's."""
         collection = await self._project_content.open_project_content(project_id, actor)
         planning = partial(
-            plan_project_edits,
-            self._context,
-            self._libraries,
-            admit_pins=admit_pins,
-            admit_kinds=admit_kinds,
-            exact_items=exact_items,
+            self._planned, admit_pins=admit_pins, admit_kinds=admit_kinds, exact_items=exact_items
         )
         if client_key is not None:
             if not 1 <= len(client_key) <= 200:
@@ -156,9 +149,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             )
             if existing is not None:
                 await ensure_proposal_branch(self._context, existing)
-                return await self._resume_proposal(
-                    existing, edits, planning, replays_recorded_history=replays_recorded_history
-                )
+                return await self._resume_proposal(existing, edits, existing.opened_by, planning)
         main_head = await self._project_content.latest_version(project_id)
         plan = await planning(collection.collection_id, main_head.commit, edits)
         if not plan.changes:
@@ -175,9 +166,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 description=description,
                 origin=origin,
             )
-            return await self._resume_proposal(
-                record, edits, planning, replays_recorded_history=replays_recorded_history
-            )
+            return await self._resume_proposal(record, edits, record.opened_by, planning)
         record = await self._change_sets.open_change_set(
             collection_id=collection.collection_id,
             title=title,
@@ -187,15 +176,13 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         )
         if record.base_commit != main_head.commit:
             plan = await planning(collection.collection_id, record.base_commit, edits)
-        if (head := await self._commit_plan(record, record.base_commit, plan, actor)) is None:
+        if await self._commit_plan(record, record.base_commit, plan, actor) is None:
             if not await scrap_unchanged(self._change_sets, record, actor):
                 return await self.change_set_view(record.change_set_id)
             return NothingToChange(
                 version=CollectionVersionRef(record.collection_id, record.base_commit)
             )
-        await self.run_checks(
-            record.change_set_id, replayed=head if replays_recorded_history else None
-        )
+        await self.run_checks(record.change_set_id)
         return await self.change_set_view(record.change_set_id)
 
     async def propose_change_set(  # noqa: PLR0913 - one proposal, by keyword
@@ -235,9 +222,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         self,
         record: ChangeSetRecord,
         edits: Sequence[ProjectEdit],
+        actor: UserId,
         planning: _Planning,
-        *,
-        replays_recorded_history: bool,
     ) -> ChangeSetView:
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
@@ -248,13 +234,12 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             await self._context.records.item_locations.register(
                 record.collection_id, plan.created_item_ids
             )
-            description = CommitDescription(message=plan.message, author=record.opened_by)
+            description = CommitDescription(message=plan.message, author=actor)
             first = FirstCommit(plan.changes, description) if plan.changes else None
             await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
         if view.diff.head != record.base_commit and view.check_run is None:
-            replayed = view.diff.head if replays_recorded_history else None
-            await self.run_checks(record.change_set_id, replayed=replayed)
+            await self.run_checks(record.change_set_id)
             view = await self.change_set_view(record.change_set_id)
         await complete_proposal(self._context, view.record, head=view.diff.head)
         return await self.change_set_view(record.change_set_id)
@@ -273,7 +258,6 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         rebuilt: frozenset[ItemId] = frozenset(),
         message: str | None = None,
         exact_items: bool = False,
-        replays_recorded_history: bool = False,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
@@ -282,12 +266,10 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         about the pins the edits write anew on `expected_head` (JD-2), `admit_kinds` about
         the kinds they write. `rebuilt`: the maintained items the edits rebuild, given only
         by `MaintainedItemService.commit_rebuilt` (ADR-0044). `message` says what the commit
-        is for; by default, what the edits do. Its flags: as `propose` takes them."""
+        is for; by default, what the edits do. `exact_items`: as `propose` takes it."""
         record, _ = await self.project_change_set(change_set_id)
         await self.require_head(record, expected_head)
-        plan = await plan_project_edits(
-            self._context,
-            self._libraries,
+        plan = await self._planned(
             record.collection_id,
             expected_head,
             edits,
@@ -301,8 +283,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
         if head is not None and run_checks:
-            replayed = head if replays_recorded_history else None
-            await self.run_checks(change_set_id, replayed=replayed)
+            await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
 
     async def update_from_main(
@@ -382,12 +363,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
 
-    async def run_checks(
-        self, change_set_id: ChangeSetId, *, replayed: GitObjectId | None = None
-    ) -> CheckRun:
-        """Check the whole model at the change set's head and store the report, then its
-        conflicts. A `replayed` head, a history replay's own commit, gets the model's checks
-        alone (`run_checks_at`); any later head gets all of them."""
+    async def run_checks(self, change_set_id: ChangeSetId) -> CheckRun:
+        """Check the whole model at the change set's head and store the report for it;
+        then run the conflict check on the same head."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
 
@@ -406,7 +384,6 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             collection_id=collection.collection_id,
             commit=head,
             change=await in_worker_thread(read_change),
-            process_checks=head != replayed,
         )
         await self._run_conflict_check(record, collection, head, run)
         return run
@@ -480,6 +457,29 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 head=head,
             )
         return run
+
+    async def _planned(  # noqa: PLR0913 - one plan and its admissions
+        self,
+        collection_id: CollectionId,
+        at_commit: GitObjectId,
+        edits: Sequence[ProjectEdit],
+        *,
+        admit_pins: PinAdmission,
+        admit_kinds: KindAdmission,
+        rebuilt: frozenset[ItemId] = frozenset(),
+        exact_items: bool = False,
+    ) -> PlannedItemEdits:
+        return await plan_project_edits(
+            self._context,
+            self._libraries,
+            collection_id,
+            at_commit,
+            edits,
+            admit_pins=admit_pins,
+            admit_kinds=admit_kinds,
+            rebuilt=rebuilt,
+            exact_items=exact_items,
+        )
 
     async def _commit_plan(
         self,
