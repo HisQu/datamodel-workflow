@@ -4,6 +4,8 @@ import { type AboxViewProfile, classesAbove, type EntityGroupShape, type Individ
 
 /** The focus key of an entity's card and of all its marks, so each mention leads to its one card. */
 export const entityKey = (iri: string): string => `entity:${iri}`;
+/** The entity a mark's key names; `null` for a statement's. */
+export const entityOfKey = (key: string): string | null => (key.startsWith("entity:") ? key.slice("entity:".length) : null);
 
 /**
  * A document's entity groups by its view (Daniel's `render_entities`), from every line shown: as `entityGroups`, but a

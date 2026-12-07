@@ -6,9 +6,10 @@ import PartStatements from "./PartStatements";
 import { partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
 import RegestHeader, { PartEntityBox, RegestOpening, TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
-import { documentEntities, entityKey } from "./entities/regestEntities";
+import { documentEntities, entityKey, entityOfKey } from "./entities/regestEntities";
 import { clauseLinks, clauseReadings } from "./clauseReadings";
 import { entityPartsShown, useRegestReadability } from "./useRegestReadability";
+import { useRegestJumps } from "./regestJumps";
 import { isLaidOut, itemKeys, modelCommits, regestParts, wordsOf, type PlacedStatement, type RegestResult } from "./regestParts";
 import { RegestActionsContext, type RegestActions } from "../actions";
 import { type AboxViews, displayKeyOf, type EvidenceMark, type MarkedTextProps, orderedLabels, sentenceCase, termName, type ViewDocument } from "../host";
@@ -73,8 +74,8 @@ interface TextWithStatementsProps {
 function TextWithStatements({ document, regest, accepted, views: aboxViews, actions = NO_ACTIONS, text, statementExtra, partNames, partPaths, representation = "statements", after, target = null, onTarget, anchorWarnings = false, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
-  const [selected, setSelected] = useState<readonly string[] | null>(null);
   const container = useRef<HTMLDivElement>(null);
+  const { selected, setSelected, shownEntity, choose, jump, landOn } = useRegestJumps(container, actions, onTarget);
   const language = i18n.resolvedLanguage ?? "en";
   const results = useMemo(() => regest.results.map((result): RegestResult => ({ ...result, accepted })), [regest, accepted]);
   const placement = useMemo(() => regestParts(document.segments, results), [document.segments, results]);
@@ -239,11 +240,11 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     });
     // With entity annotation on, each mention of an entity carries its kind's mark in its group's colour, alongside
     // the statements' (A4); every mention of one entity leads to its one card.
-    const entityMarks = entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap(piecesIn).filter((piece) => readability.entityParts.has(piece.part)).map((piece): EvidenceMark => ({
+    const entityMarks = entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.flatMap(piecesIn).filter((piece) => readability.entityParts.has(piece.part) || card.individual.iri === shownEntity).map((piece): EvidenceMark => ({
       key: entityKey(card.individual.iri), start: piece.start, end: piece.end, label: entityKind(card.individual, group.shape), tone: entityKind(card.individual, group.shape), ...(group.shape?.colour == null ? {} : { colour: group.shape.colour }),
     }))));
     return [...statementMarks, ...entityMarks];
-  }, [results, statementLabels, statementTones, statementColours, numbers, conclusions, clauses, clauseKind, entityKind, familyColour, t, readability.entityParts, piecesIn, entityGroupsShown]);
+  }, [results, statementLabels, statementTones, statementColours, numbers, conclusions, clauses, clauseKind, entityKind, familyColour, t, readability.entityParts, shownEntity, piecesIn, entityGroupsShown]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -253,34 +254,41 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     onPoint: (keys: readonly string[] | null) => { startTransition(() => { setPointed(keys === null ? null : linesOf(keys)); }); },
     onSelect: (keys: readonly string[]) => {
       const lines = linesOf(keys);
-      const again = selected !== null && lines.every((key) => selected.includes(key));
-      setSelected(again ? null : lines);
-      onTarget?.(again ? null : (lines[0] ?? null));
-      if (!again) reveal(lines);
+      if (selected !== null && lines.every((key) => selected.includes(key))) {
+        choose(null);
+        return;
+      }
+      // An entity's mark leads to its card in the entity overview (#266); a statement's, to its card and its words.
+      const entities = lines.flatMap((key) => { const iri = entityOfKey(key); return iri === null ? [] : [iri]; });
+      jump(() => {
+        choose(lines, shownEntity !== null && entities.includes(shownEntity) ? shownEntity : null);
+        if (entities.length === 0 || entities.length < lines.length) reveal(lines);
+        else requestAnimationFrame(() => { landOn(container.current?.querySelector(`[data-entity=${JSON.stringify(entities[0])}]`), "start", true); });
+      });
     },
   };
+
   // The other side comes into view, clear of sticky parts (their `scroll-margin`): the card for chosen words, the words
   // for a chosen card. `focusWords`: the card's source control moves focus to the words' mark too.
   const reveal = useCallback((lines: readonly string[], focusWords = false) => {
     requestAnimationFrame(() => {
       const root = container.current;
-      root?.querySelector(`[data-statements~=${JSON.stringify(lines[0] ?? "")}]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      landOn(root?.querySelector(`[data-statements~=${JSON.stringify(lines[0] ?? "")}]`), "nearest");
       // The chosen lines' first words, by their keys: a preview still pending highlights other words (Sol review R3, #260).
       const words = lines.length === 0 ? null : root?.querySelector<HTMLElement>(lines.map((key) => `[data-evidence-keys~=${JSON.stringify(key)}]`).join(", "));
-      words?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      landOn(words, "nearest");
       if (!focusWords) return;
       const bar = lines.map((key) => root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)).find((found) => found != null);
       (bar ?? words)?.focus({ preventScroll: true });
     });
-  }, []);
-  /** Chooses the statement, unlike `onSelect` never letting it go, and reveals both sides. */
+  }, [landOn]);
+  /** Chooses the statement as a jump, unlike `onSelect` never letting it go, and reveals both sides. */
   const show = (keys: readonly string[], focusWords = false) => {
     const lines = linesOf(keys);
-    if (selected === null || !lines.every((key) => selected.includes(key))) {
-      setSelected(lines);
-      onTarget?.(lines[0] ?? null);
-    }
-    reveal(lines, focusWords);
+    jump(() => {
+      choose(lines);
+      reveal(lines, focusWords);
+    });
   };
   const revealWords = (keys: readonly string[]) => { show(keys, true); };
   // The statement a shared address names is chosen and revealed once it is laid out, and again when the address
@@ -322,14 +330,28 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   }, [profile, individuals, parentsOf]);
   // A value names a line of its own view's group; the shared sections after the text name any line of the page.
   const labelsIn = (scope: string | null) => aboutIn.get(scope)?.labelOf ?? new Map<string, string>();
-  const choose = (scope: string | null, about: string) => { focus.onSelect(aboutIn.get(scope)?.keysOf.get(about) ?? []); };
+  const chooseAbout = (scope: string | null, about: string) => { focus.onSelect(aboutIn.get(scope)?.keysOf.get(about) ?? []); };
   const entityKinds = new Map(entityGroupsShown.flatMap((group) => group.cards.map((card) => [card.individual.iri, entityKind(card.individual, group.shape)] as const)));
   const entityKindOf = (iri: string) => entityKinds.get(iri);
   // A name with a card, or a part named in a card, leads there (Daniel's underlined names).
-  const leadTo = (selector: string) => { container.current?.querySelector(selector)?.scrollIntoView({ block: "start", behavior: "smooth" }); };
+  const leadTo = (selector: string) => { jump(() => { landOn(container.current?.querySelector(selector), "start", true); }); };
   const partOfName = new Map([...textNames].map(([segmentPath, name]) => [nameInDocument(name, documentName), `segment-${segmentPath}`] as const));
-  const leads = { entityKind: entityKindOf, onEntity: (iri: string) => { leadTo(`[data-entity=${JSON.stringify(iri)}]`); }, onPart: (name: string) => { const target = partOfName.get(name); if (target !== undefined) leadTo(`[id=${JSON.stringify(target)}]`); } };
-  const references = { labelOf: labelsIn(null), onChoose: (about: string) => { choose(null, about); }, ...leads };
+  // A linked entity in a card leads to its words in the text and their mark (#267), drawn for this jump even where
+  // the reader turned entity annotation off, which stays their choice; an entity with no words here, to its card.
+  const onEntity = (iri: string) => {
+    const key = entityKey(iri);
+    jump(() => {
+      choose([key], iri);
+      requestAnimationFrame(() => {
+        const root = container.current;
+        const words = root?.querySelector(`[data-evidence-keys~=${JSON.stringify(key)}]`);
+        landOn(words ?? root?.querySelector(`[data-entity=${JSON.stringify(iri)}]`), "center", words == null);
+        root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)?.focus({ preventScroll: true });
+      });
+    });
+  };
+  const leads = { entityKind: entityKindOf, onEntity, onPart: (name: string) => { const target = partOfName.get(name); if (target !== undefined) leadTo(`[id=${JSON.stringify(target)}]`); } };
+  const references = { labelOf: labelsIn(null), onChoose: (about: string) => { chooseAbout(null, about); }, ...leads };
   // Where each entity is mentioned, by part, and where each statement stands: a participant its own text doesn't name
   // says which other texts do (S6).
   const mentionedIn = new Map(entityGroupsShown.flatMap((group) => group.cards.map((card) => [card.individual.iri, new Set(card.mentions.flatMap((mention) => (mention.segmentPath === null ? [] : [mention.segmentPath])))] as const)));
@@ -340,7 +362,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   };
   const refOf = (key: string) => { const number = numbers.get(key), kind = statementKinds.get(key); return number === undefined || kind === undefined ? undefined : { number, kind }; };
   const linked = { rows: (key: string) => links.get(key) ?? [], labelOf: (key: string) => statementLabels.get(key) ?? key, refOf, colourOf: (key: string) => statementColours.get(key), namedIn };
-  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} links={linked} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); }, ...leads } })} />;
+  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} links={linked} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { chooseAbout(groupOf(commit), about); }, ...leads } })} />;
   // A text the view names with no statement says so, as Daniel's page does ("Keine Aussagen.").
   const asides = new Map(document.segments.filter((segment) => profile?.texts != null && segment.text.trim() !== "").map((segment) => [displayKeyOf(segment), <p key="none" className="app-text-muted text-sm">{t("sources.document.regest.noStatements")}</p>] as const));
   for (const [segmentPath, items] of partLines) if (items.some(isStatement) || !asides.has(segmentPath)) asides.set(segmentPath, statementsOf(segmentPath, items));
@@ -375,7 +397,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   const anchors = useMemo(() => new Map(results.flatMap((result) => result.statements.map((statement) => [`${result.source}#${String(statement.number)}`, statement.anchors] as const))), [results]);
   return (
     <RegestActionsContext.Provider value={actions}>
-    <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") { setSelected(null); onTarget?.(null); } }}>
+    <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") choose(null); }}>
       <DetailLevelContext.Provider value={readability.level}>
       {/* Pinned, the control row stays at the top, and the text part under it (#261). */}
       <div ref={controlRow} className={pinned ? "app-regest-controls" : undefined}>

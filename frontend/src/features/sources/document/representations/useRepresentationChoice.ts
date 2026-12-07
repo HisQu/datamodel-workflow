@@ -1,5 +1,5 @@
 import { useCallback, useContext } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { SessionContext } from "../../../../session/sessionContext";
 import { setStoredString, useStoredString } from "../../../../shared/storage/storedString";
 import { openingRepresentation, representationOf, type Representation } from "./documentRepresentations";
@@ -24,14 +24,16 @@ export interface RepresentationChoice {
  */
 export function useRepresentationChoice(projectId: string, available: readonly Representation[]): RepresentationChoice {
   const [search, setSearch] = useSearchParams();
+  // In place: the entry keeps its state, such as the step a jump on the page made (#266).
+  const state: unknown = useLocation().state;
   const target = documentTargetOf(search);
   const session = useContext(SessionContext)?.session;
   const person = session?.status === "signedIn" ? session.session.account.userId : "";
   const storageKey = `dmw.documents.representation.${person}.${projectId}`;
   const remembered = representationOf(useStoredString(storageKey));
   const setTarget = useCallback((change: Partial<DocumentTarget>) => {
-    setSearch((current) => withDocumentTarget(current, change), { replace: true });
-  }, [setSearch]);
+    setSearch((current) => withDocumentTarget(current, change), { replace: true, state });
+  }, [setSearch, state]);
   const choose = useCallback((representation: Representation) => {
     setStoredString(storageKey, representation);
     setTarget({ shown: representation, statement: null, span: null });
