@@ -239,8 +239,10 @@ export interface Review {
 export interface OpenDecisions {
   readonly blocked: boolean;
   readonly confirmation: boolean;
-  /** The open findings the one confirmation covers. */
+  /** The open findings the one confirmation covers, without its questions. */
   readonly coveredFindings: number;
+  /** The questions without an expected answer the same confirmation covers: no finding (#241). */
+  readonly coveredQuestions: number;
   /** Items still waiting for another curator's approval once the viewer merges. */
   readonly approvalItems: readonly ItemLocation[];
   readonly count: number;
@@ -255,6 +257,7 @@ function readOpenDecisions(value: unknown): OpenDecisions {
     blocked: readBoolean(decisions, "blocked"),
     confirmation: readBoolean(decisions, "confirmation"),
     coveredFindings: readInteger(decisions, "covered_findings"),
+    coveredQuestions: readInteger(decisions, "covered_questions"),
     approvalItems: readArray(decisions["approval_items"], "approval items", readItemLocation),
     count: readInteger(decisions, "count"),
     nextStep: readOneOf(decisions, "next_step", NEXT_STEPS),
