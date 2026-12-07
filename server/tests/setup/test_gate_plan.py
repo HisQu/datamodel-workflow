@@ -245,8 +245,8 @@ def test_named_static_ignores_change_selected_server_and_exchange_lanes() -> Non
 # kind take its twin. The static lane asks for no Docker, so any host can take it; only the
 # packaged lane asks for privileged Docker (BV-7 D6); the visible-ids check needs Chromium's
 # libraries; the tray needs Windows with Rust (the fleet owner: capability `rust`). The job's
-# requested priority stays 540 (the fleet owns effective priority); the unit travels in the job's
-# environment, its worker count filled from the ask.
+# requested priority stays in DMW's band (the fleet owns effective priority); the unit travels in
+# the job's environment, its worker count filled from the ask.
 @pytest.mark.parametrize(
     ("lane", "purpose", "kind", "has"),
     [
@@ -286,8 +286,7 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
         assert step[:2] == ["sh", "-c"]
         assert "install-toolchain.sh env" in step[2]
     assert (spec["group"], spec["owner"]) == ("dmw", "t3:sample-thread")
-    assert spec["priority"] <= DMW_PRIORITY_CEILING
-    assert spec["priority"] == 540
+    assert fleet.PRIORITY <= spec["priority"] <= DMW_PRIORITY_CEILING
     assert spec["priority_reason"] == (decides if purpose == "merge" else fleet.PRIORITY_REASON)
     assert spec.get("priority_class") == ("merge-gate" if purpose == "merge" else None)
     # The job runs in its one git input (the fleet's F150), pinned to the gated commit, or to the
@@ -309,6 +308,26 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     assert "roles" not in spec["requires"]
     assert "hosts" not in spec["requires"]
     assert "prefer" not in spec
+
+
+# Spec: gate-speed-runner brief #2 (7 Dec 2026): a gate waits for its longest lane, so a merge
+# gate's longer lanes ask for a higher priority in DMW's band and the fleet starts them first; the
+# longest asks for the band's ceiling.
+def test_a_merge_gates_longer_lanes_ask_for_a_higher_priority(fleet: ModuleType) -> None:
+    request = plan.Request(purpose=plan.Purpose.MERGE, decides="a fictional merge")
+    units = plan.units_for(request, FICTIONAL_COMMIT, found(packaged=True))
+    asked = {
+        unit.label: (spec["est_min"], spec["priority"])
+        for unit in units
+        for spec in [fleet.job(unit, Path("C:/checkout"))]
+    }
+
+    for longer, (minutes, priority) in asked.items():
+        for shorter, (fewer, lower) in asked.items():
+            if minutes > fewer:
+                assert priority >= lower, (longer, shorter)
+    assert max(priority for _minutes, priority in asked.values()) == DMW_PRIORITY_CEILING
+    assert asked["server-library"][1] > asked["static"][1] > asked["exchange"][1]
 
 
 # Spec: the gate-tool-truth brief (17 Nov 2026): of a full gate's lanes, the one shard whose

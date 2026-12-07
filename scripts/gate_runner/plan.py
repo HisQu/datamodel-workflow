@@ -213,6 +213,10 @@ SHARD_ASKS: Final[Mapping[str, Ask]] = {
     "content": Ask(cores=4, ram_gb=4, est_min=7),
     "rest": Ask(cores=4, ram_gb=7, est_min=10),
 }
+# The longest lane's estimate: a gate's longer lanes start first (fleet.PRIORITY_CEILING).
+LONGEST_RUN: Final = max(
+    ask.est_min for ask in (*SHARD_ASKS.values(), *(lane.ask for lane in LANES.values()))
+)
 
 
 # The most test modules a builder's focused lane runs as one job; a larger selection runs as the
