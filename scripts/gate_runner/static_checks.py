@@ -107,8 +107,7 @@ def _side_by_side(
         outcomes = dict(zip(recipes, pool.map(buffered, recipes), strict=True))
     except BaseException:
         pool.shutdown(wait=False, cancel_futures=True)
-        for phase in phases.phases:
-            phase.stop()
+        phases.stop()
         raise
     finally:
         pool.shutdown()

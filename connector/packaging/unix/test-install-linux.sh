@@ -152,6 +152,13 @@ docker build -q "${label[@]}" -t "$run-web" "$(host_path "$repository/frontend")
 build_stage client "$run-client"
 mongo_image=$(sed -n '/^name = "mongo"$/,/^digest/{s/^digest = "\(.*\)"$/mongo@\1/p}' "$repository/versions.toml")
 
+step "The server image reads the library it ships, at its default setting"
+docker run --rm --log-driver local "${label[@]}" --memory 1g --cpus 1 "$run-server" python -c '
+from dmw.kernel.config.loader import load_settings
+from dmw.seeding.dmw_library import ShippedDmwLibrary
+ShippedDmwLibrary.read(load_settings(local_configuration_file=None).server.dmw_library_seed_directory)'
+pass "the image's own library reads"
+
 step "The DMW library as it ships now, without its history"
 # This test needs one shipped library tool, merge_rankings. Replaying the library's history took
 # about 450 s of each packaged gate (gate report, 7 Dec 2026); the server-library shard tests

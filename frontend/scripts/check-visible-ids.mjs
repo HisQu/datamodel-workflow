@@ -150,8 +150,13 @@ try {
       let showed = await showsOwnData(page, shows);
       if (!showed) {
         console.log(`${language} ${name}: "${shows}" not shown within ${String(SHOWN_TIMEOUT / 1000)} s; reloading once`);
-        await page.reload({ waitUntil: "networkidle" }).catch((error) => { console.log(`Reload: ${String(error).split("\n")[0]}`); });
-        showed = await showsOwnData(page, shows);
+        // Only a new document counts: a reload that failed leaves the first one, read too late.
+        const reloaded = await page.reload({ waitUntil: "commit" }).then(
+          () => true,
+          (error) => { console.log(`Reload failed: ${String(error).split("\n")[0]}`); return false; },
+        );
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        showed = reloaded && (await showsOwnData(page, shows));
       }
       if (!showed) {
         const waited = `"${shows}" never showed within ${String(SHOWN_TIMEOUT / 1000)} s, twice`;

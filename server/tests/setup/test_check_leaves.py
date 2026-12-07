@@ -219,6 +219,23 @@ def test_side_by_side_the_first_leaf_runs_alone_and_every_leaf_runs(
         assert ("(exit 3)" in block) == block.startswith("check-broken")
 
 
+# Spec: Sol r1 S1 on gate-speed-runner (7 Dec 2026): once a run stops, a phase begun afterwards
+# fails before its body runs, so a leaf a worker picked up late starts no command.
+def test_a_phase_begun_after_the_run_stopped_runs_nothing() -> None:
+    phases: ModuleType = importlib.import_module("gate_runner.phases")
+    log = phases.PhaseLog("dmw-gate-0000abcd", "0000abc", phases.Scope.STATIC_ONLY)
+    ran: list[str] = []
+    log.stop()
+
+    with pytest.raises(InterruptedError), log.phase("check-late"):
+        ran.append("check-late")
+
+    assert ran == []
+    assert [(phase.name, phase.status) for phase in log.phases] == [
+        ("check-late", phases.PhaseStatus.FAILED)
+    ]
+
+
 # Spec: the orchestrator, 31 Oct 2026 (PK-4+5: tsc failed against a stale generated OpenAPI type
 # and hid the generated patch): check-generated is the first static leaf, before the typechecks
 # that read what it generates, in every run of the list (the gate, `just check-leaves`, `just
