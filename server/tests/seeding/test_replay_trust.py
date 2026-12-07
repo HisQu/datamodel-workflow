@@ -1,8 +1,7 @@
-"""Spec: a resumed replay rests on what the server recorded, never on a retry key alone. A key
-says which revision a write was for; the server's record of who wrote the head says whether
-it is the replay's own. And a replay merges only a head whose checks ran: a stop between a
-write and its checks leaves them to the resume. Inherited P2s of the 7 Dec Sol reviews of
-gate-speed-server. Fictional data only.
+"""Spec: a resumed replay rests on what the server holds, never on a retry key alone: how far
+it got is the run of its recorded revisions its head holds. And a replay merges only a head
+whose checks ran: a stop between a write and its checks leaves them to the resume. Inherited
+P2s of the 7 Dec Sol reviews of gate-speed-server. Fictional data only.
 """
 
 from __future__ import annotations
@@ -48,16 +47,17 @@ def test_a_retry_key_someone_else_gave_never_stands_for_the_replays_write(
     write: Literal["changing nothing", "their own content"],
 ) -> None:
     """Someone else writes to an interrupted replay under its last revision's retry key.
-    Their own content: the server records them as its author, so the resumed replay leaves
-    the change set open at their head and reports it, never merging it as the recorded one.
-    An edit that changes nothing: the server keeps the key on the replay's own head, which
-    holds only the first revision; the resumed replay writes the last one again and merges
-    what its record ends with, never the earlier revision under the later key."""
+    Their own content: the head holds none of the recorded revisions, so the resumed replay
+    leaves the change set open at their head and reports it, never merging it as the
+    recorded one. An edit that changes nothing: the server keeps the key on the replay's
+    head, which holds only the first revision; the resumed replay writes the last one and
+    merges what its record ends with, never the earlier revision under the later key."""
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     history = _two_revision_history(api)
     (recorded,) = history.change_sets
     last_key = change_set_replay._revision_keys(recorded)[-1]  # noqa: SLF001 - the key under test
+    (tmp_path / "target").mkdir()
     with running_application(tmp_path / "target") as target:
         other = DmwApiClient(TestClientTransport(target))
         other.log_in(CURATOR_EMAIL, PASSWORD)
@@ -116,6 +116,7 @@ def test_a_replay_stopped_before_a_commits_checks_merges_only_once_they_ran(
     api.log_in(CURATOR_EMAIL, PASSWORD)
     history = _two_revision_history(api)
     (recorded,) = history.change_sets
+    (tmp_path / "target").mkdir()
     with running_application(tmp_path / "target") as target:
         other = DmwApiClient(TestClientTransport(target))
         other.log_in(CURATOR_EMAIL, PASSWORD)

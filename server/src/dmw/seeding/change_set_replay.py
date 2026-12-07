@@ -9,20 +9,21 @@ keyed write, so an interrupted replay resumes and one someone else committed to 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.project import read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
+from dmw.seeding.api_client import ReviewState
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.history_versions import RecordedVersions, Standing, held_versions
+from dmw.seeding.history_versions import RecordedVersions, Standing, held_revisions, held_versions
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, open_conflicts, review_path
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient, ReviewState
+    from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient
     from dmw.seeding.library_pins import ProjectPins
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
 
@@ -86,7 +87,7 @@ def replay_change_set(
             project_id, change_set.replay_title, edits, client_key=keys[first], exact_items=True
         )
     change_set_id = proposed.change_set.change_set_id
-    head = _own_head(api, project_id, proposed, keys[first])
+    head = _own_head(proposed, keys[first])
     if head is not None:
         head = _write_revisions(
             api, project_id, change_set_id, change_set, _Progress(written=first + 1, head=head)
@@ -104,14 +105,13 @@ def _existing_replay(
 ) -> ChangeSetReplay | None:
     """The replay an earlier load made, found by its title and resumed if unfinished;
     `None` if there is none."""
-    keys = _revision_keys(change_set)
     for state in _REPLAYED_STATES:
         for existing in api.change_sets(project_id, state=state):
             if existing.title != change_set.replay_title:
                 continue
             own_id = existing.change_set_id
             if state in {"open", "sent_back"}:
-                progress = _replay_progress(api, project_id, existing, keys)
+                progress = _replay_progress(api, project_id, existing, change_set)
                 if progress is None:
                     return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
                 if not _replayed_completely(
@@ -169,36 +169,34 @@ class _Progress:
 
 
 def _replay_progress(
-    api: DmwApiClient, project_id: str, existing: ChangeSetSummary, keys: list[str]
+    api: DmwApiClient, project_id: str, existing: ChangeSetSummary, change_set: ReplayedChangeSet
 ) -> _Progress | None:
-    """How far the replay got; `None` if its head is not its own last write (`_own_write`)."""
-    head = api.review(existing.change_set_id).review.head
-    index = _own_write(api, project_id, existing, head, keys)
-    return None if index is None else _Progress(written=index + 1, head=head)
-
-
-def _own_head(api: DmwApiClient, project_id: str, written: ChangeSetHead, key: str) -> str | None:
-    """The head the write of `key` left while it is still the change set's head: the
-    response shows the head after the write's checks, which someone may have moved."""
-    own = _own_write(api, project_id, written.change_set, written.head, [key])
-    return None if own is None else written.head
-
-
-def _own_write(
-    api: DmwApiClient, project_id: str, change_set: ChangeSetSummary, head: str, keys: list[str]
-) -> int | None:
-    """Which of `keys` the change set's last keyed write, which left `head`, was given, if
-    the replay's account made `head`; `None` otherwise. A key is any caller's to give; who
-    made a commit is the server's record. Each replay write expects the head its last one
-    left, so a head the replay made has only its commits below it."""
-    keyed = change_set.last_keyed_commit
-    if keyed is None or keyed.client_key not in keys or keyed.head != head:
+    """How far the replay got, as its head holds it (`held_revisions`). The key of its last
+    keyed write only bounds the revisions compared: a key is any caller's to give, and a
+    write that changed nothing keeps it on the head it was given. `None` if someone
+    committed after that write, or the head holds an item no revision writes, or none of
+    the revisions."""
+    keys, revisions = _revision_keys(change_set), _revisions(change_set)
+    keyed = existing.last_keyed_commit
+    review = api.review(existing.change_set_id).review
+    if keyed is None or keyed.client_key not in keys or review.head != keyed.head:
         return None
-    path = f"/projects/{project_id}/content/versions"
-    (version,) = cast("list[JsonValue]", api.json("GET", path, query={"version": head}))
-    if nested_value(version, "author") != api.signed_in_user().id:
+    if not {change.item_id for change in review.items} <= {
+        item.item_id for items in revisions for item in items
+    }:
         return None
-    return keys.index(keyed.client_key)
+    bound = revisions[: keys.index(keyed.client_key) + 1]
+    written = held_revisions(api, project_id, review.head, bound)
+    return _Progress(written=written, head=review.head) if any(bound[:written]) else None
+
+
+def _own_head(written: ChangeSetHead, key: str) -> str | None:
+    """The head the write of `key` left, while it is still the change set's head. `None` if
+    someone committed after it: the response shows the head after the write's checks."""
+    keyed = written.change_set.last_keyed_commit
+    if keyed is None or keyed.client_key != key or keyed.head != written.head:
+        return None
+    return keyed.head
 
 
 def _replayed_completely(
@@ -233,7 +231,7 @@ def _write_revisions(
             written = api.commit_item_edits(
                 change_set_id, head, edits, client_key=key, exact_items=True
             )
-            own = _own_head(api, project_id, written, key)
+            own = _own_head(written, key)
             if own is None:
                 return None
             head = own
@@ -265,10 +263,7 @@ def _resume_replay(  # noqa: PLR0913 - the replay and its progress, by keyword
             json_body={"reason": "Resume the recorded seed proposal."},
         )
         state = "open"
-    # Its keyed revision again: a write that changes nothing keeps its key on the head it
-    # was given, so the key alone never says the head holds that revision.
-    again = _Progress(written=progress.written - 1, head=progress.head)
-    head = _write_revisions(api, project_id, own_id, change_set, again)
+    head = _write_revisions(api, project_id, own_id, change_set, progress)
     return head is not None and _finish_replay(
         api, own_id, change_set, state, head, historical=historical
     )
@@ -286,8 +281,8 @@ def _finish_replay(  # noqa: PLR0913 - the replay and its head, by keyword
     """End the replay as recorded, deciding on `head`, the replay's last write. False, and
     the replay left as it is, if someone committed after it: their edit is not seeding's to
     merge, scrap or send back. The server refuses a decision on a head that moved later."""
-    review = _checked_review(api, change_set_id, head) if change_set.merged else None
-    review = review or api.review(change_set_id)
+    checked = change_set.merged  # only a merge needs the head's checks
+    review = _checked_review(api, change_set_id, head) if checked else api.review(change_set_id)
     if review.review.head != head:
         return False
     if change_set.merged:
@@ -431,7 +426,7 @@ def _merge(
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
-    findings = state.open_findings
+    findings = ReviewState.model_validate(review).open_findings  # one snapshot with its run IDs
     process_checks = _process_check_ids(review) if historical else set()
     stopping = [
         *(check for check in findings.failing_check_ids if check not in process_checks),
