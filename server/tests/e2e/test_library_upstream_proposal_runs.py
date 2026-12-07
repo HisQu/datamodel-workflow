@@ -133,7 +133,12 @@ def test_the_projects_method_runs_the_step_the_project_binds(
         "files": [],
         "body": "# Fictional method\n\nState the distinction first.\n",
     }
-    prompt: JsonValue = {"kind": "prompt", "name": "Fictional task", "text": "Work on {document}."}
+    prompt: JsonValue = {
+        "kind": "prompt",
+        "name": "Fictional task",
+        "description": "Work on the entry by the project's method.",
+        "text": "Work on {document}.",
+    }
     merge_reviewed(
         library_world,
         "The project's method",
