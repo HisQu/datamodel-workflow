@@ -21,7 +21,7 @@
         {
           "full": true,
           "shot": "en-04-merged",
-          "until": "/content is now version/",
+          "until": "Merged into Fictional project",
           "wait": 1500,
           "within": 120000
         }
@@ -50,7 +50,7 @@
         {
           "full": true,
           "shot": "de-04-merged",
-          "until": "/hat jetzt die Version/",
+          "until": "Übernommen in Fictional project",
           "wait": 1500,
           "within": 120000
         }
