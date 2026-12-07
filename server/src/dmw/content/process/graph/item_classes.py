@@ -36,6 +36,11 @@ PROCESS_ITEM_KINDS: Final = frozenset(
 overrides are configuration, not process. Bindings are
 artifacts of schema `dmw-bindings/1`, typed `dmwp:Bindings` as well (PG-5); a run's reviewed
 annotations, schema `dmw-annotation-set/1`, are typed `dmwp:AnnotationSet`."""
+PROCESS_CHECK_TRIGGERS: Final = PROCESS_ITEM_KINDS | {
+    ProjectItemKind.SHAPES,
+    ProjectItemKind.COMPETENCY_QUESTION,
+}
+"""Touching one of these kinds runs the process checks (process-governance.md PG-3)."""
 
 KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.WORKFLOW: DMWP.term("Workflow"),

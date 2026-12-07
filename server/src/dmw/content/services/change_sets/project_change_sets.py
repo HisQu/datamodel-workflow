@@ -138,7 +138,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         planned on (JD-2). `exact_items` keeps every item as declared, a new Workflow under
         a held name included (`plan_project_edits`); its caller admits it.
         `key_shared`: the key is module B's own, its first proposer's change set anyone's.
-        `replays_recorded_history`: as `run_checks` takes it; its caller admits it."""
+        `replays_recorded_history`: its commit is replayed (`run_checks`); its caller admits it."""
         collection = await self._project_content.open_project_content(project_id, actor)
         planning = partial(
             plan_project_edits,
@@ -187,14 +187,14 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         )
         if record.base_commit != main_head.commit:
             plan = await planning(collection.collection_id, record.base_commit, edits)
-        if await self._commit_plan(record, record.base_commit, plan, actor) is None:
+        if (head := await self._commit_plan(record, record.base_commit, plan, actor)) is None:
             if not await scrap_unchanged(self._change_sets, record, actor):
                 return await self.change_set_view(record.change_set_id)
             return NothingToChange(
                 version=CollectionVersionRef(record.collection_id, record.base_commit)
             )
         await self.run_checks(
-            record.change_set_id, replays_recorded_history=replays_recorded_history
+            record.change_set_id, replayed=head if replays_recorded_history else None
         )
         return await self.change_set_view(record.change_set_id)
 
@@ -253,9 +253,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
         if view.diff.head != record.base_commit and view.check_run is None:
-            await self.run_checks(
-                record.change_set_id, replays_recorded_history=replays_recorded_history
-            )
+            replayed = view.diff.head if replays_recorded_history else None
+            await self.run_checks(record.change_set_id, replayed=replayed)
             view = await self.change_set_view(record.change_set_id)
         await complete_proposal(self._context, view.record, head=view.diff.head)
         return await self.change_set_view(record.change_set_id)
@@ -302,7 +301,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
         if head is not None and run_checks:
-            await self.run_checks(change_set_id, replays_recorded_history=replays_recorded_history)
+            replayed = head if replays_recorded_history else None
+            await self.run_checks(change_set_id, replayed=replayed)
         return await self.change_set_view(change_set_id)
 
     async def update_from_main(
@@ -383,11 +383,11 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         return await self.change_set_view(change_set_id)
 
     async def run_checks(
-        self, change_set_id: ChangeSetId, *, replays_recorded_history: bool = False
+        self, change_set_id: ChangeSetId, *, replayed: GitObjectId | None = None
     ) -> CheckRun:
-        """Check the whole model at the change set's head and store the report for it;
-        then run the conflict check on the same head. A replay of a seed's recorded history
-        runs the model's checks alone (`run_checks_at`, `change_set_replay.py`)."""
+        """Check the whole model at the change set's head and store the report, then its
+        conflicts. A `replayed` head, a history replay's own commit, gets the model's checks
+        alone (`run_checks_at`); any later head gets all of them."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
 
@@ -406,7 +406,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             collection_id=collection.collection_id,
             commit=head,
             change=await in_worker_thread(read_change),
-            process_checks=not replays_recorded_history,
+            process_checks=head != replayed,
         )
         await self._run_conflict_check(record, collection, head, run)
         return run

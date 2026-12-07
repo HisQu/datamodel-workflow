@@ -136,21 +136,19 @@ async def _read_until_fed(stdout: asyncio.StreamReader, feeder: asyncio.Task[Non
     """What Git writes while its request body is still fed, so it never blocks on a full
     pipe; raises what feeding raised. Git answers after reading its request, so this is
     little."""
-    written = b""
-    while not feeder.done():
-        reading = asyncio.ensure_future(stdout.read(_READ_SIZE))
-        await asyncio.wait((feeder, reading), return_when=asyncio.FIRST_COMPLETED)
-        if not reading.done():
-            reading.cancel()  # A read waiting for data takes none when cancelled.
-            with contextlib.suppress(asyncio.CancelledError):
-                await reading
-            break
-        chunk = reading.result()
-        if not chunk:
-            break
-        written += chunk
-    await feeder
-    return written
+    written = bytearray()
+
+    async def drain() -> None:
+        while chunk := await stdout.read(_READ_SIZE):
+            written.extend(chunk)
+
+    draining = asyncio.ensure_future(drain())
+    try:
+        await feeder
+    finally:
+        draining.cancel()  # A read waiting for data takes none when cancelled.
+        await asyncio.wait((draining,))  # A cancellation of this call still ends it.
+    return bytes(written)
 
 
 async def _read_headers(stdout: asyncio.StreamReader) -> tuple[int, list[tuple[str, str]], bytes]:

@@ -108,7 +108,7 @@ def test_the_library_history_replays_merge_on_their_model_checks_alone(
     library = shipped_library_world.starts.first.library
     merged = client.get(
         f"/api/projects/{library}/content/change-sets",
-        params={"state": "merged", "limit": 1000},
+        params={"state": "merged", "limit": 500},
         headers=headers,
     )
     assert merged.status_code == 200, merged.text

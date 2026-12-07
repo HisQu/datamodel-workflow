@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import ConflictLevel
+from dmw.content.process.graph.item_classes import PROCESS_CHECK_TRIGGERS
 from dmw.content.project.check_requests import check_key
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.reviews.model import (
@@ -52,7 +53,9 @@ def open_findings(
     """What needs an acknowledgement at a head (R-3, Q-40's least committal option): among
     them the model's `not_checked` questions of `touched`, the items the change set changes
     (D-2). A question it leaves alone counted once, when it was added; the process graph's
-    questions without an expected answer are asked on demand by design (PG-4)."""
+    questions without an expected answer are asked on demand by design (PG-4). A run without
+    the process checks its touched items need (a replay of recorded history's, PG-3) counts
+    as a missing run: a merge acknowledges it."""
     results = check_run.results if check_run is not None else ()
     changed_questions = {
         item.item_id for item in touched if item.kind is ProjectItemKind.COMPETENCY_QUESTION
@@ -63,7 +66,11 @@ def open_findings(
             for r in (check_run.report.results if check_run is not None else ())
             if r.status is CheckStatus.NOT_CHECKED and check_key(r.check_id) in changed_questions
         ),
-        check_run_missing=check_run is None,
+        check_run_missing=check_run is None
+        or (
+            check_run.process_report is None
+            and any(item.kind in PROCESS_CHECK_TRIGGERS for item in touched)
+        ),
         failing_check_ids=tuple(r.check_id for r in results if r.status is CheckStatus.FAILED),
         not_runnable_check_ids=tuple(
             r.check_id for r in results if r.status is CheckStatus.CANNOT_RUN

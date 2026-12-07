@@ -15,10 +15,10 @@ report joins the same check run.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from dmw.content.domain.project_items import CheckRun, CheckRunId
-from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
+from dmw.content.process.graph.item_classes import PROCESS_CHECK_TRIGGERS
 from dmw.content.process.graph.process_graph import change_context
 from dmw.content.project.check_requests import (
     GraphChecks,
@@ -28,7 +28,6 @@ from dmw.content.project.check_requests import (
     process_report,
 )
 from dmw.content.project.item_contents import CheckedGraph
-from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.context import in_worker_thread
@@ -48,12 +47,6 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import CheckReport, CheckRequest
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
-
-PROCESS_CHECK_TRIGGERS: Final = PROCESS_ITEM_KINDS | {
-    ProjectItemKind.SHAPES,
-    ProjectItemKind.COMPETENCY_QUESTION,
-}
-"""Touching one of these kinds runs the process checks."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +78,8 @@ async def run_checks_at(  # noqa: PLR0913 - one check run, by keyword
 ) -> CheckRun:
     """`change` is `None` where only the model's checks matter (a base the conflict check
     compares with, `base_check_run`): no change context, no process checks. Without
-    `process_checks` (a replay of recorded history) the model's checks run alone."""
+    `process_checks` (a replay of recorded history's own commit) the model's checks run
+    alone; a review counts the missing process checks as an open finding (`open_findings`)."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
     wants_process_checks = (
         process_checks

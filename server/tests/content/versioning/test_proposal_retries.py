@@ -174,7 +174,7 @@ async def test_retry_recovers_after_record_branch_and_commit_writes(
     await content_module.project_content.open_project_content(project, actor)
 
     # Interrupt immediately after the reservation; no branch exists yet.
-    async def interrupted(*_arguments: object) -> None:
+    async def interrupted(*_arguments: object, **_options: object) -> None:
         message = "Fictional interruption"
         raise RuntimeError(message)
 
@@ -225,7 +225,7 @@ async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
     project, actor = ProjectId.generate(), UserId.generate()
     await content_module.project_content.open_project_content(project, actor)
 
-    async def interrupted(*_arguments: object) -> None:
+    async def interrupted(*_arguments: object, **_options: object) -> None:
         message = "Fictional interruption"
         raise RuntimeError(message)
 

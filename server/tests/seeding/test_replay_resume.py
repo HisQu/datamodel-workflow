@@ -33,7 +33,7 @@ from tests.seeding.in_process import (
     TestClientTransport,
     running_application,
 )
-from tests.support import admit_any_pins
+from tests.support import admit_any_pins, at
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -265,9 +265,13 @@ def test_a_commit_after_the_replays_last_write_is_never_merged_under_it(
         original = change_set_replay._write_revisions  # noqa: SLF001 - the window under test
 
         def then_someone_commits(
-            client_api: DmwApiClient, project_id: str, change_set_id: str, *rest: object
+            client_api: DmwApiClient,
+            project_id: str,
+            change_set_id: str,
+            *rest: object,
+            **options: bool,
         ) -> object:
-            written = original(client_api, project_id, change_set_id, *rest)  # type: ignore[arg-type]
+            written = original(client_api, project_id, change_set_id, *rest, **options)  # type: ignore[arg-type]
             head = client_api.review(change_set_id).review.head
             edits.append(_rename(client_api, project_id, change_set_id, head, "Someone's name"))
             return written
@@ -321,11 +325,13 @@ def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
             )
             someone.append(str(edited.diff.head))
 
-        async def checked(self: ProjectChangeSetService, change_set_id: ChangeSetId) -> CheckRun:
+        async def checked(
+            self: ProjectChangeSetService, change_set_id: ChangeSetId, **options: GitObjectId | None
+        ) -> CheckRun:
             checks.append(change_set_id)
             if during == "commit" and len(checks) == 2:
                 await someone_commits(change_set_id)
-            return await original(self, change_set_id)
+            return await original(self, change_set_id, **options)
 
         async def ready(
             context: ContentContext, record: ChangeSetRecord, *, head: GitObjectId
@@ -346,6 +352,39 @@ def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
         assert other.review(still_open.change_set_id).review.head == their_head
         assert still_open.last_keyed_commit is not None
         assert still_open.last_keyed_commit.head != their_head
+        if during == "commit":
+            # Their head is no replay's: its checks are all of them, the process checks too.
+            view = other.json("GET", f"/content/change-sets/{still_open.change_set_id}")
+            assert at(view, "checks", "process") is not None
+
+
+@pytest.mark.mongo_integration
+def test_a_replay_left_open_merges_only_with_its_process_checks_acknowledged(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """A history's replay is checked by the model's checks alone, at its proposal and at each
+    later commit (`replays_recorded_history`): its process checks would read today's process
+    graph. One its record leaves open is no replay's to merge: a curator's merge counts the
+    process checks as not run and needs them acknowledged (R-3, PG-3)."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api, merged=False)
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional open target").id
+        assert replay_history(other, target_project, history).change_sets_replayed == 1
+        (replay,) = other.change_sets(target_project, state="open")
+        view = other.json("GET", f"/content/change-sets/{replay.change_set_id}")
+        state = other.review(replay.change_set_id)
+
+        assert at(view, "checks", "results"), "the model's checks ran on its last commit"
+        assert at(view, "checks", "process") is None
+        assert state.open_findings.needs_acknowledgement
+        with pytest.raises(SeedingFailedError, match="review_acknowledgement_required"):
+            other.merge(replay.change_set_id, state.review.head, "A curator merges it.")
 
 
 @pytest.mark.mongo_integration
