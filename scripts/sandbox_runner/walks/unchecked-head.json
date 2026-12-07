@@ -1,0 +1,63 @@
+{
+  "seed": "staged:tests.e2e.unchecked_head_world",
+  "segments": [
+    {
+      "actions": [
+        {"full": true, "goto": "@unchecked-en", "shot": "en-01-unchecked-blocked", "wait": 8000},
+        {"click": "Review overview", "nth": 0, "wait": 1500},
+        {"full": true, "shot": "en-02-check-again", "until": "Check again", "within": 30000},
+        {"click": "Check again", "role": "button", "wait": 2000},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "en-03-checked",
+          "until": "/cannot be merged yet/",
+          "wait": 1500,
+          "within": 120000
+        },
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "The fictional granges are checked now.", "label": "/Why merge/"},
+        {"click": "Merge this version", "nth": 1, "role": "button", "wait": 5000},
+        {
+          "full": true,
+          "shot": "en-04-merged",
+          "until": "/content is now version/",
+          "wait": 1500,
+          "within": 120000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@unchecked-de", "shot": "de-01-unchecked-blocked", "wait": 8000},
+        {"click": "Review-Übersicht", "nth": 0, "wait": 1500},
+        {"full": true, "shot": "de-02-check-again", "until": "Erneut prüfen", "within": 30000},
+        {"click": "Erneut prüfen", "role": "button", "wait": 2000},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "de-03-checked",
+          "until": "/noch nicht übernehmen/",
+          "wait": 1500,
+          "within": 120000
+        },
+        {"click": "Änderungssatz übernehmen", "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "Die fiktiven Grangien sind jetzt geprüft.", "label": "/Warum diesen/"},
+        {"click": "Änderungssatz übernehmen", "nth": 1, "role": "button", "wait": 5000},
+        {
+          "full": true,
+          "shot": "de-04-merged",
+          "until": "/hat jetzt die Version/",
+          "wait": 1500,
+          "within": 120000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    }
+  ]
+}
