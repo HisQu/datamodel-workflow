@@ -152,5 +152,15 @@ def test_every_listed_file_has_the_digest_it_states(tmp_path: Path) -> None:
         assert at(entities[path], "sha256") == digest
 
 
+def test_a_draft_claims_no_bioschemas_conformance(tmp_path: Path) -> None:
+    """A draft lacks what Bioschemas ComputationalWorkflow asks of a conforming workflow
+    (creator, dates, licence, URL), so it says it conforms only to Workflow RO-Crate."""
+    entities = assert_valid_workflow_crate(_crate(), tmp_path)
+
+    main = linked(entities, entities["./"], "mainEntity")
+    assert isinstance(main, dict)
+    assert "conformsTo" not in main
+
+
 def test_the_same_version_gives_the_same_crate() -> None:
     assert _crate() == _crate()

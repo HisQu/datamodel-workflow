@@ -1,7 +1,7 @@
 # C-B4b · Process governance: the process library as a governed data model
 
 Status: accepted 2026-10-20 ([ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md)); lanes A and B built 2026-10-20, see [As built, lane A](#as-built-lane-a-2026-10-20) and [lane B](#as-built-lane-b-2026-10-20) · Owners: module B (vocabulary, process graph, lifecycle,
-bindings, libraries), module D (check engine, unchanged; RO-Crate packaging later),
+bindings, libraries), module D (check engine, unchanged; Run RO-Crates later), module B also Workflow RO-Crates (built provisionally, awaiting acceptance),
 module A (curation rules, library access) · Decision record:
 [ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md) · Extends
 [processes.md](processes.md), [skills.md](skills.md) and

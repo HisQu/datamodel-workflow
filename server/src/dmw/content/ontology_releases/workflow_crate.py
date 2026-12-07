@@ -132,7 +132,7 @@ def crate_metadata(
                 f"A draft Workflow RO-Crate of the DMW Workflow version {main.reference}, its "
                 f"pinned closure as resolved at content version {workflow.content_version}, and "
                 "the process graph of the project's whole process content at that version, not "
-                "only of this Workflow."
+                "only of this Workflow. Items a step names by role are not included yet."
             ),
             "datePublished": workflow.committed_at.isoformat(),
             "license": DRAFT_LICENCE,
