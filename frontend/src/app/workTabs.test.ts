@@ -181,24 +181,26 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     expect(container().textContent).toContain(i18n.t("projects.placeGate.title", { thing: i18n.t("projects.placeGate.things.run") }));
     // Not found is no failure: nothing to try again.
     expect([...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"))).toBe(false);
-    // Spec: P-B (a refusal says why and where), and the audit of 19 Nov: one notice for a project the person can't open.
-    // says a thing is in a project the person can't open, as a tab of that project does, and never shows the page.
+  });
+
+  // Spec: P-B (a refusal says why and where), and the audit of 19 Nov: one notice for a project the person can't open.
+  it("says a thing is in a project the person can't open, as a tab of that project does, and never shows the page", async () => {
     vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException(problem("permission_denied", 403)));
     await open(["/p/project-b/threads/run-closed"]);
     expect(shown).toEqual([]);
     expect(container().textContent).toContain(i18n.t("projects.outOfReach.title"));
-    // offers a retry when the check failed, and shows the page once it succeeds.
-    {
-      vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
-      const { routes } = await open(["/p/project-b/threads/run-b"]);
-      expect(shown).toEqual([]);
-      const retry = [...container().querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
-      expect(retry).toBeDefined();
-      await act(async () => { retry?.click(); await Promise.resolve(); });
-      await settle();
-      expect(routes()).toEqual(["/p/project-b/threads/run-b"]);
-      expect(shown.at(-1)).toBe("project-b:/threads/run-b");
-    }
+  });
+
+  it("offers a retry when the check failed, and shows the page once it succeeds", async () => {
+    vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+    const { routes } = await open(["/p/project-b/threads/run-b"]);
+    expect(shown).toEqual([]);
+    const retry = [...container().querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
+    expect(retry).toBeDefined();
+    await act(async () => { retry?.click(); await Promise.resolve(); });
+    await settle();
+    expect(routes()).toEqual(["/p/project-b/threads/run-b"]);
+    expect(shown.at(-1)).toBe("project-b:/threads/run-b");
   });
 });
 
