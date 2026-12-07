@@ -95,6 +95,7 @@ from dmw.kernel.config.server import (
 )
 from dmw.kernel.config.threads import (
     FRAME_HEADROOM_BYTES,
+    RESULT_PART_ENVELOPE_CHARACTERS,
     BatchRunSettings,
     ConnectorHubSettings,
     LiveUpdatesSettings,
@@ -116,6 +117,7 @@ __all__ = [
     "FRAME_HEADROOM_BYTES",
     "LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE",
     "NON_SETTING_ENVIRONMENT_VARIABLES",
+    "RESULT_PART_ENVELOPE_CHARACTERS",
     "TEST_ENVIRONMENT_VARIABLE_PREFIX",
     "TEST_MONGO_URL_ENVIRONMENT_VARIABLE",
     "AccountsSettings",

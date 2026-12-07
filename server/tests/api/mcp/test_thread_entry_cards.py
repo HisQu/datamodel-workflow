@@ -68,7 +68,10 @@ def _context(
         SimpleNamespace(
             loaded=SimpleNamespace(thread=thread),
             threads=SimpleNamespace(reads=reads),
-            settings=SimpleNamespace(maximum_tool_result_characters=answer_characters),
+            settings=SimpleNamespace(
+                maximum_tool_result_characters=answer_characters,
+                maximum_inline_result_characters=answer_characters,
+            ),
         ),
     )
 

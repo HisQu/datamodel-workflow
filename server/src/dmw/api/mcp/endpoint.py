@@ -287,7 +287,7 @@ def _answer(
             resources.threads.tool_support.result_parts,
             active.turn.turn_id,
             tool,
-            structured,
+            text,
             limit=limits.maximum_inline_result_characters,
         )
         return _rpc_result(request_id, part_answer(part))

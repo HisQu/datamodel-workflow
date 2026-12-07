@@ -160,12 +160,19 @@ owns the one size rule, never sends more than `maximum_inline_result_characters`
 answer (default 20,000, below the agents' limits). The same rule holds on every route.
 
 - A result over `maximum_tool_result_characters` stays a tool error (`content_limit_exceeded`).
-- A result over `maximum_inline_result_characters` is laid out as readable JSON (Q-133) and
-  cut at line ends. Where a line end would leave a part less than half full, the long line
-  is cut inside. The call is answered with the
-  first part: `{result, tool, part, parts, text}`. A sentence before the part says that the
-  parts, joined in order, are one JSON text, that a part alone is not, and how to read the
-  next part. Every tool's published output schema allows this answer beside its own.
+- A result over `maximum_inline_result_characters` is cut into parts by characters. The
+  text cut is the compact JSON text a whole answer carries, which is lossless (an integer
+  beyond 2^53 stays exact) and never larger than the cap. Each part fits an answer even with
+  its characters escaped, so it holds at least half its room. The settings are refused at
+  start when the largest result would need more than half of `maximum_tool_calls_per_turn`.
+  So a turn can always read a result to its end (11 parts at the defaults).
+- The call is answered with the first part: `{result, tool, part, parts, text}`. A sentence
+  before the part says that the parts, joined in order, are one JSON text, that a part alone
+  is not, and how to read the next part. Every tool's published output schema allows this
+  answer beside its own. The limit bounds the text and the structured content each, as the
+  cap does.
+- `read_thread_entries` sizes a value's piece to one inline answer, so a piece never comes in
+  parts itself.
 - `read_result_part(result, part)` gives the other parts. It needs no right of its own, and
   every turn reaches it (T-3a). A turn that does not have it gets its results whole, as
   before.
@@ -466,7 +473,7 @@ Section `[threads.mcp_endpoint]`. Connectors are told the URL `public_origin` (f
 | `maximum_tool_calls_per_turn` | 200 | ≥ 1 |
 | `calls_per_minute_per_token` | 120 | ≥ 1 |
 | `maximum_tool_result_characters` | 100000 | ≥ 1000 |
-| `maximum_inline_result_characters` | 20000 | ≥ 1000; a larger result comes in parts (Results in parts) |
+| `maximum_inline_result_characters` | 20000 | ≥ 1200; a larger result comes in parts, at most half of `maximum_tool_calls_per_turn` of them (Results in parts) |
 | `maximum_skill_folder_bytes` | 16777216 (16 MiB) | ≥ 1; a turn's skills as its connector fetches them (threads.md T-3c) |
 | `maximum_search_results` | 50 | 1 to 500 |
 | `maximum_slice_iris`, `maximum_slice_depth` | 50, 2 | ≥ 1; 0 to 3 |

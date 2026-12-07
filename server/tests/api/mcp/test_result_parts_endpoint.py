@@ -24,8 +24,11 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-INLINE_LIMIT: Final = 1000
+INLINE_LIMIT: Final = 1200
 """The setting's least: the fictional Workflow item is larger."""
+RESULT_CAP: Final = 30_000
+"""The most a result may be, so that with `INLINE_LIMIT` it still takes at most half a turn's
+calls."""
 
 
 @pytest.fixture
@@ -35,6 +38,7 @@ def small_answers_world(tmp_path: Path) -> Iterator[ApiWorld]:
         extra_configuration=(
             f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
             f"[threads.mcp_endpoint]\nmaximum_inline_result_characters = {INLINE_LIMIT}\n"
+            f"maximum_tool_result_characters = {RESULT_CAP}\n"
         ),
     )
     try:

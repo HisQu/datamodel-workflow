@@ -1,10 +1,10 @@
 """A result larger than one answer gives, read in parts (mcp-endpoint.md, Results in parts).
 
-Any tool's result over `maximum_inline_result_characters` is laid out as readable JSON and cut
-at line ends; a long line is cut inside where a line end would leave a part under half full.
-The call gets the first part, and `read_result_part` gives the others to the same turn. So an
-agent reads a large result with the tools it has, and its client never spills it into a file
-outside the Run's box."""
+Any tool's result over `maximum_inline_result_characters` is cut, as the compact JSON text an
+answer would carry whole, into parts that each fit an answer; the settings keep their number
+within half the turn's calls. The call gets the first part, and `read_result_part` gives the
+others to the same turn. So an agent reads a large result with the tools it has, and its client
+never spills it into a file outside the Run's box."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pydantic import Field
 
 from dmw.api.mcp.tool_framework import McpToolSchema, ResultPart, ToolResult, TypedTool
 from dmw.api.mcp.tools.thread_entry_values import fitting_text
-from dmw.kernel.json_forms import readable_json_text
+from dmw.kernel.config import RESULT_PART_ENVELOPE_CHARACTERS
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -25,16 +25,13 @@ if TYPE_CHECKING:
     from dmw.threads import HeldResult, ResultParts
 
 READ_RESULT_PART: Final = "read_result_part"
-_ENVELOPE_CHARACTERS: Final = 600
-"""Room in an answer for everything but a part's text: its fields and the sentence before it."""
 
 
 def first_part(
-    held_results: ResultParts, turn_id: TurnId, tool: str, output: JsonValue, *, limit: int
+    held_results: ResultParts, turn_id: TurnId, tool: str, whole: str, *, limit: int
 ) -> ResultPart:
-    """Holds `output` for the turn in parts that each fit an answer of `limit` characters,
-    and gives the first."""
-    whole = readable_json_text(output, sort_keys=False)
+    """Holds the result's JSON text `whole` for the turn in parts that each fit an answer of
+    `limit` characters, and gives the first."""
     return _part(held_results.hold(turn_id, tool, _parts(whole, limit)), 1)
 
 
@@ -57,16 +54,13 @@ def part_answer(part: ResultPart) -> dict[str, JsonValue]:
 
 
 def _parts(whole: str, limit: int) -> list[str]:
-    room = limit - _ENVELOPE_CHARACTERS
+    """Each part as long as its escaped form in an answer allows: at least half its room."""
+    room = limit - RESULT_PART_ENVELOPE_CHARACTERS
     parts: list[str] = []
     offset = 0
     while offset < len(whole):
-        text = fitting_text(whole, offset, room)
-        line_end = text.rfind("\n")
-        if offset + len(text) < len(whole) and line_end >= len(text) // 2:
-            text = text[: line_end + 1]  # a line end, unless that leaves a short part
-        parts.append(text)
-        offset += len(text)
+        parts.append(fitting_text(whole, offset, room))
+        offset += len(parts[-1])
     return parts
 
 
