@@ -45,12 +45,15 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
     onDraftChange(firstDraft === undefined ? automatic : firstDraft(state.status === "loaded" ? state.value : [], automatic));
   }, [draft, host, onDraftChange, firstDraft, state]);
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
+  // A batch runs wholly on the chosen PC, which may not be the one hosting would pick: the row names it (Sol r1).
+  const pc = firstDraft === undefined ? undefined : choices.find((choice) => choice.connector.connectorId === draft?.connectorId)?.connector.name;
+  const notes = [pc === undefined ? null : t("batches.start.onPc", { pc }), differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })].filter((note) => note !== null);
 
   return (
     <RunsWithRow
       route={draft?.route ?? null}
       connectorId={draft?.connectorId ?? null}
-      note={differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })}
+      note={notes.length === 0 ? null : notes.join(" · ")}
       choices={choices}
       read={state.status === "loaded"}
       onRefresh={refresh}

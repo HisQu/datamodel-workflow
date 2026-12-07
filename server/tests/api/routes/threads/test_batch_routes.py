@@ -211,6 +211,18 @@ def test_refusals_name_the_problem(api_world: ApiWorld) -> None:
         )
         assert nothing.status_code == 422, nothing.text
         assert at(nothing.json(), "code") == "invalid_value"
+        # Spec: Sol r1 on start-surface: a profile its PC lacks refuses a batch, as its turns are.
+        body = _plan_body(world, scope={"corpus": "bound"})
+        settings = body["thread_settings"]
+        assert isinstance(settings, dict)
+        absent = {**settings, "permission_profile": "fictional_absent_profile"}
+        lacking = world.client.post(
+            f"/api/projects/{world.project_id}/batches",
+            headers=world.headers,
+            json={**body, "thread_settings": absent},
+        )
+        assert lacking.status_code == 422, lacking.text
+        assert at(lacking.json(), "details", "field") == "thread_settings.permission_profile"
     unknown_form = world.client.post(
         f"/api/projects/{world.project_id}/batches/scope-preview",
         headers=world.headers,

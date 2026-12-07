@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { listContentVersions, listWorkflows, type WorkflowListing, type WorkflowPurpose, type WorkflowSummary } from "../../../../api/content/workflowsApi";
-import { listStartWorkflows } from "../../../../api/threads/threadsApi";
+import { fitThreadTitle, listStartWorkflows } from "../../../../api/threads/threadsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import ConnectorSetupButton from "../../../connectors/setup/ConnectorSetupButton";
 import { useLoad } from "../../../../shared/loading/useLoad";
-import { formatCollectionVersionRef, parseCollectionVersionRef, type CollectionVersionRef } from "../../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, formatDocumentVersionRef, parseCollectionVersionRef, type CollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
 import BlockedState from "../../../../ui/feedback/BlockedState";
@@ -129,8 +129,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workspace = useWorkspace();
   // A batch, one Run per document or unit (SB-21), or `null` for one Run; started from a vetted Run, a batch (UC-8).
   const vetted = intent.batchFrom ?? null;
-  const [batch, setBatch] = useEntryState<BatchForm | null>("run.batch", vetted === null ? null : NEW_BATCH);
-  const batchMode = batch !== null;
+  const [heldBatch, setBatch] = useEntryState<BatchForm | null>("run.batch", vetted === null ? null : NEW_BATCH);
+  const batchMode = heldBatch !== null;
   const loadWorkflows = useCallback(
     (signal: AbortSignal) => (commit === null ? NO_CONTENT_YET : listWorkflows(projectId, commit, signal)),
     [projectId, commit],
@@ -199,8 +199,12 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
   const boundEntries = takesEntries ? entries : NO_ENTRIES;
+  // A batch only while its switch and choices show: a Workflow that takes no documents starts one Run (Sol r1, P1-3).
+  const batch = takesEntries && workflow !== null ? heldBatch : null;
+  // The documents by their exact versions, never their shown names, which another document's key may equal (Sol r1, P1-1).
+  const chosenDocuments = [...new Set(entries.map((entry) => formatDocumentVersionRef(entry.document)))];
   const blockers = workflow === null || plan === null ? null : startBlockers(plan, t, batch !== null);
-  const batchPlan = batch === null ? null : batchPlanOf(batch, entries.map((entry) => entry.label));
+  const batchPlan = batch === null ? null : batchPlanOf(batch, chosenDocuments);
   // Start waits for the server's answer on exactly these bindings and values (F101).
   // Whether the start needs an LLM is the server's answer (route options' `needsRoute`), asked before any PC is chosen.
   // Only then does it choose LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
@@ -210,7 +214,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const lacksLlm = choosesRoutes && routeDraft === null;
   const routeChosen = !choosesRoutes || (routeDraft !== undefined && routeDraft !== null);
   const ready = batch !== null
-    ? workflow !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && routeChosen
+    ? workflow !== null && contentVersion !== null && corpusVersion !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && routeChosen
     : workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && routeChosen);
   const missingSentences = [blockers?.text ?? null, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
   const missing = ready || missingSentences.length === 0 ? null : missingSentences.join(" ");
@@ -248,7 +252,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         if (workflow === null || contentVersion === null || corpusVersion === null || batchPlan === null || !("scope" in batchPlan) || routeDraft === undefined || routeDraft === null) return;
         const batchId = await startBatch({
           projectId,
-          title: `${title} · ${t("batches.start.many")}`,
+          title: fitThreadTitle(`${title} · ${t("batches.start.many")}`),
           workflow: workflow.reference,
           contentVersion,
           corpusVersion,
@@ -320,7 +324,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
               </OptionLabel>
             )}
             {batch === null ? null : (
-              <BatchFields projectId={projectId} form={batch} onChange={setBatch} chosenKeys={entries.map((entry) => entry.label)} corpus={runCorpusSummary} corpusVersion={corpusVersion} vetted={vetted} disabled={starting} />
+              <BatchFields projectId={projectId} form={batch} onChange={setBatch} chosenKeys={chosenDocuments} corpus={runCorpusSummary} corpusVersion={corpusVersion} vetted={vetted} disabled={starting} />
             )}
           </section>
         ) : null}

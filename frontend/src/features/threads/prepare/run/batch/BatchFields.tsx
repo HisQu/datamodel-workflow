@@ -13,11 +13,13 @@ import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../
 import type { VettedRun } from "../../threadIntent";
 import { batchPlanOf, type BatchForm } from "./batchForm";
 
+const PREVIEW_SHOWN = 8;
+
 interface BatchFieldsProps {
   projectId: string;
   form: BatchForm;
   onChange: (form: BatchForm) => void;
-  /** The keys of the documents the preparation lists, for "the chosen documents". */
+  /** The documents the preparation lists, by their exact versions, for "the chosen documents". */
   chosenKeys: readonly string[];
   /** The corpus the batch runs in, at the version it binds; its units name the per-unit choice. */
   corpus: CorpusSummary | null;
@@ -33,18 +35,19 @@ interface BatchFieldsProps {
  */
 export default function BatchFields({ projectId, form, onChange, chosenKeys, corpus, corpusVersion, vetted, disabled }: BatchFieldsProps) {
   const { t } = useTranslation();
-  const [preview, setPreview] = useState<ScopePreview | null>(null);
+  // A preview is of one scope at one corpus version; another shows none until asked (Sol r1).
+  const [preview, setPreview] = useState<{ readonly of: string; readonly units: ScopePreview } | null>(null);
   const [folded, setFolded] = useState(true);
   const previewing = useSubmission();
   const plan = batchPlanOf(form, chosenKeys);
+  const previewed = "scope" in plan ? JSON.stringify([corpusVersion, plan.scope]) : null;
+  const shown = preview !== null && preview.of === previewed ? preview.units : null;
   const nameSegment = useSegmentNamer(corpus?.corpusId ?? null);
-  const change = (changed: Partial<BatchForm>) => {
-    setPreview(null);
-    onChange({ ...form, ...changed });
-  };
+  const change = (changed: Partial<BatchForm>) => { onChange({ ...form, ...changed }); };
   const showPreview = () => {
     if (!("scope" in plan) || corpusVersion === null) return;
-    previewing.submit(async () => { setPreview(await previewScope(projectId, corpusVersion, plan.scope)); });
+    const of = JSON.stringify([corpusVersion, plan.scope]);
+    previewing.submit(async () => { setPreview({ of, units: await previewScope(projectId, corpusVersion, plan.scope) }); });
   };
 
   return (
@@ -91,7 +94,12 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
           <AppButton variant="secondary" size="sm" disabled={disabled || !("scope" in plan) || previewing.state.status === "submitting"} onClick={showPreview}>{t("batches.start.preview")}</AppButton>
-          {preview === null ? null : <span className="app-text-muted text-xs">{t("batches.start.units", { count: preview.unitCount })}</span>}
+          {shown === null ? null : (
+          <span className="app-text-muted text-xs">
+            {t("batches.start.units", { count: shown.unitCount })}: {shown.units.slice(0, PREVIEW_SHOWN).map((unit) => (unit.segmentPath === null ? unit.documentKey : `${unit.documentKey} · ${nameSegment(unit.segmentPath)}`)).join(", ")}
+            {shown.unitCount > PREVIEW_SHOWN ? ", …" : ""}
+          </span>
+        )}
         </div>
         {previewing.state.status === "failed" ? <ErrorNotice error={previewing.state.error} compact={true} /> : null}
         <div className="grid gap-3 sm:grid-cols-3">

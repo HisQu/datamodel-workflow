@@ -103,6 +103,7 @@
     "keepVetted": "Keep the permissions and tools of “{{title}}”",
     "many": "many documents",
     "metadata": "Documents with a metadata value",
+    "onPc": "on {{pc}}",
     "open": "Apply to many documents",
     "perDocument": "One Run per document",
     "perItem": "One change set per Run",

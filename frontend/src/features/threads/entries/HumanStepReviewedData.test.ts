@@ -23,7 +23,7 @@ vi.mock("../../chatReferences", async (original) => ({ ...await original(), Sele
 const TEXT = "Ortwin Fabelmann, cleric of Sonstwo.";
 const DOCUMENT: SourceDocument = {
   ref: { documentId: "fictional", version: "v1" }, corpusId: "fictional-corpus", key: "1/1", metadata: {},
-  fullText: TEXT, unitContexts: new Map(), segments: [{ segmentPath: "head", segmentType: "head", text: TEXT, start: 0, end: TEXT.length }],
+  fullText: TEXT, unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [{ segmentPath: "head", segmentType: "head", text: TEXT, start: 0, end: TEXT.length }],
 };
 const AGENT_TEXT = "Instance data about document fictional@v1 against model content@c:";
 
