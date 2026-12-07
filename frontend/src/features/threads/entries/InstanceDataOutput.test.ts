@@ -12,7 +12,7 @@ import InstanceDataOutput from "./InstanceDataOutput";
 const PARENT = "01a24e00-0000-7000-8000-00000000aaa1";
 const CHILD = "01a24e00-0000-7000-8000-00000000ccc1";
 
-vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({ getExtraction: vi.fn() }));
+vi.mock("../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original<object>(), getExtraction: vi.fn() }));
 // What the view is told it may cite: the instance-data view itself is tested on its own.
 vi.mock("../../knowledgeData", () => ({
   ABoxView: ({ extraction }: { extraction: UnrecordedInstanceData }) => createElement("output", null, extraction.recordedAs ?? "no capture"),
@@ -22,7 +22,7 @@ vi.mock("../../sources", () => ({ DocumentVersionName: () => null }));
 vi.mock("../../versions", () => ({ ContentVersionName: () => null }));
 
 const output = { output_kind: "instance_data", document: "fictional@version", documents: [], model: `content@${"c".repeat(40)}`, statements: [] } as unknown as InstanceDataSet;
-const context = { threadId: CHILD, overview: { projectId: "fictional-project" } } as unknown as ThreadContextValue;
+const context = (lastEntryNumber: number) => ({ threadId: CHILD, overview: { projectId: "fictional-project", lastEntryNumber } }) as unknown as ThreadContextValue;
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
@@ -37,9 +37,9 @@ afterEach(async () => {
   container.remove();
 });
 
-async function render(entryThread: string | undefined) {
+async function render(entryThread: string | undefined, lastEntryNumber = 3) {
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(InstanceDataOutput, { output, entry: 3, entryThread })));
+    root.render(createElement(ThreadContext.Provider, { value: context(lastEntryNumber) }, createElement(InstanceDataOutput, { output, entry: 3, entryThread })));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -57,5 +57,14 @@ describe("instance data in a Run", () => {
     await render(undefined);
     expect(getExtraction).toHaveBeenCalledWith(`${CHILD}#3`, expect.any(AbortSignal));
     expect(container.textContent).toBe("no capture");
+  });
+
+  it("offers capture once D records the output after it was shown, as the Run grows", async () => {
+    // Round 4 P2-1: a live Run shows the output before D records it at the turn's end.
+    vi.mocked(getExtraction).mockRejectedValueOnce(new Error("not recorded yet"));
+    await render(PARENT, 3);
+    expect(container.textContent).toBe("no capture");
+    await render(PARENT, 4);
+    expect(container.textContent).toBe(`${PARENT}#3`);
   });
 });

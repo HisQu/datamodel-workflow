@@ -1,6 +1,6 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Trans } from "react-i18next";
-import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
+import { entryResultKey, getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
 import { ABoxView, proposedStatements, type UnrecordedInstanceData } from "../../knowledgeData";
@@ -14,6 +14,18 @@ import { useThreadContext } from "../page/threadPageContext";
  */
 export default function InstanceDataOutput({ output, entry, entryThread }: { output: InstanceDataSet; entry: number | undefined; entryThread: string | undefined }) {
   const { overview, threadId } = useThreadContext();
+  // Only output D recorded can be cited by a data model issue, by D's key (J-XD1). D may record it after the output is
+  // shown, so it is asked again as the Run grows (`lastEntryNumber`, as other Run reads are), until it is recorded.
+  const stored = entry === undefined ? null : entryResultKey(entryThread ?? threadId, entry);
+  const load = useCallback((signal: AbortSignal) => (stored === null ? Promise.resolve(null) : getExtraction(stored, signal).then((result) => (result.source === stored ? stored : null), () => null)), [stored]);
+  const { state, refresh } = useLoad(load);
+  const recordedAs = state.status === "loaded" ? state.value : null;
+  const askedAt = useRef(overview.lastEntryNumber);
+  useEffect(() => {
+    if (recordedAs !== null || askedAt.current === overview.lastEntryNumber) return;
+    askedAt.current = overview.lastEntryNumber;
+    refresh();
+  }, [recordedAs, refresh, overview.lastEntryNumber]);
   return (
     <div className="space-y-2">
       <p className="text-sm">
@@ -22,16 +34,13 @@ export default function InstanceDataOutput({ output, entry, entryThread }: { out
           components={{ document: <DocumentVersionName reference={output.document} />, model: <ContentVersionName projectId={overview.projectId} reference={output.model} /> }}
         />
       </p>
-      <ProposedInstanceData set={output} entry={entry === undefined ? null : `${threadId}#${String(entry)}`} projectId={overview.projectId} stored={entry === undefined ? null : `${entryThread ?? threadId}#${String(entry)}`} />
+      <ProposedInstanceData set={output} entry={entry === undefined ? null : `${threadId}#${String(entry)}`} projectId={overview.projectId} recordedAs={recordedAs} />
     </div>
   );
 }
 
-/** A set as the instance-data view draws it, asked about as its entry. `stored`: the entry where it is stored (a fork's inherited entry is its parent's); only output D recorded there can be cited by a data model issue, by D's key (J-XD1). */
-export function ProposedInstanceData({ set, entry, projectId, stored }: { set: InstanceDataSet; entry: string | null; projectId: string; stored: string | null }) {
-  const load = useCallback((signal: AbortSignal) => (stored === null ? Promise.resolve(null) : getExtraction(stored, signal).then((result) => (result.source === stored ? result.source : null), () => null)), [stored]);
-  const recorded = useLoad(load).state;
-  const recordedAs = recorded.status === "loaded" ? recorded.value : null;
+/** A set as the instance-data view draws it, asked about as its entry; `recordedAs`: D's key where D recorded this very set. */
+export function ProposedInstanceData({ set, entry, projectId, recordedAs }: { set: InstanceDataSet; entry: string | null; projectId: string; recordedAs: string | null }) {
   const subject = useMemo((): UnrecordedInstanceData => ({
     source: entry ?? set.document,
     projectId: entry === null ? undefined : projectId,

@@ -177,7 +177,7 @@ function HumanStepInputView({ input, name, report }: { input: HumanStepInput; na
     return <AnnotationSetView output={value} />;
   }
   if (value?.output_kind === "instance_data") {
-    return <ProposedInstanceData set={value} entry={input.from_entry === null ? null : `${threadId}#${String(input.from_entry)}`} projectId={overview.projectId} stored={null} />;
+    return <ProposedInstanceData set={value} entry={input.from_entry === null ? null : `${threadId}#${String(input.from_entry)}`} projectId={overview.projectId} recordedAs={null} />;
   }
   const release = readReleaseRequest(value);
   if (release !== null) {

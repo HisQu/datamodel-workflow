@@ -79,6 +79,11 @@ export function listTermUses(projectId: string, iri: string, signal?: AbortSigna
   });
 }
 
+/** D's key for the result recorded at an entry: of the Run that stores the entry, a fork's parent's for an inherited one. */
+export function entryResultKey(storedIn: string, entry: number): string {
+  return `${storedIn}#${String(entry)}`;
+}
+
 export async function getExtraction(source: string, signal?: AbortSignal): Promise<Extraction> {
   return requestJson({ method: "GET", path: extraction(source), signal, decodeResponse: readExtraction });
 }
