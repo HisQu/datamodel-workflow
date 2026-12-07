@@ -75,3 +75,26 @@ async def test_a_curator_of_none_of_the_items_is_refused_every_decision(
     refused = {**dict.fromkeys(decisions, "curates_none"), "resubmit": "change_set_state"}
     open_to_members = ("edit", "request_review", "propose_candidate", "rerun_conflict_check")
     assert offered == {**refused, **dict.fromkeys(open_to_members)}
+
+
+@pytest.mark.asyncio
+async def test_a_curator_who_may_not_propose_may_still_check_the_head_again(
+    content_module: ContentModule,
+) -> None:
+    """R-3: an unchecked head blocks the merge until its checks run, so whoever may merge it,
+    a curator who may not propose changes included, may ask for them; others may not."""
+    view, tool = await _tool_change_set(content_module)
+    change_set = view.record.change_set_id
+
+    assert await _rerun_refusal(content_module, change_set, frozenset({tool})) is None
+    assert await _rerun_refusal(content_module, change_set, frozenset()) == "missing_permission"
+
+
+async def _rerun_refusal(
+    content: ContentModule, change_set: ChangeSetId, curates: frozenset[ItemLocation]
+) -> str | None:
+    review = await content.reviews.review_view(
+        change_set, caller_covered=curates, caller=OTHER_CURATOR
+    )
+    actions = review_actions(review, may_propose=False, may_comment=True, answering=None)
+    return next(action.refusal for action in actions if action.action == "rerun_conflict_check")
