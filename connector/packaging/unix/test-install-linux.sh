@@ -152,9 +152,21 @@ docker build -q "${label[@]}" -t "$run-web" "$(host_path "$repository/frontend")
 build_stage client "$run-client"
 mongo_image=$(sed -n '/^name = "mongo"$/,/^digest/{s/^digest = "\(.*\)"$/mongo@\1/p}' "$repository/versions.toml")
 
+step "The DMW library as it ships now, without its history"
+# This test needs one shipped library tool, merge_rankings. Replaying the library's history took
+# about 450 s of each packaged gate (gate report, 7 Dec 2026); the server-library shard tests
+# that history (server/tests/api/test_dmw_library_history.py). The server installs this copy.
+mkdir "$work/library"
+committed_tar server/seed/library | tar -C "$work/library" --strip-components 3 -xf -
+rm -r "$work/library/history"
+sed -i '/^  "history": "history",$/d' "$work/library/seed.json"
+if grep -q '"history"' "$work/library/seed.json"; then fail "the library copy's seed.json still names its history"; fi
+
 step "A fictional DMW server offering the release"
 mkdir "$work/config"
 cat >"$work/config/dmw.toml" <<EOF
+[server]
+dmw_library_seed_directory = "/srv/dmw/library"
 [mongo]
 connection_url = "mongodb://$run-mongo:27017/?directConnection=true"
 [content]
@@ -180,6 +192,7 @@ wait_for 60 "MongoDB starts" docker exec "$run-mongo" mongosh --quiet --eval 'db
 docker exec "$run-mongo" mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: '$run-mongo:27017'}]})" >/dev/null
 start_logged server --network "$run" --network-alias server --memory 2g --cpus 2 \
     -v "$(host_path "$work/config"):/config:ro" -v "$(host_path "$release_folder"):/srv/dmw/connector-releases:ro" \
+    -v "$(host_path "$work/library"):/srv/dmw/library:ro" \
     -e DMW_LOCAL_CONFIGURATION_FILE=/config/dmw.toml "$run-server"
 start_logged web --network "$run" --memory 256m --cpus 1 "$run-web"
 # ada's PC shares the web container's network, so the server is at its loopback origin.
