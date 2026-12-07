@@ -297,14 +297,7 @@ async def list_start_route_options(
     would follow at the content version it would bind, so the LLMs are chosen before the
     first agent step can run. Writes nothing."""
     workflow = await _checked_start(project_id, body, caller)
-    defaults = caller.threads.starts.default_settings()
-    settings = (
-        defaults
-        if body.routes is None
-        else defaults.model_copy(
-            update={"route": body.routes.route, "step_routes": dict(body.routes.step_routes)}
-        )
-    )
+    settings = caller.threads.starts.start_settings(None, body.routes)
     listing = await caller.threads.route_options.for_start(
         workflow=workflow,
         content_version=body.content_version,

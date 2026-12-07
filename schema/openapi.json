@@ -15037,6 +15037,17 @@
             "title": "Corpus Version",
             "type": "string"
           },
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "title": "Input Values",
+            "type": "object"
+          },
+          "routes": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StartRoutes"},
+              {"type": "null"}
+            ]
+          },
           "scope": {
             "anyOf": [
               {"$ref": "#/components/schemas/SourceScope"},
@@ -15050,7 +15061,12 @@
               {"type": "null"}
             ]
           },
-          "thread_settings": {"$ref": "#/components/schemas/ThreadSettings"},
+          "thread_settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ]
+          },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"},
           "workflow": {"maxLength": 200, "minLength": 3, "title": "Workflow", "type": "string"}
         },
@@ -15060,7 +15076,6 @@
           "content_version",
           "corpus_version",
           "settings",
-          "thread_settings",
           "connector_id",
           "client_request_id"
         ],
