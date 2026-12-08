@@ -66,6 +66,8 @@ class _MergeDocument(StoredDocument):
 class _KeyedCommitDocument(StoredDocument):
     client_key: str
     head: str
+    author: uuid.UUID | None = None
+    """Absent on a record kept before the author was."""
 
 
 class _ImportedSourceFileDocument(StoredDocument):
@@ -345,10 +347,7 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         last_keyed_commit=(
             None
             if record.last_keyed_commit is None
-            else _KeyedCommitDocument(
-                client_key=record.last_keyed_commit.client_key,
-                head=str(record.last_keyed_commit.head),
-            )
+            else _keyed_commit_document(record.last_keyed_commit)
         ),
         proposal_ready=record.proposal_ready,
         target_branch_name=record.target_branch_name,
@@ -431,6 +430,16 @@ def _corpus_import_provenance(
     )
 
 
+def _keyed_commit_document(keyed: KeyedCommit) -> _KeyedCommitDocument:
+    author = None if keyed.author is None else keyed.author.value
+    return _KeyedCommitDocument(client_key=keyed.client_key, head=str(keyed.head), author=author)
+
+
+def _keyed_commit(stored: _KeyedCommitDocument) -> KeyedCommit:
+    author = None if stored.author is None else UserId(stored.author)
+    return KeyedCommit(stored.client_key, GitObjectId(stored.head), author=author)
+
+
 def _change_set_record(document: Document) -> ChangeSetRecord:
     stored = _ChangeSetDocument.from_document(document)
     return ChangeSetRecord(
@@ -441,12 +450,7 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         client_key=stored.client_key,
         key_shared=stored.key_shared,
         last_keyed_commit=(
-            None
-            if stored.last_keyed_commit is None
-            else KeyedCommit(
-                client_key=stored.last_keyed_commit.client_key,
-                head=GitObjectId(stored.last_keyed_commit.head),
-            )
+            None if stored.last_keyed_commit is None else _keyed_commit(stored.last_keyed_commit)
         ),
         proposal_ready=stored.proposal_ready,
         target_branch_name=stored.target_branch_name,

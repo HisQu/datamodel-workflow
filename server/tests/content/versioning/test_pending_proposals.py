@@ -120,7 +120,9 @@ async def test_an_edit_that_changes_nothing_marks_no_pending_proposal(
     assert unchanged.diff.head == head
     assert unchanged.record.last_keyed_commit is None
     assert completed.record.proposal_ready
-    assert completed.record.last_keyed_commit == KeyedCommit("capture", head)
+    assert completed.record.last_keyed_commit == KeyedCommit(
+        "capture", head, author=pending.opened_by
+    )
 
 
 async def test_the_change_set_list_leaves_out_a_proposal_until_it_is_ready(

@@ -89,6 +89,9 @@ class MergeFactsBody(_Body):
 class KeyedCommitBody(_Body):
     client_key: str
     head: str = Field(description="The head the keyed write left; later commits move away.")
+    author: str | None = Field(
+        description="Who gave the key; null on a write kept before the author was."
+    )
 
 
 class ChangeSetBody(_Body):
@@ -147,6 +150,11 @@ class ChangeSetBody(_Body):
                 else KeyedCommitBody(
                     client_key=record.last_keyed_commit.client_key,
                     head=str(record.last_keyed_commit.head),
+                    author=(
+                        None
+                        if record.last_keyed_commit.author is None
+                        else str(record.last_keyed_commit.author)
+                    ),
                 )
             ),
         )

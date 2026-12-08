@@ -85,12 +85,14 @@ class ChangeSetOrigin:
 
 @dataclass(frozen=True, slots=True)
 class KeyedCommit:
-    """The last write a caller gave a retry key, and the head that write left. Whoever
-    commits after it moves the head away from it, so a caller resuming its own commits
-    can tell them from anyone else's."""
+    """The last write a caller gave a retry key, who gave it, and the head that write left.
+    Whoever commits after it moves the head away from it, and a key is anyone's to give, so a
+    caller resuming its own commits takes this write as its own only if it is the author."""
 
     client_key: str
     head: GitObjectId
+    author: UserId | None
+    """`None` only on a record kept before the author was: no caller can take it as its own."""
 
 
 @dataclass(frozen=True, slots=True)

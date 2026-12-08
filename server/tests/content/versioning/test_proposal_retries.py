@@ -274,7 +274,9 @@ async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
 
     assert completed.record.proposal_ready
     assert completed.diff.head == later.diff.head != own
-    assert completed.record.last_keyed_commit == KeyedCommit("capture", own)
+    assert completed.record.last_keyed_commit == KeyedCommit(
+        "capture", own, author=pending.opened_by
+    )
     assert len(completed.diff.items) == 2
 
 

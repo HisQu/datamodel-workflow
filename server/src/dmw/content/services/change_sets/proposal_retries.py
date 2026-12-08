@@ -211,7 +211,11 @@ async def complete_proposal(
             context.open_store(record.collection_id), base=record.base_commit, head=head
         )
     )
-    keyed = None if record.client_key is None else KeyedCommit(record.client_key, own_head)
+    keyed = (
+        None
+        if record.client_key is None
+        else KeyedCommit(record.client_key, own_head, author=record.opened_by)
+    )
     await _rewrite(
         context,
         record,
@@ -243,15 +247,19 @@ async def scrap_unchanged(
 
 
 async def record_keyed_commit(
-    context: ContentContext, record: ChangeSetRecord, client_key: str | None, head: GitObjectId
+    context: ContentContext,
+    record: ChangeSetRecord,
+    client_key: str | None,
+    head: GitObjectId,
+    author: UserId,
 ) -> None:
-    """Keep the write of `client_key` as the change set's last keyed one, with the `head`
-    it left. A write without a key leaves the record as it is, and so does one on a proposal
-    not ready yet: only an edit that changed nothing gets there, and the proposal's own
-    write is the first it keys (`complete_proposal`)."""
+    """Keep `author`'s write of `client_key` as the change set's last keyed one, with the
+    `head` it left. A write without a key leaves the record as it is, and so does one on a
+    proposal not ready yet: only an edit that changed nothing gets there, and the proposal's
+    own write is the first it keys (`complete_proposal`)."""
     if client_key is None:
         return
-    commit = KeyedCommit(client_key, head)
+    commit = KeyedCommit(client_key, head, author=author)
     await _rewrite(
         context,
         record,

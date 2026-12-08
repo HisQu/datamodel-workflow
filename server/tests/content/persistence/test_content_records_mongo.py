@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content import build_content_module
+from dmw.content.domain.change_sets import KeyedCommit
 from dmw.content.persistence.change_sets_mongo import CHANGE_SETS_COLLECTION_NAME
 from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
@@ -201,6 +202,31 @@ async def test_proposal_key_uniqueness_and_round_trip_over_mongodb(tmp_path: Pat
         )
         await records.change_sets.insert(
             replace(second, change_set_id=ChangeSetId.generate(), client_key=None)
+        )
+
+
+async def test_a_keyed_commit_keeps_its_author_and_one_kept_before_reads_without(
+    tmp_path: Path,
+) -> None:
+    """A keyed write's author round-trips with it; a record stored before the author was
+    reads as it is, with no author, so no caller takes it as its own (8 Dec 17:24)."""
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        records = MongoContentRecords(connection)
+        await records.ensure_ready()
+        keyed = replace(
+            _change_set(CollectionId.generate()),
+            last_keyed_commit=KeyedCommit("fictional-key", COMMIT, author=ACTOR),
+        )
+        await records.change_sets.insert(keyed)
+        assert await records.change_sets.find(keyed.change_set_id) == keyed
+
+        stored = connection.document_collection(CHANGE_SETS_COLLECTION_NAME)
+        await stored.update_one(
+            {"_id": keyed.change_set_id.value}, {"$unset": {"last_keyed_commit.author": ""}}
+        )
+        before = await records.change_sets.find(keyed.change_set_id)
+        assert before == replace(
+            keyed, last_keyed_commit=KeyedCommit("fictional-key", COMMIT, author=None)
         )
 
 

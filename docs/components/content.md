@@ -487,6 +487,11 @@ retry with the same payload and actor. Omitting it keeps the existing new-propos
 Keys remain reserved after merge or scrap; a completed retry returns the current view of
 the original change set, without adding edits or rerunning checks.
 
+The change set keeps its last keyed write as `last_keyed_commit`: the key, the head the
+write left and its author. A key is anyone's to give, so a caller resuming its own writes
+takes that write as its own only if it is the author; records kept before 8 Dec have no
+author and are taken as no one's (Johannes, 8 Dec 17:24).
+
 A unique Mongo index reserves the change-set ID and base before its Git branch is made.
 Recovery uses that reservation to finish a missing branch, initial commit or check run.
 Git compare-and-swap admits one initial commit even for concurrent retries. Empty initial

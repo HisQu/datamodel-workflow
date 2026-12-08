@@ -92,7 +92,7 @@ def replay_change_set(
             project_id, change_set.replay_title, edits, client_key=keys[first], exact_items=True
         )
     change_set_id = proposed.change_set.change_set_id
-    head = _own_head(proposed, keys[first])
+    head = _own_head(api, proposed, keys[first])
     if head is not None:
         head = _write_revisions(
             api, project_id, change_set_id, change_set, _Progress(written=first + 1, head=head)
@@ -180,18 +180,27 @@ def _replay_progress(
     """How far the replay got; `None` if someone else committed since its last write, or
     the change set is no keyed replay of these revisions."""
     keyed = existing.last_keyed_commit
-    if keyed is None or keyed.client_key not in keys:
+    if keyed is None or keyed.client_key not in keys or not _keyed_here(api, existing):
         return None
     if api.review(existing.change_set_id).review.head != keyed.head:
         return None
     return _Progress(written=keys.index(keyed.client_key) + 1, head=keyed.head)
 
 
-def _own_head(written: ChangeSetHead, key: str) -> str | None:
-    """The head the write of `key` left, while it is still the change set's head. `None` if
-    someone committed after it: the response shows the head after the write's checks."""
+def _keyed_here(api: DmwApiClient, change_set: ChangeSetSummary) -> bool:
+    """Whether this account made the last keyed write: a key is anyone's to give, so one
+    given by someone else, or kept before the server recorded who gave it, is never ours."""
+    keyed = change_set.last_keyed_commit
+    return keyed is not None and keyed.author == api.signed_in_user().id
+
+
+def _own_head(api: DmwApiClient, written: ChangeSetHead, key: str) -> str | None:
+    """The head this account's write of `key` left, while it is still the change set's head.
+    `None` if someone committed after it: the response shows the head after the write's checks."""
     keyed = written.change_set.last_keyed_commit
     if keyed is None or keyed.client_key != key or keyed.head != written.head:
+        return None
+    if not _keyed_here(api, written.change_set):
         return None
     return keyed.head
 
@@ -228,7 +237,7 @@ def _write_revisions(
             written = api.commit_item_edits(
                 change_set_id, head, edits, client_key=key, exact_items=True
             )
-            own = _own_head(written, key)
+            own = _own_head(api, written, key)
             if own is None:
                 return None
             head = own

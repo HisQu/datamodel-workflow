@@ -12218,6 +12218,14 @@
       "KeyedCommitBody": {
         "additionalProperties": false,
         "properties": {
+          "author": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Who gave the key; null on a write kept before the author was.",
+            "title": "Author"
+          },
           "client_key": {"title": "Client Key", "type": "string"},
           "head": {
             "description": "The head the keyed write left; later commits move away.",
@@ -12225,7 +12233,7 @@
             "type": "string"
           }
         },
-        "required": ["client_key", "head"],
+        "required": ["client_key", "head", "author"],
         "title": "KeyedCommitBody",
         "type": "object"
       },

@@ -13232,6 +13232,11 @@ export interface components {
         };
         /** KeyedCommitBody */
         KeyedCommitBody: {
+            /**
+             * Author
+             * @description Who gave the key; null on a write kept before the author was.
+             */
+            author: string | null;
             /** Client Key */
             client_key: string;
             /**

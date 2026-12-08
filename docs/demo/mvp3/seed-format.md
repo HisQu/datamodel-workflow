@@ -99,8 +99,11 @@ here; other project readers see display names only.
 
 Each replay revision is a keyed write: the proposal and every later commit carry
 a key, and the change set keeps its last keyed write with the head that write left
-(`last_keyed_commit`, a small additive field). Reseeding resumes an open or
-sent-back replay from its next revision only while its head is still that head. A
+and who wrote it (`last_keyed_commit`, a small additive field; its `author` is absent
+on records kept before 8 Dec). Reseeding resumes an open or sent-back replay from its
+next revision only while its head is still that head and the seeding account wrote
+it: a key is anyone's to give, so a keyed write by someone else, or one without an
+author, is treated as a commit someone made after the replay's last write. A
 completed replay is left at its head. A replay someone committed to after its last
 write, or one an earlier seeding wrote without keys, is left as it is, gets no
 historical reviews, and the seeding report names it. Seeding merges, scraps or
