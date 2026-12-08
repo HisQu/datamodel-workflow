@@ -169,7 +169,7 @@ and the list only shrinks.
 | `dmwp:holds` | `Parameter` → item class a change set may hold | 0..n | |
 | derived from | item version → item version or Thread entry | 0..n | `prov:wasDerivedFrom` (reused; no DMW subproperty, VR-5) |
 | supersedes | item → item | 0..1, from a deprecated item | `dcterms:isReplacedBy` (reused) |
-| `dmwp:lifecycle` | item → state (PG-6) | exactly 1 | ⊑ `schema:creativeWorkStatus`; `owl:deprecated true` mirrored |
+| `dmwp:lifecycle` | item → state (PG-6) | exactly 1 | ⊑ `adms:status` (as DCAT 3 and PKO), `schema:creativeWorkStatus`; `owl:deprecated true` mirrored |
 | `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
 | `dmwp:inModule` | item → module | exactly 1 | ⊑ `dcterms:isPartOf` |
 | `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf` |
