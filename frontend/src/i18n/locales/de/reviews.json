@@ -22,6 +22,20 @@
       "not_runnable": "Nicht ausführbar",
       "unanswered": "Unbeantwortet"
     },
+    "cannotRun": {
+      "engine_failed": "Das Prüfprogramm ist fehlgeschlagen. Ein neuer Lauf der Prüfung kann gelingen.",
+      "inference_too_large": "Das Schließen hat mehr Aussagen abgeleitet, als eine Prüfung fassen darf.",
+      "input_too_large": "Die geprüften Daten sind größer, als eine Prüfung annehmen darf.",
+      "invalid_expected_result": "Die erwartete Antwort passt nicht zur Abfrage.",
+      "invalid_input": "Die geprüften Daten fehlen oder lassen sich nicht lesen.",
+      "invalid_query": "Die Abfrage lässt sich nicht ausführen.",
+      "invalid_shapes": "Die Shapes lassen sich nicht lesen.",
+      "profile_unavailable": "Das Prüfprogramm schließt nicht im verlangten Profil, daher wurde nichts geprüft.",
+      "report_too_large": "Der Bericht wäre zu groß zum Aufbewahren, daher wurden keine Ergebnisse aufbewahrt.",
+      "result_too_large": "Die Abfrage liefert mehr Ergebnisse, als eine Prüfung fassen darf.",
+      "time_limit_exceeded": "Das Zeitlimit des Laufs war erreicht, bevor diese Prüfung fertig war. Ein neuer Lauf der Prüfung kann gelingen.",
+      "too_many_checks": "Der Lauf verlangt mehr Prüfungen, als er fassen darf, daher lief keine."
+    },
     "checkVersion": "Diese Version prüfen",
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",
     "findings_one": "{{count}} Befund",
@@ -64,6 +78,36 @@
       "fail": "Fehlgeschlagen",
       "not_checked": "Nicht geprüft",
       "pass": "Bestanden"
+    },
+    "summary": {
+      "competency_question": {
+        "fail": "Gab eine andere Antwort als erwartet.",
+        "failCounted_one": "Gab {{count}} Ergebnis, nicht die erwarteten.",
+        "failCounted_other": "Gab {{count}} Ergebnisse, nicht die erwarteten.",
+        "not_checked": "Noch keine Abfrage oder keine erwartete Antwort, daher wird nichts verglichen.",
+        "not_checkedCounted": "Noch keine erwartete Antwort, daher wird nichts verglichen.",
+        "pass": "Gab die erwartete Antwort.",
+        "passCounted_one": "Gab {{count}} Ergebnis, wie erwartet.",
+        "passCounted_other": "Gab {{count}} Ergebnisse, wie erwartet."
+      },
+      "consistency": {
+        "fail": "Widersprüche gefunden.",
+        "pass": "Kein Widerspruch gefunden.",
+        "passWithoutRuleSet": "OWL 2 RL fand keinen Widerspruch."
+      },
+      "shapes": {
+        "fail": "Die geprüften Daten entsprechen den Shapes nicht.",
+        "pass": "Die geprüften Daten entsprechen den Shapes."
+      },
+      "test_data": {
+        "fail": "Die Shapes melden andere Ergebnisse, als die Testdaten erwarten.",
+        "pass": "Die Shapes melden, was die Testdaten erwarten."
+      },
+      "unsatisfiable_classes": {
+        "fail": "Unerfüllbare Klassen gefunden.",
+        "pass": "Keine unerfüllbare Klasse gefunden.",
+        "passWithoutRuleSet": "OWL 2 RL fand keine unerfüllbare Klasse."
+      }
     },
     "title": "Prüfungen dieser Version"
   },

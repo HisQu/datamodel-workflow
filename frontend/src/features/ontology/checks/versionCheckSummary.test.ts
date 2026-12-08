@@ -14,7 +14,7 @@ const result = (checkId: string, status: CheckStatus): CheckResult => ({
   findingCount: 0,
   ruleSet: null,
   consolidation: null,
-  answer: null,
+  answer: null, cannotRunReason: null, solutionCount: null,
 });
 
 const checks = (model: readonly CheckResult[], process: readonly CheckResult[]): ModelVersionChecks => ({

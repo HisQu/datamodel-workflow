@@ -5,6 +5,7 @@ import { severityCounts, statusText, statusTone } from "./checkRollup";
 import CheckFindingView, { type CheckedTerms } from "./CheckFindingView";
 import { shownFindings, type CheckSplit } from "./checkFindings";
 import { checkKindText } from "./checkKinds";
+import { checkSummaryText } from "./checkSummary";
 
 /** At most this many findings are listed per check; the review's diff shows where they are. */
 const SHOWN_FINDINGS = 5;
@@ -75,6 +76,13 @@ export default function CheckResultList({ results, split, terms = null }: {
           const shown = compared !== undefined ? brought.length + already.length : Math.min(lines.length, SHOWN_FINDINGS);
           const counts = severityCounts([result]);
           const title = shownTitle(result);
+          const summary = checkSummaryText(result, t);
+          // The engine's own sentence may say more than its worded line (the warnings left to the data model): it shows
+          // on hover, as a finding's raw message does (CheckFindingView). What stopped a check is needed to act on it
+          // (P-B), so a stopped check's sentence sits under the technical details, as the rules' codes do for whoever
+          // reads the reasoner (round 6, P1); a stopped check ran no rules, so a row has one fold at most.
+          const engineWords = summary !== result.summary && result.summary !== "" ? result.summary : undefined;
+          const technical = result.ruleSet?.rules.join(", ") ?? (result.status === "cannot_run" ? engineWords : undefined);
           return (
           // A readiness example and its evidence share the example's ID; kind and ID name one row.
           <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
@@ -83,16 +91,17 @@ export default function CheckResultList({ results, split, terms = null }: {
             <span className="min-w-0 flex-1 basis-56">
               <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
               {title !== null ? <span className="font-medium">{title}</span> : null}
-              {title !== null ? <span className="app-text-muted block text-xs">{result.summary}</span> : result.summary}
+              <span title={engineWords} className={title !== null ? "app-text-muted block text-xs" : undefined}>{summary}</span>
               {result.ruleSet !== null ? (
                 <span className="app-text-muted block text-xs">
                   {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length })}
-                  {/* The rules' codes are for whoever reads the reasoner, under the technical details (round 6, P1). */}
-                  <details>
-                    <summary className="cursor-pointer">{t("reviews.curation.technical")}</summary>
-                    {result.ruleSet.rules.join(", ")}
-                  </details>
                 </span>
+              ) : null}
+              {technical !== undefined ? (
+                <details className="app-text-muted text-xs">
+                  <summary className="cursor-pointer">{t("reviews.curation.technical")}</summary>
+                  {technical}
+                </details>
               ) : null}
               {compared !== undefined ? (
                 <>

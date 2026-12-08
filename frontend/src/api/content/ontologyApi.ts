@@ -451,6 +451,8 @@ export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
           ruleSet: null,
           consolidation: null,
           answer: null,
+          cannotRunReason: null,
+          solutionCount: null,
         };
       }),
     },

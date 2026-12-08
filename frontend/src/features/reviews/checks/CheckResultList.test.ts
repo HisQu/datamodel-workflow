@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { CheckResult, ResultFinding } from "../../../api/content/reviewDecoders";
+import { readCheckResults, type CheckResult, type ResultFinding } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
 import CheckResultList from "./CheckResultList";
 import type { CheckSplit } from "./checkFindings";
@@ -21,7 +21,7 @@ const question = (status: CheckResult["status"], title: string, summary: string)
   findingCount: 0,
   ruleSet: null,
   consolidation: null,
-  answer: null,
+  answer: null, cannotRunReason: null, solutionCount: null,
 });
 
 const violation = (message: string): ResultFinding => ({ message, severity: "violation" });
@@ -91,13 +91,13 @@ describe("the one list of check results", () => {
   });
   it("names the question each result answers, and how many questions were checked (H-01)", () => {
     const markup = text([
-      question("pass", "Which fictional petitions name a beneficiary?", "Gave exactly the 2 expected solutions."),
+      { ...question("pass", "Which fictional petitions name a beneficiary?", "Gave exactly the 2 expected solutions."), solutionCount: 2 },
       question("not_checked", "Which fictional benefices fell vacant?", "No query yet, so nothing is checked."),
     ]);
 
     expect(markup).toContain("2 questions: 1 checked, 1 not checked.");
-    expect(markup).toContain("Pass Question Which fictional petitions name a beneficiary? Gave exactly the 2 expected solutions.");
-    expect(markup).toContain("Not checked Question Which fictional benefices fell vacant? No query yet");
+    expect(markup).toContain("Pass Question Which fictional petitions name a beneficiary? Gave 2 results, as expected.");
+    expect(markup).toContain(`Not checked Question Which fictional benefices fell vacant? ${i18n.t("reviews.checks.summary.competency_question.not_checked")}`);
     // shows no question line for a run without questions.
     {
       const consistency: CheckResult = { ...question("pass", "", "No rule fired."), kind: "consistency", title: null };
@@ -110,10 +110,10 @@ describe("the one list of check results", () => {
   // its sentence. The ID stays in the question's own text (its item), never on the screen.
   it("names a question by its sentence, without the ID its text starts with", async () => {
     const markup = text([
-      question("not_checked", "PCQ-9: Which fictional results came from a withdrawn item?", "Gave 0 results."),
+      { ...question("not_checked", "PCQ-9: Which fictional results came from a withdrawn item?", "Gave 0 results."), solutionCount: 0 },
       question("not_checked", "CQ-12a: Which fictional benefices fell vacant?", "Gave 0 results."),
     ]);
-    expect(markup).toContain("Question Which fictional results came from a withdrawn item? Gave 0 results.");
+    expect(markup).toContain(`Question Which fictional results came from a withdrawn item? ${i18n.t("reviews.checks.summary.competency_question.not_checkedCounted")}`);
     expect(markup).toContain("Question Which fictional benefices fell vacant?");
     expect(markup).not.toContain("PCQ-9");
     expect(markup).not.toContain("CQ-12a");
@@ -151,6 +151,45 @@ describe("the one list of check results", () => {
     expect(markup).toContain("term BirthImpedimentState has an exact/close mapping to reference concept Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.");
     expect(markup).not.toContain("https://");
     expect(markup).not.toContain("AL-5");
+  });
+
+  // Spec: the orchestrator's brief of 8 Dec (walk dmw-sandbox-unchecked-head-dab340dd-a460, German shots): a German
+  // reader read "No contradiction found by the OWL 2 RL subset (8 rules)." under "Prüfungen dieser Version". A check's
+  // summary is worded in the reader's language from what the result states as data; the server's English sentence
+  // never shows as the line itself.
+  it("words a check's summary in the reader's language, not as the server's English sentence", async () => {
+    await i18n.changeLanguage("de");
+    const english = "No contradiction found by the OWL 2 RL subset (8 rules).";
+    const consistency: CheckResult = { ...question("pass", "", english), kind: "consistency", checkId: "consistency", title: null, ruleSet: { name: "OWL 2 RL subset", rules: ["cax-dw"] } };
+    const timedOut: CheckResult = { ...question("cannot_run", "", "The run used its 30 seconds before this check could start."), kind: "unsatisfiable_classes", checkId: "unsatisfiable_classes", title: null, cannotRunReason: "time_limit_exceeded" };
+
+    const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [consistency, timedOut] }));
+    const visible = markup.replace(/<details[^>]*>.*?<\/details>/gsu, "").replace(/<[^>]+>/g, " ");
+
+    expect(visible).not.toContain("No contradiction found");
+    expect(visible).not.toContain("The run used its");
+    expect(visible).toContain("Kein Widerspruch gefunden.");
+    expect(visible).toContain(i18n.t("reviews.checks.cannotRun.time_limit_exceeded"));
+    // The engine's own sentence may say more: on hover, and what stopped a check under its technical details.
+    expect(markup).toContain(`title="${english}"`);
+    expect(markup).toMatch(/<details[^>]*>.*The run used its 30 seconds/su);
+  });
+
+  // Spec: AUD-12 (a reasoning pass is only as wide as its rules) and Sol r1 P2 (8 Dec): a pass stored before results
+  // named their rule set said "by OWL 2 RL"; worded, it keeps that scope.
+  it.each(["en", "de"])("keeps a reasoning pass's scope where it names no rule set (%s)", async (language) => {
+    await i18n.changeLanguage(language);
+    const stored: CheckResult = { ...question("pass", "", "No contradiction found by OWL 2 RL."), kind: "consistency", checkId: "consistency", title: null };
+    expect(text([stored])).toContain(i18n.t("reviews.checks.summary.consistency.passWithoutRuleSet"));
+    expect(i18n.t("reviews.checks.summary.consistency.passWithoutRuleSet")).toContain("OWL 2 RL");
+  });
+
+  // Spec: Sol r1 P2 (8 Dec): a tool's own check report may name its own reason (value_kinds.py CheckReportValue allows
+  // extra fields); it is read, and shows the report's sentence as written, never a DMW reason it did not give.
+  it("reads a tool report with its own stop reason and shows its sentence", () => {
+    const [result] = readCheckResults([{ check_id: "tool-check", kind: "run", status: "cannot_run", summary: "Stopped after 60 s.", cannot_run_reason: "timeout", finding_count: 0, findings: [] }]);
+    expect(result?.cannotRunReason).toBeNull();
+    expect(text(result === undefined ? [] : [result])).toContain("Stopped after 60 s.");
   });
 
   // Spec: Johannes, 30 Nov 10:40 (gap 1): a Run's check of its extraction says which of the data model's questions
