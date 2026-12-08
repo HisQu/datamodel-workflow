@@ -94,6 +94,8 @@ skos:scopeNote a owl:AnnotationProperty ; rdfs:label "scope note"@en ; rdfs:isDe
 skos:changeNote a owl:AnnotationProperty ; rdfs:label "change note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 skos:editorialNote a owl:AnnotationProperty ; rdfs:label "editorial note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 skos:prefLabel a owl:AnnotationProperty ; rdfs:label "preferred label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:altLabel a owl:AnnotationProperty ; rdfs:label "alternative label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:hiddenLabel a owl:AnnotationProperty ; rdfs:label "hidden label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 vann:preferredNamespacePrefix a owl:AnnotationProperty ; rdfs:label "preferred namespace prefix"@en ; rdfs:isDefinedBy <http://purl.org/vocab/vann/> .
 vann:preferredNamespaceUri a owl:AnnotationProperty ; rdfs:label "preferred namespace URI"@en ; rdfs:isDefinedBy <http://purl.org/vocab/vann/> .
 dcterms:title a owl:AnnotationProperty ; rdfs:label "title (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
@@ -211,7 +213,7 @@ dmwp:Item a owl:Class ;
         "ex:items/wf-tag-places a dmwp:Item . Der Workflow „Ortsnamen markieren“ als solcher."@de ;
     skos:scopeNote "Not one of its versions: an item and an item version are disjoint, so a reasoner reports a node typed as both. Each item is also the class of its versions (OWL 2 punning): every version is rdf:type its item, and an item that is a more specific kind of another is rdfs:subClassOf it, so under OWL 2 RL ?v a <general item> finds the versions of every kind of it. That is specialization; making one item from a copy of another is prov:wasDerivedFrom between versions, and placing one in a Workflow is dmwp:usesDefinition."@en ,
         "Nicht eine seiner Versionen: Element und Elementversion sind disjunkt, sodass ein Reasoner einen Knoten meldet, der beides ist. Jedes Element ist zugleich die Klasse seiner Versionen (OWL-2-Punning): Jede Version ist rdf:type ihres Elements, und ein Element, das eine speziellere Art eines anderen ist, ist rdfs:subClassOf davon, sodass ?v a <allgemeines Element> unter OWL 2 RL die Versionen jeder Art davon findet. Das ist Spezialisierung; ein Element aus einer Kopie eines anderen zu machen, ist prov:wasDerivedFrom zwischen Versionen, und eines in einen Workflow zu setzen, ist dmwp:usesDefinition."@de ;
-    rdfs:comment "Specialization after OWL 2 New Features §2.4.1 (punning) and the class-based kinds of WINGS, EDAM and OBO; Wikidata's P31 and P279 between items (since 1.1.0)."@en ;
+    rdfs:comment "Specialization after OWL 2 New Features §2.4.1 (punning) and the class-based kinds of WINGS, EDAM and OBO; Wikidata's P31 and P279 between items (since 1.1.0). Other fields' words after configuration management (configuration item)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:ItemVersion a owl:Class , dmwp:BaseType ;
@@ -2147,3 +2149,58 @@ dmwp:involvesLlm a owl:DatatypeProperty ;
         "Ein Embedding-Modell (dmwp:modelUse) ist hier kein LLM. Nicht angegeben für einen Werkzeugschritt, dessen festgelegtes Werkzeug sich nicht auflösen lässt: Unbekannt ist nicht falsch."@de ;
     skos:editorialNote "Design decision of 30 Oct 2026 (WD-1+3, VA-01); the words \"With LLM / Without LLM\" of 31 Oct 2026 (WD-1+3 D-1)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- other fields' words
+#
+# So that a person or an agent who uses another field's word finds the term. skos:altLabel is
+# that field's word for the same or nearly the same thing; skos:hiddenLabel is a word too broad
+# or ambiguous to show, searchable only. A word DMW uses for something else is left out: task (a
+# card on a work board), thread (a run's log), process (a work area) and change proposal (a person
+# step's response). rdfs:comment names the fields.
+
+dmwp:Workflow skos:altLabel "process definition"@en , "workflow definition"@en , "workflow template"@en , "pipeline version"@en , "procedure"@en , "Prozessdefinition"@de , "Workflow-Version"@de ;
+    skos:hiddenLabel "DAG"@en , "pipeline"@en , "flow"@en ;
+    rdfs:comment "Other fields' words after BPMN 2.0.2 (process definition), Temporal (Workflow Definition), OPMW (workflow template), Kubeflow Pipelines (pipeline version), PKO 2.0.0 (pko:Procedure), Airflow (DAG), CrewAI (Flow)."@en .
+dmwp:WorkflowStep skos:altLabel "call activity"@en , "step placement"@en , "Schrittplatzierung"@de ;
+    skos:hiddenLabel "activity"@en , "node"@en ;
+    rdfs:comment "Other fields' words after BPMN 2.0.2 (Call Activity), LangGraph (node)."@en .
+dmwp:StepDefinition skos:altLabel "global task"@en , "activity definition"@en , "pipeline component"@en , "workflow component"@en , "process description"@en , "Schrittvorlage"@de ;
+    skos:hiddenLabel "operator"@en ;
+    rdfs:comment "Other fields' words after BPMN 2.0.2 (Global Task), Temporal (Activity Definition), Kubeflow Pipelines (component), Wings (component), CWL v1.2 (Process), Airflow (Operator)."@en .
+dmwp:AgentStepDefinition skos:altLabel "LLM agent step"@en , "agentic step"@en ;
+    skos:hiddenLabel "agent task"@en ;
+    rdfs:comment "Other fields' words after OpenAI Agents SDK (Agent), CrewAI (Task with an agent), OpenTelemetry GenAI (invoke_agent)."@en .
+dmwp:HumanStepDefinition skos:altLabel "user task"@en , "human-in-the-loop step"@en , "manual step"@en , "Benutzeraufgabe"@de ;
+    rdfs:comment "Other fields' words after BPMN 2.0.2 (User Task, Manual Task), PKO 2.0.0 (Action), LangGraph (interrupt)."@en .
+dmwp:ToolStepDefinition skos:altLabel "script task"@en , "service task"@en , "automated step"@en ;
+    rdfs:comment "Other fields' words after BPMN 2.0.2 (Script Task, Service Task), PKO 2.0.0 (Function), CWL v1.2 (CommandLineTool)."@en .
+dmwp:ChangeSet skos:altLabel "pull request"@en , "merge request"@en , "changeset"@en , "proposed change"@en ;
+    rdfs:comment "Other fields' words after GitHub (pull request), GitLab (merge request), Mercurial (changeset), VocBench 3 (change pending validation)."@en .
+dmwp:ItemVersion skos:altLabel "immutable version"@en , "snapshot"@en , "Fassung"@de ;
+    skos:hiddenLabel "revision"@en ;
+    rdfs:comment "Other fields' words after MLflow Prompt Registry (prompt version, an immutable snapshot), wikis (revision)."@en .
+dmwp:ContentVersion skos:altLabel "commit"@en , "baseline"@en , "content snapshot"@en ;
+    rdfs:comment "Other fields' words after Git (commit), configuration management (baseline)."@en .
+dmwp:Prompt skos:altLabel "prompt template"@en , "system prompt"@en , "instructions"@en ;
+    rdfs:comment "Other fields' words after MLflow Prompt Registry (prompt template), OpenAI Agents SDK (instructions)."@en .
+dmwp:Skill skos:altLabel "Agent Skill"@en ;
+    rdfs:comment "Other fields' words after Agent Skills (agentskills.io)."@en .
+dmwp:Tool skos:altLabel "command-line tool"@en , "script"@en ;
+    rdfs:comment "Other fields' words after CWL v1.2 (CommandLineTool)."@en .
+dmwp:CheckReport skos:altLabel "validation report"@en , "test report"@en , "quality report"@en , "check run"@en ;
+    rdfs:comment "Other fields' words after SHACL (validation report), EARL (test result), DQV (quality measurement), GitHub Checks (check run)."@en .
+dmwp:Release skos:altLabel "dataset release"@en , "published dataset version"@en ;
+    rdfs:comment "Other fields' words after DCAT 3 (dataset series and versions), Croissant."@en .
+dmwp:Parameter skos:altLabel "input parameter"@en , "output parameter"@en , "variable"@en , "data input"@en , "data output"@en , "formal parameter"@en ;
+    rdfs:comment "Other fields' words after CWL v1.2 (input and output parameters), P-Plan (Variable), BPMN 2.0.2 (Data Input, Data Output), Bioschemas (FormalParameter)."@en .
+dmwp:OutcomeCondition skos:altLabel "postcondition"@en , "success criterion"@en , "acceptance criterion"@en , "Nachbedingung"@de ;
+    rdfs:comment "Other fields' words after design by contract (postcondition); PKO 2.0.0 (RequirementSatisfaction, the assessment rather than the condition)."@en .
+dmwp:hasCurator skos:altLabel "has maintainer"@en , "has code owner"@en , "has validator"@en ;
+    rdfs:comment "Other fields' words after GitHub (CODEOWNERS), VocBench 3 (validator role)."@en .
+dmwp:Deprecated skos:hiddenLabel "obsolete"@en ;
+    rdfs:comment "Other fields' words after OBO Foundry (obsolete terms)."@en .
+dmwp:Retired skos:altLabel "archived"@en ;
+    rdfs:comment "Other fields' words after PKO 2.0.0 (Archived)."@en .
+dmwp:Active skos:altLabel "approved"@en ;
+    rdfs:comment "Other fields' words after PKO 2.0.0 (Approved)."@en .
+dmwp:Item skos:altLabel "versioned artifact"@en , "configuration item"@en , "Prozesselement"@de .

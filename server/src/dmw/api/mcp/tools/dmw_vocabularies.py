@@ -65,7 +65,8 @@ def _vocabularies(core: OntologyCore) -> list[DmwVocabulary]:
 
 class SearchDmwVocabularyInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=500)]
-    """Label, IRI local name or definition text; case and accents are ignored."""
+    """Label, another field's word for the term (alternative label), IRI local name or
+    definition text; case and accents are ignored."""
     vocabularies: list[DmwVocabularyName] | None = None
     """Both if omitted."""
     kinds: list[ReferenceTermKind] | None = None
@@ -91,7 +92,8 @@ class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
     name: ClassVar[str] = "search_dmw_vocabulary"
     description: ClassVar[str] = (
         "Search DMW's own vocabularies, the process ontology dmwp: and the terms "
-        "vocabulary dmwt:, by label, local name or definition; compact cards, paged, "
+        "vocabulary dmwt:, by label, another field's word (such as pipeline or pull request), "
+        "local name or definition; compact cards, paged, "
         "within a token budget. Use to find the DMW class a project term extends."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
