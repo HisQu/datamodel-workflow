@@ -479,7 +479,13 @@ it("starts the chosen Workflow on the chosen documents as a batch from the same 
   await choose("batches.start.asBatch");
   // The batch's start is prepared again after the typing pause.
   await act(async () => { await settle(); });
-  await act(async () => { startButton().click(); await settle(0); });
+  // Start is offered once the batch is prepared.
+  expect(startButton().disabled).toBe(false);
+  // The batch's request key carries a SHA-256 digest, which runs off the faked clock: wait until the batch is started.
+  await act(async () => {
+    startButton().click();
+    await vi.waitFor(() => { expect(controlBatch).toHaveBeenCalled(); });
+  });
   expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     workflow: "annotate@1",
     corpusVersion: `letters@${COMMIT}`,
