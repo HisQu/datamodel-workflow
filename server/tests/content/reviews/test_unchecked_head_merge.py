@@ -15,14 +15,19 @@ from dmw.content.public.reviews import (
     review_actions,
 )
 from dmw.content.public.versioning import ChangeSetState
+from dmw.content.services.change_sets.head_checks import HeadCheckFlights
 from dmw.kernel.errors import ErrorCode
 from tests.content.conflicts.test_conflict_check import CORE, _core, _merged_base
 from tests.content.reviews.test_reviews import MODEL_CURATOR, PROPOSER, _error_code
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from dmw.content import ContentModule
-    from dmw.content.public.project import ChangeSetView
+    from dmw.content.public.project import ChangeSetView, CheckRun
+    from dmw.kernel.ids import ChangeSetId
+    from dmw.kernel.refs import GitObjectId
 
 
 @pytest.mark.asyncio
@@ -141,6 +146,42 @@ async def test_the_review_pages_own_check_runs_a_head_once(content_module: Conte
 
     assert first.check_run_id == second.check_run_id == later.check_run_id
     assert asked.check_run_id != first.check_run_id
+
+
+@pytest.mark.asyncio
+async def test_a_commits_own_check_runs_in_its_heads_one_flight(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r1: a commit's own check goes through the head's one flight, for the head the
+    commit left, so the review page's start on that head joins it instead of running a
+    second, and the stored run is of that head."""
+    joined: list[GitObjectId] = []
+    join = HeadCheckFlights.join
+
+    async def recorded(
+        flights: HeadCheckFlights,
+        change_set_id: ChangeSetId,
+        head: GitObjectId,
+        run: Callable[[], Awaitable[CheckRun]],
+        stored: Callable[[], Awaitable[CheckRun | None]] | None,
+    ) -> CheckRun:
+        joined.append(head)
+        return await join(flights, change_set_id, head, run, stored)
+
+    monkeypatch.setattr(HeadCheckFlights, "join", recorded)
+    project, core = await _merged_base(content_module)
+
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Granges of a fictional abbey",
+        edits=[ReplaceItem(item_id=core, content=_core(CORE + "ex:Grange a owl:Class .\n"))],
+        actor=PROPOSER,
+        admit_pins=admit_any_pins,
+    )
+
+    assert joined == [view.diff.head]
+    assert view.check_run is not None
+    assert view.check_run.version.commit == view.diff.head
 
 
 @pytest.mark.asyncio
