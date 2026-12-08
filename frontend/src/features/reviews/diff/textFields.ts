@@ -31,3 +31,16 @@ export function definitionFieldText(definition: JsonObject | null, field: string
   }
   return typeof value === "string" ? value : readableJsonText(value);
 }
+
+/** Where an annotation set's version shows in a review: under "Before" or "After", or alone. */
+export type AnnotationSetSide = "before" | "after" | null;
+
+/**
+ * The versions of an annotation set a review shows in its span view (#239): both for a changed set, so a removed span
+ * or a changed label is seen; the one version of an added or removed set. Pure.
+ */
+export function annotationSetSides(before: JsonObject | null, after: JsonObject | null): readonly (readonly [AnnotationSetSide, JsonObject])[] {
+  if (before !== null && after !== null) return [["before", before], ["after", after]];
+  const shown = after ?? before;
+  return shown === null ? [] : [[null, shown]];
+}

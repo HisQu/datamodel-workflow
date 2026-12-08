@@ -369,23 +369,20 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           </dl>
         </section>
       ) : null}
-      <ReviewFirstLines review={value} />
-      <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
+      {/* The page's one "what now" first; what it lists below follows it (Sol r1). */}
       <DecisionBar
         review={value}
         state={page}
         dispatch={dispatch}
-        hasUnresolved={nextUnresolved(rows, null) !== null}
         unmarked={unmarked}
         prefill={prefill}
         requested={requested}
         findings={findingUnits(value, rows).map((entry) => ({ key: entry.key, name: entry.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : entry.name }))}
         onChanged={reloadAll}
-        onNextOpen={() => {
-          select(nextUnresolved(rows, row?.key ?? null, 1));
-        }}
         onOpenUnit={(key) => { select(key); showFocus(); }}
       />
+      <ReviewFirstLines review={value} />
+      <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
       {evidence ?? null}
       {presence.newHead ? (
         <div role="status">

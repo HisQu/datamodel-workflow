@@ -16,10 +16,4 @@ describe("a merge record's wording (app audit F)", () => {
     await i18n.changeLanguage("de");
     expect(mergeApprovalText(["ada"], nameOf, i18n.t, "de")).toBe("nach Freigabe durch Ada Fiktiv");
   });
-
-  it("says a merge had no separate approval when nobody approved the merged version", async () => {
-    expect(mergeApprovalText([], nameOf, i18n.t, "en")).toBe("without a separate approval");
-    await i18n.changeLanguage("de");
-    expect(mergeApprovalText([], nameOf, i18n.t, "de")).toBe("ohne gesonderte Freigabe");
-  });
 });

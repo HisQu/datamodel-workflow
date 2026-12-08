@@ -11,10 +11,12 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import { checkNames } from "../state/mergeBlockReport";
 import CheckFindingView from "../checks/CheckFindingView";
-import CheckVersionButton from "../checks/CheckVersionButton";
 import { withItemNames } from "../checks/checkFindings";
 
-/** R-3: explain the server's block before a decision; keep baseline violations apart. */
+/**
+ * R-3: what blocks the merge, each reason with its fix, and baseline violations apart. What to do now, an unchecked
+ * version's check included, is the decision bar's one sentence; this lists only what that sentence refers to.
+ */
 export default function MergeBlocksNotice({ review, technical, onChanged }: { review: Review; technical: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
   const blocks = review.mergeBlocks;
@@ -22,8 +24,9 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
   const labels = withItemNames(useReviewTermNames(review), review.items, [...shapes.introduced, ...shapes.preExisting]);
   const checks = checkNames(review, blocks.inconsistencyCheckIds, t);
   const uncompared = checkNames(review, shapes.uncomparedCheckIds, t);
-  const revise = checks.length > 0 || shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0;
-  if (!blocks.blocked && shapes.preExisting.length === 0 && uncompared.length === 0) return null;
+  const maintained = blocks.maintainedItems.length > 0 || blocks.maintainedCycle.length > 0;
+  const listed = blocks.blocked && (checks.length > 0 || shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0 || maintained);
+  if (!listed && shapes.preExisting.length === 0 && uncompared.length === 0) return null;
   const violations = (entries: readonly ShapeViolation[]) => (
     <ul className="space-y-2">
       {entries.map((entry, index) => (
@@ -35,17 +38,9 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
     </ul>
   );
   return (
-    <StatusMessage tone={blocks.blocked ? "error" : "info"} className="space-y-2 text-sm">
-      {blocks.blocked ? (
+    <StatusMessage tone={listed ? "error" : "info"} className="space-y-2 text-sm">
+      {listed ? (
         <div className="space-y-2">
-          {/* The reason with its one way out side by side, so the bar's count never reads as the reason (R-3). */}
-          {blocks.unchecked ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="min-w-0 flex-1">{t("reviews.mergeBlocks.unchecked")}</p>
-              <CheckVersionButton review={review} onChanged={onChanged} />
-            </div>
-          ) : null}
-          {revise ? <p>{t("reviews.mergeBlocks.explanation")}</p> : null}
           <MaintainedBlocks review={review} onChanged={onChanged} />
           {checks.length > 0 ? (
             <div>

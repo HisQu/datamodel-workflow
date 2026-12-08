@@ -7,45 +7,44 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { actionAvailable, curatesNone, offeredActions, primaryAction, servedAction, type DecisionAction } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
+import CheckVersionButton from "../checks/CheckVersionButton";
+import { useCheckOnOpen } from "../checks/useCheckOnOpen";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import DecisionForm from "./DecisionForm";
-import Chip from "../../../ui/feedback/Chip";
 
 /**
- * The decision, kept in view at the top of the review (UX-25, curation-ui.md CU-7): what
- * still blocks a merge, "next open item", and the caller's actions. An action opens a short
- * form below the bar for its comment, and for a merge the acknowledgement, before it is sent.
+ * The decision, kept in view at the top of the review (UX-25, curation-ui.md CU-7), and the page's one answer to what to
+ * do now (3 Dec, IM-DATA-MODEL: "first: What to do here now"): module B's next step as one sentence, the sections it
+ * covers by name, its action first, then the caller's other actions. An unchecked head is checked as the review opens,
+ * for whoever may check it (`useCheckOnOpen`); "Check this version" is offered only where that start failed. An action
+ * opens a short form below the bar for its comment, and for a merge the acknowledgement, before it is sent.
  */
 export default function DecisionBar({
   review,
   state,
   dispatch,
-  hasUnresolved,
   unmarked,
   prefill,
   requested,
   findings,
-  onNextOpen,
   onOpenUnit,
   onChanged,
 }: {
   review: Review;
   state: ReviewPageState;
   dispatch: Dispatch<ReviewPageEvent>;
-  /** Whether "Next unresolved" has a unit to go to: reading aid, not a decision. */
-  hasUnresolved: boolean;
   unmarked: number;
   prefill: string;
   /** An action asked for by key (`a`, `r`, `m`), with a count so the same key opens it again. */
   requested: { readonly action: DecisionAction; readonly count: number } | null;
-  /** The units that show and clear the findings counted here (`findingUnits`), by name. */
+  /** The units that show and clear what the confirmation covers (`findingUnits`), by name. */
   findings: readonly { readonly key: string; readonly name: string }[];
-  onNextOpen: () => void;
   onOpenUnit: (key: string) => void;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
   const submission = useSubmission();
+  const checking = useCheckOnOpen(review, onChanged);
   const actions = offeredActions(review);
   const [pending, setPending] = useState<DecisionAction | null>(null);
   // A key asks for an action; open its form once per request (state adjusted while rendering).
@@ -60,20 +59,11 @@ export default function DecisionBar({
   if (changeSet.state === "merged" || changeSet.state === "scrapped") {
     return <p className="app-text-muted text-sm">{t(`reviews.summary.closed.${changeSet.state}`)}</p>;
   }
-  // Module B's count of what admission still requires; findings only to look at never count (3 Dec).
-  const decisions = review.openDecisions;
+  // Module B's next step; findings only to look at and unmarked units decide nothing (3 Dec).
+  const step = review.openDecisions.nextStep;
   const primary = primaryAction(actions, review, state);
-  // A question without an expected answer is named as one, never counted as a finding (#241).
-  const covered = [
-    decisions.coveredFindings > 0 || decisions.coveredQuestions === 0 ? t("reviews.summary.blocking", { count: decisions.coveredFindings }) : null,
-    decisions.coveredQuestions > 0 ? t("reviews.summary.questions", { count: decisions.coveredQuestions }) : null,
-  ].filter((part) => part !== null);
-  const headline = decisions.blocked
-    ? t("reviews.mergeBlocks.title")
-    : decisions.confirmation
-      ? covered.join(" · ")
-      : t("reviews.summary.nothingStops");
-  const approvals = decisions.approvalItems.length;
+  const approvals = review.openDecisions.approvalItems.length;
+  const sentence = step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking") : t(`reviews.decisions.next.${step}`, { count: approvals });
   const busy = submission.state.status === "submitting";
   // Merge says the reason its command refuses with first (module B's order).
   const mergeRefusal = servedAction(review, "merge")?.refusal;
@@ -87,14 +77,14 @@ export default function DecisionBar({
     <section data-decision-bar className="app-card sticky top-0 z-20 space-y-2 p-3 shadow-md [container-type:inline-size]" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 basis-full text-sm pane-lg:min-w-[18rem] pane-lg:basis-0 pane-lg:flex-1" role="status">
-          <span className={classNames("font-semibold", decisions.blocked || decisions.confirmation ? "app-status-text-error" : "app-status-text-success")}>
-            {headline}
+          <span className={classNames("font-semibold", step === "merge" ? "app-status-text-success" : "app-status-text-error")}>
+            {sentence}
           </span>
-          {/* Where each counted finding is shown and cleared (#241): counted with no way to it, it read as a stuck count. */}
-          {decisions.confirmation
+          {/* Where each open finding is shown and cleared, by name and no number (#241): a count beside fewer links read as stuck. */}
+          {step === "confirm"
             ? findings.map((finding, index) => (
                 <span key={finding.key}>
-                  {index === 0 ? ": " : ", "}
+                  {index === 0 ? " " : ", "}
                   <button
                     type="button"
                     className="app-link underline"
@@ -107,17 +97,10 @@ export default function DecisionBar({
                 </span>
               ))
             : null}
-          {approvals > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: approvals })}</span> : null}
-          {/* Only what merge admission requires counts (3 Dec: "do i need to go through 62 manually"). */}
-          <Chip tone={decisions.count === 0 ? "success" : "warning"} className="ml-2 whitespace-nowrap">
-            {t("reviews.curation.openDecisions", { count: decisions.count })}
-          </Chip>
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
-          {/* The way through the units worth reading (OW-10); `n` does the same. The decisions lead through the actions. */}
-          <AppButton size="sm" variant="ghost" disabled={!hasUnresolved} aria-keyshortcuts="n" onClick={onNextOpen}>
-            {t("reviews.curation.nextUnresolved")}
-          </AppButton>
+          {/* Only where the review's own start failed; one who may not check sees the sentence alone (R-3). */}
+          {step === "check" && checking.status === "failed" ? <CheckVersionButton review={review} onChanged={onChanged} /> : null}
           {actions.map((action) => (
             <AppButton
               key={action}
@@ -161,4 +144,3 @@ export default function DecisionBar({
     </section>
   );
 }
-

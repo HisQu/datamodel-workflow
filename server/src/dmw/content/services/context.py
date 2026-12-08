@@ -12,6 +12,7 @@ from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.graph.cache import ProcessGraphCache
 from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.services.change_sets.check_result_cache import CheckResultCache
+from dmw.content.services.change_sets.head_checks import HeadCheckFlights
 from dmw.content.services.versions.label_indexes import VersionLabelIndexes
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -144,6 +145,7 @@ class ContentContext:
     project_curators: ProjectCurators
     now: Callable[[], datetime]
     check_results: CheckResultCache = field(default_factory=CheckResultCache)
+    head_checks: HeadCheckFlights = field(default_factory=HeadCheckFlights)
     corpus_import_indexes: CorpusImportIndexes = field(default_factory=CorpusImportIndexes)
     process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
     process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)

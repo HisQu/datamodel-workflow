@@ -354,9 +354,6 @@
       "sendNote": "Senden",
       "short": {"needs_change": "braucht eine Änderung", "ok": "gesichtet"}
     },
-    "nextUnresolved": "Nächster offener Abschnitt",
-    "openDecisions_one": "{{count}} offene Entscheidung",
-    "openDecisions_other": "{{count}} offene Entscheidungen",
     "otherAdded_one": "{{count}} weitere Aussage hinzugefügt",
     "otherAdded_other": "{{count}} weitere Aussagen hinzugefügt",
     "otherRemoved_one": "{{count}} weitere Aussage entfernt",
@@ -476,7 +473,16 @@
       "request_changes": "Änderungen erbeten",
       "scrap": "Verworfen"
     },
-    "mergeApprovals": {"by": "nach Freigabe durch {{names}}", "none": "ohne gesonderte Freigabe"},
+    "mergeApprovals": {"by": "nach Freigabe durch {{names}}"},
+    "next": {
+      "approvals_one": "{{count}} Element wartet noch auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
+      "approvals_other": "{{count}} Elemente warten noch auf die Freigabe anderer Kuratorinnen oder Kuratoren.",
+      "blocked": "Diese Version kann nicht übernommen werden: Beheben Sie, was unten steht, und schicken Sie sie zurück.",
+      "check": "Diese Version ist noch nicht geprüft.",
+      "checking": "Diese Version wird geprüft …",
+      "confirm": "Bestätigen Sie vor dem Übernehmen einmal, was noch offen ist:",
+      "merge": "Nichts hält das Übernehmen auf."
+    },
     "none": "Noch hat niemand entschieden.",
     "notCurator": "Sie kuratieren keines der geänderten Elemente: Sie können mitdiskutieren, aber nicht entscheiden.",
     "outdated": "zu einer früheren Version",
@@ -515,14 +521,6 @@
     },
     "from": "Aus",
     "label": "Was diese Änderung ist und was jetzt zu tun ist",
-    "next": {
-      "approvals_one": "Jetzt: {{count}} Element wartet auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
-      "approvals_other": "Jetzt: {{count}} Elemente warten auf die Freigabe anderer Kuratorinnen oder Kuratoren.",
-      "blocked": "Jetzt: Beheben Sie, was das Übernehmen verhindert, und schicken Sie die Änderung zurück.",
-      "check": "Jetzt: Prüfen Sie diese Version und entscheiden Sie dann.",
-      "confirm": "Jetzt: Sehen Sie sich die Konflikte an und übernehmen Sie dann mit einer Bestätigung und einer Begründung.",
-      "merge": "Jetzt: Nichts braucht eine Entscheidung. Übernehmen Sie diese Version."
-    },
     "none": "neu",
     "ref": "Branch oder Tag {{ref}}"
   },
@@ -655,7 +653,6 @@
       "running": "Die Neuerstellung läuft.",
       "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
     },
-    "title": "Diese Version kann nicht übernommen werden",
     "unchecked": "Diese Version ist nicht geprüft und lässt sich deshalb noch nicht übernehmen.",
     "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
     "updateFromMain": "Aus der Hauptversion aktualisieren"
@@ -705,17 +702,10 @@
     "sent_back": "Zurückgeschickt"
   },
   "summary": {
-    "approvalsMissing_one": "{{count}} Element braucht noch die Freigabe einer Kuratorin oder eines Kurators",
-    "approvalsMissing_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren",
-    "blocking_one": "{{count}} Befund braucht vor dem Übernehmen Ihre eine Bestätigung",
-    "blocking_other": "{{count}} Befunde brauchen vor dem Übernehmen Ihre eine Bestätigung",
     "closed": {
       "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
       "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
-    },
-    "nothingStops": "Nichts hält das Übernehmen auf",
-    "questions_one": "{{count}} Frage ohne erwartete Antwort braucht vor dem Übernehmen Ihre eine Bestätigung",
-    "questions_other": "{{count}} Fragen ohne erwartete Antwort brauchen vor dem Übernehmen Ihre eine Bestätigung"
+    }
   },
   "termChanges": {
     "added": "neu",

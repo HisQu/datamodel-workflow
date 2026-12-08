@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ItemChange } from "../../../api/content/reviewDecoders";
-import { changedTextFields, definitionFieldText } from "./textFields";
+import { annotationSetSides, changedTextFields, definitionFieldText } from "./textFields";
 
 const change = (kind: ItemChange["kind"], changedFields: readonly string[] | null): ItemChange => ({
   kind,
@@ -28,5 +28,20 @@ describe("definitionFieldText", () => {
     expect(definitionFieldText({ text: "Mark the offices." }, "text")).toBe("Mark the offices.");
     expect(definitionFieldText({ content: { labels: ["Office"] } }, "content")).toBe('{\n  "labels": ["Office"]\n}');
     expect(definitionFieldText(null, "text")).toBe("");
+  });
+});
+
+describe("annotationSetSides", () => {
+  // Spec: #239 and Sol r1: a changed annotation set shows the version before and after, so a removed span or a changed
+  // label is seen; an added or removed set shows its one version. Fictional labels.
+  const set = (label: string) => ({ schema: "dmw-annotation-set/1", content: { spans: [{ start: 0, end: 5, label }] } });
+
+  it("shows a changed set before and after, in that order", () => {
+    expect(annotationSetSides(set("Monk"), set("Abbot"))).toEqual([["before", set("Monk")], ["after", set("Abbot")]]);
+  });
+
+  it("shows an added or removed set alone", () => {
+    expect(annotationSetSides(null, set("Abbot"))).toEqual([[null, set("Abbot")]]);
+    expect(annotationSetSides(set("Monk"), null)).toEqual([[null, set("Monk")]]);
   });
 });

@@ -1,7 +1,7 @@
-"""The decisions merge admission leaves the caller, as module B counts them for the review's
-first lines, chip and bar (3 Dec, IM-DATA-MODEL; Johannes, 11:10: "do i need to go through 62
-manually"): a block, the approvals other curators still owe once the caller merges, and the one
-confirmation, which counts the findings it covers. Pure; fictional IDs."""
+"""What merge admission leaves the caller to do next, as module B says it for the review's
+decision bar (3 Dec, IM-DATA-MODEL; Johannes, 11:10: "do i need to go through 62 manually"): a
+check or a block, the approvals other curators still owe once the caller merges, and the one
+confirmation. Pure; fictional IDs."""
 
 from __future__ import annotations
 
@@ -38,53 +38,32 @@ def test_own_routine_work_beside_an_item_another_curator_approves_leaves_one_app
 
     assert summary.caller_can_merge is False  # what the served merge action refuses on
     assert decisions.approval_items == (other,)
-    assert (decisions.count, decisions.next_step) == (1, NextStep.APPROVALS)
+    assert decisions.next_step is NextStep.APPROVALS
 
 
-def test_the_one_confirmation_is_one_decision_and_counts_what_it_covers() -> None:
+def test_open_findings_lead_to_the_one_confirmation_and_none_to_the_merge() -> None:
     module = _item(ProjectItemKind.ONTOLOGY_MODULE)
     summary = review_summary([module], [], HEAD, ADA, frozenset({module}))
-    findings = OpenFindings(
-        check_run_missing=False,
-        failing_check_ids=("consistency@a",),
-        not_runnable_check_ids=(),
-        conflict_check_missing=False,
-        conflict_finding_count=2,
-    )
+    findings = replace(NOTHING_OPEN, failing_check_ids=("consistency@a",), conflict_finding_count=2)
 
-    decisions = open_decisions(summary, findings, blocked=False)
-
-    assert (decisions.confirmation, decisions.covered_findings) == (True, 3)
-    assert (decisions.count, decisions.next_step) == (1, NextStep.CONFIRM)
+    assert open_decisions(summary, findings, blocked=False).next_step is NextStep.CONFIRM
     assert open_decisions(summary, NOTHING_OPEN, blocked=False).next_step is NextStep.MERGE
 
 
-def test_a_block_comes_first_and_still_counts_the_rest() -> None:
+def test_a_block_comes_before_approvals_and_an_unchecked_head_before_a_send_back() -> None:
     own, other = _item(ProjectItemKind.WORKFLOW), _item(ProjectItemKind.ONTOLOGY_MODULE)
     summary = review_summary([own, other], [], HEAD, ADA, frozenset(), frozenset({own}))
 
-    decisions = open_decisions(summary, NOTHING_OPEN, blocked=True)
-
-    assert (decisions.count, decisions.next_step) == (2, NextStep.BLOCKED)
-    # R-3: a head no check ran on is checked again first; sending it back would revise nothing.
+    assert open_decisions(summary, NOTHING_OPEN, blocked=True).next_step is NextStep.BLOCKED
+    # R-3: a head no check ran on is checked first; sending it back would revise nothing.
     unchecked = replace(NOTHING_OPEN, check_run_missing=True)
     assert open_decisions(summary, unchecked, blocked=True).next_step is NextStep.CHECK
 
 
-def test_a_question_without_an_expected_answer_is_counted_as_a_question_not_a_finding() -> None:
-    """#241: a change that brings only a new question read "1 finding needs your confirmation"."""
+def test_a_question_without_an_expected_answer_asks_the_one_confirmation() -> None:
+    """#241: a change that brings only a new question still asks the merge's confirmation."""
     module = _item(ProjectItemKind.COMPETENCY_QUESTION)
     summary = review_summary([module], [], HEAD, ADA, frozenset({module}))
-    findings = OpenFindings(
-        check_run_missing=False,
-        failing_check_ids=(),
-        not_runnable_check_ids=(),
-        conflict_check_missing=False,
-        conflict_finding_count=0,
-        unchecked_question_ids=("question@a",),
-    )
+    findings = replace(NOTHING_OPEN, unchecked_question_ids=("question@a",))
 
-    decisions = open_decisions(summary, findings, blocked=False)
-
-    assert (decisions.confirmation, decisions.next_step) == (True, NextStep.CONFIRM)
-    assert (decisions.covered_findings, decisions.covered_questions) == (0, 1)
+    assert open_decisions(summary, findings, blocked=False).next_step is NextStep.CONFIRM

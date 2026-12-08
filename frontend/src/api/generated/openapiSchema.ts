@@ -14391,8 +14391,8 @@ export interface components {
         };
         /**
          * OpenDecisionsBody
-         * @description The decisions merge admission leaves the caller at this head (module B's count; the
-         *     web renders it, never recounts it).
+         * @description What merge admission leaves the caller to do next at this head (module B's step; the
+         *     web says it, never works it out again).
          */
         OpenDecisionsBody: {
             /**
@@ -14400,25 +14400,6 @@ export interface components {
              * @description Items that still need another curator's approval once the caller merges.
              */
             approval_items: components["schemas"]["ItemLocationBody"][];
-            /** Blocked */
-            blocked: boolean;
-            /**
-             * Confirmation
-             * @description The merge asks the one acknowledgement.
-             */
-            confirmation: boolean;
-            /** Count */
-            count: number;
-            /**
-             * Covered Findings
-             * @description The open findings that confirmation covers, without its questions.
-             */
-            covered_findings: number;
-            /**
-             * Covered Questions
-             * @description The questions the change adds or changes that check nothing, which the same confirmation covers.
-             */
-            covered_questions: number;
             next_step: components["schemas"]["NextStep"];
         };
         /** OpenFindingsBody */
@@ -30732,7 +30713,10 @@ export interface operations {
     };
     run_checks_api_content_change_sets__change_set_id__checks_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The review page's own start on an unchecked head: answers with the head's stored run or the one in progress, and never runs a head twice. */
+                once?: boolean;
+            };
             header?: never;
             path: {
                 change_set_id: string;

@@ -1,7 +1,8 @@
 """The world of the review-path walk (#241, #238, #240, #242) for `just sandbox walk`: one
 modelling Run whose proposed change set adds two classes, each labelled as an existing class is,
 so the review's built-in matcher proposes each as a possible duplicate: two open findings that
-block a silent merge.
+block a silent merge. Beside it (`annotations`, #239), a change set that adds the Run's confirmed
+annotations as their `dmw-annotation-set/1` artifact, as saving them does.
 
     python -m tests.e2e.review_path_world --sandbox-stage
 
@@ -21,6 +22,7 @@ from tests.e2e.acceptance_demo import (
     attach,
     call,
     finish_agent,
+    payloads,
     proposed_change_set,
     seed_demo,
     start_run,
@@ -82,7 +84,11 @@ def staged_review(
 ) -> tuple[str, str]:
     """A modelling Run in a seeded project of `world` whose change set, titled `title`, adds
     `turtle` (classes on the seed's `pet:` prefix): the Run and its change set."""
-    demo = seed_demo(world)
+    return _review_in(seed_demo(world), turtle=turtle, title=title)
+
+
+def _review_in(demo: Demo, *, turtle: str, title: str) -> tuple[str, str]:
+    world = demo.world
     with connected_connector(world) as connector:
         thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), f"Model {title.lower()}")
         annotate(demo, connector, attach(demo, thread, connector))
@@ -92,14 +98,49 @@ def staged_review(
     return thread, proposed_change_set(demo, thread)
 
 
+def _annotation_review(demo: Demo, thread: str) -> str:
+    """#239's state: a change set that adds the Run's annotations as the artifact saving them
+    creates (`annotation_set_edits.py`), on the entry and label list they name."""
+    [annotations] = [
+        output
+        for payload in payloads(demo, thread, "step_output")
+        if isinstance(output := payload["output"], dict)
+        and output.get("output_kind") == "annotations"
+    ][-1:]
+    content = {key: value for key, value in annotations.items() if key != "output_kind"}
+    artifact: JsonValue = {
+        "kind": "artifact",
+        "name": "Annotations of V12/0001",
+        "description": "Thread annotations anchored to the source document and label list.",
+        "media_type": "application/json",
+        "schema": "dmw-annotation-set/1",
+        "derived_from": [str(at(annotations, "document")), str(at(annotations, "label_list"))],
+        "content": content,
+    }
+    world = demo.world
+    edit: JsonValue = {"operation": "create", "content": artifact}
+    view = world.client.post(
+        f"/api/projects/{demo.project_id}/content/change-sets",
+        json={"title": "Annotations of the entry", "edits": [edit]},
+        headers=world.headers,
+    )
+    assert view.status_code == 201, view.text
+    return str(at(view.json(), "change_set", "change_set_id"))
+
+
 def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
     ada = administrator(world)
-    thread, change_set = staged_review(world)
+    demo = seed_demo(world)
+    thread, change_set = _review_in(demo, turtle=TWO_CLASSES, title="Two fictional classes")
     review = client.get(f"/api/content/change-sets/{change_set}/review", headers=world.headers)
     assert review.status_code == 200, review.text
     assert at(review.json(), "open_findings", "open_candidate_count") == 2, review.text
-    pages = {"run": f"/threads/{thread}", "review": f"/reviews/{change_set}"}
+    pages = {
+        "run": f"/threads/{thread}",
+        "review": f"/reviews/{change_set}",
+        "annotations": f"/reviews/{_annotation_review(demo, thread)}",
+    }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run and its review
     return Seed({"administrator": ada}, pages)
 

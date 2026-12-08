@@ -259,30 +259,16 @@ def review_summary(  # noqa: PLR0913, PLR0917 - the review, and the caller's cov
 def open_decisions(
     summary: ReviewSummary, findings: OpenFindings, *, blocked: bool
 ) -> OpenDecisions:
-    """What the caller must still decide before this head merges, as admission refuses it:
-    a block, the approvals of other curators, the one confirmation (`blocked`: the served
-    merge blocks, maintained items included)."""
+    """What the caller does next before this head merges, in the order admission refuses it:
+    a check or a block, the approvals of other curators, the one confirmation (`blocked`: the
+    served merge blocks, maintained items included)."""
     if blocked:
         step = NextStep.CHECK if findings.check_run_missing else NextStep.BLOCKED
     elif not summary.caller_can_merge:
         step = NextStep.APPROVALS
     else:
         step = NextStep.CONFIRM if findings.any else NextStep.MERGE
-    return OpenDecisions(
-        blocked=blocked,
-        confirmation=findings.any,
-        covered_findings=(
-            findings.conflict_finding_count
-            + len(findings.failing_check_ids)
-            + len(findings.not_runnable_check_ids)
-            + findings.open_candidate_count
-            + int(findings.check_run_missing)
-            + int(findings.conflict_check_missing)
-        ),
-        covered_questions=len(findings.unchecked_question_ids),
-        approval_items=summary.caller_uncovered,
-        next_step=step,
-    )
+    return OpenDecisions(next_step=step, approval_items=summary.caller_uncovered)
 
 
 def approvals_missing(

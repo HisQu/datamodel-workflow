@@ -127,8 +127,13 @@ def review_actions(
         _decided(name.EDIT, proposing, reviewed),
         _decided(name.REQUEST_REVIEW, commenting, reviewed),
         _decided(name.PROPOSE_CANDIDATE, commenting, reviewed),
-        # Who curates may check too: an unchecked head's merge waits for it (R-3).
-        _decided(name.RERUN_CONFLICT_CHECK, None if view.summary.caller_curates else proposing),
+        # Who curates may check too: an unchecked head's merge waits for it (R-3). A merged or
+        # scrapped change set keeps its findings as they were (`require_open_for_checks`).
+        _decided(
+            name.RERUN_CONFLICT_CHECK,
+            None if view.summary.caller_curates else proposing,
+            reviewed,
+        ),
     ]
 
 

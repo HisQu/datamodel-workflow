@@ -304,23 +304,13 @@ class ModuleUpdateBody(_Body):
 
 
 class OpenDecisionsBody(_Body):
-    """The decisions merge admission leaves the caller at this head (module B's count; the
-    web renders it, never recounts it)."""
+    """What merge admission leaves the caller to do next at this head (module B's step; the
+    web says it, never works it out again)."""
 
-    blocked: bool
-    confirmation: bool = Field(description="The merge asks the one acknowledgement.")
-    covered_findings: int = Field(
-        description="The open findings that confirmation covers, without its questions."
-    )
-    covered_questions: int = Field(
-        description="The questions the change adds or changes that check nothing, which the "
-        "same confirmation covers."
-    )
+    next_step: NextStep
     approval_items: list[ItemLocationBody] = Field(
         description="Items that still need another curator's approval once the caller merges."
     )
-    count: int
-    next_step: NextStep
 
 
 class ReviewViewBody(_Body):
@@ -408,13 +398,8 @@ class ReviewViewBody(_Body):
             maximum_comment_characters=view.maximum_comment_characters,
             merge_blocks=blocks,
             open_decisions=OpenDecisionsBody(
-                blocked=decisions.blocked,
-                confirmation=decisions.confirmation,
-                covered_findings=decisions.covered_findings,
-                covered_questions=decisions.covered_questions,
-                approval_items=[ItemLocationBody.of(item) for item in decisions.approval_items],
-                count=decisions.count,
                 next_step=decisions.next_step,
+                approval_items=[ItemLocationBody.of(item) for item in decisions.approval_items],
             ),
             module_updates=[ModuleUpdateBody.of(update) for update in module_updates],
         )

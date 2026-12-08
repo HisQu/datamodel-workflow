@@ -1,4 +1,4 @@
-import { jsonBody, requestJson } from "../http/httpClient";
+import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readReview, type Review } from "./reviewDecoders";
 import type { VersionBump } from "./versionDecoders";
 
@@ -72,11 +72,14 @@ export function mergeReview(
   });
 }
 
-/** Check the head again: its checks, then its conflict check (D-13). A head no check ran on merges only after this (R-3). */
-export function checkAgain(changeSetId: string): Promise<void> {
+/**
+ * Check the head again: its checks, then its conflict check (D-13). A head no check ran on merges only after this (R-3).
+ * `once`: the review page's own start on an unchecked head, which the server runs at most once per head.
+ */
+export function checkAgain(changeSetId: string, { once = false }: { readonly once?: boolean } = {}): Promise<void> {
   return requestJson({
     method: "POST",
-    path: `${changeSetPath(changeSetId)}/checks`,
+    path: withQuery(`${changeSetPath(changeSetId)}/checks`, { once: once ? "true" : null }),
     decodeResponse: () => undefined,
   });
 }

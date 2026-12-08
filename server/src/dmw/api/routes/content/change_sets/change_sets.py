@@ -34,7 +34,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content.public.project import NothingToChange
+from dmw.content.public.project import CheckStart, NothingToChange
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -161,9 +161,22 @@ async def commit_item_edits(
     summary="Run the checks on the change set's head again",
     responses=CHANGE_SET_WRITE_RESPONSES,
 )
-async def run_checks(change_set_id: str, caller: Caller) -> CheckRunBody:
+async def run_checks(
+    change_set_id: str,
+    caller: Caller,
+    *,
+    once: Annotated[
+        bool,
+        Query(
+            description="The review page's own start on an unchecked head: answers with the "
+            "head's stored run or the one in progress, and never runs a head twice."
+        ),
+    ] = False,
+) -> CheckRunBody:
     change_set = await caller.require_check_request(change_set_id)
-    return CheckRunBody.of(await caller.content.project_change_sets.run_checks(change_set))
+    checks = caller.content.project_change_sets
+    start = CheckStart.REVIEW_OPEN if once else CheckStart.REQUESTED
+    return CheckRunBody.of(await checks.run_checks(change_set, start))
 
 
 @change_sets_router.get(

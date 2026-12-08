@@ -1,0 +1,114 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { checkAgain } from "../../../api/content/reviewsApi";
+import type { Review } from "../../../api/content/reviewDecoders";
+import i18n from "../../../i18n";
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
+import { fictionalReview, servedActions } from "../state/reviewFixtures";
+import { INITIAL_REVIEW_PAGE_STATE } from "../state/reviewPageState";
+import DecisionBar from "./DecisionBar";
+
+/**
+ * Spec: the decision bar is the review's one answer to what to do now (3 Dec, IM-DATA-MODEL: "first: What to do here
+ * now"; 8 Dec walk: the page said it four times, with "2 open decisions" that one check settled). An unchecked version is
+ * checked as the review opens, once, for whoever may check it (the orchestrator's decision of 8 Dec, within R-3); a reader
+ * who may not check sees the sentence alone; "Check this version" is offered where that start failed. Fictional data.
+ */
+
+vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn() }));
+const started = vi.mocked(checkAgain);
+
+const unchecked = (mayCheck: boolean): Review =>
+  fictionalReview({
+    openDecisions: { nextStep: "check", approvalItems: [] },
+    actions: servedActions({ merge: "merge_blocked", ...(mayCheck ? {} : { rerun_conflict_check: "missing_permission" }) }),
+    mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true },
+  });
+
+let container: HTMLDivElement;
+let root: Root;
+const onChanged = vi.fn();
+const bar = (review: Review) =>
+  withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
+    review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
+  })));
+const show = async (review: Review) => {
+  await act(async () => { root.render(bar(review)); await Promise.resolve(); });
+};
+const buttonNamed = (name: string) => [...container.querySelectorAll("button")].some((button) => button.textContent.trim() === name);
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => { root.unmount(); });
+  container.remove();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+it("checks an unchecked version as it opens, once, and says so instead of counting decisions", async () => {
+  let finish: () => void = () => undefined;
+  started.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+  const review = unchecked(true);
+  await show(review);
+  expect(container.textContent).toContain("Checking this version");
+  expect(container.textContent).not.toMatch(/open decision/);
+  expect(buttonNamed("Check this version")).toBe(false);
+
+  await show({ ...review });
+  await act(async () => { finish(); await Promise.resolve(); });
+  await show({ ...review });
+  expect(started).toHaveBeenCalledTimes(1);
+  expect(started).toHaveBeenCalledWith(review.changeSet.changeSetId, { once: true });
+  expect(onChanged).toHaveBeenCalledTimes(1);
+});
+
+it("checks a newer unchecked version that arrives while the older one is checked, once that check ends", async () => {
+  let finish: () => void = () => undefined;
+  started.mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+  const older = unchecked(true);
+  await show(older);
+  await show({ ...older, head: "b".repeat(40) });
+  expect(started).toHaveBeenCalledTimes(1);
+
+  await act(async () => { finish(); await Promise.resolve(); });
+  expect(started).toHaveBeenCalledTimes(2);
+});
+
+it("starts nothing for a reader who may not check, and offers no button", async () => {
+  await show(unchecked(false));
+  expect(started).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("This version has not been checked yet.");
+  expect(buttonNamed("Check this version")).toBe(false);
+});
+
+it("offers Check this version where the version's own check failed", async () => {
+  started.mockRejectedValueOnce(new Error("The fictional check engine stopped."));
+  await show(unchecked(true));
+  await act(async () => { await Promise.resolve(); });
+  expect(started).toHaveBeenCalledTimes(1);
+  expect(buttonNamed("Check this version")).toBe(true);
+});
+
+it("names the sections the one confirmation covers, without a number, and leads with the merge", async () => {
+  const review = fictionalReview({ openDecisions: { nextStep: "confirm", approvalItems: [] } });
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
+      review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null,
+      findings: [{ key: "term:a", name: "petitioner" }, { key: "affected:b", name: "A fictional petition" }], onOpenUnit: () => undefined, onChanged,
+    }))));
+    await Promise.resolve();
+  });
+  expect(container.textContent).toContain("Before merging, confirm once what is still open: petitioner, A fictional petition");
+  expect(container.textContent).not.toMatch(/\d+ (open decision|finding)/);
+  expect(buttonNamed("Next unresolved section")).toBe(false);
+  expect(started).not.toHaveBeenCalled();
+});

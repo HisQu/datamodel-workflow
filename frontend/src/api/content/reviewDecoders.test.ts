@@ -2,15 +2,6 @@ import { describe, expect, it } from "vitest";
 import { JsonContractError } from "../http/jsonDecoding";
 import { readReview } from "./reviewDecoders";
 
-// Spec: 3 Dec, module B counts the open decisions (`rules.open_decisions`); the web reads them as served.
-describe("review open decisions", () => {
-  it("reads module B's count, approvals and next step as served", () => {
-    expect(readReview(response()).openDecisions).toEqual({
-      blocked: true, confirmation: true, coveredFindings: 2, coveredQuestions: 1, approvalItems: [{ kind: "workflow", itemId: "w" }], count: 3, nextStep: "blocked",
-    });
-  });
-});
-
 const finding = { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation", involved_triples: [] };
 const violation = { check_id: "shapes@b", check_title: "Fictional shapes", finding };
 const warning = { ...violation, finding: { ...finding, severity: "warning" } };
@@ -26,7 +17,7 @@ function response() {
     open_findings: { check_run_missing: true, failing_check_ids: [], not_runnable_check_ids: [], conflict_check_missing: true, conflict_finding_count: 0, needs_acknowledgement: true },
     maximum_comment_characters: 10000,
     merge_blocks: { blocked: true, unchecked: false, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], unlisted_introduced: 3, uncompared_check_ids: ["shapes@1"], non_blocking: { introduced: [warning], pre_existing: [], unlisted_introduced: 0, uncompared_check_ids: [] } } },
-    open_decisions: { blocked: true, confirmation: true, covered_findings: 2, covered_questions: 1, approval_items: [{ kind: "workflow", item_id: "w" }], count: 3, next_step: "blocked" },
+    open_decisions: { next_step: "blocked", approval_items: [{ kind: "workflow", item_id: "w" }] },
   };
 }
 
