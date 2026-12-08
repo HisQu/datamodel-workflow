@@ -35,7 +35,11 @@ from dmw.content.process.datatypes.base_types import (
 )
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
-from dmw.content.process.declarations.step_declarations import ThreadBinding, takes_only_bindings
+from dmw.content.process.declarations.step_declarations import (
+    SUBJECT_INPUT,
+    ThreadBinding,
+    takes_only_bindings,
+)
 from dmw.content.process.declarations.value_types import fits_type
 from dmw.content.process.flattening import KEY_SEPARATOR
 from dmw.content.process.graph.item_terms import version_classes
@@ -115,6 +119,16 @@ class Readiness:
     @property
     def ready(self) -> bool:
         return not self.reasons
+
+    @property
+    def lacks_subject(self) -> bool:
+        """Whether a required input the Thread's subject fills is missing: the entry bound,
+        if any, is not of a kind it takes (F101)."""
+        subject = {item.declaration.name for item in self.inputs if item.binding == SUBJECT_INPUT}
+        return any(
+            reason.code is DisabledCode.MISSING_CONTEXT and reason.input in subject
+            for reason in self.reasons
+        )
 
 
 def is_context_input(declaration: InputDeclaration, types: TypeModel) -> bool:

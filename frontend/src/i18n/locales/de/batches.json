@@ -121,6 +121,7 @@
     "problem": {
       "noDocuments": "Wählen Sie oben mindestens ein Dokument.",
       "noMetadata": "Nennen Sie ein Metadatenfeld und seinen Wert.",
+      "noUnits": "Kein Dokument und kein Teil passt zu dieser Auswahl.",
       "notTaken": "Das Prozessschema nimmt „{{runs}}“ nicht. Wählen Sie andere Durchläufe oder ein anderes Prozessschema.",
       "settings": "„Gleichzeitig“ und „Durchläufe pro Änderungssatz“ sind ganze Zahlen ab 1."
     },

@@ -918,8 +918,8 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   truth (T-1); the item is a projection of it.
 - **Its Workflow takes each unit.** A scope batch's unit is its child Thread's subject.
   Planning refuses the batch (`invalid_value`, field `scope`) unless the Workflow takes
-  every kind of unit the scope resolves to, as a start from such an entry would offer it
-  (`BatchPlanning.takes_units`, the same `eligible_workflows` check as F123). The scope
+  every kind of unit the scope resolves to: a Run's start on such an entry, prepared, may
+  not miss its subject (`BatchPlanning.takes_units`, `Readiness.lacks_subject`). The scope
   preview answers the same question for a named Workflow (`workflow_takes_units`), and the
   Run's preparation waits for it before it offers Start (F101).
 - **States.** Batch: `planned → running ⇄ paused → completed | failed | cancelled`.

@@ -210,11 +210,14 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // Each child Run is bound to one unit, not to the documents above: whether the Workflow takes them is batch planning's answer (SB-21, F101).
   const workflowReference = workflow?.reference ?? null;
   const batchWorkflow = useMemo(() => (batch === null || workflowReference === null || contentVersion === null ? null : { workflow: workflowReference, contentVersion }), [batch, workflowReference, contentVersion]);
-  const unitsTaken = useUnitsTaken(projectId, corpusVersion, batchPlan !== null && "scope" in batchPlan ? batchPlan.scope : null, batchWorkflow);
+  const units = useUnitsTaken(projectId, corpusVersion, batchPlan !== null && "scope" in batchPlan ? batchPlan.scope : null, batchWorkflow);
+  const unitsAnswer = units.answer.status === "loaded" ? units.answer.value : null;
   const runCorpusSummary = runCorpus === null || corpora?.status !== "loaded" ? null : (corpora.value.find((corpus) => corpus.corpusId === runCorpus.collectionId) ?? null);
-  const notTaken = batch !== null && unitsTaken.status === "loaded" && unitsTaken.value === false
-    ? t("batches.start.problem.notTaken", { runs: runsChoiceLabel(batch.unitType, segmentNamer(runCorpusSummary === null ? [] : [runCorpusSummary], i18n.language), t) })
-    : null;
+  // Planning refuses a scope with no unit, and one whose units the Workflow doesn't take: Start says so first.
+  const unitsProblem = batch === null || unitsAnswer === null ? null
+    : unitsAnswer.unitCount === 0 ? t("batches.start.problem.noUnits")
+    : unitsAnswer.workflowTakesUnits === true ? null
+    : t("batches.start.problem.notTaken", { runs: runsChoiceLabel(batch.unitType, segmentNamer(runCorpusSummary === null ? [] : [runCorpusSummary], i18n.language), t) });
   // Start waits for the server's answer on exactly these bindings and values (F101).
   // Whether the start needs an LLM is the server's answer (route options' `needsRoute`), asked before any PC is chosen.
   // Only then does it choose LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
@@ -224,9 +227,9 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const lacksLlm = choosesRoutes && routeDraft === null;
   const routeChosen = !choosesRoutes || (routeDraft !== undefined && routeDraft !== null);
   const ready = batch !== null
-    ? workflow !== null && contentVersion !== null && corpusVersion !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && unitsTaken.status === "loaded" && unitsTaken.value === true && routeChosen
+    ? workflow !== null && contentVersion !== null && corpusVersion !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && unitsAnswer !== null && unitsProblem === null && routeChosen
     : workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && routeChosen);
-  const missingSentences = [blockers?.text ?? null, notTaken, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
+  const missingSentences = [blockers?.text ?? null, unitsProblem, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
   const missing = ready || missingSentences.length === 0 ? null : missingSentences.join(" ");
 
   // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
@@ -348,7 +351,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       </p>
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       {routeNeed.status === "failed" ? <ErrorNotice error={routeNeed.error} /> : null}
-      {unitsTaken.status === "failed" ? <ErrorNotice error={unitsTaken.error} /> : null}
+      {units.answer.status === "failed" ? <ErrorNotice error={units.answer.error} onRetry={units.retry} /> : null}
       <StartRoutes />
       {startDecision.status === "refused" ? <BlockedState decision={startDecision.decision} /> : null}
       {startDecision.status === "failed" ? <ErrorNotice error={startDecision.error} onRetry={startDecision.retry} /> : null}

@@ -478,23 +478,20 @@ async function prepareBatch(): Promise<void> {
 it("starts the chosen Workflow on the chosen documents as a batch from the same preparation", async () => {
   await prepareBatch();
   await act(async () => { startButton().click(); await settle(0); });
-  expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    workflow: "annotate@1",
-    corpusVersion: `letters@${COMMIT}`,
-    scope: { documents: [`charter-7@${"b".repeat(40)}`] },
-    threadSettings: null,
-    routes: { route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, step_routes: {} },
-    connectorId: "pc-1",
-  }));
+  const route = { kind: "agent", agent_id: "fictional-agent", model_id: null };
+  expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "annotate@1", corpusVersion: `letters@${COMMIT}`, scope: { documents: [`charter-7@${"b".repeat(40)}`] }, threadSettings: null, routes: { route, step_routes: {} }, connectorId: "pc-1" }));
   expect(controlBatch).toHaveBeenCalledWith("batch-1", "start");
   expect(startThread).not.toHaveBeenCalled();
 });
 
 // Spec: SB-21 with F101: each child Run is bound to a unit, so Start waits for batch planning's answer on the Workflow and the units, and says why it's no.
-it("doesn't offer Start for a batch whose Workflow can't take the units it binds each Run to", async () => {
-  vi.mocked(previewScope).mockResolvedValue({ unitCount: 1, units: [], workflowTakesUnits: false });
+it.each([
+  ["whose Workflow can't take the units it binds each Run to", { unitCount: 1, workflowTakesUnits: false }, "batches.start.problem.notTaken"],
+  ["whose choices name no unit", { unitCount: 0, workflowTakesUnits: true }, "batches.start.problem.noUnits"],
+])("doesn't offer Start for a batch %s", async (_case, answer, why) => {
+  vi.mocked(previewScope).mockResolvedValue({ units: [], ...answer });
   await prepareBatch();
   expect(previewScope).toHaveBeenLastCalledWith("fictional-project", `letters@${COMMIT}`, { documents: [`charter-7@${"b".repeat(40)}`] }, expect.any(AbortSignal), { workflow: "annotate@1", contentVersion: "project@model" });
   expect(startButton().disabled).toBe(true);
-  expect(container.textContent).toContain("batches.start.problem.notTaken");
+  expect(container.textContent).toContain(why);
 });

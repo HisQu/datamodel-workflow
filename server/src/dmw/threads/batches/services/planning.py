@@ -113,8 +113,8 @@ class BatchPlanning:
         resolved: ResolvedScope,
     ) -> bool:
         """Whether the Workflow takes each unit as the subject its child Run is bound to
-        (`unit_bindings`), as a Run's start from such an entry offers it
-        (`ThreadStarts.start_workflows`, F123): asked once per kind of unit."""
+        (`unit_bindings`), as a Run's start on that entry is prepared (`prepare_start`, F101):
+        asked once per kind of unit. A Workflow that binds no subject takes any."""
         asked: set[tuple[GivenType, ...]] = set()
         for unit in resolved.units:
             bindings = unit_bindings(str(content_version), str(corpus_version), unit.reference)
@@ -122,7 +122,8 @@ class BatchPlanning:
             if kind in asked:
                 continue
             asked.add(kind)
-            if workflow not in await self._starts.start_workflows(project_id, bindings):
+            prepared = await self._starts.prepare_start(project_id, workflow, bindings, {})
+            if prepared.readiness.lacks_subject:
                 return False
         return True
 
