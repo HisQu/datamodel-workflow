@@ -61,6 +61,7 @@
 
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
     owl:versionInfo "1.2.0-dev" ;
+    owl:priorVersion <https://w3id.org/hisqu/dmw/process/1.1.0> ;
     owl:imports <http://www.w3.org/ns/prov-o#> , <http://purl.org/net/p-plan#> ;
     dcterms:title "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
     rdfs:label "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
@@ -652,14 +653,14 @@ dmwp:ProcessWork a owl:NamedIndividual , dmwp:WorkArea ;
 # ---------------------------------------------------------------- roles, bindings, parameters
 
 dmwp:Role a owl:Class ;
-    rdfs:subClassOf prov:Role ;
     rdfs:label "project data role"@en , "Projektdatenrolle"@de ;
     obo:IAO_0000115 "A named data slot that library items read and that each project fills with one of its own items."@en ,
         "Ein benannter Datenplatz, den Bibliothekselemente lesen und den jedes Projekt mit einem eigenen Element füllt."@de ;
     obo:IAO_0000112 "ex:roles/place_glossary a dmwp:Role . Each project brings its own glossary."@en ,
         "ex:roles/place_glossary a dmwp:Role . Jedes Projekt bringt sein eigenes Glossar."@de ;
-    skos:scopeNote "A data slot, read by the input sources that name it (dmwp:bindsRole). Not a permission such as curator, and not a role in an activity: a run's reads are recorded with prov:used, without the role they filled."@en ,
-        "Ein Datenplatz, gelesen von den Eingabequellen, die ihn nennen (dmwp:bindsRole). Keine Berechtigung wie Kurator:in und keine Rolle in einer Tätigkeit: Die Lesezugriffe eines Laufs werden mit prov:used festgehalten, ohne die Rolle, die sie füllten."@de ;
+    skos:scopeNote "A data slot, read by the input sources that name it (dmwp:bindsRole). Not a permission such as curator, and not a prov:Role, which PROV-O defines as \"the function of an entity or agent with respect to an activity\": a project data role belongs to no activity, but is a slot of a library that each project fills before any run. A run's reads are recorded with prov:used, without the role they filled."@en ,
+        "Ein Datenplatz, gelesen von den Eingabequellen, die ihn nennen (dmwp:bindsRole). Keine Berechtigung wie Kurator:in und keine prov:Role, die PROV-O als Funktion einer Entität oder eines Agenten in Bezug auf eine Tätigkeit definiert: Eine Projektdatenrolle gehört zu keiner Tätigkeit, sondern ist ein Platz einer Bibliothek, den jedes Projekt vor jedem Lauf füllt. Die Lesezugriffe eines Laufs werden mit prov:used festgehalten, ohne die Rolle, die sie füllten."@de ;
+    skos:editorialNote "Up to 1.1.0 a subclass of prov:Role; the link was dropped in 1.2.0-dev because it entailed that a library slot is a function in an activity (owner decision of 8 Dec 2026)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Binding a owl:Class ;
