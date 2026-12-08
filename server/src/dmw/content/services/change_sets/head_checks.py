@@ -1,19 +1,22 @@
-"""Checking a change set's head (reviews.md R-3): one run of a head at a time, and no check
-once the change set is merged or scrapped.
+"""Checking a change set's head (reviews.md R-3): one run of a head at a time, and no
+requested check once the change set is merged or scrapped.
 
-Every check of a head runs through here: the one after a commit, a person's "Check this
-version", and the review page's own start on an unchecked head (the orchestrator's decision of
-8 Dec, within R-3). A start while a run of the same head is in progress joins that run, so a
-commit's check and a review opened on its head share one. The page's start (`once`) also takes
+Every check of a head runs through here (`CheckStart`): the one after a write, a person's
+"Check this version", and the review page's own start on an unchecked head (the orchestrator's
+decision of 8 Dec, within R-3). A start while a run of the same head is in progress joins that
+run, so a write's check and a review opened on its head share one. The page's start also takes
 the head's stored run, so several people opening one review, or a later opening, never start a
 second. A run that failed stores nothing, so the next start runs again. The head is resolved
 once and checked as resolved, so a commit landing meanwhile never makes a start for one head
-store a run of another. Owned by one content module and event loop, as `CheckResultCache` is.
+store a run of another. A write's own check still runs when a merge or scrap landed between the
+write and its check: the write stands and its command must not fail after it. Owned by one
+content module and event loop, as `CheckResultCache` is.
 """
 
 from __future__ import annotations
 
 import asyncio
+from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -27,6 +30,17 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ChangeSetId
     from dmw.kernel.refs import GitObjectId
+
+
+class CheckStart(StrEnum):
+    """Who starts a check of a head, which decides what it may do."""
+
+    AFTER_WRITE = "after_write"
+    """A write's own check of the head it left; runs whatever the change set's state."""
+    REQUESTED = "requested"
+    """A person's or an agent's request; refused once the change set is closed."""
+    REVIEW_OPEN = "review_open"
+    """The review page's own start; as `REQUESTED`, and takes the head's stored run."""
 
 
 def require_open_for_checks(record: ChangeSetRecord) -> None:
@@ -45,12 +59,14 @@ async def check_head(
     record: ChangeSetRecord,
     head: GitObjectId,
     check: Callable[[GitObjectId], Awaitable[CheckRun]],
-    *,
-    once: bool,
+    start: CheckStart,
 ) -> CheckRun:
-    """`check` of `head`, joining a run of it in progress; with `once`, its stored run first."""
-    require_open_for_checks(record)
+    """`check` of `head`, joining a run of it in progress; the page's start takes its stored
+    run first."""
+    if start is not CheckStart.AFTER_WRITE:
+        require_open_for_checks(record)
     change_set_id = record.change_set_id
+    once = start is CheckStart.REVIEW_OPEN
     stored = partial(context.records.check_runs.latest_for, change_set_id, head) if once else None
     return await context.head_checks.join(change_set_id, head, partial(check, head), stored)
 

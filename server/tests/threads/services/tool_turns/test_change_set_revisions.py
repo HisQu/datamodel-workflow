@@ -99,16 +99,12 @@ class _ChangeSets:
     async def change_set_view(self, change_set_id: ChangeSetId) -> object:
         assert change_set_id == CHANGE_SET
         return SimpleNamespace(
-            record=self._record(),
             diff=SimpleNamespace(head=GitObjectId(NEW_HEAD)),
             check_run=object() if self.checked else None,
         )
 
     async def run_checks(self, change_set_id: ChangeSetId) -> object:
-        """Module B's rule: a merged or scrapped change set is not checked again."""
         assert change_set_id == CHANGE_SET
-        if not self._record().open_for_commits:
-            raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Not checked again.")
         self.check_runs += 1
         return object()
 
@@ -233,25 +229,6 @@ async def test_a_recovery_finds_its_own_commit_and_commits_nothing(*, checked: b
     assert result.head == NEW_HEAD
     assert change_sets.commits == []
     assert change_sets.check_runs == (0 if checked else 1)
-
-
-@pytest.mark.asyncio
-async def test_a_recovery_after_a_scrap_keeps_its_commit_and_checks_nothing() -> None:
-    """Spec: a curator scrapped the change set between the keyed commit and its checks; the
-    commit stands and a scrapped change set is not checked again (reviews.md R-3), so the
-    recovery returns the recorded head instead of failing (Sol fix check r1)."""
-    change_sets = _ChangeSets(
-        keyed=SimpleNamespace(client_key=COMMIT_KEY, head=GitObjectId(NEW_HEAD)),
-        checked=False,
-        state=ChangeSetState.SCRAPPED,
-    )
-
-    result = await _proposals(change_sets).revise(
-        _run(), output="consolidated", value=_staged(*EDITS)
-    )
-
-    assert result.head == NEW_HEAD
-    assert (change_sets.commits, change_sets.check_runs) == ([], 0)
 
 
 @pytest.mark.asyncio

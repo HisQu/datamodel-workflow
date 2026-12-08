@@ -13,6 +13,7 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetView, NothingToChange
 from dmw.content.project.question_folds import fold_edits, fold_message, folded_questions_at
+from dmw.content.services.change_sets import head_checks as checks
 from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import (
@@ -28,7 +29,6 @@ from dmw.content.services.change_sets.edit_planning import (
     PinAdmission,
     plan_project_edits,
 )
-from dmw.content.services.change_sets.head_checks import check_head, require_open_for_checks
 from dmw.content.services.change_sets.main_updates import update_from_main_in_store
 from dmw.content.services.change_sets.project_change_set_reads import ProjectChangeSetReads
 from dmw.content.services.change_sets.proposal_retries import (
@@ -359,14 +359,14 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
 
-    async def run_checks(self, change_set_id: ChangeSetId, *, once: bool = False) -> CheckRun:
-        """Check the whole data model at the change set's head and store the report for it;
-        then run the conflict check on the same head. One run of a head at a time; `once`,
-        the review page's own start, also takes its stored run (`head_checks`)."""
+    async def run_checks(
+        self, change_set_id: ChangeSetId, start: checks.CheckStart = checks.CheckStart.AFTER_WRITE
+    ) -> CheckRun:
+        """Check the data model, then the conflicts, at the change set's head (`head_checks`)."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
         check = partial(self._check_at, record, collection)
-        return await check_head(self._context, record, head, check, once=once)
+        return await checks.check_head(self._context, record, head, check, start)
 
     async def _check_at(
         self, record: ChangeSetRecord, collection: CollectionRecord, head: GitObjectId
@@ -422,7 +422,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
     async def run_conflict_check(self, change_set_id: ChangeSetId) -> ConflictCheckRun:
         """The conflict check on the change set's head, with its latest check run."""
         record, collection = await self.project_change_set(change_set_id)
-        require_open_for_checks(record)
+        checks.require_open_for_checks(record)
         head = await self.displayed_head(record, collection)
         check_run = await self._context.records.check_runs.latest_for(change_set_id, head)
         return await self._run_conflict_check(record, collection, head, check_run)

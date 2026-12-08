@@ -34,7 +34,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content.public.project import NothingToChange
+from dmw.content.public.project import CheckStart, NothingToChange
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -175,7 +175,8 @@ async def run_checks(
 ) -> CheckRunBody:
     change_set = await caller.require_check_request(change_set_id)
     checks = caller.content.project_change_sets
-    return CheckRunBody.of(await checks.run_checks(change_set, once=once))
+    start = CheckStart.REVIEW_OPEN if once else CheckStart.REQUESTED
+    return CheckRunBody.of(await checks.run_checks(change_set, start))
 
 
 @change_sets_router.get(
