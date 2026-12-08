@@ -113,7 +113,7 @@ describe("the one list of check results", () => {
       { ...question("not_checked", "PCQ-9: Which fictional results came from a withdrawn item?", "Gave 0 results."), solutionCount: 0 },
       question("not_checked", "CQ-12a: Which fictional benefices fell vacant?", "Gave 0 results."),
     ]);
-    expect(markup).toContain(`Question Which fictional results came from a withdrawn item? ${i18n.t("reviews.checks.summary.competency_question.not_checked")}`);
+    expect(markup).toContain(`Question Which fictional results came from a withdrawn item? ${i18n.t("reviews.checks.summary.competency_question.not_checkedCounted")}`);
     expect(markup).toContain("Question Which fictional benefices fell vacant?");
     expect(markup).not.toContain("PCQ-9");
     expect(markup).not.toContain("CQ-12a");

@@ -84,6 +84,7 @@
         "failCounted_one": "Gab {{count}} Ergebnis, nicht die erwarteten.",
         "failCounted_other": "Gab {{count}} Ergebnisse, nicht die erwarteten.",
         "not_checked": "Noch keine Abfrage oder keine erwartete Antwort, daher wird nichts verglichen.",
+        "not_checkedCounted": "Noch keine erwartete Antwort, daher wird nichts verglichen.",
         "pass": "Gab die erwartete Antwort.",
         "passCounted_one": "Gab {{count}} Ergebnis, wie erwartet.",
         "passCounted_other": "Gab {{count}} Ergebnisse, wie erwartet."
@@ -102,9 +103,9 @@
         "pass": "Die Shapes melden, was die Testdaten erwarten."
       },
       "unsatisfiable_classes": {
-        "fail": "Klassen gefunden, die keine Instanzen haben können.",
-        "pass": "Keine Klasse gefunden, die keine Instanzen haben kann.",
-        "passWithoutRuleSet": "OWL 2 RL fand keine Klasse, die keine Instanzen haben kann."
+        "fail": "Unerfüllbare Klassen gefunden.",
+        "pass": "Keine unerfüllbare Klasse gefunden.",
+        "passWithoutRuleSet": "OWL 2 RL fand keine unerfüllbare Klasse."
       }
     },
     "title": "Prüfungen dieser Version"

@@ -19,8 +19,12 @@ export function checkSummaryText(result: CheckResult, t: TFunction): string {
   if (result.status === "cannot_run") {
     return result.cannotRunReason === null ? result.summary : t(`reviews.checks.cannotRun.${result.cannotRunReason}`);
   }
-  if (result.kind === "competency_question" && result.status !== "not_checked" && result.solutionCount !== null) {
-    return t(`reviews.checks.summary.competency_question.${result.status}Counted`, { count: result.solutionCount, defaultValue: result.summary });
+  if (result.kind === "competency_question" && result.solutionCount !== null) {
+    // A count means a query ran; not checked, only its expected answer is missing. Without a count (no query, or a
+    // report that does not send one) the line names both.
+    return result.status === "not_checked"
+      ? t("reviews.checks.summary.competency_question.not_checkedCounted")
+      : t(`reviews.checks.summary.competency_question.${result.status}Counted`, { count: result.solutionCount, defaultValue: result.summary });
   }
   // A reasoning check stored before it named its rules shows no rule set: its pass names OWL 2 RL, as its sentence did.
   const unscoped = REASONING_KINDS.has(result.kind) && result.status === "pass" && result.ruleSet === null ? "WithoutRuleSet" : "";

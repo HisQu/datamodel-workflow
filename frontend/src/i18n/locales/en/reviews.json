@@ -80,6 +80,7 @@
         "failCounted_one": "Gave {{count}} result, not the expected ones.",
         "failCounted_other": "Gave {{count}} results, not the expected ones.",
         "not_checked": "No query or no expected answer yet, so nothing is compared.",
+        "not_checkedCounted": "No expected answer yet, so nothing is compared.",
         "pass": "Gave the expected answer.",
         "passCounted_one": "Gave {{count}} result, as expected.",
         "passCounted_other": "Gave {{count}} results, as expected."
@@ -98,9 +99,9 @@
         "pass": "The shapes report what the test data expects."
       },
       "unsatisfiable_classes": {
-        "fail": "Classes found that can have no instances.",
-        "pass": "No class found that can have no instances.",
-        "passWithoutRuleSet": "No class found by OWL 2 RL that can have no instances."
+        "fail": "Unsatisfiable classes found.",
+        "pass": "No unsatisfiable class found.",
+        "passWithoutRuleSet": "No unsatisfiable class found by OWL 2 RL."
       }
     },
     "title": "Checks of this version"
