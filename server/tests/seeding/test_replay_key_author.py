@@ -56,9 +56,12 @@ def test_a_retry_key_someone_else_gave_never_stands_for_the_replays_write(
     (tmp_path / "target").mkdir()
     with running_application(tmp_path / "target") as target:
         other = DmwApiClient(TestClientTransport(target))
-        other.log_in(CURATOR_EMAIL, PASSWORD)
+        own = other.log_in(CURATOR_EMAIL, PASSWORD)
         project = other.create_project("Fictional keyed target").id
         pending_id = _interrupted_replay(other, project, history, monkeypatch)
+        (interrupted,) = other.change_sets(project, state="open")
+        assert interrupted.last_keyed_commit is not None
+        assert interrupted.last_keyed_commit.author == own.id
         head = other.review(pending_id).review.head
         resources: ApplicationResources = target.app_state["application_resources"]
         name = "First" if write == "changing nothing" else "Someone's name"
@@ -85,6 +88,7 @@ def test_a_retry_key_someone_else_gave_never_stands_for_the_replays_write(
         (pending,) = other.change_sets(project, state="open")
         assert pending.last_keyed_commit is not None
         assert pending.last_keyed_commit.client_key == last_key
+        assert pending.last_keyed_commit.author == str(someone)
 
         report = replay_history(other, project, history)
 

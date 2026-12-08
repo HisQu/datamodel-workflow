@@ -97,10 +97,12 @@ class _ProposedImport(_Read):
 
 
 class KeyedCommit(_Read):
-    """A change set's last write with a retry key, and the head that write left."""
+    """A change set's last write with a retry key, who gave it, and the head that write left."""
 
     client_key: str
     head: str
+    author: str | None = None
+    """The account that gave the key; `None` on a write kept before the author was."""
 
 
 class _HistoryEntryRead(_Read):

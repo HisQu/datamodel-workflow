@@ -66,6 +66,8 @@ class _MergeDocument(StoredDocument):
 class _KeyedCommitDocument(StoredDocument):
     client_key: str
     head: str
+    author: uuid.UUID | None = None
+    """Absent on a record kept before the author was."""
 
 
 class _ImportedSourceFileDocument(StoredDocument):
@@ -348,6 +350,11 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
             else _KeyedCommitDocument(
                 client_key=record.last_keyed_commit.client_key,
                 head=str(record.last_keyed_commit.head),
+                author=(
+                    None
+                    if record.last_keyed_commit.author is None
+                    else record.last_keyed_commit.author.value
+                ),
             )
         ),
         proposal_ready=record.proposal_ready,
@@ -446,6 +453,11 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
             else KeyedCommit(
                 client_key=stored.last_keyed_commit.client_key,
                 head=GitObjectId(stored.last_keyed_commit.head),
+                author=(
+                    None
+                    if stored.last_keyed_commit.author is None
+                    else UserId(stored.last_keyed_commit.author)
+                ),
             )
         ),
         proposal_ready=stored.proposal_ready,

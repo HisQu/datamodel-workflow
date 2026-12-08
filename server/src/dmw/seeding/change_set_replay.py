@@ -178,9 +178,13 @@ def _replay_progress(
     api: DmwApiClient, existing: ChangeSetSummary, keys: list[str]
 ) -> _Progress | None:
     """How far the replay got; `None` if someone else committed since its last write, or
-    the change set is no keyed replay of these revisions."""
+    the change set is no keyed replay of these revisions. A key is anyone's to give, so the
+    last keyed write is the replay's only if this account wrote it: one by someone else, or
+    one kept before the server recorded who gave it, says nothing of how far it got."""
     keyed = existing.last_keyed_commit
     if keyed is None or keyed.client_key not in keys:
+        return None
+    if keyed.author != api.signed_in_user().id:
         return None
     if api.review(existing.change_set_id).review.head != keyed.head:
         return None
