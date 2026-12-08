@@ -334,7 +334,7 @@ dmwp:DefinitionBinding a owl:Class ;
 
 dmwp:OutcomeCondition a owl:Class ;
     rdfs:subClassOf ep-plan:Constraint ;
-    rdfs:comment "EP-Plan (Alper et al.) defines a constraint as \"a restriction placed on a particular step or a plan that is evaluated against an execution trace\"; an outcome condition is one, evaluated against a run's recorded outputs."@en ;
+    rdfs:comment "EP-Plan 1.0 (w3id.org/ep-plan) defines a constraint as \"a restriction placed on a particular step or a plan that is evaluated against an execution trace\"; an outcome condition is one, evaluated against a run's recorded outputs."@en ;
     rdfs:label "outcome condition"@en , "Ergebnisbedingung"@de ;
     obo:IAO_0000115 "What a run of a Workflow must show for the Workflow to have done what it promises: a condition on the recorded output of one of its workflow steps. A run keeps the promise when it meets every condition."@en ,
         "Was ein Lauf eines Workflows zeigen muss, damit der Workflow getan hat, was er verspricht: eine Bedingung an die festgehaltene Ausgabe eines seiner Workflow-Schritte. Ein Lauf hält das Versprechen, wenn er jede Bedingung erfüllt."@de ;
