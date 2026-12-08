@@ -215,8 +215,7 @@ class ToolProposals:
             return unchanged
         keyed = record.last_keyed_commit
         if keyed is not None and keyed.client_key == key:
-            # Committed before a stop; its checks may not have run (Sol S2). One merged or
-            # scrapped since is not checked again (`require_open_for_checks`): the commit stands.
+            # Committed before a stop, maybe unchecked (Sol S2); a closed one is not checked again.
             view = await change_sets.change_set_view(change_set_id)
             open_head = view.record.open_for_commits and view.diff.head == keyed.head
             if open_head and view.check_run is None:
