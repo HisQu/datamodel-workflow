@@ -1,12 +1,12 @@
 {
-  "example_answer": "1: ex:threads/t5 | ex:items/wf-tag-places/v2 | ex:threads/t5/runs/tag-1 | tag.",
+  "example_answer": "1: the Thread | \"Tag place names\" | the run of its step tag that entry 5 requested | tag.",
   "expected_result": {
     "kind": "solutions",
     "rows": [
       [
-        "<https://dmw.example.org/threads/t5>",
-        "<https://dmw.example.org/items/wf-tag-places/v2>",
-        "<https://dmw.example.org/threads/t5/runs/tag-1>",
+        "<https://dmw.example.org/threads/01a257cc-b63f-7335-bd94-309b93fd8b88>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222>",
+        "<https://dmw.example.org/threads/01a257cc-b63f-7335-bd94-309b93fd8b88/steps/tag/runs/5>",
         "\"tag\""
       ]
     ],
@@ -16,6 +16,6 @@
   "inference": "owl_2_rl",
   "item_id": "01a18132-adbb-7773-8b3c-e6aa2a284313",
   "question": "CQ-11: Which step executions of which Thread correspond to which workflow step, and which plan did the Thread follow?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX prov: <http://www.w3.org/ns/prov#>\nPREFIX wfprov: <http://purl.org/wf4ever/wfprov#>\nSELECT ?thread ?plan ?execution ?key WHERE {\n    ?thread prov:qualifiedAssociation/prov:hadPlan ?plan .\n    ?plan a dmwp:Workflow .\n    ?execution wfprov:wasPartOfWorkflowRun ?thread ;\n        p-plan:correspondsToStep ?step .\n    ?step p-plan:isStepOfPlan ?plan ; dmwp:key ?key .\n}\n",
+  "sparql": "PREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT ?thread ?plan ?execution ?key WHERE {\n    ?execution a p-plan:Activity ; dcterms:isPartOf ?thread ;\n        p-plan:correspondsToStep ?step .\n    ?step p-plan:isStepOfPlan ?plan ; dmwp:key ?key .\n    ?plan a dmwp:Workflow .\n}\n",
   "tags": ["ontology-development"]
 }

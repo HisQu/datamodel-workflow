@@ -1,0 +1,29 @@
+{
+  "derived_from": null,
+  "description": "Split a scanned letter book into letters and mark the place names in each.",
+  "exports": {
+    "places": {"from_step": "tag", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a257cc-b63f-7335-bd94-30922f5eb73c",
+  "name": "Tag place names",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "split",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a257cc-b63f-7335-bd94-30943cd39b97@1111111111111111111111111111111111111111"
+    },
+    {
+      "input_bindings": {
+        "letter": {"from_step": "split", "part": "letters"}
+      },
+      "key": "tag",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a257cc-b63f-7335-bd94-309543497020@4444444444444444444444444444444444444444"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

@@ -1,17 +1,27 @@
 {
-  "example_answer": "2: ex:items/wf-tag-places/v2 | wfdesc:hasInput | ex:items/wf-tag-places/v2/inputs/scan; ex:items/wf-tag-places/v2 | wfdesc:hasOutput | ex:items/wf-tag-places/v2/exports/places.",
+  "example_answer": "4: each of the two Workflows, \"Tag place names\" and its draft variant, takes the input scan (wfdesc:hasInput) and gives the export places (wfdesc:hasOutput).",
   "expected_result": {
     "kind": "solutions",
     "rows": [
       [
-        "<https://dmw.example.org/items/wf-tag-places/v2>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222>",
         "<http://purl.org/wf4ever/wfdesc#hasInput>",
-        "<https://dmw.example.org/items/wf-tag-places/v2/inputs/scan>"
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/inputs/scan>"
       ],
       [
-        "<https://dmw.example.org/items/wf-tag-places/v2>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222>",
         "<http://purl.org/wf4ever/wfdesc#hasOutput>",
-        "<https://dmw.example.org/items/wf-tag-places/v2/exports/places>"
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/exports/places>"
+      ],
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57/versions/1111111111111111111111111111111111111111>",
+        "<http://purl.org/wf4ever/wfdesc#hasInput>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57/versions/1111111111111111111111111111111111111111/inputs/scan>"
+      ],
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57/versions/1111111111111111111111111111111111111111>",
+        "<http://purl.org/wf4ever/wfdesc#hasOutput>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57/versions/1111111111111111111111111111111111111111/exports/places>"
       ]
     ],
     "variables": ["workflow", "direction", "parameter"]

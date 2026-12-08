@@ -1,17 +1,17 @@
 {
-  "example_answer": "2: split | ex:items/step-split/v1 | ex:items/tool-split-letters/v1; tag | ex:items/step-tag/v4 | ex:items/prompt-tag/v3.",
+  "example_answer": "2: split | the step \"Split the scan into letters\" | the tool split_letters; tag | the step \"Tag place names\" | the prompt \"Mark place names\".",
   "expected_result": {
     "kind": "solutions",
     "rows": [
       [
         "\"split\"",
-        "<https://dmw.example.org/items/step-split/v1>",
-        "<https://dmw.example.org/items/tool-split-letters/v1>"
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30943cd39b97/versions/1111111111111111111111111111111111111111>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30970a21cc6f/versions/1111111111111111111111111111111111111111>"
       ],
       [
         "\"tag\"",
-        "<https://dmw.example.org/items/step-tag/v4>",
-        "<https://dmw.example.org/items/prompt-tag/v3>"
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309543497020/versions/4444444444444444444444444444444444444444>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30968271dd8b/versions/3333333333333333333333333333333333333333>"
       ]
     ],
     "variables": ["key", "definition", "pinned"]
@@ -20,6 +20,6 @@
   "inference": "owl_2_rl",
   "item_id": "01a18132-adb8-7616-8db8-d2c2823811f6",
   "question": "CQ-07: What does each workflow step of \"Tag place names\" place, and what does that definition pin?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT ?key ?definition ?pinned WHERE {\n    ?step p-plan:isStepOfPlan <https://dmw.example.org/items/wf-tag-places/v2> ;\n        dmwp:key ?key ; dmwp:usesDefinition ?definition .\n    ?definition dmwp:pins ?pinned .\n}\n",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX schema: <https://schema.org/>\nSELECT ?key ?definition ?pinned WHERE {\n    ?plan a dmwp:Workflow ; schema:name \"Tag place names\" .\n    ?step p-plan:isStepOfPlan ?plan ; dmwp:key ?key ; dmwp:usesDefinition ?definition .\n    ?definition dmwp:pins ?pinned .\n}\n",
   "tags": ["ontology-development"]
 }

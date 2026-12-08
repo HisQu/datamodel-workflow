@@ -1,14 +1,14 @@
 {
-  "example_answer": "2: ex:items/step-tag/v4/inputs/note | xsd:string; ex:items/step-tag/v4/inputs/threshold | xsd:decimal.",
+  "example_answer": "2: the step \"Tag place names\"'s inputs note (xsd:string) and threshold (xsd:decimal).",
   "expected_result": {
     "kind": "solutions",
     "rows": [
       [
-        "<https://dmw.example.org/items/step-tag/v4/inputs/note>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309543497020/versions/4444444444444444444444444444444444444444/inputs/note>",
         "<http://www.w3.org/2001/XMLSchema#string>"
       ],
       [
-        "<https://dmw.example.org/items/step-tag/v4/inputs/threshold>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309543497020/versions/4444444444444444444444444444444444444444/inputs/threshold>",
         "<http://www.w3.org/2001/XMLSchema#decimal>"
       ]
     ],
@@ -18,6 +18,6 @@
   "inference": "owl_2_rl",
   "item_id": "01a18132-adb9-7172-a21b-d6a32ac50170",
   "question": "CQ-08: Which inputs take plain values, and as which XML Schema datatype?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX wfdesc: <http://purl.org/wf4ever/wfdesc#>\nSELECT ?input ?type WHERE {\n    ?owner wfdesc:hasInput ?input .\n    ?input dmwp:valueType ?type .\n    <https://w3id.org/hisqu/dmw/process> dmwp:literalType ?type .\n}\n",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX wfdesc: <http://purl.org/wf4ever/wfdesc#>\nSELECT ?input ?type WHERE {\n    ?owner wfdesc:hasInput ?input .\n    ?input dmwp:typeAlternative/dmwp:valueType ?type .\n    <https://w3id.org/hisqu/dmw/process> dmwp:literalType ?type .\n}\n",
   "tags": ["ontology-development"]
 }

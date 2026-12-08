@@ -1,0 +1,16 @@
+{
+  "content": {
+    "libraries": {},
+    "module": "project",
+    "roles": {"place_glossary": "01a257cc-b63f-7335-bd94-30992ee99df7"},
+    "starters": {},
+    "workflows": ["01a257cc-b63f-7335-bd94-30922f5eb73c"]
+  },
+  "derived_from": [],
+  "description": "Which items fill the roles the steps read, and which Workflows the project runs.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a257cc-b63f-7335-bd94-309a2558b8b2",
+  "media_type": "application/json",
+  "name": "Bindings of Letters of Anna",
+  "schema": "dmw-bindings/1"
+}
