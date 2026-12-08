@@ -52,6 +52,17 @@ class _Body(BaseModel):
 class ScopePreviewRequestBody(_Body):
     corpus_version: VersionRefText
     scope: SourceScope
+    workflow: VersionRefText | None = None
+    """With `content_version`: the Workflow the batch would run, to ask whether it takes
+    each unit as its Run's subject."""
+    content_version: VersionRefText | None = None
+
+    @model_validator(mode="after")
+    def workflow_with_its_content(self) -> Self:
+        if (self.workflow is None) != (self.content_version is None):
+            message = "Name both the Workflow and its content version, or neither."
+            raise ValueError(message)
+        return self
 
 
 class PlanBatchBody(_Body):
@@ -100,10 +111,14 @@ class ScopePreviewBody(_Body):
     digest: str
     units: list[ScopeUnitBody]
     """The first units, in reference order."""
+    workflow_takes_units: bool | None
+    """Whether the Workflow asked about takes each unit as its Run's subject, as planning
+    the batch requires; `None` when none was asked about."""
 
     @classmethod
-    def of(cls, resolved: ResolvedScope) -> Self:
+    def of(cls, resolved: ResolvedScope, *, workflow_takes_units: bool | None) -> Self:
         return cls(
+            workflow_takes_units=workflow_takes_units,
             unit_count=len(resolved.units),
             digest=resolved.digest,
             units=[

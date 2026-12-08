@@ -38,7 +38,9 @@ import { useWorkspace } from "../../../../shell/workspace";
 import OptionLabel from "../../../../ui/forms/OptionLabel";
 import { startBatch } from "../startCommands";
 import BatchFields from "./batch/BatchFields";
-import { batchPlanOf, NEW_BATCH, type BatchForm } from "./batch/batchForm";
+import { batchPlanOf, NEW_BATCH, runsChoiceLabel, type BatchForm } from "./batch/batchForm";
+import { useUnitsTaken } from "./batch/useUnitsTaken";
+import { segmentNamer } from "../../../../shared/formatting/segmentNames";
 import { suggestedBatchDraft } from "./batch/batchRoutes";
 import { StartRoutesContext } from "../../llmChoice/startRoutesContext";
 import type { StartRouteDraft } from "../../llmChoice/startRouteDraft";
@@ -122,7 +124,7 @@ interface RunSetupProps extends PreparationViewProps<RunIntent> {
 
 function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionChange, entries, entryCorpus, onEntriesChange, pickedItem, onPick }: RunSetupProps) {
   const commit = version?.commit ?? null;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   const { projectId } = intent;
   const { corpora, selectedCorpus } = useCorpusSelection();
@@ -152,7 +154,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const runCorpus = entryCorpus ?? (vetted === null ? null : parseCollectionVersionRef(vetted.corpusVersion)) ?? selectedCorpus?.latestVersion ?? null;
   const corpusVersion = runCorpus === null ? null : formatCollectionVersionRef(runCorpus);
   const bindings = useMemo(
-    // A batch's child Run gets one unit: the start is prepared and checked as for the first one.
+    // A batch's start is prepared and checked as for its first document; whether its Workflow takes each unit is asked below.
     () => (contentVersion === null ? null : { content_version: contentVersion, corpus_version: corpusVersion, ...entryBindings(batchMode ? entries.slice(0, 1) : entries) }),
     [contentVersion, corpusVersion, entries, batchMode],
   );
@@ -202,9 +204,17 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // A batch only while its switch and choices show: a Workflow that takes no documents starts one Run (Sol r1, P1-3).
   const batch = takesEntries && workflow !== null ? heldBatch : null;
   // The documents by their exact versions, never their shown names, which another document's key may equal (Sol r1, P1-1).
-  const chosenDocuments = [...new Set(entries.map((entry) => formatDocumentVersionRef(entry.document)))];
+  const chosenDocuments = useMemo(() => [...new Set(entries.map((entry) => formatDocumentVersionRef(entry.document)))], [entries]);
   const blockers = workflow === null || plan === null ? null : startBlockers(plan, t, batch !== null);
-  const batchPlan = batch === null ? null : batchPlanOf(batch, chosenDocuments);
+  const batchPlan = useMemo(() => (batch === null ? null : batchPlanOf(batch, chosenDocuments)), [batch, chosenDocuments]);
+  // Each child Run is bound to one unit, not to the documents above: whether the Workflow takes them is batch planning's answer (SB-21, F101).
+  const workflowReference = workflow?.reference ?? null;
+  const batchWorkflow = useMemo(() => (batch === null || workflowReference === null || contentVersion === null ? null : { workflow: workflowReference, contentVersion }), [batch, workflowReference, contentVersion]);
+  const unitsTaken = useUnitsTaken(projectId, corpusVersion, batchPlan !== null && "scope" in batchPlan ? batchPlan.scope : null, batchWorkflow);
+  const runCorpusSummary = runCorpus === null || corpora?.status !== "loaded" ? null : (corpora.value.find((corpus) => corpus.corpusId === runCorpus.collectionId) ?? null);
+  const notTaken = batch !== null && unitsTaken.status === "loaded" && unitsTaken.value === false
+    ? t("batches.start.problem.notTaken", { runs: runsChoiceLabel(batch.unitType, segmentNamer(runCorpusSummary === null ? [] : [runCorpusSummary], i18n.language), t) })
+    : null;
   // Start waits for the server's answer on exactly these bindings and values (F101).
   // Whether the start needs an LLM is the server's answer (route options' `needsRoute`), asked before any PC is chosen.
   // Only then does it choose LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
@@ -214,9 +224,9 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const lacksLlm = choosesRoutes && routeDraft === null;
   const routeChosen = !choosesRoutes || (routeDraft !== undefined && routeDraft !== null);
   const ready = batch !== null
-    ? workflow !== null && contentVersion !== null && corpusVersion !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && routeChosen
+    ? workflow !== null && contentVersion !== null && corpusVersion !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && unitsTaken.status === "loaded" && unitsTaken.value === true && routeChosen
     : workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && routeChosen);
-  const missingSentences = [blockers?.text ?? null, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
+  const missingSentences = [blockers?.text ?? null, notTaken, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
   const missing = ready || missingSentences.length === 0 ? null : missingSentences.join(" ");
 
   // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
@@ -243,7 +253,6 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   // A Workflow picked but not in this content version: Start waits for a choice (F52).
   const chosenMissing = pickedItem !== null && pickedItem !== FREE_THREAD && workflow === null;
-  const runCorpusSummary = runCorpus === null || corpora?.status !== "loaded" ? null : (corpora.value.find((corpus) => corpus.corpusId === runCorpus.collectionId) ?? null);
   const corpusName = runCorpusSummary?.name ?? null;
 
   const start = () => {
@@ -339,6 +348,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       </p>
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       {routeNeed.status === "failed" ? <ErrorNotice error={routeNeed.error} /> : null}
+      {unitsTaken.status === "failed" ? <ErrorNotice error={unitsTaken.error} /> : null}
       <StartRoutes />
       {startDecision.status === "refused" ? <BlockedState decision={startDecision.decision} /> : null}
       {startDecision.status === "failed" ? <ErrorNotice error={startDecision.error} onRetry={startDecision.retry} /> : null}

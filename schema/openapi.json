@@ -19923,22 +19923,43 @@
             "items": {"$ref": "#/components/schemas/ScopeUnitBody"},
             "title": "Units",
             "type": "array"
+          },
+          "workflow_takes_units": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Workflow Takes Units"
           }
         },
-        "required": ["unit_count", "digest", "units"],
+        "required": ["unit_count", "digest", "units", "workflow_takes_units"],
         "title": "ScopePreviewBody",
         "type": "object"
       },
       "ScopePreviewRequestBody": {
         "additionalProperties": false,
         "properties": {
+          "content_version": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Content Version"
+          },
           "corpus_version": {
             "maxLength": 200,
             "minLength": 3,
             "title": "Corpus Version",
             "type": "string"
           },
-          "scope": {"$ref": "#/components/schemas/SourceScope"}
+          "scope": {"$ref": "#/components/schemas/SourceScope"},
+          "workflow": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
         },
         "required": ["corpus_version", "scope"],
         "title": "ScopePreviewRequestBody",

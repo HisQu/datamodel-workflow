@@ -10,6 +10,7 @@ from dmw.data import assemble_vita
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.batches.domain.observation import ItemProblem
+from dmw.threads.batches.domain.source import unit_bindings
 from dmw.threads.batches.domain.states import BatchItemEvent, BatchItemState
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import InstanceDataSet
@@ -79,11 +80,7 @@ class PlanExecution:
     async def bindings(self, batch: BatchRecord, item: BatchItemRecord) -> ThreadBindings | None:
         unit = item.plan_unit
         if unit is None:
-            return ThreadBindings(
-                content_version=batch.content_version,
-                corpus_version=batch.corpus_version,
-                subject=item.unit,
-            )
+            return unit_bindings(batch.content_version, batch.corpus_version, item.unit)
         plan = batch.plan
         if plan is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A plan unit has no plan.")
