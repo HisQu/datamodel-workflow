@@ -28,7 +28,7 @@ from dmw.content.services.change_sets.edit_planning import (
     PinAdmission,
     plan_project_edits,
 )
-from dmw.content.services.change_sets.head_checks import check_for_review
+from dmw.content.services.change_sets.head_checks import check_head, require_open_for_checks
 from dmw.content.services.change_sets.main_updates import update_from_main_in_store
 from dmw.content.services.change_sets.project_change_set_reads import ProjectChangeSetReads
 from dmw.content.services.change_sets.proposal_retries import (
@@ -359,28 +359,26 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
 
-    async def check_for_review(self, change_set_id: ChangeSetId, *, once: bool) -> CheckRun:
-        """The review page's check of the head (`head_checks.check_for_review`)."""
-        return await check_for_review(self._context, self, change_set_id, once=once)
-
-    async def run_checks(self, change_set_id: ChangeSetId) -> CheckRun:
-        """Check the whole model at the change set's head and store the report for it;
-        then run the conflict check on the same head."""
+    async def run_checks(self, change_set_id: ChangeSetId, *, once: bool = False) -> CheckRun:
+        """Check the whole data model at the change set's head and store the report for it;
+        then run the conflict check on the same head. One run of a head at a time; `once`,
+        the review page's own start, also takes its stored run (`head_checks`)."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
+        check = partial(self._check_at, record, collection)
+        return await check_head(self._context, record, head, check, once=once)
 
+    async def _check_at(
+        self, record: ChangeSetRecord, collection: CollectionRecord, head: GitObjectId
+    ) -> CheckRun:
         def read_change() -> ChangeScope:
             store = self._context.open_store(collection.collection_id)
             base = diff_base(store, record, head, self._context.main_branch)
-            return ChangeScope(
-                project_id=collection.project_id,
-                base=base,
-                touched=touched_items(store, base, head),
-            )
+            return ChangeScope(collection.project_id, base, touched_items(store, base, head))
 
         run = await run_checks_at(
             self._context,
-            change_set_id=change_set_id,
+            change_set_id=record.change_set_id,
             collection_id=collection.collection_id,
             commit=head,
             change=await in_worker_thread(read_change),
@@ -424,6 +422,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
     async def run_conflict_check(self, change_set_id: ChangeSetId) -> ConflictCheckRun:
         """The conflict check on the change set's head, with its latest check run."""
         record, collection = await self.project_change_set(change_set_id)
+        require_open_for_checks(record)
         head = await self.displayed_head(record, collection)
         check_run = await self._context.records.check_runs.latest_for(change_set_id, head)
         return await self._run_conflict_check(record, collection, head, check_run)

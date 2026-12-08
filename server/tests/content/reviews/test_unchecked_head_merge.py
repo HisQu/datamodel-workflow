@@ -133,11 +133,11 @@ async def test_the_review_pages_own_check_runs_a_head_once(content_module: Conte
     change_set = unchecked.record.change_set_id
 
     first, second = await asyncio.gather(
-        changes.check_for_review(change_set, once=True),
-        changes.check_for_review(change_set, once=True),
+        changes.run_checks(change_set, once=True),
+        changes.run_checks(change_set, once=True),
     )
-    later = await changes.check_for_review(change_set, once=True)
-    asked = await changes.check_for_review(change_set, once=False)
+    later = await changes.run_checks(change_set, once=True)
+    asked = await changes.run_checks(change_set, once=False)
 
     assert first.check_run_id == second.check_run_id == later.check_run_id
     assert asked.check_run_id != first.check_run_id
@@ -146,7 +146,7 @@ async def test_the_review_pages_own_check_runs_a_head_once(content_module: Conte
 @pytest.mark.asyncio
 async def test_a_scrapped_change_set_is_not_checked_again(content_module: ContentModule) -> None:
     """Its findings stay as they were when it closed: module B offers no re-check, and the
-    command refuses one, the page's own start included."""
+    commands refuse one, the page's own start and the conflict check included."""
     unchecked, module = await _unchecked_change_set(content_module)
     change_set = unchecked.record.change_set_id
     await content_module.reviews.decide(
@@ -165,5 +165,7 @@ async def test_a_scrapped_change_set_is_not_checked_again(content_module: Conten
 
     assert offered.refusal == "change_set_state"
     for once in (True, False):
-        refused = content_module.project_change_sets.check_for_review(change_set, once=once)
+        refused = content_module.project_change_sets.run_checks(change_set, once=once)
         assert await _error_code(refused) is ErrorCode.CONTENT_VERSION_CONFLICT
+    conflicts = content_module.project_change_sets.run_conflict_check(change_set)
+    assert await _error_code(conflicts) is ErrorCode.CONTENT_VERSION_CONFLICT

@@ -369,8 +369,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           </dl>
         </section>
       ) : null}
-      <ReviewFirstLines review={value} />
-      <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
+      {/* The page's one "what now" first; what it lists below follows it (Sol r1). */}
       <DecisionBar
         review={value}
         state={page}
@@ -382,6 +381,8 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         onChanged={reloadAll}
         onOpenUnit={(key) => { select(key); showFocus(); }}
       />
+      <ReviewFirstLines review={value} />
+      <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
       {evidence ?? null}
       {presence.newHead ? (
         <div role="status">

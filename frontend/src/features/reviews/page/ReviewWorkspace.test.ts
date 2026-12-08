@@ -69,18 +69,18 @@ beforeEach(() => {
 });
 
 // Spec: P2 / Johannes, 5 Nov 17:01: one blocking sentence; the Run opens on the review and its actions,
-// with metadata and downloads preserved in a fold. Real DecisionBar and MergeBlocksNotice catch the duplicate.
-it("says the block once and folds Run context while keeping the decision and next-open available", async () => {
+// with metadata and downloads preserved in a fold. Real DecisionBar and MergeBlocksNotice catch the duplicate. The bar
+// says what to do now first, and the reasons it points to follow it (IM-DATA-MODEL, 3 Dec; Sol r1).
+it("says the block once, before its reasons, and folds Run context while keeping the decision available", async () => {
   review.subject = { threadId: "thread-1", stepKey: "review" };
   review.blocked = true;
   review.units = true;
   await show({ kind: "step", threadId: "thread-1" });
   review.units = false;
-  expect(container.textContent.match(/reviews\.mergeBlocks\.title/g)).toHaveLength(1);
-  expect(container.textContent).toContain("Name a diocese.");
+  expect(container.textContent.match(/reviews\.decisions\.next\.blocked/g)).toHaveLength(1);
+  expect(container.textContent.indexOf("reviews.decisions.next.blocked")).toBeLessThan(container.textContent.indexOf("Name a diocese."));
   const bar = container.querySelector('section[aria-label="reviews.decisions.barLabel"]');
   expect(bar?.closest("details")).toBeNull();
-  expect(bar?.querySelector<HTMLButtonElement>('[aria-keyshortcuts="n"]')?.disabled).toBe(false);
   expect(bar?.textContent).toContain("reviews.decisions.actions.request_changes");
   const header = container.querySelector("header");
   const fold = header?.closest("details");

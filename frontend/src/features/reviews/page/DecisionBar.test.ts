@@ -71,6 +71,18 @@ it("checks an unchecked version as it opens, once, and says so instead of counti
   expect(onChanged).toHaveBeenCalledTimes(1);
 });
 
+it("checks a newer unchecked version that arrives while the older one is checked, once that check ends", async () => {
+  let finish: () => void = () => undefined;
+  started.mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+  const older = unchecked(true);
+  await show(older);
+  await show({ ...older, head: "b".repeat(40) });
+  expect(started).toHaveBeenCalledTimes(1);
+
+  await act(async () => { finish(); await Promise.resolve(); });
+  expect(started).toHaveBeenCalledTimes(2);
+});
+
 it("starts nothing for a reader who may not check, and offers no button", async () => {
   await show(unchecked(false));
   expect(started).not.toHaveBeenCalled();

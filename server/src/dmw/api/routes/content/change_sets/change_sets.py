@@ -175,7 +175,7 @@ async def run_checks(
 ) -> CheckRunBody:
     change_set = await caller.require_check_request(change_set_id)
     checks = caller.content.project_change_sets
-    return CheckRunBody.of(await checks.check_for_review(change_set, once=once))
+    return CheckRunBody.of(await checks.run_checks(change_set, once=once))
 
 
 @change_sets_router.get(

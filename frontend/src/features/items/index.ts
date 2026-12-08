@@ -17,3 +17,5 @@ export type { ItemNameCache } from "./itemNameCache";
 export { ItemNameContext } from "./itemNameContext";
 export { toolLanguage } from "./tool/toolFiles";
 export { settingValueText } from "./tool/settingWords";
+/** An artifact's content as people read it, such as an annotation set's text with its spans (#239). */
+export { default as ArtifactContentView } from "./artifact/ArtifactContentView";
