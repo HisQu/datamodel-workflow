@@ -1,0 +1,21 @@
+{
+  "example_answer": "1: the run, its Thread | \"Tag place names\" | the step run of its step tag that entry 5 requested | tag.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/threads/01a257cc-b63f-7335-bd94-309b93fd8b88>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222>",
+        "<https://dmw.example.org/threads/01a257cc-b63f-7335-bd94-309b93fd8b88/steps/tag/runs/5>",
+        "\"tag\""
+      ]
+    ],
+    "variables": ["run", "plan", "stepRun", "key"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a18132-adbb-7773-8b3c-e6aa2a284313",
+  "question": "CQ-11: Which step runs of which run correspond to which workflow step, and which plan did the run follow?",
+  "sparql": "PREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT ?run ?plan ?stepRun ?key WHERE {\n    ?run dcterms:type dmwt:Run .\n    ?stepRun dcterms:type dmwt:StepRun ; dcterms:isPartOf ?run ;\n        p-plan:correspondsToStep ?step .\n    ?step p-plan:isStepOfPlan ?plan ; dmwp:key ?key .\n    ?plan a dmwp:Workflow .\n}\n",
+  "tags": ["ontology-development"]
+}

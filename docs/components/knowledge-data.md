@@ -146,7 +146,13 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
   `prov:endedAtTime`; `prov:wasInformedBy` nothing (no inferred links);
 - a **human review** is a `prov:Activity` (`dcterms:type dmwt:HumanReview`) associated with
   the reviewer, `prov:used` the reviewed output, and the result `prov:wasRevisionOf` the
-  reviewed result's assertion graph.
+  reviewed result's assertion graph;
+- either activity is `dcterms:isPartOf` its **step run** (`dcterms:type dmwt:StepRun`), a
+  `p-plan:Activity` that `p-plan:correspondsToStep` the placed workflow step and is
+  `dcterms:isPartOf` the Thread, the **run** (`dcterms:type dmwt:Run`). Both concepts carry
+  the words of neighbouring fields (workflow run, DAG run, task instance, step execution…) as
+  `skos:altLabel`, so the runs stay plain PROV-O and P-Plan activities and no run class is
+  added.
 
 **Runs in standard terms (V6, decided 28 Oct; not built).** A Thread is one `prov:Activity`
 that follows its Workflow version (`prov:hadPlan`). Each step execution, attempt, agent turn,

@@ -32,8 +32,8 @@
     dcterms:publisher <https://hisqu.de> ;
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
     dcterms:bibliographicCitation "DMW terms, development version 1.1.0-dev, after release 1.0.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/terms" ;
-    skos:changeNote "1.1.0 (in development): the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): four activity types as concepts, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph."@en ,
-        "1.1.0 (in Entwicklung): die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): vier Tätigkeitsarten als Konzepte, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments."@de ,
+    skos:changeNote "1.1.0 (in development): the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): six activity types as concepts, among them a run of a Workflow and a step run, which carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph."@en ,
+        "1.1.0 (in Entwicklung): die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): sechs Tätigkeitsarten als Konzepte, darunter der Durchlauf eines Workflows und der Schrittdurchlauf, die die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel tragen, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments."@de ,
         "1.0.0, the first release: every term labelled, defined and exemplified in English and German; the two classes of the check context graphs declared."@en ,
         "1.0.0, die erste Veröffentlichung: jeder Begriff auf Englisch und Deutsch benannt, definiert und mit Beispiel; die beiden Klassen der Prüfkontextgraphen deklariert."@de ;
     vann:preferredNamespacePrefix "dmwt" ;
@@ -92,6 +92,8 @@ skos:ConceptScheme a owl:Class ; rdfs:label "Concept scheme (SKOS)"@en ; rdfs:is
 skos:Concept a owl:Class ; rdfs:label "Concept (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 skos:inScheme a owl:ObjectProperty ; rdfs:label "is in scheme (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 skos:scopeNote a owl:AnnotationProperty ; rdfs:label "scope note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:altLabel a owl:AnnotationProperty ; rdfs:label "alternative label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:hiddenLabel a owl:AnnotationProperty ; rdfs:label "hidden label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 prov:Role a owl:Class ; rdfs:label "Role (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
 prov:Entity a owl:Class ; rdfs:label "Entity (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
 
@@ -99,6 +101,39 @@ prov:Entity a owl:Class ; rdfs:label "Entity (PROV-O)"@en ; rdfs:isDefinedBy <ht
 #
 # What a run did is recorded with PROV-O, P-Plan and the kernel's run IRIs (V6: no local run
 # classes). The kind of an activity is one of these concepts, as its dcterms:type.
+#
+# A run and a step run carry other fields' words, as the process ontology's terms do:
+# skos:altLabel is that field's word for the same or nearly the same thing, skos:hiddenLabel a
+# word too broad or ambiguous to show, searchable only; rdfs:comment names the fields. A bare
+# word DMW uses for something else is left out: task (a card on a work board; Nextflow's word
+# for a step's execution) and thread (a run's log).
+
+dmwt:Run a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "run"@en , "Durchlauf"@de ;
+    obo:IAO_0000115 "One run of a Workflow, recorded as its Thread: the activity each of its step runs is part of."@en ,
+        "Ein Durchlauf eines Workflows, festgehalten als sein Thread: die Tätigkeit, zu der jeder seiner Schrittdurchläufe gehört."@de ;
+    obo:IAO_0000112 "ex:threads/t5 dcterms:type dmwt:Run . The run of \"Tag place names\" on letter 3."@en ,
+        "ex:threads/t5 dcterms:type dmwt:Run . Der Durchlauf von „Ortsnamen markieren“ zu Brief 3."@de ;
+    skos:scopeNote "The Thread itself is the run, a prov:Activity; its step runs are dcterms:isPartOf it. Not a check run, which runs a version's checks."@en ,
+        "Der Thread selbst ist der Durchlauf, eine prov:Activity; seine Schrittdurchläufe sind dcterms:isPartOf von ihm. Kein Prüflauf, der die Prüfungen einer Version ausführt."@de ;
+    skos:altLabel "workflow run"@en , "pipeline run"@en , "DAG run"@en , "workflow execution"@en , "workflow invocation"@en , "process instance"@en , "Workflow-Ausführung"@de , "Prozessinstanz"@de ;
+    rdfs:comment "Other fields' words after GitHub Actions (workflow run), CWLProv (wfprov:WorkflowRun), Kubeflow Pipelines (run, a single execution of a pipeline), Airflow (Dag Run), Temporal (Workflow Execution), Galaxy (workflow invocation), BPMN 2.0.2 and Camunda (process instance)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:StepRun a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "step run"@en , "Schrittdurchlauf"@de ;
+    obo:IAO_0000115 "One run of one placed workflow step within a run, from the Thread entry that requested it; each attempt at a step is a step run of its own."@en ,
+        "Ein Durchlauf eines platzierten Workflow-Schritts innerhalb eines Durchlaufs, ab dem Thread-Eintrag, der ihn angefordert hat; jeder Versuch eines Schritts ist ein eigener Schrittdurchlauf."@de ;
+    obo:IAO_0000112 "ex:threads/t5/steps/tag/runs/5 dcterms:type dmwt:StepRun . The step \"tag\", as entry 5 requested it."@en ,
+        "ex:threads/t5/steps/tag/runs/5 dcterms:type dmwt:StepRun . Der Schritt „tag“, wie Eintrag 5 ihn angefordert hat."@de ;
+    skos:scopeNote "A p-plan:Activity, dcterms:isPartOf its run, that p-plan:correspondsToStep the dmwp:WorkflowStep the run recorded as its placement; the agent turns and answers of the step are dcterms:isPartOf it."@en ,
+        "Eine p-plan:Activity, dcterms:isPartOf ihres Durchlaufs, die p-plan:correspondsToStep dem dmwp:WorkflowStep entspricht, den der Durchlauf als ihre Platzierung festgehalten hat; die Züge der Agenten und die Antworten des Schritts sind dcterms:isPartOf von ihr."@de ;
+    skos:altLabel "step execution"@en , "task instance"@en , "activity execution"@en , "activity instance"@en , "invocation step"@en , "Schrittausführung"@de ;
+    skos:hiddenLabel "job"@en , "process run"@en ;
+    rdfs:comment "Other fields' words after Spring Batch (StepExecution), Airflow (task instance), Temporal (Activity Execution), BPMN 2.0.2 and Camunda (activity instance), Galaxy (workflow invocation step), GitHub Actions and Galaxy (job, a set of steps on one runner or one tool execution), CWLProv (wfprov:ProcessRun, which also covers a whole workflow run)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:ActivityType a skos:ConceptScheme ;
     rdfs:label "activity type"@en , "Art der Tätigkeit"@de ;
