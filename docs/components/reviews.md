@@ -131,7 +131,7 @@ orchestrator's brief, not his words.
   show it is consistent, so it refuses the merge with `merge_blocked_unchecked` (409), and
   no acknowledgement overrides it. Every write checks its head (D-13); where those checks
   did not run, the review shows the block (`unchecked` in `merge_blocks`) with the next
-  step `check`, and "Check again" runs them on request (`POST
+  step `check`, and "Check this version" beside the block (built provisionally, awaiting acceptance; the conflicts card then shows no second one) runs them on request (`POST
   /content/change-sets/{id}/checks`, the checks with the conflict check). Who may propose
   changes in the project, or curates an item the change set touches, may ask for it, so
   every curator who may merge can. The rules here then judge what they find. Neither the

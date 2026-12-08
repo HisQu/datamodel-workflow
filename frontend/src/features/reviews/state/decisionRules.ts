@@ -75,7 +75,7 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
 }
 
 /** The action that settles each next step module B serves; merge's form takes the one confirmation. An unchecked
- * version is settled by "Check again" in the overview, which is no decision (R-3). */
+ * version is settled by "Check this version" beside the block, which is no decision (R-3). */
 const LEADS: Readonly<Record<Review["openDecisions"]["nextStep"], DecisionAction | null>> = { check: null, blocked: "request_changes", approvals: "approve", confirm: "merge", merge: "merge" };
 
 /**
