@@ -397,8 +397,10 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       status: readOneOf(result, "status", CHECK_STATUSES),
       title: result["title"] === undefined ? null : readNullableString(result, "title"),
       summary: readString(result, "summary"),
-      cannotRunReason: result["cannot_run_reason"] == null ? null : readOneOf(result, "cannot_run_reason", CANNOT_RUN_REASONS),
-      solutionCount: result["solution_count"] == null ? null : readInteger(result, "solution_count"),
+      // Hints for wording, not part of every report: a tool's own check report may name its own reasons, and then the
+      // row shows the report's sentence as written instead of failing to read (Sol r1).
+      cannotRunReason: CANNOT_RUN_REASONS.find((reason) => reason === result["cannot_run_reason"]) ?? null,
+      solutionCount: Number.isInteger(result["solution_count"]) ? result["solution_count"] as number : null,
       findings: readArray(result["findings"], "findings", readListedFinding),
       findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),
