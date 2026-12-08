@@ -9,6 +9,7 @@ ontology only."""
 from __future__ import annotations
 
 import json
+import warnings
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -204,7 +205,11 @@ async def test_the_main_artefact_in_json_ld_and_rdf_xml_is_the_main_graph(
         ("onto.rdf", "xml"),
         ("onto/2.1.0.rdf", "xml"),
     ):
-        assert isomorphic(Graph().parse(data=files[path], format=syntax), main), path
+        with warnings.catch_warnings():
+            # rdflib's own JSON-LD parser, not the release's files.
+            warnings.filterwarnings("ignore", "ConjunctiveGraph is deprecated", DeprecationWarning)
+            parsed = Graph().parse(data=files[path], format=syntax)
+        assert isomorphic(parsed, main), path
 
 
 @pytest.mark.asyncio
