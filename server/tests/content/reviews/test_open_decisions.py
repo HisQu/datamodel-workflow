@@ -5,6 +5,7 @@ confirmation, which counts the findings it covers. Pure; fictional IDs."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final
 
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
@@ -65,6 +66,9 @@ def test_a_block_comes_first_and_still_counts_the_rest() -> None:
     decisions = open_decisions(summary, NOTHING_OPEN, blocked=True)
 
     assert (decisions.count, decisions.next_step) == (2, NextStep.BLOCKED)
+    # R-3: a head no check ran on is checked again first; sending it back would revise nothing.
+    unchecked = replace(NOTHING_OPEN, check_run_missing=True)
+    assert open_decisions(summary, unchecked, blocked=True).next_step is NextStep.CHECK
 
 
 def test_a_question_without_an_expected_answer_is_counted_as_a_question_not_a_finding() -> None:

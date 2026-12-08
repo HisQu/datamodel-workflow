@@ -1,14 +1,9 @@
 import { useId, type ReactNode } from "react";
-import { ArrowPathIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import type { MaintainOffer } from "../../../api/content/conflictCheckDecoders";
 import { CONFLICT_LEVELS, type Review } from "../../../api/content/reviewDecoders";
-import { rerunConflictCheck } from "../../../api/content/reviewsApi";
-import ErrorNotice from "../../../errors/ErrorNotice";
-import { useSubmission } from "../../../shared/state/useSubmission";
-import AppButton from "../../../ui/buttons/AppButton";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
-import { allows } from "../state/decisionRules";
+import CheckVersionButton from "../checks/CheckVersionButton";
 import ConflictRowView from "./ConflictRowView";
 import KeepUpToDate from "./KeepUpToDate";
 import LevelMeanings from "./LevelMeanings";
@@ -32,7 +27,6 @@ export default function ConflictsPanel({
 }) {
   const { t } = useTranslation();
   const headingId = useId();
-  const rerun = useSubmission();
   const check = review.conflictCheck;
   const termNames = useReviewTermNames(review);
   const changedIds = new Set(review.items.map((item) => item.itemId));
@@ -41,25 +35,11 @@ export default function ConflictsPanel({
     <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 id={headingId} className="app-title flex-1 text-base font-semibold">{t("reviews.conflicts.title")}</h3>
-        {allows(review, "rerun_conflict_check") ? (
-          <AppButton
-            size="xs"
-            variant="ghost"
-            disabled={rerun.state.status === "submitting"}
-            title={check !== null ? t("reviews.conflicts.rules", { version: check.rulesVersion }) : undefined}
-            onClick={() => {
-              rerun.submit(async () => {
-                await rerunConflictCheck(review.changeSet.changeSetId);
-                onChanged();
-              });
-            }}
-          >
-            <ArrowPathIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("reviews.conflicts.rerun")}
-          </AppButton>
-        ) : null}
+        {/* While the block offers it, the version is checked from there: one control on screen (R-3). */}
+        {review.mergeBlocks.unchecked ? null : (
+          <CheckVersionButton review={review} onChanged={onChanged} quiet={true} title={check !== null ? t("reviews.conflicts.rules", { version: check.rulesVersion }) : undefined} />
+        )}
       </div>
-      {rerun.state.status === "failed" ? <ErrorNotice error={rerun.state.error} compact={true} /> : null}
       <LevelMeanings />
       {check === null ? <p className="app-text-muted text-sm">{t("reviews.conflicts.notRun")}</p> : null}
       {check !== null && check.findings.length === 0 && check.dependents.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.conflicts.none")}</p> : null}
