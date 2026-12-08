@@ -76,7 +76,7 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
                 <li key={name}>
                   <span className="font-mono">{name}</span>{" "}
                   <Chip size="compact">{t(`threads.toolTurn.valueKinds.${value.kind}`)}</Chip>
-                  {use === undefined || use.input_entry === null ? null : <span className="app-text-muted"> · #{use.input_entry}</span>}
+                  {use === undefined || use.input_entry === null ? null : <span className="app-text-muted"> · {t("threads.log.entry", { entry: use.input_entry })}</span>}
                 </li>
               );
             })}

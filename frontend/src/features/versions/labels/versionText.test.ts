@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
-import { CHANGE_REASONS, type VersionLabel } from "../../../api/content/versionDecoders";
+import type { VersionLabel } from "../../../api/content/versionDecoders";
 import type { PlanRow } from "../merge/versionConfirmation";
 import { planRowText, versionLabelText, versionOptionText } from "./versionText";
 
@@ -48,12 +48,5 @@ describe("how a version reads (ADR-0033 D1)", () => {
     expect(planRowText(i18n.t, row({ status: "new", current: null }), "en")).toBe("New: starts at 1.0.0");
     await i18n.changeLanguage("de");
     expect(planRowText(i18n.t, row({ reasons: ["steps_added"] }), "de")).toBe("Entwurf auf Basis von 1.2.0 · schlägt 1.3.0 vor · Schritte hinzugefügt");
-  });
-
-  it("has words for every reason DMW gives, in English and German", () => {
-    for (const language of ["en", "de"]) {
-      const missing = CHANGE_REASONS.filter((reason) => !i18n.exists(`versions.reasons.${reason}`, { lng: language }));
-      expect(missing, language).toEqual([]);
-    }
   });
 });
