@@ -1,12 +1,7 @@
 """Change sets of a project's content: propose with item edits, commit more edits, and run
-the checks (D-11 to D-13). What a change set shows is `ProjectChangeSetReads`'s
-(`project_change_set_reads.py`), which this service builds on.
-
-State transitions themselves are `ChangeSetService`'s (D-5); this service adds what the
-project content needs around them. Checks run after every commit that changes something,
-and on resubmit, through the check contract; each run is stored for the head it checked,
-and the conflict check (reviews.md R-5) follows each run on the same head.
-"""
+the checks (D-11 to D-13), around `ChangeSetService`'s transitions (D-5) and on
+`ProjectChangeSetReads`. Checks run after every commit that changes something and on
+resubmit; each run is stored for its head, and the conflict check (R-5) follows it."""
 
 from __future__ import annotations
 
@@ -33,6 +28,7 @@ from dmw.content.services.change_sets.edit_planning import (
     PinAdmission,
     plan_project_edits,
 )
+from dmw.content.services.change_sets.head_checks import check_for_review
 from dmw.content.services.change_sets.main_updates import update_from_main_in_store
 from dmw.content.services.change_sets.project_change_set_reads import ProjectChangeSetReads
 from dmw.content.services.change_sets.proposal_retries import (
@@ -362,6 +358,10 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         await self._change_sets.resubmit_change_set(change_set_id, actor=actor, reason=reason)
         await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
+
+    async def check_for_review(self, change_set_id: ChangeSetId, *, once: bool) -> CheckRun:
+        """The review page's check of the head (`head_checks.check_for_review`)."""
+        return await check_for_review(self._context, self, change_set_id, once=once)
 
     async def run_checks(self, change_set_id: ChangeSetId) -> CheckRun:
         """Check the whole model at the change set's head and store the report for it;

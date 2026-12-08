@@ -13983,7 +13983,7 @@
       },
       "OpenDecisionsBody": {
         "additionalProperties": false,
-        "description": "The decisions merge admission leaves the caller at this head (module B's count; the\nweb renders it, never recounts it).",
+        "description": "What merge admission leaves the caller to do next at this head (module B's step; the\nweb says it, never works it out again).",
         "properties": {
           "approval_items": {
             "description": "Items that still need another curator's approval once the caller merges.",
@@ -13991,34 +13991,9 @@
             "title": "Approval Items",
             "type": "array"
           },
-          "blocked": {"title": "Blocked", "type": "boolean"},
-          "confirmation": {
-            "description": "The merge asks the one acknowledgement.",
-            "title": "Confirmation",
-            "type": "boolean"
-          },
-          "count": {"title": "Count", "type": "integer"},
-          "covered_findings": {
-            "description": "The open findings that confirmation covers, without its questions.",
-            "title": "Covered Findings",
-            "type": "integer"
-          },
-          "covered_questions": {
-            "description": "The questions the change adds or changes that check nothing, which the same confirmation covers.",
-            "title": "Covered Questions",
-            "type": "integer"
-          },
           "next_step": {"$ref": "#/components/schemas/NextStep"}
         },
-        "required": [
-          "blocked",
-          "confirmation",
-          "covered_findings",
-          "covered_questions",
-          "approval_items",
-          "count",
-          "next_step"
-        ],
+        "required": ["next_step", "approval_items"],
         "title": "OpenDecisionsBody",
         "type": "object"
       },
@@ -35811,6 +35786,18 @@
             "name": "change_set_id",
             "required": true,
             "schema": {"title": "Change Set Id", "type": "string"}
+          },
+          {
+            "description": "The review page's own start on an unchecked head: answers with the head's stored run or the one in progress, and never runs a head twice.",
+            "in": "query",
+            "name": "once",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "The review page's own start on an unchecked head: answers with the head's stored run or the one in progress, and never runs a head twice.",
+              "title": "Once",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

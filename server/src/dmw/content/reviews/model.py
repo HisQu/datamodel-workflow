@@ -220,23 +220,14 @@ class NextStep(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class OpenDecisions:
-    """The decisions merge admission leaves at a head for the caller, and only those: unmarked
-    units and findings shown only to look at are reading, not decisions (3 Dec)."""
+    """What merge admission leaves the caller to do next at a head, and only that: unmarked
+    units and findings shown only to look at are reading, not decisions (3 Dec). One step at a
+    time: a check or a block comes before the confirmation it would make moot (the review page
+    said "2 open decisions" where one check settled both)."""
 
-    blocked: bool
-    confirmation: bool
-    """The merge asks the one acknowledgement with a reason (`OpenFindings.any`)."""
-    covered_findings: int
-    """The open findings that one confirmation covers, without its questions."""
-    covered_questions: int
-    """The questions the change adds or changes that check nothing (`not_checked`), which the
-    same confirmation covers: a question without an expected answer is no finding (#241)."""
-    approval_items: tuple[ItemLocation, ...]
     next_step: NextStep
-
-    @property
-    def count(self) -> int:
-        return int(self.blocked) + int(self.confirmation) + len(self.approval_items)
+    approval_items: tuple[ItemLocation, ...]
+    """Items still waiting for another curator's approval once the caller merges."""
 
 
 @dataclass(frozen=True, slots=True)
