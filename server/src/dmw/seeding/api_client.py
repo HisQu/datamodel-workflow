@@ -196,15 +196,22 @@ class _ItemUsageRead(_Read):
 class DmwApiClient:
     transport: HttpTransport
     _bearer_token: str | None = None
+    _account: SignedInUser | None = None
 
     def log_in(self, email: str, password: str) -> SignedInUser:
         body: JsonValue = {"email": email, "password": password, "transport": "bearer"}
         started = self._call("POST", "/accounts/sessions", _StartedSessionRead, json_body=body)
-        self._bearer_token = started.session_token
+        self._bearer_token, self._account = started.session_token, started.session.user
         return started.session.user
 
     def signed_in_user(self) -> SignedInUser:
         return self._call("GET", "/accounts/sessions/current", _SessionRead).user
+
+    def account_id(self) -> str:
+        """The ID of the account this client signed in as, asked once."""
+        if self._account is None:
+            self._account = self.signed_in_user()
+        return self._account.id
 
     def projects(self) -> list[ProjectSummary]:
         return self._call_list("GET", "/projects", ProjectSummary)
