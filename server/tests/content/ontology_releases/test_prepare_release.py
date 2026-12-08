@@ -12,6 +12,8 @@ import json
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from rdflib import Graph
+from rdflib.compare import isomorphic
 
 from dmw.content.public.process import ArtifactContent, ArtifactMediaType
 from dmw.content.public.project import (
@@ -69,6 +71,8 @@ TARGET: Final[JsonValue] = {
     "dry_run": True,
     "files": {
         "main": ["onto.ttl", "onto/{version}.ttl"],
+        "main_jsonld": ["onto.jsonld", "onto/{version}.jsonld"],
+        "main_rdfxml": ["onto.rdf", "onto/{version}.rdf"],
         "base": ["onto/{version}-base.ttl"],
         "full": ["onto/{version}-full.ttl"],
         "shapes": ["onto/{version}-shapes.ttl"],
@@ -150,6 +154,10 @@ async def test_a_release_holds_odk_artefacts_at_the_targets_paths(
     assert set(files) == {
         "onto.ttl",
         "onto/2.1.0.ttl",
+        "onto.jsonld",
+        "onto/2.1.0.jsonld",
+        "onto.rdf",
+        "onto/2.1.0.rdf",
         "onto/2.1.0-base.ttl",
         "onto/2.1.0-full.ttl",
         "onto/2.1.0-shapes.ttl",
@@ -179,6 +187,24 @@ async def test_a_release_holds_odk_artefacts_at_the_targets_paths(
     assert "reasonable" in report
     assert "2.1.0: monks live in monasteries." in release.body
     assert "`onto/2.1.0-full.ttl`" in release.body
+
+
+@pytest.mark.asyncio
+async def test_the_main_artefact_in_json_ld_and_rdf_xml_is_the_main_graph(
+    content_module: ContentModule,
+) -> None:
+    # The ontology's IRI serves each syntax a client asks for; every one is the same graph.
+    release = await _prepare(content_module, expected=True)
+    files = {file.path: file.content for file in release.files}
+    main = Graph().parse(data=files["onto/2.1.0.ttl"], format="turtle")
+
+    for path, syntax in (
+        ("onto.jsonld", "json-ld"),
+        ("onto/2.1.0.jsonld", "json-ld"),
+        ("onto.rdf", "xml"),
+        ("onto/2.1.0.rdf", "xml"),
+    ):
+        assert isomorphic(Graph().parse(data=files[path], format=syntax), main), path
 
 
 @pytest.mark.asyncio

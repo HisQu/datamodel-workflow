@@ -40,6 +40,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import rdf_item_body
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.rdf.ports import RdfSerialisation
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.checks import CheckStatus, RdfGraphSource
@@ -120,12 +121,10 @@ class OntologyReleaseService:
         )
         # Canonical, so a release made again (a dry run, a publish after a stop) has the same
         # bytes: the engine's blank node labels differ from run to run.
-        full = replace(
-            materialised,
-            turtle=await in_worker_thread(
-                lambda: _canonical(materialised.turtle, materialised.inferred_triple_count)
-            ),
+        full_graph = await in_worker_thread(
+            lambda: _canonical(materialised.turtle, materialised.inferred_triple_count)
         )
+        full = replace(materialised, turtle=full_graph.turtle)
         publication = await self._target(target)
         artefacts = await in_worker_thread(
             lambda: self._artefacts(
@@ -133,6 +132,7 @@ class OntologyReleaseService:
                 header=header,
                 base=base,
                 full=full,
+                full_graph=full_graph,
                 gate=gate,
                 documentation=documentation,
                 record=record,
@@ -163,6 +163,7 @@ class OntologyReleaseService:
         header: ReleaseHeader,
         base: bytes,
         full: MaterialisedGraph,
+        full_graph: _FullGraph,
         gate: CheckReport,
         documentation: bytes,
         record: ReleaseRecord,
@@ -171,9 +172,11 @@ class OntologyReleaseService:
             self._context.open_store(version.collection_id), version.commit, CheckedGraph.MODEL
         )
         artefacts = {
-            ReleaseArtefact.MAIN: full.turtle,
+            ReleaseArtefact.MAIN: full_graph.turtle,
+            ReleaseArtefact.MAIN_JSONLD: full_graph.json_ld,
+            ReleaseArtefact.MAIN_RDFXML: full_graph.rdf_xml,
             ReleaseArtefact.BASE: base,
-            ReleaseArtefact.FULL: full.turtle,
+            ReleaseArtefact.FULL: full_graph.turtle,
             ReleaseArtefact.QUESTIONS: questions_json(
                 header, checks.competency_question_checks, gate
             ),
@@ -229,13 +232,28 @@ class OntologyReleaseService:
             ) from error
 
 
-def _canonical(turtle: bytes, triple_count: int) -> bytes:
-    """The graph in module B's canonical Turtle (content D-9). Module D bounded the closure;
-    its count bounds the parse."""
+@dataclass(frozen=True, slots=True)
+class _FullGraph:
+    """The full graph in each syntax the release writes it in, all from one canonical graph."""
+
+    turtle: bytes
+    json_ld: bytes
+    rdf_xml: bytes
+
+
+def _canonical(turtle: bytes, triple_count: int) -> _FullGraph:
+    """The graph in module B's canonical Turtle (content D-9), and the same canonical triples
+    in sorted order as JSON-LD and RDF/XML. Module D bounded the closure; its count bounds the
+    parse."""
     syntax = OxigraphRdfSyntax()
     parsed = syntax.parse_turtle(turtle, maximum_triples=triple_count)
     graph = canonical_graph(parsed.triples, syntax)
-    return turtle_text(graph, header_lines=(), prefixes=parsed.prefixes).encode("utf-8")
+    triples = graph.sorted_triples()
+    return _FullGraph(
+        turtle=turtle_text(graph, header_lines=(), prefixes=parsed.prefixes).encode("utf-8"),
+        json_ld=syntax.serialise(triples, RdfSerialisation.JSON_LD, prefixes=parsed.prefixes),
+        rdf_xml=syntax.serialise(triples, RdfSerialisation.RDF_XML, prefixes=parsed.prefixes),
+    )
 
 
 def _header(base: bytes) -> ReleaseHeader:

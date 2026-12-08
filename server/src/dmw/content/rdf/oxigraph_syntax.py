@@ -1,4 +1,5 @@
-"""The `RdfSyntax` port on pyoxigraph (Rust): strict Turtle parsing and RDFC-1.0.
+"""The `RdfSyntax` port on pyoxigraph (Rust): strict Turtle parsing, RDFC-1.0, and writing
+JSON-LD and RDF/XML.
 
 pyoxigraph parses RDF 1.2, so this adapter rejects what DMW's RDF 1.1 terms cannot hold:
 triple terms and directional language strings. It never resolves relative IRIs: there is
@@ -7,22 +8,30 @@ no base, so they are syntax errors.
 
 from __future__ import annotations
 
+from io import BytesIO
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 import pyoxigraph
 
-from dmw.content.rdf.ports import ParsedTurtle
+from dmw.content.rdf.ports import ParsedTurtle, RdfSerialisation
 from dmw.content.rdf.terms import BlankNode, Iri, Literal, RdfTriple
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.content.rdf.terms import Subject, Term
 
 type _OxigraphSubject = pyoxigraph.NamedNode | pyoxigraph.BlankNode
 type _OxigraphTerm = pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.Literal
+
+_FORMATS: Final = MappingProxyType(
+    {
+        RdfSerialisation.JSON_LD: pyoxigraph.RdfFormat.JSON_LD,
+        RdfSerialisation.RDF_XML: pyoxigraph.RdfFormat.RDF_XML,
+    }
+)
 
 _UNSUPPORTED_TERM_MESSAGE: Final = (
     "RDF 1.2 triple terms are not supported; DMW stores RDF 1.1 graphs."
@@ -65,12 +74,7 @@ class OxigraphRdfSyntax:
 
     def canonicalise_blank_nodes(self, triples: Sequence[RdfTriple]) -> tuple[RdfTriple, ...]:
         dataset = pyoxigraph.Dataset(
-            pyoxigraph.Quad(
-                _oxigraph_subject(triple.subject),
-                pyoxigraph.NamedNode(triple.predicate.value),
-                _oxigraph_term(triple.object),
-            )
-            for triple in triples
+            pyoxigraph.Quad(*_oxigraph_parts(triple)) for triple in triples
         )
         dataset.canonicalize(pyoxigraph.CanonicalizationAlgorithm.RDFC_1_0)
         return tuple(
@@ -81,6 +85,32 @@ class OxigraphRdfSyntax:
             )
             for quad in dataset
         )
+
+    def serialise(
+        self,
+        triples: Sequence[RdfTriple],
+        syntax: RdfSerialisation,
+        *,
+        prefixes: Mapping[str, str],
+    ) -> bytes:
+        output = BytesIO()
+        pyoxigraph.serialize(
+            (pyoxigraph.Triple(*_oxigraph_parts(triple)) for triple in triples),
+            output,
+            _FORMATS[syntax],
+            prefixes=dict(sorted(prefixes.items())),
+        )
+        return output.getvalue()
+
+
+def _oxigraph_parts(
+    triple: RdfTriple,
+) -> tuple[_OxigraphSubject, pyoxigraph.NamedNode, _OxigraphTerm]:
+    return (
+        _oxigraph_subject(triple.subject),
+        pyoxigraph.NamedNode(triple.predicate.value),
+        _oxigraph_term(triple.object),
+    )
 
 
 def _subject(node: object) -> Subject:

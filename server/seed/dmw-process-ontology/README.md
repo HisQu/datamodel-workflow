@@ -12,7 +12,7 @@ its adequate" (`docs/sources/johannes-intent-2026-10-26.md`). This seed is that 
 | `items/competency-questions/` | CQ-01 and CQ-04 to CQ-14 of the 1.0.0 draft, each with its expected answer. CQ-02 needs a test graph that must fail (the release-2 defect), which the check contract can't hold yet (design pass X-05); CQ-03 is VS-02's German half, so the shape keeps it. |
 | `items/few-shot-examples/` | The test data the questions run on: a fictional Workflow as DMW writes it, and a fictional Thread's run. |
 | `items/artifacts/…-bindings.json` | The project's bindings: `released_module` is the process ontology, `publication_target` the publication artifact; it pins the DMW library once loaded. |
-| `items/artifacts/…-publication.json` | Where a release goes (`dmw-ontology-publication/1`): `HisQu/hisqu.github.io`, base `master`, a branch per version, the files in pull request #23's layout, `dry_run` on. |
+| `items/artifacts/…-publication.json` | Where a release goes (`dmw-ontology-publication/1`): `HisQu/hisqu.github.io`, base `master`, a branch per version, the files in pull request #23's layout plus `.jsonld` and `.rdf` beside each main `.ttl`, `dry_run` on. |
 
 The project inherits the DMW basis: the DMW library, whose core module is the process
 ontology the server ships (graph `process`): a release, or between releases the development

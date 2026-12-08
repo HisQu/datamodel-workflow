@@ -958,7 +958,7 @@ tracked separately (at the conflict branch of `item_merge.py`).
 | `VersionStore` | pygit2 adapter (here) | write blobs, trees and commits; read a file or blob; list files and references; diff two commits by file; merge base; first-parent log; atomic multi-ref compare-and-swap. |
 | `RepositoryHost` | `GitRepositoryHost` (here, M3-10) | create, archive and list repositories of kind `source` and `workspace`; apply the push policy and publish refs; pull mirrors; replayable `ref_updated` events. |
 | `CollectionRecords`, `ItemLocations`, `ChangeSetRecords`, `CheckRunRecords` | MongoDB adapters (here, collections `content_collections`, `content_item_locations`, `content_change_sets`, `content_check_runs`) over the kernel's `DocumentCollection` port | insert, find, list, conditional replace on a revision number; indexes created once by `ensure_ready`. |
-| `RdfSyntax` | pyoxigraph adapter (here) | parse Turtle into DMW's term types with its prefixes; canonicalise one blank-node component (RDFC-1.0). |
+| `RdfSyntax` | pyoxigraph adapter (here) | parse Turtle into DMW's term types with its prefixes; canonicalise one blank-node component (RDFC-1.0); write triples as JSON-LD or RDF/XML in the order given. |
 | `CheckEngine` | module D, through the kernel's check contract, injected at composition | run one `CheckRequest`, return one `CheckReport`. |
 | `StepCatalogue` | module C, injected at composition (D-14) | a tool by name and what it submits; selector versions; compaction parameter problems. |
 | `CorpusSearch` | MongoDB Search (default) or SQLite FTS5 (light) adapter (here, D-16) | search corpus versions with the typed query, indexing each on first use. |

@@ -4,8 +4,9 @@ The artefacts follow the OBO Foundry's release conventions as the Ontology Devel
 builds them (`docs/components/ontology-releases.md`): **base**, the module's own axioms, byte
 for byte the module (the file the server ships for DMW's own ontologies); **full**, base with
 the OWL 2 RL closure of the checks written in as ordinary axioms; the **main** artefact is the
-full one, as ODK's default `primary_release: full`. Beside them: the release's shapes, its
-competency questions with their results, the gate's report, and the documentation pages.
+full one, as ODK's default `primary_release: full`, also in JSON-LD and RDF/XML so one IRI
+can serve each syntax a client asks for. Beside them: the release's shapes, its competency
+questions with their results, the gate's report, and the documentation pages.
 
 Where each goes is the project's publication target, an artifact bound by the role
 `publication_target` (`dmw-ontology-publication/1`): a repository, a base branch, the branch
@@ -49,6 +50,10 @@ RepositoryPath = Annotated[str, AfterValidator(_repository_path)]
 class ReleaseArtefact(StrEnum):
     MAIN = "main"
     """The full artefact under the ontology's own name (ODK `primary_release: full`)."""
+    MAIN_JSONLD = "main_jsonld"
+    """The main artefact's graph in JSON-LD, for content negotiation."""
+    MAIN_RDFXML = "main_rdfxml"
+    """The main artefact's graph in RDF/XML, for content negotiation."""
     BASE = "base"
     FULL = "full"
     SHAPES = "shapes"
