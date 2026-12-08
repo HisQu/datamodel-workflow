@@ -32,12 +32,17 @@ def nested_value(value: JsonValue, *path: str) -> JsonValue:
     return value
 
 
+def review_findings(review: JsonValue) -> OpenFindings:
+    """What is open at the head of a review read as JSON (module B's `OpenFindings`)."""
+    return _OPEN_FINDINGS.validate_python(nested_value(review, "open_findings"))
+
+
 def unchecked_questions_acknowledgement(review: JsonValue) -> dict[str, JsonValue] | None:
     """The acknowledgement of a review open only for questions that check nothing (D-2),
     naming the runs it saw; `None` if anything else is open, which a curator looks at. What
     is open is module B's rule (`OpenFindings.any`), read from the review."""
     try:
-        findings = _OPEN_FINDINGS.validate_python(nested_value(review, "open_findings"))
+        findings = review_findings(review)
     except ValidationError:
         return None
     if not findings.unchecked_question_ids or replace(findings, unchecked_question_ids=()).any:
