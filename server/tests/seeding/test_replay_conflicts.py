@@ -26,9 +26,22 @@ LABELS = "01a00000-0000-7000-8000-0000000000e2"
 HEAD = "c0ffee0000000000000000000000000000000000"
 
 
+def _findings(conflicts: int) -> dict[str, JsonValue]:
+    """What is open at the head, as the review reads it: `conflicts` conflict findings."""
+    return {
+        "check_run_missing": False,
+        "failing_check_ids": [],
+        "not_runnable_check_ids": [],
+        "conflict_check_missing": False,
+        "conflict_finding_count": conflicts,
+        "needs_acknowledgement": conflicts > 0,
+    }
+
+
 def _review(*users: str, counted: int | None = None) -> dict[str, JsonValue]:
     """A review read with one conflict-level `term_used` finding per item in `users`, and a
     finding at level info, which needs no look."""
+    conflicts = len(users) if counted is None else counted
     findings: list[JsonValue] = [
         {"level": "conflict", "kind": "term_used", "term": TERM, "item": {"item_id": user}}
         for user in users
@@ -42,9 +55,10 @@ def _review(*users: str, counted: int | None = None) -> dict[str, JsonValue]:
     findings.append(notice)
     return {
         "review": {"checks": {"check_run_id": "fictional-check-run"}},
+        "open_findings": _findings(conflicts),
         "conflict_check": {
             "conflict_check_id": "fictional-conflict-check",
-            "counts": {"conflict": len(users) if counted is None else counted},
+            "counts": {"conflict": conflicts},
             "findings": findings,
             "dependents": [],
         },
@@ -60,12 +74,7 @@ def _state(conflicts: int) -> ReviewState:
                 "items": [],
             },
             "summary": {"caller_can_merge": True},
-            "open_findings": {
-                "failing_check_ids": [],
-                "not_runnable_check_ids": [],
-                "conflict_finding_count": conflicts,
-                "needs_acknowledgement": conflicts > 0,
-            },
+            "open_findings": _findings(conflicts),
         }
     )
 

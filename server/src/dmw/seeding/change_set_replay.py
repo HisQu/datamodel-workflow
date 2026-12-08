@@ -17,7 +17,13 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.history_versions import RecordedVersions, Standing, held_versions
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, open_conflicts, review_path
+from dmw.seeding.review_reads import (
+    WITHOUT_BLOCKS,
+    nested_value,
+    open_conflicts,
+    review_findings,
+    review_path,
+)
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -272,7 +278,8 @@ def _finish_replay(  # noqa: PLR0913 - the replay and its head, by keyword
     """End the replay as recorded, deciding on `head`, the replay's last write. False, and
     the replay left as it is, if someone committed after it: their edit is not seeding's to
     merge, scrap or send back. The server refuses a decision on a head that moved later."""
-    review = api.review(change_set_id)
+    checked = change_set.merged  # only a merge needs the head's checks
+    review = _checked_review(api, change_set_id, head) if checked else api.review(change_set_id)
     if review.review.head != head:
         return False
     if change_set.merged:
@@ -297,6 +304,19 @@ def _finish_replay(  # noqa: PLR0913 - the replay and its head, by keyword
             },
         )
     return True
+
+
+def _checked_review(api: DmwApiClient, change_set_id: str, head: str) -> ReviewState:
+    """The review once `head` is checked: a stop between a write and its checks leaves them
+    to run now. The server checks the head it has; one someone moved stays undecided."""
+    review = api.review(change_set_id)
+    findings = review.open_findings
+    if review.review.head == head and (
+        findings.check_run_missing or findings.conflict_check_missing
+    ):
+        api.json("POST", f"/content/change-sets/{change_set_id}/checks")
+        review = api.review(change_set_id)
+    return review
 
 
 def _restore_reviews(api: DmwApiClient, own_id: str, change_set: ReplayedChangeSet) -> None:
@@ -403,11 +423,13 @@ def _merge(
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
-    findings = state.open_findings
+    findings = review_findings(review)  # the same snapshot as the run IDs it acknowledges
     process_checks = _process_check_ids(review) if historical else set()
     stopping = [
         *(check for check in findings.failing_check_ids if check not in process_checks),
         *findings.not_runnable_check_ids,
+        # No merge acknowledges checks that never ran (`_checked_review` runs them first).
+        *(["none ran"] if findings.check_run_missing or findings.conflict_check_missing else []),
     ]
     if stopping:
         message = (
@@ -427,7 +449,7 @@ def _merge(
         change_set.merge_reason or f"Replayed from saved run {change_set.recorded_change_set_id}."
     )
     acknowledgement: JsonValue = None
-    if findings.needs_acknowledgement:
+    if findings.any:
         historical_note = (
             "Its process checks ran on today's process graph, which the version it recorded "
             "was not checked on. "

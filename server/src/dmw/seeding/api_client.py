@@ -133,8 +133,10 @@ class ChangeSetHead(_Read):
 
 
 class _OpenFindingsRead(_Read):
+    check_run_missing: bool
     failing_check_ids: list[str]
     not_runnable_check_ids: list[str]
+    conflict_check_missing: bool
     conflict_finding_count: int
     needs_acknowledgement: bool
 
