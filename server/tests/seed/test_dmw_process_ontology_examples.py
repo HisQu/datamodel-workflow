@@ -25,7 +25,7 @@ from dmw.kernel.checks import (
 )
 from dmw.kernel.config import load_settings
 from dmw.kernel.ids import ItemId
-from tests.seed.dmw_process_ontology_examples import EXAMPLES, SEED, WRITERS
+from tests.seed.dmw_process_ontology_examples import EXAMPLES, HEADERS, SEED, WRITERS
 from tests.seed.seed_files import declared_item_id
 
 PROCESS_SHAPES: Final = (
@@ -35,20 +35,22 @@ PROCESS_SHAPES: Final = (
 QUESTIONS: Final = SEED / "items" / "competency-questions"
 
 
-def _stored(name: str) -> Graph:
-    example = json.loads((EXAMPLES / name).read_bytes())
-    return Graph().parse(data=example["output_turtle"], format="turtle")
+def _stored(name: str) -> str:
+    return str(json.loads((EXAMPLES / name).read_bytes())["output_turtle"])
 
 
 @pytest.mark.parametrize("name", sorted(WRITERS))
 def test_each_published_example_is_what_dmw_writes(name: str) -> None:
     """Hand-written examples drifted from the writers and failed the published shapes (8 Dec).
-    A stored example states exactly the triples its writer writes for the fictional inputs;
+    A stored example states exactly the triples its writer writes for the fictional inputs,
+    under a header naming the dmw-process version it follows;
     `python -m tests.seed.dmw_process_ontology_examples` writes them again."""
-    stored, written = set(_stored(name)), set(WRITERS[name]())
+    text = _stored(name)
+    stored, written = set(Graph().parse(data=text, format="turtle")), set(WRITERS[name]())
 
     assert stored - written == set()
     assert written - stored == set()
+    assert text.startswith(HEADERS[name])
 
 
 def _item(kind: ProjectItemKind, path: Path) -> CheckedItemFile:
