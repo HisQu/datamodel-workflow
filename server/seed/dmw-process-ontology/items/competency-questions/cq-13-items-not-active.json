@@ -1,15 +1,15 @@
 {
-  "example_answer": "2: ex:items/tool-split-old | dmwp:Deprecated | ex:items/tool-split-letters; ex:items/wf-tag-latin | dmwp:Draft | .",
+  "example_answer": "2: the tool split_old | dmwp:Deprecated | the tool split_letters; the Workflow \"Tag Latin place names\" | dmwp:Draft | .",
   "expected_result": {
     "kind": "solutions",
     "rows": [
       [
-        "<https://dmw.example.org/items/tool-split-old>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309848737035>",
         "<https://w3id.org/hisqu/dmw/process#Deprecated>",
-        "<https://dmw.example.org/items/tool-split-letters>"
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30970a21cc6f>"
       ],
       [
-        "<https://dmw.example.org/items/wf-tag-latin>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57>",
         "<https://w3id.org/hisqu/dmw/process#Draft>",
         null
       ]

@@ -1,0 +1,21 @@
+{
+  "description": "Split the scanned letter book into letters.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "scan": {
+      "accepts": ["text_units"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "scan": {"input": "scan", "source": "input"}
+  },
+  "item_id": "01a257cc-b63f-7335-bd94-30943cd39b97",
+  "kind": "tool",
+  "limits": null,
+  "name": "Split the scan into letters",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a257cc-b63f-7335-bd94-30970a21cc6f@1111111111111111111111111111111111111111"
+}

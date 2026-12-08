@@ -1,0 +1,88 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 24000,
+      "reduce_in_order": []
+    },
+    "version": 1
+  },
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#TextUnit"}
+      ],
+      "default": null,
+      "description": "One letter of the book.",
+      "label": "Letter",
+      "name": "letter",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#decimal"}
+      ],
+      "default": 0.8,
+      "description": "How sure the agent must be to keep a place.",
+      "label": "Threshold",
+      "name": "threshold",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "A note for the agent.",
+      "label": "Note",
+      "name": "note",
+      "required": false
+    }
+  ],
+  "description": "Mark the place names in one letter, reading old spellings against the glossary.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "letter": {
+      "accepts": ["text_units"],
+      "required": true
+    },
+    "note": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "threshold": {
+      "accepts": ["text"],
+      "required": false
+    }
+  },
+  "item_id": "01a257cc-b63f-7335-bd94-309543497020",
+  "kind": "agent",
+  "limits": null,
+  "name": "Tag place names",
+  "output": {"kind": "instance_data", "required": true},
+  "placeholders": {
+    "glossary": {
+      "selector": {
+        "item": {"role": "place_glossary"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "letter": {"input": "letter", "source": "input"},
+    "note": {"input": "note", "source": "input"},
+    "threshold": {"input": "threshold", "source": "input"}
+  },
+  "prompt": "01a257cc-b63f-7335-bd94-30968271dd8b@3333333333333333333333333333333333333333",
+  "requirements": [
+    {"capability": "tools", "equals": true},
+    {"at_least": 128000, "capability": "context_tokens"}
+  ],
+  "session": {"mode": "isolated"},
+  "skills": [],
+  "tools": {
+    "dmw": [],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}
