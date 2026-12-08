@@ -407,6 +407,9 @@ dmwp:Tool a owl:Class ;
         "Eine Version eines geprüften Skripts, das der Connector ausführt, mit erklärter Schnittstelle, Laufzeitumgebung und Grenzen."@de ;
     obo:IAO_0000112 "ex:items/tool-split-letters/v1 schema:runtimePlatform \"python\" . A Python script."@en ,
         "ex:items/tool-split-letters/v1 schema:runtimePlatform \"python\" . Ein Python-Skript."@de ;
+    skos:scopeNote "A tool version declares its own inputs and outputs, so the domain of wfdesc:hasInput also makes it a wfdesc:Process: in wfdesc one script may both describe and implement a process. Not a step definition: a tool step definition places the tool's work in Workflows."@en ,
+        "Eine Werkzeugversion erklärt ihre eigenen Ein- und Ausgaben, daher macht der Definitionsbereich von wfdesc:hasInput sie auch zu einem wfdesc:Process: in wfdesc darf ein Skript einen Prozess zugleich beschreiben und implementieren. Keine Schrittdefinition: eine Werkzeugschritt-Definition bringt die Arbeit des Werkzeugs in Workflows."@de ;
+    rdfs:comment "wfdesc 1.0 (github.com/wf4ever/ro) defines a process implementation as \"the implementation that is invoked when running the wfdesc:Process, like a wf4ever:Script or wf4ever:WebService\"; the file the wfdesc namespace still serves (0.1.1) predates that class."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Bindings a owl:Class ;
