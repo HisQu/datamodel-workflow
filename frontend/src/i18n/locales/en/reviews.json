@@ -84,10 +84,24 @@
         "passCounted_one": "Gave {{count}} result, as expected.",
         "passCounted_other": "Gave {{count}} results, as expected."
       },
-      "consistency": {"fail": "Contradictions found.", "pass": "No contradiction found.", "passWithoutRuleSet": "No contradiction found by OWL 2 RL."},
-      "shapes": {"fail": "The checked data does not conform to the shapes.", "pass": "The checked data conforms to the shapes."},
-      "test_data": {"fail": "The shapes report other results than the test data expects.", "pass": "The shapes report what the test data expects."},
-      "unsatisfiable_classes": {"fail": "Classes found that can have no instances.", "pass": "No class found that can have no instances.", "passWithoutRuleSet": "No class found by OWL 2 RL that can have no instances."}
+      "consistency": {
+        "fail": "Contradictions found.",
+        "pass": "No contradiction found.",
+        "passWithoutRuleSet": "No contradiction found by OWL 2 RL."
+      },
+      "shapes": {
+        "fail": "The checked data does not conform to the shapes.",
+        "pass": "The checked data conforms to the shapes."
+      },
+      "test_data": {
+        "fail": "The shapes report other results than the test data expects.",
+        "pass": "The shapes report what the test data expects."
+      },
+      "unsatisfiable_classes": {
+        "fail": "Classes found that can have no instances.",
+        "pass": "No class found that can have no instances.",
+        "passWithoutRuleSet": "No class found by OWL 2 RL that can have no instances."
+      }
     },
     "title": "Checks of this version"
   },

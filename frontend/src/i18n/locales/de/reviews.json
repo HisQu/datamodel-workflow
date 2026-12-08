@@ -88,10 +88,24 @@
         "passCounted_one": "Gab {{count}} Ergebnis, wie erwartet.",
         "passCounted_other": "Gab {{count}} Ergebnisse, wie erwartet."
       },
-      "consistency": {"fail": "Widersprüche gefunden.", "pass": "Kein Widerspruch gefunden.", "passWithoutRuleSet": "OWL 2 RL fand keinen Widerspruch."},
-      "shapes": {"fail": "Die geprüften Daten entsprechen den Shapes nicht.", "pass": "Die geprüften Daten entsprechen den Shapes."},
-      "test_data": {"fail": "Die Shapes melden andere Ergebnisse, als die Testdaten erwarten.", "pass": "Die Shapes melden, was die Testdaten erwarten."},
-      "unsatisfiable_classes": {"fail": "Klassen gefunden, die keine Instanzen haben können.", "pass": "Keine Klasse gefunden, die keine Instanzen haben kann.", "passWithoutRuleSet": "OWL 2 RL fand keine Klasse, die keine Instanzen haben kann."}
+      "consistency": {
+        "fail": "Widersprüche gefunden.",
+        "pass": "Kein Widerspruch gefunden.",
+        "passWithoutRuleSet": "OWL 2 RL fand keinen Widerspruch."
+      },
+      "shapes": {
+        "fail": "Die geprüften Daten entsprechen den Shapes nicht.",
+        "pass": "Die geprüften Daten entsprechen den Shapes."
+      },
+      "test_data": {
+        "fail": "Die Shapes melden andere Ergebnisse, als die Testdaten erwarten.",
+        "pass": "Die Shapes melden, was die Testdaten erwarten."
+      },
+      "unsatisfiable_classes": {
+        "fail": "Klassen gefunden, die keine Instanzen haben können.",
+        "pass": "Keine Klasse gefunden, die keine Instanzen haben kann.",
+        "passWithoutRuleSet": "OWL 2 RL fand keine Klasse, die keine Instanzen haben kann."
+      }
     },
     "title": "Prüfungen dieser Version"
   },
