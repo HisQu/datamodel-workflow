@@ -76,18 +76,18 @@ describe("the session's own folder for Claude Code's auto memory", () => {
     expect(fs.statSync(folder.memoryRedirect).isDirectory()).toBe(true);
     await releaseWorkingFolder(folder);
     expect(fs.existsSync(folder.memoryRedirect)).toBe(false);
-  });
-
-  it("is made under DMW's data folder for a named workspace too, never in the workspace, and goes with the session", async () => {
-    const data = temporaryDirectory("memory-redirect-workspace");
-    const workspace = temporaryDirectory("fictional-workspace");
-    const named = { workspaces: { fictional: { path: workspace } } } as unknown as ConnectorConfiguration;
-    const folder = prepareWorkingFolder({ ...defaultPermissionProfile, workspace: "fictional" }, named, data, "0192f0d0-3333-7000-8000-000000000004", "claude-code");
-    expect(isInside(folder.memoryRedirect, path.resolve(sessionFoldersDirectory(data)))).toBe(true);
-    expect(isInside(folder.memoryRedirect, workspace)).toBe(false);
-    await releaseWorkingFolder(folder);
-    expect(fs.existsSync(folder.memoryRedirect)).toBe(false);
-    expect(fs.existsSync(workspace)).toBe(true);
+    // is made under DMW's data folder for a named workspace too, never in the workspace, and goes with the session.
+    {
+      const data = temporaryDirectory("memory-redirect-workspace");
+      const workspace = temporaryDirectory("fictional-workspace");
+      const named = { workspaces: { fictional: { path: workspace } } } as unknown as ConnectorConfiguration;
+      const folder = prepareWorkingFolder({ ...defaultPermissionProfile, workspace: "fictional" }, named, data, "0192f0d0-3333-7000-8000-000000000004", "claude-code");
+      expect(isInside(folder.memoryRedirect, path.resolve(sessionFoldersDirectory(data)))).toBe(true);
+      expect(isInside(folder.memoryRedirect, workspace)).toBe(false);
+      await releaseWorkingFolder(folder);
+      expect(fs.existsSync(folder.memoryRedirect)).toBe(false);
+      expect(fs.existsSync(workspace)).toBe(true);
+    }
   });
 
   it("is swept with a crashed session's folders at the next start", () => {

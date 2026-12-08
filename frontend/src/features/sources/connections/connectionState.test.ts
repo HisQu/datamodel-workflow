@@ -27,6 +27,11 @@ describe("source connection state", () => {
     const older = { ...connection, requests: [{ newCommit: "A", state: "started", thread: "old" }] } as const;
     expect(latestUpdateRequest(older)).toBeNull();
     expect(connectionStatus(older, { status: "ready", threadState: "saved", connectorOnline: false })).toBe("update_available");
+    // keeps the current Thread link when historical requests precede it.
+    {
+      const current = { newCommit: "B", state: "started", thread: "current" } as const;
+      expect(latestUpdateRequest({ ...connection, requests: [{ ...current, newCommit: "A", thread: "old" }, current] })).toBe(current);
+    }
   });
   it.each([["pending", "update_pending"], ["proposed", "update_running"], ["failed", "update_failed"]] as const)("preserves %s instead of claiming the Thread is running", (state, served) => {
     expect(connectionStatus({ ...connection, state: served, requests: [{ newCommit: "B", state, thread: null }] }, null)).toBe(state);
@@ -47,10 +52,6 @@ describe("source connection state", () => {
     const running = { ...connection, state: "update_running", requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
     expect(connectionStatus(running, { status: "failed", threadState: "live", connectorOnline: true })).toBe("failed");
     expect(connectionStatus(running, { status: "input", threadState: "live", connectorOnline: true })).toBe("waiting_for_you");
-  });
-  it("keeps the current Thread link when historical requests precede it", () => {
-    const current = { newCommit: "B", state: "started", thread: "current" } as const;
-    expect(latestUpdateRequest({ ...connection, requests: [{ ...current, newCommit: "A", thread: "old" }, current] })).toBe(current);
   });
   // Spec: removing an update's Run withdraws its request; the commit waits for "Update now", also on an automatic connection.
   it("offers a withdrawn commit for an update again instead of claiming it is queued", () => {

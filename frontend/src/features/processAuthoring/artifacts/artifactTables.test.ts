@@ -36,9 +36,7 @@ describe("glossary", () => {
     const rows = glossaryRows(content);
     expect(rows).toEqual([GOODWILL]);
     expect(glossaryContent(rows ?? [])).toEqual(content);
-  });
-
-  it("is not read from content of another shape", () => {
+    // is not read from content of another shape.
     expect(glossaryRows({ items: [] })).toBeNull();
     expect(glossaryRows({ terms: ["goodwill"] })).toBeNull();
   });

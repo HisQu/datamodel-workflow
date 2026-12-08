@@ -20,9 +20,7 @@ describe("reviewKeyAction", () => {
     expect(reviewKeyAction(press("["))).toBe("toggleOutline");
     expect(reviewKeyAction(press("]"))).toBe("toggleContext");
     expect(reviewKeyAction(press("q"))).toBeNull();
-  });
-
-  it("leaves modified keys alone", () => {
+    // leaves modified keys alone.
     expect(reviewKeyAction(press("j", { ctrlKey: true }))).toBeNull();
   });
 });

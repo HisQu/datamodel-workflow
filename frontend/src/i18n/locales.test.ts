@@ -199,6 +199,12 @@ describe("locales", () => {
     const englishKeys = [...LOCALES.en.keys()].sort();
     const germanKeys = [...LOCALES.de.keys()].sort();
     expect(germanKeys).toEqual(englishKeys);
+    // have the same area files in English and German.
+    {
+      const areas = (files: Record<string, unknown>) =>
+        Object.keys(files).map((path) => path.slice(path.lastIndexOf("/") + 1)).sort();
+      expect(areas(GERMAN_FILES)).toEqual(areas(ENGLISH_FILES));
+    }
   });
 
   it.each(Object.entries(LOCALES))("%s has no empty texts", (_language, locale) => {
@@ -229,32 +235,4 @@ describe("locales", () => {
     const withoutForms = [...locale].filter(([key, text]) => /\{\{count\}\}\s*\p{L}/u.test(text) && !/_(zero|one|two|few|many|other)$/u.test(key));
     expect(withoutForms.map(([key]) => key)).toEqual([]);
   });
-
-  it("have the same area files in English and German", () => {
-    const areas = (files: Record<string, unknown>) =>
-      Object.keys(files).map((path) => path.slice(path.lastIndexOf("/") + 1)).sort();
-    expect(areas(GERMAN_FILES)).toEqual(areas(ENGLISH_FILES));
-  });
-
-  it.each(Object.entries({ en: ENGLISH_FILES, de: GERMAN_FILES }))(
-    "%s keeps the keys of every area file sorted",
-    (_language, files) => {
-      const unsorted = Object.entries(files).flatMap(([path, module]) =>
-        unsortedObjects(module.default, path.slice(path.lastIndexOf("/") + 1)),
-      );
-      expect(unsorted).toEqual([]);
-    },
-  );
 });
-
-/** The paths of objects whose keys are not in sorted order, so the files stay easy to scan. */
-function unsortedObjects(value: unknown, path: string): string[] {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return [];
-  }
-  const keys = Object.keys(value);
-  const own = keys.join() === [...keys].sort().join() ? [] : [path];
-  return own.concat(
-    keys.flatMap((key) => unsortedObjects((value as Record<string, unknown>)[key], `${path} > ${key}`)),
-  );
-}

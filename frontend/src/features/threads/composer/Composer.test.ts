@@ -8,6 +8,19 @@ import { sendToChat } from "../../chatReferences/referenceTray";
 import Composer from "./Composer";
 import type { ComposerFacts } from "./answeringState";
 
+// Spec: CP-11, Q-93, SOT-06a: one short line where the outlook speaks, the reason worded as the LLM choice words it.
+describe("a Run whose route the host's connector can't run now", () => {
+  it.each([
+    ["no_key", "no API key"],
+    ["blocked", "key refused or no credit"],
+    ["not_logged_in", "not logged in"],
+    ["model_unavailable", "this LLM is not offered"],
+  ] as const)("says the agent can't answer: %s", async (reason, words) => {
+    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, routeUnavailableBecause: reason }, onFork: vi.fn() })); await Promise.resolve(); });
+    expect(container.textContent).toContain(`The agent can't answer on the PC this Run runs on: ${words}.`);
+  });
+});
+
 const TOOL = vi.hoisted(() => ({ kind: "tool", reference: "0190c2d4-1c2a-7b1e-9f00-0000000000a1@fictional", name: "expand_abbreviations" }) as const);
 
 const KEYS = vi.hoisted(() => ({ made: 0 }));
@@ -86,19 +99,6 @@ const click = async (label: string) => {
 };
 const sentMentions = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].mentions;
 
-// Spec: CP-11, Q-93, SOT-06a: one short line where the outlook speaks, the reason worded as the LLM choice words it.
-describe("a Run whose route the host's connector can't run now", () => {
-  it.each([
-    ["no_key", "no API key"],
-    ["blocked", "key refused or no credit"],
-    ["not_logged_in", "not logged in"],
-    ["model_unavailable", "this LLM is not offered"],
-  ] as const)("says the agent can't answer: %s", async (reason, words) => {
-    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, routeUnavailableBecause: reason }, onFork: vi.fn() })); await Promise.resolve(); });
-    expect(container.textContent).toContain(`The agent can't answer on the PC this Run runs on: ${words}.`);
-  });
-});
-
 describe("references sent to the chat while this Thread takes no messages (TR-B3-01)", () => {
   it("stay in view in the saved Thread's composer, beside its Fork, and can be dropped", async () => {
     const onFork = vi.fn();
@@ -137,9 +137,7 @@ describe("the fork a Run's message box offers where the viewer can't write (the 
     PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" };
     expect(await fork()).toBeUndefined();
     expect(invited()).toBe(false);
-  });
-
-  it("offers none, and invites to none, to a viewer without the right to open a fork", async () => {
+    // offers none, and invites to none, to a viewer without the right to open a fork.
     PAGE.onForkAt = null;
     PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "action" };
     expect(await fork()).toBeUndefined();
@@ -165,6 +163,19 @@ describe("text selected in another view and sent to the chat (F96)", () => {
     // A Thread entry it points at is a mention, as a typed one is.
     expect(sentMentions()).toEqual([{ kind: "entry", entry: ENTRY }]);
     expect(container.textContent).not.toContain("Letter");
+    // can be dropped before sending.
+    {
+      await act(async () => {
+        sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+        await Promise.resolve();
+      });
+      const remove = container.querySelector(`[aria-label="${i18n.t("chatReferences.remove", { name: "Letter" })}"]`);
+      await act(async () => { remove?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+      expect(container.textContent).not.toContain("Letter");
+      await type("Hello");
+      await click(i18n.t("threads.composer.send"));
+      expect(sentText()).toBe("Hello");
+    }
   });
 
   // Spec: Bärbel's session, 26 Nov (IM-THREAD): the chat window says it asks, not corrects, and the chosen action is
@@ -181,19 +192,6 @@ describe("text selected in another view and sent to the chat (F96)", () => {
     await type("Is this the right class?");
     await click(i18n.t("threads.composer.send"));
     expect(box()?.classList.contains("app-chosen-action")).toBe(false);
-  });
-
-  it("can be dropped before sending", async () => {
-    await act(async () => {
-      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
-      await Promise.resolve();
-    });
-    const remove = container.querySelector(`[aria-label="${i18n.t("chatReferences.remove", { name: "Letter" })}"]`);
-    await act(async () => { remove?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
-    expect(container.textContent).not.toContain("Letter");
-    await type("Hello");
-    await click(i18n.t("threads.composer.send"));
-    expect(sentText()).toBe("Hello");
   });
 });
 
@@ -235,9 +233,7 @@ describe("a tool picked into the message (W2-6)", () => {
     expect(textArea().value).toBe(`Expand this with ${TOOL.reference} `);
     await click(i18n.t("threads.composer.send"));
     expect(sentMentions()).toEqual([{ kind: "tool", tool: TOOL.reference }]);
-  });
-
-  it("is given to the agent the same way when Add… inserts it", async () => {
+    // is given to the agent the same way when Add… inserts it.
     await type("Expand this with ");
     await click(i18n.t("threads.composer.add"));
     expect(textArea().value).toContain(TOOL.reference);

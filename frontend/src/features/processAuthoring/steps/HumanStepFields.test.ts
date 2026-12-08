@@ -95,6 +95,9 @@ describe("Talk with the agent on a person step's review (F105)", () => {
     if (box === undefined) throw new Error("Missing the Talk choice");
     await click(box);
     expect(drafts.at(-1)?.response).toStrictEqual({ kind: "review_output", input: "annotations", comment: "optional" });
+    // opens a review that already offers a talk with Talk on.
+    await show({ ...REVIEW, response: { kind: "review_output", input: "annotations", comment: "optional", talk: "fictional-talk-step@a0" } });
+    expect(talkBox()?.checked).toBe(true);
   });
 
   it("offers Talk only for a review of an input", async () => {
@@ -104,10 +107,5 @@ describe("Talk with the agent on a person step's review (F105)", () => {
     expect(talkBox()).toBeUndefined();
     await show(REVIEW);
     expect(talkBox()).toBeDefined();
-  });
-
-  it("opens a review that already offers a talk with Talk on", async () => {
-    await show({ ...REVIEW, response: { kind: "review_output", input: "annotations", comment: "optional", talk: "fictional-talk-step@a0" } });
-    expect(talkBox()?.checked).toBe(true);
   });
 });

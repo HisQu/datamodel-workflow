@@ -17,6 +17,10 @@ it("collapses the message box while a review waits, until it is opened for that 
   expect(collapse(review, null)).toBe("review");
   expect(collapse(review, { by: "end", request: 21 })).toBeNull();
   expect(collapse(review, { by: "button", request: 21 })).toBeNull();
+  // shows it as before without a waiting step, and at a person step that reviews nothing.
+  expect(collapse(null, null)).toBeNull();
+  expect(collapse(request(30, { kind: "text" }), null)).toBeNull();
+  expect(collapse(request(31, { kind: "propose_change" }), null)).toBeNull();
 });
 
 it("collapses it again for a review that asks anew, as a talk renews it", () => {
@@ -31,12 +35,6 @@ it("shows it during a review while the chat holds something asked about, so what
 it("leaves a Run no agent answers in as it was, also at a review or by the person's choice: there is no message box to collapse", () => {
   expect(collapse(review, null, { agentAnswers: false })).toBeNull();
   expect(collapse(null, null, { agentAnswers: false, keptCollapsed: true })).toBeNull();
-});
-
-it("shows it as before without a waiting step, and at a person step that reviews nothing", () => {
-  expect(collapse(null, null)).toBeNull();
-  expect(collapse(request(30, { kind: "text" }), null)).toBeNull();
-  expect(collapse(request(31, { kind: "propose_change" }), null)).toBeNull();
 });
 
 it("keeps it collapsed by the person's choice everywhere, with or without a review", () => {

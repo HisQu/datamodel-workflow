@@ -142,14 +142,14 @@ describe("the span editor", () => {
     expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("Person: Ada Curatorpetitioner");
     await act(async () => { tag.blur(); await Promise.resolve(); });
     expect(document.body.querySelector(".app-anchored-tooltip")).toBeNull();
-  });
-
-  it("shows the spans under the pointer with their notes", async () => {
-    await render({});
-    const word = [...host.querySelectorAll("[data-annotation-source='true']")].find((node) => node.textContent.startsWith("Ada"));
-    if (word === undefined) throw new Error("Missing annotated text");
-    await act(async () => { word.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
-    expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("Person: Ada Curatorpetitioner");
+    // shows the spans under the pointer with their notes.
+    {
+      await render({});
+      const word = [...host.querySelectorAll("[data-annotation-source='true']")].find((node) => node.textContent.startsWith("Ada"));
+      if (word === undefined) throw new Error("Missing annotated text");
+      await act(async () => { word.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+      expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("Person: Ada Curatorpetitioner");
+    }
   });
 
   it("names a mark's kind whole on its chip, however short its words", async () => {

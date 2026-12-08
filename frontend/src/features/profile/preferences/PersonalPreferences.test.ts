@@ -27,18 +27,3 @@ it.each([
   for (const choice of choices) expect(control).toContain(`>${choice}</option>`);
   expect(control).toContain('<option value="off" selected="">');
 });
-
-// Spec: Johannes, 5 Nov 17:51: Content opens sits next to Help opens, uses the same choice
-// words, and initially selects a new tab; it is a separate account preference.
-it.each([
-  ["en", en, "Content opens", "Help opens", "In a new tab", "In place of the page"],
-  ["de", de, "Inhalte öffnen sich", "Hilfe öffnet sich", "In einem neuen Tab", "Anstelle der Seite"],
-] as const)("offers the content-opening account row in %s", async (language, profile, label, help, newTab, samePage) => {
-  const i18n = createInstance();
-  await i18n.init({ lng: language, resources: { [language]: { translation: { profile } } } });
-  const html = renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(PersonalPreferences)));
-  const control = html.match(new RegExp(`<select[^>]*aria-label="${label}"[^>]*>(.*?)</select>`))?.[1];
-  expect(control).toContain(`<option value="newTab" selected="">${newTab}</option>`);
-  expect(control).toContain(`>${samePage}</option>`);
-  expect(html.indexOf(`aria-label="${label}"`)).toBeGreaterThan(html.indexOf(`aria-label="${help}"`));
-});

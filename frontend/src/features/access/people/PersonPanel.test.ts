@@ -47,16 +47,6 @@ const show = async (managers: Panel["managers"], list: AccessList = LIST, groupC
   await render(list, managers.length);
 };
 
-// Spec: Sol critique C12 (21923ae51, PersonPanelBody.managers): the panel names the people who may
-// change this person's access, not their groups; Administrators where it names nobody.
-it("names the people who may change this person's access", async () => {
-  await show(["Ada Fiktiva", "Bruno Beispiel"]);
-  expect(container.textContent).toContain("Ada Fiktiva and Bruno Beispiel can change this access.");
-
-  await show([]);
-  expect(container.textContent).toContain(i18n.t("access.panel.managedByAdministrators"));
-});
-
 const group = (groupId: string, name: string, projectId: string | null, memberIds: readonly string[] = []): ListedGroup => ({
   groupId, name, parentId: null, projectId, system: null, grants: [], overrides: [], effective: [], fixed: [],
   memberIds, peopleIds: memberIds, manageable: true, membersManageable: true, removableMemberIds: [],
@@ -85,6 +75,16 @@ const CLARAS_CHANGES: PersonGroupChanges = {
 const ran = (): readonly string[] => vi.mocked(CHANGES.run).mock.calls.map(([change]) => change.done);
 const buttonNamed = (name: string) => [...container.querySelectorAll("button")].find((button) => button.textContent === name || button.getAttribute("aria-label") === name);
 const takeOut = (group: string) => i18n.t("access.takeOut", { name: "Clara Muster", group });
+
+// Spec: Sol critique C12 (21923ae51, PersonPanelBody.managers): the panel names the people who may
+// change this person's access, not their groups; Administrators where it names nobody.
+it("names the people who may change this person's access", async () => {
+  await show(["Ada Fiktiva", "Bruno Beispiel"]);
+  expect(container.textContent).toContain("Ada Fiktiva and Bruno Beispiel can change this access.");
+
+  await show([]);
+  expect(container.textContent).toContain(i18n.t("access.panel.managedByAdministrators"));
+});
 
 // Spec: Johannes, 4 Nov ("why can'T i administer groups in the users direct card, i would expect i can add
 // their permissions here or groups"; docs/sources/johannes-intent-2026-10-27-frontend.md). Rights come from

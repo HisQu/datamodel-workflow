@@ -92,9 +92,7 @@ describe("ReasonedChangeForm", () => {
     expect(input()?.readOnly).toBe(true);
     expect(container.textContent).toContain("You need “Change the project's rules”");
     expect(container.textContent).toContain("Ada Fiktiva can add you.");
-  });
-
-  it("lets whoever may change them edit, with nothing said about permissions", async () => {
+    // lets whoever may change them edit, with nothing said about permissions.
     await show(ALLOWED);
     expect(input()?.readOnly).toBe(false);
     expect(container.textContent).not.toContain("You need");

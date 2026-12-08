@@ -137,6 +137,9 @@ describe("workflowPorts", () => {
     expect(bindRefusal(withFind, PORTS, "decide_links", "links", { from_step: "find", part: "change_set" })).toBe("kindsDoNotFit");
     expect(inputsAccepting(withFind, PORTS, ["change_set"])).toEqual([]);
     expect(bindRefusal(withFind, PORTS, "gather_links", "annotations", { from_step: "find", part: "annotations" })).toBeNull();
+    // offers exactly the earlier parts that fit.
+    expect(bindableSources(withFind, PORTS, "decide_links", "links")).toEqual([{ from_step: "gather_links", part: "answer" }]);
+    expect(bindableSources(withFind, PORTS, "gather_links", "annotations")).toEqual([{ from_step: "find", part: "annotations" }]);
   });
 
   // Spec: F113: a line drawn on the canvas snaps only where the output may fill the input.
@@ -152,11 +155,6 @@ describe("workflowPorts", () => {
     expect(bindRefusal(withFind, PORTS, "gather_links", "annotations", { from_step: "decide_links", part: "comment" })).toBe("notEarlier");
     expect(bindRefusal(withFind, PORTS, "gather_links", "annotations", { from_step: "gather_links", part: "answer" })).toBe("sameStep");
     expect(bindRefusal(withFind, PORTS, "gather_links", "nothing", { from_step: "find", part: "annotations" })).toBe("noSuchSlot");
-  });
-
-  it("offers exactly the earlier parts that fit", () => {
-    expect(bindableSources(withFind, PORTS, "decide_links", "links")).toEqual([{ from_step: "gather_links", part: "answer" }]);
-    expect(bindableSources(withFind, PORTS, "gather_links", "annotations")).toEqual([{ from_step: "find", part: "annotations" }]);
   });
 
   // Spec: ADR-0043 D6 (Sol r2 R2-1, r3): what a use that binds abstract steps exports depends on its bindings, nested however deep, which only module B resolves, so the editor does not refuse it on kinds.

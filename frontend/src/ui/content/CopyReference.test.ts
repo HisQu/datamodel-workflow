@@ -17,11 +17,11 @@ describe("copy reference", () => {
     // The element the button points to holds the copied value, whatever else it carries.
     const description = new RegExp(`<[^>]*\\bid="${describedBy ?? ""}"[^>]*>([^<]*)<`).exec(html)?.[1];
     expect(description).toBe(REFERENCE);
-  });
-
-  it("takes a caller's accessible name", () => {
-    const html = renderToStaticMarkup(createElement(CopyReference, { value: REFERENCE, label: "Copy the item reference" }));
-    expect(html).toContain('aria-label="Copy the item reference"');
+    // takes a caller's accessible name.
+    {
+      const html = renderToStaticMarkup(createElement(CopyReference, { value: REFERENCE, label: "Copy the item reference" }));
+      expect(html).toContain('aria-label="Copy the item reference"');
+    }
   });
 
   it("copies the exact value and reports failure instead of throwing", async () => {

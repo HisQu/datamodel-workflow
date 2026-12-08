@@ -9,10 +9,10 @@ const vita = { documentId: "vita-1", version: "v1" };
 it("names the one document and the subject regest when a regest starts with its head", () => {
   const title = runTitle("Annotate", [{ document: vita, label: "Vita", segmentPath: "subentry.2" }, { document: vita, label: "Vita", segmentPath: "head" }], t);
   expect(title).toBe(`threads.prepare.run.titleOnDocument ${JSON.stringify({ name: "Annotate", document: "Vita #subentry.2" })}`);
-});
-
-it("counts the documents of entries from several documents", () => {
-  const other = { documentId: "vita-2", version: "v1" };
-  const title = runTitle("Annotate", [{ document: vita, label: "Vita", segmentPath: "head" }, { document: vita, label: "Vita", segmentPath: "subentry.1" }, { document: other, label: "Other" }], t);
-  expect(title).toBe(`threads.prepare.run.titleOnEntries ${JSON.stringify({ name: "Annotate", count: 2 })}`);
+  // counts the documents of entries from several documents.
+  {
+    const other = { documentId: "vita-2", version: "v1" };
+    const title = runTitle("Annotate", [{ document: vita, label: "Vita", segmentPath: "head" }, { document: vita, label: "Vita", segmentPath: "subentry.1" }, { document: other, label: "Other" }], t);
+    expect(title).toBe(`threads.prepare.run.titleOnEntries ${JSON.stringify({ name: "Annotate", count: 2 })}`);
+  }
 });

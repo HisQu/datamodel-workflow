@@ -1,6 +1,7 @@
-import fs from "node:fs";
+
 
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
 
 interface CarriedWheelsModule {
   readonly missingToolWheels: (manifestText: string, carriedFileNames: readonly string[], options: { readonly withoutGitWheels: boolean }) => readonly string[];

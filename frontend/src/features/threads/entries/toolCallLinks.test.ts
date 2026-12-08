@@ -24,15 +24,16 @@ describe("generic recorded tool item links", () => {
       { label: "fictional-change", href: appPaths.review("fictional-change"), inThisRun: false },
       { label: "entry 12", href: appPaths.thread("fictional-thread", 12), inThisRun: true },
     ]);
+    // ignores invalid values and entry links without a thread.
+    {
+      const { payload } = toolCall(1, { arguments: { change_set_id: 4, output_entry: 0, memory_id: null }, result_summary: { output_entry: 12 } });
+      expect(toolCallLinks(payload, words)).toEqual([]);
+    }
   });
   it("tells a fork's inherited call's output, an entry of the parent Run, from this Run's (Sol r1 S1)", () => {
     const { payload } = toolCall(1, { result_summary: { output_entry: 12 } });
     expect(toolCallLinks(payload, words, "fictional-parent", "fictional-fork")).toEqual([
       { label: "entry 12", href: appPaths.thread("fictional-parent", 12), inThisRun: false },
     ]);
-  });
-  it("ignores invalid values and entry links without a thread", () => {
-    const { payload } = toolCall(1, { arguments: { change_set_id: 4, output_entry: 0, memory_id: null }, result_summary: { output_entry: 12 } });
-    expect(toolCallLinks(payload, words)).toEqual([]);
   });
 });

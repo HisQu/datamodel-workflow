@@ -27,10 +27,10 @@ describe("a dataset version (F-5)", () => {
   it("reads a version whose mapping names no core ontology, as the shipped mapping does", () => {
     const version = readDatasetVersion(versionBody(null));
     expect(version).toMatchObject({ number: 1, members: ["t1#4"], coreOntology: null, packageQuads: 293 });
-  });
-
-  it("reads a version whose mapping names a core ontology", () => {
-    const core = { iri: "https://ontology.example/core", version_iri: "https://ontology.example/core/1", repository: "https://git.example/core", branch: "main", commit: "0".repeat(40) };
-    expect(readDatasetVersion(versionBody(core)).coreOntology).toEqual({ versionIri: core.version_iri, commit: core.commit });
+    // reads a version whose mapping names a core ontology.
+    {
+      const core = { iri: "https://ontology.example/core", version_iri: "https://ontology.example/core/1", repository: "https://git.example/core", branch: "main", commit: "0".repeat(40) };
+      expect(readDatasetVersion(versionBody(core)).coreOntology).toEqual({ versionIri: core.version_iri, commit: core.commit });
+    }
   });
 });

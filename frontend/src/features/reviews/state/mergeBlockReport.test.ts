@@ -16,6 +16,18 @@ it("pre-fills send-back with checks, shapes, readable focus, messages, and the o
   expect(comment).not.toContain("Name a founder.");
   expect(comment).toContain("- Rename this item");
   expect(comment).not.toContain("http://example.invalid/");
+  // Spec: Sol R3 S7: names the item name cache read replace an item version's hash.
+  // names an untouched item by the names it is given.
+  {
+    const review = fictionalBlockedReview();
+    const [first] = review.mergeBlocks.shapeViolations.introduced;
+    if (first === undefined) throw new Error("fixture");
+    const iri = "https://dmw.example.invalid/id/items/01a1890c-9795-724a-85bd-1f1002477d10/versions/88e736fb";
+    const onItem = { ...first, finding: { ...first.finding, focus: `<${iri}>` } };
+    const shapeViolations = { introduced: [onItem], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [], nonBlocking: NO_FINDINGS };
+    const comment = decisionComment("request_changes", { ...review, mergeBlocks: { ...review.mergeBlocks, shapeViolations } }, "", i18n.t, "en", { [iri]: "Fiktive Notizvorlage" });
+    expect(comment).toContain("Fictional shapes — Fiktive Notizvorlage: Name a diocese.");
+  }
 });
 
 // Spec: send-back defaults apply only to a blocked head; other comments stay as before.
@@ -80,16 +92,4 @@ it("fits the report to the server's comment limit", () => {
     expect(comment).toMatch(/and \d+ more/);
     expect(comment).toContain("My note");
   }
-});
-
-// Spec: Sol R3 S7: names the item name cache read replace an item version's hash.
-it("names an untouched item by the names it is given", () => {
-  const review = fictionalBlockedReview();
-  const [first] = review.mergeBlocks.shapeViolations.introduced;
-  if (first === undefined) throw new Error("fixture");
-  const iri = "https://dmw.example.invalid/id/items/01a1890c-9795-724a-85bd-1f1002477d10/versions/88e736fb";
-  const onItem = { ...first, finding: { ...first.finding, focus: `<${iri}>` } };
-  const shapeViolations = { introduced: [onItem], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [], nonBlocking: NO_FINDINGS };
-  const comment = decisionComment("request_changes", { ...review, mergeBlocks: { ...review.mergeBlocks, shapeViolations } }, "", i18n.t, "en", { [iri]: "Fiktive Notizvorlage" });
-  expect(comment).toContain("Fictional shapes — Fiktive Notizvorlage: Name a diocese.");
 });

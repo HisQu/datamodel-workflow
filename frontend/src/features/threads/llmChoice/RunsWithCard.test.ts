@@ -104,6 +104,14 @@ it("says nothing on a step that runs with the Thread's default; its host may giv
   await render(createElement(RunsWithCard, { plan: plan(false) }));
   thread.mayChoose = true;
   expect(container.textContent).toBe("");
+  // Spec: Sol R1 S1 with W-07: the start form says the default once; a step only where it has its own LLM.
+  // says nothing on a start step that runs with the start's default but its host's button.
+  {
+    const value = { projectId: "p", workflow: "w@1", contentVersion: "c@1", draft: { connectorId: "pc-b", route: modelA, stepRoutes: {} }, onDraftChange: () => undefined, disabled: false };
+    await render(createElement(StartRoutesContext.Provider, { value }, createElement(StartStepRoute, { plan: startStep })));
+
+    expect(container.textContent).toBe("Own LLM for this step");
+  }
 });
 
 it("says a step's own LLM where it has one", async () => {
@@ -127,6 +135,14 @@ it("tells a viewer who isn't the host nothing about whether the PC offers the LL
   thread.mayChoose = false;
   threadAs("live", "pc-b", modelA);
   await render(inRun(createElement(ThreadDefaultRunsWith)));
+  thread.mayChoose = true;
+
+  expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("Choose another");
+  // Spec: Sol R3 S9: a step's own LLM, seen by someone who isn't the host, is named, never judged.
+  // tells a viewer who isn't the host nothing about whether the PC offers a step's own LLM.
+  thread.mayChoose = false;
+  await render(createElement(RunsWithCard, { plan: plan(true) }));
   thread.mayChoose = true;
 
   expect(container.textContent).toContain("model-a");
@@ -158,14 +174,6 @@ it("judges a saved Thread's LLM on the PC that offers it", async () => {
 
 const startStep = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
 
-// Spec: Sol R1 S1 with W-07: the start form says the default once; a step only where it has its own LLM.
-it("says nothing on a start step that runs with the start's default but its host's button", async () => {
-  const value = { projectId: "p", workflow: "w@1", contentVersion: "c@1", draft: { connectorId: "pc-b", route: modelA, stepRoutes: {} }, onDraftChange: () => undefined, disabled: false };
-  await render(createElement(StartRoutesContext.Provider, { value }, createElement(StartStepRoute, { plan: startStep })));
-
-  expect(container.textContent).toBe("Own LLM for this step");
-});
-
 // Spec: R2-01 (SOT-06a) with CP-11: a step's own LLM picked while listed stays chosen once its ready agent lists no LLMs, since the server still runs it.
 it("keeps a start step's own LLM its agent no longer lists, as the server answers it", async () => {
   const listsNone = { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [], reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
@@ -190,16 +198,6 @@ it("brings a step's button back when its host cancels the picker", async () => {
 
   expect(container.querySelector('[role="listbox"]')).toBeNull();
   expect(container.textContent).toBe("Own LLM for this step");
-});
-
-// Spec: Sol R3 S9: a step's own LLM, seen by someone who isn't the host, is named, never judged.
-it("tells a viewer who isn't the host nothing about whether the PC offers a step's own LLM", async () => {
-  thread.mayChoose = false;
-  await render(createElement(RunsWithCard, { plan: plan(true) }));
-  thread.mayChoose = true;
-
-  expect(container.textContent).toContain("model-a");
-  expect(container.textContent).not.toContain("Choose another");
 });
 
 // Spec: Sol surface S13: a failed read of the LLMs is said with Retry, never turned into "nothing to choose".

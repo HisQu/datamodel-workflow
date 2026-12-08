@@ -103,17 +103,17 @@ describe("the new-tab page (SH-1a)", () => {
     expect(controller.getSnapshot().openRoutes).toEqual(["/documents", "/workflows"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/profile"]);
     expect(entries().map((entry) => entry.textContent)).toEqual(["Mein Profil"]);
-  });
-
-  // Spec: Sol review P2 1: an entry for the page the tab already shows leaves the list too, so the row under the
-  // pointer is never another closed tab's.
-  it("takes a chosen entry off the list even when this tab already shows its page", async () => {
-    await i18n.changeLanguage("en");
-    const { controller, newTab } = workspaceWithClosed("/documents", [["/workflows", "A"], ["/new-tab", "New tab"]]);
-    await show(controller, newTab);
-    expect(entries().map((entry) => entry.textContent)).toEqual(["New tab", "Process schemas"]);
-    await act(async () => { entries()[0]?.click(); await Promise.resolve(); });
-    expect(entries().map((entry) => entry.textContent)).toEqual(["Process schemas"]);
+    // Spec: Sol review P2 1: an entry for the page the tab already shows leaves the list too, so the row under the
+    // pointer is never another closed tab's.
+    // takes a chosen entry off the list even when this tab already shows its page.
+    {
+      await i18n.changeLanguage("en");
+      const { controller, newTab } = workspaceWithClosed("/documents", [["/workflows", "A"], ["/new-tab", "New tab"]]);
+      await show(controller, newTab);
+      expect(entries().map((entry) => entry.textContent)).toEqual(["New tab", "Process schemas"]);
+      await act(async () => { entries()[0]?.click(); await Promise.resolve(); });
+      expect(entries().map((entry) => entry.textContent)).toEqual(["Process schemas"]);
+    }
   });
 
   // Spec: the orchestrator's decision 5 of 19 Nov (a refused project's name shows nowhere) and Sol r2 S6: Recently

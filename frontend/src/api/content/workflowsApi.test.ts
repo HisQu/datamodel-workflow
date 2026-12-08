@@ -37,6 +37,7 @@ const LISTING = {
 };
 
 describe("decodeStepListing", () => {
+
   it("reads each step with its kind, source library, typed inputs and outputs", () => {
     const listing = decodeStepListing(LISTING);
     expect(listing.version).toBe("c0ffee1");
@@ -78,6 +79,7 @@ describe("decodeStepListing", () => {
 });
 
 describe("decodeWorkflowListing", () => {
+
   it("reads each Workflow's class and the general Workflow it is a kind of, in the shape the server sends", () => {
     const listing = decodeWorkflowListing({
       version: "c0ffee1",

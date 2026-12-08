@@ -35,10 +35,6 @@ describe("the connector's status for the tray (F50, CI-4.4)", () => {
     // A network stop has no pairing end; the parameter type admits only the two ending reasons.
     expect(pairingProblemSummary(null)).toBeNull();
   });
-  it("is ready when connected with an agent ready, and says when it works", () => {
-    expect(runningStatus(facts({})).summary).toEqual({ level: "ready", label: "Connected to dmw.example.invalid", detail: null });
-    expect(runningStatus(facts({ turnsRunning: 2 })).summary).toMatchObject({ level: "ready", label: "Working on 2 turns" });
-  });
 
   // Spec: design note §9 and A-22: a server that welcomes no tool_runs/2 is older than this
   // connector; its own refusal names the wrong remedy, so the connector names the right one and
@@ -65,6 +61,9 @@ describe("the connector's status for the tray (F50, CI-4.4)", () => {
     expect(runningStatus(facts({ hub: "backing_off" })).summary).toMatchObject({ level: "error", label: "Can't reach dmw.example.invalid" });
     const listed = runningStatus(facts({ agents: [agent("ready"), { ...agent("off"), agent_id: "codex" }] })).agents;
     expect(listed.map((entry) => entry.agent_id)).toEqual(["claude-code"]);
+    // is ready when connected with an agent ready, and says when it works.
+    expect(runningStatus(facts({})).summary).toEqual({ level: "ready", label: "Connected to dmw.example.invalid", detail: null });
+    expect(runningStatus(facts({ turnsRunning: 2 })).summary).toMatchObject({ level: "ready", label: "Working on 2 turns" });
   });
 
   it("takes only the tray's known requests", () => {

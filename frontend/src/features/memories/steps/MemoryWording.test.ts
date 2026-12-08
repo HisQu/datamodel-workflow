@@ -89,9 +89,7 @@ describe("a memory card's wording handed to its review step", () => {
     await click("Discard draft");
     expect(container.querySelector("[role=status]")).toBeNull();
     expect(button("Edit")).toBeUndefined();
-  });
-
-  it("loses nothing when the open editor changed nothing", async () => {
+    // loses nothing when the open editor changed nothing.
     await renderCard(false);
     await click("Edit");
 

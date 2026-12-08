@@ -10,9 +10,7 @@ import { runMarginsFit } from "./runMargins";
 it("fits the review's margins in a pane as wide as his, by narrowing the Run's column", () => {
   expect(runMarginsFit(989, 16)).toBe(true);
   expect(runMarginsFit(1920 - 240 - 48, 16)).toBe(true);
-});
-
-it("keeps the panes in the column where even a narrowed column leaves no room", () => {
+  // keeps the panes in the column where even a narrowed column leaves no room.
   expect(runMarginsFit(900, 16)).toBe(false);
   expect(runMarginsFit(0, 16)).toBe(false);
 });

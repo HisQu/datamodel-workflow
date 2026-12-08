@@ -219,24 +219,20 @@ describe("the ACP route against a scripted fake agent", () => {
 
   // Spec: F106 "Standard" is a preference: the first of its levels the session offers runs, else the agent's own; the turn
   // records the level that ran and is never refused for it (live 25 Nov: a default "xhigh" the session lacked failed the Run).
-  const standardLevels: [PreferredReasoningEfforts, string][] = [
-    [["xhigh", "high", "medium"], "high"],
-    [["xhigh"], "medium"],
+  // An agent without thought_level runs Standard on its own terms, and records no level.
+  const standardLevels: ["reasoning_efforts" | "complete", PreferredReasoningEfforts, string | undefined][] = [
+    ["reasoning_efforts", ["xhigh", "high", "medium"], "high"],
+    ["reasoning_efforts", ["xhigh"], "medium"],
+    ["complete", ["high"], undefined],
   ];
-  it.each(standardLevels)("runs Standard's levels %j on the first one the session offers, here %s", async (preferred, ran) => {
-    const test = setUp("reasoning_efforts", { route: { kind: "agent", agent_id: "fake", model_id: null, preferred_reasoning_efforts: preferred } });
-    await test.run();
-    expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { reasoning_effort: ran } });
-    expect(test.readRecord().promptSelection).toMatchObject({ effort: ran });
-  });
-
-  // Spec: F106 an agent without thought_level runs Standard on its own terms, and records no level.
-  it("runs Standard on an agent that offers no levels, recording none", async () => {
-    const test = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: null, preferred_reasoning_efforts: ["high"] } });
+  it.each(standardLevels)("runs Standard on an agent whose session offers %s: levels %j run on %s", async (scenario, preferred, ran) => {
+    const test = setUp(scenario, { route: { kind: "agent", agent_id: "fake", model_id: null, preferred_reasoning_efforts: preferred } });
     await test.run();
     const result = test.result.build();
     expect(result).toMatchObject({ outcome: "completed" });
-    expect(result.agent).not.toHaveProperty("reasoning_effort");
+    expect(result.agent.reasoning_effort).toBe(ran);
+    expect(Object.hasOwn(result.agent, "reasoning_effort")).toBe(ran !== undefined);
+    expect(test.readRecord().promptSelection?.effort).toBe(ran);
   });
 
   // Spec: F106 reports the model a new session starts with; continuing a chosen model must not replace that default.
@@ -381,6 +377,17 @@ describe("the ACP route against a scripted fake agent", () => {
     await running;
     expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "none" });
     await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+    // Spec: CN-11: the person's Stop reaches a turn whose session is still opening; nothing reached a provider.
+    // stops a turn at once while the agent has not answered session/new, and stops the adapter's tree.
+    {
+      const test = setUp("session_new_hangs");
+      const running = test.run();
+      await eventually(() => test.readRecord().grandchildPid !== undefined);
+      test.stop.abort("cancel");
+      await running;
+      expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "none" });
+      await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+    }
   });
 
   // Spec: CN-12 and IM-RULES P-B: a session/new never answered ends the turn at the limit, names stage and why, stops the tree.
@@ -389,17 +396,6 @@ describe("the ACP route against a scripted fake agent", () => {
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_failed", details: { stage: "session_new", reason: "timed_out" } } });
     expect(test.result.build().problem?.detail).toContain("did not answer in time while it opened a session");
-    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
-  });
-
-  // Spec: CN-11: the person's Stop reaches a turn whose session is still opening; nothing reached a provider.
-  it("stops a turn at once while the agent has not answered session/new, and stops the adapter's tree", async () => {
-    const test = setUp("session_new_hangs");
-    const running = test.run();
-    await eventually(() => test.readRecord().grandchildPid !== undefined);
-    test.stop.abort("cancel");
-    await running;
-    expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "none" });
     await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
   });
 
@@ -432,16 +428,16 @@ describe("the ACP route against a scripted fake agent", () => {
     await running;
     expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
     expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
-  });
-
-  // Spec: connector.md TA-5b (orchestrator, 30 Nov 17:47): a turn whose `initialize` is refused for a login proves
-  // nothing of the account, as for the probe; the turn still says the agent is not logged in.
-  it("leaves a kept failed sign-out as it is when a turn's initialize is refused for a login", async () => {
-    const test = setUp("initialize_auth_required");
-    await signOutFailed(test.accounts);
-    await test.run();
-    expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
-    expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
+    // Spec: connector.md TA-5b (orchestrator, 30 Nov 17:47): a turn whose `initialize` is refused for a login proves
+    // nothing of the account, as for the probe; the turn still says the agent is not logged in.
+    // leaves a kept failed sign-out as it is when a turn's initialize is refused for a login.
+    {
+      const test = setUp("initialize_auth_required");
+      await signOutFailed(test.accounts);
+      await test.run();
+      expect(test.result.build().problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in" } });
+      expect(test.accounts.state("fake")).toEqual({ kind: "operation_failed", cause: "sign_out_failed" });
+    }
   });
 
   // Spec: connector.md TA-5b (Sol round 6): a reason read from the error's words is the turn's diagnostic, never

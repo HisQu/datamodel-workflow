@@ -6,8 +6,8 @@ import { build } from "esbuild";
 import { expect, it, vi } from "vitest";
 
 import manifest from "../../package.json" with { type: "json" };
-import { runCommandLine } from "../../src/cli/commandLine.js";
 import { temporaryDirectory } from "../support/fixtures.js";
+import { runCommandLine } from "../../src/cli/commandLine.js";
 
 // Spec: BW-03, --version and -v print the connector's version and exit successfully.
 it("prints the version and exits 0 for the version flags", async () => {

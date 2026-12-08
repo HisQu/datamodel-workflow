@@ -62,10 +62,10 @@ describe("Git's own folder in a picked folder", () => {
   const golden = JSON.parse(fs.readFileSync(new URL("../../../../../schema/git-folder-names/golden.json", import.meta.url), "utf8")) as { readonly refused: readonly string[]; readonly accepted: readonly string[] };
   const read = (name: string) => name.replace(/<U\+([0-9A-F]{4})>/g, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)));
   const kept = (name: string) => withoutGitFolder([{ path: `${read(name)}/x` }], null).documents.length === 1;
-  it.each(golden.refused)("leaves out the golden name %s of Git's own folder", (name) => {
-    expect(kept(name)).toBe(false);
-  });
-  it.each(golden.accepted)("keeps the golden look-alike %s", (name) => {
-    expect(kept(name)).toBe(true);
-  });
+  it.each([...golden.refused.map((name) => [name, false] as const), ...golden.accepted.map((name) => [name, true] as const)])(
+    "keeps the golden name %s only if it is a look-alike of Git's own folder: %s",
+    (name, isKept) => {
+      expect(kept(name)).toBe(isKept);
+    },
+  );
 });

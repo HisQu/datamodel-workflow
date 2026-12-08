@@ -23,16 +23,16 @@ describe("a planned input an earlier step filled", () => {
     const [input] = readStepPlan(plan({ value_source: "wired_output", value: summary })).inputs;
     expect(input?.made).toEqual(summary);
     expect(input?.value).toBeNull();
+    // keeps a value another source gives as that value.
+    {
+      const [input] = readStepPlan(plan({ value_source: "workflow_default", value: "Keep it short." })).inputs;
+      expect(input?.value).toBe("Keep it short.");
+      expect(input?.made).toBeNull();
+    }
   });
 
   it("refuses a summary that breaks C's schema", () => {
     expect(() => readStepPlan(plan({ value_source: "carried_output", value: "Annotations of document fictional-1 with label list fictional-2:" }))).toThrow(JsonContractError);
-  });
-
-  it("keeps a value another source gives as that value", () => {
-    const [input] = readStepPlan(plan({ value_source: "workflow_default", value: "Keep it short." })).inputs;
-    expect(input?.value).toBe("Keep it short.");
-    expect(input?.made).toBeNull();
   });
 });
 
@@ -54,11 +54,11 @@ describe("a planned input's declared values", () => {
     });
     expect(stepInput?.domain).toEqual(domain);
     expect(prepared.inputs[0]?.domain).toEqual(domain);
-  });
-
-  it("declares nothing for an input that is no tool parameter", () => {
-    const [input] = readStepPlan(plan({ value_source: "missing", value: null, constraints: {} })).inputs;
-    expect(input?.domain).toEqual(OPEN_DOMAIN);
+    // declares nothing for an input that is no tool parameter.
+    {
+      const [input] = readStepPlan(plan({ value_source: "missing", value: null, constraints: {} })).inputs;
+      expect(input?.domain).toEqual(OPEN_DOMAIN);
+    }
   });
 
   it("refuses a bound that is not a number", () => {

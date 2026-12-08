@@ -106,18 +106,18 @@ describe("the person's own Claude Code and Codex on Windows, wherever their inst
     expect(foundOnWindows(claude, home)).toBe(older);
   });
 
-  it("never takes the Claude app itself for Claude Code", () => {
-    const home = temporaryDirectory("windows-home-app");
-    // The app's own claude.exe, as its classic installer puts it; a different program.
-    programAt(home, "AppData", "Local", "AnthropicClaude", "app-1.0.0", "claude.exe");
-    expect(foundOnWindows(claude, home)).toBeNull();
-  });
-
   it("never takes an app's own executable for the program, nor the command in a folder an install doesn't use", () => {
     const home = temporaryDirectory("windows-home-others");
     programAt(home, "AppData", "Local", "Microsoft", "WinGet", "Packages", "OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe", "codex-x86_64-pc-windows-msvc.exe");
     programAt(home, "AppData", "Local", "OpenAI", "Codex", "bin", "22cfb1d302613eae", "codex-command-runner.exe");
     expect(foundOnWindows(codex, home)).toBeNull();
+    // never takes the Claude app itself for Claude Code.
+    {
+      const home = temporaryDirectory("windows-home-app");
+      // The app's own claude.exe, as its classic installer puts it; a different program.
+      programAt(home, "AppData", "Local", "AnthropicClaude", "app-1.0.0", "claude.exe");
+      expect(foundOnWindows(claude, home)).toBeNull();
+    }
   });
 
   it("takes the native program npm's command script only forwards to, which the Claude adapter can start and the script can't (4 Nov)", () => {

@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { agentProgramLine, bundledOfferOf, checkAgentProgram, programFingerprint, versionIn } from "../../src/agentPrograms/agentPrograms.js";
+import { bundledOfferOf, checkAgentProgram, programFingerprint, agentProgramLine, versionIn } from "../../src/agentPrograms/agentPrograms.js";
 import { bundledProgramOf, managedProgramsFolder } from "../../src/agentPrograms/bundledPrograms.js";
 import { agentProgramOf, claudeAdapter, type AgentProgram } from "../../src/config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
@@ -33,6 +33,7 @@ const claudeAgent = agentFrom(`adapter = "${claudeAdapter}"`, `profile = "dedica
 const ownClaudeAgent = agentFrom(`adapter = "${claudeAdapter}"`, `profile = "dedicated"`, `program = "own"`);
 
 describe("the agent programs: bundled or the person's own (Johannes, 27 Oct)", () => {
+
   it("reads versions as the programs print them", () => {
     expect(versionIn("2.1.311 (Claude Code)")).toBe("2.1.311");
     expect(versionIn("codex-cli 0.164.0\n")).toBe("0.164.0");
@@ -111,12 +112,12 @@ describe("the agent programs: bundled or the person's own (Johannes, 27 Oct)", (
     const bundled = adapterEnvironment("claude-code", { ...claudeAgent, ...named }, dataDirectory, "dmw_only", {})["CLAUDE_CODE_EXECUTABLE"];
     expect(bundled).toContain(path.join("node_modules", "@anthropic-ai"));
     expect(adapterEnvironment("claude-code", { ...ownClaudeAgent, ...named }, dataDirectory, "dmw_only", {})["CLAUDE_CODE_EXECUTABLE"]).toBe(own);
-  });
-
-  it("hands a carried adapter the connector's own data folder, so a test connector's adapters unpack there", () => {
-    const dataDirectory = temporaryDirectory("adapter-data-folder");
-    const environment = adapterEnvironment("claude-code", { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: process.execPath } }, dataDirectory, "dmw_only", {});
-    expect(environment[dataDirectoryVariable]).toBe(dataDirectory);
+    // hands a carried adapter the connector's own data folder, so a test connector's adapters unpack there.
+    {
+      const dataDirectory = temporaryDirectory("adapter-data-folder");
+      const environment = adapterEnvironment("claude-code", { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: process.execPath } }, dataDirectory, "dmw_only", {});
+      expect(environment[dataDirectoryVariable]).toBe(dataDirectory);
+    }
   });
 
   it("starts a carried adapter as the connector itself, and refuses one it does not carry or whose own program is missing", () => {

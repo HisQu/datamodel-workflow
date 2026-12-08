@@ -36,6 +36,12 @@ describe("the server a command serves (F118)", () => {
     expect(selectServer(aheadThenFixed, {}).origin).toBe(hosted);
     const sameSecond = connectorWith([{ origin: demo, pairedAt: "2026-10-29T03:30:58.000Z" }, { origin: hosted, pairedAt: "2026-10-29T03:30:58.000Z" }], demo);
     expect(selectServer(sameSecond, {}).origin).toBe(demo);
+    // Spec: a refused credential drops its pairing, but the tray still serves that server to pair again.
+    // keeps serving the active server after its pairing was refused.
+    {
+      const context = connectorWith([{ origin: demo, pairedAt: "2026-10-27T10:00:00Z" }, { origin: hosted, pairedAt: null }], hosted);
+      expect(selectServer(context, {}).origin).toBe(hosted);
+    }
   });
 
   it("is the latest pairing time for pairings made before the record existed (connector 0.1.0), so the tray's run serves it", () => {
@@ -47,12 +53,6 @@ describe("the server a command serves (F118)", () => {
     const context = connectorWith([{ origin: demo, pairedAt: "2026-10-27T10:00:00.000Z" }, { origin: hosted, pairedAt: "2026-10-29T03:30:58.000Z" }], hosted);
     expect(selectServer(context, { server: demo }).origin).toBe(demo);
     expect(selectServer(connectorWith([{ origin: hosted, pairedAt: null }]), {}).origin).toBe(hosted);
-  });
-
-  // Spec: a refused credential drops its pairing, but the tray still serves that server to pair again.
-  it("keeps serving the active server after its pairing was refused", () => {
-    const context = connectorWith([{ origin: demo, pairedAt: "2026-10-27T10:00:00Z" }, { origin: hosted, pairedAt: null }], hosted);
-    expect(selectServer(context, {}).origin).toBe(hosted);
   });
 
   it("asks to pair when none is configured, or none is paired and no active server is recorded", () => {

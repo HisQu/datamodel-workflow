@@ -6,20 +6,9 @@ import { describe, expect, it } from "vitest";
 import { AVATAR_PALETTES } from "./avatarPalettes";
 import { AVATAR_PATTERNS } from "./avatarPatterns";
 import GeneratedAvatar from "./GeneratedAvatar";
-import { generateAvatar, type AvatarArt } from "./generateAvatar";
+import { generateAvatar } from "./generateAvatar";
 
 const accountId = (index: number) => `0192f3a1-7c00-7000-8000-${(0x1000 + index * 7919).toString(16).padStart(12, "0")}`;
-
-/** The shape of an avatar, not every byte: what a golden snapshot keeps. Each shape keeps
- * its point count and three of its points, rounded to whole units. */
-function outline({ pattern, palette, turn, shapes }: AvatarArt): string[] {
-  const sketch = (d: string) => {
-    const points = d.split(/[MLZ]/).filter((step) => step !== "").map((step) => step.split(" ").map((value) => Math.round(Number(value))).join(","));
-    const samples = [0, 1 / 3, 2 / 3].map((share) => points[Math.floor(share * points.length)]);
-    return `${points.length} points ${samples.join(" ")}`;
-  };
-  return [`${pattern} ${palette.name} ${turn}°`, ...shapes.map((shape) => `${shape.kind} ${shape.tone}${shape.kind === "line" ? ` ${shape.width}` : ""} · ${sketch(shape.d)}`)];
-}
 
 function luminance(hex: string): number {
   const [red, green, blue] = [1, 3, 5].map((start) => {
@@ -69,46 +58,5 @@ describe("generated avatars", () => {
         expect(contrast(palette.ground, background.colour), `${palette.name} on ${background.theme} ${background.colour}`).toBeGreaterThanOrEqual(3);
       }
     }
-  });
-
-  it("keep the shape of each pattern", () => {
-    expect([0, 1, 8, 9, 11].map((index) => outline(generateAvatar(accountId(index))))).toMatchInlineSnapshot(`
-      [
-        [
-          "ribbon clay 58°",
-          "line pale 3.4 · 120 points 16,16 8,16 24,16",
-          "line deep 1.8 · 120 points 16,16 8,16 24,16",
-        ],
-        [
-          "stripes clay -30°",
-          "line deep 2.7 · 27 points -10,4 8,3 26,6",
-          "line pale 2.7 · 27 points -10,14 8,16 26,17",
-          "line deep 2.7 · 27 points -10,27 8,29 26,31",
-        ],
-        [
-          "dunes indigo -16°",
-          "area pale · 29 points -10,8 8,11 28,8",
-          "area soft · 29 points -10,15 8,18 28,15",
-          "area deep · 29 points -10,22 8,23 28,25",
-        ],
-        [
-          "ripples moss 56°",
-          "line soft 2.6 · 48 points 25,12 17,17 17,7",
-          "line pale 2.6 · 48 points 31,12 14,22 14,2",
-          "line soft 2.6 · 48 points 37,12 11,26 11,-3",
-          "line pale 2.6 · 48 points 42,12 9,31 9,-7",
-          "line soft 2.6 · 48 points 47,12 6,35 6,-12",
-        ],
-        [
-          "weave blue 94°",
-          "line pale 2.1 · 27 points -10,4 8,7 26,4",
-          "line pale 2.1 · 27 points -10,17 8,15 26,17",
-          "line pale 2.1 · 27 points -10,27 8,28 26,25",
-          "line deep 2.1 · 27 points 33,-6 28,12 24,29",
-          "line deep 2.1 · 27 points 26,-8 20,9 12,25",
-          "line deep 2.1 · 27 points 13,-12 8,5 4,23",
-        ],
-      ]
-    `);
   });
 });

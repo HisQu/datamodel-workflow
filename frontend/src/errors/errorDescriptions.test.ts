@@ -3,10 +3,6 @@ import type { ProblemDetails } from "../api/http/problemDetails";
 import englishErrors from "../i18n/locales/en/errors.json";
 import { DESCRIBED_PROBLEM_CODES, describeUiError, UNDESCRIBED_PROBLEM_CODES } from "./errorDescriptions";
 
-function problem(code: string, status: number, requestId = ""): ProblemDetails {
-  return { type: `urn:dmw:error:${code}`, title: "", status, detail: "English detail", instance: "/", code, requestId, details: {} };
-}
-
 describe("a change that does not merge or parse (REV-02, review of 10 Nov)", () => {
   // Spec: each says what happened and what to do in the reader's language; the server's own explanation
   // follows where it names what to fix (the items changed on both sides, where the Turtle fails).
@@ -22,6 +18,10 @@ describe("a change that does not merge or parse (REV-02, review of 10 Nov)", () 
     });
   });
 });
+
+function problem(code: string, status: number, requestId = ""): ProblemDetails {
+  return { type: `urn:dmw:error:${code}`, title: "", status, detail: "English detail", instance: "/", code, requestId, details: {} };
+}
 
 describe("a repository line DMW can't read (3 Dec, Daniel's session)", () => {
   // Spec: the reader's language quotes the part DMW could not read, so the person sees what to change.
@@ -47,16 +47,14 @@ describe("describeUiError", () => {
     });
   });
 
-  // Spec: Sol r1 R1-03 of the run-recovery package (26 Nov): the version store's failure is on the server's side and says
-  // "Try again", so a read that failed with it offers the retry (a step's plan read, A3-11).
-  it("offers a retry when the content store failed", () => {
-    expect(describeUiError({ kind: "problem", problem: problem("content_store_failed", 500) }).retryable).toBe(true);
-  });
-
   // Spec: M1, the server's error registry decides whether trying again helps; the web app keeps no list of its own.
   it("offers a retry exactly where the server's registry says trying again helps", () => {
     expect(describeUiError({ kind: "problem", problem: problem("connector_busy", 503) }).retryable).toBe(true);
     expect(describeUiError({ kind: "problem", problem: problem("capability_mismatch", 422) }).retryable).toBe(false);
+    // Spec: Sol r1 R1-03 of the run-recovery package (26 Nov): the version store's failure is on the server's side and says
+    // "Try again", so a read that failed with it offers the retry (a step's plan read, A3-11).
+    // offers a retry when the content store failed.
+    expect(describeUiError({ kind: "problem", problem: problem("content_store_failed", 500) }).retryable).toBe(true);
   });
 
   // Spec: D-4 (Johannes, 2 Dec 17:22): a Run shows the agent's own failure words, redacted and bounded by the server,
@@ -68,6 +66,11 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: failed })).toMatchObject({ messageKey: "errors.problem.agent_failed.message", agentMessage: words });
     expect(describeUiError({ kind: "problem", problem: other }).agentMessage).toBeUndefined();
     expect(describeUiError({ kind: "problem", problem: problem("agent_failed", 502) }).agentMessage).toBeUndefined();
+    // shows the connector's reason when an agent is unavailable, such as a missing login (F-2).
+    {
+      const notLoggedIn = { ...problem("agent_unavailable", 503), detail: "The agent is not logged in on the host's PC." };
+      expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");
+    }
   });
 
   it("names an unknown code instead of passing it off as a known one", () => {
@@ -154,11 +157,6 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: problem("permission_denied", 403) }).messageKey).toBe("errors.problem.permission_denied.message");
   });
 
-  it("shows the connector's reason when an agent is unavailable, such as a missing login (F-2)", () => {
-    const notLoggedIn = { ...problem("agent_unavailable", 503), detail: "The agent is not logged in on the host's PC." };
-    expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");
-  });
-
   // Spec: IM-THREAD (30 Nov 11:29): a turn stopped by the LLM account's limit says so, not "the agent failed".
   it("reads an agent stopped by its account's limit as that, and other agent failures by their code", () => {
     const limited = { ...problem("agent_failed", 502), details: { reason: "usage_limit", limit: "weekly" } };
@@ -173,13 +171,13 @@ describe("describeUiError", () => {
     const limited = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 600 } };
     expect(describeUiError({ kind: "problem", problem: limited })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithLimit", messageValues: { seconds: 600 } });
     expect(describeUiError({ kind: "problem", problem: problem("turn_timed_out", 504) }).messageKey).toBe("errors.problem.turn_timed_out.message");
-  });
-
-  // Spec: threads.md T-3b: a draft-writing step whose turn timed out without a clean checked draft says nothing was
-  // handed in and what to do.
-  it("says a timed-out turn handed in no draft, where its record says so", () => {
-    const nothing = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 900, draft_handed_in: false } };
-    expect(describeUiError({ kind: "problem", problem: nothing })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithoutDraft", messageValues: { seconds: 900 } });
+    // Spec: threads.md T-3b: a draft-writing step whose turn timed out without a clean checked draft says nothing was
+    // handed in and what to do.
+    // says a timed-out turn handed in no draft, where its record says so.
+    {
+      const nothing = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 900, draft_handed_in: false } };
+      expect(describeUiError({ kind: "problem", problem: nothing })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithoutDraft", messageValues: { seconds: 900 } });
+    }
   });
 
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {
@@ -218,13 +216,13 @@ describe("a tool that failed (tool_failed, round-B release test)", () => {
     expect(description.titleKey).toBe("errors.problem.tool_failed.title");
     expect(description.technicalDetail).toBe("fictional_tool.py: line 12: KeyError 'regest'");
     expect(description.technicalDetailFolded).toBe(true);
-  });
-
-  // Spec: #208: a tool stopped at its memory limit says so in the step, not only behind Details.
-  it("says a tool reached its memory limit, with the limit behind Details", () => {
-    const detail = "The tool reached its memory limit of 8192 MB and was stopped.";
-    const description = describeUiError({ kind: "problem", problem: { ...problem("tool_failed", 502), detail, details: { reason: "memory_exhausted", exit_code: 71 } } });
-    expect(description).toMatchObject({ titleKey: "errors.problem.tool_failed.reasons.memory_exhausted.title", technicalDetail: detail });
+    // Spec: #208: a tool stopped at its memory limit says so in the step, not only behind Details.
+    // says a tool reached its memory limit, with the limit behind Details.
+    {
+      const detail = "The tool reached its memory limit of 8192 MB and was stopped.";
+      const description = describeUiError({ kind: "problem", problem: { ...problem("tool_failed", 502), detail, details: { reason: "memory_exhausted", exit_code: 71 } } });
+      expect(description).toMatchObject({ titleKey: "errors.problem.tool_failed.reasons.memory_exhausted.title", technicalDetail: detail });
+    }
   });
 });
 

@@ -17,10 +17,6 @@ describe("modelling issues (J-XD1)", () => {
     expect(modellingIssueOf({ problem: "Open.", occurrences: [] })).toEqual({ problem: "Open.", occurrences: [], cqs: [] });
   });
 
-  it("read an explicit null resolution as an open issue, as the server stores it", () => {
-    expect(modellingIssueOf({ problem: "Open.", occurrences: [], cqs: [], resolution: null })).toEqual({ problem: "Open.", occurrences: [], cqs: [] });
-  });
-
   it("cite a recorded result's statement by the server's reference and keep its revision", () => {
     const occurrence = statementOccurrence("01a24dac-0672-729a-bb35-16d38fb28698#4/r1", 3, ["invented", "office"]);
     expect(occurrence).toEqual({ statement: STATEMENT, quote: "invented … office" });
@@ -51,6 +47,8 @@ describe("modelling issues (J-XD1)", () => {
   it("fall back to the JSON editor for content that is no issue", () => {
     expect(modellingIssueOf({ occurrences: [] })).toBeNull();
     expect(modellingIssueOf({ problem: "x", occurrences: [{ quote: "no statement" }] })).toBeNull();
+    // read an explicit null resolution as an open issue, as the server stores it.
+    expect(modellingIssueOf({ problem: "Open.", occurrences: [], cqs: [], resolution: null })).toEqual({ problem: "Open.", occurrences: [], cqs: [] });
   });
 
   it("start from a statement through the artifact form's address", () => {

@@ -352,10 +352,8 @@ it("offers the acceptance Workflow, whose result is picked here, and not one tha
 // Spec: ADR-0043 D1, an abstract Workflow never starts a Run; entry points leave it out.
 it("does not offer an abstract Workflow", () => {
   expect(container.querySelector("fieldset")?.textContent ?? "").not.toContain("Fictional skeleton");
-});
-
-// Spec: #251, PG-6: a retired Workflow starts no new Run, so the chooser leaves it out, as module B's listing says.
-it("does not offer a retired Workflow", () => {
+  // Spec: #251, PG-6: a retired Workflow starts no new Run, so the chooser leaves it out, as module B's listing says.
+  // does not offer a retired Workflow.
   expect(container.querySelector("fieldset")?.textContent ?? "").not.toContain("Fictional retired reading");
 });
 

@@ -34,9 +34,7 @@ describe("sliceLens", () => {
     const slice = sliceOfEntries({ threadId: THREAD, entry: 10 }, entries);
     expect(slice?.iris).toEqual(new Set([`${EX}Cleric`, `${EX}Diocese`]));
     expect(slice?.proposed).toEqual({ changeSetId: "cs-2", head: "c3" });
-  });
-
-  it("is no slice when the entry holds no ontology terms", () => {
+    // is no slice when the entry holds no ontology terms.
     expect(sliceOfEntries({ threadId: THREAD, entry: 12 }, [output(12, changeSet("cs-1", "b2"))])).toBeNull();
   });
 

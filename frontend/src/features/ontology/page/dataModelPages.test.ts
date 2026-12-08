@@ -11,6 +11,9 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
     expect(dataModelPageOfPath(`/data-model/${COMMIT}/terms/t`)).toBe("terms");
     expect(dataModelPageOfPath("/data-model/instances/thread/9")).toBe("result");
     expect(dataModelPageOfPath("/data-model/releases/d1")).toBe("release");
+    // open the terms at the chosen model version, or the latest.
+    expect(versionedPagePath("terms", COMMIT)).toBe(`/data-model/${COMMIT}`);
+    expect(versionedPagePath("terms", null)).toBe("/data-model");
   });
 
   it("route a fixed segment to its page, never to a model version of that name", () => {
@@ -38,10 +41,5 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
     expect(namesOneResource("/data-model/releases/d1")).toBe(true);
     expect(namesOneResource("/data-model/instances")).toBe(false);
     expect(namesOneResource("/data-model/releases")).toBe(false);
-  });
-
-  it("open the terms at the chosen model version, or the latest", () => {
-    expect(versionedPagePath("terms", COMMIT)).toBe(`/data-model/${COMMIT}`);
-    expect(versionedPagePath("terms", null)).toBe("/data-model");
   });
 });

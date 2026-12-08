@@ -28,16 +28,19 @@ function inbox(waiting: readonly InboxEntry[], knowledge: readonly KnowledgeInbo
 
 it("lists nothing of its own for a review its deciding Run's row in view shows: the Run appears once", () => {
   expect(runlessWaiting(inbox([review("cs-1", "run-1")]), new Set(["run-1"]))).toEqual([]);
-});
-
-// Spec: the orchestrator, 5 Nov 08:32 (Johannes's screenshot on live): a sent-back change set a listed Run proposed, and a
-// knowledge-data result a listed Run made, each showed a second row above their Runs' rows.
-it("lists nothing of its own for a sent-back change set or a result whose Run's row is in view", () => {
-  const items = runlessWaiting(
-    inbox([], [result("run-extract#12")], [], [review("cs-questions", null, { origins: ["run-model#40"], state: "sent_back" })]),
-    new Set(["run-model", "run-extract"]),
-  );
-  expect(items).toEqual([]);
+  // Spec: the orchestrator, 5 Nov 08:32 (Johannes's screenshot on live): a sent-back change set a listed Run proposed, and a
+  // knowledge-data result a listed Run made, each showed a second row above their Runs' rows.
+  // lists nothing of its own for a sent-back change set or a result whose Run's row is in view.
+  {
+    const items = runlessWaiting(
+      inbox([], [result("run-extract#12")], [], [review("cs-questions", null, { origins: ["run-model#40"], state: "sent_back" })]),
+      new Set(["run-model", "run-extract"]),
+    );
+    expect(items).toEqual([]);
+  }
+  // Spec: P4: a follow-on MCP proposal retains its producing Run before a review subject is claimed.
+  // leaves a linked proposal without a review subject to its producing Run's row.
+  expect(runlessWaiting(inbox([review("second", null, { origins: ["run-1#7"] })]), new Set(["run-1"]))).toEqual([]);
 });
 
 it("keeps a waiting item no Run row in view owns, as a row that opens the decision", () => {
@@ -66,11 +69,6 @@ it("keeps a row for what waits on a Run whose row is folded away, not for what a
 it("identifies every Run a waiting review or result belongs to", () => {
   const runs = runsWaitingForMe(inbox([review("cs-1", "run-1"), review("cs-made", null, { origins: ["run-2#3"] })], [result("run-3#5")]));
   expect([...runs].sort()).toEqual(["run-1", "run-2", "run-3"]);
-});
-
-// Spec: P4: a follow-on MCP proposal retains its producing Run before a review subject is claimed.
-it("leaves a linked proposal without a review subject to its producing Run's row", () => {
-  expect(runlessWaiting(inbox([review("second", null, { origins: ["run-1#7"] })]), new Set(["run-1"]))).toEqual([]);
 });
 
 // Spec: the orchestrator's decision, 4 Nov 23:17 and 23:27: the person's own open proposals with no Run behind them go in

@@ -64,13 +64,6 @@ it.each([["en"], ["de"]])("names the deployed commit and its start in the help m
   expect(lastLine()?.getAttribute("title")).toBe(COMMIT);
 });
 
-it("shows no build line where the server names no deploy", async () => {
-  serverBuild.readServerBuild.mockResolvedValue({ commit: null, startedAt: STARTED });
-  await render("en");
-  await clickHelp();
-  expect(lastLine()).toBeNull();
-});
-
 // Spec: Sol r1 S1 on F160 (3 Nov): the page stays open across a deploy or a restart, and Help then
 // names the server that runs now, not the one the page first asked.
 it("names the deploy that runs when Help opens, not the one the page loaded with", async () => {
@@ -81,4 +74,13 @@ it("names the deploy that runs when Help opens, not the one the page loaded with
   serverBuild.readServerBuild.mockResolvedValue({ commit: "5c0ffee5c0ffee5c0ffee5c0ffee5c0ffee5c0ff", startedAt: "2026-11-03T17:30:00.000Z" });
   await clickHelp();
   expect(lastLine()?.textContent).toBe(`DMW 5c0ffee · ${formatDateTime("2026-11-03T17:30:00.000Z", "en")}`);
+});
+
+it("shows no build line where the server names no deploy", async () => {
+  serverBuild.readServerBuild.mockResolvedValue({ commit: null, startedAt: STARTED });
+  await render("en");
+  await clickHelp();
+  expect(document.querySelector('[role="menu"]')).not.toBeNull();
+  expect(serverBuild.readServerBuild).toHaveBeenCalled();
+  expect(lastLine()).toBeNull();
 });

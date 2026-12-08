@@ -44,15 +44,12 @@ describe("StepKindMark's person mark (WD-1+3)", () => {
     expect(mark?.textContent).toContain("Person input needed");
   });
 
-  it("adds nothing to a person step: its kind already says a person answers", async () => {
-    expect(await show("human", true)).toBeNull();
-  });
-
   it.each([
-    { needsPerson: false, case: "inputs covered" },
-    { needsPerson: undefined, case: "no plan" },
-  ])("adds nothing to an agent step with $case", async ({ needsPerson }) => {
-    expect(await show("agent", needsPerson)).toBeNull();
+    { kind: "human", needsPerson: true, case: "a person step: its kind already says a person answers" },
+    { kind: "agent", needsPerson: false, case: "an agent step with inputs covered" },
+    { kind: "agent", needsPerson: undefined, case: "an agent step with no plan" },
+  ] as const)("adds nothing to $case", async ({ kind, needsPerson }) => {
+    expect(await show(kind, needsPerson)).toBeNull();
   });
 
   it("adds nothing before the kinds' table arrives: it never guesses what a kind implies", async () => {

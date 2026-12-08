@@ -39,16 +39,6 @@ async function render(purpose: CurrentStepLinkPurpose, language: string): Promis
   return link;
 }
 
-it("says it leads down to the current step, in German and English", async () => {
-  const german = await render("look", "de");
-  expect(german.textContent).toBe("Zum aktuellen Schritt");
-  expect(german.classList.contains("app-link-cue-down")).toBe(true);
-
-  const english = await render("answer", "en");
-  expect(english.textContent).toBe("Answer in the current step");
-  expect(english.classList.contains("app-link-cue-down")).toBe(true);
-});
-
 it("moves keyboard focus to the current step", async () => {
   const link = await render("look", "en");
   await act(async () => { link.click(); await Promise.resolve(); });

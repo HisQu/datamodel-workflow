@@ -38,15 +38,15 @@ describe("checking a key before it is stored (Q-93, W-06)", () => {
     expect(asked).toEqual(["local force=true"]);
   });
 
-  it("never takes a failed listing for acceptance: a timeout says nothing about the key", async () => {
-    const { withGta } = gtaAnswering(new Error("socket hang up"));
-    expect((await checkApiKey(configuration, "fictional-key", "sk-fictional", withGta)).accepted).toBe(false);
-  });
-
   it("refuses a key the provider refuses, and accepts one whose account is only out of credit", async () => {
     const refused = gtaAnswering(new JsonRpcError(-32001, "refused", { gta_code: "authentication" }));
     expect((await checkApiKey(configuration, "fictional-key", "sk-fictional", refused.withGta)).routes[0]).toMatchObject({ accepted: false, problem: { code: "provider_authentication_failed" } });
     const broke = gtaAnswering(new JsonRpcError(-32001, "no credit", { gta_code: "insufficient_credits" }));
     expect((await checkApiKey(configuration, "fictional-key", "sk-fictional", broke.withGta)).accepted).toBe(true);
+    // never takes a failed listing for acceptance: a timeout says nothing about the key.
+    {
+      const { withGta } = gtaAnswering(new Error("socket hang up"));
+      expect((await checkApiKey(configuration, "fictional-key", "sk-fictional", withGta)).accepted).toBe(false);
+    }
   });
 });

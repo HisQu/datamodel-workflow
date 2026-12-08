@@ -20,8 +20,6 @@ it("names a part of a document by the document's name and the part's, linking to
   // Not even on hover (Sol review P2): raw IDs only under technical details (F77, F78, F94).
   expect(markup).not.toContain("title=");
   expect(markup).toContain(`href="${appPaths.sourceDocument({ documentId: "01a18638-doc", version: VERSION }, "head")}"`);
-});
-
-it("names a whole document by its name alone", () => {
+  // names a whole document by its name alone.
   expect(visibleText(render(`01a18638-doc@${VERSION}`))).toBe("10700441");
 });

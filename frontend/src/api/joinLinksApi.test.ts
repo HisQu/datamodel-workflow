@@ -7,9 +7,7 @@ describe("a join link's address (#192.2)", () => {
 
     expect(`${address.origin}${address.pathname}${address.search}`).toBe("https://dmw.example/join");
     expect(secretFromFragment(address.hash)).toBe("dmwj_fictional+/=");
-  });
-
-  it("reads no secret from an address without one", () => {
+    // reads no secret from an address without one.
     expect(secretFromFragment("")).toBe("");
     expect(secretFromFragment("#other=1")).toBe("");
   });

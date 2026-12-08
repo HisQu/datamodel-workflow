@@ -7,8 +7,8 @@ import { MemoryRouter } from "react-router";
 import { beforeAll, expect, it, vi } from "vitest";
 import type { ItemChange, Review } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
-import { itemKindText } from "../../../api/content/processTermWords";
 import ItemUnit from "./ItemUnit";
+import { itemKindText } from "../../../api/content/processTermWords";
 
 vi.mock("../conflicts/conflictTermNames", () => ({ useReviewTermNames: () => ({}) }));
 

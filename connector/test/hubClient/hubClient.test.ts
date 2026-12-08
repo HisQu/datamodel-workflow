@@ -4,16 +4,16 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
-import { hubConnectionStateMachine } from "../../src/hubClient/connectionStates.js";
 import { backoffDelayMilliseconds } from "../../src/timing/backoff.js";
 import { HubClient, type HubSessionDelegate } from "../../src/hubClient/hubClient.js";
 import { openWebSocket } from "../../src/hubClient/hubSocket.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import type { ConnectorPayloadOfType, ServerToConnectorMessage } from "../../src/protocol/messages.js";
-import { IllegalStateTransitionError } from "../../src/stateMachine/stateMachine.js";
 import { FakeHubServer } from "../fakes/fakeHubServer.js";
 import { eventually, protocolExamplesDirectory } from "../support/fixtures.js";
+import { hubConnectionStateMachine } from "../../src/hubClient/connectionStates.js";
+import { IllegalStateTransitionError } from "../../src/stateMachine/stateMachine.js";
 
 const connectorId = "0192f0d0-6666-7000-8000-000000000006";
 const exampleHello = (JSON.parse(fs.readFileSync(path.join(protocolExamplesDirectory, "connector.hello.json"), "utf8")) as {

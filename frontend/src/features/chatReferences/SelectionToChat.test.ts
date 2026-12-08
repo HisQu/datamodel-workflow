@@ -115,6 +115,12 @@ describe("selected text sent to the chat (F96)", () => {
     expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
   });
 
+  it("goes as the outer thing when the selection lies outside the inner one", async () => {
+    await select("Witnesses");
+    await ask();
+    expect(tray()).toEqual([{ ...SET, quote: "Witnesses" }]);
+  });
+
   it("goes once when the inner thing has the outer one's reference, as a label in its term card (PC-6)", async () => {
     const term = { reference: "https://example.invalid/charters#Charter", name: "Charter" };
     const label = createElement(SelectionToChat, { projectId: "fictional", subject: term, children: createElement("p", null, "Urkunde") });
@@ -213,11 +219,5 @@ describe("selected text sent to the chat (F96)", () => {
     await scrolled();
     await ask();
     expect(tray()).toContainEqual({ ...SEGMENT, quote: "Wido" });
-  });
-
-  it("goes as the outer thing when the selection lies outside the inner one", async () => {
-    await select("Witnesses");
-    await ask();
-    expect(tray()).toEqual([{ ...SET, quote: "Witnesses" }]);
   });
 });

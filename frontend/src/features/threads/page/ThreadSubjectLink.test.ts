@@ -35,19 +35,14 @@ async function rowLabel(language: string): Promise<{ text: string; title: string
 }
 
 it.each([
-  ["de", "Dokument"],
-  ["en", "Document"],
-])("names a Run's document 'Document' while its name is read, never by its ID (%s)", async (language, standIn) => {
-  vi.mocked(readSourceDocument).mockReturnValue(new Promise<never>(() => undefined));
+  ["de", "Dokument", "while its name is read"],
+  ["en", "Document", "while its name is read"],
+  ["de", "Dokument", "when its name cannot be read"],
+] as const)("names a Run's document 'Document' (%s: %s) %s, never by its ID", async (language, standIn, read) => {
+  if (read === "while its name is read") vi.mocked(readSourceDocument).mockReturnValue(new Promise<never>(() => undefined));
+  else vi.mocked(readSourceDocument).mockRejectedValue(new Error("fictional failure"));
   const { text, title } = await rowLabel(language);
   expect(text).toBe(standIn);
-  expect(title ?? "").not.toContain(DOCUMENT_ID);
-});
-
-it("names a Run's document 'Document' when its name cannot be read, never by its ID", async () => {
-  vi.mocked(readSourceDocument).mockRejectedValue(new Error("fictional failure"));
-  const { text, title } = await rowLabel("de");
-  expect(text).toBe("Dokument");
   expect(title ?? "").not.toContain(DOCUMENT_ID);
 });
 

@@ -183,23 +183,17 @@ it("in a Run's step, puts the outline and the context in the Run page's margins"
   expect(container.textContent).toContain("focus:");
   expect(container.textContent).not.toContain("outline");
   expect(container.textContent).not.toContain("context:");
-});
-
-// Spec: brief of 4 Nov: where the pane has no room for margins, and on the standalone review page, the outline and the
-// context stay beside the overview as today.
-it.each<[string, ReviewPlace, boolean]>([
-  ["a Run's step without margins", { kind: "step", threadId: "thread-1" }, false],
-  ["the review's own page", { kind: "address" }, true],
-])("in %s, keeps the outline and the context beside the overview", async (_name, place, marginsOffered) => {
-  review.subject = null;
-  review.units = true;
-  const margins = { left: document.createElement("div"), right: document.createElement("div") };
-  await show(place, marginsOffered ? margins : null);
-  review.units = false;
-  expect(container.textContent).toContain("outline");
-  expect(container.textContent).toContain("context:");
-  expect(margins.left.textContent).toBe("");
-  expect(margins.right.textContent).toBe("");
+  // In a Run's step without margins, and on the review's own page, they stay beside the overview.
+  for (const [place, marginsOffered] of [[{ kind: "step", threadId: "thread-1" }, false], [{ kind: "address" }, true]] as const) {
+    review.units = true;
+    const unused = { left: document.createElement("div"), right: document.createElement("div") };
+    await show(place, marginsOffered ? unused : null);
+    review.units = false;
+    expect(container.textContent).toContain("outline");
+    expect(container.textContent).toContain("context:");
+    expect(unused.left.textContent).toBe("");
+    expect(unused.right.textContent).toBe("");
+  }
 });
 
 // Spec: usability round 3, 4 Nov, P1: in a Run without room for margins, three panes in the column squeezed the review's

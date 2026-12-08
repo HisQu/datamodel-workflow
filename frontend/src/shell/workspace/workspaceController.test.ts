@@ -144,19 +144,19 @@ describe("the workspace owner (F90)", () => {
     await settle();
     expect(createPath(router.state.location)).toBe("/profile/memories");
     expect(address()).toBe("/profile/memories");
-  });
-
-  it("lets a page move its new tab before the tab registers its router, as /threads does (F108, Sol r2 N1)", async () => {
-    const { controller, active } = start("/documents");
-    controller.open(active(), "/threads", "newTab");
-    const fresh = active();
-    // TabHost creates the router at the tab's route, the page's effect moves the tab, then TabHost registers the router.
-    const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: ["/threads"] });
-    controller.open(fresh, "/threads/new?request=fictional", "active", true);
-    controller.mountTab(fresh, router);
-    await settle();
-    expect(createPath(router.state.location)).toBe("/threads/new?request=fictional");
-    expect(router.state.historyAction).toBe("REPLACE");
+    // lets a page move its new tab before the tab registers its router, as /threads does (F108, Sol r2 N1).
+    {
+      const { controller, active } = start("/documents");
+      controller.open(active(), "/threads", "newTab");
+      const fresh = active();
+      // TabHost creates the router at the tab's route, the page's effect moves the tab, then TabHost registers the router.
+      const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: ["/threads"] });
+      controller.open(fresh, "/threads/new?request=fictional", "active", true);
+      controller.mountTab(fresh, router);
+      await settle();
+      expect(createPath(router.state.location)).toBe("/threads/new?request=fictional");
+      expect(router.state.historyAction).toBe("REPLACE");
+    }
   });
 
   it("opens a route in place of the current one, without a step to go back to, when asked to replace (F108)", async () => {
@@ -439,28 +439,28 @@ describe("the workspace owner (F90)", () => {
     tab.state.blockers.get("draft")?.reset?.();
     await settle();
     expect(address()).toBe("/documents/d-1@v1");
-  });
-
-  it("keeps a Back the draft guard lets through, and the entries before and after it", async () => {
-    const { tabRouter, active, address, browser } = start("/threads");
-    const tab = tabRouter(active());
-    await tab.navigate("/documents");
-    await settle();
-    await tab.navigate("/documents/d-1@v1");
-    await settle();
-    tab.getBlocker("draft", () => true);
-    await browser.router.navigate(-1);
-    await settle();
-    tab.state.blockers.get("draft")?.proceed?.();
-    await settle();
-    tab.deleteBlocker("draft");
-    expect([address(), createPath(tab.state.location)]).toEqual(["/documents", "/documents"]);
-    await browser.router.navigate(-1);
-    await settle();
-    expect(address()).toBe("/threads");
-    await browser.router.navigate(2);
-    await settle();
-    expect(address()).toBe("/documents/d-1@v1");
+    // keeps a Back the draft guard lets through, and the entries before and after it.
+    {
+      const { tabRouter, active, address, browser } = start("/threads");
+      const tab = tabRouter(active());
+      await tab.navigate("/documents");
+      await settle();
+      await tab.navigate("/documents/d-1@v1");
+      await settle();
+      tab.getBlocker("draft", () => true);
+      await browser.router.navigate(-1);
+      await settle();
+      tab.state.blockers.get("draft")?.proceed?.();
+      await settle();
+      tab.deleteBlocker("draft");
+      expect([address(), createPath(tab.state.location)]).toEqual(["/documents", "/documents"]);
+      await browser.router.navigate(-1);
+      await settle();
+      expect(address()).toBe("/threads");
+      await browser.router.navigate(2);
+      await settle();
+      expect(address()).toBe("/documents/d-1@v1");
+    }
   });
 
   it("steps back from a page's own Back as the browser does, through a nested detour, and to the fallback with nothing before (F87, TR-A1-03)", async () => {

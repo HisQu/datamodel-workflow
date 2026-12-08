@@ -16,9 +16,9 @@ it("offers the runs on the same document at any version or segment, newest first
   ];
   const subject = { document: { documentId: "letter-1", version: "v2" }, label: "Letter 1" };
   expect(earlierRunsOn(threads, subject).map((run) => run.threadId)).toEqual(["segment", "old"]);
-});
-
-it("offers a bounded number", () => {
-  const threads = Array.from({ length: EARLIER_RUNS_SHOWN + 3 }, (_, index) => thread(`t${String(index)}`, "letter-1@v1", `2026-10-${String(10 + index)}T10:00:00Z`));
-  expect(earlierRunsOn(threads, { document: { documentId: "letter-1", version: "v1" }, label: "Letter 1" })).toHaveLength(EARLIER_RUNS_SHOWN);
+  // offers a bounded number.
+  {
+    const threads = Array.from({ length: EARLIER_RUNS_SHOWN + 3 }, (_, index) => thread(`t${String(index)}`, "letter-1@v1", `2026-10-${String(10 + index)}T10:00:00Z`));
+    expect(earlierRunsOn(threads, { document: { documentId: "letter-1", version: "v1" }, label: "Letter 1" })).toHaveLength(EARLIER_RUNS_SHOWN);
+  }
 });
