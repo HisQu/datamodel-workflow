@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.ontology.term_lookup import (
     MatchedField,
+    MatchedText,
     MatchQuality,
     closure_entries,
     folded,
+    lexical_entry,
     ranked_hits,
 )
 from dmw.content.rdf.canonical_graphs import canonical_graph
@@ -20,7 +22,7 @@ from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
-    from dmw.content.ontology.term_lookup import TermHit
+    from dmw.content.ontology.term_lookup import LexicalEntry, TermHit
 
 EX: Final = "http://example.invalid/curia#"
 TRIGGER: Final = f"{EX}form"
@@ -50,6 +52,9 @@ ex:Alpha a owl:Class ; rdfs:label "Alpha"@en ; skos:definition "A holding place.
 ex:Zeta a owl:Class ; rdfs:label "Zeta"@en ; skos:definition "Holding."@en .
 ex:Long a owl:Class ; skos:definition
     "Kept in the chancery among the minutes of every session, the scrivener copies."@en .
+ex:Chancery a owl:Class ; rdfs:label "Chancery"@en .
+ex:RegisterBook a owl:Class ; rdfs:label "Register book"@en ;
+    skos:definition "Bound by the chancery."@en .
 """
 
 
@@ -134,8 +139,9 @@ def test_a_term_sharing_some_query_words_follows_every_full_match_most_shared_fi
         "Office",
     ], "'death' in a label, 'office' in a local name, both after the full definition match"
     assert [hit.quality for hit in office_death[1:]] == [MatchQuality.SOME_WORDS] * 2
-    # Words count across a term's fields: Office holds both, Ward only one.
-    assert _iris("kirchliches officium") == ["Office", "Ward"]
+    # Words count across a term's fields: the register book holds "register" in its label
+    # and "chancery" in its definition, so it comes before terms holding one of them.
+    assert _iris("chancery register")[0] == "RegisterBook"
     (long,) = _hits("abbot scrivener")
     assert (long.field, long.matched.text) == (
         MatchedField.DEFINITION,
@@ -147,6 +153,27 @@ def test_a_term_sharing_some_query_words_follows_every_full_match_most_shared_fi
 def test_a_query_sharing_no_counted_word_still_finds_nothing() -> None:
     assert _iris("abbey cellarer") == []
     assert _iris("of la") == [], "words under three characters never count"
+
+
+def test_a_word_most_searched_terms_hold_does_not_count_towards_a_partial_match() -> None:
+    def entry(name: str, definition: str) -> LexicalEntry[str]:
+        return lexical_entry(
+            f"{EX}{name}",
+            name,
+            labels=(MatchedText(name, "en"),),
+            alternative_labels=(),
+            trigger_forms=(),
+            definitions=(MatchedText(definition, "en"),),
+        )
+
+    entries = [
+        entry("Alpha", "The first letter."),
+        entry("Beta", "The second letter."),
+        entry("Gamma", "A third sign."),
+    ]
+    assert [hit.term for hit in ranked_hits(entries, "the sign", {})] == ["Gamma"], (
+        "'the' is in two of three definitions, so it finds nothing on its own"
+    )
 
 
 def test_a_retired_term_follows_a_live_one_and_names_its_replacement() -> None:

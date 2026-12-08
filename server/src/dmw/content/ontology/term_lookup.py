@@ -11,10 +11,12 @@ by field (label, alternative label, trigger form, local name), so a whole abbrev
 beats a label that merely contains the query (orchestrator, 3 Dec). A definition matches
 only where the query starts a word, and ranks after every name match. Last come terms that
 share only some of a longer query's words across their names and definitions, most shared
-words first: "SHACL constraints" finds the shapes graph whose definition names SHACL. Only
-words of `MINIMUM_SHARED_WORD_LENGTH` characters count there, so "of" or "la" alone finds
-nothing in any language. A retired term follows a live one that matches as well. Each hit
-says which field and text matched, so a reader can tell why.
+words first: "SHACL constraints" finds the shapes graph whose definition names SHACL. There
+a query word counts only if it has at least `MINIMUM_SHARED_WORD_LENGTH` characters and at
+most half the searched terms hold it, so "the", "die" or "et" never make a term a hit, in
+any language and with no word list. Within each match quality, a retired term follows a
+live one that matches as well. Each hit says which field and text matched, so a reader can
+tell why.
 
 Entries come from any source that names a term's forms: the closure (`closure_entries`)
 and a bound vocabulary today; a reviewed term mapping can add its own later.
@@ -23,7 +25,7 @@ and a bound vocabulary today; a reviewed term mapping can add its own later.
 from __future__ import annotations
 
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 from typing import TYPE_CHECKING, Final, Protocol
@@ -45,8 +47,8 @@ ALTERNATIVE_LABEL_PREDICATES: Final = (
 DEFINITION_LEAD_CHARACTERS: Final = 30
 """How much of a long definition a hit keeps before the matched word."""
 MINIMUM_SHARED_WORD_LENGTH: Final = 3
-"""The shortest query word that counts towards a term sharing some of the query's words.
-Shorter ones, such as articles and prepositions, occur inside almost every name or text."""
+"""The shortest query word that counts towards a term sharing some of the query's words;
+shorter ones occur inside a great many names."""
 
 
 class MatchedField(StrEnum):
@@ -188,32 +190,48 @@ def ranked_hits[T](
     needle = folded(query)
     words = tuple(needle.split())
     countable = tuple(w for w in dict.fromkeys(words) if len(w) >= MINIMUM_SHARED_WORD_LENGTH)
-    ranked: list[tuple[tuple[bool, int, bool, int, int, bool, str, str], TermHit[T]]] = []
+    ranked: list[tuple[_RankKey, TermHit[T]]] = []
+    partial: list[tuple[LexicalEntry[T], _HeldWords]] = []
+    searched = 0
     for entry in entries:
-        shared = 0
-        if entry.iri in exact:
-            hit: TermHit[T] | None = TermHit(
+        searched += 1
+        hit = (
+            TermHit(
                 entry.term, MatchedField.IRI, MatchQuality.EXACT_IRI, MatchedText(entry.iri, None)
             )
-        else:
-            hit = _best_form(entry, needle, words)
-            if hit is None and len(words) > 1:
-                hit, shared = _some_words(entry, countable)
-        if hit is None:
-            continue
-        key = (
-            hit.quality is MatchQuality.SOME_WORDS,
-            -shared,
-            hit.field is MatchedField.DEFINITION,
-            hit.quality,
-            _FIELD_ORDER.index(hit.field),
-            entry.deprecated,
-            folded(entry.display_label),
-            entry.iri,
+            if entry.iri in exact
+            else _best_form(entry, needle, words)
         )
-        ranked.append((key, hit))
+        if hit is not None:
+            ranked.append((_rank_key(entry, hit), hit))
+        elif len(words) > 1 and (held := _held_words(entry, countable)):
+            partial.append((entry, held))
+    holders = Counter(word for _, held in partial for word in {w for _, _, f in held for w in f})
+    common = {word for word, count in holders.items() if 2 * count > searched}
+    for entry, held in partial:
+        some = _some_words(entry, held, common)
+        if some is not None:
+            hit, shared = some
+            ranked.append((_rank_key(entry, hit, shared), hit))
     ranked.sort(key=lambda pair: pair[0])
     return [hit for _, hit in ranked]
+
+
+type _RankKey = tuple[bool, int, bool, int, int, bool, str, str]
+
+
+def _rank_key[T](entry: LexicalEntry[T], hit: TermHit[T], shared: int = 0) -> _RankKey:
+    """Partial hits last, most shared words first; then match quality, field, retired, label."""
+    return (
+        hit.quality is MatchQuality.SOME_WORDS,
+        -shared,
+        hit.field is MatchedField.DEFINITION,
+        hit.quality,
+        _FIELD_ORDER.index(hit.field),
+        entry.deprecated,
+        folded(entry.display_label),
+        entry.iri,
+    )
 
 
 def resolve_iri(text: str, prefixes: Mapping[str, str]) -> str:
@@ -265,14 +283,30 @@ def _best_form[T](entry: LexicalEntry[T], needle: str, words: tuple[str, ...]) -
     return TermHit(entry.term, field, quality, text)
 
 
-def _some_words[T](entry: LexicalEntry[T], words: tuple[str, ...]) -> tuple[TermHit[T] | None, int]:
-    """A term sharing some of the query's words, and how many it shares across its forms;
-    the hit shows the form that holds the most of them."""
-    shared: set[str] = set()
-    best: tuple[tuple[int, int], MatchedField, MatchedText, tuple[str, ...]] | None = None
+type _HeldWords = tuple[tuple[MatchedField, MatchedText, tuple[str, ...]], ...]
+"""Each form of a term that holds some query words, with those words."""
+
+
+def _held_words[T](entry: LexicalEntry[T], words: tuple[str, ...]) -> _HeldWords:
+    """The query words each form holds; in a definition only where a word starts."""
+    held = []
     for field, text, haystack in entry.forms:
         holds = _starts_word if field is MatchedField.DEFINITION else str.__contains__
         found = tuple(word for word in words if holds(haystack, word))
+        if found:
+            held.append((field, text, found))
+    return tuple(held)
+
+
+def _some_words[T](
+    entry: LexicalEntry[T], held: _HeldWords, common: set[str]
+) -> tuple[TermHit[T], int] | None:
+    """A term sharing some of the query's words, not counting those most terms hold, and how
+    many it shares across its forms; the hit shows the form that holds the most of them."""
+    shared: set[str] = set()
+    best: tuple[tuple[int, int], MatchedField, MatchedText, tuple[str, ...]] | None = None
+    for field, text, held_words in held:
+        found = tuple(word for word in held_words if word not in common)
         if not found:
             continue
         shared.update(found)
@@ -280,7 +314,7 @@ def _some_words[T](entry: LexicalEntry[T], words: tuple[str, ...]) -> tuple[Term
         if best is None or order < best[0]:
             best = (order, field, text, found)
     if best is None:
-        return None, 0
+        return None
     _, field, text, found = best
     if field is MatchedField.DEFINITION:
         text = MatchedText(_around(text.text, found), text.language)
