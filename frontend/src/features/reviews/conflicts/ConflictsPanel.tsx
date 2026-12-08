@@ -37,7 +37,7 @@ export default function ConflictsPanel({
         <h3 id={headingId} className="app-title flex-1 text-base font-semibold">{t("reviews.conflicts.title")}</h3>
         {/* While the block offers it, the version is checked from there: one control on screen (R-3). */}
         {review.mergeBlocks.unchecked ? null : (
-          <CheckVersionButton review={review} onChanged={onChanged} title={check !== null ? t("reviews.conflicts.rules", { version: check.rulesVersion }) : undefined} />
+          <CheckVersionButton review={review} onChanged={onChanged} quiet={true} title={check !== null ? t("reviews.conflicts.rules", { version: check.rulesVersion }) : undefined} />
         )}
       </div>
       <LevelMeanings />

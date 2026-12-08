@@ -110,17 +110,17 @@ it("names checks that could not be compared with the base", () => {
   expect(markup).not.toContain("This version cannot be merged");
 });
 
-// Spec: R-3 and D-13: a version no check ran on is blocked until it is checked; the bar says so
-// once, the block offers the check (built provisionally, awaiting acceptance), and nothing asks
-// to revise the data model.
+// Spec: R-3 and D-13: a version no check ran on is blocked until it is checked; the block gives
+// that reason with the check beside it (built provisionally, awaiting acceptance), and nothing
+// asks to revise the data model.
 it("offers to check an unchecked version instead of revising it", () => {
   const openDecisions = { ...fictionalReview().openDecisions, blocked: true, nextStep: "blocked" as const };
   const review = fictionalReview({ openDecisions, actions: fictionalBlockedReview().actions, mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true } });
   const markup = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
     createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, hasUnresolved: false, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
     createElement(MergeBlocksNotice, { review, technical: false, onChanged }))));
-  const sentence = "This version has not been checked, so it cannot be merged yet. Check it, then decide.";
-  expect(markup.split(sentence)).toHaveLength(2);
-  expect(markup).toContain("Check this version");
+  const notice = renderToStaticMarkup(withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged })));
+  expect(notice).toContain("This version has not been checked, so it cannot be merged yet.");
+  expect(notice).toContain("Check this version");
   expect(markup).not.toContain("Revise the data model");
 });

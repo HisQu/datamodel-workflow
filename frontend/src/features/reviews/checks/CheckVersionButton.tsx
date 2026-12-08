@@ -9,17 +9,18 @@ import { allows } from "../state/decisionRules";
 
 /**
  * Check the version under review: its checks, then its conflict check (D-13). Shown where module B offers it; a version
- * no check ran on merges only after this (R-3). `title`: what its place adds, such as the conflict rules' version.
+ * no check ran on merges only after this (R-3). In the normal button look by default; `quiet` is the card's look.
+ * `title`: what its place adds, such as the conflict rules' version.
  */
-export default function CheckVersionButton({ review, onChanged, title }: { review: Review; onChanged: () => void; title?: string }) {
+export default function CheckVersionButton({ review, onChanged, quiet = false, title }: { review: Review; onChanged: () => void; quiet?: boolean; title?: string }) {
   const { t } = useTranslation();
   const run = useSubmission();
   if (!allows(review, "rerun_conflict_check")) return null;
   return (
     <>
       <AppButton
-        size="xs"
-        variant="ghost"
+        size={quiet ? "xs" : "sm"}
+        variant={quiet ? "ghost" : "secondary"}
         disabled={run.state.status === "submitting"}
         title={title}
         onClick={() => {

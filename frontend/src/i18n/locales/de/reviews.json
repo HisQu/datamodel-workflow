@@ -475,7 +475,7 @@
       "approvals_one": "Jetzt: {{count}} Element wartet auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
       "approvals_other": "Jetzt: {{count}} Elemente warten auf die Freigabe anderer Kuratorinnen oder Kuratoren.",
       "blocked": "Jetzt: Beheben Sie, was das Übernehmen verhindert, und schicken Sie die Änderung zurück.",
-      "check": "Jetzt: Prüfen Sie diese Version erneut und entscheiden Sie dann.",
+      "check": "Jetzt: Prüfen Sie diese Version und entscheiden Sie dann.",
       "confirm": "Jetzt: Sehen Sie sich die Konflikte an und übernehmen Sie dann mit einer Bestätigung und einer Begründung.",
       "merge": "Jetzt: Nichts braucht eine Entscheidung. Übernehmen Sie diese Version."
     },
@@ -612,7 +612,7 @@
       "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
     },
     "title": "Diese Version kann nicht übernommen werden",
-    "unchecked": "Diese Version ist nicht geprüft und lässt sich deshalb noch nicht übernehmen. Prüfen Sie sie und entscheiden Sie dann.",
+    "unchecked": "Diese Version ist nicht geprüft und lässt sich deshalb noch nicht übernehmen.",
     "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
     "updateFromMain": "Aus der Hauptversion aktualisieren"
   },

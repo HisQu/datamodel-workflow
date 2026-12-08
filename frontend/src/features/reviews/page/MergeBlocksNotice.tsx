@@ -38,8 +38,13 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
     <StatusMessage tone={blocks.blocked ? "error" : "info"} className="space-y-2 text-sm">
       {blocks.blocked ? (
         <div className="space-y-2">
-          {/* The bar gives the reason and the first lines the next step; the block offers the way out (R-3). */}
-          {blocks.unchecked ? <CheckVersionButton review={review} onChanged={onChanged} /> : null}
+          {/* The reason with its one way out side by side, so the bar's count never reads as the reason (R-3). */}
+          {blocks.unchecked ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="min-w-0 flex-1">{t("reviews.mergeBlocks.unchecked")}</p>
+              <CheckVersionButton review={review} onChanged={onChanged} />
+            </div>
+          ) : null}
           {revise ? <p>{t("reviews.mergeBlocks.explanation")}</p> : null}
           <MaintainedBlocks review={review} onChanged={onChanged} />
           {checks.length > 0 ? (
