@@ -288,7 +288,8 @@ describe("the turn runner", () => {
     const sessions: SessionDirectory = { ...noSessions, find: (key) => parentSessions.get(key) };
     const test = setUp(undefined, "", sessions, consent);
     const neverAsks = [true, false];
-    const parents = neverAsks.map(() => turnStartMessage());
+    // Each parent in a Thread of its own: a Thread has one open turn at most (threads.md, invariant 4).
+    const parents = neverAsks.map((_, index) => turnStartMessage({ thread_id: `0192f0d0-3333-7000-8000-0000000b000${String(index)}` }));
     for (const parent of parents) test.runner.handleTurnStart(parent);
     await eventually(() => test.route.runs.length === parents.length);
     // Each session as it states its mode once its turn runs.
@@ -299,7 +300,7 @@ describe("the turn runner", () => {
 
     for (const parent of parents) {
       const run = toolTurnStartMessage();
-      test.runner.handleTurnStart({ ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } });
+      test.runner.handleTurnStart({ ...run, payload: { ...run.payload, thread_id: parent.payload.thread_id, called_in: parent.payload.turn_id } });
     }
     test.runner.handleTurnStart(toolTurnStartMessage());
     // A session in its agent's mode that never asks skips the question; another mode, and a run no agent asked for, ask.

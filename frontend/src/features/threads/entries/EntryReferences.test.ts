@@ -2,9 +2,7 @@
 // Spec: Johannes, 4 Nov 16:32 ("The whole list seems like small simple changes, i wouldnprefer if they were integrated"),
 // item 1: a Run's bare "#n" references say what they point to, as P2-3's input headings do ("aus Eintrag 43", a link up
 // the page): "Antwortet auf Eintrag 68", a tool turn's outputs, a tool call's output entry. No text of the Run view
-// names an entry by a bare "#n".
-import { readFileSync } from "node:fs";
-import path from "node:path";
+// names an entry by a bare "#n" (that rule, over every text: frontend/scripts/copyRules.mjs, C-entry-number).
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -53,18 +51,5 @@ describe("references to entries of this Run", () => {
     const { payload } = toolCall(1, { result_summary: { output_entry: 12 } });
     const words = (entry: number) => i18n.t("threads.log.entry", { entry });
     expect(toolCallLinks(payload, words, THREAD, THREAD).map((link) => link.label)).toEqual(["Eintrag 12"]);
-  });
-});
-
-describe("the Run view's texts", () => {
-  it("name no entry by a bare #n, in English or German", () => {
-    const bare = ["en", "de"].flatMap((language) =>
-      ["threads", "chatReferences"].flatMap((namespace) => {
-        const texts = readFileSync(path.resolve(import.meta.dirname, `../../../i18n/locales/${language}/${namespace}.json`), "utf8");
-        // "#{{n}}" says what it points to only right after "entry" / "Eintrag".
-        return [...texts.matchAll(/"([^"]+)": "([^"]*?)(\S*) #\{\{/gu)].filter((match) => !/(entry|eintrag)$/iu.test(match[3] ?? "")).map((match) => `${language}/${namespace}: ${match[1] ?? ""}`);
-      }),
-    );
-    expect(bare).toEqual([]);
   });
 });

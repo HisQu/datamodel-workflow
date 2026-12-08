@@ -159,6 +159,7 @@ export type Code =
   | "merge_blocked_by_inconsistency"
   | "merge_blocked_by_shape_violations"
   | "merge_blocked_by_maintained_items"
+  | "merge_blocked_unchecked"
   | "maintained_item_edited"
   | "definition_invalid"
   | "connector_limit_reached"

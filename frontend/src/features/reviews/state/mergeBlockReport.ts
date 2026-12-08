@@ -22,7 +22,8 @@ export function checkNames(review: Review, ids: readonly string[], t: TFunction)
 /** One report for send-back, passed through the existing decision to the producing step (R-3, F95). */
 export function decisionComment(action: DecisionAction, review: Review, prefill: string, t: TFunction, language: string, itemNames: Readonly<Record<string, string>> = {}): string {
   if (action !== "request_changes") return "";
-  if (!review.mergeBlocks.blocked) return prefill;
+  // An unchecked version has no findings to send back: it is checked again first (R-3).
+  if (!review.mergeBlocks.blocked || review.mergeBlocks.unchecked) return prefill;
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
   const labels = { ...withItemNames(conflictTermNames(review.conflictCheck, language), review.items, [...shapes.introduced, ...shapes.preExisting]), ...itemNames };

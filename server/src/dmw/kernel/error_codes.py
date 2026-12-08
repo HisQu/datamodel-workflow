@@ -198,6 +198,9 @@ class ErrorCode(Enum):
         HTTPStatus.CONFLICT,
         "Merge blocked by maintained items",
     )
+    MERGE_BLOCKED_UNCHECKED = ErrorCodeSpecification(
+        "merge_blocked_unchecked", HTTPStatus.CONFLICT, "Merge blocked: head not checked"
+    )
     MAINTAINED_ITEM_EDITED = ErrorCodeSpecification(
         "maintained_item_edited", HTTPStatus.CONFLICT, "Maintained item edited"
     )

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ToolParameter } from "../../../api/content/authoring/processContentDecoders";
+import { settingValueText } from "../../items";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { parameterProblem } from "./stepDefinitions";
@@ -9,7 +10,7 @@ import TextArea from "../../../ui/forms/TextArea";
 export default function ParameterControl({ name, parameter, value, onChange }: { name: string; parameter: ToolParameter; value: unknown; onChange: (value: unknown) => void }) {
   const { t } = useTranslation();
   const problem = value === undefined ? null : parameterProblem(parameter, value);
-  const defaultText = parameter.default === null || parameter.default === undefined ? t("authoring.step.parameter.noDefault") : String(parameter.default);
+  const defaultText = parameter.default === null || parameter.default === undefined ? t("authoring.step.parameter.noDefault") : settingValueText(parameter.default, t);
   const range = parameter.type === "integer" || parameter.type === "number" ? `${String(parameter.minimum ?? "")}–${String(parameter.maximum ?? "")}` : "";
   return (
     <Field
@@ -28,8 +29,8 @@ export default function ParameterControl({ name, parameter, value, onChange }: {
       {(control) => parameter.type === "boolean" ? (
         <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={typeof value === "boolean" ? String(value) : ""} onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value === "true"); }}>
           <option value="">{t("authoring.step.parameter.useDefault")}</option>
-          <option value="true">true</option>
-          <option value="false">false</option>
+          <option value="true">{settingValueText(true, t)}</option>
+          <option value="false">{settingValueText(false, t)}</option>
         </select>
       ) : parameter.type === "enum" ? (
         <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={typeof value === "string" ? value : ""} onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value); }}>

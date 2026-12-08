@@ -161,6 +161,11 @@ export const problemCodeSpecifications = {
     "status": 409,
     "title": "Merge blocked by shape violations"
   },
+  "merge_blocked_unchecked": {
+    "retry_helps": false,
+    "status": 409,
+    "title": "Merge blocked: head not checked"
+  },
   "message_type_unsupported": {
     "retry_helps": false,
     "status": 400,

@@ -45,6 +45,8 @@ export interface MaintainedRebuildStatus {
 }
 export interface MergeBlocks {
   readonly blocked: boolean;
+  /** No check ran on the head: it is checked again before it merges (R-3). */
+  readonly unchecked: boolean;
   readonly inconsistencyCheckIds: readonly string[];
   readonly shapeViolations: ShapeViolations;
   readonly maintainedItems: readonly MaintainedBlock[];
@@ -124,7 +126,7 @@ function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
 export function readMergeBlocks(value: unknown): MergeBlocks {
   const blocks = readObject(value, "merge blocks");
   return {
-    blocked: readBoolean(blocks, "blocked"), inconsistencyCheckIds: readStringList(blocks, "inconsistency_check_ids"),
+    blocked: readBoolean(blocks, "blocked"), unchecked: readBoolean(blocks, "unchecked"), inconsistencyCheckIds: readStringList(blocks, "inconsistency_check_ids"),
     shapeViolations: readShapeViolations(blocks["shape_violations"]),
     maintainedItems: blocks["maintained_items"] === undefined ? [] : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
     maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),
