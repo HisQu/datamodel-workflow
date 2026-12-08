@@ -297,8 +297,14 @@ without the vocabulary in its context.
 - **Ranking.** By match first (exact IRI, whole text, start, part, every word of the
   query), then by field (label, alternative label, trigger form, local name), so a whole
   abbreviation beats a label that only contains the query (orchestrator, 3 Dec);
-  definitions after every name match; a retired term after a live one; then by label.
-  Each hit names the field and text that matched.
+  definitions after every name match. Last, a query of several words also finds terms
+  that share only some of its words across their names and definitions (a definition word
+  only where it starts a word), most shared words first. There a word counts only if it
+  has at least three characters and at most half the searched terms hold it, so filler
+  words count in no language and no word list is needed. Within each of these tiers, a
+  retired term follows a live one, then the order is by label. Each hit names the field
+  and text that matched; for a term that shares only some words, the field that holds the
+  most of them.
 - **Cards** carry `iri`, `vocabulary`, `kind`, `labels` (`text@lang`), a definition
   excerpt (240 characters), `parents` as `{iri, label}`, `matched` (the field, and its
   text when the excerpt does not show it), up to five alternative labels and trigger forms
