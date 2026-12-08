@@ -174,11 +174,7 @@ export interface ScopePreview {
   readonly workflowTakesUnits: boolean | null;
 }
 
-/** The Workflow a previewed batch would run, at the content version it binds. */
-export interface PreviewedWorkflow {
-  readonly workflow: string;
-  readonly contentVersion: string;
-}
+export type PreviewedWorkflow = { readonly workflow: string; readonly contentVersion: string };
 
 export const BATCH_ITEMS_PAGE = 100;
 
