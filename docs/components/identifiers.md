@@ -102,8 +102,8 @@ members' graph pairs plus its metadata graph, so a target can keep releases apar
   names the thing across its versions. `GET` describes it, and it is the target of
   `dcterms:isVersionOf`. It never returns RDF content, because that would change over time.
 - **Negotiation:** w3id.org only redirects (303 for vocabularies and data). The
-  vocabulary host serves Turtle, the only format published for now; an HTML page can become
-  the default later. The DMW server negotiates instance IRIs itself: JSON by default, and
+  vocabulary host serves each release as Turtle, JSON-LD, RDF/XML and an HTML page
+  (`ontology-releases.md` OR-2), for w3id's rules to redirect to by the `Accept` header. The DMW server negotiates instance IRIs itself: JSON by default, and
   `application/n-quads` or `application/trig` for extraction results and dataset versions.
 
 ## ID-5 · One setting, one place per namespace
