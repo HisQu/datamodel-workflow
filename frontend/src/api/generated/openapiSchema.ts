@@ -18131,12 +18131,18 @@ export interface components {
             unit_count: number;
             /** Units */
             units: components["schemas"]["ScopeUnitBody"][];
+            /** Workflow Takes Units */
+            workflow_takes_units: boolean | null;
         };
         /** ScopePreviewRequestBody */
         ScopePreviewRequestBody: {
+            /** Content Version */
+            content_version?: string | null;
             /** Corpus Version */
             corpus_version: string;
             scope: components["schemas"]["SourceScope"];
+            /** Workflow */
+            workflow?: string | null;
         };
         /** ScopeUnitBody */
         ScopeUnitBody: {

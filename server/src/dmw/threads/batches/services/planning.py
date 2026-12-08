@@ -18,13 +18,19 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches.domain.identity import BatchItemKey
-from dmw.threads.batches.domain.source import BatchSource, PlanBatchSource, ScopeBatchSource
+from dmw.threads.batches.domain.source import (
+    BatchSource,
+    PlanBatchSource,
+    ScopeBatchSource,
+    unit_bindings,
+)
 from dmw.threads.batches.domain.states import BatchItemState, BatchState
 from dmw.threads.batches.persistence.batches import StoredBatch, scope_document
 from dmw.threads.batches.persistence.items import NO_USAGE, StoredItem
 from dmw.threads.batches.services.plan_sources import reviewed_plan
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.preparation.preamble import check_preamble_method
+from dmw.threads.preparation.wiring_facts import entry_types
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -32,6 +38,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.corpus import ResolvedScope, SourceScope
+    from dmw.content.public.process import GivenType
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.ids import ConnectorId, ProjectId, UserId
     from dmw.threads.batches.domain.settings import BatchSettings
@@ -97,6 +104,29 @@ class BatchPlanning:
             )
         return await self._resolve(corpus_version, scope)
 
+    async def takes_units(
+        self,
+        project_id: ProjectId,
+        workflow: VersionRef,
+        content_version: CollectionVersionRef,
+        corpus_version: CollectionVersionRef,
+        resolved: ResolvedScope,
+    ) -> bool:
+        """Whether the Workflow takes each unit as the subject its child Run is bound to
+        (`unit_bindings`), as a Run's start on that entry is prepared (`prepare_start`, F101):
+        asked once per kind of unit. A Workflow that binds no subject takes any."""
+        asked: set[tuple[GivenType, ...]] = set()
+        for unit in resolved.units:
+            bindings = unit_bindings(str(content_version), str(corpus_version), unit.reference)
+            kind = entry_types(bindings)
+            if kind in asked:
+                continue
+            asked.add(kind)
+            prepared = await self._starts.prepare_start(project_id, workflow, bindings, {})
+            if prepared.readiness.lacks_subject:
+                return False
+        return True
+
     async def create(self, request: BatchRequest) -> BatchRecord:
         """A planned batch with one pending item per unit; idempotent by client key."""
         await self._storage.ensure_ready()
@@ -121,6 +151,18 @@ class BatchPlanning:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "The scope names no document or segment.",
+                details={"field": "scope"},
+            )
+        if resolved is not None and not await self.takes_units(
+            request.project_id,
+            request.workflow,
+            request.content_version,
+            request.corpus_version,
+            resolved,
+        ):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The Workflow can't take each of the scope's units as its Run's subject.",
                 details={"field": "scope"},
             )
         now = self._context.now()

@@ -1,4 +1,10 @@
+import type { TFunction } from "i18next";
 import type { BatchSettings, HumanStepHandling, SourceScope } from "../../../../../api/threads/batchesApi";
+
+/** The "Runs" choice as the form names it: one Run per document, or per unit of a type, named by `nameSegment`. */
+export function runsChoiceLabel(unitType: string | null, nameSegment: (segmentType: string) => string, t: TFunction): string {
+  return unitType === null ? t("batches.start.perDocument") : t("batches.start.eachUnit", { unit: nameSegment(unitType) });
+}
 
 /**
  * A batch's choices in the Run's preparation (SB-21), as the person leaves them: which documents of the corpus

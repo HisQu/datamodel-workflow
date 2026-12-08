@@ -916,6 +916,12 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   with its own runner, exactly like a Thread started by hand on that document or segment.
   The batch reads the child's folded log and moves the item to match. The log stays the
   truth (T-1); the item is a projection of it.
+- **Its Workflow takes each unit.** A scope batch's unit is its child Thread's subject.
+  Planning refuses the batch (`invalid_value`, field `scope`) unless the Workflow takes
+  every kind of unit the scope resolves to: a Run's start on such an entry, prepared, may
+  not miss its subject (`BatchPlanning.takes_units`, `Readiness.lacks_subject`). The scope
+  preview answers the same question for a named Workflow (`workflow_takes_units`), and the
+  Run's preparation waits for it before it offers Start (F101).
 - **States.** Batch: `planned → running ⇄ paused → completed | failed | cancelled`.
   `failed` means "finished, some items failed"; retrying one runs the batch again. Pause
   reasons:
