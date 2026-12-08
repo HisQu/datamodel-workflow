@@ -3,11 +3,11 @@ import type { ItemChange } from "../../../api/content/reviewDecoders";
 import { comparedVersions } from "../diff/comparedVersions";
 import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
-import { definitionFieldText } from "../diff/textFields";
+import { annotationSetSides, definitionFieldText } from "../diff/textFields";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { ANNOTATION_SET_SCHEMA } from "../../../api/content/documentAnnotationsApi";
 import { decodeArtifactContent } from "../../../api/content/authoring/processContentDecoders";
-import { ArtifactContentView } from "../../items";
+import ArtifactContentView from "../../items/artifact/ArtifactContentView";
 
 /**
  * The changed text fields of a prompt, skill or artifact as line diffs between the previous
@@ -22,15 +22,11 @@ export default function TextFieldDiffs({ item, fields }: { item: ItemChange; fie
   const { before: oldVersion, after: newVersion } = state.value;
   const shown = (newVersion ?? oldVersion)?.definition ?? null;
   if (item.kind === "artifact" && shown?.["schema"] === ANNOTATION_SET_SCHEMA) {
-    // A changed set shows both versions, so a removed span or a changed label is seen (Sol r1).
-    const [before, after] = [oldVersion?.definition ?? null, newVersion?.definition ?? null];
-    const sides = before && after ? ([["before", before], ["after", after]] as const) : null;
-    if (sides === null) return <ArtifactContentView artifact={decodeArtifactContent(shown)} currentBoard={null} />;
     return (
       <div className="space-y-2">
-        {sides.map(([side, definition]) => (
-          <div key={side}>
-            <h4 className="app-subsection-title text-sm">{t(`reviews.curation.${side}`)}</h4>
+        {annotationSetSides(oldVersion?.definition ?? null, newVersion?.definition ?? null).map(([side, definition]) => (
+          <div key={side ?? "shown"}>
+            {side === null ? null : <h4 className="app-subsection-title text-sm">{t(`reviews.curation.${side}`)}</h4>}
             <ArtifactContentView artifact={decodeArtifactContent(definition)} currentBoard={null} />
           </div>
         ))}
