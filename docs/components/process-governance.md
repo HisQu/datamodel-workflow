@@ -120,7 +120,7 @@ restrictions on instance data live in SHACL, not in OWL axioms (VR-7).
 | `dmwp:Memory` | a kept memory; not a skill, its origin recorded in PROV (V7) | `dmwp:Data`, `oa:Annotation` |
 | `dmwp:BaseType` | the entity classes the runtime checks and passes; plain values are not among them (ADR-0032's revision) | none |
 | `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
-| `dmwp:LifecycleState` with `Draft`, `Active`, `Deprecated`, `Retired`, `Withdrawn` | an item's state (PG-6) | `schema:DefinedTerm` |
+| `dmwp:LifecycleState` with `Draft`, `Active`, `Deprecated`, `Retired`, `Withdrawn` | an item's state (PG-6) | `skos:Concept`, `schema:DefinedTerm` |
 
 Memory is a distinct type; its storage and lifecycle stay those of
 [memory.md](memory.md) (module C).
