@@ -281,9 +281,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         if message is not None:
             plan = replace(plan, message=message)
         head = await self._commit_plan(record, expected_head, plan, actor)
-        await record_keyed_commit(
-            self._context, record, client_key, head or expected_head, author=actor
-        )
+        await record_keyed_commit(self._context, record, client_key, head or expected_head, actor)
         if head is not None and run_checks:
             await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
