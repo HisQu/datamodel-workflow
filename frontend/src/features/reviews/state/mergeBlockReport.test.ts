@@ -40,7 +40,7 @@ it("keeps ordinary send-back notes and leaves other decisions empty", () => {
 it("builds a German report with names of the inconsistent checks from either graph", async () => {
   await i18n.changeLanguage("de");
   const review = fictionalBlockedReview();
-  const check = { checkId: "consistency", title: "Modellkonsistenz", kind: "consistency", status: "fail" as const, summary: "", findings: [], findingCount: 0, ruleSet: null, consolidation: null, answer: null };
+  const check = { checkId: "consistency", title: "Modellkonsistenz", kind: "consistency", status: "fail" as const, summary: "", findings: [], findingCount: 0, ruleSet: null, consolidation: null, answer: null, cannotRunReason: null, solutionCount: null };
   const comment = decisionComment("request_changes", { ...review, checks: { checkRunId: "run", status: "fail", results: [], processResults: [check] } }, "", i18n.t, "de");
   expect(comment).toContain("Widersprüchliche Prüfungen:\n- Modellkonsistenz");
   expect(comment).toContain("1 Verletzung war schon in der Ausgangsversion");
@@ -54,7 +54,7 @@ it.each([
 ])("names an inconsistent check without a title by its kind (%s)", async (language, expected) => {
   await i18n.changeLanguage(language);
   const review = fictionalBlockedReview();
-  const check = { checkId: "consistency", title: null, kind: "consistency", status: "fail" as const, summary: "", findings: [], findingCount: 0, ruleSet: null, consolidation: null, answer: null };
+  const check = { checkId: "consistency", title: null, kind: "consistency", status: "fail" as const, summary: "", findings: [], findingCount: 0, ruleSet: null, consolidation: null, answer: null, cannotRunReason: null, solutionCount: null };
   expect(decisionComment("request_changes", review, "", i18n.t, language)).toContain(expected);
   expect(decisionComment("request_changes", { ...review, checks: { checkRunId: "run", status: "fail", results: [check], processResults: [] } }, "", i18n.t, language)).toContain(expected);
   await i18n.changeLanguage("en");

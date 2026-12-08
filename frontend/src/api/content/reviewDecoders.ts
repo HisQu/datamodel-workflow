@@ -50,6 +50,12 @@ export type FileChangeKind = ApiSchema<"FileChangeKind">;
 
 const CHANGE_SET_STATES = enumMembers<ChangeSetState>({ open: true, sent_back: true, merged: true, scrapped: true });
 export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true, not_checked: true });
+export type CannotRunReason = ApiSchema<"CannotRunReason">;
+export const CANNOT_RUN_REASONS = enumMembers<CannotRunReason>({
+  input_too_large: true, inference_too_large: true, time_limit_exceeded: true, result_too_large: true, invalid_input: true,
+  invalid_shapes: true, invalid_query: true, invalid_expected_result: true, engine_failed: true, too_many_checks: true,
+  report_too_large: true, profile_unavailable: true,
+});
 /** How far the data a question was asked over answers it, asked without its expected answer: the version's questions over a Run's extraction (K-9). */
 export type QuestionAnswer = "answered" | "unanswered" | "not_runnable";
 const QUESTION_ANSWERS = enumMembers<QuestionAnswer>({ answered: true, unanswered: true, not_runnable: true });
@@ -134,7 +140,12 @@ export interface CheckResult {
   readonly status: CheckStatus;
   /** What the check is, in words: a competency question's text, a shapes item's or test data's name (H-01); `null` for the engine's own checks and in results stored before titles. */
   readonly title: string | null;
+  /** The server's English sentence, for agents; the screen words the engine's own checks from the typed fields (checkSummary.ts). */
   readonly summary: string;
+  /** Why a `cannot_run` check stopped; `null` otherwise and where a body does not carry it. */
+  readonly cannotRunReason: CannotRunReason | null;
+  /** How many solutions a question's query gave; `null` for other checks and where a body does not carry it. */
+  readonly solutionCount: number | null;
   readonly findings: readonly ResultFinding[];
   /** Every finding the check found; `findings` lists at most the engine's limit, a stored report fewer. */
   readonly findingCount: number;
@@ -386,6 +397,8 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       status: readOneOf(result, "status", CHECK_STATUSES),
       title: result["title"] === undefined ? null : readNullableString(result, "title"),
       summary: readString(result, "summary"),
+      cannotRunReason: result["cannot_run_reason"] == null ? null : readOneOf(result, "cannot_run_reason", CANNOT_RUN_REASONS),
+      solutionCount: result["solution_count"] == null ? null : readInteger(result, "solution_count"),
       findings: readArray(result["findings"], "findings", readListedFinding),
       findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),

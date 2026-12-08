@@ -18,6 +18,20 @@
     "alreadyThere_one": "{{count}} finding was already there before this change",
     "alreadyThere_other": "{{count}} findings were already there before this change",
     "answer": {"answered": "Answered", "not_runnable": "Could not run", "unanswered": "Unanswered"},
+    "cannotRun": {
+      "engine_failed": "The check program failed. Running the check again may work.",
+      "inference_too_large": "Reasoning inferred more statements than a check may hold.",
+      "input_too_large": "The checked data is larger than a check may take.",
+      "invalid_expected_result": "The expected answer does not fit the query.",
+      "invalid_input": "The checked data cannot be read.",
+      "invalid_query": "The query cannot be run.",
+      "invalid_shapes": "The shapes cannot be read.",
+      "profile_unavailable": "The check program does not reason in the asked profile, so nothing was checked.",
+      "report_too_large": "The report would be too large to keep, so nothing was checked.",
+      "result_too_large": "The query gives more results than a check may hold.",
+      "time_limit_exceeded": "The check ran out of time. Running the check again may work.",
+      "too_many_checks": "The run asks for more checks than it may hold, so none ran."
+    },
     "findingCounts": "{{shown}} shown · {{listed}} listed · {{total}} in total",
     "findings_one": "{{count}} finding",
     "findings_other": "{{count}} findings",
@@ -59,6 +73,23 @@
       "fail": "Fail",
       "not_checked": "Not checked",
       "pass": "Pass"
+    },
+    "summary": {
+      "competency_question": {
+        "fail": "Gave another answer than expected.",
+        "failCounted_one": "Gave {{count}} result, not the expected ones.",
+        "failCounted_other": "Gave {{count}} results, not the expected ones.",
+        "not_checked": "No query yet, so nothing is checked.",
+        "not_checkedCounted_one": "Gave {{count}} result; no expected answer, so nothing is checked.",
+        "not_checkedCounted_other": "Gave {{count}} results; no expected answer, so nothing is checked.",
+        "pass": "Gave the expected answer.",
+        "passCounted_one": "Gave {{count}} result, as expected.",
+        "passCounted_other": "Gave {{count}} results, as expected."
+      },
+      "consistency": {"fail": "Contradictions found.", "pass": "No contradiction found."},
+      "shapes": {"fail": "The checked data does not conform to the shapes.", "pass": "The checked data conforms to the shapes."},
+      "test_data": {"fail": "The shapes report other results than the test data expects.", "pass": "The shapes report what the test data expects."},
+      "unsatisfiable_classes": {"fail": "Classes found that can have no instances.", "pass": "No class found that can have no instances."}
     },
     "title": "Checks of this version"
   },
