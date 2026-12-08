@@ -199,19 +199,12 @@ export interface Review {
   readonly openDecisions: OpenDecisions;
 }
 
-/** The decisions merge admission leaves the viewer at this head, as module B counts them (`rules.open_decisions`): the
- * web renders them and never recounts them. */
+/** What merge admission leaves the viewer to do next at this head, as module B says it (`rules.open_decisions`): the
+ * web says it and never works it out again. */
 export interface OpenDecisions {
-  readonly blocked: boolean;
-  readonly confirmation: boolean;
-  /** The open findings the one confirmation covers, without its questions. */
-  readonly coveredFindings: number;
-  /** The questions without an expected answer the same confirmation covers: no finding (#241). */
-  readonly coveredQuestions: number;
+  readonly nextStep: ApiSchema<"NextStep">;
   /** Items still waiting for another curator's approval once the viewer merges. */
   readonly approvalItems: readonly ItemLocation[];
-  readonly count: number;
-  readonly nextStep: ApiSchema<"NextStep">;
 }
 
 const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({ check: true, blocked: true, approvals: true, confirm: true, merge: true });
@@ -219,13 +212,8 @@ const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({ check: true, blocked: tr
 function readOpenDecisions(value: unknown): OpenDecisions {
   const decisions = readObject(value, "open decisions");
   return {
-    blocked: readBoolean(decisions, "blocked"),
-    confirmation: readBoolean(decisions, "confirmation"),
-    coveredFindings: readInteger(decisions, "covered_findings"),
-    coveredQuestions: readInteger(decisions, "covered_questions"),
-    approvalItems: readArray(decisions["approval_items"], "approval items", readItemLocation),
-    count: readInteger(decisions, "count"),
     nextStep: readOneOf(decisions, "next_step", NEXT_STEPS),
+    approvalItems: readArray(decisions["approval_items"], "approval items", readItemLocation),
   };
 }
 

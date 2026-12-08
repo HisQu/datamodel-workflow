@@ -12,9 +12,9 @@ export const ACTION_LABEL_KEYS: Readonly<Record<DecisionAction, string>> = {
   resubmit: "reviews.decisions.resubmit",
 };
 
-/** What a merge rested on, as recorded: the approvals of the merged head, or none besides the merge. */
+/** The approvals a merge rested on, as recorded. A merge without one says nothing more: it was the merging curator's
+ * own approval (R-2), as the Context says "approved by you" (8 Dec walk: "without a separate approval" read as a contradiction). */
 export function mergeApprovalText(approvers: readonly string[], nameOf: (userId: string) => string, t: TFunction, language: string | undefined): string {
-  if (approvers.length === 0) return t("reviews.decisions.mergeApprovals.none");
   const names = new Intl.ListFormat(language, { type: "conjunction" }).format(approvers.map(nameOf));
   return t("reviews.decisions.mergeApprovals.by", { names });
 }

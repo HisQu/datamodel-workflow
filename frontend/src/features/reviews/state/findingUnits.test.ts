@@ -3,17 +3,17 @@ import type { ReviewUnit } from "../../../api/content/curationApi";
 import type { OpenFindings } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { findingUnits } from "./findingUnits";
-import { EX, fictionalReview, termUsedFinding } from "./reviewFixtures";
+import { EX, fictionalReview } from "./reviewFixtures";
 
-function row(key: string, kind: ReviewUnit["kind"], term: string | null = null, candidatesToResolve = 0): OutlineRow {
+function row(key: string, kind: ReviewUnit["kind"], term: string | null = null, candidatesToResolve = 0, level: OutlineRow["level"] = null): OutlineRow {
   const unit: ReviewUnit = { key, kind, digest: key, items: [], change: null, term, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
-  return { key, unit, group: "terms", name: key, level: null, candidatesToResolve, myMark: "ok", markedBy: ["ada"], needsMe: false };
+  return { key, unit, group: "terms", name: key, level, candidatesToResolve, myMark: "ok", markedBy: ["ada"], needsMe: false };
 }
 
 const ROWS: readonly OutlineRow[] = [
   row("conversation", "conversation"),
   row(`term:${EX}Abbey`, "term", `${EX}Abbey`, 1),
-  row(`term:${EX}Monk`, "term", `${EX}Monk`),
+  row(`term:${EX}Monk`, "term", `${EX}Monk`, 0, "conflict"),
   row("item:question", "item"),
   row("check:shapes@b", "check"),
 ];
@@ -37,7 +37,7 @@ function keysFor(open: Partial<OpenFindings>) {
 describe("findingUnits (#241: every counted finding shows where it is cleared)", () => {
   it("names the unit of each kind of finding, every unit once", () => {
     const keys = keysFor({ failingCheckIds: ["shapes@b"], uncheckedQuestionIds: ["question@b"], conflictFindingCount: 1, openCandidateCount: 1 });
-    // The fixture's conflict is about Monk; the open duplicate is Abbey's; a question that checks nothing shows its
+    // The outline marks Monk "Conflict"; the open duplicate is Abbey's; a question that checks nothing shows its
     // result only in the overview's checks, not at its item.
     expect(keys).toEqual(["conversation", `term:${EX}Abbey`, `term:${EX}Monk`, "check:shapes@b"]);
     // names nothing once nothing is open.
@@ -49,11 +49,11 @@ describe("findingUnits (#241: every counted finding shows where it is cleared)",
     expect(keysFor({ notRunnableCheckIds: ["gone@b"] })).toEqual(["conversation"]);
   });
 
-  it("names a conflict about an item outside the change set at that item's unit", () => {
-    const review = fictionalReview({
-      openFindings: { ...NOTHING_OPEN, conflictFindingCount: 1 },
-      conflictCheck: { conflictCheckId: "c", rulesVersion: "r", baseChecked: true, counts: { conflict: 1, check: 0, info: 0 }, findings: [{ ...termUsedFinding("example", "conflict"), term: null }], termLabels: {}, dependents: [], maintainOffers: [] },
-    });
-    expect(findingUnits(review, [...ROWS, row("affected:example", "affected")]).map((entry) => entry.key)).toEqual(["affected:example"]);
+  // Spec: the bar names what the outline marks (8 Dec walk: "2 findings … petitioner" beside three sections marked
+  // "Conflict", two of them items that rely on the term).
+  it("names every section the outline marks as a conflict, the items that rely on a term included", () => {
+    const review = fictionalReview({ openFindings: { ...NOTHING_OPEN, conflictFindingCount: 2 } });
+    const rows = [...ROWS, row("affected:example", "affected", null, 0, "conflict"), row(`term:${EX}Grange`, "term", `${EX}Grange`, 0, "check")];
+    expect(findingUnits(review, rows).map((entry) => entry.key)).toEqual([`term:${EX}Monk`, "affected:example"]);
   });
 });

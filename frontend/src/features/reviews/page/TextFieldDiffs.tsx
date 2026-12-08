@@ -5,16 +5,25 @@ import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
 import { definitionFieldText } from "../diff/textFields";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import { ANNOTATION_SET_SCHEMA } from "../../../api/content/documentAnnotationsApi";
+import { decodeArtifactContent } from "../../../api/content/authoring/processContentDecoders";
+import ArtifactContentView from "../../items/artifact/ArtifactContentView";
 
 /**
  * The changed text fields of a prompt, skill or artifact as line diffs between the previous
  * and the proposed version. An added item diffs against nothing, a removed one to nothing.
+ * An annotation set reads as people read it everywhere else, its text with the spans and their
+ * labels (`ArtifactContentView`), never as its stored JSON (#239: "a dump from the Database").
  */
 export default function TextFieldDiffs({ item, fields }: { item: ItemChange; fields: readonly string[] }) {
   const { t } = useTranslation();
   const { state, reload } = useItemVersionPair(comparedVersions(item));
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingText")} onRetry={reload} compact />;
   const { before: oldVersion, after: newVersion } = state.value;
+  const shown = (newVersion ?? oldVersion)?.definition ?? null;
+  if (item.kind === "artifact" && shown?.["schema"] === ANNOTATION_SET_SCHEMA) {
+    return <ArtifactContentView artifact={decodeArtifactContent(shown)} currentBoard={null} />;
+  }
   return (
     <div className="space-y-2">
       {fields.map((field) => {

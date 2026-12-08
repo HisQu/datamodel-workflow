@@ -32,7 +32,7 @@ export default function DecisionHistory({ review, candidates }: { review: Review
               ? t("reviews.decisions.byYou", { time: formatTimeAgo(decision.at, i18n.resolvedLanguage) })
               : t("reviews.decisions.by", { name: people.nameOf(decision.reviewer), time: formatTimeAgo(decision.at, i18n.resolvedLanguage) })}
             {decision.outdated ? `, ${t("reviews.decisions.outdated")}` : ""}
-            {decision.mergeApprovers === null ? "" : `, ${mergeApprovalText(decision.mergeApprovers, people.nameOf, t, i18n.resolvedLanguage)}`}
+            {decision.mergeApprovers !== null && decision.mergeApprovers.length > 0 ? `, ${mergeApprovalText(decision.mergeApprovers, people.nameOf, t, i18n.resolvedLanguage)}` : ""}
             {decision.comment !== "" ? <span>: {decision.comment}</span> : null}
             {decision.acknowledgementNote !== null ? (
               <span className="app-text-muted"> ({t("reviews.decisions.acknowledged", { note: decision.acknowledgementNote })})</span>

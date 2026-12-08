@@ -2,8 +2,9 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 
 /**
- * Where each open finding the one confirmation covers (module B's `open_decisions`) is shown and cleared (#241): a failing or
- * unrunnable check at its check's unit, a conflict at its term's or item's unit, an open possible duplicate at its
+ * Where each open finding the one confirmation covers (module B's `open_findings`) is shown and cleared (#241): a failing
+ * or unrunnable check at its check's unit, a conflict at every unit the outline marks "Conflict" (a term and each item
+ * that relies on it, by `unitLevel`, so the bar names what the outline marks), an open possible duplicate at its
  * term's unit. A question that checks nothing, a missing run, or a finding no unit shows, at the overview, which
  * lists every check and conflict. Each unit once, in the outline's order. Pure.
  */
@@ -20,15 +21,9 @@ export function findingUnits(review: Review, rows: readonly OutlineRow[]): reado
   // A question that checks nothing has no check unit (only failing and unrunnable ones do): its result is the overview's.
   if (open.uncheckedQuestionIds.length > 0) add(undefined);
   if (open.conflictFindingCount > 0) {
-    const conflicts = (review.conflictCheck?.findings ?? []).filter((finding) => finding.level === "conflict");
-    if (conflicts.length === 0) add(undefined);
-    for (const finding of conflicts) {
-      const itemId = finding.item?.itemId;
-      add(
-        (finding.term === null ? undefined : rows.find((row) => row.unit.term === finding.term)) ??
-          (itemId === undefined ? undefined : (byKey(`item:${itemId}`) ?? byKey(`affected:${itemId}`))),
-      );
-    }
+    const marked = rows.filter((row) => row.level === "conflict" && row.unit.kind !== "conversation");
+    if (marked.length === 0) add(undefined);
+    marked.forEach(add);
   }
   if (open.openCandidateCount > 0) {
     const withCandidates = rows.filter((row) => row.candidatesToResolve > 0);

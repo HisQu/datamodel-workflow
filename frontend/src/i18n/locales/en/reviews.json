@@ -345,9 +345,6 @@
       "sendNote": "Send",
       "short": {"needs_change": "needs change", "ok": "reviewed"}
     },
-    "nextUnresolved": "Next unresolved section",
-    "openDecisions_one": "{{count}} open decision",
-    "openDecisions_other": "{{count}} open decisions",
     "otherAdded_one": "{{count}} other statement added",
     "otherAdded_other": "{{count}} other statements added",
     "otherRemoved_one": "{{count}} other statement removed",
@@ -463,7 +460,16 @@
       "request_changes": "Changes requested",
       "scrap": "Scrapped"
     },
-    "mergeApprovals": {"by": "after approval by {{names}}", "none": "without a separate approval"},
+    "mergeApprovals": {"by": "after approval by {{names}}"},
+    "next": {
+      "approvals_one": "{{count}} item still waits for another curator's approval.",
+      "approvals_other": "{{count}} items still wait for other curators' approval.",
+      "blocked": "This version cannot be merged: fix what is listed below, then send it back.",
+      "check": "This version has not been checked yet.",
+      "checking": "Checking this version…",
+      "confirm": "Before merging, confirm once what is still open:",
+      "merge": "Nothing stops the merge."
+    },
     "none": "No curator has decided yet.",
     "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
     "outdated": "on an earlier version",
@@ -502,14 +508,6 @@
     },
     "from": "From",
     "label": "What this change is and what to do now",
-    "next": {
-      "approvals_one": "Now: {{count}} item waits for another curator's approval.",
-      "approvals_other": "Now: {{count}} items wait for other curators' approval.",
-      "blocked": "Now: fix what blocks the merge, then send the change back.",
-      "check": "Now: check this version, then decide.",
-      "confirm": "Now: look at the conflicts, then merge with one confirmation and a reason.",
-      "merge": "Now: nothing needs a decision. Merge this version."
-    },
     "none": "new",
     "ref": "branch or tag {{ref}}"
   },
@@ -642,7 +640,6 @@
       "running": "The rebuild is running.",
       "waiting_for_host": "The rebuild waits for its host's PC to come online."
     },
-    "title": "This version cannot be merged",
     "unchecked": "This version has not been checked, so it cannot be merged yet.",
     "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
     "updateFromMain": "Update from main"
@@ -692,17 +689,10 @@
     "sent_back": "Sent back"
   },
   "summary": {
-    "approvalsMissing_one": "{{count}} item still needs a curator's approval",
-    "approvalsMissing_other": "{{count}} items still need a curator's approval",
-    "blocking_one": "{{count}} finding needs your one confirmation before merging",
-    "blocking_other": "{{count}} findings need your one confirmation before merging",
     "closed": {
       "merged": "Findings below are as they were at the merge.",
       "scrapped": "A contributor can reopen it."
-    },
-    "nothingStops": "Nothing stops the merge",
-    "questions_one": "{{count}} question without an expected answer needs your one confirmation before merging",
-    "questions_other": "{{count}} questions without an expected answer need your one confirmation before merging"
+    }
   },
   "termChanges": {
     "added": "new",

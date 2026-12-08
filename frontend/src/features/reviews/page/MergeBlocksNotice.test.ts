@@ -50,17 +50,16 @@ it("shows a non-blocking baseline alone, and no notice for a clean head", () => 
 // item is named with its fix, and the shapes advice to revise is not shown when only they block.
 // P2 / Johannes, 5 Nov17:01: the blocking title appears once across the real decision and reasons.
 it("names each kept-up-to-date item the merge waits for, with its fix", () => {
-  // The bar renders module B's served decisions as they come; it never recounts them.
-  const openDecisions = { ...fictionalReview().openDecisions, blocked: true, count: 2, nextStep: "blocked" as const };
+  // The bar says module B's served next step; it never works it out again.
+  const openDecisions = { ...fictionalReview().openDecisions, nextStep: "blocked" as const };
   const review = fictionalReview({ openDecisions, mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
     { itemId: "guideline-id", name: "Fictional guideline", fix: "rebuild", problem: null },
     { itemId: "summary-id", name: "Fictional summary", fix: "update_from_main", problem: null },
   ] } });
   const markup = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
-    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, hasUnresolved: false, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
+    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: onChanged, onChanged }),
     createElement(MergeBlocksNotice, { review, technical: false, onChanged }))));
   expect(markup.match(/This version cannot be merged/g)).toHaveLength(1);
-  expect(markup).toContain("2 open decisions");
   expect(markup).toContain("Fictional guideline: waits for its rebuild.");
   expect(markup).toContain("Fictional summary: the main version changed what it is built from.");
   expect(markup).toContain("Rebuild on my PC");
@@ -110,17 +109,9 @@ it("names checks that could not be compared with the base", () => {
   expect(markup).not.toContain("This version cannot be merged");
 });
 
-// Spec: R-3 and D-13: a version no check ran on is blocked until it is checked; the block gives
-// that reason with the check beside it (built provisionally, awaiting acceptance), and nothing
-// asks to revise the data model.
-it("offers to check an unchecked version instead of revising it", () => {
-  const openDecisions = { ...fictionalReview().openDecisions, blocked: true, nextStep: "blocked" as const };
-  const review = fictionalReview({ openDecisions, actions: fictionalBlockedReview().actions, mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true } });
-  const markup = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
-    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, hasUnresolved: false, unmarked: 0, prefill: "", requested: null, findings: [], onNextOpen: onChanged, onOpenUnit: onChanged, onChanged }),
-    createElement(MergeBlocksNotice, { review, technical: false, onChanged }))));
-  const notice = renderToStaticMarkup(withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged })));
-  expect(notice).toContain("This version has not been checked, so it cannot be merged yet.");
-  expect(notice).toContain("Check this version");
-  expect(markup).not.toContain("Revise the data model");
+// Spec: R-3 and D-13, 8 Dec walk: a version no check ran on is blocked until it is checked. The decision bar says so
+// and starts the check (DecisionBar.test.ts); the notice adds no sentence or button of its own.
+it("leaves an unchecked version to the decision bar", () => {
+  const review = fictionalReview({ actions: fictionalBlockedReview().actions, mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true } });
+  expect(renderToStaticMarkup(withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged })))).toBe("");
 });

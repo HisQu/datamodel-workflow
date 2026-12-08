@@ -9,7 +9,7 @@ import { allows } from "../state/decisionRules";
 
 /**
  * Check the version under review: its checks, then its conflict check (D-13). Shown where module B offers it; a version
- * no check ran on merges only after this (R-3). In the normal button look by default; `quiet` is the card's look.
+ * no check ran on merges only after this (R-3). The decision bar's first action by default; `quiet` is the card's look.
  * `title`: what its place adds, such as the conflict rules' version.
  */
 export default function CheckVersionButton({ review, onChanged, quiet = false, title }: { review: Review; onChanged: () => void; quiet?: boolean; title?: string }) {
@@ -20,7 +20,7 @@ export default function CheckVersionButton({ review, onChanged, quiet = false, t
     <>
       <AppButton
         size={quiet ? "xs" : "sm"}
-        variant={quiet ? "ghost" : "secondary"}
+        variant={quiet ? "ghost" : "primary"}
         disabled={run.state.status === "submitting"}
         title={title}
         onClick={() => {
