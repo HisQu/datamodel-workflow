@@ -37,6 +37,16 @@ describe("the diagnostics a PC's line copies for an issue", () => {
     for (const fact of ["0.1.12 on win32-x64", "GTA 0.4.1", "agent 1: failed", "own 0.167.2", "tested 0.160.1", "timed_out", "API route 1: openai", "rate_limited", "blocked", "key present", "2 facts left out"]) {
       expect(text).toContain(fact);
     }
+    // says when the PC has not reported, and leaves the program out where an older connector sent none.
+    {
+      const silent = pcDiagnosticsText(pc({ ...reported, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], gta: null }));
+      expect(silent).toContain("DMW connector 0.1.10 on win32-x64");
+      expect(silent).toContain("no report");
+      expect(silent).not.toContain("private.client");
+      const older = pcDiagnosticsText(pc({ ...reported, agents: reported.agents.map((agent) => ({ ...agent, program: null })) }));
+      expect(older).toContain("agent 1: failed");
+      expect(older).not.toContain("program");
+    }
   });
 
   it("leaves out the PC's and the computer's names, the key, addresses, a version's suffix and what the connector wrote in words", () => {
@@ -44,16 +54,6 @@ describe("the diagnostics a PC's line copies for an issue", () => {
     for (const personal of ["Fictional", "FICTIONAL-DEVICE", "00:11:22", "fictional-institute", "private.client", "127.0.0.1", "C:\\", "sk-", "quota"]) {
       expect(text).not.toContain(personal);
     }
-  });
-
-  it("says when the PC has not reported, and leaves the program out where an older connector sent none", () => {
-    const silent = pcDiagnosticsText(pc({ ...reported, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], gta: null }));
-    expect(silent).toContain("DMW connector 0.1.10 on win32-x64");
-    expect(silent).toContain("no report");
-    expect(silent).not.toContain("private.client");
-    const older = pcDiagnosticsText(pc({ ...reported, agents: reported.agents.map((agent) => ({ ...agent, program: null })) }));
-    expect(older).toContain("agent 1: failed");
-    expect(older).not.toContain("program");
   });
 
   it("copies a version or system in any other form as unknown, before and after the first report", () => {

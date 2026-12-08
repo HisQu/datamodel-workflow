@@ -43,6 +43,7 @@ it("stays focusable and says why when its caller also disables it (W-22)", () =>
   act(() => { root.render(createElement(AppButton, { disabled: true, unavailable: "Fictional reason" }, "Run")); });
   const button = host.querySelector("button");
   expect(button?.disabled).toBe(false);
+  expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
   act(() => { button?.focus(); });
   expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Fictional reason");
 });

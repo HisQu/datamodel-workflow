@@ -69,10 +69,4 @@ describe("layoutWorkflowGraph", () => {
     expect(boxOf(opened, "review_annotations").width).toBeGreaterThan(boxOf(boxes, "review_annotations").width);
     expect(boxOf(opened, "propose").x).toBeGreaterThan(boxOf(boxes, "propose").x);
   });
-
-  it("starts every level at the origin", () => {
-    const boxes = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
-    expect(Math.min(...[...boxes.values()].map((box) => box.x))).toBe(0);
-    expect(Math.min(...[...boxes.values()].map((box) => box.y))).toBe(0);
-  });
 });

@@ -220,28 +220,28 @@ it("keeps hover through a hit-test-free gap and closes when the pointer leaves t
   expect(shown()).toBe("hovered note");
   await track(document.body, { clientX: 200, clientY: 22 });
   expect(shown()).toBe("none");
-});
-
-// Spec: S2's real provider link ends at y=135.5; WCAG 1.4.13 requires traversal
-// despite compatibility MouseEvents reporting y=135 at that boundary.
-it("preserves fractional pointer coordinates when leaving the anchor and tracking through the gap", async () => {
-  const anchor = element("hovered");
-  await move(document.body, anchor);
-  const tooltip = tooltipElement();
-  const surface = tooltip.firstElementChild;
-  if (surface === null) throw new Error("Missing tooltip surface");
-  vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(921.640625, 135.5, 210.25, 34));
-  vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(921.640625, 139.5, 210.25, 30));
-  const point = { clientX: 1027, clientY: 135.5 };
-  await move(anchor, document.body, point);
-  expect(shown()).toBe("hovered note");
-  await track(document.body, point);
-  expect(shown()).toBe("hovered note");
-  await move(document.body, surface, { clientX: 1027, clientY: 140.5 });
-  await move(surface, document.body, point);
-  expect(shown()).toBe("hovered note");
-  await track(document.body, { clientX: 1200, clientY: 135.5 });
-  expect(shown()).toBe("none");
+  // Spec: S2's real provider link ends at y=135.5; WCAG 1.4.13 requires traversal
+  // despite compatibility MouseEvents reporting y=135 at that boundary.
+  // preserves fractional pointer coordinates when leaving the anchor and tracking through the gap.
+  {
+    const anchor = element("hovered");
+    await move(document.body, anchor);
+    const tooltip = tooltipElement();
+    const surface = tooltip.firstElementChild;
+    if (surface === null) throw new Error("Missing tooltip surface");
+    vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(921.640625, 135.5, 210.25, 34));
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(921.640625, 139.5, 210.25, 30));
+    const point = { clientX: 1027, clientY: 135.5 };
+    await move(anchor, document.body, point);
+    expect(shown()).toBe("hovered note");
+    await track(document.body, point);
+    expect(shown()).toBe("hovered note");
+    await move(document.body, surface, { clientX: 1027, clientY: 140.5 });
+    await move(surface, document.body, point);
+    expect(shown()).toBe("hovered note");
+    await track(document.body, { clientX: 1200, clientY: 135.5 });
+    expect(shown()).toBe("none");
+  }
 });
 
 // Spec: visual review of 25 Nov (SHELL-R2-3) and its code review: a tab's card sits under every row of tabs; on the way

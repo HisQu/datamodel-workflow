@@ -86,9 +86,7 @@ describe("conflictRows", () => {
 describe("specificChangeKinds", () => {
   it("drops other_changed when a more specific kind is listed", () => {
     expect(specificChangeKinds(["other_changed", "label_changed", "other_changed"])).toEqual(["label_changed"]);
-  });
-
-  it("keeps other_changed when it is all that is known", () => {
+    // keeps other_changed when it is all that is known.
     expect(specificChangeKinds(["other_changed", "other_changed"])).toEqual(["other_changed"]);
   });
 });

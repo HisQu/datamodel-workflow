@@ -63,12 +63,6 @@ describe("controls for plain values (AR-05)", () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
-  it("enters a whole number in a number field that steps by one", () => {
-    const input = field("integer", 3);
-    expect(input.type).toBe("number");
-    expect(input.step).toBe("1");
-  });
-
   it("enters a number in a number field and takes a whole number there", () => {
     const onChange = vi.fn();
     const input = field("decimal", 2025, onChange);
@@ -76,6 +70,12 @@ describe("controls for plain values (AR-05)", () => {
     expect(input.value).toBe("2025");
     typeInto(input, "7");
     expect(onChange).toHaveBeenLastCalledWith(7);
+    // enters a whole number in a number field that steps by one.
+    {
+      const input = field("integer", 3);
+      expect(input.type).toBe("number");
+      expect(input.step).toBe("1");
+    }
   });
 
   // Johannes, 19 Nov: a text input that takes sentences is not a small one-line field (IM-THREAD, Inputs).

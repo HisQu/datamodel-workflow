@@ -14,14 +14,10 @@ describe("lineDiff", () => {
       "r Quote the entry.",
       "a Quote the entry exactly.",
     ]);
-  });
-
-  it("treats a new or a removed text as all added or all removed", () => {
+    // treats a new or a removed text as all added or all removed.
     expect(kinds("", "One.\nTwo.")).toEqual(["a One.", "a Two."]);
     expect(kinds("One.", "")).toEqual(["r One."]);
-  });
-
-  it("ignores line ending differences and finds no change in equal texts", () => {
+    // ignores line ending differences and finds no change in equal texts.
     expect(hasChanges(lineDiff("One.\r\nTwo.", "One.\nTwo."))).toBe(false);
   });
 });

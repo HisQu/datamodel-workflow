@@ -41,6 +41,15 @@ it("brings the target into view, moves keyboard focus to it and marks it until t
   expect(target.hasAttribute("data-jumped")).toBe(true);
   animationEnded(target, JUMP_MARK_ANIMATION);
   expect(target.hasAttribute("data-jumped")).toBe(false);
+  // marks the target again when it is jumped to again.
+  jumpTo(target, "start");
+  vi.advanceTimersToNextFrame();
+  animationEnded(target, JUMP_MARK_ANIMATION);
+
+  jumpTo(target, "start");
+  vi.advanceTimersToNextFrame();
+
+  expect(target.hasAttribute("data-jumped")).toBe(true);
 });
 
 it("keeps the mark while another animation inside the target ends", () => {
@@ -50,17 +59,6 @@ it("keeps the mark while another animation inside the target ends", () => {
   vi.advanceTimersToNextFrame();
 
   animationEnded(spinner, "app-spin");
-
-  expect(target.hasAttribute("data-jumped")).toBe(true);
-});
-
-it("marks the target again when it is jumped to again", () => {
-  jumpTo(target, "start");
-  vi.advanceTimersToNextFrame();
-  animationEnded(target, JUMP_MARK_ANIMATION);
-
-  jumpTo(target, "start");
-  vi.advanceTimersToNextFrame();
 
   expect(target.hasAttribute("data-jumped")).toBe(true);
 });

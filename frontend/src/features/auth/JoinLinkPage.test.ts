@@ -135,6 +135,24 @@ it("says plainly that a wrong link does not work, with no request ID, and offers
   expect(onward()).toEqual([[i18n.t("joinLink.signIn"), "/login"]]);
 });
 
+// Spec: Sol review of 70ecf8112: a project deleted between opening and joining left a general
+// error, the Join button and no way onward.
+it("says a link that stopped working before joining does not work, and offers the way into the app", async () => {
+  fixture.signedIn = true;
+  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
+  vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_not_found", 404));
+  await open("/join#secret=dmwj_fictional-gone");
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(i18n.t("joinLink.join", { group: readers() }));
+  await pressJoin();
+
+  expect(vi.mocked(joinThroughLink)).toHaveBeenCalledOnce();
+  expect(JSON.stringify(vi.mocked(joinThroughLink).mock.calls[0])).toContain("dmwj_fictional-gone");
+  expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
+  expect(container.textContent).not.toContain(REQUEST_ID);
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: readers() }));
+  expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
+});
+
 it("offers the way into the app to someone signed in, for a link that admits nobody and for an address without one", async () => {
   fixture.signedIn = true;
   vi.mocked(previewJoinLink).mockResolvedValue({ state: "revoked", offer: null });
@@ -176,21 +194,6 @@ it("asks the server about a link once per opening, a language change too", async
 
   expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
   expect(previewJoinLink).toHaveBeenCalledTimes(1);
-});
-
-// Spec: Sol review of 70ecf8112: a project deleted between opening and joining left a general
-// error, the Join button and no way onward.
-it("says a link that stopped working before joining does not work, and offers the way into the app", async () => {
-  fixture.signedIn = true;
-  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
-  vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_not_found", 404));
-  await open("/join#secret=dmwj_fictional-gone");
-  await pressJoin();
-
-  expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
-  expect(container.textContent).not.toContain(REQUEST_ID);
-  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: readers() }));
-  expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
 });
 
 // Spec: Sol re-review of ab4898b3f: a lookup that got no answer may still have counted on the

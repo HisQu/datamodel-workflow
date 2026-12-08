@@ -133,6 +133,18 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     expect(answerHumanStep).toHaveBeenCalledExactlyOnceWith("edit-thread", expect.objectContaining({ answersEntry: 2, result: expect.objectContaining({ change_set_id: "fictional-change-set", head: "head-1" }) as unknown }));
     expect(container.textContent).not.toContain(i18n.t("editing.unsaved", { count: 2 }));
     expect(container.querySelector('a[href="/threads/edit-thread"]')?.textContent).toBe(i18n.t("authoring.changeSet.openThread"));
+    // close an open edit once Save proposed it, so Cancel can't bring back the edit before it (Sol R1).
+    {
+      const editLabel = () => byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") }));
+      await press(editLabel());
+      await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Charter");
+      await press(buttonNamed(i18n.t("editing.keep")));
+      await press(editLabel());
+      await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Deed");
+      await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
+      expect(buttonNamed(i18n.t("common.cancel"))).toBeUndefined();
+      expect(container.querySelector("ins")).toBeNull();
+    }
   });
 
   it("keep what is being typed when another edit opens, so Save and the leave guard see it (Sol S1)", async () => {
@@ -159,19 +171,6 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     expect(first).not.toBe(second);
   });
 
-  it("close the field being typed in on Discard, so Cancel can't bring an edit back (Sol N1)", async () => {
-    const editLabel = () => byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") }));
-    await press(editLabel());
-    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Charter");
-    await press(buttonNamed(i18n.t("editing.keep")));
-    await press(editLabel());
-    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Deed");
-    await press(buttonNamed(i18n.t("editing.discard")));
-    expect(byLabel(i18n.t("ontologyViewer.proposals.labelText"))).toBeNull();
-    expect(buttonNamed(i18n.t("common.cancel"))).toBeUndefined();
-    expect(container.querySelector("ins")).toBeNull();
-  });
-
   it("hold back Save while a new label's language is no language tag, saying why (Sol N2)", async () => {
     await press(buttonNamed(i18n.t("ontologyViewer.proposals.addLabel")));
     await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Urkunde");
@@ -193,18 +192,6 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     expect(firstAdded()).toBe(`<${TERM}> <${LABEL}> "Urkunde"@de .\n`);
   });
 
-  it("close an open edit once Save proposed it, so Cancel can't bring back the edit before it (Sol R1)", async () => {
-    const editLabel = () => byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") }));
-    await press(editLabel());
-    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Charter");
-    await press(buttonNamed(i18n.t("editing.keep")));
-    await press(editLabel());
-    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Deed");
-    await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
-    expect(buttonNamed(i18n.t("common.cancel"))).toBeUndefined();
-    expect(container.querySelector("ins")).toBeNull();
-  });
-
   it("drop every edit on Discard, sending nothing", async () => {
     await editTwice();
     await press(buttonNamed(i18n.t("editing.discard")));
@@ -212,5 +199,18 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     expect(container.textContent).toContain("Letter");
     expect(container.textContent).not.toContain(i18n.t("editing.unsaved", { count: 2 }));
     expect(proposeItemEdits).not.toHaveBeenCalled();
+    // close the field being typed in on Discard, so Cancel can't bring an edit back (Sol N1).
+    {
+      const editLabel = () => byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") }));
+      await press(editLabel());
+      await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Charter");
+      await press(buttonNamed(i18n.t("editing.keep")));
+      await press(editLabel());
+      await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Deed");
+      await press(buttonNamed(i18n.t("editing.discard")));
+      expect(byLabel(i18n.t("ontologyViewer.proposals.labelText"))).toBeNull();
+      expect(buttonNamed(i18n.t("common.cancel"))).toBeUndefined();
+      expect(container.querySelector("ins")).toBeNull();
+    }
   });
 });

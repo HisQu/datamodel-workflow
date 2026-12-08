@@ -34,19 +34,19 @@ describe("forking onto the newest versions", () => {
       workflow: `${MODELLING}@0002`,
     });
     expect(chosen === null ? false : changesVersions(CURRENT, chosen)).toBe(true);
+    // changes nothing when the Thread is already on the newest versions.
+    {
+      const upToDate: ForkVersions = { workflow: `${MODELLING}@0002`, bindings: { ...CURRENT.bindings, content_version: LATEST.version } };
+
+      expect(forkOntoNewest(upToDate, LATEST)).toEqual(upToDate);
+      expect(changesVersions(upToDate, upToDate)).toBe(false);
+    }
   });
 
   it("cannot follow a Workflow the newest model no longer has", () => {
     const withoutModelling = LATEST.workflows.filter((workflow) => !workflow.reference.startsWith(MODELLING));
 
     expect(forkOntoNewest(CURRENT, { ...LATEST, workflows: withoutModelling })).toBeNull();
-  });
-
-  it("changes nothing when the Thread is already on the newest versions", () => {
-    const upToDate: ForkVersions = { workflow: `${MODELLING}@0002`, bindings: { ...CURRENT.bindings, content_version: LATEST.version } };
-
-    expect(forkOntoNewest(upToDate, LATEST)).toEqual(upToDate);
-    expect(changesVersions(upToDate, upToDate)).toBe(false);
   });
 });
 

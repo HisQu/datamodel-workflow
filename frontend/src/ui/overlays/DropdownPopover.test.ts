@@ -30,11 +30,12 @@ function openedAt(popover: DOMRect, sidebar: DOMRect | null = null): { translate
 }
 
 it.each([
-  ["runs off the window's left edge", -100, "108px 0"],
-  ["runs off the window's right edge", 100, "-92px 0"],
-  ["fits where it opened", 8, ""],
-])("moves a popover that %s into the window", (_case, left, translate) => {
-  expect(openedAt(new DOMRect(left, 40, left === 8 ? 300 : 344, 200))).toEqual({ translate, maxWidth: "344px" });
+  ["runs off the window's left edge", new DOMRect(-100, 40, 344, 200), null, { translate: "108px 0", maxWidth: "344px" }],
+  ["runs off the window's right edge", new DOMRect(100, 40, 344, 200), null, { translate: "-92px 0", maxWidth: "344px" }],
+  ["fits where it opened", new DOMRect(8, 40, 300, 200), null, { translate: "", maxWidth: "344px" }],
+  ["is clipped by a sidebar narrower than the window", new DOMRect(8, 40, 384, 200), new DOMRect(0, 0, 240, 1000), { translate: "", maxWidth: "224px" }],
+])("moves a popover that %s into the window, or the sidebar that clips it", (_case, opened, clip, expected) => {
+  expect(openedAt(opened, clip)).toEqual(expected);
 });
 
 it("places an open popover again when the window narrows", () => {
@@ -48,8 +49,4 @@ it("places an open popover again when the window narrows", () => {
   window.dispatchEvent(new Event("resize"));
   expect(host.querySelector<HTMLElement>(".app-dropdown-popover")?.style.maxWidth).toBe("304px");
   act(() => { root.unmount(); });
-});
-
-it("keeps a popover inside the sidebar that clips it, narrower than the window", () => {
-  expect(openedAt(new DOMRect(8, 40, 384, 200), new DOMRect(0, 0, 240, 1000))).toEqual({ translate: "", maxWidth: "224px" });
 });

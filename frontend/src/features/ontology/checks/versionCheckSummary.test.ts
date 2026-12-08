@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ModelVersionChecks } from "../../../api/content/ontologyApi";
 import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
-import i18n from "../../../i18n";
 import { readinessVerdict, versionCheckSummary } from "./versionCheckSummary";
+import i18n from "../../../i18n";
 
 const result = (checkId: string, status: CheckStatus): CheckResult => ({
   checkId,
@@ -42,15 +42,11 @@ describe("the version's check chip (design pass section 9)", () => {
     expect(versionCheckSummary(checks(all, [])).key).toBe("fail");
     expect(versionCheckSummary(checks(all.slice(0, 3), [])).key).toBe("notRun");
     expect(versionCheckSummary(checks(all.slice(0, 2), [])).key).toBe("notChecked");
-  });
-
-  it("does not call a question without a query passed: the chip counts it as not checked, as the list does", () => {
+    // does not call a question without a query passed: the chip counts it as not checked, as the list does.
     expect(
       versionCheckSummary(checks([result("a", "pass"), result("b", "not_checked")], [result("c", "not_checked")])),
     ).toEqual({ tone: "neutral", key: "notChecked", count: 2 });
-  });
-
-  it("says all pass only when every check passed", () => {
+    // says all pass only when every check passed.
     expect(versionCheckSummary(checks([result("a", "pass")], [result("b", "pass")]))).toEqual({
       tone: "success",
       key: "pass",

@@ -68,6 +68,12 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(text).toContain("# my notes");
     expect(text).toContain("# two at most");
     expect(loadConfiguration(file).servers.map((server) => server.origin)).toEqual(["http://localhost:5173"]);
+    // creates the file for the first server.
+    {
+      const file = fileWith(null);
+      new ConfigurationWriter(file).addServer("https://dmw.example.invalid");
+      expect(loadConfiguration(file).servers).toHaveLength(1);
+    }
   });
 
   it("removes a forgotten server's entry and nothing else, or leaves a file it can't edit safely (F118)", () => {
@@ -105,12 +111,6 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(without).limits.agents_at_once).toBe(2);
   });
 
-  it("creates the file for the first server", () => {
-    const file = fileWith(null);
-    new ConfigurationWriter(file).addServer("https://dmw.example.invalid");
-    expect(loadConfiguration(file).servers).toHaveLength(1);
-  });
-
   it("turns a built-in agent off and on again, in its own table, keeping Windows line ends", () => {
     const file = fileWith(`[agents.codex]\r\nprofile = "user" # mine\r\n\r\n[limits]\r\nagents_at_once = 1\r\n`);
     const writer = new ConfigurationWriter(file);
@@ -123,21 +123,27 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(text).not.toMatch(/[^\r]\n/);
     expect(text).toContain('profile = "user" # mine');
     expect(loadConfiguration(file).agents["codex"]?.profile).toBe("user");
-  });
-
-  it("chooses an agent's program in its own table, and writes a chosen bundled one that an unset one would also run (Johannes, 27 Oct)", () => {
-    const file = fileWith(`[agents.codex]\nprofile = "user"\n`);
-    const writer = new ConfigurationWriter(file);
-    expect(loadConfiguration(file).agents["codex"]?.program).toBeUndefined();
-    expect(writer.setAgentProgram("codex", "bundled").change).toBe("changed");
-    expect(writer.setAgentProgram("codex", "bundled").change).toBe("unchanged");
-    expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
-    expect(writer.setAgentProgram("codex", "own").change).toBe("changed");
-    expect(writer.setAgentProgram("claude-code", "own").change).toBe("changed");
-    expect(loadConfiguration(file).agents["codex"]).toMatchObject({ program: "own", profile: "user" });
-    expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
-    expect(writer.setAgentProgram("codex", "bundled").change).toBe("changed");
-    expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
+    // chooses an agent's program in its own table, and writes a chosen bundled one that an unset one would also run (Johannes, 27 Oct).
+    {
+      const file = fileWith(`[agents.codex]\nprofile = "user"\n`);
+      const writer = new ConfigurationWriter(file);
+      expect(loadConfiguration(file).agents["codex"]?.program).toBeUndefined();
+      expect(writer.setAgentProgram("codex", "bundled").change).toBe("changed");
+      expect(writer.setAgentProgram("codex", "bundled").change).toBe("unchanged");
+      expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
+      expect(writer.setAgentProgram("codex", "own").change).toBe("changed");
+      expect(writer.setAgentProgram("claude-code", "own").change).toBe("changed");
+      expect(loadConfiguration(file).agents["codex"]).toMatchObject({ program: "own", profile: "user" });
+      expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
+      expect(writer.setAgentProgram("codex", "bundled").change).toBe("changed");
+      expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
+    }
+    // chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3).
+    {
+      const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
+      expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access").change).toBe("changed");
+      expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
+    }
   });
 
   it("points an agent at the program its owner chose, in the agent's env table the adapter reads, as their own, and forgets it again (4 Nov)", () => {
@@ -170,12 +176,6 @@ describe("the one writer of connector.toml (F49, F57)", () => {
       expect(() => new ConfigurationWriter(refused).setAgentProgramPath("codex", "CODEX_PATH", "/other/codex")).toThrow(/by hand/);
       expect(fs.readFileSync(refused, "utf8")).toBe(owners);
     }
-  });
-
-  it("chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3)", () => {
-    const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
-    expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access").change).toBe("changed");
-    expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
   });
 
   it("refuses an unknown agent and never edits a file that does not load", () => {

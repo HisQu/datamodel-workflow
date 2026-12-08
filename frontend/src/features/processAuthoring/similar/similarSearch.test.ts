@@ -63,6 +63,19 @@ describe("similar item requests", () => {
     finish?.(Response.json({ items: [ITEM] }));
     await vi.runAllTimersAsync();
     expect(receive).not.toHaveBeenCalled();
+    // suppresses a late failure after unmount.
+    {
+      vi.useFakeTimers();
+      let fail: ((error: Error) => void) | undefined;
+      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise<Response>((_resolve, reject) => { fail = reject; })));
+      const receive = vi.fn();
+      const stop = watchSimilarItems("project", "letters", ["artifact"], receive);
+      await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
+      stop();
+      fail?.(new TypeError("offline"));
+      await vi.runAllTimersAsync();
+      expect(receive).not.toHaveBeenCalled();
+    }
   });
 
   it("reports failures without blocking authoring", async () => {
@@ -73,18 +86,5 @@ describe("similar item requests", () => {
     await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     expect(receive).toHaveBeenCalledWith({ status: "failed", error: { kind: "serverUnreachable" } });
     stop();
-  });
-
-  it("suppresses a late failure after unmount", async () => {
-    vi.useFakeTimers();
-    let fail: ((error: Error) => void) | undefined;
-    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise<Response>((_resolve, reject) => { fail = reject; })));
-    const receive = vi.fn();
-    const stop = watchSimilarItems("project", "letters", ["artifact"], receive);
-    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
-    stop();
-    fail?.(new TypeError("offline"));
-    await vi.runAllTimersAsync();
-    expect(receive).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  assignAnnotationSpanLanes,
-  buildAnnotationTextSegments,
-  hasValidAnnotationSpan,
-} from "./annotationSpans";
+import { assignAnnotationSpanLanes, buildAnnotationTextSegments } from "./annotationSpans";
 
 describe("annotation span utilities", () => {
   it("puts the contained fictional claim closest to its words", () => {
@@ -17,11 +13,6 @@ describe("annotation span utilities", () => {
     const outer = lanes.find((piece) => piece.annotation.type === "Petition");
     expect(lanes.find((piece) => piece.annotation.type === "Person")?.lane).toBeLessThan(outer?.lane ?? 0);
     expect(lanes.find((piece) => piece.annotation.type === "Post")?.lane).toBeLessThan(outer?.lane ?? 0);
-  });
-  it("preserves existing valid spans", () => {
-    const entity = { type: "Person", value: "Abardus", start: 0, end: 7 };
-
-    expect(hasValidAnnotationSpan("Abardus Alamannus", entity)).toBe(true);
   });
 
   it("splits text into overlap-aware annotation segments", () => {

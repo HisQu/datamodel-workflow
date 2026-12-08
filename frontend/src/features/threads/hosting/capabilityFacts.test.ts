@@ -33,10 +33,10 @@ describe("capabilities a team could assert for a route (CAP-4)", () => {
       { routeKind: "api_key", routeMatch: "chat-ai.example.invalid", modelMatch: "fictional-open-70b", key: "text", value: true },
       { routeKind: "api_key", routeMatch: "chat-ai.example.invalid", modelMatch: "fictional-open-70b", key: "context_tokens", value: 32000 },
     ]);
-  });
-
-  it("matches an agent's default model with *", () => {
-    const agent: RouteOption = { ...OPTION, route: { kind: "agent", agent_id: "claude-code", model_id: null }, routeIdentity: "claude-agent-acp" };
-    expect(assertableGaps(agent)[0]).toMatchObject({ routeKind: "agent", routeMatch: "claude-agent-acp", modelMatch: "*" });
+    // matches an agent's default model with *.
+    {
+      const agent: RouteOption = { ...OPTION, route: { kind: "agent", agent_id: "claude-code", model_id: null }, routeIdentity: "claude-agent-acp" };
+      expect(assertableGaps(agent)[0]).toMatchObject({ routeKind: "agent", routeMatch: "claude-agent-acp", modelMatch: "*" });
+    }
   });
 });

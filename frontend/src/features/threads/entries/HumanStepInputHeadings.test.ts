@@ -10,6 +10,10 @@ import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepInputs } from "./HumanStepEntries";
 
+async function headings(language: string, payload: HumanStepRequestedPayload): Promise<HTMLElement[]> {
+  return (await rendered(language, payload)).summaries;
+}
+
 // Spec: usability round 5, P2-3 (inspector, 4 Nov): "section headings 'Annotation check · #10', 'Annotationen · #6',
 // 'Question flags · #84' … bare numbers don't say what they count. #84 can't be a step in an 11-step Run, and '#n'
 // already means a statement number in the regest viewer. … the collapsed check doesn't show its result." The
@@ -65,10 +69,6 @@ async function rendered(language: string, payload: HumanStepRequestedPayload): P
   return found;
 }
 
-async function headings(language: string, payload: HumanStepRequestedPayload): Promise<HTMLElement[]> {
-  return (await rendered(language, payload)).summaries;
-}
-
 // Spec: Sol on P2-3 (S2) and the orchestrator, 16:34, for b89: the source link sits beside the fold's heading, not
 // inside its summary, which is the fold's toggle: a link inside it is a control inside a control. The toggle is named
 // by its input and result alone; Tab goes from an input's toggle to its source link, then to the next input.
@@ -86,7 +86,7 @@ it.each([
     [fromCheck, appPaths.thread("fictional-thread", 10), true],
     [fromNotes, appPaths.thread("fictional-thread", 84), true],
   ]);
-});
+})
 
 // The verdict always shows, and the findings beside it: a passing check may hold warnings (Sol r1 S1).
 it.each([
@@ -104,4 +104,4 @@ it.each([
     expect(check?.textContent).toContain(words);
     expect(notes?.textContent).not.toContain(words);
   }
-});
+});;

@@ -9,9 +9,7 @@ const LINE = "https://example.invalid/harbour/ontology main";
 // Workflow the person picks, only an input of that name takes it (orchestrator, 2 Dec).
 it("fills the picked Workflow's input of the offered name and nothing else", () => {
   expect(offeredValues([input("version"), input("note")], { version: LINE })).toEqual({ version: LINE });
-});
-
-it("fills nothing for a Workflow without such an input, or when nothing was offered", () => {
+  // fills nothing for a Workflow without such an input, or when nothing was offered.
   expect(offeredValues([input("subject")], { version: LINE })).toBeNull();
   expect(offeredValues([input("version")], undefined)).toBeNull();
   expect(offeredValues([input("constructor")], {})).toBeNull();

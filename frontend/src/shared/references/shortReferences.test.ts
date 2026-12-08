@@ -7,9 +7,7 @@ const COMMIT = "6685aa0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f";
 describe("shortReference", () => {
   it("shows a versioned reference by its version", () => {
     expect(shortReference("version", `${ITEM}@${COMMIT}`)).toBe("6685aa");
-  });
-
-  it("shows a bare version by its first characters", () => {
+    // shows a bare version by its first characters.
     expect(shortReference("version", COMMIT)).toBe("6685aa");
   });
 

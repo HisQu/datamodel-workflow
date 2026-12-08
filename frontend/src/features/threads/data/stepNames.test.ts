@@ -35,6 +35,13 @@ it("names steps by progress key, into sub-workflows", () => {
   expect(nameOfStep(names, "review_annotations")).toBe("Review the annotations");
   expect(nameOfStep(names, "prepare_subject")).toBe("Prepare the document");
   expect(nameOfStep(names, "prepare_subject.expand")).toBe("Expand the entry");
+  // prefers the step's exact version, and falls back to the key.
+  {
+    const names = stepNamesOf(process);
+    expect(nameOfStep(names, "renamed_key", "review@2")).toBe("Review the annotations");
+    expect(nameOfStep(names, "unknown_step")).toBe("unknown_step");
+    expect(nameOfStep(NO_STEP_NAMES, "review_annotations", "review@2")).toBe("review_annotations");
+  }
 });
 
 // Spec: usability round 6 (4 Nov 21:30 brief, item 2): a German reader saw step code names ("review", "Personenschritt
@@ -47,11 +54,4 @@ it("names a step in the reader's language where its definition is translated", (
   expect(nameOfStep(stepNamesOf(inGerman, "de-DE"), "review_annotations")).toBe("Die Annotationen prüfen");
   expect(nameOfStep(stepNamesOf(inGerman, "de"), "renamed_key", "review@2")).toBe("Die Annotationen prüfen");
   expect(nameOfStep(stepNamesOf(inGerman, "en"), "review_annotations")).toBe("Review the annotations");
-});
-
-it("prefers the step's exact version, and falls back to the key", () => {
-  const names = stepNamesOf(process);
-  expect(nameOfStep(names, "renamed_key", "review@2")).toBe("Review the annotations");
-  expect(nameOfStep(names, "unknown_step")).toBe("unknown_step");
-  expect(nameOfStep(NO_STEP_NAMES, "review_annotations", "review@2")).toBe("review_annotations");
 });

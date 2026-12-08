@@ -41,10 +41,6 @@ describe("cardGeometry's outputs in the vertical layout", () => {
 });
 
 describe("cardGeometry's words", () => {
-  it("keeps the base width when the words fit", () => {
-    const review = node("review_annotations");
-    expect(cardGeometry(review, { density: "standard", open: false, words: words(review, 13, []) }).width).toBe(CARD.mainWidth);
-  });
 
   it("widens a card so that its kind and chips are not cut, and its anchors move with its edge", () => {
     const assess = node("assess");
@@ -56,17 +52,22 @@ describe("cardGeometry's words", () => {
     for (const row of geometry.right) {
       expect(geometry.anchors.get(row.port.id)?.x).toBe(geometry.width);
     }
-  });
-
-  // Spec: WD-1+3's finding at 1280 px, German: "Agentenschritt" was cut beside its icon and the raised hand. The kind
-  // mark's icons share the header row, so a card is wide enough for them too.
-  it("widens a card for its kind mark's icons, so the kind's word beside them is not cut", () => {
-    const assess = node("assess");
-    // "6 Agentenschritt", its icon and the raised hand, Edit and the chevron.
-    const withIcons = cardGeometry(assess, { density: "standard", open: false, words: { ...words(assess, 16, []), icons: 2, edit: true } });
-    const { characterWidth, chevron, icon } = CARD.words;
-    expect(withIcons.headerLines).toBe(1);
-    expect(withIcons.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 16 * characterWidth + 2 * icon + 2 * chevron - 1);
+    // keeps the base width when the words fit.
+    {
+      const review = node("review_annotations");
+      expect(cardGeometry(review, { density: "standard", open: false, words: words(review, 13, []) }).width).toBe(CARD.mainWidth);
+    }
+    // Spec: WD-1+3's finding at 1280 px, German: "Agentenschritt" was cut beside its icon and the raised hand. The kind
+    // mark's icons share the header row, so a card is wide enough for them too.
+    // widens a card for its kind mark's icons, so the kind's word beside them is not cut.
+    {
+      const assess = node("assess");
+      // "6 Agentenschritt", its icon and the raised hand, Edit and the chevron.
+      const withIcons = cardGeometry(assess, { density: "standard", open: false, words: { ...words(assess, 16, []), icons: 2, edit: true } });
+      const { characterWidth, chevron, icon } = CARD.words;
+      expect(withIcons.headerLines).toBe(1);
+      expect(withIcons.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 16 * characterWidth + 2 * icon + 2 * chevron - 1);
+    }
   });
 
   // Spec: taste r2 T1-1 and r3 T3-1 (WD-4): on the run graph a card's line says what its step waits for, so a long one

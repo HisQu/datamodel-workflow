@@ -127,6 +127,15 @@ it("holds Try again while the step's LLM isn't run, and while its replacement is
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", {});
 });
 
+// Spec: review R2-01: until the PC's answer is read, nothing confirms the LLM runs, so Try again waits for it.
+it("holds Try again while the PC's LLMs are read", async () => {
+  vi.mocked(listRouteOptions).mockReturnValue(new Promise<RouteOptionListing>(() => undefined));
+  await show(modelB);
+
+  expect(tryAgain()?.disabled).toBe(true);
+  expect(reasonOf(tryAgain())).toBe("Loading LLMs…");
+});
+
 // Spec: review R2-02: a replacement that wasn't saved holds Try again even while the Run's LLM still runs, as the host
 // chose not to run with it; a later change of the Run's LLM, from anywhere, supersedes the refusal.
 it("holds Try again after a refused save, though the Run's LLM still runs, until the Run's LLM changes", async () => {
@@ -158,15 +167,6 @@ it("holds Try again of a Run that runs on no PC, and says it must run somewhere 
   expect(button("Choose where it runs…")).toBeDefined();
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
   expect(runner.run).not.toHaveBeenCalled();
-});
-
-// Spec: review R2-01: until the PC's answer is read, nothing confirms the LLM runs, so Try again waits for it.
-it("holds Try again while the PC's LLMs are read", async () => {
-  vi.mocked(listRouteOptions).mockReturnValue(new Promise<RouteOptionListing>(() => undefined));
-  await show(modelB);
-
-  expect(tryAgain()?.disabled).toBe(true);
-  expect(reasonOf(tryAgain())).toBe("Loading LLMs…");
 });
 
 // Spec: the visual review of b54e79ecc (V234-2, V234-3): the failed step leads to its attempt in the log, which says

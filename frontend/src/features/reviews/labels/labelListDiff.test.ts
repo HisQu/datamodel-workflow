@@ -37,9 +37,7 @@ describe("labelListDiff", () => {
     expect(diff.removed.map((entry) => entry.key)).toEqual(["grange"]);
     expect(diff.changed.map((entry) => [entry.after.key, entry.fields])).toEqual([["abbey", ["name", "description"]]]);
     expect(diff.unchangedCount).toBe(1);
-  });
-
-  it("shows a new list as all added", () => {
+    // shows a new list as all added.
     expect(labelListDiff(null, list(label("abbey", "Abbey"))).added).toHaveLength(1);
   });
 });

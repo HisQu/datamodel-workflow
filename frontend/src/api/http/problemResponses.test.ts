@@ -30,15 +30,15 @@ describe("uiErrorFromFailedResponseBody", () => {
         details: { dependency: "mongodb" },
       },
     });
-  });
-
-  it("accepts problem details sent as plain JSON with a charset", () => {
-    const error = uiErrorFromFailedResponseBody(
-      503,
-      "application/json; charset=utf-8",
-      JSON.stringify(READINESS_PROBLEM),
-    );
-    expect(error.kind).toBe("problem");
+    // accepts problem details sent as plain JSON with a charset.
+    {
+      const error = uiErrorFromFailedResponseBody(
+        503,
+        "application/json; charset=utf-8",
+        JSON.stringify(READINESS_PROBLEM),
+      );
+      expect(error.kind).toBe("problem");
+    }
   });
 
   it("fills members that are missing or have the wrong type, but keeps code and status", () => {
@@ -76,23 +76,16 @@ describe("uiErrorFromFailedResponseBody", () => {
     });
   });
 
-  it.each([502, 503])("reads a gateway's own %i page as an unreachable server", (status) => {
-    expect(uiErrorFromFailedResponseBody(status, "text/html", "<html>Bad Gateway</html>")).toEqual({
-      kind: "serverUnreachable",
-    });
-    expect(uiErrorFromFailedResponseBody(status, "text/plain", "")).toEqual({ kind: "serverUnreachable" });
-  });
-
   // Spec (live, 30 Nov): a proxy's 504 means no answer came within the proxy's wait, so the
   // request may still be under way; the page says that, not "check that the server is running".
-  it("reads a gateway's own 504 page as no answer in time", () => {
-    expect(uiErrorFromFailedResponseBody(504, "text/html", "<html>504 Gateway Time-out</html>")).toEqual({ kind: "serverTimedOut" });
-  });
-
-  it("keeps a 503 with problem details as the server's own answer", () => {
-    expect(
-      uiErrorFromFailedResponseBody(503, "application/problem+json", JSON.stringify(READINESS_PROBLEM)).kind,
-    ).toBe("problem");
+  it.each([
+    [502, "text/html", "<html>Bad Gateway</html>", "serverUnreachable"],
+    [502, "text/plain", "", "serverUnreachable"],
+    [503, "text/html", "<html>Bad Gateway</html>", "serverUnreachable"],
+    [503, "text/plain", "", "serverUnreachable"],
+    [504, "text/html", "<html>504 Gateway Time-out</html>", "serverTimedOut"],
+  ] as const)("reads a gateway's own %i page (%s %j) as %s", (status, contentType, body, kind) => {
+    expect(uiErrorFromFailedResponseBody(status, contentType, body)).toEqual({ kind });
   });
 
   it("reports any other body that is not problem details as an unexpected response", () => {

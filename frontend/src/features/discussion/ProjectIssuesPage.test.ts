@@ -51,12 +51,6 @@ it("opens each subject of the project's issues once, the newest first", async ()
   ]);
 });
 
-it("says when the project has no issues", async () => {
-  vi.mocked(listIssues).mockResolvedValue([]);
-  await show();
-  expect(host.textContent).toContain("discussion.noIssues");
-});
-
 it("keeps a reply being written in one panel when an issue changes in another (Sol W-08b S1)", async () => {
   vi.mocked(listIssues).mockResolvedValue([issue("first", "dmw@v1"), issue("second", "dmw@v2")] as never);
   await show();

@@ -9,6 +9,8 @@ describe("locating a selected passage in the entry's own text", () => {
   it("quotes an exact selection, and counts which appearance it is", () => {
     expect(locatePassage(ENTRY, "the petitioner", 0)).toEqual({ status: "found", passage: { quote: "the petitioner", occurrence: 1 } });
     expect(locatePassage(ENTRY, "the petitioner", 1)).toEqual({ status: "found", passage: { quote: "the petitioner", occurrence: 2 } });
+    // takes the last appearance when the hint is past the end, never a wrong one.
+    expect(locatePassage(ENTRY, "petitioner", 99)).toEqual({ status: "found", passage: { quote: "petitioner", occurrence: 3 } });
   });
 
   it("reads a selection drawn without Markdown marks back as the entry's text", () => {
@@ -27,10 +29,6 @@ describe("locating a selected passage in the entry's own text", () => {
     const long = "word ".repeat(MAXIMUM_PASSAGE_CHARACTERS);
     expect(locatePassage(long, long.trim(), 0)).toEqual({ status: "too_long" });
   });
-
-  it("takes the last appearance when the hint is past the end, never a wrong one", () => {
-    expect(locatePassage(ENTRY, "petitioner", 99)).toEqual({ status: "found", passage: { quote: "petitioner", occurrence: 3 } });
-  });
 });
 
 function entryWith(payload: object): ThreadEntry {
@@ -44,9 +42,7 @@ describe("which entries a memory may quote", () => {
     expect(quotableText(entryWith({ kind: "turn_finished", agent_messages: [] }))).toBeNull();
     expect(quotableText(entryWith({ kind: "human_input", comment: "Looks right." }))).toBe("Looks right.");
     expect(quotableText(entryWith({ kind: "human_input", comment: "" }))).toBeNull();
-  });
-
-  it("offers nothing from tool results and records of what happened", () => {
+    // offers nothing from tool results and records of what happened.
     expect(quotableText(entryWith({ kind: "tool_call" }))).toBeNull();
     expect(quotableText(entryWith({ kind: "step_output" }))).toBeNull();
   });

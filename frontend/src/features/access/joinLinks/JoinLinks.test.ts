@@ -4,11 +4,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessList, ListedGroup, Permission, SystemGroup } from "../../../api/access/accessModel";
 import { listInvitationGroups } from "../../../api/groupsApi";
-import { listJoinLinks, makeJoinLink, type JoinLink, type JoinLinkState } from "../../../api/joinLinksApi";
+import { listJoinLinks, type JoinLink, type JoinLinkState, makeJoinLink } from "../../../api/joinLinksApi";
 import i18n from "../../../i18n";
-import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { groupNamer } from "../model/groupNames";
 import JoinLinks from "./JoinLinks";
+import { formatDateTime } from "../../../shared/formatting/dateTimes";
 
 vi.mock("../../../api/joinLinksApi", () => ({
   listJoinLinks: vi.fn(), makeJoinLink: vi.fn(), revokeJoinLink: vi.fn(),
@@ -150,10 +150,6 @@ it("says apart which group a new link joins, how many people it admits and when 
   ]);
 });
 
-function linkIn(state: JoinLinkState, uses: number): JoinLink {
-  return { ...linkInto(CONTRIBUTORS), linkId: `link-${state}`, state, uses, maximumUses: 5 };
-}
-
 // A use can stay spent when a join's membership write failed (JoinLinkService.join), so the row
 // counts places used, not people who joined (Sol review of e8eddaa72).
 it("says in a link's row how many of its places are used, and when the link expires", async () => {
@@ -165,6 +161,10 @@ it("says in a link's row how many of its places are used, and when the link expi
   expect(row).toContain(i18n.t("access.joinLinks.placesUsed", { uses: 2, count: 5 }));
   expect(row).toContain(i18n.t("access.joinLinks.expiresAt", { at: formatDateTime("2026-11-23T19:45:00Z", "en") }));
 });
+
+function linkIn(state: JoinLinkState, uses: number): JoinLink {
+  return { ...linkInto(CONTRIBUTORS), linkId: `link-${state}`, state, uses, maximumUses: 5 };
+}
 
 // Spec: round 4 of 16 Nov, item 4, decided from the data model: a join takes its use first and gives
 // it back when the membership was not written (JoinLinkRepository.give_back), so a used-up link

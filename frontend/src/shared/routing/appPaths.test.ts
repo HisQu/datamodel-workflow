@@ -61,9 +61,7 @@ describe("ontology paths", () => {
     expect(
       appPaths.ontology({ version: "1.4.0", termIri: "http://example.org/onto#Person" }),
     ).toBe("/data-model/1.4.0/terms/http%3A%2F%2Fexample.org%2Fonto%23Person");
-  });
-
-  it("leaves out the term when none is selected", () => {
+    // leaves out the term when none is selected.
     expect(appPaths.ontology({ version: "1.4.0", termIri: null })).toBe("/data-model/1.4.0");
     expect(appPaths.ontology()).toBe("/data-model");
   });

@@ -18,9 +18,7 @@ describe("the Document view setting writes only the abox_view role of the bindin
       ...BINDINGS,
       content: { module: "project", libraries: { "library-a": "collection@commit" }, roles: { label_list: "labels", abox_view: "new-view" } },
     });
-  });
-
-  it("clears the role for the generic view, and a project without bindings gets its first ones", () => {
+    // clears the role for the generic view, and a project without bindings gets its first ones.
     // Spec: DV-2: Generic clears the role; no binding is a normal state.
     expect(withDocumentView(BINDINGS, null, "Project bindings").content).toEqual({ module: "project", libraries: { "library-a": "collection@commit" }, roles: { label_list: "labels" } });
     expect(withDocumentView(null, "view", "Project bindings")).toEqual({

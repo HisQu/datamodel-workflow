@@ -42,9 +42,7 @@ describe("what a step asks for on behalf of the step it waits for", () => {
     const reference = markup("reference");
     expect(reference).toContain("threads.plan.askedAt");
     expect(reference).not.toMatch(/<(input|textarea|select)\b/);
-  });
-
-  it("is edited here where the step waited for is not shown", () => {
+    // is edited here where the step waited for is not shown.
     expect(markup("editors")).toContain("threads.plan.askedFor");
   });
 });

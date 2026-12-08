@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 
-import { catalogueNote, joinedNotes, omittedNote, programNote, testedVersionOffered } from "../features/connectors/management/catalogueNote";
+import { programNote, testedVersionOffered, catalogueNote, joinedNotes, omittedNote } from "../features/connectors/management/catalogueNote";
 import { decodeConnectorStatus, routeKey } from "./connectorStatus";
 
 const subject = (routeKind: string, routeId: string) => ({ route_kind: routeKind, route_id: routeId, model_id: null });
@@ -163,14 +163,14 @@ describe("an agent's program in the report (ADR-0046 D-5, #203)", () => {
     const tested = withProgram({ choice: "bundled", version: "2.1.300", tested_version: "2.1.300", tested_present: true });
     expect(programNote(t, tested ?? null)).toBe('connectors.providers.program.bundled {"version":"2.1.300"}');
     expect(testedVersionOffered(tested ?? null)).toBeNull();
-  });
-
-  it("offers nothing where DMW bundles no program for the system, and nothing from a connector that predates it", () => {
-    const ownOnly = withProgram({ choice: "own", version: "1.0.0", tested_version: null, tested_present: false });
-    expect(testedVersionOffered(ownOnly ?? null)).toBeNull();
-    expect(withProgram(undefined)).toBeNull();
-    expect(programNote(t, null)).toBeNull();
-    expect(testedVersionOffered(null)).toBeNull();
+    // offers nothing where DMW bundles no program for the system, and nothing from a connector that predates it.
+    {
+      const ownOnly = withProgram({ choice: "own", version: "1.0.0", tested_version: null, tested_present: false });
+      expect(testedVersionOffered(ownOnly ?? null)).toBeNull();
+      expect(withProgram(undefined)).toBeNull();
+      expect(programNote(t, null)).toBeNull();
+      expect(testedVersionOffered(null)).toBeNull();
+    }
   });
 });
 

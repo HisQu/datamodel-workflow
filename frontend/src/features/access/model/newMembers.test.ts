@@ -33,14 +33,13 @@ describe("the group new members join", () => {
 // Spec: the same; accounts.md GS-5, "Default group when adding people". A person added or let in
 // without a choice never lands in the most powerful group by default.
 describe("the group a new link or Add people starts at", () => {
-  it("is the group asked for (the project's setting, or the group a link is made from) wherever it is offered", () => {
-    expect(defaultGroupForNewMembers(GROUPS, "readers")).toBe(READERS);
-    expect(defaultGroupForNewMembers(GROUPS, "seminar")).toBe(SEMINAR);
-  });
 
   it("is the least powerful group offered where the maker may not give the one asked for, never the top one", () => {
     expect(defaultGroupForNewMembers([ADMINISTRATORS, CURATORS, SEMINAR], "readers")).toBe(SEMINAR);
     expect(defaultGroupForNewMembers([ADMINISTRATORS, CURATORS], undefined)).toBe(CURATORS);
     expect(defaultGroupForNewMembers([], "readers")).toBeUndefined();
+    // is the group asked for (the project's setting, or the group a link is made from) wherever it is offered.
+    expect(defaultGroupForNewMembers(GROUPS, "readers")).toBe(READERS);
+    expect(defaultGroupForNewMembers(GROUPS, "seminar")).toBe(SEMINAR);
   });
 });

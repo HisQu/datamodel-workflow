@@ -41,9 +41,7 @@ describe("whose need a permission the viewer lacks is (Sol's round on 2912df2bd,
   it("locks an action for what the Run's process schema needs, read from the overview as the live state sends it", () => {
     expect(actionDecision(read, "request_hosting").source).toBe("process_schema");
     expect(lackedRunPermission(actionDecision(read, "request_hosting"), "fictional-project")).toMatchObject({ refusal: "missing_permission", remedy: { needs: "propose" } });
-  });
-
-  it("leaves the action's own right, and every other refusal, to the screen's own way", () => {
+    // leaves the action's own right, and every other refusal, to the screen's own way.
     expect(lackedRunPermission(actionDecision(read, "accept_hosting"), "fictional-project")).toBeUndefined();
     expect(actionDecision(read, "rename").source).toBeNull();
     expect(lackedRunPermission(actionDecision(read, "rename"), "fictional-project")).toBeUndefined();
@@ -61,9 +59,7 @@ describe("where a Run offers the fork at its latest entry (the orchestrator's wa
     expect(forkLead(konrad, true, true)).toBe("header");
     expect(latestForkOffer(konrad, true)).toBe("leading");
     expect(footOffersFork(konrad, true)).toBe(true);
-  });
-
-  it("offers it nowhere to a viewer without the right to open a fork", () => {
+    // offers it nowhere to a viewer without the right to open a fork.
     expect(forkLead(konrad, false)).toBeNull();
     expect(latestForkOffer(konrad, false)).toBeNull();
     expect(footOffersFork(konrad, false)).toBe(false);

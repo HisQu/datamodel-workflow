@@ -120,6 +120,15 @@ describe("pairing flow", () => {
       status: "deciding",
       decision: "deny",
     });
+    // keeps an unknown code so it can be looked up again.
+    {
+      const failed = run(
+        { status: "lookingUp", userCode: CODE },
+        { type: "lookupFailed", error: problem("resource_not_found", { resource_kind: "device_authorization" }) },
+      );
+      expect(failed).toMatchObject({ status: "lookupFailed", userCode: CODE });
+      expect(transitionPairing(failed, { type: "otherCodeRequested" })).toEqual({ status: "enteringCode" });
+    }
   });
 
   it("closes an open code when it expires, but lets a decision on its way finish", () => {
@@ -129,14 +138,5 @@ describe("pairing flow", () => {
     });
     const deciding = run(awaitingDecision, { type: "decisionStarted", decision: "approve" });
     expect(transitionPairing(deciding, { type: "codeExpired" })).toBe(deciding);
-  });
-
-  it("keeps an unknown code so it can be looked up again", () => {
-    const failed = run(
-      { status: "lookingUp", userCode: CODE },
-      { type: "lookupFailed", error: problem("resource_not_found", { resource_kind: "device_authorization" }) },
-    );
-    expect(failed).toMatchObject({ status: "lookupFailed", userCode: CODE });
-    expect(transitionPairing(failed, { type: "otherCodeRequested" })).toEqual({ status: "enteringCode" });
   });
 });

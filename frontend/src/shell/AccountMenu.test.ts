@@ -78,19 +78,17 @@ describe("the account menu", () => {
 
   // Spec: Administration is for anyone holding one of its installation permissions (GS-2): someone who
   // manages accounts but not the installation's settings reaches its Groups and Accounts (Sol round 4, R2).
-  it.each([["manage_installation"], ["manage_accounts"]])("offers Administration to someone who may %s, before Sign out", async (action) => {
+  // No Administration without an installation permission.
+  const withAdministration = ["Account", "Personal preferences", "Connect this PC", "My memories", "Administration", "Sign out"];
+  it.each([
+    ["manage_installation", withAdministration],
+    ["manage_accounts", withAdministration],
+    ["create_project", expect.not.arrayContaining(["Administration"]) as unknown],
+  ])("offers Administration only to someone who may manage the installation, before Sign out: %s", async (action, expected) => {
     fixture.permitted = new Set([action]);
     await render();
     await act(async () => { avatar().click(); await Promise.resolve(); });
 
-    expect(items()).toEqual(["Account", "Personal preferences", "Connect this PC", "My memories", "Administration", "Sign out"]);
-  });
-
-  it("offers no Administration without an installation permission", async () => {
-    fixture.permitted = new Set(["create_project"]);
-    await render();
-    await act(async () => { avatar().click(); await Promise.resolve(); });
-
-    expect(items()).not.toContain("Administration");
+    expect(items()).toEqual(expected);
   });
 });

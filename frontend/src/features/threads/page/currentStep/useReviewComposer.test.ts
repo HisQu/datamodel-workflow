@@ -186,21 +186,21 @@ it("moves the view up as far as keeps the selected statement and its actions abo
   await show({ a: { request: review(30), page } });
   await selectPassage();
   expect(scrolled).toHaveBeenCalledTimes(2);
-});
+  // keeps the selected statement's actions above the box when what was asked about the passage grows the box (re-check walk, 380 px).
+  {
+    const { pane, page, item, selectPassage } = runPage();
+    const scrolled = vi.fn();
+    pane.scrollBy = scrolled as typeof pane.scrollBy;
+    vi.spyOn(pane, "getBoundingClientRect").mockReturnValue(measured(0, 1000));
+    vi.spyOn(box, "getBoundingClientRect").mockReturnValue(measured(820, 180));
+    vi.spyOn(item, "getBoundingClientRect").mockReturnValue(measured(760, 140));
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(measured(780, 20));
+    await show({ a: { request: null, page } });
+    await selectPassage();
+    expect(scrolled).not.toHaveBeenCalled();
 
-it("keeps the selected statement's actions above the box when what was asked about the passage grows the box (re-check walk, 380 px)", async () => {
-  const { pane, page, item, selectPassage } = runPage();
-  const scrolled = vi.fn();
-  pane.scrollBy = scrolled as typeof pane.scrollBy;
-  vi.spyOn(pane, "getBoundingClientRect").mockReturnValue(measured(0, 1000));
-  vi.spyOn(box, "getBoundingClientRect").mockReturnValue(measured(820, 180));
-  vi.spyOn(item, "getBoundingClientRect").mockReturnValue(measured(760, 140));
-  vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(measured(780, 20));
-  await show({ a: { request: null, page } });
-  await selectPassage();
-  expect(scrolled).not.toHaveBeenCalled();
-
-  references = ASKED;
-  await show({ a: { request: null, page } });
-  expect(scrolled).toHaveBeenLastCalledWith({ top: 88 });
+    references = ASKED;
+    await show({ a: { request: null, page } });
+    expect(scrolled).toHaveBeenLastCalledWith({ top: 88 });
+  }
 });

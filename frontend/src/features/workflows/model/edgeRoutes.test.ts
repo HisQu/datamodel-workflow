@@ -177,14 +177,6 @@ describe("edgeRoutes", () => {
     }
   });
 
-  it("runs an edge that skips steps under the row", () => {
-    const { graph, routes, boxes, origins } = drawn(new Set());
-    const skip = graph.edges.find((edge) => edge.route === "skip");
-    const rowBottom = Math.max(...graph.nodes.filter((node) => node.band === "main").map((node) => (origins.get(node.id)?.y ?? 0) + (boxes.get(node.id)?.height ?? 0)));
-    const lowest = Math.max(...[...(routes.get(skip?.id ?? "")?.path.matchAll(/-?\d+(?:\.\d+)?/g) ?? [])].filter((_, index) => index % 2 === 1).map((match) => Number(match[0])));
-    expect(lowest).toBeGreaterThan(rowBottom);
-  });
-
   it("ends an input's edge at the top of its tab, above the card", () => {
     const { graph, anchorsOf } = drawn(new Set());
     const annotate = graph.nodes.find((node) => node.id === "annotate");
@@ -272,6 +264,14 @@ describe("routes beside the cards", () => {
     expect(dense.skips).toBe(60);
     expect(dense.found).toEqual([]);
     expect(crossings(fixtureWorkflow(ANNOTATE_AND_MODEL)).found).toEqual([]);
+    // runs an edge that skips steps under the row.
+    {
+      const { graph, routes, boxes, origins } = drawn(new Set());
+      const skip = graph.edges.find((edge) => edge.route === "skip");
+      const rowBottom = Math.max(...graph.nodes.filter((node) => node.band === "main").map((node) => (origins.get(node.id)?.y ?? 0) + (boxes.get(node.id)?.height ?? 0)));
+      const lowest = Math.max(...[...(routes.get(skip?.id ?? "")?.path.matchAll(/-?\d+(?:\.\d+)?/g) ?? [])].filter((_, index) => index % 2 === 1).map((match) => Number(match[0])));
+      expect(lowest).toBeGreaterThan(rowBottom);
+    }
   });
 
   it("widens the gap after a card by the channels of the edges leaving it", () => {

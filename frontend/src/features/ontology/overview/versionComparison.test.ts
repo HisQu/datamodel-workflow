@@ -26,9 +26,7 @@ describe("what a version holds against the version before (issue #247)", () => {
       ["added", "buoy"],
       ["removed", "dock"],
     ]);
-  });
-
-  it("compares nothing for a version with none listed before it", () => {
+    // compares nothing for a version with none listed before it.
     expect(compareVersions([item("quay", "workflow", "a")], null)).toEqual([{ change: "unchanged", current: item("quay", "workflow", "a"), previous: null }]);
   });
 

@@ -62,15 +62,15 @@ it("names what a conclusion rests on as the statements they are, each followed i
   } finally {
     await unmount();
   }
-});
-
-it("draws no section without conclusions, as Daniel's viewer", async () => {
-  // Spec: regest_viewer.py:496 and :500 emit the Conclusions link and section only when there are any; the
-  // orchestrator's decision of 4 Nov 11:09: the section appears only when a result holds a conclusion.
-  const { container, unmount } = await rendered([], vi.fn());
-  try {
-    expect(container.innerHTML).toBe("");
-  } finally {
-    await unmount();
+  // draws no section without conclusions, as Daniel's viewer.
+  {
+    // Spec: regest_viewer.py:496 and :500 emit the Conclusions link and section only when there are any; the
+    // orchestrator's decision of 4 Nov 11:09: the section appears only when a result holds a conclusion.
+    const { container, unmount } = await rendered([], vi.fn());
+    try {
+      expect(container.innerHTML).toBe("");
+    } finally {
+      await unmount();
+    }
   }
 });

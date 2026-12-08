@@ -95,9 +95,7 @@ describe("ModalShell", () => {
     expect(dialogs()).toHaveLength(0);
     expect(container.inert).toBe(false);
     expect(document.activeElement).toBe(byId("opener"));
-  });
-
-  it("still closes on Escape after the focused control was disabled and focus fell to the page", async () => {
+    // still closes on Escape after the focused control was disabled and focus fell to the page.
     await render();
     await act0(() => { byId("opener")?.click(); });
     byId("last-button")?.focus();
@@ -116,23 +114,24 @@ describe("ModalShell", () => {
     expect(document.activeElement).toBe(closeButtonOf(dialogs()[0]));
     await key(document.activeElement, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(byId("last-button"));
+    // lets Tab move between the child's controls and wraps it at both ends.
+    {
+        await render();
+        await openBoth();
+        const child = dialogs()[1];
+        byId("child-first")?.focus();
+        expect(await key(byId("child-first"), { key: "Tab" })).toBe(false);
+        byId("child-middle")?.focus();
+        expect(await key(byId("child-middle"), { key: "Tab", shiftKey: true })).toBe(false);
+        byId("child-last")?.focus();
+        expect(await key(byId("child-last"), { key: "Tab" })).toBe(true);
+        expect(document.activeElement).toBe(closeButtonOf(child));
+        expect(await key(document.activeElement, { key: "Tab", shiftKey: true })).toBe(true);
+        expect(document.activeElement).toBe(byId("child-last"));
+    }
   });
 
   describe("nested", () => {
-    it("lets Tab move between the child's controls and wraps it at both ends", async () => {
-      await render();
-      await openBoth();
-      const child = dialogs()[1];
-      byId("child-first")?.focus();
-      expect(await key(byId("child-first"), { key: "Tab" })).toBe(false);
-      byId("child-middle")?.focus();
-      expect(await key(byId("child-middle"), { key: "Tab", shiftKey: true })).toBe(false);
-      byId("child-last")?.focus();
-      expect(await key(byId("child-last"), { key: "Tab" })).toBe(true);
-      expect(document.activeElement).toBe(closeButtonOf(child));
-      expect(await key(document.activeElement, { key: "Tab", shiftKey: true })).toBe(true);
-      expect(document.activeElement).toBe(byId("child-last"));
-    });
 
     it("keeps Escape from the parent while the child can't close", async () => {
       const onParentClose = vi.fn();
@@ -151,22 +150,18 @@ describe("ModalShell", () => {
       expect(dialogs()).toHaveLength(1);
       expect(onParentClose).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(byId("open-child"));
-    });
-
-    it("gives focus to the parent dialog when the child's opener has gone", async () => {
+      // gives focus to the parent dialog when the child's opener has gone.
       await render({ openerGoes: true });
       await openBoth();
       expect(byId("open-child")).toBeNull();
       await key(byId("child-first"), { key: "Escape" });
       expect(document.activeElement).toBe(dialogs()[0]);
+      // gives focus back to the opener when a control in the dialog focused itself on mount.
+      await render({ childFocusesItself: true });
+      await openBoth();
+      expect(document.activeElement).toBe(byId("child-first"));
+      await key(byId("child-first"), { key: "Escape" });
+      expect(document.activeElement).toBe(byId("open-child"));
     });
-  });
-
-  it("gives focus back to the opener when a control in the dialog focused itself on mount", async () => {
-    await render({ childFocusesItself: true });
-    await openBoth();
-    expect(document.activeElement).toBe(byId("child-first"));
-    await key(byId("child-first"), { key: "Escape" });
-    expect(document.activeElement).toBe(byId("open-child"));
   });
 });

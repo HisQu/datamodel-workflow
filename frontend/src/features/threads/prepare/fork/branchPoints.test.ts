@@ -13,8 +13,6 @@ it("offers each step once, just before its newest attempt, in the order reached"
     { stepKey: "check", atEntry: 4 },
     { stepKey: "extract", atEntry: 7 },
   ]);
-});
-
-it("offers no point before the first entry", () => {
+  // offers no point before the first entry.
   expect(branchPointsOf([toolRequested(1, "turn-1", "extract")])).toEqual([]);
 });

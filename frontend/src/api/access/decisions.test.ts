@@ -22,16 +22,16 @@ describe("module A's decisions", () => {
       remedy: { needs: "delete_project", holders: [{ name: "Administrators", system: "project_administrators" }], deciders: ["Ada Fiktiva"], canRequest: true },
     });
     expect(decisionOn(decisions, "propose_change", "fictional-project")).toMatchObject({ refusal: "dmw_core", concern: "state", remedy: null });
-  });
-
-  // Spec: Sol's round of 17 Nov: `holder_groups` is optional in the schema, so a remedy with only
-  // the older `holders` is valid; it decodes, its groups named as recorded, as people's own.
-  it("reads a remedy that names its holders by the older names alone", () => {
-    const older = { action: "delete_project", allowed: false, refusal: "missing_permission", concern: "viewer",
-      remedy: { needs: "delete_project", holders: ["Seminar"], deciders: [], can_request: false } } satisfies ApiSchema<"AccessAction">;
-    expect(decisionOn(readAccessDecisions([older], null), "delete_project", null).remedy).toEqual({
-      needs: "delete_project", holders: [{ name: "Seminar", system: null }], deciders: [], canRequest: false,
-    });
+    // Spec: Sol's round of 17 Nov: `holder_groups` is optional in the schema, so a remedy with only
+    // the older `holders` is valid; it decodes, its groups named as recorded, as people's own.
+    // reads a remedy that names its holders by the older names alone.
+    {
+      const older = { action: "delete_project", allowed: false, refusal: "missing_permission", concern: "viewer",
+        remedy: { needs: "delete_project", holders: ["Seminar"], deciders: [], can_request: false } } satisfies ApiSchema<"AccessAction">;
+      expect(decisionOn(readAccessDecisions([older], null), "delete_project", null).remedy).toEqual({
+        needs: "delete_project", holders: [{ name: "Seminar", system: null }], deciders: [], canRequest: false,
+      });
+    }
   });
 
   it("offers nothing for an action the server didn't decide", () => {

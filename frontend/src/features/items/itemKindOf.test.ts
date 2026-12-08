@@ -7,9 +7,7 @@ describe("itemKindOf", () => {
   it("reads the general item of a Workflow and of a step's definition (P-19)", () => {
     expect(itemKindOf({ kind: "workflow", kind_of: GENERAL })).toBe(GENERAL);
     expect(itemKindOf({ kind: "step", definition: { kind: "human", kind_of: GENERAL } })).toBe(GENERAL);
-  });
-
-  it("is null for an item that is a kind of none", () => {
+    // is null for an item that is a kind of none.
     expect(itemKindOf({ kind: "prompt" })).toBeNull();
     expect(itemKindOf(null)).toBeNull();
   });

@@ -93,6 +93,7 @@ describe("a text area that fits its text", () => {
     vi.stubGlobal("CSS", { supports: () => false });
     textHeight = 60;
     const area = show("Ein Satz, der in einem breiten Feld auf zwei Zeilen passt, im schmalen aber auf vier.");
+    expect(area.style.height).toBe("60px");
     resize(150, 120);
     expect(area.style.height).toBe("120px");
   });
@@ -149,12 +150,12 @@ describe("one logical line that wraps", () => {
     const event = enter(line(() => undefined, false, onSubmit));
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(event.defaultPrevented).toBe(true);
-  });
-
-  it("submits nothing on Enter while the form's button is disabled, as an input field", () => {
-    const onSubmit = vi.fn();
-    const event = enter(line(() => undefined, true, onSubmit));
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(event.defaultPrevented).toBe(true);
+    // submits nothing on Enter while the form's button is disabled, as an input field.
+    {
+      const onSubmit = vi.fn();
+      const event = enter(line(() => undefined, true, onSubmit));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(true);
+    }
   });
 });

@@ -124,8 +124,7 @@ describe("a failed turn in the log", () => {
     const shown = visible({ ...finished("failed", null), problem });
     expect(shown).toContain(i18n.t("errors.problem.turn_interrupted.title"));
     expect(shown).not.toContain(i18n.t("threads.turn.outcomes.failed"));
-  });
-  it("names the outcome where no problem says it", () => {
+    // names the outcome where no problem says it.
     expect(visible(finished("cancelled", null))).toContain(i18n.t("threads.turn.outcomes.cancelled"));
   });
 });

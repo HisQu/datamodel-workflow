@@ -1,7 +1,5 @@
 // @vitest-environment happy-dom
 import { Layout, TabSetNode, type TabNode } from "flexlayout-react";
-import fs from "node:fs";
-import path from "node:path";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +8,8 @@ import { createMemoryRouter } from "react-router";
 import { WorkspaceController } from "../workspaceController";
 import TabLayoutView from "./TabLayoutView";
 import i18n from "../../../i18n";
+import fs from "node:fs";
+import path from "node:path";
 
 vi.mock("./TabHost", () => ({ default: () => null }));
 // The window's projects, still loading unless a test lists them: tabs carry no project's name.
@@ -229,13 +229,14 @@ describe("the tab layout (F90)", () => {
 // Spec: opening an address shows that address (merge gate d32ead503, visible-ids): a section's tab that moved on to
 // another page of the section is not the section's page; only `/threads` itself becomes Start work (F108).
 describe("the tab an address opens on", () => {
-  it("is not a section's tab that shows another page of the section", () => {
-    const model = freshLayout("/p/fictional-project/data-model/instances/t-1/4");
-    expect(tabOnPlace(model, "/p/fictional-project/data-model", null)).toBeNull();
-  });
 
   it("is the Runs tab whose /threads became Start work (F108)", () => {
     const model = freshLayout("/p/fictional-project/threads/new?request=r-1");
     expect(tabOnPlace(model, "/threads", "fictional-project")).toBe(tabsOf(model)[0]);
+    // is not a section's tab that shows another page of the section.
+    {
+      const model = freshLayout("/p/fictional-project/data-model/instances/t-1/4");
+      expect(tabOnPlace(model, "/p/fictional-project/data-model", null)).toBeNull();
+    }
   });
 });

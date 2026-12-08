@@ -21,12 +21,11 @@ const LIVE_AND_IDLE: ComposerFacts = {
 const outlook = (changes: Partial<ComposerFacts>) => describeComposer({ ...LIVE_AND_IDLE, ...changes });
 
 describe("composer answering state", () => {
-  it("needs no word when the agent takes the message at once", () => {
-    expect(outlook({})).toEqual({ availability: { canWrite: true }, agentOutlook: null, agentBusy: false });
-  });
 
   it("queues a message while the agent works", () => {
     expect(outlook({ turnOpen: true })).toMatchObject({ agentOutlook: "joinsNextTurn", agentBusy: true });
+    // needs no word when the agent takes the message at once.
+    expect(outlook({})).toEqual({ availability: { canWrite: true }, agentOutlook: null, agentBusy: false });
   });
 
   it("says a message waits for a tool's approval, not for a working agent (TR-B1-01)", () => {

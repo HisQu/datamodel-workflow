@@ -105,18 +105,18 @@ describe("the agents' models before the first turn (CN-4)", () => {
     const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000012").agents[0];
     expect(agent).toMatchObject({ status: "not_logged_in", status_by_setup: { extend: "not_logged_in", dmw_only: "ready" } });
     expect(reporter.agentStatus("fake", "dmw_only").status).toBe("ready");
-  });
+    // Spec: TA-5b (M5, Sol r1 P1): DMW's own login of an agent on the person's profile is neither probed nor signed in here, and
+    // `agents login --dmw-only` runs in another process, so a refusal a DMW-only turn saw blocks none of its later turns.
+    // leave DMW-only turns to their own turns when the login they use is not the agent's default.
+    {
+      const { reporter } = reporterFor("", listed, {});
+      await reporter.discoverAgents();
+      await reporter.observeUnknownModels();
 
-  // Spec: TA-5b (M5, Sol r1 P1): DMW's own login of an agent on the person's profile is neither probed nor signed in here, and
-  // `agents login --dmw-only` runs in another process, so a refusal a DMW-only turn saw blocks none of its later turns.
-  it("leave DMW-only turns to their own turns when the login they use is not the agent's default", async () => {
-    const { reporter } = reporterFor("", listed, {});
-    await reporter.discoverAgents();
-    await reporter.observeUnknownModels();
+      reporter.beginLoginCheck("fake", "dmw_only").observe({ call: "session/new", outcome: "auth_required" });
 
-    reporter.beginLoginCheck("fake", "dmw_only").observe({ call: "session/new", outcome: "auth_required" });
-
-    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000013").agents[0]).toMatchObject({ status: "ready", status_by_setup: { extend: "ready", dmw_only: "ready" } });
+      expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000013").agents[0]).toMatchObject({ status: "ready", status_by_setup: { extend: "ready", dmw_only: "ready" } });
+    }
   });
 
   it("count an agent that opens sessions signed out as not logged in, by its own login report (F86)", async () => {

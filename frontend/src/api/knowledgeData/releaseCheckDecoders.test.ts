@@ -44,6 +44,7 @@ const REFUSED = {
 };
 
 describe("a release's check report", () => {
+
   it("names the one model version, each member's result and reasons, and the rules that ran", () => {
     const checks = readReleaseChecks(REFUSED);
 

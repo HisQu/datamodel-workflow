@@ -8,6 +8,8 @@ import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import { fictionalReview } from "../state/reviewFixtures";
 import ContextPane from "./ContextPane";
 
+const MARK: ReviewMark = { reviewer: "curator-1", unitKey: "item:core", verdict: "ok", commentId: null, head: "h", current: true, at: "2026-10-29T01:00:00Z" };
+
 /** The context of the unit in focus: no empty sections, and who decides as the step says (usability round 4). Fictional data only. */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -17,7 +19,6 @@ vi.mock("../../discussion/DiscussionPanel", () => ({ default: () => null }));
 
 const UNIT: ReviewUnit = { key: "item:core", kind: "item", digest: "d", items: [], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
 const CONVERSATION: ReviewUnit = { ...UNIT, key: "conversation", kind: "conversation" };
-const MARK: ReviewMark = { reviewer: "curator-1", unitKey: "item:core", verdict: "ok", commentId: null, head: "h", current: true, at: "2026-10-29T01:00:00Z" };
 
 let host: HTMLDivElement;
 let root: Root;

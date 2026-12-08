@@ -84,6 +84,18 @@ it("applies a whole setup chosen elsewhere (the server's automatic host) only in
   await changeThreadSettings(read, changeToSettings(read.settings, chosen));
 
   expect(log.settings).toMatchObject({ route: modelB, permission_profile: "reviewed-b", stop_before_agent_steps: true });
+  // Spec: Sol on 44488c0f0, item 6: a choice is made on the settings it saw. A profile it suggests for a profile that was gone
+  // doesn't replace the profile another tab saved meanwhile; its own fallback edit still lands.
+  // keeps a field another write changed since the choice was made and applies the choice's other fields.
+  {
+    const seen: ThreadSettings = { ...snapshot().settings, permission_profile: "gone", fallback_routes: [] };
+    const chosen: ThreadSettings = { ...seen, permission_profile: "suggested", fallback_routes: [modelB] };
+    const savedMeanwhile: ThreadSettings = { ...seen, permission_profile: "saved-in-tab-b" };
+
+    const applied = changeToSettings(seen, chosen)({ settings: savedMeanwhile, bindings: snapshot().bindings });
+
+    expect(applied?.settings).toMatchObject({ permission_profile: "saved-in-tab-b", fallback_routes: [modelB] });
+  }
 });
 
 // Spec: Sol r1 S4: a change decided on something the Run no longer has (a step going back to a default that changed
@@ -95,16 +107,4 @@ it("shows the conflict where the Run read anew no longer has what the change was
 
   await expect(changeThreadSettings(read, cleared, (current) => current.settings.route === modelA)).rejects.toMatchObject({ uiError: { problem: { code: "thread_log_conflict" } } });
   expect(log.lastEntryNumber).toBe(5);
-});
-
-// Spec: Sol on 44488c0f0, item 6: a choice is made on the settings it saw. A profile it suggests for a profile that was gone
-// doesn't replace the profile another tab saved meanwhile; its own fallback edit still lands.
-it("keeps a field another write changed since the choice was made and applies the choice's other fields", () => {
-  const seen: ThreadSettings = { ...snapshot().settings, permission_profile: "gone", fallback_routes: [] };
-  const chosen: ThreadSettings = { ...seen, permission_profile: "suggested", fallback_routes: [modelB] };
-  const savedMeanwhile: ThreadSettings = { ...seen, permission_profile: "saved-in-tab-b" };
-
-  const applied = changeToSettings(seen, chosen)({ settings: savedMeanwhile, bindings: snapshot().bindings });
-
-  expect(applied?.settings).toMatchObject({ permission_profile: "saved-in-tab-b", fallback_routes: [modelB] });
 });

@@ -43,9 +43,7 @@ describe("exact references", () => {
   it("reads a document version reference only with a version", () => {
     expect(parseDocumentVersionRef(`${DOCUMENT_ID}@${BLOB_ID}`)).toEqual({ documentId: DOCUMENT_ID, version: BLOB_ID });
     expect(parseDocumentVersionRef(DOCUMENT_ID)).toBeNull();
-  });
-
-  it("reads a corpus version reference", () => {
+    // reads a corpus version reference.
     expect(parseCollectionVersionRef(`${CORPUS_ID}@${COMMIT_ID}`)).toEqual({ collectionId: CORPUS_ID, commit: COMMIT_ID });
     expect(parseCollectionVersionRef(CORPUS_ID)).toBeNull();
   });
@@ -63,9 +61,7 @@ describe("content addresses as users type them", () => {
       document: { documentId: DOCUMENT_ID, version: BLOB_ID },
       segmentPath: "subentry.2",
     });
-  });
-
-  it("reads a document without a segment", () => {
+    // reads a document without a segment.
     expect(parseContentAddress(DOCUMENT_ID)).toEqual({
       document: { documentId: DOCUMENT_ID, version: null },
       segmentPath: null,

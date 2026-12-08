@@ -36,9 +36,7 @@ describe("a term picked in the search opens in a view that holds it (Sol r1, r2)
 
   it("the inherited module that declares it, since the project's own view doesn't hold it", () => {
     expect(moduleShowing(modules, "process@1")).toBe("process");
-  });
-
-  it("the project's own view for its own term, whatever module was chosen before", () => {
+    // the project's own view for its own term, whatever module was chosen before.
     expect(moduleShowing(modules, "draft@1")).toBeNull();
   });
 });
