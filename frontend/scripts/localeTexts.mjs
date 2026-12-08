@@ -24,6 +24,25 @@ export function readLocale(language) {
   return texts;
 }
 
+const CONNECTOR_LOCALES = path.join(REPOSITORY, "connector", "src", "locales");
+
+/**
+ * Every English and German catalogue people read: the web app's (i18next, `{{name}}` placeholders) and the
+ * connector's tray and PC page (`{name}`), each as `{ name, en, de, placeholder }` with `key -> text` maps.
+ */
+export function readCatalogues() {
+  const connector = (file) => {
+    const texts = JSON.parse(fs.readFileSync(path.join(CONNECTOR_LOCALES, file), "utf8"));
+    const map = (language) => new Map(Object.entries(texts[language]));
+    return { name: `connector/${file}`, en: map("en"), de: map("de"), placeholder: /\{(\w+)\}/g };
+  };
+  return [
+    { name: "web", en: readLocale("en"), de: readLocale("de"), placeholder: /\{\{\s*([\w.]+)[^}]*\}\}/g },
+    connector("page.json"),
+    connector("tray.json"),
+  ];
+}
+
 /** The fields of a seed item a screen shows: what it is called, what it does, what a person is asked. */
 const SHOWN_FIELDS = ["name", "description", "instructions"];
 /** A Markdown or Turtle item's header line, as the server reads it (artifacts.py, rdf_item_files.py). */

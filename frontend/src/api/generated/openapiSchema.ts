@@ -13905,6 +13905,11 @@ export interface components {
             /** @description Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one. */
             maintained_rebuild?: components["schemas"]["MaintainedRebuildBody"] | null;
             shape_violations: components["schemas"]["ShapeViolationsBody"];
+            /**
+             * Unchecked
+             * @description No check run covers the head, so it cannot show it is consistent: run its checks first.
+             */
+            unchecked: boolean;
         };
         /** MergeFactsBody */
         MergeFactsBody: {
@@ -14186,7 +14191,7 @@ export interface components {
          * @description What to do now at a head, in the order merge admission refuses (R-1 to R-3).
          * @enum {string}
          */
-        NextStep: "blocked" | "approvals" | "confirm" | "merge";
+        NextStep: "check" | "blocked" | "approvals" | "confirm" | "merge";
         /**
          * NothingToChangeBody
          * @description A proposal whose every edit would store what the version holds: no change set
@@ -15382,7 +15387,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "repository_reference_unreadable" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "merge_blocked_by_maintained_items" | "maintained_item_edited" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "output_missing" | "predecessor_failed" | "failure_unclassified" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "repository_reference_unreadable" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "merge_blocked_by_maintained_items" | "merge_blocked_unchecked" | "maintained_item_edited" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "output_missing" | "predecessor_failed" | "failure_unclassified" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /**
@@ -18126,12 +18131,18 @@ export interface components {
             unit_count: number;
             /** Units */
             units: components["schemas"]["ScopeUnitBody"][];
+            /** Workflow Takes Units */
+            workflow_takes_units: boolean | null;
         };
         /** ScopePreviewRequestBody */
         ScopePreviewRequestBody: {
+            /** Content Version */
+            content_version?: string | null;
             /** Corpus Version */
             corpus_version: string;
             scope: components["schemas"]["SourceScope"];
+            /** Workflow */
+            workflow?: string | null;
         };
         /** ScopeUnitBody */
         ScopeUnitBody: {

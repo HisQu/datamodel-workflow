@@ -28,6 +28,8 @@ describe("decision rules", () => {
     expect(primaryAction(offeredActions(at("blocked")), at("blocked"), loaded)).toBe("request_changes");
     expect(primaryAction(offeredActions(at("approvals")), at("approvals"), loaded)).toBe("approve");
     expect(primaryAction(offeredActions(at("confirm")), at("confirm"), loaded)).toBe("merge");
+    // R-3: an unchecked version is checked first ("Check this version"), so no decision leads, least of all a send-back.
+    expect(primaryAction(offeredActions(at("check")), at("check"), loaded)).toBeNull();
     // Uncovered items the viewer's own merge covers lead with merge, not with an approval (Sol r2, the image check of 3 Dec).
     const covered = at("merge");
     const ownMerge = { ...covered, summary: { ...covered.summary, uncovered: [{ kind: "ontology_module" as const, itemId: "core" }] } };

@@ -11,7 +11,7 @@ import OptionLabel from "../../../../../ui/forms/OptionLabel";
 import ExpandableSection from "../../../../../ui/layout/ExpandableSection";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../../../ui/styles/formStyles";
 import type { VettedRun } from "../../threadIntent";
-import { batchPlanOf, type BatchForm } from "./batchForm";
+import { batchPlanOf, runsChoiceLabel, type BatchForm } from "./batchForm";
 
 const PREVIEW_SHOWN = 8;
 
@@ -81,8 +81,8 @@ export default function BatchFields({ projectId, form, onChange, chosenKeys, cor
             <Field label={t("batches.start.perUnit")}>
               {(control) => (
                 <select {...control} className={FORM_SELECT_CLASS} value={form.unitType ?? ""} disabled={disabled} onChange={(event) => { change({ unitType: event.target.value === "" ? null : event.target.value }); }}>
-                  <option value="">{t("batches.start.perDocument")}</option>
-                  {corpus.unitTypes.map((unitType) => <option key={unitType} value={unitType}>{t("batches.start.eachUnit", { unit: nameSegment(unitType) })}</option>)}
+                  <option value="">{runsChoiceLabel(null, nameSegment, t)}</option>
+                  {corpus.unitTypes.map((unitType) => <option key={unitType} value={unitType}>{runsChoiceLabel(unitType, nameSegment, t)}</option>)}
                 </select>
               )}
             </Field>

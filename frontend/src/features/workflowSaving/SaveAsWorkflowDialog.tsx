@@ -130,7 +130,7 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
                 />
                 <Chip>{candidate.kind === "human_step" ? stepKindText("human", t) : t(`workflowSaving.kinds.${candidate.kind}`)}</Chip>
                 <span className="min-w-0 flex-1 truncate">
-                  #{candidate.entryNumber} {candidate.stepKey ?? candidate.preview}
+                  {t("threads.log.entry", { entry: candidate.entryNumber })} {candidate.stepKey ?? candidate.preview}
                 </span>
                 <select
                   className="app-select rounded border px-1 py-0.5 text-xs"

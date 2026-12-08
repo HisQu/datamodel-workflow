@@ -170,7 +170,11 @@ export interface BatchItem {
 export interface ScopePreview {
   readonly unitCount: number;
   readonly units: readonly { readonly reference: string; readonly documentKey: string; readonly segmentPath: string | null }[];
+  /** Whether the Workflow asked about takes each unit as its Run's subject, as planning the batch requires; `null`: none asked. */
+  readonly workflowTakesUnits: boolean | null;
 }
+
+export type PreviewedWorkflow = { readonly workflow: string; readonly contentVersion: string };
 
 export const BATCH_ITEMS_PAGE = 100;
 
@@ -311,6 +315,7 @@ function decodePreview(body: unknown): ScopePreview {
       const unit = readObject(value, "unit");
       return { reference: readString(unit, "reference"), documentKey: readString(unit, "document_key"), segmentPath: readNullableString(unit, "segment_path") };
     }),
+    workflowTakesUnits: preview["workflow_takes_units"] === null ? null : readBoolean(preview, "workflow_takes_units"),
   };
 }
 
@@ -322,9 +327,9 @@ function projectBatches(projectId: string, rest = ""): `/${string}` {
   return `/projects/${encodeURIComponent(projectId)}/batches${rest}`;
 }
 
-/** Which documents or segments a scope names at a corpus version (the first 50 of them). */
-export function previewScope(projectId: string, corpusVersion: string, scope: SourceScope, signal?: AbortSignal): Promise<ScopePreview> {
-  const body = { corpus_version: corpusVersion, scope } satisfies ApiSchema<"ScopePreviewRequestBody">;
+/** Which documents or segments a scope names at a corpus version (the first 50 of them), and whether `runs` takes each. */
+export function previewScope(projectId: string, corpusVersion: string, scope: SourceScope, signal?: AbortSignal, runs: PreviewedWorkflow | null = null): Promise<ScopePreview> {
+  const body = { corpus_version: corpusVersion, scope, ...(runs === null ? {} : { workflow: runs.workflow, content_version: runs.contentVersion }) } satisfies ApiSchema<"ScopePreviewRequestBody">;
   return requestJson({ method: "POST", path: projectBatches(projectId, "/scope-preview"), body: jsonBody(body), signal, decodeResponse: decodePreview });
 }
 

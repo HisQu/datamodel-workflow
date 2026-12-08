@@ -13228,9 +13228,14 @@
             ],
             "description": "Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one."
           },
-          "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
+          "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"},
+          "unchecked": {
+            "description": "No check run covers the head, so it cannot show it is consistent: run its checks first.",
+            "title": "Unchecked",
+            "type": "boolean"
+          }
         },
-        "required": ["blocked", "inconsistency_check_ids", "shape_violations"],
+        "required": ["blocked", "unchecked", "inconsistency_check_ids", "shape_violations"],
         "title": "MergeBlocksBody",
         "type": "object"
       },
@@ -13667,7 +13672,7 @@
       },
       "NextStep": {
         "description": "What to do now at a head, in the order merge admission refuses (R-1 to R-3).",
-        "enum": ["blocked", "approvals", "confirm", "merge"],
+        "enum": ["check", "blocked", "approvals", "confirm", "merge"],
         "title": "NextStep",
         "type": "string"
       },
@@ -15647,6 +15652,7 @@
               "merge_blocked_by_inconsistency",
               "merge_blocked_by_shape_violations",
               "merge_blocked_by_maintained_items",
+              "merge_blocked_unchecked",
               "maintained_item_edited",
               "definition_invalid",
               "connector_limit_reached",
@@ -19923,22 +19929,43 @@
             "items": {"$ref": "#/components/schemas/ScopeUnitBody"},
             "title": "Units",
             "type": "array"
+          },
+          "workflow_takes_units": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Workflow Takes Units"
           }
         },
-        "required": ["unit_count", "digest", "units"],
+        "required": ["unit_count", "digest", "units", "workflow_takes_units"],
         "title": "ScopePreviewBody",
         "type": "object"
       },
       "ScopePreviewRequestBody": {
         "additionalProperties": false,
         "properties": {
+          "content_version": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Content Version"
+          },
           "corpus_version": {
             "maxLength": 200,
             "minLength": 3,
             "title": "Corpus Version",
             "type": "string"
           },
-          "scope": {"$ref": "#/components/schemas/SourceScope"}
+          "scope": {"$ref": "#/components/schemas/SourceScope"},
+          "workflow": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
         },
         "required": ["corpus_version", "scope"],
         "title": "ScopePreviewRequestBody",

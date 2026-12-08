@@ -36,6 +36,7 @@
       "time_limit_exceeded": "Das Zeitlimit des Laufs war erreicht, bevor diese Prüfung fertig war. Ein neuer Lauf der Prüfung kann gelingen.",
       "too_many_checks": "Der Lauf verlangt mehr Prüfungen, als er fassen darf, daher lief keine."
     },
+    "checkVersion": "Diese Version prüfen",
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",
     "findings_one": "{{count}} Befund",
     "findings_other": "{{count}} Befunde",
@@ -223,7 +224,6 @@
     "regressedUnnamed": "Eine Prüfung war erfolgreich und schlägt jetzt fehl.",
     "reliesOn": "stützt sich auf",
     "renamed": "{{term}} heißt jetzt wahrscheinlich {{renamedTo}}",
-    "rerun": "Erneut prüfen",
     "rules": "Regeln {{version}}",
     "title": "Konflikte mit früheren Entscheidungen",
     "unused": "{{term}}: {{changes}}; nichts Verbundenes verwendet es.",
@@ -519,6 +519,7 @@
       "approvals_one": "Jetzt: {{count}} Element wartet auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
       "approvals_other": "Jetzt: {{count}} Elemente warten auf die Freigabe anderer Kuratorinnen oder Kuratoren.",
       "blocked": "Jetzt: Beheben Sie, was das Übernehmen verhindert, und schicken Sie die Änderung zurück.",
+      "check": "Jetzt: Prüfen Sie diese Version und entscheiden Sie dann.",
       "confirm": "Jetzt: Sehen Sie sich die Konflikte an und übernehmen Sie dann mit einer Bestätigung und einer Begründung.",
       "merge": "Jetzt: Nichts braucht eine Entscheidung. Übernehmen Sie diese Version."
     },
@@ -655,6 +656,7 @@
       "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
     },
     "title": "Diese Version kann nicht übernommen werden",
+    "unchecked": "Diese Version ist nicht geprüft und lässt sich deshalb noch nicht übernehmen.",
     "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
     "updateFromMain": "Aus der Hauptversion aktualisieren"
   },

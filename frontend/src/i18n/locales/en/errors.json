@@ -256,6 +256,10 @@
       "message": "The checks find shape violations that the version before this change did not have. No acknowledgement merges them: send the change back so its data model or its shapes are revised.",
       "title": "The change adds shape violations"
     },
+    "merge_blocked_unchecked": {
+      "message": "No checks have run on this version, so it cannot show that its data model is consistent, and no acknowledgement merges it. Check it again, then decide on what the checks find.",
+      "title": "This version has not been checked"
+    },
     "method_not_allowed": {
       "message": "The app and the server may be out of step. Reload the page and try again.",
       "title": "The server does not allow this action"

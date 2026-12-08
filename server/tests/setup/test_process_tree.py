@@ -17,15 +17,17 @@ KILLED: Final = 9
 """SIGKILL's number on Linux and macOS; Windows has no such signal."""
 GRACE_SECONDS: Final = 3
 """The stop's grace here: far above a stand-in's end on SIGTERM, short for the one that stays."""
-# A service that handles SIGTERM: it says so, and then ends (`ends`) or runs on (`stays`).
+# A service that handles SIGTERM: it says so, and then ends (`ends`) or runs on (`stays`). It
+# writes with os.write, not print: a SIGTERM that lands while print("ready") still holds stdout
+# runs the handler there, and the handler's own print fails ("reentrant call", 7 and 8 Dec).
 TERM_HANDLING: Final = """
-import signal, sys, time
+import os, signal, sys, time
 def asked(*_):
-    print("term", flush=True)
+    os.write(1, b"term\\n")
     if sys.argv[1] == "ends":
         sys.exit(0)
 signal.signal(signal.SIGTERM, asked)
-print("ready", flush=True)
+os.write(1, b"ready\\n")
 time.sleep(60)
 """
 
@@ -42,14 +44,19 @@ def test_a_stopped_tree_is_asked_to_end_before_it_is_killed(
     processes = importlib.import_module("process_tree")  # scripts/, as conftest puts it
     monkeypatch.setattr(processes, "STOP_GRACE_SECONDS", GRACE_SECONDS)
     tree = processes.ProcessTree([sys.executable, "-c", TERM_HANDLING, behaviour], tmp_path)
-    with tree.process.stdout as output:
-        assert output.readline() == b"ready\n"
+    try:
+        with tree.process.stdout as output:
+            assert output.readline() == b"ready\n"
 
-        started = time.monotonic()
-        tree.stop()
-        stopped = time.monotonic() - started
+            started = time.monotonic()
+            tree.stop()
+            stopped = time.monotonic() - started
 
-        assert output.read() == b"term\n"
+            assert output.read() == b"term\n"
+    except BaseException:
+        tree.kill()  # a failed check leaves no child for a later test's ResourceWarning
+        tree.wait()
+        raise
     assert tree.wait() == exit_code
     assert (stopped < GRACE_SECONDS) == (behaviour == "ends"), f"stopped in {stopped:.2f} s"
 

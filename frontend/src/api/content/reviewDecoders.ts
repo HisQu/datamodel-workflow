@@ -214,7 +214,7 @@ export interface OpenDecisions {
   readonly nextStep: ApiSchema<"NextStep">;
 }
 
-const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({ blocked: true, approvals: true, confirm: true, merge: true });
+const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({ check: true, blocked: true, approvals: true, confirm: true, merge: true });
 
 function readOpenDecisions(value: unknown): OpenDecisions {
   const decisions = readObject(value, "open decisions");

@@ -1,5 +1,4 @@
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readObject, readString } from "../http/jsonDecoding";
 import { readReview, type Review } from "./reviewDecoders";
 import type { VersionBump } from "./versionDecoders";
 
@@ -73,12 +72,12 @@ export function mergeReview(
   });
 }
 
-/** Run the conflict check on the head again; returns the new run's ID. */
-export function rerunConflictCheck(changeSetId: string): Promise<string> {
+/** Check the head again: its checks, then its conflict check (D-13). A head no check ran on merges only after this (R-3). */
+export function checkAgain(changeSetId: string): Promise<void> {
   return requestJson({
     method: "POST",
-    path: `${changeSetPath(changeSetId)}/conflict-checks`,
-    decodeResponse: (body) => readString(readObject(body, "conflict check"), "conflict_check_id"),
+    path: `${changeSetPath(changeSetId)}/checks`,
+    decodeResponse: () => undefined,
   });
 }
 

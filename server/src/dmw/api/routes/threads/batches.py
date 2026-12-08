@@ -64,10 +64,21 @@ async def preview_scope(
 ) -> ScopePreviewBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    resolved = await caller.threads.batches.planning.preview(
-        project, CollectionVersionRef.parse(body.corpus_version), body.scope
+    planning = caller.threads.batches.planning
+    corpus_version = CollectionVersionRef.parse(body.corpus_version)
+    resolved = await planning.preview(project, corpus_version, body.scope)
+    takes = (
+        None
+        if body.workflow is None or body.content_version is None
+        else await planning.takes_units(
+            project,
+            VersionRef.parse(body.workflow),
+            CollectionVersionRef.parse(body.content_version),
+            corpus_version,
+            resolved,
+        )
     )
-    return ScopePreviewBody.of(resolved)
+    return ScopePreviewBody.of(resolved, workflow_takes_units=takes)
 
 
 @batches_router.post(

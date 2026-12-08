@@ -19,7 +19,7 @@ import { chosenProject, inProjects } from "../../../../projects/projectContextFi
 import type { Decision } from "../../../../api/access/decisions";
 import { RefusalRemedyContext } from "../../../../ui/feedback/refusalRemedy";
 import { AccessRemedy } from "../../../access";
-import { controlBatch, planBatch } from "../../../../api/threads/batchesApi";
+import { controlBatch, planBatch, previewScope } from "../../../../api/threads/batchesApi";
 import { SourceDocumentContext } from "../../../../shared/loading/sourceDocumentReader";
 import RunPreparation from "./RunPreparation";
 
@@ -42,7 +42,7 @@ const workedIn = vi.hoisted(() => ({ corpusId: "letters" }));
 vi.mock("../../../sources/corpus/corpusSelectionContext", () => ({
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS, VITAE] }, selectedCorpus: workedIn.corpusId === "letters" ? LETTERS : CHARTERS, hiddenCorpusIds: new Set() }),
 }));
-vi.mock("../../../../api/threads/batchesApi", async (original) => ({ ...await original(), planBatch: vi.fn().mockResolvedValue({ batchId: "batch-1", state: "planned" }), controlBatch: vi.fn() }));
+vi.mock("../../../../api/threads/batchesApi", async (original) => ({ ...await original(), planBatch: vi.fn().mockResolvedValue({ batchId: "batch-1", state: "planned" }), controlBatch: vi.fn(), previewScope: vi.fn() }));
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ reference: "project@model", commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
   listWorkflows: vi.fn().mockResolvedValue({
@@ -137,6 +137,7 @@ beforeEach(async () => {
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, nextOffset: null, index: "ready", hits: [HIT] });
   // Module B's answer for a start from documents: only the annotation takes one.
   vi.mocked(listStartWorkflows).mockResolvedValue(new Set(["annotate@1"]));
+  vi.mocked(previewScope).mockResolvedValue({ unitCount: 1, units: [], workflowTakesUnits: true });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -460,34 +461,40 @@ it("narrows the one vita started from to one of its regests, which the Run reads
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ bindings: expect.objectContaining({ subject: regest, selection: [regest, `vita-12@${"d".repeat(40)}#head`] }) as unknown }));
 });
 
-// Spec: SB-21 with F31: many documents start from the same preparation, as a batch on the LLM it suggests (workflows.md);
-// the documents are named by their versions, never by a title another document's key may equal (Sol r1, P1-1).
-it("starts the chosen Workflow on the chosen documents as a batch from the same preparation", async () => {
+/** The annotation Workflow chosen as a batch over one charter on a PC's LLM, in its own preparation (key), prepared again after the typing pause. */
+async function prepareBatch(): Promise<void> {
   vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "pc-1", route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, settings: null, lastEntryNumber: null });
-  const charter = { documentId: "charter-7", version: "b".repeat(40) };
   await act(async () => {
-    // Its own key: a new preparation, not the one the test began with.
-    root.render(inProject(createElement(RunPreparation, {
-      key: "request-3",
-      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: charter, label: "Charter 8" }], corpusVersion: `letters@${COMMIT}` },
-      requestKey: "request-3",
-      onStarted: vi.fn(),
-    })));
+    root.render(inProject(createElement(RunPreparation, { key: "request-3", intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: { documentId: "charter-7", version: "b".repeat(40) }, label: "Charter 8" }], corpusVersion: `letters@${COMMIT}` }, requestKey: "request-3", onStarted: vi.fn() })));
     await settle();
   });
   await choose("Fictional annotation");
   await choose("batches.start.asBatch");
-  // The batch's start is prepared again after the typing pause.
   await act(async () => { await settle(); });
-  await act(async () => { startButton().click(); await settle(0); });
-  expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    workflow: "annotate@1",
-    corpusVersion: `letters@${COMMIT}`,
-    scope: { documents: [`charter-7@${"b".repeat(40)}`] },
-    threadSettings: null,
-    routes: { route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, step_routes: {} },
-    connectorId: "pc-1",
-  }));
+}
+
+// Spec: SB-21 with F31: many documents start from the same preparation, as a batch on the LLM it suggests (workflows.md);
+// the documents are named by their versions, never by a title another document's key may equal (Sol r1, P1-1).
+it("starts the chosen Workflow on the chosen documents as a batch from the same preparation", async () => {
+  await prepareBatch();
+  // Start is offered once the batch is prepared.
+  expect(startButton().disabled).toBe(false);
+  // The batch's request key carries a SHA-256 digest, which runs off the faked clock: wait until the batch is started.
+  await act(async () => { startButton().click(); await vi.waitFor(() => { expect(controlBatch).toHaveBeenCalled(); }); });
+  const route = { kind: "agent", agent_id: "fictional-agent", model_id: null };
+  expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "annotate@1", corpusVersion: `letters@${COMMIT}`, scope: { documents: [`charter-7@${"b".repeat(40)}`] }, threadSettings: null, routes: { route, step_routes: {} }, connectorId: "pc-1" }));
   expect(controlBatch).toHaveBeenCalledWith("batch-1", "start");
   expect(startThread).not.toHaveBeenCalled();
+});
+
+// Spec: SB-21 with F101: each child Run is bound to a unit, so Start waits for batch planning's answer on the Workflow and the units, and says why it's no.
+it.each([
+  ["whose Workflow can't take the units it binds each Run to", { unitCount: 1, workflowTakesUnits: false }, "batches.start.problem.notTaken"],
+  ["whose choices name no unit", { unitCount: 0, workflowTakesUnits: true }, "batches.start.problem.noUnits"],
+])("doesn't offer Start for a batch %s", async (_case, answer, why) => {
+  vi.mocked(previewScope).mockResolvedValue({ units: [], ...answer });
+  await prepareBatch();
+  expect(previewScope).toHaveBeenLastCalledWith("fictional-project", `letters@${COMMIT}`, { documents: [`charter-7@${"b".repeat(40)}`] }, expect.any(AbortSignal), { workflow: "annotate@1", contentVersion: "project@model" });
+  expect(startButton().disabled).toBe(true);
+  expect(container.textContent).toContain(why);
 });

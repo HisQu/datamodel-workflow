@@ -16,3 +16,4 @@ export { itemHomeOf, useItemHomeText, type ItemHome } from "./home/itemHome";
 export type { ItemNameCache } from "./itemNameCache";
 export { ItemNameContext } from "./itemNameContext";
 export { toolLanguage } from "./tool/toolFiles";
+export { settingValueText } from "./tool/settingWords";

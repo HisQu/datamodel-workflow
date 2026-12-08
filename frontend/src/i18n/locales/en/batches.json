@@ -113,6 +113,8 @@
     "problem": {
       "noDocuments": "Choose at least one document above.",
       "noMetadata": "Name a metadata field and its value.",
+      "noUnits": "No document or part matches these choices.",
+      "notTaken": "The process schema doesn’t take “{{runs}}”. Choose other Runs or another process schema.",
       "settings": "“At once” and “Runs per change set” take whole numbers from 1."
     },
     "units_one": "{{count}} Run",

@@ -86,11 +86,17 @@ def test_a_batch_runs_on_the_starters_connector_and_reports_its_progress(
         preview = world.client.post(
             f"/api/projects/{world.project_id}/batches/scope-preview",
             headers=world.headers,
-            json={"corpus_version": bindings["corpus_version"], "scope": {"corpus": "bound"}},
+            json={
+                "corpus_version": bindings["corpus_version"],
+                "scope": {"corpus": "bound"},
+                "workflow": workflow_of(world.thread_body),
+                "content_version": bindings["content_version"],
+            },
         )
         assert preview.status_code == 200, preview.text
         assert at(preview.json(), "unit_count") == 1
         assert at(preview.json(), "units", 0, "document_key") == "1/1"
+        assert at(preview.json(), "workflow_takes_units") is True
 
         planned = world.client.post(
             f"/api/projects/{world.project_id}/batches",

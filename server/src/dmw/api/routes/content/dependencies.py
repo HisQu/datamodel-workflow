@@ -101,6 +101,16 @@ class ContentCaller(ContentReads):
         await self.require(Action.READ_PROJECT, collection.project_id)
         return change_set, collection.project_id
 
+    async def require_check_request(self, change_set_id: str) -> ChangeSetId:
+        """The change set, if the caller may run its checks again: who proposes changes in
+        its project, or curates an item it touches, whose merge an unchecked head blocks
+        (reviews.md R-3, built provisionally); otherwise `PERMISSION_DENIED`."""
+        change_set, project_id = await self.readable_change_set(change_set_id)
+        touched = await self.content.project_change_sets.touched_items(change_set)
+        if not await self.coverage_of(project_id, touched):
+            await self.require(Action.PROPOSE_CHANGE, project_id)
+        return change_set
+
     async def require_corpus_curation(self, project_id: ProjectId, corpus_id: CollectionId) -> None:
         """Return if the caller curates the corpus (Q-30); otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(

@@ -11,6 +11,7 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import { checkNames } from "../state/mergeBlockReport";
 import CheckFindingView from "../checks/CheckFindingView";
+import CheckVersionButton from "../checks/CheckVersionButton";
 import { withItemNames } from "../checks/checkFindings";
 
 /** R-3: explain the server's block before a decision; keep baseline violations apart. */
@@ -37,6 +38,13 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
     <StatusMessage tone={blocks.blocked ? "error" : "info"} className="space-y-2 text-sm">
       {blocks.blocked ? (
         <div className="space-y-2">
+          {/* The reason with its one way out side by side, so the bar's count never reads as the reason (R-3). */}
+          {blocks.unchecked ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="min-w-0 flex-1">{t("reviews.mergeBlocks.unchecked")}</p>
+              <CheckVersionButton review={review} onChanged={onChanged} />
+            </div>
+          ) : null}
           {revise ? <p>{t("reviews.mergeBlocks.explanation")}</p> : null}
           <MaintainedBlocks review={review} onChanged={onChanged} />
           {checks.length > 0 ? (

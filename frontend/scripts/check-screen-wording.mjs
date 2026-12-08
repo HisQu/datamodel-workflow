@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Landing stock phrases (quality-inventory B3) and retired screen names.
-// Other wording needs editorial review; Help's "Get started" is legitimate navigation.
+// Landing stock phrases (quality-inventory B3), retired screen names, and DMW's copy rules for every catalogue
+// (copyRules.mjs). Other wording needs editorial review; Help's "Get started" is legitimate navigation.
 // Baseline entries only shrink, as in check-model-wording.mjs; no regeneration option.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { COPY_REMEDIES, copyRuleFindings } from "./copyRules.mjs";
 import { readLocale } from "./localeTexts.mjs";
 
 const BASELINE = fileURLToPath(new URL("./screen-wording-baseline.json", import.meta.url));
@@ -40,6 +41,7 @@ const STRUCTURE = [
 
 const found = new Map();
 const problems = [];
+const helpTexts = [];
 for (const [language, pattern] of Object.entries(PATTERNS)) {
   for (const [key, text] of readLocale(language)) {
     const wording = STRUCTURE.reduce((value, part) => value.replace(part, " "), text).replace(/\s+/g, " ").trim();
@@ -52,12 +54,16 @@ for (const [language, pattern] of Object.entries(PATTERNS)) {
   }
   for (const file of fs.readdirSync(`${HELP}/${language}`).filter((name) => name.endsWith(".md"))) {
     const text = fs.readFileSync(`${HELP}/${language}/${file}`, "utf8").replace(/```[\s\S]*?```/g, " ");
+    helpTexts.push([`${language} help/${file}`, text.replace(/`[^`]*`/g, " ")]);
     const wording = STRUCTURE.reduce((value, part) => value.replace(part, " "), text);
     for (const { rule, use } of retiredNames(wording)) {
       problems.push(`${language} help/${file} ${rule}: use ${use}; no baseline allowed.`);
     }
   }
 }
+const copy = copyRuleFindings({ helpTexts });
+problems.push(...copy.problems);
+for (const [id, entry] of copy.found) found.set(id, entry);
 if (process.argv.includes("--list")) {
   for (const [id, { text }] of found) console.log(`${id}\n  ${text}`);
 }
@@ -70,7 +76,9 @@ for (const [id, entry] of Object.entries(baseline)) {
 }
 for (const [id, { count }] of found) {
   const allowed = baseline[id]?.count ?? 0;
-  if (count > allowed) problems.push(`${id}: stock phrase (baseline ${allowed}). Name the task or cut the text.`);
+  const rule = Object.keys(COPY_REMEDIES).find((name) => id.endsWith(` ${name}`));
+  const remedy = rule === undefined ? "stock phrase. Name the task or cut the text" : COPY_REMEDIES[rule];
+  if (count > allowed) problems.push(`${id}: ${count} now, baseline ${allowed}: ${remedy}.`);
 }
 for (const [id, entry] of Object.entries(baseline)) {
   const now = found.get(id)?.count ?? 0;
@@ -82,4 +90,4 @@ if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Screen wording: ${found.size} stock-phrase texts, all in the baseline; no retired names.`);
+console.log(`Screen wording: ${found.size} findings, all in the baseline; no retired names; the copy rules hold.`);

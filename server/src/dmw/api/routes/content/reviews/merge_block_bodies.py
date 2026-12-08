@@ -102,6 +102,10 @@ class MergeBlocksBody(_Body):
     items it keeps up to date, wait for their rebuild or update it from `main`."""
 
     blocked: bool
+    unchecked: bool = Field(
+        description="No check run covers the head, so it cannot show it is consistent: run its "
+        "checks first."
+    )
     inconsistency_check_ids: list[str] = Field(
         description="Failing consistency checks of the model at the head."
     )
@@ -128,6 +132,7 @@ class MergeBlocksBody(_Body):
     ) -> Self:
         return cls(
             blocked=blocks.any or maintained.any,
+            unchecked=blocks.unchecked,
             inconsistency_check_ids=list(blocks.inconsistency_check_ids),
             shape_violations=ShapeViolationsBody.of_violations(blocks.shape_violations),
             maintained_items=[MaintainedBlockBody.of(block) for block in maintained.items],

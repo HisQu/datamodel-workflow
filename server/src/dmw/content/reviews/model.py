@@ -97,10 +97,12 @@ class MergeBlocks:
 
     inconsistency_check_ids: tuple[str, ...]
     shape_violations: ShapeViolations
+    unchecked: bool = False
+    """No check run covers the head, so it cannot show it is consistent."""
 
     @property
     def any(self) -> bool:
-        return bool(self.inconsistency_check_ids) or self.shape_violations.blocks
+        return self.unchecked or bool(self.inconsistency_check_ids) or self.shape_violations.blocks
 
 
 NO_MERGE_BLOCKS: Final = MergeBlocks(
@@ -205,6 +207,8 @@ class ReviewSummary:
 class NextStep(StrEnum):
     """What to do now at a head, in the order merge admission refuses (R-1 to R-3)."""
 
+    CHECK = "check"
+    """Check it again: no check ran on the head, which blocks until one has (R-3)."""
     BLOCKED = "blocked"
     """Send it back: a block no confirmation overrides."""
     APPROVALS = "approvals"

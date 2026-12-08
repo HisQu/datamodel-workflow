@@ -162,7 +162,7 @@ async def commit_item_edits(
     responses=CHANGE_SET_WRITE_RESPONSES,
 )
 async def run_checks(change_set_id: str, caller: Caller) -> CheckRunBody:
-    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
+    change_set = await caller.require_check_request(change_set_id)
     return CheckRunBody.of(await caller.content.project_change_sets.run_checks(change_set))
 
 
