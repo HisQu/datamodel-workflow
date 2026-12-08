@@ -191,7 +191,7 @@ def _keyed_here(api: DmwApiClient, change_set: ChangeSetSummary) -> bool:
     """Whether this account made the last keyed write: a key is anyone's to give, so one
     given by someone else, or kept before the server recorded who gave it, is never ours."""
     keyed = change_set.last_keyed_commit
-    return keyed is not None and keyed.author == api.account_id()
+    return keyed is not None and keyed.author == api.signed_in_user().id
 
 
 def _own_head(api: DmwApiClient, written: ChangeSetHead, key: str) -> str | None:
