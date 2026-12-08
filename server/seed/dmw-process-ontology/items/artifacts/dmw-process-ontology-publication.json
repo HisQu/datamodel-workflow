@@ -8,6 +8,8 @@
       "documentation": ["public/dmw/process/index.html", "public/dmw/process/{version}.html"],
       "full": ["public/dmw/process-full.ttl", "public/dmw/process/{version}-full.ttl"],
       "main": ["public/dmw/process.ttl", "public/dmw/process/{version}.ttl"],
+      "main_jsonld": ["public/dmw/process.jsonld", "public/dmw/process/{version}.jsonld"],
+      "main_rdfxml": ["public/dmw/process.rdf", "public/dmw/process/{version}.rdf"],
       "question_page": ["public/dmw/process/{version}-cqs.html"],
       "questions": ["public/dmw/process/{version}-cqs.json"],
       "report": ["public/dmw/process/{version}-report.md"],

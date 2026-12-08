@@ -46,6 +46,7 @@ behaviour, not a dependency: DMW's own engine does the work (`native-low-memory`
 | `base` | the module as the project holds it at the version, without DMW's item header | module B (`rdf_item_body`) |
 | `full` | base plus its OWL 2 RL closure as ordinary triples; `rdf:type owl:Thing` and triples about the W3C vocabularies' own terms left out, as the checks leave them out | module D (`CheckEngine.materialise`, the same `CheckGraphs` the checks reason on) |
 | `main` | the same bytes as `full` (ODK `primary_release: full`) | |
+| `main_jsonld`, `main_rdfxml` | `main`'s canonical triples, sorted, as JSON-LD and RDF/XML, for w3id to redirect the ontology's IRI to by the `Accept` header | module B, through the `RdfSyntax` port |
 | `shapes` | the project's one shapes item, without DMW's item header | module B |
 | `questions` | `dmw-release-questions/1` JSON: each competency question's text, SPARQL, expected answer, inference mode and its result at this release | module B, from the gate's report |
 | `question_page` | the same as an HTML page | module B |
@@ -74,8 +75,9 @@ named with its SHA-256 in `server/src/dmw/kernel/released-ontologies.toml`, and 
   #23 copied the shipped bytes). To make them one again, the release commit Johannes authorises
   can replace the shipped file with the published `base` and its digest (proposed, not built).
 - **The site serves `main` (= `full`).** In pull request #23's layout, `public/dmw/process.ttl`
-  and `public/dmw/process/<version>.ttl` are the main artefact; `-base.ttl` and `-full.ttl`
-  stand beside them, so a reader who wants only the stated axioms takes `base`.
+  and `public/dmw/process/<version>.ttl` are the main artefact, as are the `.jsonld` and `.rdf`
+  files of the same name; `-base.ttl` and `-full.ttl` stand beside them, so a reader who wants
+  only the stated axioms takes `base`.
 - **The version is the module's own.** `owl:versionInfo` names the files and the branch, and
   the change notes that name that version go into the pull request. A module without a version
   IRI, a version or a change note for its version is not released.
