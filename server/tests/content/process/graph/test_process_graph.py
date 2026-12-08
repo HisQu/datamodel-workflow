@@ -42,6 +42,19 @@ if TYPE_CHECKING:
 
 _NAMESPACE_TERM: Final = re.compile(re.escape(f"<{PROCESS_NAMESPACE}") + r"([A-Za-z]+)>")
 
+WRITTEN_OUTSIDE_THE_PROCESS_GRAPH: Final = {
+    # The provenance of knowledge data states the route an agent turn ran with
+    # (`data/knowledge/graphs/provenance.py`); no process item names one.
+    "AgentRoute": "provenance",
+    "ApiKeyRoute": "provenance",
+    "runsWith": "provenance",
+    # The states of attached data, named by the content search's facets.
+    "Accepted": "search facets",
+    "Proposed": "search facets",
+}
+"""Declared terms that instance data states, but not the process graph; `dmwp:abstract` is
+for terms no instance data states directly."""
+
 
 def test_bindings_name_the_library_workflows_a_project_runs() -> None:
     workflow = next(v for v in seed_versions() if v.kind is ProjectItemKind.WORKFLOW)
@@ -151,8 +164,10 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
     data_types = {
         name for name in DMWP.declared if core_types().is_data_type(DMWP.term(name).value)
     }
-    expected = DMWP.declared - DMWP.abstract - set(DMWP.reserved) - data_types
+    elsewhere = set(WRITTEN_OUTSIDE_THE_PROCESS_GRAPH)
+    expected = DMWP.declared - DMWP.abstract - set(DMWP.reserved) - data_types - elsewhere
     assert expected <= written, sorted(expected - written)
+    assert not elsewhere & DMWP.abstract, sorted(elsewhere & DMWP.abstract)
 
 
 def test_the_writer_states_each_nodes_most_specific_dmw_class_only() -> None:

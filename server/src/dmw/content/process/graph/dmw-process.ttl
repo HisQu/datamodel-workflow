@@ -1082,8 +1082,7 @@ dmwp:AgentRoute a owl:Class ;
     obo:IAO_0000112 "ex:threads/t5/routes/tag a dmwp:AgentRoute . Codex on Anna's PC."@en ,
         "ex:threads/t5/routes/tag a dmwp:AgentRoute . Codex auf Annas PC."@de ;
     skos:editorialNote "F106; connector.md CN-5."@en ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    dmwp:abstract true .
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:ApiKeyRoute a owl:Class ;
     rdfs:subClassOf dmwp:LlmRoute ;
@@ -1093,8 +1092,7 @@ dmwp:ApiKeyRoute a owl:Class ;
     obo:IAO_0000112 "ex:threads/t5/routes/check a dmwp:ApiKeyRoute . A provider's large model on the server's key."@en ,
         "ex:threads/t5/routes/check a dmwp:ApiKeyRoute . Das große Modell eines Anbieters über den Schlüssel des Servers."@de ;
     skos:editorialNote "F106; ADR-0020, ADR-0023."@en ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    dmwp:abstract true .
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:CapabilityRequirement a owl:Class ;
     rdfs:subClassOf schema:PropertyValue ;
@@ -1131,8 +1129,7 @@ dmwp:runsWith a owl:ObjectProperty ;
     skos:scopeNote "No rdfs:domain: a run is a PROV activity, which this ontology does not narrow. No workflow step or step definition names a route, so the process graph never states it; the provenance of knowledge data states it for each agent turn, with the route typed dmwp:AgentRoute or dmwp:ApiKeyRoute. An execution slot, not a wfdesc:hasInput or prov:used."@en ,
         "Kein rdfs:domain: Ein Lauf ist eine PROV-Aktivität, die diese Ontologie nicht einengt. Kein Workflow-Schritt und keine Schrittdefinition nennt eine Route, daher sagt der Prozessgraph sie nie aus; die Provenienz der Wissensdaten sagt sie für jeden Agentenzug aus, mit der Route als dmwp:AgentRoute oder dmwp:ApiKeyRoute. Ein Ausführungsplatz, kein wfdesc:hasInput oder prov:used."@de ;
     skos:editorialNote "F106, Design C. Also: V6; W-13."@en ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    dmwp:abstract true .
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- modules
 
@@ -1262,8 +1259,7 @@ dmwp:Accepted a owl:NamedIndividual , dmwp:AttachmentState ;
         "Teil der Projektdaten: in seine Inhalte übernommen oder von seinen Kurator:innen angenommen."@de ;
     obo:IAO_0000112 "ex:items/annotations-run-4/v1 is merged on main, so its annotations are accepted."@en ,
         "ex:items/annotations-run-4/v1 ist auf main übernommen, also sind seine Annotationen angenommen."@de ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    dmwp:abstract true .
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Proposed a owl:NamedIndividual , dmwp:AttachmentState ;
     rdfs:label "proposed"@en , "vorgeschlagen"@de ;
@@ -1271,8 +1267,7 @@ dmwp:Proposed a owl:NamedIndividual , dmwp:AttachmentState ;
         "Wartet auf die Kurator:innen des Projekts: in einem offenen Änderungssatz oder ein noch nicht entschiedenes Ergebnis."@de ;
     obo:IAO_0000112 "ex:threads/t5/values/statements waits for a result decision (dmwp:DecideResultsResponse), so its statements are proposed."@en ,
         "ex:threads/t5/values/statements wartet auf eine Entscheidung über ein Ergebnis (dmwp:DecideResultsResponse), also sind seine Aussagen vorgeschlagen."@de ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    dmwp:abstract true .
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- object properties
 
