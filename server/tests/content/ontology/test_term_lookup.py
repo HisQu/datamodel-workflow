@@ -115,13 +115,38 @@ def test_definitions_match_at_word_starts_and_rank_after_every_name() -> None:
     assert [hit.term.iri for hit in by_definition] == [f"{EX}Vacancy"]
     assert by_definition[0].field is MatchedField.DEFINITION
     assert _iris("mon") == ["Monastery"], "not the definition's 'common'"
-    assert _iris("office death")[-1] == "Vacancy", "every word, after the names"
+    assert _iris("office death")[0] == "Vacancy", "every word, before terms with only some"
     assert _iris("office")[-1] == "Vacancy"
     assert _iris("holding") == ["Zeta", "Alpha"], "a whole definition before a word inside one"
     (long,) = _hits("scrivener")
     assert long.matched.text == "…minutes of every session, the scrivener copies.", (
         "from a word start"
     )
+
+
+def test_a_term_sharing_some_query_words_follows_every_full_match_most_shared_first() -> None:
+    # Spec (term_lookup's module text; mcp-endpoint.md, Reference vocabularies): a longer
+    # query also finds terms that share only some of its words, after every full match.
+    office_death = _hits("office death")
+    assert [hit.term.iri.removeprefix(EX) for hit in office_death] == [
+        "Vacancy",
+        "NewVacancy",
+        "Office",
+    ], "'death' in a label, 'office' in a local name, both after the full definition match"
+    assert [hit.quality for hit in office_death[1:]] == [MatchQuality.SOME_WORDS] * 2
+    # Words count across a term's fields: Office holds both, Ward only one.
+    assert _iris("kirchliches officium") == ["Office", "Ward"]
+    (long,) = _hits("abbot scrivener")
+    assert (long.field, long.matched.text) == (
+        MatchedField.DEFINITION,
+        "…minutes of every session, the scrivener copies.",
+    ), "the excerpt starts near a shared word, not the first query word"
+    assert _iris("mon abbey") == ["Monastery"], "in a definition only where a word starts"
+
+
+def test_a_query_sharing_no_counted_word_still_finds_nothing() -> None:
+    assert _iris("abbey cellarer") == []
+    assert _iris("of la") == [], "words under three characters never count"
 
 
 def test_a_retired_term_follows_a_live_one_and_names_its_replacement() -> None:

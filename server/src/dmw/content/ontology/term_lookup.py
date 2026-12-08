@@ -9,9 +9,12 @@ local name and its definitions, in every language; case, accents and spacing are
 Hits rank by how the text matches first (exact IRI, whole, start, part, every word), then
 by field (label, alternative label, trigger form, local name), so a whole abbreviation
 beats a label that merely contains the query (orchestrator, 3 Dec). A definition matches
-only where the query starts a word, and ranks after every name match. A retired term
-follows a live one that matches as well. Each hit says which field and text matched, so a
-reader can tell why.
+only where the query starts a word, and ranks after every name match. Last come terms that
+share only some of a longer query's words across their names and definitions, most shared
+words first: "SHACL constraints" finds the shapes graph whose definition names SHACL. Only
+words of `MINIMUM_SHARED_WORD_LENGTH` characters count there, so "of" or "la" alone finds
+nothing in any language. A retired term follows a live one that matches as well. Each hit
+says which field and text matched, so a reader can tell why.
 
 Entries come from any source that names a term's forms: the closure (`closure_entries`)
 and a bound vocabulary today; a reviewed term mapping can add its own later.
@@ -41,6 +44,9 @@ ALTERNATIVE_LABEL_PREDICATES: Final = (
 """`skos:altLabel`, `skos:hiddenLabel` and OBO's alternative term."""
 DEFINITION_LEAD_CHARACTERS: Final = 30
 """How much of a long definition a hit keeps before the matched word."""
+MINIMUM_SHARED_WORD_LENGTH: Final = 3
+"""The shortest query word that counts towards a term sharing some of the query's words.
+Shorter ones, such as articles and prepositions, occur inside almost every name or text."""
 
 
 class MatchedField(StrEnum):
@@ -58,6 +64,7 @@ class MatchQuality(IntEnum):
     START = 2
     PART = 3
     EVERY_WORD = 4
+    SOME_WORDS = 5
 
 
 _FIELD_ORDER: Final = tuple(MatchedField)
@@ -180,18 +187,23 @@ def ranked_hits[T](
     exact = {query.strip(), resolve_iri(query, prefixes)}
     needle = folded(query)
     words = tuple(needle.split())
-    ranked: list[tuple[tuple[bool, int, int, bool, str, str], TermHit[T]]] = []
+    countable = tuple(w for w in dict.fromkeys(words) if len(w) >= MINIMUM_SHARED_WORD_LENGTH)
+    ranked: list[tuple[tuple[bool, int, bool, int, int, bool, str, str], TermHit[T]]] = []
     for entry in entries:
-        hit = (
-            TermHit(
+        shared = 0
+        if entry.iri in exact:
+            hit: TermHit[T] | None = TermHit(
                 entry.term, MatchedField.IRI, MatchQuality.EXACT_IRI, MatchedText(entry.iri, None)
             )
-            if entry.iri in exact
-            else _best_form(entry, needle, words)
-        )
+        else:
+            hit = _best_form(entry, needle, words)
+            if hit is None and len(words) > 1:
+                hit, shared = _some_words(entry, countable)
         if hit is None:
             continue
         key = (
+            hit.quality is MatchQuality.SOME_WORDS,
+            -shared,
             hit.field is MatchedField.DEFINITION,
             hit.quality,
             _FIELD_ORDER.index(hit.field),
@@ -251,6 +263,28 @@ def _best_form[T](entry: LexicalEntry[T], needle: str, words: tuple[str, ...]) -
     if field is MatchedField.DEFINITION:
         text = MatchedText(_around(text.text, words), text.language)
     return TermHit(entry.term, field, quality, text)
+
+
+def _some_words[T](entry: LexicalEntry[T], words: tuple[str, ...]) -> tuple[TermHit[T] | None, int]:
+    """A term sharing some of the query's words, and how many it shares across its forms;
+    the hit shows the form that holds the most of them."""
+    shared: set[str] = set()
+    best: tuple[tuple[int, int], MatchedField, MatchedText, tuple[str, ...]] | None = None
+    for field, text, haystack in entry.forms:
+        holds = _starts_word if field is MatchedField.DEFINITION else str.__contains__
+        found = tuple(word for word in words if holds(haystack, word))
+        if not found:
+            continue
+        shared.update(found)
+        order = (-len(found), _FIELD_ORDER.index(field))
+        if best is None or order < best[0]:
+            best = (order, field, text, found)
+    if best is None:
+        return None, 0
+    _, field, text, found = best
+    if field is MatchedField.DEFINITION:
+        text = MatchedText(_around(text.text, found), text.language)
+    return TermHit(entry.term, field, MatchQuality.SOME_WORDS, text), len(shared)
 
 
 def _quality(haystack: str, needle: str, words: tuple[str, ...]) -> MatchQuality | None:
