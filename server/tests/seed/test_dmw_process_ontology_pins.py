@@ -259,9 +259,10 @@ def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
         if tag == "replace":
             new = iter("\n".join(patched[b1:b2]))
             assert all(character in new for character in "\n".join(original[a1:a2]))
-    inserted = " ".join(
-        line for tag, _a, _b, b1, b2 in opcodes if tag != "equal" for line in patched[b1:b2]
-    )
-    assert "StepDefinition" in inserted
+    changes = [(b1, b2) for tag, _a1, _a2, b1, b2 in opcodes if tag != "equal"]
+    inserted = " ".join(line for b1, b2 in changes for line in patched[b1:b2])
+    # Folded into the term's own block: the subject line that opens it is StepDefinition's.
+    opening = next(line for line in reversed(patched[: changes[0][0] + 1]) if line[:1].isalpha())
+    assert opening.startswith("dmwp:StepDefinition ")
     assert '"unit of work"@en' in inserted
     assert '"Arbeitseinheit"@de' in inserted
