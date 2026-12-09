@@ -1,0 +1,155 @@
+"""The quality shapes of the project "DMW process ontology" (VS-20 to VS-29, SH-8): the
+audit's and the OOPS! pitfall checks as data, run by DMW's own checks on the graphs as
+written. Today's drafts and few-shot examples break none, and each shape finds its broken
+case and names the term at fault. Fictional terms only."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Final
+
+import pytest
+
+from dmw.data.module import build_check_engine
+from dmw.kernel.checks import (
+    CheckRequest,
+    CheckResult,
+    CheckStatus,
+    FindingSeverity,
+    InferenceMode,
+    RdfGraphSource,
+    ShapesCheck,
+)
+from dmw.kernel.config import load_settings
+from dmw.kernel.released_ontologies import released_ontology
+
+DEVELOPMENT_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-process-ontology"
+QUALITY_SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-quality-shapes.ttl"
+
+CLEAN: Final = """
+@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+obo:IAO_0000115 a owl:AnnotationProperty .
+skos:scopeNote a owl:AnnotationProperty .
+dmwp:Source a owl:Class ;
+    obo:IAO_0000115 "A source; its SHA-256 digest names it, dated in ISO-8601, in UTF-8."@en ,
+        "Eine Quelle."@de ;
+    skos:scopeNote "Paper or scan."@en , "Papier oder Scan."@de .
+dmwp:Letter a owl:Class ; rdfs:subClassOf dmwp:Source ;
+    obo:IAO_0000115 "A letter."@en , "Ein Brief."@de .
+dmwp:Postcard a owl:Class ; rdfs:subClassOf dmwp:Source .
+dmwp:sentBy a owl:ObjectProperty ; rdfs:domain dmwp:Letter ; rdfs:range dmwp:Source .
+"""
+"""A fictional ontology no quality shape finds anything in: standard names such as
+SHA-256 in a definition are no record codes."""
+
+BLOCKS: Final = FindingSeverity.VIOLATION
+WARNS: Final = FindingSeverity.WARNING
+BROKEN: Final = (
+    # shape, what breaks it (added to CLEAN), the terms its findings name, their severity
+    ("VS-20", 'dmwp:Letter obo:IAO_0000115 "A written letter."@en .', {"Letter"}, BLOCKS),
+    ("VS-21", 'dmwp:Letter skos:scopeNote "Paper only."@en .', {"Letter"}, BLOCKS),
+    ("VS-21", 'dmwp:Source skos:scopeNote "Papier."@fr .', {"Source"}, BLOCKS),
+    (
+        "VS-22",
+        'dmwp:Postcard rdfs:comment "A postcard, as X-05 decided."@en .',
+        {"Postcard"},
+        BLOCKS,
+    ),
+    (
+        "VS-22",
+        'dmwp:Postcard skos:scopeNote "See F72."@en , "Siehe F72."@de .',
+        {"Postcard"},
+        BLOCKS,
+    ),
+    ("VS-23", "dmwp:Postcard rdfs:subClassOf dmwp:Card .", {"Card"}, BLOCKS),
+    ("VS-24", 'dmwp:Letter dmwp:archiveNote "Box 3" .', {"Letter"}, BLOCKS),
+    ("VS-25", "dmwp:Source rdfs:subClassOf dmwp:Letter .", {"Source", "Letter"}, BLOCKS),
+    ("VS-26", "dmwp:sentBy rdfs:range dmwp:Postcard .", {"sentBy"}, BLOCKS),
+    (
+        "VS-27",
+        "dmwp:old_letter a owl:Class ; rdfs:subClassOf dmwp:Letter .",
+        {"old_letter"},
+        BLOCKS,
+    ),
+    ("VS-27", "dmwp:SentBy a owl:ObjectProperty .", {"SentBy"}, BLOCKS),
+    ("VS-28", "dmwp:Envelope a owl:Class .", {"Envelope"}, WARNS),
+    ("VS-29", "dmwp:LoveLetter a owl:Class ; rdfs:subClassOf dmwp:Letter .", {"Letter"}, WARNS),
+)
+
+
+async def _quality_result(*turtles: bytes) -> CheckResult:
+    engine = build_check_engine(load_settings(local_configuration_file=None).data.checks)
+    engine.start()
+    try:
+        report = await engine.run_checks(
+            CheckRequest(
+                model=tuple(
+                    RdfGraphSource(name=f"graph {index}", turtle=turtle)
+                    for index, turtle in enumerate(turtles)
+                ),
+                data=(),
+                shapes_checks=(
+                    ShapesCheck(
+                        check_id="quality",
+                        shapes=RdfGraphSource(name="quality", turtle=QUALITY_SHAPES.read_bytes()),
+                        inference=InferenceMode.NONE,
+                    ),
+                ),
+                competency_question_checks=(),
+                run_consistency_checks=False,
+            )
+        )
+    finally:
+        await engine.stop()
+    (result,) = report.results
+    return result
+
+
+def _shape(message: str) -> str:
+    return message.split(" ", 1)[0].rstrip(":")
+
+
+@pytest.mark.asyncio
+async def test_todays_drafts_and_examples_break_no_quality_shape() -> None:
+    examples = sorted((DEVELOPMENT_SEED / "items" / "few-shot-examples").glob("*.json"))
+    result = await _quality_result(
+        released_ontology("dmw-process").turtle,
+        released_ontology("dmw-terms").turtle,
+        *(str(json.loads(path.read_bytes())["output_turtle"]).encode() for path in examples),
+    )
+
+    assert result.status is CheckStatus.PASSED, result.summary
+    assert [f for f in result.findings if f.severity is FindingSeverity.VIOLATION] == []
+
+
+@pytest.mark.asyncio
+async def test_the_clean_fixture_has_no_finding() -> None:
+    result = await _quality_result(CLEAN.encode())
+
+    assert (result.status, result.findings) == (CheckStatus.PASSED, ())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("shape", "breaking", "terms", "severity"), BROKEN)
+async def test_each_quality_shape_finds_its_broken_case(
+    shape: str, breaking: str, terms: set[str], severity: FindingSeverity
+) -> None:
+    result = await _quality_result(f"{CLEAN}\n{breaking}\n".encode())
+
+    found = [finding for finding in result.findings if _shape(finding.message) == shape]
+    assert {finding.focus for finding in found} == {
+        f"<https://w3id.org/hisqu/dmw/process#{term}>" for term in terms
+    }
+    assert {finding.severity for finding in found} == {severity}
+    # Only a violation fails the check, and each broken case breaks only its own shape.
+    violations = {_shape(f.message) for f in result.findings if f.severity is BLOCKS}
+    if severity is BLOCKS:
+        assert (result.status, violations) == (CheckStatus.FAILED, {shape})
+    else:
+        assert (result.status, violations) == (CheckStatus.PASSED, set())

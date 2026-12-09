@@ -250,6 +250,21 @@ def _alignment_case(new_term_modules: tuple[str, ...]) -> ParityCase:
     )
 
 
+def _quality_case(every: int | None) -> ParityCase:
+    """The DMW process ontology project's quality shapes on DMW's two ontologies."""
+    model = (
+        RdfGraphSource(name="dmw-process", turtle=DMWP.turtle),
+        RdfGraphSource(name="DMW terms vocabulary", turtle=DMW_TERMS_TURTLE),
+    )
+    return ParityCase(
+        shapes=(
+            SEEDS / "dmw-process-ontology" / "items" / "shapes" / "ontology-quality-shapes.ttl"
+        ).read_bytes(),
+        inference=InferenceMode.NONE,
+        model=model if every is None else tuple(thinned(source, every) for source in model),
+    )
+
+
 CASES: Final[dict[str, Callable[[], ParityCase]]] = {
     **{
         f"process shapes on {seed}": partial(_process_case, seed, None)
@@ -264,6 +279,8 @@ CASES: Final[dict[str, Callable[[], ParityCase]]] = {
     "RG core shapes, OWL 2 RL, thinned 1/3": lambda: _rg_core_case(InferenceMode.OWL_2_RL, 3),
     "RG core shapes, as written, thinned 1/5": lambda: _rg_core_case(InferenceMode.NONE, 5),
     "alignment shapes on the RG model": lambda: _alignment_case(("rgo-geo", "rgo-core")),
+    "ontology quality shapes on DMW's ontologies": lambda: _quality_case(None),
+    "ontology quality shapes on DMW's ontologies, thinned 1/4": lambda: _quality_case(4),
 }
 
 
