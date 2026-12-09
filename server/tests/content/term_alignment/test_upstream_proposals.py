@@ -19,6 +19,7 @@ from dmw.content.public.project import (
 )
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.kernel.errors import DmwError
 from tests.content.process.test_project_libraries import AUTHOR
 from tests.content.term_alignment.upstream_follow_support import (
     PATH,
@@ -156,3 +157,20 @@ async def test_a_change_set_that_changes_no_pinned_module_proposes_nothing(
     )
 
     assert await _prepare(content_module, project, view) is None
+
+
+async def test_a_module_not_derived_from_the_pinned_commits_file_proposes_nothing_upstream(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    """A proposal is cut from the pinned commit's file only while the module item is that file
+    as imported (the pin's item hash): otherwise the file is the wrong base for the change, as
+    for a draft seeded from a newer file than its pin names, until an import aligns them."""
+    upstream = GitUpstream(tmp_path / "upstream")
+    newer = UPSTREAM + "ex:Chapter a owl:Class .\n"
+    project, module = await _pinned_project(content_module, upstream, text=UPSTREAM, held=newer)
+    view = await _proposed(content_module, project, module)
+
+    with pytest.raises(DmwError) as refused:
+        await _prepare(content_module, project, view)
+
+    assert (refused.value.details or {}).get("rule") == "module_not_imported"

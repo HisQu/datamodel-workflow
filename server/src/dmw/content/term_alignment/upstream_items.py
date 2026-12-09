@@ -16,6 +16,7 @@ An item of any other kind takes no file. Pure.
 
 from __future__ import annotations
 
+import hashlib
 from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
@@ -33,6 +34,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.project.item_contents import AnyItemContent
+    from dmw.content.project.item_files import ItemFileCodec
+    from dmw.kernel.ids import ItemId
 
 PINNED_KINDS: Final = (
     ProjectItemKind.ONTOLOGY_MODULE,
@@ -63,6 +66,15 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
                 "upstream file.",
                 details={"rule": "pinned_kind", "item": item_id},
             )
+
+
+def derived_item_sha256(
+    item_files: ItemFileCodec, item_id: ItemId, content: AnyItemContent, text: str
+) -> str:
+    """The SHA-256 of the stored file `content` becomes with the upstream file `text`: what a
+    pin's `item_sha256` names for an item imported from that file."""
+    derived = with_upstream_file(str(item_id), content, text)
+    return hashlib.sha256(item_files.serialise(item_id, derived)).hexdigest()
 
 
 def skill_from_file(item_id: str, kept: Mapping[str, JsonValue], text: str) -> SkillContent:
