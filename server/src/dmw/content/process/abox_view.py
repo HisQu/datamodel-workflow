@@ -221,6 +221,12 @@ class TextFacts(DefinitionModel):
     )
     """The archive reference's key in the reader's language ("Archiv"); without, its property's
     label."""
+    citation_path: tuple[AbsoluteIri, ...] | None = Field(
+        default=None, min_length=1, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
+    )
+    """The properties from a text to what it cites its content by, in order (a regest's source
+    citation): that individual's `date` and `archive` rows head the text too, after its own;
+    without, the text's own rows only."""
 
 
 class DateReading(DefinitionModel):
@@ -383,6 +389,7 @@ class AboxView(DefinitionModel):
             listed("texts.classes", "class", self.texts.classes)
             listed("texts.date", "property", self.texts.date)
             listed("texts.archive", "property", self.texts.archive)
+            listed("texts.citation_path", "property", self.texts.citation_path or ())
             listed("texts.document", "class", self.texts.document or ())
         if (dates := self.dates) is not None:
             listed("dates.classes", "class", dates.classes)

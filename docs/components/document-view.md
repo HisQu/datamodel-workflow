@@ -254,6 +254,13 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   status the data gives, once; one without a card keeps it among its rows.
   The view derives none: it shows what D serves, so a derived status shows once D serves the project's derived
   graph (`statementStatus`, `StatusMark`).
+- **A text cites its date and archive** (rgo 0.17, rule 2.9; regest-header-citation, 9 Dec, built provisionally,
+  awaiting acceptance). `texts.citation_path` names the properties from a text to what it cites its content by (RG:
+  `rgo:hasSourceCitation`). A text's head reads its own `date` and `archive` rows, then those of each individual the
+  path reaches in its part's statements, so a text of the older shape reads as before. A text with several
+  citations lists each archive reference once and takes the first date row. The path is followed by the view's one
+  path follower, which `mention_path` uses too (`pathEnds`, `partFacts`, `TextFacts`). The seed test
+  `test_rg_view_admission.py` judges RG's profile as the merge admission (DV-3) does, before and after a targeted seed.
 
 ## As built: package 4, shared surfaces and cutover (2026-11-25)
 

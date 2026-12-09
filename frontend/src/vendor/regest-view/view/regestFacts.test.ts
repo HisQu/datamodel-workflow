@@ -36,6 +36,23 @@ it("gives each text its date and archive reference from the profile's texts, thr
   expect(partFacts(new Map([["subentry.1", [regestLine]]]), NO_VIEW_PROFILE, parents, "en").size).toBe(0);
 });
 
+it("follows the profile's citation path to a text's date and archive references, and reads its own rows as before", () => {
+  // Spec: the view's README (the profile's `texts.citation_path`): data that puts a regest's date and archive on what it
+  // cites its content by (RGO 0.17's source citations, rule 2.9) heads its text as data that puts them on the text.
+  const citation = individual("urn:citation1", [`${M}Citation`]);
+  const second = individual("urn:citation2", [`${M}Citation`]);
+  const otherArchive = individual("urn:archive2", [`${M}Unit`], "L 174 277v");
+  const cited = line("r#7", true, [{ individual: citation, rows: [{ property: `${M}dateRecord`, values: [{ kind: "individual", individual: date }] }, { property: `${M}inArchive`, values: [{ kind: "individual", individual: archive }] }] }, { individual: second, rows: [{ property: `${M}inArchive`, values: [{ kind: "individual", individual: otherArchive }] }] }, { individual: date, rows: [{ property: `${M}year`, values: [text("1413")] }] }], [
+    { individual: regest, rows: [{ property: `${M}cites`, values: [{ kind: "individual", individual: citation }, { kind: "individual", individual: second }] }] },
+  ]);
+  const withPath: AboxViewProfile = { ...profile, texts: { classes: [`${M}StructuralElement`], date: new Set([`${M}dateRecord`]), archive: new Set([`${M}inArchive`]), citationPath: [`${M}cites`] } };
+  const facts = partFacts(new Map([["subentry.1", [cited]]]), withPath, parents, "en").get("subentry.1");
+  expect(facts?.date?.text).toBe("1413");
+  expect(facts?.archive).toEqual({ text: "L 174 277v, S 484 184vs.", property: `${M}inArchive` });
+  expect(partFacts(new Map([["subentry.1", [cited]]]), profile, parents, "en").get("subentry.1")?.date ?? null).toBeNull();
+  expect(partFacts(new Map([["subentry.1", [regestLine]]]), withPath, parents, "en").get("subentry.1")?.date?.text).toBe("26 Aug 1455");
+});
+
 it("sums up the regest as Daniel's header does: texts, statements, the years dated, how many accepted", () => {
   // Spec: Daniel's viewer (render_vita's header): "N source texts · dated Y1–Y2 · M statements", with the review status.
   const facts = partFacts(new Map([["subentry.1", [regestLine]]]), profile, parents, "en");

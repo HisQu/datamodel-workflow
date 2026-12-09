@@ -1,6 +1,6 @@
 import type { PlacedStatement } from "./regestParts";
 import { type DocumentSegment, orderedLabels } from "../host";
-import { type AboxViewProfile, classesAbove, mostSpecificClasses, type ShownStatement, type StatementDescription } from "../statements/statementModel";
+import { type AboxViewProfile, classesAbove, linksBy, mostSpecificClasses, pathEnds, type ShownStatement, type StatementDescription } from "../statements/statementModel";
 import { readDate, type ReadDate } from "../statements/valueReadings";
 
 /** Count source texts once; separator-only pieces remain displayed without adding a text. */
@@ -35,7 +35,8 @@ export interface RegestSummary {
 /**
  * Each part's text facts, by segment path, from the profile's `texts`: an individual of its classes, or a class under
  * one, described in the part's statements is the part's text; its date row reads as one date by the profile's
- * `dates`, its archive row as the reference's own name or words. The first such text in a part counts.
+ * `dates`, its archive rows as the references' own names or words. Where the data puts them on what the text cites
+ * its content by (a source citation), the profile's `citationPath` leads there. The first such text in a part counts.
  */
 export function partFacts(parts: ReadonlyMap<string, readonly ShownStatement<PlacedStatement>[]>, profile: AboxViewProfile, parentsOf: (iri: string) => readonly string[], language: string): Map<string, TextFacts> {
   const facts = new Map<string, TextFacts>();
@@ -49,7 +50,12 @@ export function partFacts(parts: ReadonlyMap<string, readonly ShownStatement<Pla
     const byIri = new Map(items.flatMap((item) => [...item.layout.evidence, ...item.layout.said]).map((description) => [description.individual.iri, description]));
     // The part's own text: an individual of the text classes, but not the whole document (a vita is a text too).
     const ownTexts = descriptions.filter((description) => isOf(description.individual.classes)(texts.classes) && !isOf(description.individual.classes)(texts.document ?? []));
-    const rowsOfTexts = ownTexts.flatMap((description) => description.rows);
+    // Its date and archive rows: its own, as before, then those of what the view's citation path reaches from it (a
+    // source citation), so data of either shape heads its text.
+    const path = texts.citationPath ?? [];
+    const links = linksBy(descriptions.flatMap(({ individual, rows }) => rows.flatMap(({ property, values }) => values.flatMap((value) => (value.kind === "individual" ? [{ subject: individual.iri, property, object: value.individual.iri }] : [])))), path);
+    const citations = new Set(ownTexts.flatMap(({ individual }) => [...pathEnds(links, individual.iri, path)]));
+    const rowsOfTexts = [...ownTexts, ...descriptions.filter(({ individual }) => citations.has(individual.iri))].flatMap((description) => description.rows);
     const text = ownTexts.find((description) => description.individual.name !== null)?.individual ?? null;
     const valueOf = (properties: ReadonlySet<string>) => {
       const row = rowsOfTexts.find((each) => properties.has(each.property) && each.values[0]?.kind === "individual");
@@ -63,11 +69,12 @@ export function partFacts(parts: ReadonlyMap<string, readonly ShownStatement<Pla
       const read = described === undefined ? null : readDate(described, profile.dates, isOf(described.individual.classes), language);
       return read === null ? [] : [read];
     });
-    const archived = valueOf(texts.archive);
-    // Every reference the row gives, as Daniel's head lists them ("IE II 84, IE II 215").
-    const archiveText = archived === null ? null : archived.row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.name ?? value.individual.words ?? ""] : [])).filter((text) => text !== "").sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(", ") || null;
+    // Every reference its rows give, each once, as Daniel's head lists them ("IE II 84, IE II 215"): a text with two
+    // source citations has a row on each.
+    const archived = rowsOfTexts.filter((row) => texts.archive.has(row.property) && row.values.some((value) => value.kind === "individual"));
+    const archiveText = [...new Set(archived.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.name ?? value.individual.words ?? ""] : []))))].filter((text) => text !== "").sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(", ") || null;
     const title = orderedLabels(texts.archiveTitle ?? [], language)[0]?.value;
-    const archive = archived === null || archiveText === null ? null : { text: archiveText, property: archived.row.property, ...(title === undefined ? {} : { title }) };
+    const archive = archived[0] === undefined || archiveText === null ? null : { text: archiveText, property: archived[0].property, ...(title === undefined ? {} : { title }) };
     const kind = text === null ? null : mostSpecificClasses(text.classes, parentsOf)[0] ?? null;
     if (text !== null || date !== null || archive !== null) facts.set(segmentPath, { name: text?.name ?? null, kind, date, alternatives, archive });
   }

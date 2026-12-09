@@ -65,14 +65,9 @@ const NO_MENTIONS: ReadonlyMap<string, string> = new Map();
  * the view's `successor` property, as Daniel's `current` reads it (a cycle ends the walk).
  */
 export function mentionEntities(statements: readonly ServedStatement[], path: readonly string[], successor?: string): Map<string, string> {
-  const properties = successor === undefined ? path : [...path, successor];
-  const steps = new Map(properties.map((property) => [property, new Map<string, Set<string>>()] as const));
-  for (const { subject, predicate, value } of statements.flatMap((statement) => statement.rows)) {
-    const step = steps.get(predicate);
-    if (step !== undefined && "individual" in value) step.set(subject, new Set([...(step.get(subject) ?? []), value.individual]));
-  }
+  const links = linksBy(statements.flatMap((statement) => statement.rows.flatMap(({ subject, predicate, value }) => ("individual" in value ? [{ subject, property: predicate, object: value.individual }] : []))), successor === undefined ? path : [...path, successor]);
   const one = (property: string, from: string): string | undefined => {
-    const next = steps.get(property)?.get(from);
+    const next = links.get(property)?.get(from);
     return next?.size === 1 ? [...next][0] : undefined;
   };
   const current = (mention: string): string => {
@@ -85,12 +80,33 @@ export function mentionEntities(statements: readonly ServedStatement[], path: re
     return at;
   };
   const entities = new Map<string, string>();
-  for (const mention of new Set([...(steps.get(path[0] ?? "")?.keys() ?? []), ...(steps.get(successor ?? "")?.keys() ?? [])])) {
-    let reached: string | undefined = current(mention);
-    for (const property of path) reached = reached === undefined ? undefined : one(property, reached);
-    if (reached !== undefined) entities.set(mention, reached);
+  for (const mention of new Set([...(links.get(path[0] ?? "")?.keys() ?? []), ...(links.get(successor ?? "")?.keys() ?? [])])) {
+    const [entity, ...others] = pathEnds(links, current(mention), path);
+    if (entity !== undefined && others.length === 0) entities.set(mention, entity);
   }
   return entities;
+}
+
+/** What each individual names by each of `properties`, from links an individual makes to another; other links are left out. */
+export type LinksByProperty = ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>;
+
+export function linksBy(links: Iterable<{ readonly subject: string; readonly property: string; readonly object: string }>, properties: readonly string[]): LinksByProperty {
+  const by = new Map(properties.map((property) => [property, new Map<string, Set<string>>()] as const));
+  for (const { subject, property, object } of links) {
+    const named = by.get(property);
+    if (named !== undefined) named.set(subject, new Set([...(named.get(subject) ?? []), object]));
+  }
+  return by;
+}
+
+/**
+ * The individuals `from` reaches by `path`, property by property (the view's one path follower: a mention's to its
+ * entity, a text's to what carries its date and archive); none where the path breaks off, every one where it branches.
+ */
+export function pathEnds(links: LinksByProperty, from: string, path: readonly string[]): Set<string> {
+  let reached = new Set([from]);
+  for (const property of path) reached = new Set([...reached].flatMap((at) => [...(links.get(property)?.get(at) ?? [])]));
+  return path.length === 0 ? new Set() : reached;
 }
 
 /**
