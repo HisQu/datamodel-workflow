@@ -1,7 +1,7 @@
 # ADR-0048: Derivation rules are items; the derived graph is rebuilt, never stored
 
-- Status: Proposed. Built provisionally, awaiting Johannes's acceptance. The new item kind is a
-  store format, which he reserves.
+- Status: Accepted by Johannes, 9 Dec 2026 16:30 (asked "Accept the new item kind?", he chose
+  "Accept"). The new item kind is a store format, which he reserves.
 - Date: 2026-12-09
 - Deciders: Johannes (proposed by the derivation-rules package, design accepted by the
   orchestrator 9 Dec)
