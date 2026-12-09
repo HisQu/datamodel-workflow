@@ -140,7 +140,6 @@ class _OpenFindingsRead(_Read):
     not_runnable_check_ids: list[str]
     conflict_check_missing: bool
     conflict_finding_count: int
-    open_candidate_count: int = 0
     needs_acknowledgement: bool
 
 

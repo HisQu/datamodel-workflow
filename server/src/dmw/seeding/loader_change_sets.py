@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
+    review_findings,
     review_path,
     unchecked_questions_acknowledgement,
 )
@@ -15,6 +16,7 @@ from dmw.seeding.review_reads import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.public.reviews import OpenFindings
     from dmw.seeding.api_client import DmwApiClient
 
 LOADER_TITLE_PREFIX: Final = "Seed "
@@ -43,28 +45,28 @@ def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) 
     at, so it stops seeding and the change set stays open. Questions the seed holds without
     an expected answer are acknowledged as the seed holds them, and nothing else is."""
     review = api.review(change_set_id)
-    findings = review.open_findings
-    acknowledgement = (
-        unchecked_questions_acknowledgement(
-            api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
-        )
-        if findings.needs_acknowledgement
-        else None
-    )
-    if findings.needs_acknowledgement and acknowledgement is None:
-        message = (
-            f"The seed's change set {change_set_id} needs a curator's look before merging: "
-            f"failing checks {findings.failing_check_ids or 'none'}, not runnable "
-            f"{findings.not_runnable_check_ids or 'none'}, "
-            f"{findings.conflict_finding_count} conflicts, "
-            f"{findings.open_candidate_count} open duplicate candidates"
-            f"{', checks not run' if findings.check_run_missing else ''}"
-            f"{', conflict check not run' if findings.conflict_check_missing else ''}. "
-            "Open it in Reviews."
-        )
-        raise SeedingFailedError(message)
+    acknowledgement = None
+    if review.open_findings.needs_acknowledgement:
+        read = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        acknowledgement = unchecked_questions_acknowledgement(read)
+        if acknowledgement is None:
+            raise SeedingFailedError(_needs_a_curator(change_set_id, review_findings(read)))
     if not review.summary.caller_can_merge:
         message = f"You may not merge change set {change_set_id}: some items lack a curator."
         raise SeedingFailedError(message)
     api.merge(change_set_id, review.review.head, reason, acknowledgement=acknowledgement)
     return change_set_id
+
+
+def _needs_a_curator(change_set_id: str, findings: OpenFindings) -> str:
+    """What stops the loader at a change set, all of what is open, for the log."""
+    return (
+        f"The seed's change set {change_set_id} needs a curator's look before merging: "
+        f"failing checks {list(findings.failing_check_ids) or 'none'}, not runnable "
+        f"{list(findings.not_runnable_check_ids) or 'none'}, "
+        f"{findings.conflict_finding_count} conflicts, "
+        f"{findings.open_candidate_count} open duplicate candidates"
+        f"{', checks not run' if findings.check_run_missing else ''}"
+        f"{', conflict check not run' if findings.conflict_check_missing else ''}. "
+        "Open it in Reviews."
+    )
