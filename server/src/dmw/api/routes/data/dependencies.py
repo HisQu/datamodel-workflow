@@ -29,6 +29,8 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
+from dmw.content import ContentModule
+from dmw.content.public.project import ChangeSetView
 from dmw.data import (
     KNOWLEDGE_DATA_CURATION_KIND,
     DatasetId,
@@ -36,11 +38,12 @@ from dmw.data import (
     ExtractionRecord,
     KnowledgeData,
     ResultReference,
+    RunFacts,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId
 from dmw.kernel.refs import VersionRef
-from dmw.threads import ThreadsModule
+from dmw.threads import ThreadsModule, thread_not_found
 
 LABEL_LIST_ITEM_KIND: Final = ItemKindName("label_list")
 
@@ -82,7 +85,9 @@ class DataCaller:
     accounts: AccountsModule
     knowledge: KnowledgeData
     threads: ThreadsModule
-    """For the facts of a Thread output recorded again on request (K-2)."""
+    """For the facts of a Thread output recorded again on request (K-2), and of a run."""
+    content: ContentModule
+    """For the facts of a merged change set."""
 
     async def require(self, action: Action, project_id: ProjectId) -> None:
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
@@ -102,6 +107,24 @@ class DataCaller:
             )
         await self.require(action, project_id)
         return record
+
+    async def run_facts(self, thread_id: ThreadId) -> RunFacts:
+        """The Thread's facts as a run, if the caller may read its project."""
+        record = await self.threads.reads.record(thread_id)
+        if not await self.may(Action.READ_PROJECT, record.project_id):
+            raise thread_not_found(str(thread_id))
+        return await self.threads.knowledge.handoff.run_facts(thread_id)
+
+    async def change_set_view(self, change_set_id: ChangeSetId) -> ChangeSetView:
+        """The change set with its head's checks, if the caller may read its project."""
+        view = await self.content.project_change_sets.change_set_view(change_set_id)
+        if not await self.may(Action.READ_PROJECT, view.project_id):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No change set has this ID.",
+                details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
+            )
+        return view
 
     async def curates(self, record: ExtractionRecord) -> bool:
         return await principal_curates(self.accounts, self.principal, record)
@@ -128,6 +151,7 @@ async def data_caller(
         accounts=accounts,
         knowledge=knowledge,
         threads=application_resources(request).threads,
+        content=application_resources(request).content,
     )
 
 

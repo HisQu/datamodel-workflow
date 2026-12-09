@@ -1,0 +1,186 @@
+"""The provenance graph of a run (K-3, extended; built provisionally, awaiting acceptance):
+PROV-O and P-Plan from a Thread's recorded facts, in a named graph of its own, as a pure
+function of the facts and the IRI base.
+
+- The run is the Thread, a `prov:Activity` of type `dmwt:Run`, associated with its host
+  under the Workflow version as its plan (P-Plan's reading).
+- Each step run is a `p-plan:Activity` of type `dmwt:StepRun`, part of the run, that
+  corresponds to its placement; whoever carried it out is associated under the same plan,
+  and the step definition version it ran is `dmwp:ranDefinition`.
+- It used every version its request names and every input value; it generated the entries
+  that record its outputs. A value an earlier output gave is that output's entry, so the
+  lineage joins there; any other value is the run's input (`InstanceIris.step_run_input`).
+- An agent step names its route, the LLM it asked for and the LLM that actually ran
+  (`dmwt:usedLlm`).
+
+Its own mapping version (`RUN_PROVENANCE_MAPPING`) is stated on the graph, so an extraction
+result's stored graph and digest never change with it.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.public.process import DMWP
+from dmw.data.knowledge.graphs.provenance_writer import (
+    ProvenanceGraphWriter,
+    read_version_iri,
+)
+from dmw.kernel.dmw_terms import (
+    AGENT_NAME,
+    AGENT_VERSION,
+    PROVENANCE_MAPPING,
+    RUN,
+    STEP_RUN,
+    USED_LLM,
+    ProvenanceRole,
+)
+from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
+from dmw.kernel.rdf import Iri, Literal
+from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV, RDF_TYPE, date_time_literal
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
+
+if TYPE_CHECKING:
+    from dmw.data.knowledge.domain.run_facts import RunFacts, StepRunFacts, UsedValue
+    from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
+    from dmw.kernel.rdf import Quad
+
+RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@1"
+"""The version of what this module writes; a change to it is a new version."""
+_SCHEMA: Final = "https://schema.org/"
+
+
+def run_provenance_quads(facts: RunFacts, iris: KnowledgeIris) -> list[Quad]:
+    thread_id = ThreadId.parse(facts.thread_id)
+    writer = _RunWriter(iris, iris.run_provenance_graph(thread_id))
+    writer.write(facts)
+    return writer.quads
+
+
+@final
+class _RunWriter(ProvenanceGraphWriter):
+    __slots__ = ()
+
+    def write(self, facts: RunFacts) -> None:
+        iris = self._iris
+        self.add(self._graph, PROVENANCE_MAPPING, Literal(RUN_PROVENANCE_MAPPING))
+        run = iris.thread(ThreadId.parse(facts.thread_id))
+        self.add(run, RDF_TYPE, PROV["Activity"])
+        self.add(run, DCTERMS["type"], RUN)
+        self.add(run, DCTERMS["isPartOf"], iris.project(ProjectId.parse(facts.project_id)))
+        self.add(run, PROV["startedAtTime"], date_time_literal(facts.started_at))
+        plan = self._plan(facts.workflow)
+        host = self.person(iris.user(UserId.parse(facts.host)))
+        self.associate(run, ProvenanceRole.HOST, host, plan=plan)
+        if facts.started_by != facts.host:
+            starter = self.person(iris.user(UserId.parse(facts.started_by)))
+            self.associate(run, ProvenanceRole.REQUESTER, starter, plan=None)
+        for step_run in facts.step_runs:
+            self._step_run(step_run, host)
+
+    def _plan(self, workflow: str | None) -> Iri | None:
+        if workflow is None:
+            return None
+        return self.entity(self._iris.item_version(VersionRef.parse(workflow)))
+
+    def _step_run(self, facts: StepRunFacts, host: Iri) -> None:
+        iris = self._iris
+        request = ThreadEntryRef.parse(facts.request)
+        activity = self.step_run(request, facts.step_key, facts.placement)
+        self.add(activity, DCTERMS["type"], STEP_RUN)
+        self.add(activity, DCTERMS["source"], iris.thread_entry(request))
+        if facts.result is not None:
+            result = iris.thread_entry(ThreadEntryRef.parse(facts.result))
+            self.add(activity, DCTERMS["source"], result)
+        started = facts.started_at or facts.requested_at
+        self.add(activity, PROV["startedAtTime"], date_time_literal(started))
+        if facts.ended_at is not None:
+            self.add(activity, PROV["endedAtTime"], date_time_literal(facts.ended_at))
+        if facts.step is not None:
+            step = self.entity(iris.item_version(VersionRef.parse(facts.step)))
+            self.add(activity, DMWP.term("ranDefinition"), step)
+            self.add(activity, PROV["used"], step)
+        for text in facts.versions_used:
+            if (version := read_version_iri(iris, text)) is not None:
+                self.add(activity, PROV["used"], self.entity(version))
+        plan = self._plan(facts.placement.workflow if facts.placement else None)
+        self._carried_out_by(activity, facts, host, plan)
+        for value in facts.used:
+            self._used(activity, request, facts.step_key, value)
+        for output in facts.generated:
+            generated = self.entity(iris.thread_entry(ThreadEntryRef.parse(output.entry)))
+            self.add(activity, PROV["generated"], generated)
+            self.add(generated, PROV["wasGeneratedBy"], activity)
+            if facts.placement is not None:
+                step = iris.workflow_step(
+                    VersionRef.parse(facts.placement.workflow), facts.placement.key
+                )
+                variable = step.child("outputs", output.part)
+                self.add(generated, P_PLAN["correspondsToVariable"], variable)
+            if output.file is not None:
+                self._file(generated, output.file)
+
+    def _carried_out_by(
+        self, activity: Iri, facts: StepRunFacts, host: Iri, plan: Iri | None
+    ) -> None:
+        """Who carried the step run out, under the Workflow version as plan, and on whose
+        behalf."""
+        iris = self._iris
+        connector: Iri | None = None
+        if facts.connector_id is not None:
+            connector = iris.connector(ConnectorId.parse(facts.connector_id))
+            self.add(connector, RDF_TYPE, PROV["SoftwareAgent"])
+            self.add(connector, PROV["actedOnBehalfOf"], host)
+        match facts.kind:
+            case "agent" if facts.route is not None:
+                ran = facts.ran
+                software = iris.software_agent(
+                    facts.route.kind,
+                    facts.route.name,
+                    (ran.model if ran else None) or facts.route.requested_model,
+                )
+                self.add(software, RDF_TYPE, PROV["SoftwareAgent"])
+                self.add(software, PROV["actedOnBehalfOf"], host)
+                self.associate(activity, ProvenanceRole.AGENT, software, plan=plan)
+                self.route(activity, facts.route)
+                if ran is not None:
+                    self.add(activity, AGENT_NAME, Literal(ran.name))
+                    if ran.version is not None:
+                        self.add(activity, AGENT_VERSION, Literal(ran.version))
+                    if ran.model is not None:
+                        self.add(activity, USED_LLM, Literal(ran.model))
+                if connector is not None:
+                    self.associate(activity, ProvenanceRole.CONNECTOR, connector, plan=None)
+            case "person" if facts.performed_by is not None:
+                person = self.person(iris.user(UserId.parse(facts.performed_by)))
+                self.associate(activity, ProvenanceRole.REVIEWER, person, plan=plan)
+            case _ if connector is not None:
+                self.associate(activity, ProvenanceRole.CONNECTOR, connector, plan=plan)
+            case _:
+                pass  # a built-in tool the server ran, or a request no one answered yet
+        if facts.kind != "person":
+            self.associate(activity, ProvenanceRole.HOST, host, plan=None)
+        if facts.requested_by is not None:
+            requester = self.person(iris.user(UserId.parse(facts.requested_by)))
+            self.associate(activity, ProvenanceRole.REQUESTER, requester, plan=None)
+
+    def _used(
+        self, activity: Iri, request: ThreadEntryRef, step_key: str, value: UsedValue
+    ) -> None:
+        iris = self._iris
+        if value.entry is not None:
+            used = self.entity(iris.thread_entry(ThreadEntryRef.parse(value.entry)))
+        else:
+            used = self.entity(iris.step_run_input(request, step_key, value.input))
+            for text in value.references_read:
+                if (source := read_version_iri(iris, text)) is not None:
+                    self.add(used, PROV["wasDerivedFrom"], self.entity(source))
+        self.add(activity, PROV["used"], used)
+        if value.file is not None:
+            self._file(used, value.file.path)
+            self.add(used, Iri(f"{_SCHEMA}sha256"), Literal(value.file.sha256))
+
+    def _file(self, value: Iri, path: str) -> None:
+        """A workspace file: its path in the host's workspace."""
+        self.add(value, RDF_TYPE, DMWP.term("WorkspaceFile"))
+        self.add(value, Iri(f"{_SCHEMA}name"), Literal(path))

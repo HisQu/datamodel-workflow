@@ -10,6 +10,7 @@ reference; reading the content behind it goes through the API path, with its own
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Sequence
 from typing import Final
 from urllib.parse import quote
 
@@ -25,20 +26,28 @@ from dmw.api.routes.data.browser_identifiers import browser_destination, prefers
 from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, DataCaller
 from dmw.api.routes.data.package_responses import package_response
 from dmw.api.routes.data.resolver_dependencies import ResolverCaller
+from dmw.content.public.versioning import ChangeSetState
 from dmw.data import (
     AgentIri,
+    ChangeSetIri,
+    CheckRunIri,
     CollectionVersionIri,
     CurationDecisionIri,
     DatasetIri,
     ExtractionIri,
     ItemVersionIri,
     LlmRouteIri,
+    MergeFacts,
     PackageFormat,
     ProjectIri,
     ResolvedIri,
     TermsIri,
     ThreadIri,
+    merge_provenance_quads,
+    run_provenance_quads,
+    serialise_package,
 )
+from dmw.kernel.rdf import Quad
 from dmw.kernel.refs import ThreadEntryRef
 
 RDF_FORMATS: Final = [PackageFormat.N_QUADS.media_type, PackageFormat.TRIG.media_type]
@@ -100,7 +109,9 @@ async def _rdf(
     resolved: ResolvedIri, package_format: PackageFormat, caller: DataCaller
 ) -> Response | None:
     """The RDF an IRI names. A dataset version's package is the download route's own
-    response (`package_response`): its file name and release-check label too (D4)."""
+    response (`package_response`): its file name and release-check label too (D4). A Thread
+    answers with its run's provenance, a merged change set with its merge's."""
+    iris = caller.knowledge.iris
     match resolved:
         case ExtractionIri(source=source):
             record = await caller.extraction(source, Action.READ_PROJECT)
@@ -113,8 +124,24 @@ async def _rdf(
             version = await caller.knowledge.datasets.version(dataset_id, number)
             content = await caller.knowledge.datasets.package(version, package_format)
             return package_response(version, package_format, content, headers={"Vary": "Accept"})
+        case ThreadIri(thread_id=thread_id, entry=None, turn_id=None, step_run=None, answer=None):
+            facts = await caller.run_facts(thread_id)
+            return _graph(run_provenance_quads(facts, iris), package_format)
+        case ChangeSetIri(change_set_id=change_set_id):
+            view = await caller.change_set_view(change_set_id)
+            if view.record.state is not ChangeSetState.MERGED:
+                return None
+            return _graph(merge_provenance_quads(MergeFacts.of(view), iris), package_format)
         case _:
             return None
+
+
+def _graph(quads: Sequence[Quad], package_format: PackageFormat) -> Response:
+    return Response(
+        content=serialise_package(quads, package_format),
+        media_type=package_format.media_type,
+        headers={"Vary": "Accept"},
+    )
 
 
 async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
@@ -153,15 +180,29 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _item_description(iri, str(reference), segment, label)
         case CollectionVersionIri(reference=reference):
             return _described(iri, "collection_version", str(reference), None, None)
+        case ThreadIri(thread_id=thread_id, step_run=(key, request), step_input=str() as name):
+            value = f"{thread_id}/steps/{key}/runs/{request}/inputs/{name}"
+            return _described(iri, "step_run_input", value, None, f"/threads/{thread_id}")
         case ThreadIri(thread_id=thread_id, step_run=(key, request)):
             run = f"{thread_id}/steps/{key}/runs/{request}"
             return _described(iri, "step_run", run, None, f"/threads/{thread_id}")
+        case ThreadIri(thread_id=thread_id, provenance=True):
+            path = f"/threads/{thread_id}"
+            return _described(iri, "run_provenance", str(thread_id), None, path, rdf=True)
         case ThreadIri(answer=ThreadEntryRef() as answer):
             return _described(iri, "answer", str(answer), None, f"/threads/{answer.thread_id}")
         case ThreadIri(thread_id=thread_id, entry=entry, turn_id=turn_id):
             return _thread_description(
                 iri, str(thread_id), entry, str(turn_id) if turn_id else None
             )
+        case ChangeSetIri(change_set_id=change_set_id, part=part):
+            view = await caller.change_set_view(change_set_id)
+            merged = view.record.state is ChangeSetState.MERGED
+            path = f"/content/change-sets/{change_set_id}"
+            kind = "change_set" if part == "change_set" else f"change_set_{part}"
+            return _described(iri, kind, str(change_set_id), str(view.project_id), path, rdf=merged)
+        case CheckRunIri(check_run_id=check_run_id):
+            return _described(iri, "check_run", check_run_id, None, None)
         case AgentIri(kind=kind, identity=identity):
             return _described(iri, kind, "/".join(identity), None, None)
         case LlmRouteIri(identity=identity):
@@ -191,7 +232,7 @@ def _thread_description(
         return _described(iri, "thread_entry", str(entry), None, api)
     if turn_id is not None:
         return _described(iri, "turn", turn_id, None, f"/threads/{thread_id}")
-    return _described(iri, "thread", thread_id, None, f"/threads/{thread_id}")
+    return _described(iri, "thread", thread_id, None, f"/threads/{thread_id}", rdf=True)
 
 
 def _described(  # noqa: PLR0913 - the description's fields

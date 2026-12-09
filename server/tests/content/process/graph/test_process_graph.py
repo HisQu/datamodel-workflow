@@ -48,6 +48,14 @@ WRITTEN_OUTSIDE_THE_PROCESS_GRAPH: Final = {
     "AgentRoute": "provenance",
     "ApiKeyRoute": "provenance",
     "runsWith": "provenance",
+    # A run's and a merge's provenance (`run_provenance.py`, `merge_provenance.py`): the
+    # definition a step run ran, and how each check of a merged head came out.
+    "ranDefinition": "run provenance",
+    "checkOutcome": "merge provenance",
+    "CheckPassed": "merge provenance",
+    "CheckFailed": "merge provenance",
+    "CheckCannotRun": "merge provenance",
+    "CheckNotChecked": "merge provenance",
     # The states of attached data, named by the content search's facets.
     "Accepted": "search facets",
     "Proposed": "search facets",

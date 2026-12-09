@@ -41,6 +41,9 @@ AGENT_TURN: Final = _term("AgentTurn")
 HUMAN_REVIEW: Final = _term("HumanReview")
 CARRY_FORWARD: Final = _term("CarryForward")
 ACCEPTANCE: Final = _term("Acceptance")
+RUN: Final = _term("Run")
+STEP_RUN: Final = _term("StepRun")
+MERGE: Final = _term("Merge")
 """The activity types (`skos:Concept`s, as `dcterms:type`; V6 rules out local run classes)."""
 
 
@@ -65,6 +68,7 @@ class ProvenanceRole(StrEnum):
 INPUT_DIGEST: Final = _term("inputDigest")
 SERVER_VERSION: Final = _term("serverVersion")
 REQUESTED_LLM: Final = _term("requestedLlm")
+USED_LLM: Final = _term("usedLlm")
 AGENT_NAME: Final = _term("agentName")
 AGENT_VERSION: Final = _term("agentVersion")
 CHANGE_SET_ID: Final = _term("changeSetId")

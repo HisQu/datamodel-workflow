@@ -69,7 +69,7 @@ from dmw.content.process.graph.item_terms import (
     START_MODES,
     STEP_ROLES,
 )
-from dmw.content.process.graph.outcome_triples import OUTCOME_CONDITION_CLASSES
+from dmw.content.process.graph.outcome_triples import CHECK_OUTCOMES, OUTCOME_CONDITION_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.requirements import CapabilityKey
@@ -89,6 +89,7 @@ from dmw.content.rdf.terms import Iri as SyntaxIri
 from dmw.content.reviews.marks import MarkVerdict
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.search.attached import AttachedKind, AttachedState
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.rdf import Iri
 from dmw.threads.domain.lifecycles import StepProgressState
 
@@ -112,10 +113,11 @@ _RUNTIME_CONCEPTS: Final = (
     MarkVerdict,
     AttachedKind,
     AttachedState,
+    CheckStatus,
 )
 """Process concepts outside the item formats: what a step requires of a model, a step's
-status in a Thread, the outcomes of a review, and the data attached to documents that the
-search filters by (F88)."""
+status in a Thread, the outcomes of a review, the data attached to documents that the
+search filters by (F88), and how a check came out."""
 
 _CODE_ROOTS: Final = ("server/src/dmw", "frontend/src")
 _CODE_SUFFIXES: Final = frozenset({".py", ".ts", ".tsx"})
@@ -171,6 +173,7 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(AttachedState): _projection(
         {state: state.iri for state in AttachedState}, "AttachmentState"
     ),
+    _name(CheckStatus): _projection(CHECK_OUTCOMES, "CheckOutcome"),
 }
 """A stored value kind is a short name of a base type (`stored_type`), so its term is the
 base type's."""

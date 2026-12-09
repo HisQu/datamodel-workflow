@@ -19,11 +19,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import DMWP, ROUTE_KIND_CLASSES, OverrideRouteKind
 from dmw.data.knowledge.domain.facts import (
     AgentGeneration,
     CarriedForwardGeneration,
     HumanGeneration,
+)
+from dmw.data.knowledge.graphs.provenance_writer import (
+    ProvenanceGraphWriter,
+    read_version_iri,
 )
 from dmw.kernel.dmw_terms import (
     AGENT_NAME,
@@ -33,20 +36,17 @@ from dmw.kernel.dmw_terms import (
     CHANGE_SET_ID,
     HUMAN_REVIEW,
     INPUT_DIGEST,
-    REQUESTED_LLM,
     SERVER_VERSION,
     ProvenanceRole,
 )
-from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad
-from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV, RDF_TYPE, date_time_literal
+from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE, date_time_literal
 from dmw.kernel.refs import CollectionVersionRef, ResultKey, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.domain.facts import ExtractionFacts, RecordedPlacement
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
-    from dmw.kernel.rdf import Term
 
 
 def provenance_quads(facts: ExtractionFacts, iris: KnowledgeIris) -> list[Quad]:
@@ -56,16 +56,8 @@ def provenance_quads(facts: ExtractionFacts, iris: KnowledgeIris) -> list[Quad]:
 
 
 @final
-class _ProvenanceWriter:
-    __slots__ = ("_graph", "_iris", "quads")
-
-    def __init__(self, iris: KnowledgeIris, graph: Iri) -> None:
-        self._iris = iris
-        self._graph = graph
-        self.quads: list[Quad] = []
-
-    def add(self, subject: Iri, predicate: Iri, value: Term) -> None:
-        self.quads.append(Quad(subject, predicate, value, self._graph))
+class _ProvenanceWriter(ProvenanceGraphWriter):
+    __slots__ = ()
 
     def write(self, facts: ExtractionFacts) -> None:
         iris = self._iris
@@ -135,7 +127,7 @@ class _ProvenanceWriter:
             if text is not None
         }
         for text in generation.references_read:
-            read = _read_iri(iris, text)
+            read = read_version_iri(iris, text)
             if read is not None:
                 used[text] = read
         for reference in sorted(used):
@@ -146,31 +138,10 @@ class _ProvenanceWriter:
         self.agent_associations(activity, generation)
         return activity
 
-    def step_run(
-        self, request: ThreadEntryRef, step_key: str, placement: RecordedPlacement | None
-    ) -> Iri:
-        """The run of a step an activity is part of, itself part of its Thread."""
-        iris = self._iris
-        run = iris.step_run(request, step_key)
-        thread = iris.thread(request.thread_id)
-        self.add(run, RDF_TYPE, P_PLAN["Activity"])
-        self.add(run, RDF_TYPE, PROV["Activity"])
-        self.add(run, DCTERMS["isPartOf"], thread)
-        self.add(thread, RDF_TYPE, PROV["Activity"])
-        if placement is not None:
-            step = iris.workflow_step(VersionRef.parse(placement.workflow), placement.key)
-            self.add(run, P_PLAN["correspondsToStep"], step)
-        return run
-
     def recorded_values(self, activity: Iri, generation: AgentGeneration) -> None:
         self.add(activity, INPUT_DIGEST, Literal(generation.input_digest))
         self.add(activity, SERVER_VERSION, Literal(generation.server_version))
-        route = generation.route
-        if route.requested_model is not None:
-            self.add(activity, REQUESTED_LLM, Literal(route.requested_model))
-        llm_route = self._iris.llm_route(route.kind, route.name, route.requested_model)
-        self.add(llm_route, RDF_TYPE, ROUTE_KIND_CLASSES[OverrideRouteKind(route.kind)])
-        self.add(activity, DMWP.term("runsWith"), llm_route)
+        self.route(activity, generation.route)
         if generation.ran is not None:
             self.add(activity, AGENT_NAME, Literal(generation.ran.name))
             if generation.ran.version is not None:
@@ -238,37 +209,3 @@ class _ProvenanceWriter:
         curator = self.person(iris.user(UserId.parse(generation.curator)))
         self.associate(activity, ProvenanceRole.CURATOR, curator, plan=None)
         return activity
-
-    def associate(
-        self, activity: Iri, role: ProvenanceRole, agent: Iri, *, plan: Iri | None
-    ) -> None:
-        """`prov:wasAssociatedWith`, qualified with the role and, for the one who carried
-        out the step, the step version as the plan."""
-        association = self._iris.association(activity, role, agent)
-        self.add(activity, PROV["wasAssociatedWith"], agent)
-        self.add(activity, PROV["qualifiedAssociation"], association)
-        self.add(association, RDF_TYPE, PROV["Association"])
-        self.add(association, PROV["agent"], agent)
-        self.add(association, PROV["hadRole"], role.iri)
-        if plan is not None:
-            self.add(association, PROV["hadPlan"], plan)
-            self.add(plan, RDF_TYPE, PROV["Plan"])
-
-    def entity(self, iri: Iri) -> Iri:
-        self.add(iri, RDF_TYPE, PROV["Entity"])
-        return iri
-
-    def person(self, iri: Iri) -> Iri:
-        self.add(iri, RDF_TYPE, PROV["Person"])
-        return iri
-
-
-def _read_iri(iris: KnowledgeIris, text: str) -> Iri | None:
-    """The IRI of what a turn's tools read, or `None` for a citation without a version form
-    (a DMW vocabulary release, a person's memory): the Thread log keeps it as it is, and
-    recording never fails on one. Built provisionally, awaiting acceptance (the
-    orchestrator, 1 Dec 2026); how a vocabulary release is named is an open question."""
-    try:
-        return iris.version_reference(text)
-    except DmwError:
-        return None

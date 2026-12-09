@@ -23,6 +23,7 @@ from dmw.threads.domain.entries import (
     ProblemConcern,
     ProblemPayload,
 )
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     InstanceDataSet,
@@ -36,15 +37,23 @@ from dmw.threads.knowledge_recording.facts import (
     data_output_at,
     human_facts,
     instance_data_facts,
+    recorded_placement,
     reviewed_output_of,
 )
+from dmw.threads.knowledge_recording.run_facts import run_facts
 from dmw.threads.ports import ResultDecisions
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data import ExtractionFacts, InstanceDataFacts, RecordedExtraction
+    from dmw.data import (
+        ExtractionFacts,
+        InstanceDataFacts,
+        RecordedExtraction,
+        RecordedPlacement,
+        RunFacts,
+    )
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
@@ -147,6 +156,30 @@ class KnowledgeHandoff:
                 details={"resource_kind": "instance_data", "thread_id": str(thread_id)},
             )
         return instance_data_facts(data, entity_root=None)
+
+    async def run_facts(self, thread_id: ThreadId) -> RunFacts:
+        """The Thread's path as a run, for module D's run provenance."""
+        loaded = await self._context.runner.load(thread_id)
+        return run_facts(loaded.path, str(thread_id), await self._tool_placements(loaded.path))
+
+    async def _tool_placements(self, path: Sequence[ThreadEntry]) -> dict[str, RecordedPlacement]:
+        """Where each tool step run's step is placed, by its request (`<thread>#<entry>`): a
+        tool turn's request records none, so it is read from the flattened plan of the exact
+        Workflow version and content version the request names, as the run's outline has it."""
+        placements: dict[str, RecordedPlacement] = {}
+        for entry in path:
+            payload = entry.payload
+            if not isinstance(payload, ToolTurnRequestedPayload) or payload.step_key is None:
+                continue
+            versions = payload.versions_used
+            outline = await self._context.outlines.outline(
+                versions.workflow, versions.content_version
+            )
+            step = outline.step(payload.step_key) if outline is not None else None
+            placement = recorded_placement(step.placement) if step is not None else None
+            if placement is not None:
+                placements[f"{entry.thread_id}#{entry.number}"] = placement
+        return placements
 
     async def require_facts_at(self, thread_id: ThreadId, number: int) -> ExtractionFacts:
         facts = await self.facts_at(thread_id, number)

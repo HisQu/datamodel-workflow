@@ -11,9 +11,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 from urllib.parse import quote, unquote
 
+from dmw.content.public.project import CheckRunId
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.instance_iris import DEFAULT_LLM, LOCAL_ENTITY_NAME, InstanceIris
 from dmw.kernel.refs import (
     CollectionVersionRef,
@@ -97,6 +98,25 @@ class ThreadIri:
     """A step's run: its flattened key and the entry that requested it."""
     answer: ThreadEntryRef | None = None
     """A person's answer, by the entry that records it."""
+    step_input: str | None = None
+    """With `step_run`: the name of a value the step run used (`step_run_input`)."""
+    provenance: bool = False
+    """The named graph of the run's provenance."""
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeSetIri:
+    """A change set, its merge, or the named graph of the merge's provenance."""
+
+    change_set_id: ChangeSetId
+    part: Literal["change_set", "merge", "provenance"]
+
+
+@dataclass(frozen=True, slots=True)
+class CheckRunIri:
+    """A check run, its report, or one result in the report."""
+
+    check_run_id: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +147,8 @@ type ResolvedIri = (
     | ItemVersionIri
     | CollectionVersionIri
     | ThreadIri
+    | ChangeSetIri
+    | CheckRunIri
     | AgentIri
     | LlmRouteIri
     | TermsIri
@@ -201,6 +223,31 @@ class KnowledgeIris(InstanceIris):
         last path segment of the agent's IRI."""
         return activity.child("associations", role.value, agent.value.rsplit("/", 1)[-1])
 
+    def run_provenance_graph(self, thread_id: ThreadId) -> Iri:
+        """The named graph of a run's provenance (`run_provenance.py`)."""
+        return self.thread(thread_id).child("provenance")
+
+    def change_set(self, change_set_id: ChangeSetId) -> Iri:
+        return self._base.child("change-sets", str(change_set_id))
+
+    def merge(self, change_set_id: ChangeSetId) -> Iri:
+        """The merge of a change set, an activity."""
+        return self.change_set(change_set_id).child("merge")
+
+    def merge_provenance_graph(self, change_set_id: ChangeSetId) -> Iri:
+        return self.change_set(change_set_id).child("provenance")
+
+    def check_run(self, check_run_id: str) -> Iri:
+        """A run of a change set head's checks, an activity."""
+        return self._base.child("check-runs", _segment(check_run_id))
+
+    def check_report(self, check_run_id: str) -> Iri:
+        return self.check_run(check_run_id).child("report")
+
+    def check_result(self, check_run_id: str, number: int) -> Iri:
+        """One check's result in a report, counting from 1 in the run's order."""
+        return self.check_report(check_run_id).child("results", str(number))
+
     def software_agent(self, route_kind: str, route_name: str, model: str | None) -> Iri:
         return self._base.child(
             "software-agents",
@@ -249,11 +296,57 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _item_version(VersionRef.parse(f"{item}@{blob}"), tuple(rest))
         case ("collections", collection, "versions", commit):
             return CollectionVersionIri(CollectionVersionRef.parse(f"{collection}@{commit}"))
-        case ("threads", thread):
+        case ("threads", thread) | ("threads", thread, "associations", _, _):
             return ThreadIri(ThreadId.parse(thread), None, None)
-        case ("threads", thread, "entries", entry):
+        case ("threads", thread, "provenance"):
+            return ThreadIri(ThreadId.parse(thread), None, None, provenance=True)
+        case ("threads", thread, "entries", entry) | (
+            "threads",
+            thread,
+            "entries",
+            entry,
+            "metadata",
+            _,
+        ):
+            # A value's metadata (`<value>/metadata/<key>`) is described as its value.
             reference = ThreadEntryRef.parse(f"{thread}#{entry}")
             return ThreadIri(reference.thread_id, reference, None)
+        case ("threads", thread, "steps", key, "runs", entry, "inputs", name) | (
+            "threads",
+            thread,
+            "steps",
+            key,
+            "runs",
+            entry,
+            "inputs",
+            name,
+            "metadata",
+            _,
+        ) if entry.isdecimal():
+            return ThreadIri(
+                ThreadId.parse(thread), None, None, step_run=(key, int(entry)), step_input=name
+            )
+        case ("threads", thread, "steps", key, "runs", entry, "associations", _, _) if (
+            entry.isdecimal()
+        ):
+            return ThreadIri(ThreadId.parse(thread), None, None, step_run=(key, int(entry)))
+        case ("change-sets", change_set):
+            return ChangeSetIri(ChangeSetId.parse(change_set), "change_set")
+        case ("change-sets", change_set, "merge") | (
+            "change-sets",
+            change_set,
+            "merge",
+            "associations",
+            _,
+            _,
+        ):
+            return ChangeSetIri(ChangeSetId.parse(change_set), "merge")
+        case ("change-sets", change_set, "provenance"):
+            return ChangeSetIri(ChangeSetId.parse(change_set), "provenance")
+        case ("check-runs", check_run) | ("check-runs", check_run, "report"):
+            return CheckRunIri(str(CheckRunId.parse(check_run)))
+        case ("check-runs", check_run, "report", "results", number) if number.isdecimal():
+            return CheckRunIri(str(CheckRunId.parse(check_run)))
         case ("threads", thread, "turns", turn) | (
             "threads",
             thread,
@@ -344,7 +437,8 @@ def _item_version(reference: VersionRef, rest: tuple[str, ...]) -> ItemVersionIr
             return ItemVersionIri(reference, None, None)
         case ("labels", key):
             return ItemVersionIri(reference, None, key)
-        case ("steps", key):
+        case ("steps", key) | ("steps", key, "inputs" | "outputs", _):
+            # A placement's input or output variable is described as its placement.
             return ItemVersionIri(reference, None, None, workflow_step=key)
         case ("blank-nodes", _):
             return ItemVersionIri(reference, None, None)

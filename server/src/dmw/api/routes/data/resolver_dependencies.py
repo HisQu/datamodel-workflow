@@ -33,6 +33,7 @@ async def resolver_caller(
         accounts=accounts,
         knowledge=knowledge,
         threads=application_resources(request).threads,
+        content=application_resources(request).content,
     )
 
 

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import OutputPartName
 from dmw.content.process.workflow_outcomes import ChoiceMade
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.instance_iris import workflow_step_of
 from dmw.kernel.rdf import Literal
 from dmw.kernel.rdf_vocabularies import P_PLAN, RDF_TYPE
@@ -32,6 +33,16 @@ OUTCOME_CONDITION_CLASSES: Final[Mapping[str, Iri]] = {
     "choice_made": DMWP.term("ChoiceMadeCondition"),
 }
 """What a Workflow promises, by its outcome condition's `kind` (W-22)."""
+
+CHECK_OUTCOMES: Final[Mapping[CheckStatus, Iri]] = {
+    CheckStatus.PASSED: DMWP.term("CheckPassed"),
+    CheckStatus.FAILED: DMWP.term("CheckFailed"),
+    CheckStatus.CANNOT_RUN: DMWP.term("CheckCannotRun"),
+    CheckStatus.NOT_CHECKED: DMWP.term("CheckNotChecked"),
+}
+"""How a check or a check run came out, as the check engine records it: what a merge's
+provenance states of the checks of the head it merged, and what a check-passes condition
+reads."""
 
 
 def outcome_statements(subject: Iri, conditions: Iterable[OutcomeCondition]) -> Iterator[Statement]:

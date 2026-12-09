@@ -75,6 +75,16 @@ from dmw.data.knowledge.domain.release_checks import (
     TermsOutcome,
 )
 from dmw.data.knowledge.domain.result_keys import ResultReference
+from dmw.data.knowledge.domain.run_facts import (
+    GeneratedValue,
+    MergeFacts,
+    RecordedCheckResult,
+    RecordedCheckRun,
+    RecordedFile,
+    RunFacts,
+    StepRunFacts,
+    UsedValue,
+)
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, evidence_spans
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId, ExportId
 from dmw.data.knowledge.domain.vita_assembly import (
@@ -86,6 +96,8 @@ from dmw.data.knowledge.domain.vita_assembly import (
 )
 from dmw.data.knowledge.graphs.identifiers import (
     AgentIri,
+    ChangeSetIri,
+    CheckRunIri,
     CollectionVersionIri,
     CurationDecisionIri,
     DatasetIri,
@@ -104,7 +116,8 @@ from dmw.data.knowledge.graphs.instance_assertions import (
     uses_by_document,
 )
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
-from dmw.data.knowledge.graphs.packages import PackageFormat
+from dmw.data.knowledge.graphs.merge_provenance import merge_provenance_quads
+from dmw.data.knowledge.graphs.packages import PackageFormat, serialise_package
 from dmw.data.knowledge.graphs.regest_values import (
     RegestAnchor,
     RegestDocument,
@@ -127,6 +140,10 @@ from dmw.data.knowledge.graphs.release_graphs import (
     SourceSegment,
     source_graph_quads,
     source_segment_paths,
+)
+from dmw.data.knowledge.graphs.run_provenance import (
+    RUN_PROVENANCE_MAPPING,
+    run_provenance_quads,
 )
 from dmw.data.knowledge.module import KnowledgeData, build_knowledge_data
 from dmw.data.knowledge.researchspace.domain import Publication, PublicationState
@@ -161,6 +178,7 @@ from dmw.kernel.refs import ResultKey
 __all__ = [
     "DATA_CURATABLE_ITEM_KINDS",
     "KNOWLEDGE_DATA_CURATION_KIND",
+    "RUN_PROVENANCE_MAPPING",
     "AcceptanceSubject",
     "AcceptedInstanceData",
     "AcceptedResultCounts",
@@ -175,7 +193,9 @@ __all__ = [
     "BulkMark",
     "CarriedAnchor",
     "CarriedForwardGeneration",
+    "ChangeSetIri",
     "CheckLimits",
+    "CheckRunIri",
     "CollectionVersionIri",
     "CompanionCapture",
     "CompanionProposal",
@@ -203,6 +223,7 @@ __all__ = [
     "ExtractionFacts",
     "ExtractionIri",
     "ExtractionRecord",
+    "GeneratedValue",
     "GraphDigests",
     "GraphReceipt",
     "HumanGeneration",
@@ -216,6 +237,7 @@ __all__ = [
     "MemberCheck",
     "MemberCheckStatus",
     "MemberProblem",
+    "MergeFacts",
     "ModelModule",
     "NativeComponentUnavailableError",
     "NativeThreadsState",
@@ -228,8 +250,11 @@ __all__ = [
     "PublishingView",
     "RecordedAgent",
     "RecordedAnnotation",
+    "RecordedCheckResult",
+    "RecordedCheckRun",
     "RecordedEvidence",
     "RecordedExtraction",
+    "RecordedFile",
     "RecordedPlacement",
     "RecordedRoute",
     "RecordedStatement",
@@ -250,16 +275,19 @@ __all__ = [
     "ResultKey",
     "ResultKeyText",
     "ResultReference",
+    "RunFacts",
     "RunResults",
     "RuntimeStatus",
     "ShapesOutcome",
     "SolutionTable",
     "SourceDocument",
     "SourceSegment",
+    "StepRunFacts",
     "TermUse",
     "TermsIri",
     "TermsOutcome",
     "ThreadIri",
+    "UsedValue",
     "VersionRequest",
     "VitaPart",
     "accepted_result_counts",
@@ -270,6 +298,7 @@ __all__ = [
     "checks_refusal",
     "evidence_spans",
     "load_provenance_mapping",
+    "merge_provenance_quads",
     "named_triples",
     "numbered_statements",
     "open_data_module",
@@ -277,6 +306,8 @@ __all__ = [
     "project_regest_turtle",
     "regest_sources",
     "replay_refusal",
+    "run_provenance_quads",
+    "serialise_package",
     "source_graph_quads",
     "source_segment_paths",
     "uses_by_document",

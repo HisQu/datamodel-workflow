@@ -60,6 +60,7 @@ from dmw.content.ontology_releases.release_files import (
 from dmw.content.ontology_releases.release_header import ReleaseHeader
 from dmw.content.process.artifacts import AnnotationSetFit, annotation_set_basis
 from dmw.content.process.declarations.item_references import picked_annotation_set
+from dmw.content.process.graph.outcome_triples import CHECK_OUTCOMES
 from dmw.content.process.lifecycle import ItemLifecycle
 from dmw.content.process.staged_change_sets import StagedChangeSetValue, output_value_problems
 from dmw.content.project.edit_bodies import (
@@ -116,6 +117,7 @@ from dmw.content.services.project.ontology_releases import PreparedRelease
 from dmw.content.term_alignment.upstream_proposals import PreparedUpstreamChange
 
 __all__ = [
+    "CHECK_OUTCOMES",
     "CURATABLE_ITEM_KINDS",
     "ITEM_KIND_LAYOUTS",
     "ITEM_NAME_MAXIMUM_LENGTH",

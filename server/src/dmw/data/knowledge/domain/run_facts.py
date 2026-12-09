@@ -1,0 +1,209 @@
+"""The recorded facts a run's and a merge's provenance graph are built from (K-3, extended:
+built provisionally, awaiting acceptance).
+
+As for an extraction result (`facts.py`), module C folds its log into `RunFacts` and module
+B's change set record and check runs become `MergeFacts`; D builds the graphs from these
+values alone and never reads the log or the content repository. Every field is a fact the
+server recorded. Neither is stored: the graphs are rebuilt from the facts on each read, so
+no stored digest depends on them.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Annotated, Literal, Self
+
+from pydantic import Field, StringConstraints
+
+from dmw.content.public.process import FlatStepKey
+from dmw.content.public.versioning import ChangeSetEvent
+from dmw.data.knowledge.domain.facts import (
+    RecordedAgent,
+    RecordedPlacement,
+    RecordedRoute,
+)
+from dmw.data.knowledge.domain.values import KeyName, KnowledgeModel, ShortText
+from dmw.kernel.checks import CheckKind, CheckStatus
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.reference_texts import (
+    CollectionVersionRefText,
+    ConnectorIdText,
+    ProjectIdText,
+    ThreadEntryRefText,
+    ThreadIdText,
+    UserIdText,
+    VersionRefText,
+    parsed_by,
+)
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from dmw.content.public.project import ChangeSetView, CheckRun
+
+Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class RecordedFile(KnowledgeModel):
+    """A file in the host's workspace a tool run read: it stays on the host's PC; its path
+    and digest are what the run rests on."""
+
+    path: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+    sha256: Sha256Hex
+    size_bytes: Annotated[int, Field(ge=0)]
+
+
+class UsedValue(KnowledgeModel):
+    """One input a step run used."""
+
+    input: KeyName
+    """The step's input slot or tool input it filled."""
+    entry: ThreadEntryRefText | None
+    """The entry that holds the value, when an earlier output was bound to the input; `None`
+    for a value the run's start, a selector or the request itself gave."""
+    references_read: tuple[str, ...] = ()
+    """Every version reference the value was read from, sorted."""
+    file: RecordedFile | None = None
+
+
+class GeneratedValue(KnowledgeModel):
+    """One output a step run generated: the entry that records it."""
+
+    entry: ThreadEntryRefText
+    part: KeyName
+    """The output's name; `result` for an agent's submission or a person's answer."""
+    file: Annotated[str, StringConstraints(min_length=1, max_length=1000)] | None = None
+    """For a workspace file, its path in the host's workspace."""
+
+
+class StepRunFacts(KnowledgeModel):
+    """One run of one step: an agent turn, a tool turn, or a person's answer to a request."""
+
+    kind: Literal["agent", "tool", "person"]
+    step_key: FlatStepKey
+    request: ThreadEntryRefText
+    """The entry that requested the run (`InstanceIris.step_run`)."""
+    result: ThreadEntryRefText | None
+    """The entry that records its end: the turn's result or the person's answer; `None`
+    while it runs or waits."""
+    outcome: ShortText | None
+    """How it ended, as recorded (`completed`, `failed`, …); a person's answer is
+    `answered`."""
+    placement: RecordedPlacement | None
+    step: VersionRefText | None
+    """The step definition version it ran; `None` for an ad hoc agent turn."""
+    versions_used: tuple[str, ...]
+    """Every other exact version reference its request names (Workflow, prompt, tool, skills,
+    instructions, content and corpus versions, subject), sorted and distinct."""
+    used: tuple[UsedValue, ...]
+    generated: tuple[GeneratedValue, ...]
+    route: RecordedRoute | None = None
+    """An agent turn's route."""
+    ran: RecordedAgent | None = None
+    """What actually ran an agent turn, as the connector reported it."""
+    connector_id: ConnectorIdText | None = None
+    performed_by: UserIdText | None = None
+    """The person who answered a request."""
+    requested_by: UserIdText | None = None
+    requested_at: datetime
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+
+
+class RunFacts(KnowledgeModel):
+    """A Thread as a run: who hosts it, the Workflow version it follows, and each step run
+    on its path, in order."""
+
+    project_id: ProjectIdText
+    thread_id: ThreadIdText
+    host: UserIdText
+    """The host at the run's start."""
+    started_by: UserIdText
+    started_at: datetime
+    workflow: VersionRefText | None
+    """`None` for a Thread without a Workflow."""
+    step_runs: tuple[StepRunFacts, ...]
+
+
+class RecordedCheckResult(KnowledgeModel):
+    """One check's result in a check run, in the run's order (the model's first)."""
+
+    check_id: ShortText
+    kind: CheckKind
+    status: CheckStatus
+    title: str | None = None
+
+
+class RecordedCheckRun(KnowledgeModel):
+    check_run_id: ShortText
+    checked: CollectionVersionRefText
+    """The change set head the run checked."""
+    ran_at: datetime
+    status: CheckStatus
+    results: tuple[RecordedCheckResult, ...]
+
+
+class MergeFacts(KnowledgeModel):
+    """A merged change set: what it replaced, what it made, who merged it, and the checks of
+    the head that was merged."""
+
+    project_id: ProjectIdText
+    change_set_id: Annotated[str, parsed_by(ChangeSetId.parse)]
+    base: CollectionVersionRefText
+    """The content version the change set started from."""
+    head: CollectionVersionRefText
+    """The change set head that was reviewed and merged."""
+    merged: CollectionVersionRefText
+    """The new content version the merge made."""
+    curator: UserIdText
+    merged_at: datetime
+    check_runs: tuple[RecordedCheckRun, ...]
+
+    @classmethod
+    def of(cls, view: ChangeSetView) -> Self:
+        """The facts of a merged change set as module B records it, with the check run of the
+        head that was merged, if that head was checked; `illegal_state_transition` for a change
+        set that is not merged."""
+        record = view.record
+        merged = next(
+            (entry for entry in reversed(record.history) if entry.event is ChangeSetEvent.MERGE),
+            None,
+        )
+        if record.merge is None or merged is None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This change set is not merged, so it has no merge to describe.",
+                details={"change_set_id": str(record.change_set_id), "state": str(record.state)},
+            )
+        collection = record.collection_id
+        head = record.merge.change_set_head
+        check_run = view.check_run
+        return cls(
+            project_id=str(view.project_id),
+            change_set_id=str(record.change_set_id),
+            base=str(CollectionVersionRef(collection, record.base_commit)),
+            head=str(CollectionVersionRef(collection, head)),
+            merged=str(CollectionVersionRef(collection, record.merge.merge_commit)),
+            curator=str(merged.actor),
+            merged_at=merged.at,
+            check_runs=(
+                (_check_run(check_run),)
+                if check_run is not None and check_run.version.commit == head
+                else ()
+            ),
+        )
+
+
+def _check_run(run: CheckRun) -> RecordedCheckRun:
+    return RecordedCheckRun(
+        check_run_id=str(run.check_run_id),
+        checked=str(run.version),
+        ran_at=run.ran_at,
+        status=run.status,
+        results=tuple(
+            RecordedCheckResult(
+                check_id=result.check_id, kind=result.kind, status=result.status, title=result.title
+            )
+            for result in run.results
+        ),
+    )

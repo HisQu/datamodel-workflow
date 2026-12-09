@@ -121,6 +121,12 @@ class InstanceIris:
             "steps", quote(step_key, safe=""), "runs", str(request.entry_number)
         )
 
+    def step_run_input(self, request: ThreadEntryRef, step_key: str, name: str) -> Iri:
+        """A value a step run used that no earlier entry holds (a start value, a selector's,
+        a file the host's workspace gave): the run's input of this name. A value an earlier
+        output gave is that output's entry (`thread_entry`), so lineage joins there."""
+        return self.step_run(request, step_key).child("inputs", quote(name, safe=""))
+
     def turn(self, thread_id: ThreadId, turn_id: TurnId) -> Iri:
         return self.thread(thread_id).child("turns", str(turn_id))
 

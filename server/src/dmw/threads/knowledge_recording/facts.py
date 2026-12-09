@@ -44,7 +44,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.protocol.turns import AgentRoute as ProtocolAgentRoute
-from dmw.threads.protocol.turns import TurnOutcome
+from dmw.threads.protocol.turns import ApiKeyRoute, TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -159,22 +159,8 @@ def agent_facts(
             references_read=provenance.references_read,
             input_entries=versions.input_entries,
             input_digest=requested.input_digest,
-            route=(
-                RecordedRoute(kind="agent", name=route.agent_id, requested_model=route.model_id)
-                if isinstance(route, ProtocolAgentRoute)
-                else RecordedRoute(
-                    kind="api_key", name=route.route_id, requested_model=route.model_id
-                )
-            ),
-            ran=(
-                RecordedAgent(
-                    name=finished.agent.name,
-                    version=finished.agent.version,
-                    model=finished.agent.model_id,
-                )
-                if finished.agent is not None
-                else None
-            ),
+            route=recorded_route(route),
+            ran=recorded_agent(finished),
             host=provenance.host,
             connector_id=finished.connector_id or provenance.connector_id,
             requested_by=requested.requested_by,
@@ -183,7 +169,7 @@ def agent_facts(
             started_at=_time(finished.started_at),
             finished_at=_time(finished.finished_at),
             server_version=versions.server_version,
-            placement=_placement(versions.placement),
+            placement=recorded_placement(versions.placement),
         ),
     )
 
@@ -221,16 +207,31 @@ def human_facts(
             step=request.step,
             reviewer=author.user_id,
             reviewed_output=reviewed_output_of(output, path),
-            placement=_placement(request.placement),
+            placement=recorded_placement(request.placement),
         ),
     )
 
 
-def _placement(placement: StepPlacement | None) -> RecordedPlacement | None:
+def recorded_placement(placement: StepPlacement | None) -> RecordedPlacement | None:
     """The placement the request recorded, as module D records it (W-13)."""
     if placement is None:
         return None
     return RecordedPlacement(workflow=placement.workflow, key=placement.key)
+
+
+def recorded_route(route: ProtocolAgentRoute | ApiKeyRoute) -> RecordedRoute:
+    """The route an agent turn was requested on, as module D records it."""
+    if isinstance(route, ProtocolAgentRoute):
+        return RecordedRoute(kind="agent", name=route.agent_id, requested_model=route.model_id)
+    return RecordedRoute(kind="api_key", name=route.route_id, requested_model=route.model_id)
+
+
+def recorded_agent(finished: TurnFinishedPayload) -> RecordedAgent | None:
+    """What actually ran an agent turn, as the connector reported it."""
+    agent = finished.agent
+    if agent is None:
+        return None
+    return RecordedAgent(name=agent.name, version=agent.version, model=agent.model_id)
 
 
 def _agent_output(
