@@ -58,7 +58,8 @@ from dmw.data import (
     CurationState,
     ExtractionRecord,
     GraphDigests,
-    build_knowledge_data,
+    KnowledgeData,
+    open_data_module,
 )
 from dmw.kernel.checks import CheckKind, CheckReport, CheckResult, CheckStatus
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, UserId
@@ -411,9 +412,16 @@ async def _threads(connection: DatabaseConnection) -> None:
 
 
 async def _results(settings: DmwSettings, connection: DatabaseConnection) -> None:
-    knowledge = build_knowledge_data(
+    """Results recorded and accepted through knowledge data's own service, which writes
+    their graphs to a running (in-memory) store; the counts later read no store at all."""
+    async with open_data_module(
         settings.data, connection, now=lambda: datetime.now(UTC), store_directory=None
-    )
+    ) as data:
+        await data.knowledge.recover()
+        await _record_results(data.knowledge)
+
+
+async def _record_results(knowledge: KnowledgeData) -> None:
     first = _first()
     (statement,) = first.instance_data.statements if first.instance_data else ()
     two_statements = first.instance_data.model_copy(  # type: ignore[union-attr]
