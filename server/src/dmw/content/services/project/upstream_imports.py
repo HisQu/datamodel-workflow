@@ -49,7 +49,11 @@ from dmw.content.term_alignment.upstream_imports import (
     planned_import,
     requested_version,
 )
-from dmw.content.term_alignment.upstream_items import PINNED_KINDS, with_upstream_file
+from dmw.content.term_alignment.upstream_items import (
+    PINNED_KINDS,
+    derived_item_sha256,
+    with_upstream_file,
+)
 from dmw.content.term_alignment.upstream_modules import UpstreamModules
 from dmw.content.term_alignment.upstream_skills import (
     AdoptedSkill,
@@ -335,10 +339,9 @@ class UpstreamImports:
 
         def item_sha256(pin: UpstreamModule, text: str) -> str:
             item = pinned.modules[pin.module]
-            stored = self._context.item_files.serialise(
-                item.reference.item_id, with_upstream_file(pin.module, item.content, text)
+            return derived_item_sha256(
+                self._context.item_files, item.reference.item_id, item.content, text
             )
-            return hashlib.sha256(stored).hexdigest()
 
         plan = planned_import(
             pinned.pins,

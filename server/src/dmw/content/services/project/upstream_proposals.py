@@ -26,7 +26,7 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.project.term_alignments import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import source_text
-from dmw.content.term_alignment.upstream_items import with_upstream_file
+from dmw.content.term_alignment.upstream_items import derived_item_sha256
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.upstream_patches import patched_source
 from dmw.content.term_alignment.upstream_proposals import (
@@ -232,9 +232,8 @@ class UpstreamProposals:
         pin = module.pin
         if pin.item_sha256 is None:
             return
-        item_id = ItemId.parse(pin.module)
-        derived = with_upstream_file(pin.module, module.base_item, text)
-        if _bytes_sha256(self._context.item_files.serialise(item_id, derived)) != pin.item_sha256:
+        item_files, item_id = self._context.item_files, ItemId.parse(pin.module)
+        if derived_item_sha256(item_files, item_id, module.base_item, text) != pin.item_sha256:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 f"Module {pin.module} is not {pin.path} as imported at {pin.commit[:8]}: import "
@@ -306,8 +305,4 @@ def _changed(
 
 
 def _sha256(text: str) -> str:
-    return _bytes_sha256(text.encode())
-
-
-def _bytes_sha256(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
+    return hashlib.sha256(text.encode()).hexdigest()
