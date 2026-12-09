@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import PromptContent
-from tests.api.project_groups import curate_kind
 from tests.api.threads_setup import ApiWorld, _new, _ok, pair_connector
 from tests.support import at
 from tests.threads.fictional_threads import one_step_workflow
@@ -20,12 +19,10 @@ if TYPE_CHECKING:
 AGENT_TOOLS: Final = ("read_ontology_slice", "propose_change_set")
 
 
-def agent_workflow(client: TestClient, headers: dict[str, str], user_id: str, project: str) -> str:
+def agent_workflow(client: TestClient, headers: dict[str, str], project: str) -> str:
     """A prompt, an agent step that may read the data model and propose module changes, and a
-    one-step Workflow, merged by the person `headers` signs in, who curates them (process changes
-    self-merge); the Workflow's version reference."""
-    for kind in ("prompt", "step", "workflow"):
-        curate_kind(client, headers, project, user_id, kind)
+    one-step Workflow, merged by the person `headers` signs in, who must curate those kinds
+    (process changes self-merge); the Workflow's version reference."""
     prompt = PromptContent(
         kind="prompt", name="Improve the data model", text="Make the change the review asks for."
     )

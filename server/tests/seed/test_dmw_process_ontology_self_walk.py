@@ -8,8 +8,10 @@ stated distinct. `owl:AllDifferent` needs a blank node, which the house style fo
 change states `owl:differentFrom` for each pair of values within each class that is
 `rdfs:subClassOf skos:Concept`.
 
-a. curator-a seeds the project "DMW process ontology" from the shipped file as it was before
-   this change (the file without its distinct-value statements);
+a. the installation's administrator seeds the project "DMW process ontology" from the shipped
+   file as it was before this change (the file without its distinct-value statements); only
+   an administrator sees the DMW library the seed pins (F62), so curator-a and curator-b then
+   join the project's curators;
 b. an agent's turn reads the controlled values through MCP and proposes the pairs with
    `propose_change_set` (`patch_rdf`); no LLM, the test is the agent;
 c. the change set's checks pass: the OWL 2 RL closure without `owl:Nothing`, the development
@@ -46,9 +48,9 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.released_ontologies import released_ontology
 from dmw.seeding import DmwApiClient, process_seed, read_process_seed, seed_processes
 from dmw.threads.services.tool_turns.ontology_release_effects import dry_run_text
-from tests.api.account_signup import INVITEE_PASSWORD, signed_in_invitee
+from tests.api.account_signup import signed_in_invitee
 from tests.api.library_extraction import LIBRARY
-from tests.api.project_groups import join_project_group
+from tests.api.project_groups import curate_kind, join_project_group
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, shipped_load_outcome
 from tests.api.test_dmw_library import _installing, _log_in_headers
@@ -59,6 +61,7 @@ from tests.api.threads_setup import (
     connected_connector,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
 from tests.seed.agent_threads import agent_thread, agent_workflow
 from tests.seed.test_dmw_process_ontology_seed import DEVELOPMENT_SEED, DEVELOPMENT_SHAPES_ID
 from tests.seeding.in_process import TestClientTransport
@@ -142,21 +145,24 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
     curator_a, curator_a_id = signed_in_invitee(client, administrator, CURATOR_A, "Curator A")
     curator_b, curator_b_id = signed_in_invitee(client, administrator, CURATOR_B, "Curator B")
 
-    # (a) curator-a seeds the project; it holds the file's graph.
+    # (a) The project, seeded; it holds the file's graph. curator-a joins.
     api = DmwApiClient(TestClientTransport(client))
     project = seed_processes(
         api,
         read_process_seed(DEVELOPMENT_SEED),
         project_name="DMW process ontology",
-        user=api.log_in(CURATOR_A, INVITEE_PASSWORD),
+        user=api.log_in(ADMINISTRATOR_EMAIL, PASSWORD),
     ).project_id
+    join_project_group(client, administrator, project, SystemGroup.CURATORS, curator_a_id)
     seeded = _reference(client, curator_a, project, MODULE_ID)
     assert _module_graph(client, curator_a, seeded) == before
 
-    # The project's own one-step Workflow for an agent that changes its data model (no shipped
-    # Workflow takes a problem rather than entries: gap SH-4 in the hand-over).
-    workflow = agent_workflow(client, curator_a, curator_a_id, project)
-    join_project_group(client, curator_a, project, SystemGroup.CURATORS, curator_b_id)
+    # The project's own one-step Workflow for an agent that changes its data model: no shipped
+    # Workflow takes a problem rather than entries, and the seed binds no agent step.
+    for kind in ("prompt", "step", "workflow"):
+        curate_kind(client, administrator, project, curator_a_id, kind)
+    workflow = agent_workflow(client, curator_a, project)
+    join_project_group(client, administrator, project, SystemGroup.CURATORS, curator_b_id)
 
     # (b) The agent's turn: read the controlled values, propose the pairs.
     world = agent_thread(client, curator_a, project, workflow)
