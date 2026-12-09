@@ -232,21 +232,34 @@ def is_current(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
 
 
 def lost_local_edits(
-    pins: UpstreamModules, plan: PlannedImport, stored_sha256: Mapping[str, str]
+    pins: UpstreamModules,
+    plan: PlannedImport,
+    stored_sha256: Mapping[str, str],
+    stored_files: Mapping[str, str],
 ) -> tuple[str, ...]:
     """The modules, by item ID, whose stored item holds an edit made in DMW that the new
     upstream file lacks, so taking the file would drop it: a three-way check of the item
     as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as
     derived from the new file (the planned pin's `item_sha256`). A pin without
     `item_sha256` tells no edit apart, so its module counts as edited unless the new file
-    gives the stored item exactly: nothing made in DMW is lost on a guess."""
+    gives the stored item exactly: nothing made in DMW is lost on a guess.
+    An item whose file part (`stored_files`, `upstream_file_text`) is still the old pin's
+    file loses nothing, whatever else a curator changed: the import replaces that part
+    only and keeps the rest, such as a shapes graph's header or an example's tags."""
     lost: list[str] = []
     for source in plan.changed:
         module = source.pin.module
-        base = None if (old := pins.pin_of(module)) is None else old.item_sha256
+        old = pins.pin_of(module)
+        base = None if old is None else old.item_sha256
         theirs = None if (new := plan.pins.pin_of(module)) is None else new.item_sha256
         ours = stored_sha256.get(module)
-        if ours != theirs and (base is None or ours != base):
+        file = stored_files.get(module)
+        file_kept = (
+            old is not None
+            and file is not None
+            and hashlib.sha256(file.encode()).hexdigest() == old.sha256
+        )
+        if ours != theirs and (base is None or ours != base) and not file_kept:
             lost.append(module)
     return tuple(lost)
 

@@ -119,8 +119,11 @@ libraries only (Q-4, C-2).
    materialises the closure in the configured profile (`reasoning_profile`, today only
    `owl_2_rl`). Two kinds of bookkeeping triples it adds are dropped, because they are true
    of everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
-   vocabularies' own terms (`owl:Thing a owl:Class`). Over `maximum_inferred_triples`:
-   checks that need inference are `cannot_run` (`inference_too_large`).
+   vocabularies' own terms (`owl:Thing a owl:Class`). `reasonable` leaves out property
+   chains (`prp-spo2`): DMW runs each `owl:propertyChainAxiom` as a SPARQL path in the
+   closure's fixpoint with the derivation rules (DR-1), so what a chain adds is reasoned
+   on again. Over `maximum_inferred_triples`: checks that need inference are `cannot_run`
+   (`inference_too_large`).
 
 Then the checks run in the pipeline's order (F72): consistency and unsatisfiable classes on
 the closure, then shapes, then competency questions. A shapes or question item says whether

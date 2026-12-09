@@ -1,7 +1,8 @@
 """A curator's import of a newer upstream version pins new files and retires the items they
 replace in the same change set (built provisionally 2026-12-09): a new worked example takes its
 input from the corpus entry it names, a new shapes graph its file, and a replaced example leaves
-the project with its pin; the next import follows the new files. All data is fictional; the
+the project with its pin; the next import follows the new files, keeping a curator's edit beside
+the file, and a skill finds every pinned example by its tag. All data is fictional; the
 upstream is a local repository."""
 
 from __future__ import annotations
@@ -14,8 +15,11 @@ import pytest
 from dmw.content.project.item_contents import FewShotExampleContent, ShapesContent
 from dmw.content.project.item_files import read_item_file
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
-from dmw.content.public.project import CreateItem
+from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.content.public.reviews import pin_changes
+from dmw.content.term_alignment.upstream_items import UPSTREAM_EXAMPLE_TAG
+from dmw.content.term_alignment.upstream_modules import UPSTREAM_MODULES_SCHEMA, UpstreamModules
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
@@ -135,13 +139,25 @@ async def test_new_files_are_pinned_and_replaced_items_retired_in_one_change_set
     removed = [item for item in view.diff.items if item.new is None]
     assert [str(item.item_id) for item in removed] == [str(old)], "the old example retires"
     items = await _written(content_module, view)
-    (example,) = [item for item in items.values() if isinstance(item, FewShotExampleContent)]
+    ((example_id, example),) = [
+        (key, item) for key, item in items.items() if isinstance(item, FewShotExampleContent)
+    ]
     (shapes,) = [item for item in items.values() if isinstance(item, ShapesContent)]
     assert example.output_turtle.strip()
     assert example.input_text == entry.document.text
     assert example.source == str(entry.reference), "the input is the entry it names"
+    assert example.tags == (UPSTREAM_EXAMPLE_TAG,)
     assert "NodeShape" in shapes.turtle
     await _merge(content_module, view)
+    merged_version = await content_module.project_content.latest_version(project)
+    hits = await content_module.process_discovery.find(
+        merged_version, UPSTREAM_EXAMPLE_TAG, kinds=[ProjectItemKind.FEW_SHOT_EXAMPLE]
+    )
+    assert [str(hit.item.reference.item_id) for hit in hits] == [example_id], (
+        "a skill finds every pinned example by its tag"
+    )
+    renamed = example.model_copy(update={"name": "A curator's name for the run"})
+    await merged(content_module, project, [ReplaceItem(ItemId.parse(example_id), renamed)])
 
     upstream.commit("main", {EXAMPLE_PATH: EXAMPLE.replace("claim", "claim2").encode()})
     followed = await _followed(content_module, project)
@@ -154,6 +170,23 @@ async def test_new_files_are_pinned_and_replaced_items_retired_in_one_change_set
     ]
     assert "claim2" in moved.output_turtle
     assert moved.input_text == entry.document.text, "the input stays as the import made it"
+    assert moved.name == renamed.name, "an edit beside the file neither blocks nor is lost"
+    await _merge(content_module, followed)
+
+    upstream.commit("main", {SHAPES_PATH: SHAPES.replace("#S", "#T").encode()})
+    retiring = await _import(
+        content_module, project, upstream, corpus, added="", retired=example_id
+    )
+
+    assert retiring is not None
+    pins = [
+        item
+        for item in (await _written(content_module, retiring)).values()
+        if isinstance(item, ArtifactContent) and item.schema_name == UPSTREAM_MODULES_SCHEMA
+    ]
+    (modules,) = [UpstreamModules.model_validate(item.content).modules for item in pins]
+    assert example_id not in {pin.module for pin in modules}, "a retired item loses its pin"
+    assert EXAMPLE_PATH not in {pin.path for pin in modules}
 
 
 @pytest.mark.parametrize(

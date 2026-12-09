@@ -27,7 +27,9 @@ description). So the next import, run by a curator in DMW (below), moves all of 
    verbatim as the file quotes them (`c4o:hasContent`), which is the DMW corpus's text: for
    RG V 01928 only the head and regest 9, which is what that run read. Each names its entry as
    its source (`document-records.json`); a load maps it to the loaded document where the corpus
-   holds the entry with the same text. The skill `rg-worked-vitae` names these three and no other.
+   holds the entry with the same text. Each is tagged `upstream`, as an import tags every example
+   it pins, and the skill `rg-worked-vitae` reads the examples with that tag and no other, so a
+   run Daniel pins later joins the pool.
 2. **Retired** (`seed.json` `retired`): the earlier worked vitae, whose versions stay in the
    project's history: Daniel's mockups RG III 01482 and RG VI 02029, the demo's RG III 01482,
    RG VI 02029 and RG IX 00185. *Provisional:* Johannes may keep Daniel's constructed
@@ -43,8 +45,8 @@ description). So the next import, run by a curator in DMW (below), moves all of 
    `src/guide/extraction.md` and its pin, and RG's bindings name it by the role
    `extraction_profile`. It is not bound to `annotation_guideline`: "Build the annotation
    guideline" rewrites that role's item, which would overwrite Daniel's file and stop the next
-   import. The skill `rg-extraction-profile`, which bundles the profile, is rewritten to the new
-   terms (proxies, mentions in a claim's slots, coreferent mentions, dates on source citations,
+   import. The skill `rg-extraction-profile` bundles the profile by that role, so it reads each
+   version an import moves the profile to, and is rewritten to the new terms (proxies, mentions in a claim's slots, coreferent mentions, dates on source citations,
    nothing derived written); the three steps and Workflows that pin the two skills move with
    them (`demo-items`, as `../rg-stack-upgrade` layers them).
 6. **RG's conventions**: the rules the profile changed, which `../rg-stack-upgrade` left for
@@ -52,6 +54,10 @@ description). So the next import, run by a curator in DMW (below), moves all of 
    claim's participants, roles and benefices are mentions (rule 5.10), a person in an act is
    `rgo:grantee` or `rgo:predecessor` with `rgo:concernsBenefice` (rule 4.5), one attestation
    per entity and vita (rule 5.2), proxies and coreferent mentions, nothing derived written.
+7. **RG's test data**, for Daniel's shapes: "eo" in the fictional petitions is a coreferent
+   mention (rule 2.8); the regest with a stated date expects two refusals, RG's own date shapes'
+   and Daniel's `es:NoStatedDate`, which say the same; the unsourced claim's head lies in a vita,
+   so only the claim's missing source fails.
 
 ## What Daniel does himself next time
 
@@ -68,6 +74,11 @@ opens with:
 - **Items to retire**, one item ID per line: the examples, shapes, rules or modules the new
   files replace.
 
+A new worked vita is tagged `upstream`, so `rg-worked-vitae` uses it from the merge on. What a
+curator changes beside a pinned file (a shapes graph's name or inference, an example's tags)
+stays through the next import; an edit to the file part itself stops it, and goes to his
+repository instead.
+
 The Run reads every pinned file at that version, and proposes one change set: each pinned item
 whose file changed, the new items, the retired ones and the pins. It runs the checks, and the
 change set waits in **Reviews**, where he sees every item it changes; a curator merges it there.
@@ -78,7 +89,10 @@ graph: changes to his files go to his repository.
 ## RG's checks after this seed
 
 `tests/seed/test_rg_checks.py` (`daniels-import`): RG's model checks, as a change set runs
-them, after `../rg-stack-upgrade` and this seed loaded.
+them, after `../rg-stack-upgrade` and this seed loaded. They need a DMW whose checks apply
+property chains (checks.md, step 2): Daniel's shapes read `fco:hasCoherenceContext`, which
+RGO derives by the chain `fco:hasSource ∘ rgo:belongsToVita`; without it each attestation
+fails rule 5.2. Load the seed only on a server at the commit that added that, or later.
 
 Load it into one project by its ID, after `seed-rg-stack-upgrade`:
 

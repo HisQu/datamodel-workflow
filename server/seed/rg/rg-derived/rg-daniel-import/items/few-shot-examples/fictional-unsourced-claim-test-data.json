@@ -1,0 +1,16 @@
+{
+  "expected_violations": [
+    {
+      "focus": "<https://hisqu.de/data/fictional-unsourced-claim>",
+      "rule": "sh:MinCountConstraintComponent"
+    }
+  ],
+  "format": "dmw-few-shot-example/1",
+  "input_text": "Ortwinus Fabelmann cler. Nirg. dioc. supplicat de prov.",
+  "item_id": "01a18142-9ee5-76dd-84e5-84badcb2cb99",
+  "name": "A fictional claim without its source (test data that must fail)",
+  "notes": "Invented, never RG text: a claim that names no fragment it comes from. \"RG claims and provisions\" must report exactly that, so the shape is shown to fire.",
+  "output_turtle": "@prefix fco: <https://hisqu.de/fco#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix rgd: <https://hisqu.de/data/> .\n@prefix rgo: <https://hisqu.de/rgo#> .\n\nrgd:fictional-ortwin-attestation a fco:EntityAttestation ;\n    fco:attestsEntity rgd:fictional-ortwin-fabelmann ;\n    fco:hasSource rgd:fictional-unsourced-head .\n\nrgd:fictional-ortwin-fabelmann a fco:EntityProxy ;\n    rdfs:label \"Ortwin Fabelmann (fictional)\"@en ;\n    fco:claimedKind fco:Person .\n\nrgd:fictional-ortwin-mention a fco:ExplicitMention ;\n    fco:hasSource rgd:fictional-unsourced-head ;\n    fco:refersToEntityAttestation rgd:fictional-ortwin-attestation ;\n    fco:surfaceForm \"Ortwinus Fabelmann\" .\n\nrgd:fictional-unsourced-asked a fco:Participation ;\n    fco:inRole rgo:petitioner ;\n    fco:participatingActor rgd:fictional-ortwin-mention .\n\nrgd:fictional-unsourced-claim a fco:Factoid ;\n    fco:assertsEvent rgd:fictional-unsourced-provision .\n\nrgd:fictional-unsourced-head a rgo:PetitionerVitaHead .\n\nrgd:fictional-unsourced-provision a rgo:ProvisionEvent ;\n    fco:hasParticipation rgd:fictional-unsourced-asked .\n\nrgd:fictional-unsourced-vita a rgo:PetitionerVita ;\n    rgo:hasVitaHead rgd:fictional-unsourced-head .\n",
+  "source": null,
+  "tags": ["fictional", "test-data"]
+}

@@ -36,7 +36,7 @@ def held_items(seed: str, *, moved_by: str | tuple[str, ...] | None = None) -> d
         targeted = read_process_seed(SEEDS / folder)
         items |= {str(item.file.item_id): item for item in targeted.items}
         for retired in targeted.retired:
-            items.pop(retired.item_id, None)
+            del items[retired.item_id]
     return items
 
 

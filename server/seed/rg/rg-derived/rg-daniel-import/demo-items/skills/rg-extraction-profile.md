@@ -2,7 +2,7 @@
 <!-- item_id: 01a22cff-95df-7752-a465-42b6ad2cbc33 -->
 <!-- name: rg-extraction-profile -->
 <!-- description: Extract an RG entry's instance data as the extraction profile says: every entity attested on its own words in its vita, every claim traced to the words that say it. -->
-<!-- file: references/extraction-profile.md = artifact 01a22fd1-2344-7052-b2ba-9f2afab367d7@2b3e8a190173746c87e40730374ebe1050036874 -->
+<!-- file: references/extraction-profile.md = artifact role:extraction_profile -->
 
 # Extracting an RG entry
 

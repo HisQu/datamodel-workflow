@@ -13,9 +13,11 @@ import pyoxigraph
 import pytest
 
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.skills import SkillContent
+from dmw.content.process.definition_values import RoleItemSelector
+from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.project.item_contents import FewShotExampleContent, ShapesContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.term_alignment.upstream_items import UPSTREAM_EXAMPLE_TAG
 from dmw.content.term_alignment.upstream_modules import UPSTREAM_MODULES_SCHEMA, UpstreamModules
 from dmw.kernel.checks import InferenceMode
 from dmw.seeding import read_process_seed
@@ -32,6 +34,10 @@ HELD_BEFORE: Final = (
 )
 C4O_CONTENT: Final = pyoxigraph.NamedNode("http://purl.org/spar/c4o/hasContent")
 STATUS_IS_DERIVED: Final = "https://hisqu.de/shapes/extraction#StatusIsDerived"
+PROFILE: Final = "01a22fd1-2344-7052-b2ba-9f2afab367d7"
+PROFILE_SKILL: Final = "01a22cff-95df-7752-a465-42b6ad2cbc33"
+VITAE_SKILL: Final = "01a1a362-d9a7-721c-b2c5-e7d70c2c49df"
+BINDINGS: Final = "01a159cd-064d-702c-94da-f28cd0a4cc88"
 
 # The RG seed's history is 2 MB of JSON: parse it once, on test_rg_seed's worker.
 pytestmark = pytest.mark.xdist_group("rg_seed")
@@ -69,7 +75,9 @@ def test_it_moves_items_only_over_the_versions_a_project_holds_after_the_stack_u
 def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
     held: dict[str, SeedItem], imported: dict[str, SeedItem]
 ) -> None:
-    """Johannes, 9 Dec 16:40: "deprecate the old examples"; the test data stay."""
+    """Johannes, 9 Dec 16:40: "deprecate the old examples"; the test data stay. The skill
+    finds the pool by the tag each import gives the examples it pins, so an example Daniel
+    pins later joins it."""
     retired = {item.item_id for item in read_process_seed(IMPORT).retired}
     examples = {
         item_id: item.file.content
@@ -77,7 +85,8 @@ def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
         if item_id not in retired and isinstance(item.file.content, FewShotExampleContent)
     }
     worked = sorted(e.name for e in examples.values() if e.expected_violations is None)
-    vitae = imported["01a1a362-d9a7-721c-b2c5-e7d70c2c49df"].file.content
+    tagged = sorted(e.name for e in examples.values() if UPSTREAM_EXAMPLE_TAG in e.tags)
+    vitae = imported[VITAE_SKILL].file.content
 
     assert all(isinstance(held[item_id].file.content, FewShotExampleContent) for item_id in retired)
     assert worked == [
@@ -85,8 +94,28 @@ def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
         "RG V 01099: Conradus Dingelstede (Daniel's corrected DMW run)",
         "RG V 01928: Fredericus Gresser, head and regest 9 (Daniel's corrected DMW run)",
     ]
+    assert tagged == worked
     assert isinstance(vitae, SkillContent)
-    assert all(name.removesuffix(" (Daniel's corrected DMW run)") in vitae.body for name in worked)
+    assert f"the query `{UPSTREAM_EXAMPLE_TAG}`" in vitae.body
+
+
+def test_the_extraction_profile_skill_reads_the_profile_rg_binds(
+    imported: dict[str, SeedItem],
+) -> None:
+    """By role, so the skill reads the profile this seed writes and every version an import
+    moves it to, never a version pinned before (his D-5)."""
+    skill = imported[PROFILE_SKILL].file.content
+    bindings = imported[BINDINGS].file.content
+    assert isinstance(skill, SkillContent)
+    assert isinstance(bindings, ArtifactContent)
+    assert isinstance(bindings.content, dict)
+    roles = bindings.content["roles"]
+    assert isinstance(roles, dict)
+
+    (bundled,) = (file for file in skill.files if isinstance(file, BundledArtifact))
+    assert bundled.artifact == RoleItemSelector(role="extraction_profile")
+    assert roles["extraction_profile"] == PROFILE
+    assert PROFILE in imported
 
 
 def test_each_worked_vita_reads_the_head_and_regests_its_run_quotes(
@@ -94,7 +123,10 @@ def test_each_worked_vita_reads_the_head_and_regests_its_run_quotes(
 ) -> None:
     for item in imported.values():
         example = item.file.content
-        if not isinstance(example, FewShotExampleContent):
+        if (
+            not isinstance(example, FewShotExampleContent)
+            or example.expected_violations is not None
+        ):
             continue
         store = pyoxigraph.Store()
         store.load(example.output_turtle.encode(), format=pyoxigraph.RdfFormat.TURTLE)

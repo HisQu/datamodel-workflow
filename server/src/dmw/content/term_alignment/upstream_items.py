@@ -56,6 +56,9 @@ PINNED_KINDS: Final = (
     ProjectItemKind.DERIVATION_RULE,
 )
 """The kinds of item a pin may bind a file to."""
+UPSTREAM_EXAMPLE_TAG: Final = "upstream"
+"""The tag of every few-shot example an import pins: a skill finds a project's pinned
+examples by it (`find_process_items`), however many its curators pin later."""
 
 
 def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyItemContent:
@@ -83,6 +86,24 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
             )
 
 
+def upstream_file_text(content: AnyItemContent) -> str | None:
+    """The upstream file as `content` keeps it (`with_upstream_file`); `None` for a skill,
+    whose `SKILL.md` is rendered from several fields, and for a kind that takes no file."""
+    match content:
+        case OntologyModuleContent() | ShapesContent():
+            return content.turtle
+        case DerivationRuleContent():
+            return content.sparql
+        case FewShotExampleContent():
+            return content.output_turtle
+        case ArtifactContent(media_type=ArtifactMediaType.MARKDOWN) if isinstance(
+            content.content, str
+        ):
+            return content.content
+        case _:
+            return None
+
+
 @dataclass(frozen=True, slots=True)
 class EntryInput:
     """A corpus entry as a new example's input: its text and its document version."""
@@ -98,8 +119,9 @@ def new_pinned_item(
     """A new item of `kind` holding the upstream file `text` at `path` of the repository
     `source` names, as an import adds it (`upstream_changes`), named by its file name: a
     module, shapes graph (inference none, which its curators may change), derivation rule,
-    Markdown guide, or few-shot example whose input is `entry`. Anything the file doesn't
-    hold starts empty, and later imports keep what the curators set (`with_upstream_file`)."""
+    Markdown guide, or few-shot example whose input is `entry`, tagged
+    `UPSTREAM_EXAMPLE_TAG`. Anything the file doesn't hold starts empty, and later imports
+    keep what the curators set (`with_upstream_file`)."""
     name = fitted_name(path.rsplit("/", 1)[-1])
     shell: AnyItemContent
     match kind:
@@ -129,7 +151,7 @@ def new_pinned_item(
                 source=entry.source,
                 output_turtle="",
                 notes=f"{path} from {source}; the pins name its commit.",
-                tags=(),
+                tags=(UPSTREAM_EXAMPLE_TAG,),
             )
         case _:
             raise DmwError(

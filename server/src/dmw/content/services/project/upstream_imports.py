@@ -66,6 +66,7 @@ from dmw.content.term_alignment.upstream_items import (
     PINNED_KINDS,
     EntryInput,
     derived_item_sha256,
+    upstream_file_text,
     with_upstream_file,
 )
 from dmw.content.term_alignment.upstream_modules import (
@@ -197,7 +198,12 @@ class UpstreamImports:
                 lambda: self._planned(pinned, wanted, read, changes, entries)
             )
             stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
-            lost = lost_local_edits(pinned.pins, plan, stored)
+            files = {
+                module: text
+                for module, found in pinned.modules.items()
+                if (text := upstream_file_text(found.content)) is not None
+            }
+            lost = lost_local_edits(pinned.pins, plan, stored, files)
             if lost:
                 modules: list[JsonValue] = [*lost]
                 pinned_commits: list[JsonValue] = [
@@ -423,10 +429,14 @@ class UpstreamImports:
         """The key to propose `commit` under: the one whose change set binds what the pins
         bind now, so a change set is resumed only for the import it stands for. A change set
         stored under the key used before keys named the binding (`legacy_follow_key`) is
-        resumed while its base binds the same; else the import gets its own (`follow_key`)."""
+        resumed while its base binds the same, unless the import adds or retires items, which
+        that change set never did; else the import gets its own (`follow_key`)."""
         binding = binding_of(pinned.pins, wanted.repository)
         key = follow_key(pinned.pins, wanted, commit, changes)
-        for candidate in (key, legacy_follow_key(pinned.pins, wanted, commit)):
+        legacy: tuple[str, ...] = (
+            () if changes else (legacy_follow_key(pinned.pins, wanted, commit),)
+        )
+        for candidate in (key, *legacy):
             record = await self._change_sets.keyed_change_set(project_id, candidate)
             if record is None:
                 continue
