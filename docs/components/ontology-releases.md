@@ -63,7 +63,8 @@ describes the module as `dcterms:isPartOf` the ontology, without declaring it an
 `owl:Ontology`, so the edit file keeps one header. A statement goes to a module when it names
 one of the module's terms or the module itself; statements joined by a blank node stay
 together. A term two parts define, or a statement naming terms of two modules, is refused, and
-so is a target that names no module paths for a release with modules. The main artefact is the
+so is a target that names no module paths for a release with modules. For an ontology without
+modules, a target's module paths write nothing, so one target can serve both. The main artefact is the
 core as authored, not the closure: ODK's default `primary_release: full` would publish
 inferred triples a reader did not write, so DMW takes ODK's `base` option for the main
 artefact and keeps `full` beside it. Johannes asked to "follow the ODK standards all the way"

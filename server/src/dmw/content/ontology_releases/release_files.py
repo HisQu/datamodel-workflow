@@ -105,9 +105,9 @@ def release_files(
     modules: Mapping[str, Mapping[ReleaseArtefact, bytes]],
 ) -> tuple[ReleaseFile, ...]:
     """Every path the target names, with its artefact's bytes, in path order; a module
-    artefact's paths once for each of `modules` by name. A target that names an artefact the
-    release does not have, one path twice, or no `module` path for a release with modules, is
-    refused: a module is never left out unseen."""
+    artefact's paths once for each of `modules` by name, so none for an ontology without
+    modules. A target that names an artefact the release does not have, one path twice, or no
+    `module` path for a release with modules, is refused: a module is never left out unseen."""
     if modules and ReleaseArtefact.MODULE not in target.files:
         named = ", ".join(sorted(modules))
         message = f"The release has modules ({named}); the target names no module paths."
@@ -136,16 +136,13 @@ def _contents(
     artefacts: Mapping[ReleaseArtefact, bytes],
     modules: Mapping[str, Mapping[ReleaseArtefact, bytes]],
 ) -> list[tuple[str | None, bytes]]:
-    found: list[tuple[str | None, bytes]]
     if artefact in _MODULE_ARTEFACTS:
-        found = [(name, parts[artefact]) for name, parts in sorted(modules.items())]
-    else:
-        content = artefacts.get(artefact)
-        found = [] if content is None else [(None, content)]
-    if not found:
+        return [(name, parts[artefact]) for name, parts in sorted(modules.items())]
+    content = artefacts.get(artefact)
+    if content is None:
         message = f"The release has no {artefact.value} artefact for the target to publish."
         raise ValueError(message)
-    return found
+    return [(None, content)]
 
 
 def release_branch(target: PublicationTarget, version: str) -> str:

@@ -124,6 +124,15 @@ def test_each_module_goes_to_the_module_paths_by_its_name() -> None:
     }
 
 
+def test_module_paths_write_nothing_for_an_ontology_without_modules() -> None:
+    # One target may serve several ontologies; DMW's library release found it (9 Dec gate).
+    target = _target({"main": ["onto.ttl"], "module": ["onto/{module}.ttl"]})
+
+    files = release_files(target, "2.1.0", _all_artefacts(), {})
+
+    assert [file.path for file in files] == ["onto.ttl"]
+
+
 def test_a_release_with_modules_needs_module_paths() -> None:
     modules = {"platform": {ReleaseArtefact.MODULE: b"platform"}}
 
