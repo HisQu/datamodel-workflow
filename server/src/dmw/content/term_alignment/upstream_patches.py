@@ -11,10 +11,15 @@ import read it (line endings made LF):
 - an operation the file holds already is skipped;
 - a removed value is taken out of the statement that holds it, which is re-laid alone in
   canonical layout with its slot's added values, and named (`relaid`);
-- other added values of a term in the file are a new statement after its last one; those of a
-  new term are appended.
+- other added values of a term in the file are folded into its statements, inserted just
+  before a closing `.`: onto the object list that ends a statement where it is the value's
+  predicate, otherwise as a new predicate at the end of the term's first statement. Where
+  that first statement holds a comment, they are a new statement after its last one instead;
+  those of a new term are appended.
 
-Every byte outside a re-laid statement stays, line endings included. A change that cannot be
+Written values follow the file's indentation, and an object list longer than a line of
+about 100 characters is written one object per line. Every byte outside a re-laid statement
+stays, line endings included. A change that cannot be
 placed exactly is refused (`CONTENT_VERSION_CONFLICT`, `_Refusal`) and its statement named, to
 be edited upstream by hand.
 """
@@ -24,12 +29,12 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.terms import BlankNode, Iri, RdfTriple
 from dmw.content.rdf.turtle_statements import UnsplittableTurtleError, turtle_statements
-from dmw.content.rdf.turtle_writer import subject_blocks
+from dmw.content.rdf.turtle_writer import INDENT, property_list, subject_blocks
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -43,6 +48,8 @@ type _Value = Term | frozenset[RdfTriple]
 """An IRI or literal, or a blank node object as all triples it holds, its own included."""
 type _Slot = tuple[Iri, Iri]
 type _Slots = defaultdict[_Slot, set[_Value]]
+_WRAP_WIDTH: Final = 100
+"""Object lists whose line would pass this are written one object per line."""
 
 
 class _Refusal(StrEnum):
@@ -149,7 +156,7 @@ def _placed(
     edits: list[tuple[int, int, str]] = []
     relaid: list[str] = []
     pending = {slot: set(values) for slot, values in additions.items()}
-    last_of: dict[Iri, TurtleStatement] = {}
+    held_by: defaultdict[Iri, list[_Held]] = defaultdict(list)
     directives: list[str] = []
     for statement in statements:
         span = source[statement.start : statement.end]
@@ -159,7 +166,8 @@ def _placed(
         graph, prefixes = turtle.parsed("\n".join([*directives, span]))
         own = _slots(graph)
         line = source.count("\n", 0, statement.start) + 1
-        last_of.update((slot[0], statement) for slot in own)
+        for subject in dict.fromkeys(slot[0] for slot in own):
+            held_by[subject].append(_Held(statement, "\n".join(directives)))
         hit = [slot for slot, values in removals.items() if values & own.get(slot, set())]
         if not hit:
             continue
@@ -173,23 +181,151 @@ def _placed(
             relaid.append(f"{owner.value} (line {line})")
         else:
             edits.append((statement.start, _past_space(source, statement.end), ""))
-    by_owner: defaultdict[Iri, dict[_Slot, set[_Value]]] = defaultdict(dict)
-    for slot, values in pending.items():
-        by_owner[slot[0]][slot] = values
     _, all_prefixes = turtle.parsed("\n".join(directives))
-    appended: list[str] = []
-    for owner, slots in sorted(by_owner.items(), key=lambda entry: entry[0].value):
-        block = _block(_triples(slots), all_prefixes, newline)
-        if (last := last_of.get(owner)) is None:
-            appended.append(block)
-        else:
-            at = _line_after(source, last.end)
-            edits.append((at, at, f"{newline}{block}{newline}"))
+    appended = _added(
+        source,
+        pending=pending,
+        held_by=held_by,
+        prefixes=all_prefixes,
+        turtle=turtle,
+        edits=edits,
+    )
     text = _edited(source, edits)
     if appended:
         gap = newline * 2
         text = f"{text.rstrip()}{gap}{gap.join(appended)}{newline}"
     return text, tuple(relaid)
+
+
+def _added(  # noqa: PLR0913 - the file, what to add and where its terms stand
+    source: str,
+    *,
+    pending: Mapping[_Slot, set[_Value]],
+    held_by: Mapping[Iri, list[_Held]],
+    prefixes: Mapping[str, str],
+    turtle: _Turtle,
+    edits: list[tuple[int, int, str]],
+) -> list[str]:
+    """Places the values added to terms the file holds into `edits`, folded where it can be
+    and a new statement after the term's last one where not; the blocks of new terms, to
+    append."""
+    newline = "\r\n" if "\r\n" in source else "\n"
+    by_owner: defaultdict[Iri, dict[_Slot, set[_Value]]] = defaultdict(dict)
+    for slot, values in pending.items():
+        by_owner[slot[0]][slot] = values
+    appended: list[str] = []
+    for owner, slots in sorted(by_owner.items(), key=lambda entry: entry[0].value):
+        block = _block(_triples(slots), prefixes, newline)
+        if not (held := held_by.get(owner)):
+            appended.append(block)
+        elif (folded := _folded(source, owner, held, slots, turtle)) is not None:
+            edits.extend(folded)
+        else:
+            at = _line_after(source, held[-1].statement.end)
+            edits.append((at, at, f"{newline}{block}{newline}"))
+    return appended
+
+
+@dataclass(frozen=True, slots=True)
+class _Held:
+    """A statement that holds values of a named term, and the directives before it."""
+
+    statement: TurtleStatement
+    directives: str
+
+
+def _folded(
+    source: str, owner: Iri, held: list[_Held], slots: Mapping[_Slot, set[_Value]], turtle: _Turtle
+) -> list[tuple[int, int, str]] | None:
+    """`owner`'s added values folded into its statements, every byte of them kept: a value of
+    the predicate whose object list ends a statement onto that list, the others as new
+    predicates at the end of the term's first statement, each inserted just before the closing
+    `.`. None when that first statement holds a comment or a fold is not exact."""
+    if held[0].statement.commented:
+        return None
+    newline = "\r\n" if "\r\n" in source else "\n"
+    remaining = dict(slots)
+    pieces: defaultdict[int, list[str]] = defaultdict(list)
+    placed: defaultdict[int, dict[_Slot, set[_Value]]] = defaultdict(dict)
+    for index, entry in enumerate(held):
+        if entry.statement.commented:
+            continue
+        own, prefixes = turtle.parsed(f"{entry.directives}\n{_span(source, entry)}")
+        for slot in [slot for slot in remaining if slot in _slots(own)]:
+            piece = _onto_list(owner, {slot: remaining[slot]}, prefixes, _indent(source, entry))
+            if _exact(source, entry, piece, {slot: remaining[slot]}, turtle):
+                pieces[index].append(piece)
+                placed[index][slot] = remaining.pop(slot)
+                break  # one object list ends a statement
+    if remaining:
+        _, prefixes = turtle.parsed(held[0].directives)
+        indent = _indent(source, held[0])
+        lists = property_list(
+            CanonicalGraph(_triples(remaining)),
+            owner,
+            prefixes=prefixes,
+            indent=indent,
+            first_column=len(indent),
+            wrap_width=_WRAP_WIDTH,
+        )
+        pieces[0].append(f" ;\n{indent}{lists}")
+        placed[0].update(remaining)
+    edits: list[tuple[int, int, str]] = []
+    for index, texts in sorted(pieces.items()):
+        insertion = "".join(texts)
+        if not _exact(source, held[index], insertion, placed[index], turtle):
+            return None
+        at = _closing(source, held[index].statement)
+        edits.append((at, at, insertion.replace("\n", newline)))
+    return edits
+
+
+def _onto_list(
+    owner: Iri, slot: Mapping[_Slot, set[_Value]], prefixes: Mapping[str, str], indent: str
+) -> str:
+    """The slot's values as more objects of the list that ends a statement, one per line."""
+    lists = property_list(
+        CanonicalGraph(_triples(slot)),
+        owner,
+        prefixes=prefixes,
+        indent=indent,
+        first_column=_WRAP_WIDTH,  # more than one object: one per line
+        wrap_width=_WRAP_WIDTH,
+    )
+    return f" ,\n{indent}{INDENT}{lists.split(' ', 1)[1]}"
+
+
+def _exact(
+    source: str, entry: _Held, insertion: str, slots: Mapping[_Slot, set[_Value]], turtle: _Turtle
+) -> bool:
+    """Whether the statement with `insertion` holds exactly its triples and the slots' values."""
+    at = _closing(source, entry.statement)
+    changed = source[entry.statement.start : at] + insertion + source[at : entry.statement.end]
+    before, _ = turtle.parsed(f"{entry.directives}\n{_span(source, entry)}")
+    try:
+        after, _ = turtle.parsed(f"{entry.directives}\n{changed}")
+    except DmwError:
+        return False
+    return after == CanonicalGraph(before.triples | _triples(slots))
+
+
+def _span(source: str, entry: _Held) -> str:
+    return source[entry.statement.start : entry.statement.end]
+
+
+def _closing(source: str, statement: TurtleStatement) -> int:
+    """Where a fold goes: before the closing `.` and the spaces just before it."""
+    at = statement.end - 1
+    while at > statement.start and source[at - 1] in " \t":
+        at -= 1
+    return at
+
+
+def _indent(source: str, entry: _Held) -> str:
+    """The statement's predicate indent: its least indented later line; INDENT for one line."""
+    lines = _span(source, entry).replace("\r\n", "\n").split("\n")[1:]
+    indents = [line[: len(line) - len(line.lstrip())] for line in lines if line.strip()]
+    return min(indents, key=len) if indents else INDENT
 
 
 def _slots(graph: CanonicalGraph) -> _Slots:
@@ -232,7 +368,7 @@ def _triples(slots: Mapping[_Slot, Iterable[_Value]]) -> frozenset[RdfTriple]:
 
 
 def _block(triples: frozenset[RdfTriple], prefixes: Mapping[str, str], newline: str) -> str:
-    blocks = subject_blocks(CanonicalGraph(triples), prefixes=prefixes)
+    blocks = subject_blocks(CanonicalGraph(triples), prefixes=prefixes, wrap_width=_WRAP_WIDTH)
     return "\n\n".join(blocks).replace("\n", newline)
 
 
