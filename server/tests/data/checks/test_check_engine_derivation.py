@@ -128,11 +128,13 @@ async def _run(
         await engine.stop()
 
 
-async def _derive(rules: tuple[DerivationRule, ...]) -> DerivedGraph:
+async def _derive(
+    rules: tuple[DerivationRule, ...], *, model: RdfGraphSource = MODEL
+) -> DerivedGraph:
     engine = _engine()
     engine.start()
     try:
-        return await engine.derive((MODEL,), (DATA,), rules)
+        return await engine.derive((model,), (DATA,), rules)
     finally:
         await engine.stop()
 
@@ -193,6 +195,25 @@ async def test_the_derived_graph_holds_what_follows_and_nothing_recorded() -> No
     assert not any("#accepts>" in line for line in lines)
     assert lines == sorted(lines)
     assert await _derive((STATUS_RULE,)) == derived
+
+
+async def test_the_derived_graph_names_no_blank_node_from_the_model() -> None:
+    # A class restriction makes every claim a member of an unnamed class. Nothing outside
+    # this run can name that node, and its label changes with each parse, so the derived
+    # graph leaves it out and stays the same from run to run.
+    restricted = RdfGraphSource(
+        name="model",
+        turtle=MODEL.turtle
+        + b"ex:Claim rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:status ;"
+        + b" owl:someValuesFrom ex:Decision ] .\n",
+    )
+
+    derived = await _derive((STATUS_RULE,), model=restricted)
+
+    assert derived.problem is None
+    assert b"_:" not in derived.n_triples
+    assert b"#status>" in derived.n_triples
+    assert await _derive((STATUS_RULE,), model=restricted) == derived
 
 
 async def test_rules_and_reasoning_repeat_until_nothing_is_new() -> None:

@@ -245,20 +245,28 @@ class InstanceDataService:
         model gives alone, a readiness rehearsal's control (ADR-0045 D3)."""
         return await self._run(content_version, b"", kind="model-alone", questions=questions)
 
-    async def derived(self, content_version: CollectionVersionRef, graph: bytes) -> DerivedGraph:
-        """What follows from `graph` under the version's model and derivation rules, its
-        libraries' included (checks.md DR-2): rebuilt on every call, never stored. A run that
-        cannot build it says why in `problem`. A version without rules reasons for nothing a
-        reader is shown, so it skips the engine and derives nothing."""
+    async def derived(
+        self, content_version: CollectionVersionRef, graphs: Sequence[bytes]
+    ) -> tuple[DerivedGraph, ...]:
+        """What follows from each of `graphs` alone under the version's model and derivation
+        rules, its libraries' included (checks.md DR-2): rebuilt on every call, never stored.
+        The version is read once for all of them. A run that cannot build one says why in its
+        `problem`. A version without rules reasons for nothing a reader is shown, so it skips
+        the engine and derives nothing."""
         request, _ = await in_worker_thread(
             lambda: self._version_request(content_version, context_graphs=False)
         )
         if not request.derivation_rules:
-            return DerivedGraph(n_triples=b"")
-        return await self._context.check_engine.derive(
-            request.model,
-            (RdfGraphSource(name="instance data", turtle=graph),),
-            request.derivation_rules,
+            return tuple(DerivedGraph(n_triples=b"") for _ in graphs)
+        return tuple(
+            [
+                await self._context.check_engine.derive(
+                    request.model,
+                    (RdfGraphSource(name="instance data", turtle=graph),),
+                    request.derivation_rules,
+                )
+                for graph in graphs
+            ]
         )
 
     def _version_request(

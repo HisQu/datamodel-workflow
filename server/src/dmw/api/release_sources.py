@@ -66,7 +66,8 @@ class ContentReleaseSources:
         return await self._content.instance_data.check_published(content_version, graph)
 
     async def derived(self, content_version: CollectionVersionRef, graph: bytes) -> DerivedGraph:
-        return await self._content.instance_data.derived(content_version, graph)
+        (derived,) = await self._content.instance_data.derived(content_version, (graph,))
+        return derived
 
     async def check_instance_data(
         self,

@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Final, Self
 
 import pyoxigraph
 import reasonable
-from rdflib import OWL, RDF, Dataset, Graph, URIRef
+from rdflib import OWL, RDF, BNode, Dataset, Graph, URIRef
 
 from dmw.data.checks.derivation import MAXIMUM_DERIVATION_ROUNDS, no_fixpoint, rule_triples
 from dmw.data.checks.outcomes import CheckCannotRun
@@ -239,18 +239,19 @@ class CheckGraphs:
     def derived_n_triples(self, data: Sequence[RdfGraphSource]) -> bytes:
         """The derived graph of `data` (DR-2): the closure's triples that are not asserted,
         about an IRI that `data` describes or only a rule names, never about a term the data
-        model describes; as sorted N-Triples, so equal inputs give equal bytes. Blank nodes
-        are left out: parsed apart, they have no name to find them by (extraction data has
-        none, K-9)."""
+        model describes; as sorted N-Triples, so equal inputs give equal bytes. A triple with
+        a blank node is left out: its label changes with every parse, and outside this run
+        nothing names it (extraction data has none, K-9; the data model's restrictions do)."""
         described = Graph(bind_namespaces="none")
         for source in data:
             parse_turtle_graph(source, into=described)
         modelled = set(self.asserted.subjects()) - set(described.subjects())
         derived = Graph(bind_namespaces="none")
         for triple in self.closure():
-            subject = triple[0]
+            subject, _, object_ = triple
             if (
                 isinstance(subject, URIRef)
+                and not isinstance(object_, BNode)
                 and subject not in modelled
                 and triple not in self.asserted
             ):
