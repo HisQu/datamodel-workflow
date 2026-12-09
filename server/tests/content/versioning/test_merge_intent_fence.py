@@ -24,6 +24,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.fencing import FencingToken
 from dmw.kernel.ids import UserId
 from tests.content.reviews.test_reviews import MODEL_CURATOR, _renaming_change_set
+from tests.support import in_a_team_by_default
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -47,7 +48,9 @@ async def test_a_stale_holder_cannot_record_merge_intent(
     change_set = view.record.change_set_id
     change_sets = content_module.change_sets
     covered = frozenset({module, question})
-    review = await content_module.reviews.review_view(change_set, caller_covered=covered)
+    review = await content_module.reviews.review_view(
+        change_set, caller_covered=covered, second_reviewer_required=in_a_team_by_default
+    )
     assert review.change_set.check_run is not None
     assert review.conflict_check is not None
     acknowledgement = AcknowledgementRequest(
@@ -123,5 +126,7 @@ async def test_one_merge_intent_stands_per_head(content_module: ContentModule) -
 
     assert await content_module.change_sets.record_decision(first) == first
     assert await content_module.change_sets.record_decision(second) == first
-    review = await content_module.reviews.review_view(change_set, caller_covered=frozenset())
+    review = await content_module.reviews.review_view(
+        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+    )
     assert [decision.decision_id for decision in review.decisions] == [first.decision_id]

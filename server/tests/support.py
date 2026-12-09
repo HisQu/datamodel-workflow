@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.config import (
     ENVIRONMENT_VARIABLE_PREFIX,
+    ROUTINE_CHANGE_KINDS,
     TEST_ENVIRONMENT_VARIABLE_PREFIX,
     DmwSettings,
     load_settings,
@@ -18,14 +19,18 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io
-    from collections.abc import Collection, Iterable
+    from collections.abc import Callable, Collection, Iterable
     from pathlib import Path
 
     import pytest
     from pydantic import JsonValue
 
-    from dmw.accounts import Principal
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.accounts import ItemKindName, Principal
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.reviews import ReviewDecision
+    from dmw.kernel.config import ChangeKind
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, UserId
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
 LIBRARY_INSTALL_MARKER: Final = "library_install"
@@ -81,6 +86,41 @@ class FakePins:
         self.asked.append((project_id, named))
         if named & self.refused:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
+
+
+def sole_curator(_author: UserId, _kind: ChangeKind, _item: ItemLocation) -> bool:
+    """Module A's self-merge answer (ADR-0028-D3) where the author is the project's only
+    member: under the shipped rows their own coverage of every class counts."""
+    return False
+
+
+def in_a_team_by_default(_author: UserId, kind: ChangeKind, _item: ItemLocation) -> bool:
+    """Module A's self-merge answer in a team project under the shipped rows: an author's own
+    coverage of a data model, executable or governance change needs another curator; of a
+    routine one it counts."""
+    return kind not in ROUTINE_CHANGE_KINDS
+
+
+async def decisions_of(
+    content: ContentModule, change_set_id: ChangeSetId
+) -> tuple[ReviewDecision, ...]:
+    """A change set's recorded review decisions, as its review page lists them."""
+    page = await content.reviews.review_view(
+        change_set_id, caller_covered=frozenset(), second_reviewer_required=sole_curator
+    )
+    return page.decisions
+
+
+@dataclass(frozen=True, slots=True)
+class FakeMergeRules:
+    """Module A's merge rules for tool tests: the project's only member, whose own coverage of
+    every class counts."""
+
+    async def second_reviewer_rule(
+        self, project_id: ProjectId
+    ) -> Callable[[UserId, ChangeKind, ItemKindName, ItemId], bool]:
+        del project_id
+        return lambda _author, _kind, _item_kind, _item: False
 
 
 @dataclass(frozen=True, slots=True)

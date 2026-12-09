@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.reviews.model import ReviewDecisionKind
+from dmw.content.reviews.rules import no_author
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
@@ -98,4 +99,5 @@ class SystemChanges:
             covered_items=frozenset(),
             comment=reason,
             actor=actor,
+            second_reviewer_required=no_author,  # a scrap counts no coverage
         )

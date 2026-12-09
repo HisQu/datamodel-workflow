@@ -31,7 +31,6 @@ from dmw.content.reviews.rules import (
     ReviewRestrictions,
     approvals_missing,
     counted_coverage,
-    every_author,
     review_restrictions,
     review_summary,
     uncovered_items,
@@ -105,7 +104,7 @@ class ReviewService:
         *,
         caller_covered: frozenset[ItemLocation],
         caller: UserId | None = None,
-        second_reviewer_required: SecondReviewerRequired = every_author,
+        second_reviewer_required: SecondReviewerRequired,
         merge_blocks: bool = True,
         own_work: frozenset[ItemLocation] = frozenset(),
     ) -> ReviewView:
@@ -148,7 +147,7 @@ class ReviewService:
         comment: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
-        second_reviewer_required: SecondReviewerRequired = every_author,
+        second_reviewer_required: SecondReviewerRequired,
         thread_answer: ThreadAnswer | None = None,
     ) -> ReviewView:
         """Approve, request changes (send back) or scrap, on exactly `reviewed_head`. An
@@ -217,7 +216,7 @@ class ReviewService:
         reason: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
-        second_reviewer_required: SecondReviewerRequired = every_author,
+        second_reviewer_required: SecondReviewerRequired,
         release: ReleaseNote | None = None,
         fence: FencingToken | None = None,
     ) -> ReviewView:
@@ -297,7 +296,7 @@ class ReviewService:
         acknowledgement: AcknowledgementRequest | None,
         reason: str,
         actor: UserId,
-        second_reviewer_required: SecondReviewerRequired = every_author,
+        second_reviewer_required: SecondReviewerRequired,
         release: ReleaseNote | None = None,
     ) -> None:
         """Raise what `merge` would refuse with, writing nothing. A curator asks to merge
@@ -359,7 +358,7 @@ class ReviewService:
         caller: UserId,
         coverage_of: CoverageOf,
         limit: int,
-        second_reviewer_required: SecondReviewerRequired = every_author,
+        second_reviewer_required: SecondReviewerRequired,
     ) -> list[ReviewListEntry]:
         """The project's change sets for one view of the review list, newest first."""
         records: list[ChangeSetRecord] = []

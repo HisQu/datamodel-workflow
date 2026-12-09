@@ -34,7 +34,7 @@ from dmw.threads import (
     TurnTools,
 )
 from dmw.threads.memories.domain.index import READ_AND_SAVE_HEADING, READ_ONLY_HEADING
-from tests.support import FakePins, at, each
+from tests.support import FakeMergeRules, FakePins, at, each
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 
@@ -338,6 +338,7 @@ def _tool_context(world: World, thread_id: ThreadId) -> ToolContext:
         active=cast("ActiveTurn", _Active(_Turn(TurnId.generate()), _Request(step_key=None))),
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
         pins=FakePins(),
+        merge_rules=FakeMergeRules(),
         settings=world.threads.settings.mcp_endpoint,
     )
 

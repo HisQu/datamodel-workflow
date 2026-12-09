@@ -252,10 +252,17 @@ def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
     assert (file.path, file.moved, file.relaid) == (PROCESS_PATH, False, ())
     original, patched = changed.decode().splitlines(), file.content.decode().splitlines()
     opcodes = difflib.SequenceMatcher(a=original, b=patched, autojunk=False).get_opcodes()
-    assert {tag for tag, *_ in opcodes} == {"equal", "insert"}
-    inserted = " ".join(
-        line for tag, _a, _b, b1, b2 in opcodes if tag == "insert" for line in patched[b1:b2]
-    )
-    assert "StepDefinition" in inserted
+    assert {tag for tag, *_ in opcodes} <= {"equal", "insert", "replace"}
+    # Only inserted: a value folded into a term's statement changes its closing line, so every
+    # character of each changed original block still stands, in order, in its new block.
+    for tag, a1, a2, b1, b2 in opcodes:
+        if tag == "replace":
+            new = iter("\n".join(patched[b1:b2]))
+            assert all(character in new for character in "\n".join(original[a1:a2]))
+    changes = [(b1, b2) for tag, _a1, _a2, b1, b2 in opcodes if tag != "equal"]
+    inserted = " ".join(line for b1, b2 in changes for line in patched[b1:b2])
+    # Folded into the term's own block: the subject line that opens it is StepDefinition's.
+    opening = next(line for line in reversed(patched[: changes[0][0] + 1]) if line[:1].isalpha())
+    assert opening.startswith("dmwp:StepDefinition ")
     assert '"unit of work"@en' in inserted
     assert '"Arbeitseinheit"@de' in inserted

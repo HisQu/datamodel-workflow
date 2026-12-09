@@ -38,7 +38,7 @@ from tests.content.versioning.proposal_erasure_support import (
     store_of,
 )
 from tests.fictional_ontologies import PREFIXES
-from tests.support import admit_any_pins
+from tests.support import admit_any_pins, in_a_team_by_default
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -187,6 +187,7 @@ async def test_a_scrapped_proposal_shaped_like_the_purged_ones_goes_whole(
         covered_items=frozenset(),
         comment="A try-out",
         actor=CURATOR,
+        second_reviewer_required=in_a_team_by_default,
     )
     scrapped = await content_module.change_sets.change_set(change_set_id)
     await content_module.change_sets.confirm_delivered(

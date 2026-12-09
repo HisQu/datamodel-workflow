@@ -8,14 +8,14 @@ from unittest.mock import AsyncMock
 import pytest
 
 from dmw.content.public.project import ReplaceItem
-from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKind, no_author
+from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.reviews import reviews as review_service
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.conflicts.test_conflict_check import CORE, _core
 from tests.content.reviews.test_reviews import MODEL_CURATOR, _renaming_change_set
-from tests.support import admit_any_pins
+from tests.support import admit_any_pins, in_a_team_by_default, sole_curator
 
 RENAMED: Final = CORE.replace("ex:Monk", "ex:Monastic")
 INCONSISTENT: Final = (
@@ -38,7 +38,9 @@ async def test_merge_retry_preserves_one_decision_and_acknowledgement(
     view, module, question = await _renaming_change_set(content_module)
     change_set = view.record.change_set_id
     covered = frozenset({module, question})
-    review = await content_module.reviews.review_view(change_set, caller_covered=covered)
+    review = await content_module.reviews.review_view(
+        change_set, caller_covered=covered, second_reviewer_required=in_a_team_by_default
+    )
     assert review.change_set.check_run is not None
     assert review.conflict_check is not None
     acknowledgement = AcknowledgementRequest(
@@ -55,7 +57,7 @@ async def test_merge_retry_preserves_one_decision_and_acknowledgement(
             acknowledgement=acknowledgement,
             reason="Reviewed fictional rename.",
             actor=MODEL_CURATOR,
-            second_reviewer_required=no_author,
+            second_reviewer_required=sole_curator,
         )
 
     with monkeypatch.context() as patch:
@@ -89,7 +91,9 @@ async def test_merge_retry_preserves_one_decision_and_acknowledgement(
     assert len(decisions) == (0 if boundary == "decision" else 1)
     await merge()
     await merge()
-    recovered = await content_module.reviews.review_view(change_set, caller_covered=covered)
+    recovered = await content_module.reviews.review_view(
+        change_set, caller_covered=covered, second_reviewer_required=in_a_team_by_default
+    )
     assert recovered.change_set.record.state is ChangeSetState.MERGED
     assert len(recovered.decisions) == 1
     decision = recovered.decisions[0]
@@ -143,7 +147,7 @@ async def test_a_merge_recorded_on_an_unchecked_head_is_retried_only_once_checke
             ),
             reason="Reviewed fictional rename.",
             actor=MODEL_CURATOR,
-            second_reviewer_required=no_author,
+            second_reviewer_required=sole_curator,
         )
 
     with monkeypatch.context() as earlier_release:

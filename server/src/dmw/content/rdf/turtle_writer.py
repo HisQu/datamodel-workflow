@@ -57,10 +57,31 @@ def turtle_text(
     return "\n\n".join(sections) + "\n"
 
 
-def subject_blocks(graph: CanonicalGraph, *, prefixes: Mapping[str, str]) -> list[str]:
+def subject_blocks(
+    graph: CanonicalGraph, *, prefixes: Mapping[str, str], wrap_width: int | None = None
+) -> list[str]:
     """The graph's statements alone, one canonical block per subject, written with
-    `prefixes` but declaring none: for text spliced into a document that declares them."""
-    return _TurtleWriter(graph, _PrefixTable.of(prefixes)).subject_blocks()
+    `prefixes` but declaring none: for text spliced into a document that declares them.
+    With `wrap_width`, an object list whose line would pass that many characters is written
+    one object per line, indented one step further, as hand-written files are; canonical
+    Turtle (`turtle_text`) never wraps, so stored items keep their form."""
+    return _TurtleWriter(graph, _PrefixTable.of(prefixes), wrap_width).subject_blocks()
+
+
+def property_list(  # noqa: PLR0913 - one subject's lists and where they stand, by keyword
+    graph: CanonicalGraph,
+    subject: Subject,
+    *,
+    prefixes: Mapping[str, str],
+    indent: str,
+    first_column: int,
+    wrap_width: int,
+) -> str:
+    """`subject`'s predicate-object lists alone, without the subject or the closing `.`: the
+    first starts at `first_column`, each other on its own line at `indent`, long object lists
+    wrapped as `subject_blocks` wraps them. For lists folded into a statement a file holds."""
+    writer = _TurtleWriter(graph, _PrefixTable.of(prefixes), wrap_width)
+    return writer.property_list(subject, indent, first_column)
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,8 +103,11 @@ class _PrefixTable:
 
 
 class _TurtleWriter:
-    def __init__(self, graph: CanonicalGraph, prefix_table: _PrefixTable) -> None:
+    def __init__(
+        self, graph: CanonicalGraph, prefix_table: _PrefixTable, wrap_width: int | None = None
+    ) -> None:
         self._prefix_table = prefix_table
+        self._wrap_width = wrap_width
         properties: defaultdict[Subject, defaultdict[Iri, list[Term]]] = defaultdict(
             lambda: defaultdict(list)
         )
@@ -125,15 +149,25 @@ class _TurtleWriter:
             subject_text = self._label(subject)
         else:
             subject_text = self._prefix_table.iri(subject)
-        return f"{subject_text} {self._property_list(subject, INDENT)} ."
+        lists = self.property_list(subject, INDENT, len(subject_text) + 1)
+        return f"{subject_text} {lists} ."
 
-    def _property_list(self, subject: Subject, indent: str) -> str:
-        parts = [
-            f"{self._predicate(predicate)} "
-            + " , ".join(self._object(object_, indent) for object_ in objects)
-            for predicate, objects in self._properties.get(subject, [])
-        ]
+    def property_list(self, subject: Subject, indent: str, first_column: int) -> str:
+        parts: list[str] = []
+        column = first_column
+        for predicate, objects in self._properties.get(subject, []):
+            head = f"{self._predicate(predicate)} "
+            texts = [self._object(object_, indent) for object_ in objects]
+            part = head + " , ".join(texts)
+            if self._wraps(part, column, len(texts)):
+                part = head + f" ,\n{indent}{INDENT}".join(texts)
+            parts.append(part)
+            column = len(indent)
         return f" ;\n{indent}".join(parts)
+
+    def _wraps(self, part: str, column: int, objects: int) -> bool:
+        width = column + len(part.split("\n", 1)[0])
+        return self._wrap_width is not None and objects > 1 and width > self._wrap_width
 
     def _predicate(self, predicate: Iri) -> str:
         return "a" if predicate == RDF_TYPE else self._prefix_table.iri(predicate)
@@ -157,7 +191,7 @@ class _TurtleWriter:
         if node not in self._properties:
             return "[]"
         inner_indent = indent + INDENT
-        inner = self._property_list(node, inner_indent)
+        inner = self.property_list(node, inner_indent, len(inner_indent))
         return f"[\n{inner_indent}{inner}\n{indent}]"
 
     def _list_items(self, head: BlankNode) -> list[Term] | None:

@@ -12,7 +12,7 @@ from dmw.content.public.process import PromptContent, StepContent, StepStart
 from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
-from tests.support import FakePins, at, each
+from tests.support import FakeMergeRules, FakePins, at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, lookup_skill, use, workflow
 from tests.threads.waiting import wait_until
@@ -131,6 +131,7 @@ async def tool_context(world: World) -> tuple[ToolContext, LoadedThread, str]:
         active=active,
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
         pins=FakePins(),
+        merge_rules=FakeMergeRules(),
         settings=world.threads.settings.mcp_endpoint,
     )
     return context, loaded, skill
