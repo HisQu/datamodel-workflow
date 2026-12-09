@@ -14,6 +14,8 @@ each with its own `owl:Ontology` header: the core (`<ontology IRI>/core`, every 
 names no module term, under a copy of the ontology's header) and each module, which imports
 the core's version. A triple goes to a module when it names one of the module's terms or the
 module itself, as subject, predicate or object; triples joined by a blank node stay together.
+The core's copy renames the header only: a statement about the ontology in one of the core's own
+terms keeps the ontology's IRI.
 A term defined by two documents, a triple that names terms of two modules, or a module named
 `core` is refused.
 """
@@ -124,7 +126,10 @@ def release_parts(triples: Sequence[RdfTriple], header: ReleaseHeader) -> Releas
         (parts[named.pop()] if named else core).extend(group)
     if not modules:
         return ReleaseParts(main=tuple(triples), core=None, modules=())
-    released_core = _core(core, header)
+    own_terms = frozenset(
+        term for term, documents in definers.items() if documents == {header.ontology_iri}
+    )
+    released_core = _core(core, header, own_terms)
     return ReleaseParts(
         main=tuple(triples),
         core=released_core,
@@ -135,16 +140,20 @@ def release_parts(triples: Sequence[RdfTriple], header: ReleaseHeader) -> Releas
     )
 
 
-def _core(triples: list[RdfTriple], header: ReleaseHeader) -> ReleasedModule:
+def _core(
+    triples: list[RdfTriple], header: ReleaseHeader, own_terms: frozenset[Iri]
+) -> ReleasedModule:
     """The core under a copy of the ontology's header: its own IRI and version IRI, no prior
-    version (the core had none), the same imports, and part of the ontology."""
+    version (the core had none), the same imports, and part of the ontology. A statement about
+    the ontology in one of the core's own terms (`dmwp:literalType`) is content, not header: it
+    keeps the ontology's IRI, so it reads the same in every artefact."""
     ontology = Iri(header.ontology_iri)
     iri = f"{header.ontology_iri}/{CORE_NAME}"
     version_iri = f"{iri}/{header.version}"
     core = Iri(iri)
     renamed: list[RdfTriple] = [RdfTriple(core, IS_PART_OF, ontology)]
     for t in triples:
-        if t.subject != ontology:
+        if t.subject != ontology or t.predicate in own_terms:
             renamed.append(t)
         elif t.predicate == _VERSION_IRI:
             renamed.append(RdfTriple(core, _VERSION_IRI, Iri(version_iri)))
