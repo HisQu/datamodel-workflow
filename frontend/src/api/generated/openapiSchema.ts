@@ -18033,6 +18033,8 @@ export interface components {
             comment_required_for: string[];
             /** Documents */
             documents: components["schemas"]["RoundDocumentBody"][];
+            /** Erased */
+            erased: boolean[];
             error_types: components["schemas"]["LabelChoiceBody"];
             /** Judged */
             judged: number[];

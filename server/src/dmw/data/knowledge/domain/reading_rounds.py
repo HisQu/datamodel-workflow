@@ -258,6 +258,10 @@ def current_verdicts(
     ]
 
 
+RESULT_ERASED: Final = "result erased"
+"""A row's `document_state` once a result the document read was erased: its verdicts stay."""
+
+
 @dataclass(frozen=True, slots=True)
 class StatementRow:
     """One row per statement and annotator; an unjudged statement has an empty verdict."""
@@ -266,6 +270,8 @@ class StatementRow:
     item: int
     document: str
     sources: str
+    document_state: str
+    """Empty, or `RESULT_ERASED`: then only the verdicts given are rows, as given."""
     statement: int
     statement_digest: str
     annotator: str
@@ -281,6 +287,7 @@ class MissingItemRow:
     round_id: str
     item: int
     document: str
+    document_state: str
     annotator: str
     quote: str
     slot_type: str
@@ -296,39 +303,54 @@ class RoundExport:
 def round_export(
     reading_round: ReadingRound,
     digests: Mapping[int, Sequence[str]],
+    erased: frozenset[int],
     verdicts: Sequence[StatementVerdict],
     readings: Sequence[DocumentReading],
 ) -> RoundExport:
     """The rows the agreement statistics read, outside DMW: every annotator against every
-    statement of every item, and every missing item. Annotators by account ID only."""
+    statement of every item, and every missing item. An item whose result was erased has no
+    statements left to count: its verdicts are rows as given, marked. Annotators by account ID
+    only."""
     judged = {(v.item, v.number, v.annotator): v for v in current_verdicts(verdicts, digests)}
     seconds = {(reading.item, reading.annotator): reading.seconds for reading in readings}
-    statements = []
-    for index, item in enumerate(reading_round.items, start=1):
-        for number, digest in enumerate(digests.get(index, ()), start=1):
-            for annotator in reading_round.annotators:
-                verdict = judged.get((index, number, annotator))
-                statements.append(
-                    StatementRow(
-                        round_id=reading_round.round_id,
-                        item=index,
-                        document=item.document,
-                        sources=" ".join(item.sources),
-                        statement=number,
-                        statement_digest=digest,
-                        annotator=annotator,
-                        verdict="" if verdict is None else verdict.verdict.value,
-                        error_type="" if verdict is None else verdict.error_type or "",
-                        comment="" if verdict is None else verdict.comment,
-                        at="" if verdict is None else verdict.at.isoformat(),
-                        seconds_on_document=seconds.get((index, annotator), 0),
-                    )
-                )
+    state = {
+        index: RESULT_ERASED if index in erased else ""
+        for index in range(1, len(reading_round.items) + 1)
+    }
+    cells = [
+        (index, number, digest, annotator, judged.get((index, number, annotator)))
+        for index in range(1, len(reading_round.items) + 1)
+        for number, digest in enumerate(digests.get(index, ()), start=1)
+        for annotator in reading_round.annotators
+    ] + [
+        (v.item, v.number, v.statement_digest, v.annotator, v)
+        for v in sorted(verdicts, key=lambda v: (v.item, v.number, v.annotator))
+        if v.item in erased
+    ]
+    statements = tuple(
+        StatementRow(
+            round_id=reading_round.round_id,
+            item=index,
+            document=reading_round.items[index - 1].document,
+            sources=" ".join(reading_round.items[index - 1].sources),
+            document_state=state[index],
+            statement=number,
+            statement_digest=digest,
+            annotator=annotator,
+            verdict="" if verdict is None else verdict.verdict.value,
+            error_type="" if verdict is None else verdict.error_type or "",
+            comment="" if verdict is None else verdict.comment,
+            at="" if verdict is None else verdict.at.isoformat(),
+            seconds_on_document=seconds.get((index, annotator), 0),
+        )
+        for index, number, digest, annotator, verdict in sorted(cells, key=lambda cell: cell[:2])
+    )
     missing = tuple(
         MissingItemRow(
             round_id=reading_round.round_id,
             item=reading.item,
             document=reading_round.items[reading.item - 1].document,
+            document_state=state[reading.item],
             annotator=reading.annotator,
             quote=entry.quote,
             slot_type=entry.slot_type,
@@ -337,4 +359,4 @@ def round_export(
         for reading in sorted(readings, key=lambda reading: (reading.item, reading.annotator))
         for entry in reading.missing
     )
-    return RoundExport(statements=tuple(statements), missing_items=missing)
+    return RoundExport(statements=statements, missing_items=missing)

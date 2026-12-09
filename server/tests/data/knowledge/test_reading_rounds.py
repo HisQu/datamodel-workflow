@@ -25,9 +25,9 @@ from dmw.data import (
     Verdict,
     open_data_module,
 )
-from dmw.data.knowledge.domain.reading_rounds import statement_digest
+from dmw.data.knowledge.domain.reading_rounds import RESULT_ERASED, statement_digest
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.data.knowledge import fictional_facts as fictional
@@ -218,3 +218,24 @@ async def test_the_export_has_a_row_per_statement_and_annotator_and_per_missing_
     with pytest.raises(DmwError) as refused:
         await rounds.export(opened.round_id, ADA_READER)
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
+
+
+async def test_a_round_keeps_its_verdicts_when_a_result_it_reads_is_erased(
+    knowledge: KnowledgeData,
+) -> None:
+    """Erasing is the owner's right and is not blocked; the round still opens and exports,
+    the erased document's verdicts as rows marked as such (orchestrator, 9 Dec)."""
+    facts = _two_statements()
+    opened = await _opened(knowledge, facts)
+    rounds = knowledge.reading_rounds
+    await rounds.judge(
+        opened.round_id, ADA_READER, 1, 2, Verdict.ACCEPT, error_type=None, comment=""
+    )
+
+    await knowledge.result_erasure.erase(ProjectId.parse(fictional.PROJECT), [str(facts.key)])
+
+    assert (await rounds.view(opened.round_id, LEAD)).erased == frozenset({1})
+    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    assert [(row.statement, row.annotator, row.verdict, row.document_state) for row in rows] == [
+        (2, ADA_READER, "accept", RESULT_ERASED)
+    ]

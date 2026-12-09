@@ -75,6 +75,7 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
     bo, bo_id = member(api_world, "bo.reader@example.invalid", SystemGroup.READERS)
     cy, _ = member(api_world, "cy.reader@example.invalid", SystemGroup.READERS)
+    _, outsider_id = member(api_world, "di.outsider@example.invalid", None)
     opening = {
         "title": "Fictional round",
         "annotators": [ada_id, bo_id],
@@ -89,6 +90,10 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     # The lead reads every verdict, so the lead is no blind annotator: refused with why.
     leading = {**opening, "annotators": [ada_id, lead_id]}
     assert client.post(rounds, headers=lead, json=leading).status_code == 422
+    # Someone who may not judge in the project is no annotator: refused, naming the account.
+    outside = client.post(rounds, headers=lead, json={**opening, "annotators": [outsider_id]})
+    assert outside.status_code == 422, outside.text
+    assert outsider_id in outside.text
     opened = ok(client.post(rounds, headers=lead, json=opening), 201)
     path = f"/api/knowledge-data/reading-rounds/{at(opened, 'round_id')}"
     for headers, number in ((ada, 1), (bo, 2)):

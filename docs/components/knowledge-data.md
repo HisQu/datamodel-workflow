@@ -1267,13 +1267,17 @@ statements, each blind to the others until the study's lead closes the round.
 - **Who reads what.** The lead reads every verdict and alone closes and exports. An annotator
   reads only their own while a blind round is open, everyone's after. Anyone else: not found.
   Opening needs `review_change` on the project's knowledge data; judging needs `comment`
-  (Readers have it).
+  (Readers have it). Opening refuses an annotator without `comment` on the project
+  (`invalid_value` naming the account ID), through A's `AccessLists.people_who_may`.
 - **Stored data (new):** `data_reading_rounds`, `data_reading_verdicts` (one per round,
   annotator, document and statement) and `data_document_readings` (missing items and seconds
   shown, per round, annotator and document). Annotators are stored by account ID only.
 - **Export:** CSV, one table per request (`?table=statements|missing_items`): a row per
   statement and annotator (an unjudged statement has an empty verdict) or per missing item,
   each with the seconds the document was shown. Agreement is computed outside DMW.
+- **Erased results.** Erasure stays the owner's right and a round never blocks it. A document
+  whose result was erased shows "result erased" on the round page and no longer opens; its
+  stored verdicts stay in the export with `document_state` = `result erased`.
 - **Web app:** the person's rounds are listed on the Documents start page; a round's page lists
   its documents and gives the lead Close and the two downloads; a document opens in the regest
   view with the verdict control in each statement's card (`statementParts`) and a box for what

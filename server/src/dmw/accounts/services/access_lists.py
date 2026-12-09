@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_sets import Grant, GrantSet, SystemGroup
     from dmw.accounts.domain.permission_state import PermissionState
+    from dmw.accounts.domain.permissions import Resource
     from dmw.accounts.domain.users import User
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
@@ -158,13 +159,18 @@ class AccessListService:
     async def reviewers(
         self, principal: Principal, project_id: ProjectId, item_kind: ItemKindName, item_id: ItemId
     ) -> list[User]:
-        """Who may review changes to the item now, as the permission check answers it for each
-        active person the project's list reaches: for "ask someone" (R3-2's "Who can review
+        """Who may review changes to the item now: for "ask someone" (R3-2's "Who can review
         this?"). Needs `read_project`."""
-        resource = ProjectResource(project_id)
-        await self._access.require(principal, Action.READ_PROJECT, resource)
-        await existing_project(self._storage.projects, project_id)
         item = ItemResource(project_id=project_id, item_kind=item_kind, item_id=item_id)
+        return await self.people_who_may(principal, project_id, Action.REVIEW_CHANGE, item)
+
+    async def people_who_may(
+        self, principal: Principal, project_id: ProjectId, action: Action, resource: Resource
+    ) -> list[User]:
+        """Who may take `action` on `resource` now, as the permission check answers it for each
+        active person the project's list reaches, by name. Needs `read_project`."""
+        await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
         view = await self._view(project_id, await self._viewer(principal, may_manage=False))
         reached = {person.user_id for person in view.access.people}
         return [
@@ -173,9 +179,7 @@ class AccessListService:
             if user.id in reached
             and user.state is AccountState.ACTIVE
             and await self._access.can(
-                Principal(user_id=user.id, account_role=user.account_role),
-                Action.REVIEW_CHANGE,
-                item,
+                Principal(user_id=user.id, account_role=user.account_role), action, resource
             )
         ]
 

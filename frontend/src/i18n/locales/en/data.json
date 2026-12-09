@@ -182,6 +182,7 @@
     "position": "Document {{item}} of {{count}}",
     "previous": "Previous document",
     "remove": "Remove",
+    "resultErased": "result erased",
     "saved": "Saved",
     "seesAll": "Everyone's verdicts are shown.",
     "seesOwn": "Until the round is closed, you see only your own verdicts.",

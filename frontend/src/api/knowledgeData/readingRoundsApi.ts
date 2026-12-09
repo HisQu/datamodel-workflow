@@ -34,6 +34,8 @@ export interface ReadingRound {
   readonly seesAll: boolean;
   /** By document: the statements judged, by the caller or by everyone they see. */
   readonly judged: readonly number[];
+  /** By document: whether a result it reads was erased; its verdicts stay in the export. */
+  readonly erased: readonly boolean[];
 }
 
 export interface StatementVerdict {
@@ -76,6 +78,7 @@ function readRoundBody(value: unknown): ReadingRound {
     open: readOneOf(body, "state", ["open", "closed"]) === "open",
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
     judged: readArray(body["judged"], "judged", (item) => readInteger({ item }, "item")),
+    erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
   };
 }
 

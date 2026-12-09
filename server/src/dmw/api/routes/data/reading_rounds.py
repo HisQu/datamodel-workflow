@@ -17,7 +17,7 @@ from typing import Literal, Self
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.accounts import Action
+from dmw.accounts import Action, ProjectResource
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
     DATA_WRITE_RESPONSES,
@@ -33,7 +33,6 @@ from dmw.data import (
     LabelChoice,
     MissingItem,
     MissingItemRow,
-    ReadingRound,
     RoundOpening,
     RoundState,
     RoundView,
@@ -43,6 +42,7 @@ from dmw.data import (
     Visibility,
     round_not_found,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import VersionRef
 
@@ -98,14 +98,18 @@ class RoundBody(_Body):
     """Whose verdicts the caller reads: `all`, or `own` while a blind round is open."""
     judged: list[int]
     """By document, in order: the statements judged, by the caller or by all they see."""
+    erased: list[bool]
+    """By document, in order: whether a result it reads was erased; its verdicts are kept."""
 
     @classmethod
-    def of(cls, reading_round: ReadingRound, sees: Visibility, judged: dict[int, int]) -> Self:
+    def of(cls, view: RoundView) -> Self:
+        reading_round, numbers = view.reading_round, range(1, len(view.reading_round.items) + 1)
         return cls(
             **reading_round.model_dump(exclude={"items"}),
             documents=[RoundDocumentBody(**item.model_dump()) for item in reading_round.items],
-            sees=sees,
-            judged=[judged.get(index, 0) for index in range(1, len(reading_round.items) + 1)],
+            sees=view.visibility,
+            judged=[view.judged.get(index, 0) for index in numbers],
+            erased=[index in view.erased for index in numbers],
         )
 
 
@@ -176,6 +180,14 @@ async def open_round(
     await caller.accounts.access.require(
         caller.principal, Action.REVIEW_CHANGE, knowledge_data_curation(project)
     )
+    judges = await caller.accounts.access_lists.people_who_may(
+        caller.principal, project, Action.COMMENT, ProjectResource(project)
+    )
+    allowed = {str(person.id) for person in judges}
+    for annotator in body.annotators:
+        if annotator not in allowed:
+            message = f"Account {annotator} may not judge in this project (it needs comment)."
+            raise DmwError(ErrorCode.INVALID_VALUE, message, details={"annotator": annotator})
     opening = RoundOpening(
         title=body.title,
         annotators=tuple(body.annotators),
@@ -190,7 +202,7 @@ async def open_round(
     )
     lead = str(caller.principal.user_id)
     opened = await caller.knowledge.reading_rounds.open(project_id, lead, opening)
-    return RoundBody.of(opened, Visibility.ALL, {})
+    return RoundBody.of(RoundView(opened, Visibility.ALL, {}, frozenset()))
 
 
 @reading_rounds_router.get(
@@ -205,7 +217,7 @@ async def list_rounds(project_id: str, caller: Caller) -> RoundListBody:
     views = [
         await rounds.view(r.round_id, person) for r in await rounds.of_person(project_id, person)
     ]
-    return RoundListBody(items=[_round_body(view) for view in views])
+    return RoundListBody(items=[RoundBody.of(view) for view in views])
 
 
 @reading_rounds_router.get(
@@ -214,7 +226,7 @@ async def list_rounds(project_id: str, caller: Caller) -> RoundListBody:
     responses=DATA_READ_RESPONSES,
 )
 async def read_round(round_id: str, caller: Caller) -> RoundBody:
-    return _round_body(await _view(round_id, caller, Action.READ_PROJECT))
+    return RoundBody.of(await _view(round_id, caller, Action.READ_PROJECT))
 
 
 @reading_rounds_router.get(
@@ -280,7 +292,7 @@ async def put_reading(
 async def close_round(round_id: str, caller: Caller) -> RoundBody:
     await _view(round_id, caller, Action.READ_PROJECT)
     await caller.knowledge.reading_rounds.close(round_id, str(caller.principal.user_id))
-    return _round_body(await _view(round_id, caller, Action.READ_PROJECT))
+    return RoundBody.of(await _view(round_id, caller, Action.READ_PROJECT))
 
 
 @reading_rounds_router.get(
@@ -317,10 +329,6 @@ async def _view(round_id: str, caller: DataCaller, action: Action) -> RoundView:
         raise round_not_found(round_id)
     await caller.require(action, project)
     return view
-
-
-def _round_body(view: RoundView) -> RoundBody:
-    return RoundBody.of(view.reading_round, view.visibility, view.judged)
 
 
 async def _labels(reference: str, caller: DataCaller, content: ContentReader) -> LabelChoice:

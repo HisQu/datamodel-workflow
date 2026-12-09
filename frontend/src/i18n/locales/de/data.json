@@ -182,6 +182,7 @@
     "position": "Dokument {{item}} von {{count}}",
     "previous": "Vorheriges Dokument",
     "remove": "Entfernen",
+    "resultErased": "Ergebnis gelöscht",
     "saved": "Gespeichert",
     "seesAll": "Die Urteile aller werden gezeigt.",
     "seesOwn": "Bis die Runde abgeschlossen ist, sehen Sie nur Ihre eigenen Urteile.",

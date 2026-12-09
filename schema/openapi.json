@@ -19603,6 +19603,11 @@
             "title": "Documents",
             "type": "array"
           },
+          "erased": {
+            "items": {"type": "boolean"},
+            "title": "Erased",
+            "type": "array"
+          },
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "judged": {
             "items": {"type": "integer"},
@@ -19633,7 +19638,8 @@
           "opened_at",
           "closed_at",
           "sees",
-          "judged"
+          "judged",
+          "erased"
         ],
         "title": "RoundBody",
         "type": "object"

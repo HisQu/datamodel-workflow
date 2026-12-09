@@ -47,7 +47,9 @@ function RoundOverview({ round, onClosed }: { round: ReadingRound; onClosed: () 
         <ol>
           {round.documents.map((document, index) => (
             <li key={`${document.document}-${String(index)}`} className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm">
-              <WorkspaceLink route={appPaths.readingRoundDocument(round.roundId, index + 1)} className="app-link underline"><DocumentName reference={document.document} /></WorkspaceLink>
+              {round.erased[index] === true ? (
+                <span><DocumentName reference={document.document} /> <Chip tone="warning">{t("data.readingRounds.resultErased")}</Chip></span>
+              ) : <WorkspaceLink route={appPaths.readingRoundDocument(round.roundId, index + 1)} className="app-link underline"><DocumentName reference={document.document} /></WorkspaceLink>}
               <span className="app-text-muted">{t("data.readingRounds.judged", { count: round.judged[index] ?? 0 })}</span>
             </li>
           ))}

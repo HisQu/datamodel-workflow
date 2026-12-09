@@ -71,6 +71,8 @@ class RoundView:
     visibility: Visibility
     judged: dict[int, int]
     """By item: the statements judged, by the reader alone or by everyone they see."""
+    erased: frozenset[int]
+    """The items a result of which was erased since the round opened."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,12 +136,19 @@ class ReadingRounds:
         judged: dict[int, int] = {}
         for verdict in verdicts:
             judged[verdict.item] = judged.get(verdict.item, 0) + 1
-        return RoundView(reading_round=reading_round, visibility=seen, judged=judged)
+        return RoundView(
+            reading_round=reading_round,
+            visibility=seen,
+            judged=judged,
+            erased=await self._erased(reading_round),
+        )
 
     async def item(self, round_id: str, person: str, item: int) -> ItemView:
         reading_round, seen = await self._seen(round_id, person)
         if not 1 <= item <= len(reading_round.items):
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
+        if item in await self._erased(reading_round):
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This document's result was erased.")
         digests = await self._digests(reading_round.project_id, reading_round.items[item - 1])
         only = None if seen is Visibility.ALL else person
         records = self._context.records
@@ -224,14 +233,17 @@ class ReadingRounds:
         reading_round, _ = await self._seen(round_id, person)
         if person != reading_round.lead:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Only the round's lead exports it.")
+        erased = await self._erased(reading_round)
         digests = {
             index: await self._digests(reading_round.project_id, item)
             for index, item in enumerate(reading_round.items, start=1)
+            if index not in erased
         }
         records = self._context.records
         return round_export(
             reading_round,
             digests,
+            erased,
             await records.reading_verdicts.list_for(round_id, None),
             await records.readings.list_for(round_id, None),
         )
@@ -248,6 +260,18 @@ class ReadingRounds:
         if seen is Visibility.NONE:
             raise round_not_found(round_id)
         return reading_round, seen
+
+    async def _erased(self, reading_round: ReadingRound) -> frozenset[int]:
+        """The items a result of which is gone: erasure is the owner's right, and a round
+        keeps its verdicts on them (`RESULT_ERASED`)."""
+        keys = [ResultKey.parse(source) for item in reading_round.items for source in item.sources]
+        found = await self._context.records.extractions.find_many(keys)
+        present = {str(record.facts.key) for record in found}
+        return frozenset(
+            index
+            for index, item in enumerate(reading_round.items, start=1)
+            if any(str(ResultKey.parse(source)) not in present for source in item.sources)
+        )
 
     async def _item(self, project_id: str, request: ItemRequest) -> RoundItem:
         """The item, its document checked: a result's own, or the one it has if none is named;
