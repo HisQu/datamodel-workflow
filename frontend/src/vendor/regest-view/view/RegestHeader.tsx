@@ -100,14 +100,16 @@ export function RegestOpening({ title, summary, jumps, onJump }: { title: string
 /** A text's kind, date and archive reference in its head (Daniel's render_source): its class, the date, its calendar, the reference. */
 export function TextHead({ facts, nameOf }: { facts: TextFacts; nameOf: (iri: string) => string }) {
   const { t } = useTranslation();
-  const { date, archive, kind } = facts;
+  const { dates, archive, kind } = facts;
+  const date = dates[0]?.[0] ?? null;
+  const originals = [...new Set(dates.flat().flatMap((each) => (each.original === null ? [] : [each.original])))];
   return (
     <>
       {kind === null ? null : <Chip>{nameOf(kind)}</Chip>}
       {/* Its date and archive on a line of their own under its name, the date tagged as the source's (Daniel's meta line). */}
       {date === null && archive === null ? null : <span className="app-text-muted order-last basis-full text-sm">
       {date === null ? null : <span className="app-source-tag mr-1">{t("sources.document.regest.sourceTag")}</span>}
-      {date === null ? null : <span title={date.original ?? undefined}>{[date, ...(facts.alternatives ?? [])].map((each) => each.text).join(` ${t("sources.document.regest.or")} `)}{date.calendar === null ? null : ` (${date.calendar.kind === "term" ? nameOf(date.calendar.iri) : date.calendar.kind === "individual" ? (date.calendar.individual.name ?? nameOf(date.calendar.individual.iri)) : date.calendar.text})`}</span>}
+      {date === null ? null : <span title={originals.length === 0 ? undefined : originals.join("; ")}>{dates.map((group) => group.map((each) => each.text).join(` ${t("sources.document.regest.or")} `)).join(", ")}{date.calendar === null ? null : ` (${date.calendar.kind === "term" ? nameOf(date.calendar.iri) : date.calendar.kind === "individual" ? (date.calendar.individual.name ?? nameOf(date.calendar.individual.iri)) : date.calendar.text})`}</span>}
       {date === null || archive === null ? null : " · "}
       {archive === null ? null : <span>{archive.title ?? nameOf(archive.property)} {archive.text}</span>}
       </span>}

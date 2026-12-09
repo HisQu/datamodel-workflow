@@ -84,6 +84,9 @@ describe("a claim names the mention it hangs on, and the view reads the entity t
     // Spec: #256's rule, as the entity cards follow it: where the data does not say whose a record is, none takes it.
     const twice = servedRegest([{ source: "t1#4", statements: [at(1, [line("m9", "refersTo", "att9"), line("att9", "attests", "ortwin"), line("att9", "attests", "vic")], 0, "Ortwinus")] }]);
     expect(mentionEntities(twice.results[0]?.statements ?? [], PROFILE.mentionPath ?? []).has(e("m9"))).toBe(false);
+    // Nor one that refers to two attestations, even if only one of them names an entity.
+    const split = servedRegest([{ source: "t1#4", statements: [at(1, [line("m9", "refersTo", "att8"), line("m9", "refersTo", "att9"), line("att9", "attests", "ortwin")], 0, "Ortwinus")] }]);
+    expect(mentionEntities(split.results[0]?.statements ?? [], PROFILE.mentionPath ?? []).has(e("m9"))).toBe(false);
     expect(entityOf.get(e("m1"))).toBe(e("ortwin"));
   });
 

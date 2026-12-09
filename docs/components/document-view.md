@@ -257,9 +257,12 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
 - **A text cites its date and archive** (rgo 0.17, rule 2.9; regest-header-citation, 9 Dec, built provisionally,
   awaiting acceptance). `texts.citation_path` names the properties from a text to what it cites its content by (RG:
   `rgo:hasSourceCitation`). A text's head reads its own `date` and `archive` rows, then those of each individual the
-  path reaches in its part's statements, so a text of the older shape reads as before. A text with several
-  citations lists each archive reference once and takes the first date row. The path is followed by the view's one
-  path follower, which `mention_path` uses too (`pathEnds`, `partFacts`, `TextFacts`). The seed test
+  path reaches in its part's statements, so a text of the older shape reads as before. As Daniel's viewer
+  (`date_groups`), the dates come in one group per holder, the text and then each citation in natural order: a
+  group's days are alternatives ("or"), the groups are listed, and the regest's years count every one; each archive
+  reference shows once. Daniel's preference for terminal dates within one holder is not taken over (it would need a
+  profile field for the date role). The path is followed by the view's one path follower, which `mention_path` uses
+  too, there with a single value at each step (`pathEnds`, `partFacts`, `TextFacts.dates`). The seed test
   `test_rg_view_admission.py` judges RG's profile as the merge admission (DV-3) does, before and after a targeted seed.
 
 ## As built: package 4, shared surfaces and cutover (2026-11-25)

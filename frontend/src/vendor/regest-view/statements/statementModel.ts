@@ -81,7 +81,7 @@ export function mentionEntities(statements: readonly ServedStatement[], path: re
   };
   const entities = new Map<string, string>();
   for (const mention of new Set([...(links.get(path[0] ?? "")?.keys() ?? []), ...(links.get(successor ?? "")?.keys() ?? [])])) {
-    const [entity, ...others] = pathEnds(links, current(mention), path);
+    const [entity, ...others] = pathEnds(links, current(mention), path, false);
     if (entity !== undefined && others.length === 0) entities.set(mention, entity);
   }
   return entities;
@@ -101,12 +101,19 @@ export function linksBy(links: Iterable<{ readonly subject: string; readonly pro
 
 /**
  * The individuals `from` reaches by `path`, property by property (the view's one path follower: a mention's to its
- * entity, a text's to what carries its date and archive); none where the path breaks off, every one where it branches.
+ * entity, a text's to what carries its date and archive); `from` itself by an empty path, none where the path breaks
+ * off, and every one where it branches, unless `branching` is false: then a step that names more than one leads nowhere
+ * (#256: where the data does not say whose a record is, none takes it).
  */
-export function pathEnds(links: LinksByProperty, from: string, path: readonly string[]): Set<string> {
+export function pathEnds(links: LinksByProperty, from: string, path: readonly string[], branching = true): Set<string> {
   let reached = new Set([from]);
-  for (const property of path) reached = new Set([...reached].flatMap((at) => [...(links.get(property)?.get(at) ?? [])]));
-  return path.length === 0 ? new Set() : reached;
+  for (const property of path) {
+    reached = new Set([...reached].flatMap((at) => {
+      const next = [...(links.get(property)?.get(at) ?? [])];
+      return branching || next.length === 1 ? next : [];
+    }));
+  }
+  return reached;
 }
 
 /**
