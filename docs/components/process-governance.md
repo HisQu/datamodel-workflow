@@ -475,26 +475,27 @@ reasoning-first package's one seam, so a swap is configuration, not a rewrite
 **Ontology quality checks** (item "DMW ontology quality shapes" in the project "DMW process
 ontology", SH-8). The quality checks an agent's audit and pitfall scripts ran outside DMW are
 shapes now, beside VS-01 to VS-19, so they run on every change set and their findings are in
-the check report. They read the graphs as written (`inference: none`). A warning never fails
-the check.
+the check report. They read the graphs as written (`inference: none`) and cover terms, SKOS
+concepts and schemes and the ontology headers. A warning never fails the check; today's four
+are kept on purpose, and the test lists them with reasons, so a new one shows.
 
 | ID | Rule | Source | Severity |
 |---|---|---|---|
 | VS-20 | One definition and one example per language, not two | OOPS! P08 | violation |
 | VS-21 | Scope notes in English and German pairs, no third language | house rule | violation |
-| VS-22 | Published text (labels, definitions, examples, comments, scope notes) names no design-record code; codes go in `skos:editorialNote` | house rule | violation |
+| VS-22 | Published text (labels, titles, descriptions, definitions, examples, comments, scope notes) names no design-record code; codes go in `skos:editorialNote` | house rule | violation |
 | VS-23 | A local IRI used as a class is declared | OOPS! P34 | violation |
 | VS-24 | Every property a term or ontology header uses is declared | OOPS! P35 | violation |
 | VS-25 | No cycle in the class or property hierarchy | OOPS! P06 | violation |
 | VS-26 | At most one domain and one range per property | OOPS! P19 | violation |
 | VS-27 | Classes in UpperCamelCase, properties in lowerCamelCase | OOPS! P22 | violation |
-| VS-30 | No axiom of a core term names a term of a module on top of the core (the platform module) | house rule | violation |
 | VS-28 | A current class is connected to the rest | OOPS! P04 | warning |
 | VS-29 | A class with exactly one subclass | house rule | warning |
+| VS-30 | No axiom of a core term names a term of a module on top of the core (the platform module) | house rule | violation |
 
-Not checked here: missing labels, definitions, domains and ranges, same labels, equivalences,
-functional properties and release metadata are VS-01 to VS-19 already (P08, P11, P12, P30 to
-P32, P41). The house style has no inverses or functional properties by design, and leaves
+Not checked here: missing labels, definitions and examples, domains and ranges, same labels,
+equivalences, functional properties and release metadata are VS-01 to VS-19 already (the rest
+of P08, and P11, P12, P30 to P32, P41). The house style has no inverses or functional properties by design, and leaves
 `rdfs:domain` out where a property is shared on purpose, so P05, P13, P25 to P29 and P09 don't
 apply. P40 (namespace hijacking) needs PROV-O and P-Plan in DMW (SH-3).
 

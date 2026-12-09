@@ -1,4 +1,4 @@
-"""The quality shapes of the project "DMW process ontology" (VS-20 to VS-29, SH-8): the
+"""The quality shapes of the project "DMW process ontology" (VS-20 to VS-30, SH-8): the
 audit's and the OOPS! pitfall checks as data, run by DMW's own checks on the graphs as
 written. Today's drafts and few-shot examples break none, and each shape finds its broken
 case and names the term at fault. Fictional terms only."""
@@ -38,8 +38,8 @@ CLEAN: Final = """
 obo:IAO_0000115 a owl:AnnotationProperty .
 skos:scopeNote a owl:AnnotationProperty .
 dmwp:Source a owl:Class ;
-    obo:IAO_0000115 "A source; its SHA-256 digest names it, dated in ISO-8601, in UTF-8."@en ,
-        "Eine Quelle."@de ;
+    obo:IAO_0000115 "A source named by its SHA-256 digest, dated in RFC-3339, in UTF-8."@en ,
+        "Eine Quelle, datiert nach ISO-8601."@de ;
     skos:scopeNote "Paper or scan."@en , "Papier oder Scan."@de .
 dmwp:Letter a owl:Class ; rdfs:subClassOf dmwp:Source ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
@@ -74,12 +74,39 @@ BROKEN: Final = (
         {"Postcard"},
         BLOCKS,
     ),
+    (
+        "VS-22",
+        'dmwp:Kinds a skos:ConceptScheme ; skos:scopeNote "V6 rules it."@en , "V6 regelt es."@de .',
+        {"Kinds"},
+        BLOCKS,
+    ),
+    (
+        "VS-22",
+        "dcterms:description a owl:AnnotationProperty . <https://w3id.org/hisqu/dmw/process>"
+        ' a owl:Ontology ; dcterms:description "Built as ADR-0029 decided."@en .',
+        {"<https://w3id.org/hisqu/dmw/process>"},
+        BLOCKS,
+    ),
+    (
+        "VS-20",
+        'dmwp:Kind a skos:Concept ; obo:IAO_0000115 "One."@en , "A kind."@en .',
+        {"Kind"},
+        BLOCKS,
+    ),
     ("VS-23", "dmwp:Postcard rdfs:subClassOf dmwp:Card .", {"Card"}, BLOCKS),
+    (
+        "VS-23",
+        "dmwp:Postcard rdfs:subClassOf"
+        " [ a owl:Restriction ; owl:onProperty dmwp:sentBy ; owl:someValuesFrom dmwp:Sender ] .",
+        {"Sender"},
+        BLOCKS,
+    ),
     ("VS-24", 'dmwp:Letter dmwp:archiveNote "Box 3" .', {"Letter"}, BLOCKS),
     ("VS-25", "dmwp:Source rdfs:subClassOf dmwp:Letter .", {"Source", "Letter"}, BLOCKS),
     ("VS-26", "dmwp:sentBy rdfs:range dmwp:Postcard .", {"sentBy"}, BLOCKS),
     ("VS-30", "dmwp:Letter rdfs:subClassOf dmwp:Inbox .", {"Letter"}, BLOCKS),
     ("VS-30", "dmwp:Inbox owl:equivalentClass dmwp:Postcard .", {"Postcard"}, BLOCKS),
+    ("VS-30", "dmwp:Inbox owl:disjointWith dmwp:Postcard .", {"Postcard"}, BLOCKS),
     (
         "VS-27",
         "dmwp:old_letter a owl:Class ; rdfs:subClassOf dmwp:Letter .",
@@ -134,7 +161,15 @@ async def test_todays_drafts_and_examples_break_no_quality_shape() -> None:
     )
 
     assert result.status is CheckStatus.PASSED, result.summary
-    assert [f for f in result.findings if f.severity is FindingSeverity.VIOLATION] == []
+    # Today's warnings, each kept on purpose; a new one shows here (the ratchet's baseline).
+    assert {(_shape(f.message), f.focus) for f in result.findings} == {
+        # Typed only in the context graphs of a term alignment check (context_graphs.py).
+        ("VS-28", "<https://w3id.org/hisqu/dmw/terms#NewTerm>"),
+        ("VS-28", "<https://w3id.org/hisqu/dmw/terms#TriggerProperty>"),
+        # Kind hierarchies whose second kind has not come yet.
+        ("VS-29", "<https://w3id.org/hisqu/dmw/process#WorkflowStep>"),
+        ("VS-29", "<https://w3id.org/hisqu/dmw/process#ResponseKind>"),
+    }
 
 
 @pytest.mark.asyncio
@@ -153,7 +188,8 @@ async def test_each_quality_shape_finds_its_broken_case(
 
     found = [finding for finding in result.findings if _shape(finding.message) == shape]
     assert {finding.focus for finding in found} == {
-        f"<https://w3id.org/hisqu/dmw/process#{term}>" for term in terms
+        term if term.startswith("<") else f"<https://w3id.org/hisqu/dmw/process#{term}>"
+        for term in terms
     }
     assert {finding.severity for finding in found} == {severity}
     # Only a violation fails the check, and each broken case breaks only its own shape.

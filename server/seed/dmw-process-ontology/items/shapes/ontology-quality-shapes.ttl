@@ -20,6 +20,7 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix vs: <https://w3id.org/hisqu/dmw/process/vocab-shapes#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
@@ -34,7 +35,7 @@ vs:QualityPrefixes a owl:Ontology ;
 # ---------------------------------------------------------------- annotations (house rules)
 
 vs:VS-20-OneDefinitionAndExamplePerLanguage a sh:NodeShape ;
-    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual , skos:Concept , skos:ConceptScheme ;
     sh:sparql [
         sh:message "VS-20 (OOPS! P08): a local term has one obo:IAO_0000115 definition and one obo:IAO_0000112 example per language, not two." ;
         sh:prefixes vs:QualityPrefixes ;
@@ -62,29 +63,29 @@ vs:VS-21-ScopeNotesInPairs a sh:NodeShape ;
             }""" ] .
 
 vs:VS-22-NoRecordCodesInPublishedText a sh:NodeShape ;
-    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual , skos:Concept , skos:ConceptScheme , owl:Ontology ;
     sh:sparql [
-        sh:message "VS-22: labels, definitions, examples, comments and scope notes are published text and name no internal design-record code (such as ADR-0029, FR-12, X-05, F72 or V6); a code belongs in a skos:editorialNote. Standard names such as SHA-256 are no codes." ;
+        sh:message "VS-22: labels, titles, descriptions, definitions, examples, comments and scope notes are published text and name no internal design-record code (such as ADR-0029, FR-12, X-05, F72 or V6); a code belongs in a skos:editorialNote. Standard names such as SHA-256 or RFC-3339 are no codes." ;
         sh:prefixes vs:QualityPrefixes ;
         sh:select """
             SELECT $this ?path ?value WHERE {
-                FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
+                FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms"))
                 $this ?path ?value .
-                FILTER (?path IN (rdfs:label, rdfs:comment, obo:IAO_0000115, obo:IAO_0000112, skos:scopeNote, skos:definition, skos:prefLabel, skos:altLabel))
+                FILTER (?path IN (rdfs:label, rdfs:comment, dcterms:title, dcterms:description, obo:IAO_0000115, obo:IAO_0000112, skos:scopeNote, skos:definition, skos:prefLabel, skos:altLabel))
                 # A code: one to three capitals, a hyphen and a number (three capitals other
-                # than SHA, UTF and ISO, spelt out since SPARQL regexes have no lookahead),
-                # or F and two or three digits, or V and one or two.
+                # than SHA, UTF, ISO and RFC, spelt out since SPARQL regexes have no
+                # lookahead), or F and two or three digits, or V and one or two.
                 FILTER (REGEX(STR(?value), CONCAT("(^|[^A-Za-z0-9-])(",
-                    "([A-Z]{1,2}|[A-HJ-RTV-Z][A-Z]{2}|S[A-GI-Z][A-Z]|SH[B-Z]|U[A-SU-Z][A-Z]|UT[A-EG-Z]|I[A-RT-Z][A-Z]|IS[A-NP-Z])-[0-9]+[a-z]?",
+                    "([A-Z]{1,2}|[A-HJ-QTV-Z][A-Z]{2}|S[A-GI-Z][A-Z]|SH[B-Z]|U[A-SU-Z][A-Z]|UT[A-EG-Z]|I[A-RT-Z][A-Z]|IS[A-NP-Z]|R[A-EG-Z][A-Z]|RF[ABD-Z])-[0-9]+[a-z]?",
                     "|F[0-9]{2,3}|V[0-9]{1,2})([^A-Za-z0-9-]|$)")))
             }""" ] .
 
 # ---------------------------------------------------------------- declarations (OOPS! P34, P35)
 
 vs:VS-23-P34-UsedClassIsDeclared a sh:NodeShape ;
-    sh:targetObjectsOf rdf:type , rdfs:subClassOf , rdfs:domain , rdfs:range , owl:disjointWith ;
+    sh:targetObjectsOf rdf:type , rdfs:subClassOf , rdfs:domain , rdfs:range , owl:disjointWith , owl:someValuesFrom , owl:allValuesFrom , owl:onClass ;
     sh:sparql [
-        sh:message "VS-23 (OOPS! P34): a local IRI used as a class (a type, superclass, domain, range or disjoint class) is declared an owl:Class or rdfs:Datatype." ;
+        sh:message "VS-23 (OOPS! P34): a local IRI used as a class (a type, superclass, domain, range, disjoint class or the class of a restriction) is declared an owl:Class or rdfs:Datatype." ;
         sh:prefixes vs:QualityPrefixes ;
         sh:select """
             SELECT $this WHERE {
@@ -94,7 +95,7 @@ vs:VS-23-P34-UsedClassIsDeclared a sh:NodeShape ;
             }""" ] .
 
 vs:VS-24-P35-UsedPropertyIsDeclared a sh:NodeShape ;
-    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual , owl:Ontology ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual , skos:Concept , skos:ConceptScheme , owl:Ontology ;
     sh:sparql [
         sh:message "VS-24 (OOPS! P35): every property a term or ontology header of DMW's ontologies uses is declared in them, an owl:ObjectProperty, owl:DatatypeProperty or owl:AnnotationProperty; RDF, RDFS and OWL's own are exempt." ;
         sh:prefixes vs:QualityPrefixes ;
@@ -150,7 +151,7 @@ vs:VS-27-P22-NamingConvention a sh:NodeShape ;
 vs:VS-30-CoreNamesNoModuleTerm a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
     sh:sparql [
-        sh:message "VS-30: the core of an ontology never needs one of its modules: no axiom of a core term (rdfs:isDefinedBy the ontology) names a term of a module (rdfs:isDefinedBy a part, dcterms:isPartOf the ontology); an equivalence or inverse is read both ways." ;
+        sh:message "VS-30: the core of an ontology never needs one of its modules: no axiom of a core term (rdfs:isDefinedBy the ontology) names a term of a module (rdfs:isDefinedBy a part, dcterms:isPartOf the ontology); an equivalence, inverse or disjointness is read both ways." ;
         sh:prefixes vs:QualityPrefixes ;
         sh:select """
             SELECT DISTINCT $this ?path ?value WHERE {
@@ -161,7 +162,7 @@ vs:VS-30-CoreNamesNoModuleTerm a sh:NodeShape ;
                   FILTER (?path IN (rdfs:subClassOf, rdfs:subPropertyOf, rdfs:domain, rdfs:range, owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
                 UNION
                 { ?value ?path $this .
-                  FILTER (?path IN (owl:equivalentClass, owl:equivalentProperty, owl:inverseOf)) }
+                  FILTER (?path IN (owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
                 ?value rdfs:isDefinedBy ?module .
                 ?module dcterms:isPartOf ?ontology .
             }""" ] .
