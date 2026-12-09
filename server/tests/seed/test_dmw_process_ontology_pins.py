@@ -18,6 +18,7 @@ library as its session install left it (`shipped_library_world`). MongoDB; ficti
 from __future__ import annotations
 
 import difflib
+import hashlib
 import json
 import shutil
 from functools import partial
@@ -159,6 +160,12 @@ def _pinned_on_reload(
     return project_id
 
 
+def _stored_sha256(api: DmwApiClient, project_id: str, item_id: str) -> str:
+    reference = api.item_reference(project_id, item_id)
+    assert reference is not None
+    return hashlib.sha256(api.item_file(reference)).hexdigest()
+
+
 def _curated(api: DmwApiClient, project_id: str) -> ChangeSetHead:
     """A curator's change to the process draft, reviewed and merged."""
     reference = api.item_reference(project_id, PROCESS_DRAFT)
@@ -209,11 +216,17 @@ def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
             user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
             project_id = _pinned_on_reload(api, user, tmp_path, repository)
 
-            # The first check brings the pins to the branch, which holds the files shipped.
+            # The first check brings the pins to the branch, which holds the files shipped; from
+            # then on each draft is its pinned commit's file as imported (the pin's item hash).
             first = upstream.commit("v2", {PROCESS_PATH: process, TERMS_PATH: terms})
             caught_up = _ours(_followed(client), project_id)
             merge_loader_change_set(api, str(caught_up.record.change_set_id), "Fictional.")
-            assert {p.commit for p in _pins(api, project_id).modules} == {str(first)}
+            aligned = _pins(api, project_id).modules
+            assert {p.commit for p in aligned} == {str(first)}
+            assert {p.module: p.item_sha256 for p in aligned} == {
+                draft: _stored_sha256(api, project_id, draft)
+                for draft in (PROCESS_DRAFT, TERMS_DRAFT)
+            }
 
             # (a) A commit to the followed file becomes a proposed change set in the project.
             second = upstream.commit("v2", {PROCESS_PATH: changed})

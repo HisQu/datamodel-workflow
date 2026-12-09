@@ -89,13 +89,19 @@ def _pins(*pins: dict[str, str]) -> ArtifactContent:
 
 
 async def _pinned_project(
-    content: ContentModule, upstream: GitUpstream, *, item_hash: bool = True, text: str = HEAD
+    content: ContentModule,
+    upstream: GitUpstream,
+    *,
+    item_hash: bool = True,
+    text: str = HEAD,
+    held: str | None = None,
 ) -> tuple[ProjectId, ItemId]:
-    """A project holding the upstream's file `text` as a module, pinned to its first
-    commit."""
+    """A project holding the upstream's file `text` as a module, pinned to its first commit;
+    or holding `held` instead, which the pin's item hash then names, though the pinned
+    commit's file is `text`."""
     first = upstream.commit("main", {PATH: text.encode()})
     project, module, pins = ProjectId.generate(), ItemId.generate(), ItemId.generate()
-    view = await merged(content, project, [CreateItem(_module(text), item_id=module)])
+    view = await merged(content, project, [CreateItem(_module(held or text), item_id=module)])
     stored = await content.project_content.item_file(
         VersionRef.parse(new_reference(view, ProjectItemKind.ONTOLOGY_MODULE, "Fictional core"))
     )

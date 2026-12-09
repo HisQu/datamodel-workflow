@@ -12,6 +12,12 @@ import compares with (`lost_local_edits`), so the first import brings the draft 
 branch. It records only a draft whose version the loader made, so an edit made in DMW is
 never taken for that base; such a draft keeps no hash, and the import names it.
 
+The loop's invariant, that a pinned item is its pinned commit's file as imported (the pin's
+`item_sha256`), does not hold for such a draft until that first import: on a development
+build the draft is newer than the release its pin names. Module B refuses to propose a change
+upstream while it does not hold (`UpstreamProposals`, rule `module_not_imported`), so no pull
+request is cut from the wrong file.
+
 An installation seeded before the pins gets them by loading the seed again: the pins
 artifact is a new item, and the project's bindings bind it unless they bind other pins.
 """
@@ -64,9 +70,10 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
     """Complete the seed's pins of its drafts in the project, after its `items/` layer, as one
     merged loader change set: each pin of a draft without `item_sha256` names the draft's
     stored file's, and the bindings bind the pins if they bind none. `None` for a seed without
-    pins; nothing changes on a later load."""
+    pins or drafts; nothing changes on a later load."""
     seeded = _seed_artifact(seed, UPSTREAM_MODULES_SCHEMA)
-    if seeded is None:
+    drafts = _released_drafts(seed)
+    if seeded is None or not drafts:
         return None
     title = change_set_title(seed.name, PINS_LAYER)
     reason = f"{title}, by dmw-seed-processes."
@@ -77,7 +84,6 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
     pins_ref = _held(api, project_id, pins_id)
     pins_artifact = _artifact(api, pins_ref)
     pins = UpstreamModules.model_validate(pins_artifact.content)
-    drafts = _released_drafts(seed)
     unrecorded = {pin.module for pin in pins.modules if pin.item_sha256 is None} & drafts
     made_by_loader = _made_by_loader(api, project_id) if unrecorded else None
     recorded: list[str] = []
