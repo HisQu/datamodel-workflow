@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts import installation_account_id
 from dmw.content.public.services import build_project_content_counter
 from dmw.data import accepted_result_counts, build_knowledge_data
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -57,6 +58,7 @@ async def count_usage(
         settings.data, read_only, now=lambda: datetime.now(UTC), store_directory=None
     )
     known = await content.project_ids()
+    installation = await installation_account_id(read_only)
     if any(project_id not in known for project_id in projects.values()):
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND, "An alias names no project with project content."
@@ -64,7 +66,7 @@ async def count_usage(
     counted: dict[str, JsonCounts] = {}
     for alias, project_id in projects.items():
         counted[alias] = {
-            **asdict(await content.counts(project_id)),
+            **asdict(await content.counts(project_id, installation=installation)),
             "runs": asdict(await count_project_runs(read_only, project_id)),
             "accepted_results": asdict(await accepted_result_counts(knowledge, project_id)),
         }

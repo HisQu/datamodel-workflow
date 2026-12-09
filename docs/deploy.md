@@ -470,9 +470,11 @@ What enforces it:
 ## D-15 · Counting use
 
 `dmw-usage-counts` prints aggregate numbers about named projects as one JSON object: corpus
-documents, own process items and the other projects' items they pin, Runs, change sets by
-what happened to them, change sets with a failing check, accepted extraction results and
-their statements with complete provenance. Each number's definition is in the docstrings of
+documents, own items (and of them the process definitions) and the library items used, Runs
+(and of them the imported ones), change sets by what happened to them (and of them the
+installation's system changes and the replayed ones), change sets with a failing check on a
+checked version, accepted extraction results and their statements whose provenance rebuilds
+to what was recorded. Each number's definition is in the docstrings of
 its owner's counter (`content/services/project/project_counts.py`,
 `threads/persistence/run_counts.py`, `data/knowledge/services/result_counts.py`). It prints
 no title, text, account or ID: a project is named only by the alias given for it, and the

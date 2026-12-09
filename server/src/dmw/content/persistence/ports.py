@@ -165,7 +165,8 @@ class CheckRunRecords(Protocol):
         ...
 
     async def list_for_change_set(self, change_set_id: ChangeSetId) -> list[CheckRun]:
-        """Every run of the change set, on any of its heads, oldest first."""
+        """Every run stored for the change set, oldest first: on its heads, and on its base
+        where a review asked for the base's checks."""
         ...
 
 

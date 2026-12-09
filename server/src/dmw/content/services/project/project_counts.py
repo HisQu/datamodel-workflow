@@ -1,7 +1,7 @@
 """How much of project content one project holds, as aggregate numbers only: the documents of
-its corpora, its own process items and the items of other projects they pin, and its change
-sets by what happened to them. Read-only: it reads records and repositories and writes
-nothing. Used by `dmw-usage-counts` (dmw.usage_counts); no title, text or person leaves here.
+its corpora, its own items and the library items it uses, and its change sets by what happened
+to them. Read-only: it reads records and repositories and writes nothing. Used by
+`dmw-usage-counts` (dmw.usage_counts); no title, text or person leaves here.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.process.definition_references import ReferencePurpose, possible_pins
 from dmw.content.project.item_files import read_item_file
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.services.process.project_libraries import read_bindings
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.versioning.ports import VersionStore, VersionStoreProvider
     from dmw.kernel.config import ContentSettings
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 MAXIMUM_COUNTED_CHANGE_SETS: Final = 1_000_000
@@ -39,7 +40,8 @@ MAXIMUM_COUNTED_CHANGE_SETS: Final = 1_000_000
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChangeSetCounts:
     """Every change set of the project's collections, by DMW's change-set state machine
-    (`CHANGE_SET_STATE_MACHINE`)."""
+    (`CHANGE_SET_STATE_MACHINE`), the installation's and the replayed ones included; the
+    last two fields say how many of them those are."""
 
     opened: int
     """Every change set, whatever its state now."""
@@ -52,8 +54,16 @@ class ChangeSetCounts:
     open_now: int
     """In state `open` or `sent_back` now: neither merged nor scrapped."""
     with_failing_check: int
-    """With at least one stored check run, on any of its heads, that has a result of status
-    `fail` (`CheckRun.results`: the model's checks and the process graph's)."""
+    """With at least one stored check run that has a result of status `fail`
+    (`CheckRun.results`: the model's checks and the process graph's), on any version checked
+    for it: its heads, and its base where a review asked for the base's checks, so a failure
+    already on the base counts too."""
+    opened_by_installation: int
+    """Of `opened`, those the installation's own account opened: system changes such as the
+    DMW library's updates and the move to a new process ontology, opened by no person."""
+    replayed: int
+    """Of `opened`, those loaded with a recorded review history (a seed replaying a project's
+    past), not proposed on this server."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -62,13 +72,17 @@ class ProjectContentCounts:
     """Documents at the main head of each of the project's corpora not archived (D-3: one
     file per document under `documents/`)."""
     corpora: int
-    own_process_items: int
-    """Distinct items at the main head of the project's content repository, of every kind
-    (process definitions, ontology modules, shapes, questions, examples)."""
-    pinned_items_of_other_projects: int
-    """Distinct items the project's own items pin (exact references a run executes,
-    `ReferencePurpose.RUN`, lineage left out) that are not its own: the library items it
-    reuses."""
+    own_items: int
+    """Distinct items at the main head of the project's content repository, of every kind:
+    process definitions, ontology modules, shapes, competency questions, few-shot examples,
+    and what the project's start wrote (its bindings and starter copies)."""
+    own_process_definitions: int
+    """Of `own_items`, the process definitions (`ProjectItemKind.is_process_definition`):
+    prompts, label lists, steps, Workflows, tools, skills, artifacts, capability overrides."""
+    library_items_used: int
+    """Distinct items not the project's own that it uses: those its own items pin (exact
+    references a run executes, `ReferencePurpose.RUN`, lineage left out), the library
+    Workflows its bindings run, and the items bound to its roles."""
     change_sets: ChangeSetCounts
 
 
@@ -90,15 +104,125 @@ class ProjectContentCounter:
             )
         )
 
-    async def counts(self, project_id: ProjectId) -> ProjectContentCounts:
-        """The project's counts. Git reads are synchronous and short; they run in line,
-        since the caller is a one-off command, not the server."""
-        return await _project_content_counts(
-            self.records,
-            self.provider,
-            main_branch_name=self.main_branch_name,
-            project_id=project_id,
+    async def counts(
+        self, project_id: ProjectId, *, installation: UserId | None
+    ) -> ProjectContentCounts:
+        """The project's counts; `installation` is the installation's own account, if made.
+        Git reads are synchronous and short; they run in line, since the caller is a one-off
+        command, not the server."""
+        collections = {
+            kind: await self.records.collections.list_for_project(project_id, kind)
+            for kind in CollectionKind
+        }
+        corpora = [c for c in collections[CollectionKind.CORPUS] if c.archived_at is None]
+        documents = 0
+        for corpus in corpora:
+            version = self._main_version(corpus)
+            if version is not None:
+                documents += sum(1 for _ in document_references(*version))
+        items = _ItemCounts()
+        for content in collections[CollectionKind.PROJECT_CONTENT]:
+            version = self._main_version(content)
+            if version is not None:
+                items.add(*version)
+        change_sets = [
+            record
+            for kind_collections in collections.values()
+            for collection in kind_collections
+            for record in await self._change_sets(collection)
+        ]
+        return ProjectContentCounts(
+            corpus_documents=documents,
+            corpora=len(corpora),
+            own_items=items.own,
+            own_process_definitions=items.own_process_definitions,
+            library_items_used=items.used_of_others,
+            change_sets=await self._change_set_counts(change_sets, installation),
         )
+
+    def _main_version(
+        self, collection: CollectionRecord
+    ) -> tuple[VersionStore, CollectionVersionRef] | None:
+        store = self.provider.open(collection.collection_id)
+        head = store.read_reference(branch_reference(self.main_branch_name))
+        if head is None:
+            return None
+        return store, CollectionVersionRef(collection_id=collection.collection_id, commit=head)
+
+    async def _change_sets(self, collection: CollectionRecord) -> list[ChangeSetRecord]:
+        found = await self.records.change_sets.list_for_collection(
+            collection.collection_id,
+            None,
+            MAXIMUM_COUNTED_CHANGE_SETS,
+            with_pending_proposals=True,
+        )
+        if len(found) >= MAXIMUM_COUNTED_CHANGE_SETS:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                "Too many change sets to count.",
+                details={"limit": MAXIMUM_COUNTED_CHANGE_SETS},
+            )
+        return found
+
+    async def _change_set_counts(
+        self, change_sets: list[ChangeSetRecord], installation: UserId | None
+    ) -> ChangeSetCounts:
+        failing = 0
+        for record in change_sets:
+            runs = await self.records.check_runs.list_for_change_set(record.change_set_id)
+            if any(r.status is CheckStatus.FAILED for run in runs for r in run.results):
+                failing += 1
+        return ChangeSetCounts(
+            opened=len(change_sets),
+            merged=sum(r.state is ChangeSetState.MERGED for r in change_sets),
+            sent_back=sum(
+                any(e.event is ChangeSetEvent.SEND_BACK for e in r.history) for r in change_sets
+            ),
+            scrapped=sum(r.state is ChangeSetState.SCRAPPED for r in change_sets),
+            open_now=sum(
+                r.state in {ChangeSetState.OPEN, ChangeSetState.SENT_BACK} for r in change_sets
+            ),
+            with_failing_check=failing,
+            opened_by_installation=sum(r.opened_by == installation for r in change_sets),
+            replayed=sum(r.imported_review_history is not None for r in change_sets),
+        )
+
+
+class _ItemCounts:
+    """Own items and the items they use, over the project's content repositories."""
+
+    def __init__(self) -> None:
+        self._own: set[str] = set()
+        self._own_process_definitions: set[str] = set()
+        self._used: set[str] = set()
+
+    def add(self, store: VersionStore, version: CollectionVersionRef) -> None:
+        for item_file in list_item_files(store, version.commit):
+            item_id = str(item_file.location.item_id)
+            self._own.add(item_id)
+            if item_file.location.kind.is_process_definition:
+                self._own_process_definitions.add(item_id)
+            content = read_item_file(required_blob(store, item_file.file.blob)).content
+            self._used.update(
+                str(VersionRef.parse(reference).item_id)
+                for _path, reference in possible_pins(content, purpose=ReferencePurpose.RUN)
+            )
+        bindings = read_bindings(store, version.commit)
+        if bindings is not None:
+            self._used.update(bindings.bindings.workflows)
+            self._used.update(bindings.bindings.roles.values())
+
+    @property
+    def own(self) -> int:
+        return len(self._own)
+
+    @property
+    def own_process_definitions(self) -> int:
+        return len(self._own_process_definitions)
+
+    @property
+    def used_of_others(self) -> int:
+        return len(self._used - self._own)
 
 
 def build_project_content_counter(
@@ -114,109 +238,4 @@ def build_project_content_counter(
     )
     return ProjectContentCounter(
         MongoContentRecords(connection), provider, settings.main_branch_name
-    )
-
-
-async def _project_content_counts(
-    records: ContentRecords,
-    provider: VersionStoreProvider,
-    *,
-    main_branch_name: str,
-    project_id: ProjectId,
-) -> ProjectContentCounts:
-    collections = {
-        kind: await records.collections.list_for_project(project_id, kind)
-        for kind in CollectionKind
-    }
-    corpora = [c for c in collections[CollectionKind.CORPUS] if c.archived_at is None]
-    documents = 0
-    for corpus in corpora:
-        version = _main_version(provider, corpus, main_branch_name)
-        if version is not None:
-            store, ref = version
-            documents += sum(1 for _ in document_references(store, ref))
-    own, pinned = 0, 0
-    for content in collections[CollectionKind.PROJECT_CONTENT]:
-        version = _main_version(provider, content, main_branch_name)
-        if version is not None:
-            own_ids, pinned_ids = _items_and_pins(*version)
-            own += len(own_ids)
-            pinned += len(pinned_ids - own_ids)
-    change_sets = [
-        record
-        for kind_collections in collections.values()
-        for collection in kind_collections
-        for record in await _change_sets(records, collection)
-    ]
-    return ProjectContentCounts(
-        corpus_documents=documents,
-        corpora=len(corpora),
-        own_process_items=own,
-        pinned_items_of_other_projects=pinned,
-        change_sets=await _change_set_counts(records, change_sets),
-    )
-
-
-def _main_version(
-    provider: VersionStoreProvider, collection: CollectionRecord, main_branch_name: str
-) -> tuple[VersionStore, CollectionVersionRef] | None:
-    store = provider.open(collection.collection_id)
-    head = store.read_reference(branch_reference(main_branch_name))
-    if head is None:
-        return None
-    return store, CollectionVersionRef(collection_id=collection.collection_id, commit=head)
-
-
-def _items_and_pins(
-    store: VersionStore, version: CollectionVersionRef
-) -> tuple[frozenset[str], frozenset[str]]:
-    own: set[str] = set()
-    pinned: set[str] = set()
-    for item_file in list_item_files(store, version.commit):
-        own.add(str(item_file.location.item_id))
-        content = read_item_file(required_blob(store, item_file.file.blob)).content
-        pinned.update(
-            str(VersionRef.parse(reference).item_id)
-            for _path, reference in possible_pins(content, purpose=ReferencePurpose.RUN)
-        )
-    return frozenset(own), frozenset(pinned)
-
-
-async def _change_sets(
-    records: ContentRecords, collection: CollectionRecord
-) -> list[ChangeSetRecord]:
-    found = await records.change_sets.list_for_collection(
-        collection.collection_id,
-        None,
-        MAXIMUM_COUNTED_CHANGE_SETS,
-        with_pending_proposals=True,
-    )
-    if len(found) >= MAXIMUM_COUNTED_CHANGE_SETS:
-        raise DmwError(
-            ErrorCode.CONTENT_LIMIT_EXCEEDED,
-            "Too many change sets to count.",
-            details={"limit": MAXIMUM_COUNTED_CHANGE_SETS},
-        )
-    return found
-
-
-async def _change_set_counts(
-    records: ContentRecords, change_sets: list[ChangeSetRecord]
-) -> ChangeSetCounts:
-    failing = 0
-    for record in change_sets:
-        runs = await records.check_runs.list_for_change_set(record.change_set_id)
-        if any(r.status is CheckStatus.FAILED for run in runs for r in run.results):
-            failing += 1
-    return ChangeSetCounts(
-        opened=len(change_sets),
-        merged=sum(r.state is ChangeSetState.MERGED for r in change_sets),
-        sent_back=sum(
-            any(e.event is ChangeSetEvent.SEND_BACK for e in r.history) for r in change_sets
-        ),
-        scrapped=sum(r.state is ChangeSetState.SCRAPPED for r in change_sets),
-        open_now=sum(
-            r.state in {ChangeSetState.OPEN, ChangeSetState.SENT_BACK} for r in change_sets
-        ),
-        with_failing_check=failing,
     )
