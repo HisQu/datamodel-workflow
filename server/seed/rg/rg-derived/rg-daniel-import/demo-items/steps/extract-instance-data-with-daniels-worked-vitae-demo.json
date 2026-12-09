@@ -39,12 +39,26 @@
       "label": "Ontology slice",
       "name": "slice",
       "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "The two worked vitae closest to the entry, from Select similar worked vitae.",
+      "label": "Similar worked vitae",
+      "name": "examples",
+      "required": false
     }
   ],
   "derived_from": ["01a15e6f-347c-74c0-bd8c-5e88ab740cb7@bf6e654a06333cb64b666af09ce4ba5fdd8dcb1b"],
-  "description": "Demo: write an entry's individuals and evidenced statements with the worked vitae pinned from Daniel Motz's repository as examples, without the corpus index.",
+  "description": "Demo: write an entry's individuals and evidenced statements with the two worked vitae closest to it as examples, without the corpus index.",
   "format": "dmw-step/2",
   "inputs": {
+    "examples": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
     "intent": {
       "accepts": ["text"],
       "required": false
@@ -83,13 +97,10 @@
     },
     "examples": {
       "selector": {
-        "examples": {
-          "source": "tags",
-          "tags": ["upstream:github.com/hisqu/ontology-development"]
-        },
+        "examples": {"input": "examples", "source": "ranking"},
         "include_notes": true,
         "kind": "few_shot_examples",
-        "maximum_examples": 20,
+        "maximum_examples": 2,
         "version": 1
       },
       "source": "selector"
@@ -114,7 +125,7 @@
   "session": {"mode": "isolated"},
   "skills": [
     {
-      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@1ab78f5414afb9cc665cc34aadec733adee8c079",
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@142c0f2c2ba51e2e77ebf4c6acbd4c6256246909",
       "use": "requested"
     }
   ],
@@ -132,8 +143,9 @@
   },
   "translations": {
     "de": {
-      "description": "Demo: Erfasst die Individuen und belegten Aussagen eines Eintrags mit den aus Daniel Motz' Repository gepinnten ausgearbeiteten Viten als Beispielen, ohne den Korpusindex.",
+      "description": "Demo: Erfasst die Individuen und belegten Aussagen eines Eintrags mit den zwei ausgearbeiteten Viten, die ihm am nächsten sind, als Beispielen, ohne den Korpusindex.",
       "input_labels": {
+        "examples": "Ähnliche ausgearbeitete Viten",
         "intent": "Forschungsanliegen",
         "slice": "Ontologieausschnitt",
         "subject": "Dokument oder Auswahl"
@@ -141,8 +153,9 @@
       "name": "Instanzdaten mit Daniels ausgearbeiteten Viten gewinnen (Demo)"
     },
     "en": {
-      "description": "Demo: write an entry's individuals and evidenced statements with the worked vitae pinned from Daniel Motz's repository as examples, without the corpus index.",
+      "description": "Demo: write an entry's individuals and evidenced statements with the two worked vitae closest to it as examples, without the corpus index.",
       "input_labels": {
+        "examples": "Similar worked vitae",
         "intent": "Research intent",
         "slice": "Ontology slice",
         "subject": "Document or selection"

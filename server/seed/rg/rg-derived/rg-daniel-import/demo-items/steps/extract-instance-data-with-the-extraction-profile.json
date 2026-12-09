@@ -40,12 +40,26 @@
       "label": "Ontology slice",
       "name": "slice",
       "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "The two worked vitae closest to the entry, from Select similar worked vitae.",
+      "label": "Similar worked vitae",
+      "name": "examples",
+      "required": false
     }
   ],
-  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@3e4739f9a4f02c1dd6249beba5336b71af26703e"],
-  "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity and the pinned worked vitae as examples.",
+  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@b017e1c485d28568fc416b0e774b0b8185dce4aa"],
+  "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity and the two closest worked vitae as examples.",
   "format": "dmw-step/2",
   "inputs": {
+    "examples": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
     "intent": {
       "accepts": ["text"],
       "required": false
@@ -84,13 +98,10 @@
     },
     "examples": {
       "selector": {
-        "examples": {
-          "source": "tags",
-          "tags": ["upstream:github.com/hisqu/ontology-development"]
-        },
+        "examples": {"input": "examples", "source": "ranking"},
         "include_notes": true,
         "kind": "few_shot_examples",
-        "maximum_examples": 20,
+        "maximum_examples": 2,
         "version": 1
       },
       "source": "selector"
@@ -119,7 +130,7 @@
       "use": "requested"
     },
     {
-      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@1ab78f5414afb9cc665cc34aadec733adee8c079",
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@142c0f2c2ba51e2e77ebf4c6acbd4c6256246909",
       "use": "requested"
     }
   ],
@@ -137,8 +148,9 @@
   },
   "translations": {
     "de": {
-      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach dem Extraktionsprofil, mit einer Erwähnung je Entität und den gepinnten ausgearbeiteten Viten als Beispielen.",
+      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach dem Extraktionsprofil, mit einer Erwähnung je Entität und den zwei nächsten ausgearbeiteten Viten als Beispielen.",
       "input_labels": {
+        "examples": "Ähnliche ausgearbeitete Viten",
         "intent": "Forschungsanliegen",
         "slice": "Ontologieausschnitt",
         "subject": "Dokument oder Auswahl"
@@ -146,8 +158,9 @@
       "name": "Instanzdaten mit dem Extraktionsprofil gewinnen"
     },
     "en": {
-      "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity and the pinned worked vitae as examples.",
+      "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity and the two closest worked vitae as examples.",
       "input_labels": {
+        "examples": "Similar worked vitae",
         "intent": "Research intent",
         "slice": "Ontology slice",
         "subject": "Document or selection"

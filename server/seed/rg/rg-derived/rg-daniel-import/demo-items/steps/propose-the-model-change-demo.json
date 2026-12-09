@@ -89,10 +89,20 @@
       "label": "Data-model excerpt",
       "name": "slice",
       "required": false
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "The two worked vitae closest to the entry, from Select similar worked vitae.",
+      "label": "Similar worked vitae",
+      "name": "examples",
+      "required": false
     }
   ],
   "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@a61c52142bed9515190132e6914f34b8a1d1dd01"],
-  "description": "Demo: propose data model changes as the library's step does, with the worked vitae pinned from Daniel Motz's repository as examples.",
+  "description": "Demo: propose data model changes as the library's step does, with the two worked vitae closest to the entry as examples.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -104,6 +114,10 @@
       "required": true
     },
     "equivalents": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
+    "examples": {
       "accepts": ["item_refs"],
       "required": false
     },
@@ -156,13 +170,10 @@
     "equivalents": {"input": "equivalents", "source": "input"},
     "examples": {
       "selector": {
-        "examples": {
-          "source": "tags",
-          "tags": ["upstream:github.com/hisqu/ontology-development"]
-        },
+        "examples": {"input": "examples", "source": "ranking"},
         "include_notes": true,
         "kind": "few_shot_examples",
-        "maximum_examples": 20,
+        "maximum_examples": 2,
         "version": 1
       },
       "source": "selector"
@@ -211,7 +222,7 @@
       "use": "requested"
     },
     {
-      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@1ab78f5414afb9cc665cc34aadec733adee8c079",
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@142c0f2c2ba51e2e77ebf4c6acbd4c6256246909",
       "use": "requested"
     }
   ],
@@ -241,11 +252,12 @@
   },
   "translations": {
     "de": {
-      "description": "Demo: Schlägt wie der Schritt der Bibliothek Änderungen am Datenmodell vor, mit den aus Daniel Motz' Repository gepinnten ausgearbeiteten Viten als Beispielen.",
+      "description": "Demo: Schlägt wie der Schritt der Bibliothek Änderungen am Datenmodell vor, mit den zwei ausgearbeiteten Viten, die dem Eintrag am nächsten sind, als Beispielen.",
       "input_labels": {
         "annotations": "Annotationen",
         "candidates": "Begriffsvorschläge",
         "equivalents": "Mögliche gleichwertige Begriffe",
+        "examples": "Ähnliche ausgearbeitete Viten",
         "intent": "Forschungsanliegen",
         "plan": "Vorgeschlagener Plan",
         "review_comment": "Prüfkommentar",
@@ -256,11 +268,12 @@
       "name": "Änderungen am Datenmodell vorschlagen (Demo)"
     },
     "en": {
-      "description": "Demo: propose data model changes as the library's step does, with the worked vitae pinned from Daniel Motz's repository as examples.",
+      "description": "Demo: propose data model changes as the library's step does, with the two worked vitae closest to the entry as examples.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",
         "equivalents": "Possible equivalent terms",
+        "examples": "Similar worked vitae",
         "intent": "Research intent",
         "plan": "Proposed plan",
         "review_comment": "Review comment",

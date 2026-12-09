@@ -7,8 +7,11 @@ their file. `UpstreamImports` proposes them as one change set."""
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING
+
+from pydantic import ValidationError
 
 from dmw.content.project.edit_bodies import CreateItemBody, RemoveItemBody, ReplaceItemBody
 from dmw.content.services.context import in_worker_thread
@@ -186,56 +189,99 @@ def adopted_version(named: str) -> RequestedVersion:
     return RequestedVersion(repository=reference.repository, ref=reference.ref)
 
 
-async def kept_beside_file(  # noqa: PLR0913 - one check, by keyword
+@dataclass(frozen=True, slots=True)
+class BesideFile:
+    """Of the items a curator changed since their import, those changed only beside their
+    file (`kept`), and those whose old file couldn't be read to tell (`unread`)."""
+
+    kept: frozenset[str] = frozenset()
+    unread: frozenset[str] = frozenset()
+
+
+async def edited_beside_file(  # noqa: PLR0913 - one check, by keyword
     reads: UpstreamReads,
     item_files: ItemFileCodec,
     *,
     project_id: ProjectId,
     person: UserId | None,
-    pins: UpstreamModules,
-    stored: Mapping[str, tuple[AnyItemContent, str]],
-    modules: Sequence[str],
+    edited: Sequence[tuple[UpstreamModule, AnyItemContent, str]],
     stop: asyncio.Event | None = None,
-) -> frozenset[str]:
-    """Of `modules`, those whose stored item (`stored`: its content and file hash) is its
-    old pin's file as an import writes it, with only what the project owns changed beside
-    it, such as a name, tags or a shapes graph's header: the old file, read at the old
-    pin's commit and put into the stored item through the same codec, gives the stored
-    file (`derived_item_sha256`). A module whose old file can't be read counts as edited:
-    nothing made in DMW is lost on a guess (`lost_local_edits`)."""
-    groups: dict[tuple[str, str], list[UpstreamModule]] = {}
-    for module in modules:
-        if (pin := pins.pin_of(module)) is not None:
-            groups.setdefault((pin.repository, pin.commit), []).append(pin)
+) -> BesideFile:
+    """Of the `edited` items (each pin, the stored content and its file's hash), those still
+    holding their old pin's file as an import writes it, with only what the project owns
+    changed beside it, such as a name, tags or a shapes graph's header: the old file, read
+    at the old pin's commit and put into the stored item through the same codec, gives the
+    stored file (`derived_item_sha256`). It needs no newer commit, so an import runs it
+    before its own read, never inside one: a private repository's read holds its
+    connection's lock while it keeps what it read. An item whose old file can't be read or
+    taken counts as edited: nothing made in DMW is lost on a guess (`lost_local_edits`)."""
+    groups: dict[tuple[str, str], list[tuple[UpstreamModule, AnyItemContent, str]]] = {}
+    for item in edited:
+        groups.setdefault((item[0].repository, item[0].commit), []).append(item)
     kept: set[str] = set()
-    for (repository, commit), group in sorted(groups.items()):
+    unread: set[str] = set()
+    for (repository, commit), group in sorted(groups.items(), key=lambda pair: pair[0]):
         try:
             read = await reads.read(
                 project_id=project_id,
                 person=person,
                 remote=repository,
                 ref=commit,
-                paths=tuple(pin.path for pin in group),
+                paths=tuple(pin.path for pin, _, _ in group),
                 keep=_as_read,
                 stop=stop,
             )
         except DmwError as error:
             if error.code is not ErrorCode.DEPENDENCY_UNAVAILABLE:
                 raise
-            continue  # the old commit is gone upstream: its modules count as edited
-        for pin in group:
-            content, stored_sha256 = stored[pin.module]
+            unread.update(pin.module for pin, _, _ in group)  # the old commit is gone upstream
+            continue
+        for pin, content, stored_sha256 in group:
             raw = read.files.get(pin.path)
             try:
                 text = None if raw is None else raw.decode("utf-8")
-            except UnicodeDecodeError:
-                continue
-            if text is not None and stored_sha256 == await in_worker_thread(
-                partial(derived_item_sha256, item_files, ItemId.parse(pin.module), content, text)
-            ):
+                derived = (
+                    None
+                    if text is None
+                    else await in_worker_thread(
+                        partial(
+                            derived_item_sha256, item_files, ItemId.parse(pin.module), content, text
+                        )
+                    )
+                )
+            except (UnicodeDecodeError, DmwError, ValidationError):  # today's rules refuse it
+                derived = None
+            if derived is None:
+                unread.add(pin.module)
+            elif derived == stored_sha256:
                 kept.add(pin.module)
-    return frozenset(kept)
+    return BesideFile(kept=frozenset(kept), unread=frozenset(unread))
 
 
 async def _as_read(read: UpstreamFiles) -> UpstreamFiles:
     return read
+
+
+def edited_since_import(
+    pins: Sequence[UpstreamModule], stored: Mapping[str, tuple[AnyItemContent, str]]
+) -> tuple[tuple[UpstreamModule, AnyItemContent, str], ...]:
+    """Of `pins`, each whose item (`stored`: its content and file hash) differs from the file
+    its last import wrote, or whose pin can't tell (no `item_sha256`), with that content
+    and hash: what an import looks at beside the file before it takes a newer one."""
+    return tuple(
+        (pin, *found)
+        for pin in pins
+        if (found := stored.get(pin.module)) is not None
+        and (pin.item_sha256 is None or found[1] != pin.item_sha256)
+    )
+
+
+def unread_note(lost: Sequence[str], unread: frozenset[str]) -> str:
+    """Why DMW couldn't tell an edit beside the file for any of `lost`, or nothing."""
+    named = [module for module in lost if module in unread]
+    if not named:
+        return ""
+    return (
+        f" DMW couldn't read the file of {', '.join(named)} at the commit its pin names, or "
+        "today's rules refuse it, so it couldn't tell whether only what DMW owns changed."
+    )

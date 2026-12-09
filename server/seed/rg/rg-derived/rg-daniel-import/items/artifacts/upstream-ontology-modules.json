@@ -76,7 +76,7 @@
       },
       {
         "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
-        "item_sha256": "8adf3649637864670d552fdaf376f73c8f34cda11db154229b4a3340c1e90921",
+        "item_sha256": "259c09e844a783a0be8e78103b86c9f6ef970a87baa5b5ac41c5ff981aff789d",
         "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
         "module": "01a25b79-5fb0-746a-be68-c463197c2e5c",
         "path": "src/ontology/mockup/dmw/RG_V_01099.ttl",

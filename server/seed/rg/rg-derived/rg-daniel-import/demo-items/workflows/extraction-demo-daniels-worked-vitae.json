@@ -42,6 +42,11 @@
   ],
   "steps": [
     {
+      "key": "examples",
+      "role": "input",
+      "workflow": "01a25be7-4f6d-7674-a6e2-e476d4619cdd@100e835eff4f5d5653d010f79b525ede44e35a59"
+    },
+    {
       "input_bindings": {},
       "key": "context",
       "role": "input",
@@ -50,12 +55,13 @@
     },
     {
       "input_bindings": {
+        "examples": {"from_step": "examples", "part": "examples"},
         "slice": {"from_step": "context", "part": "slice"}
       },
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a1a183-07d5-712c-83c5-d3fc2fb8093b@3e4739f9a4f02c1dd6249beba5336b71af26703e"
+      "step": "01a1a183-07d5-712c-83c5-d3fc2fb8093b@b017e1c485d28568fc416b0e774b0b8185dce4aa"
     },
     {
       "input_bindings": {

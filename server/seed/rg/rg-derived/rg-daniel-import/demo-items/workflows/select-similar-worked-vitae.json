@@ -1,0 +1,43 @@
+{
+  "derived_from": ["01a159eb-e1b1-76d3-b59a-d054324eba18@ec4a0b46cc960ecd6131fbb00b2e02c462b565fe"],
+  "description": "Find the two worked vitae pinned from Daniel Motz's repository closest to the entry, by the corpus vectors \"Embed the corpus\" published.",
+  "exports": {
+    "examples": {"from_step": "rank", "part": "examples"},
+    "note": {"from_step": "rank", "part": "note"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a25be7-4f6d-7674-a6e2-e476d4619cdd",
+  "name": "Select similar worked vitae",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "eligible",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a25be7-4f6c-7209-9cba-b5bfe135cde9@f9fac675a4afb5be8afd506fc59579ccef487cb6"
+    },
+    {
+      "input_bindings": {
+        "candidates": {"from_step": "eligible", "part": "candidates"}
+      },
+      "key": "rank",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a25be7-4f6d-7674-a6e2-e475dce8bfda@40e111cdbaf9e16ad839bb303ab9789b4010add6"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Findet die zwei aus Daniel Motz' Repository gepinnten ausgearbeiteten Viten, die dem Eintrag am nächsten sind, über die Korpusvektoren aus „Das Korpus einbetten“.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "name": "Ähnliche ausgearbeitete Viten auswählen"
+    },
+    "en": {
+      "description": "Find the two worked vitae pinned from Daniel Motz's repository closest to the entry, by the corpus vectors \"Embed the corpus\" published.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Select similar worked vitae"
+    }
+  }
+}

@@ -8,6 +8,7 @@ upstream is a local repository."""
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -37,13 +38,55 @@ from tests.content.term_alignment.upstream_follow_support import (
 from tests.source_control.git_harness import GitUpstream
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Sequence
+
     from dmw.content import ContentModule
+    from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.public.project import ChangeSetView
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef
 
 pytestmark = pytest.mark.asyncio
+
+
+class ConnectionLockedReads:
+    """Reads as a private repository's are: module A's lock for the connection is taken by
+    each lease and held while the read keeps what it fetched (`UpstreamCredentials.publishing`),
+    and it is not reentrant, so a read started inside another's `keep` waits forever."""
+
+    def __init__(self, reads: UpstreamReads) -> None:
+        self._reads = reads
+        self._lock = asyncio.Lock()
+
+    async def read[KeptT](
+        self,
+        *,
+        project_id: ProjectId,
+        person: UserId | None,
+        remote: str,
+        ref: str,
+        paths: Sequence[str],
+        keep: Callable[[UpstreamFiles], Awaitable[KeptT]],
+        stop: asyncio.Event | None = None,
+    ) -> KeptT:
+        async with self._lock:  # the lease
+            pass
+
+        async def published(files: UpstreamFiles) -> KeptT:
+            async with self._lock:
+                return await keep(files)
+
+        return await self._reads.read(
+            project_id=project_id,
+            person=person,
+            remote=remote,
+            ref=ref,
+            paths=paths,
+            keep=published,
+            stop=stop,
+        )
+
 
 EXAMPLE_PATH: Final = "src/mockup/run.ttl"
 SHAPES_PATH: Final = "src/shapes/extraction.ttl"
@@ -129,7 +172,7 @@ async def _written(content: ContentModule, view: ChangeSetView) -> dict[str, Any
 
 
 async def test_new_files_are_pinned_and_replaced_items_retired_in_one_change_set(
-    content_module: ContentModule, tmp_path: Path
+    content_module: ContentModule, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     upstream = GitUpstream(tmp_path / "upstream")
     project, _module = await _pinned_project(content_module, upstream)
@@ -191,7 +234,10 @@ async def test_new_files_are_pinned_and_replaced_items_retired_in_one_change_set
             SHAPES_PATH: SHAPES.replace("s:C", "s:D").encode(),
         },
     )
-    followed = await _followed(content_module, project)
+    imports = content_module.upstream_imports
+    monkeypatch.setattr(imports, "_reads", ConnectionLockedReads(imports._reads))  # noqa: SLF001
+    followed = await asyncio.wait_for(_followed(content_module, project), timeout=60)
+    monkeypatch.undo()
 
     assert followed is not None, "an edit beside the files never blocks the next import"
     moved = await _written(content_module, followed)

@@ -24,7 +24,10 @@
     "01a25b79-5fd5-71ee-851d-3d5efa400404": null,
     "01a25b79-5fe4-707d-80bf-69996947cb50": null,
     "01a25b79-5fe4-707d-80bf-699a1c46151e": null,
-    "01a25b79-5fe5-7435-8ba4-a99d92587124": null
+    "01a25b79-5fe5-7435-8ba4-a99d92587124": null,
+    "01a25be7-4f6c-7209-9cba-b5bfe135cde9": null,
+    "01a25be7-4f6d-7674-a6e2-e475dce8bfda": null,
+    "01a25be7-4f6d-7674-a6e2-e476d4619cdd": null
   },
   "retired": [
     {"item_id": "01a1a0f9-7687-73ef-8069-f353e4d7fe8e", "kind": "few_shot_example"},

@@ -1,5 +1,5 @@
 {
-  "description": "The RG entries Daniel Motz's corrected DMW runs read, which the worked vitae name as their source. Each version is minted for this seed (a new document ID and the Git blob ID of the text), so that a load names the loaded version in its place where the loaded corpus holds the entry with this text (document_versions.py). The digest is the text the run read where it read the whole entry, else the RG converter's from the commit corpus/source.json pins.",
+  "description": "The RG entries Daniel Motz's corrected DMW runs read, which the worked vitae name as their source. Each version is minted for this seed (a new document ID and the Git blob ID of the text), so that a load names the loaded version in its place where the loaded corpus holds the entry with this text (document_versions.py). The digest is the RG converter's text from the commit corpus/source.json pins, which is the corpus's: so each vita's source is its entry's document, which a ranking leaves out for that entry.",
   "documents": [
     {
       "key": "10207996",
@@ -8,8 +8,8 @@
     },
     {
       "key": "10501099",
-      "text_sha256": "sha256:630d35abe052a37783c193c050374dd5ec25bc41de99a4c8c3026882062af43f",
-      "version": "01a25b79-5fae-7394-a1c4-dbaa2fe1f328@16269c534f852ea385951ae3e56c84094c3c2709"
+      "text_sha256": "sha256:8b72325f3177c04f4522730881371d7f28980f91ebfcafaf885d8922baccbe66",
+      "version": "01a25b79-5fae-7394-a1c4-dbaa2fe1f328@e23f29ac9b334bd3f576a52244a2fdb12280440e"
     },
     {
       "key": "10501928",

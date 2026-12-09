@@ -26,13 +26,16 @@ description). So the next import, run by a curator in DMW (below), moves all of 
    example. Its output is the file unchanged; its input is the head and the regests the run read,
    verbatim as the file quotes them (`c4o:hasContent`), which is the DMW corpus's text: for
    RG V 01928 only the head and regest 9, which is what that run read. Each names its entry as
-   its source (`document-records.json`); a load maps it to the loaded document where the corpus
-   holds the entry with the same text. Each is tagged
-   `upstream:github.com/hisqu/ontology-development`, as an import tags every example it pins
-   from his repository, and the three steps that use worked vitae put the examples with that
-   tag into their prompt (`few_shot_examples` from `tags`, up to twenty, dropped from the end
-   when the prompt is over its budget), so a run Daniel pins later joins them. The skill
-   `rg-worked-vitae` says how to use them.
+   its source (`document-records.json`, with the corpus's text); a load maps it to RG's
+   document of that entry. Each is tagged `upstream:github.com/hisqu/ontology-development`, as
+   an import tags every example it pins from his repository. The three Workflows that use
+   worked vitae first run **Select similar worked vitae**: the library's "Select similar
+   examples", with its eligible step narrowed to that tag and its rank step keeping two. Their
+   step takes those two into its prompt: the closest by the corpus vectors, never the entry's
+   own (a ranking leaves out the entry's document). A run Daniel pins later joins the pool.
+   *Needs "Embed the corpus" on RG's corpus:* without its vectors the ranking returns none and
+   says so, and the step works from the extraction profile alone. The skill `rg-worked-vitae`
+   says how to use them.
 2. **Retired** (`seed.json` `retired`): the earlier worked vitae, whose versions stay in the
    project's history: Daniel's mockups RG III 01482 and RG VI 02029, the demo's RG III 01482,
    RG VI 02029 and RG IX 00185. *Provisional:* Johannes may keep Daniel's constructed
@@ -77,7 +80,7 @@ opens with:
 - **Items to retire**, one item ID per line: the examples, shapes, rules or modules the new
   files replace.
 
-A new worked vita gets his repository's tag, so the steps use it from the merge on. What a
+A new worked vita gets his repository's tag, so the ranking considers it from the merge on. What a
 curator changes beside a pinned file (a shapes graph's name or inference, an example's tags)
 stays through the next import; an edit to the file part itself stops it, and goes to his
 repository instead.

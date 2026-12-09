@@ -42,10 +42,12 @@ from dmw.content.services.project.upstream_import_edits import (
     added_items,
     adopted_version,
     adoption_edits,
+    edited_beside_file,
+    edited_since_import,
     entry_inputs,
-    kept_beside_file,
     removals,
     retired_item,
+    unread_note,
 )
 from dmw.content.term_alignment.upstream_changes import (
     NO_PIN_CHANGES,
@@ -190,6 +192,20 @@ class UpstreamImports:
         (`GitNotStarted`)."""
         pinned, wanted = await in_worker_thread(lambda: self._pinned(version, followed, changes))
         entries = await entry_inputs(self._corpora, changes, corpus)
+        beside = await edited_beside_file(
+            self._reads,
+            self._context.item_files,
+            project_id=project_id,
+            person=person,
+            edited=edited_since_import(
+                pins_of(pinned.pins, wanted.repository),
+                {
+                    module: (found.content, found.stored_sha256)
+                    for module, found in pinned.modules.items()
+                },
+            ),
+            stop=stop,
+        )
 
         async def keep(read: UpstreamFiles) -> ChangeSetView | None:
             if not changes and is_current(pinned.pins, wanted, read.commit):
@@ -198,22 +214,7 @@ class UpstreamImports:
                 lambda: self._planned(pinned, wanted, read, changes, entries)
             )
             stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
-            lost = lost_local_edits(pinned.pins, plan, stored)
-            if lost:
-                kept = await kept_beside_file(
-                    self._reads,
-                    self._context.item_files,
-                    project_id=project_id,
-                    person=person,
-                    pins=pinned.pins,
-                    stored={
-                        module: (found.content, found.stored_sha256)
-                        for module, found in pinned.modules.items()
-                    },
-                    modules=lost,
-                    stop=stop,
-                )
-                lost = lost_local_edits(pinned.pins, plan, stored, kept)
+            lost = lost_local_edits(pinned.pins, plan, stored, beside.kept)
             if lost:
                 modules: list[JsonValue] = [*lost]
                 pinned_commits: list[JsonValue] = [
@@ -223,7 +224,7 @@ class UpstreamImports:
                     ErrorCode.INVALID_VALUE,
                     f"Items {', '.join(lost)} may hold changes made in DMW that "
                     f"{shown_remote(wanted.repository)} at {read.commit[:8]} lacks; "
-                    "importing it could drop them.",
+                    f"importing it could drop them.{unread_note(lost, beside.unread)}",
                     details={
                         "rule": "local_edits",
                         "modules": modules,

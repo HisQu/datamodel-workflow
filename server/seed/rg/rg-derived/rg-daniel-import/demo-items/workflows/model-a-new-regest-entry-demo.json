@@ -37,6 +37,11 @@
   ],
   "steps": [
     {
+      "key": "examples",
+      "role": "input",
+      "workflow": "01a25be7-4f6d-7674-a6e2-e476d4619cdd@100e835eff4f5d5653d010f79b525ede44e35a59"
+    },
+    {
       "input_bindings": {},
       "key": "annotate",
       "role": "main",
@@ -92,13 +97,14 @@
       "input_bindings": {
         "annotations": {"from_step": "annotate", "part": "result"},
         "candidates": {"from_step": "term_candidates", "part": "candidates"},
+        "examples": {"from_step": "examples", "part": "examples"},
         "reviewed_questions": {"from_step": "consolidate", "part": "consolidated"},
         "slice": {"from_step": "slice", "part": "slice"}
       },
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2@cc28212201a850030e5f0c10776982265e730d5c"
+      "step": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2@05b7165ce17b84593c170e4d6784a030ac853791"
     },
     {
       "input_bindings": {

@@ -7,6 +7,7 @@ awaiting acceptance (its README; Johannes, 9 Dec 16:40)."""
 from __future__ import annotations
 
 import hashlib
+import json
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
@@ -14,7 +15,7 @@ import pytest
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_values import RoleItemSelector
-from dmw.content.process.selectors import FewShotExamplesSelector, TaggedExamples
+from dmw.content.process.selectors import FewShotExamplesSelector, RankedExamples
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import StepContent
@@ -41,6 +42,8 @@ PROFILE: Final = "01a22fd1-2344-7052-b2ba-9f2afab367d7"
 PROFILE_SKILL: Final = "01a22cff-95df-7752-a465-42b6ad2cbc33"
 VITAE_SKILL: Final = "01a1a362-d9a7-721c-b2c5-e7d70c2c49df"
 BINDINGS: Final = "01a159cd-064d-702c-94da-f28cd0a4cc88"
+LIBRARY_SIMILAR: Final = "01a159eb-e1b1-76d3-b59a-d054324eba18"
+ROMAN: Final = {"II": 2, "III": 3, "V": 5, "VI": 6, "IX": 9}
 VITAE_STEPS: Final = (
     "01a1a183-07d5-712c-83c5-d3fc2fb8093b",
     "01a22fb1-c128-7108-8e5f-a00c68d2a943",
@@ -83,9 +86,9 @@ def test_it_moves_items_only_over_the_versions_a_project_holds_after_the_stack_u
 def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
     held: dict[str, SeedItem], imported: dict[str, SeedItem]
 ) -> None:
-    """Johannes, 9 Dec 16:40: "deprecate the old examples"; the test data stay. The steps
-    that read the worked vitae select them by the tag each import gives the examples it pins
-    from Daniel's repository (`TaggedExamples`), so an example he pins later joins them."""
+    """Johannes, 9 Dec 16:40: "deprecate the old examples"; the test data stay. The pool is
+    the examples carrying the tag each import gives what it pins from Daniel's repository, so
+    an example he pins later joins it."""
     tag = upstream_example_tag(DANIELS_REPOSITORY)
     retired = {item.item_id for item in read_process_seed(IMPORT).retired}
     examples = {
@@ -103,13 +106,80 @@ def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
         "RG V 01928: Fredericus Gresser, head and regest 9 (Daniel's corrected DMW run)",
     ]
     assert tagged == worked
+
+
+def test_the_vitae_steps_take_the_two_closest_vitae_from_the_tagged_pool(
+    imported: dict[str, SeedItem],
+) -> None:
+    """V-7's ranked path: each Workflow that runs a vitae step first runs "Select similar
+    worked vitae", the library's "Select similar examples" with its eligible step narrowed to
+    the pool's tag and its rank step keeping two, and the step takes those two."""
+    tag = upstream_example_tag(DANIELS_REPOSITORY)
     for step_id in VITAE_STEPS:
         step = imported[step_id].file.content
         assert isinstance(step, StepContent)
         placeholder = step.definition.placeholders["examples"]  # type: ignore[union-attr]
         assert isinstance(placeholder, SelectorSource), step.name
         assert isinstance(placeholder.selector, FewShotExamplesSelector), step.name
-        assert placeholder.selector.examples == TaggedExamples(source="tags", tags=(tag,))
+        assert placeholder.selector.examples == RankedExamples(source="ranking", input="examples")
+        assert placeholder.selector.maximum_examples == 2
+
+    workflows = [
+        item.file.content.model_dump(mode="json", by_alias=True)
+        for item in imported.values()
+        if item.file.content.item_kind is ProjectItemKind.WORKFLOW
+    ]
+    (similar,) = (w for w in workflows if w["name"] == "Select similar worked vitae")
+    assert similar["derived_from"][0].startswith(f"{LIBRARY_SIMILAR}@")
+    used = [w for w in workflows if any(step["key"] == "examples" for step in w["steps"])]
+    assert len(used) == 3
+    for workflow in used:
+        (selection,) = (step for step in workflow["steps"] if step["key"] == "examples")
+        item_id, version = selection["workflow"].split("@")
+        assert imported[item_id].file.content.model_dump()["name"] == similar["name"]
+        assert version == imported[item_id].blob, "the current version"
+        bound = [
+            step["input_bindings"]["examples"]
+            for step in workflow["steps"]
+            if str(step.get("step", "")).split("@")[0] in VITAE_STEPS
+        ]
+        assert bound == [{"from_step": "examples", "part": "examples"}], workflow["name"]
+
+    steps = {
+        step["key"]: imported[step["step"].split("@")[0]].file.content.model_dump(
+            mode="json", by_alias=True
+        )
+        for step in similar["steps"]
+    }
+    eligible = steps["eligible"]["definition"]
+    assert eligible["parameters"] == {"pool": "abox"}
+    assert eligible["inputs"]["abox_examples"]["selector"]["scope"]["items"]["filter"] == {
+        "tags": [tag]
+    }
+    assert steps["rank"]["definition"]["parameters"]["count"] == 2
+
+
+def test_each_worked_vita_is_its_own_entrys_document_so_a_ranking_leaves_it_out(
+    imported: dict[str, SeedItem],
+) -> None:
+    """A Run on one of the vitae's own entries never gets that vita as its example: a
+    ranking leaves out a candidate whose source is the entry's document
+    (`frozen_scopes/records.py`, `same_document`). So each vita names the document record of
+    its own entry, and the record holds the corpus's text (the RG converter's), which a load
+    maps to RG's document of that key (`document_versions.py`)."""
+    records = json.loads((IMPORT / "document-records.json").read_text(encoding="utf-8"))
+    key_of = {record["version"]: record["key"] for record in records["documents"]}
+    for item in imported.values():
+        example = item.file.content
+        if (
+            not isinstance(example, FewShotExampleContent)
+            or example.expected_violations is not None
+        ):
+            continue
+        volume, number = example.name.split(":")[0].removeprefix("RG ").split(" ")
+        own_key = f"1{ROMAN[volume]:02d}{number}"
+        assert example.source is not None
+        assert key_of[example.source] == own_key, example.name
 
 
 def test_the_extraction_profile_skill_reads_the_profile_rg_binds(

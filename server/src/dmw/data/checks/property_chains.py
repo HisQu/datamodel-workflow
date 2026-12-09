@@ -12,20 +12,18 @@ goes once the pinned `reasonable` applies prp-spo2 itself (checks.md, step 2).
 
 from __future__ import annotations
 
-import re
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from rdflib import OWL, URIRef
 from rdflib.collection import Collection
 
 from dmw.kernel.checks import DerivationRule
+from dmw.kernel.errors import DmwError
+from dmw.kernel.rdf import Iri
 
 if TYPE_CHECKING:
     from rdflib import Graph
     from rdflib.term import Node
-
-_IRIREF: Final = re.compile(r'[^<>"{}|^`\\\x00-\x20]*')
-"""What SPARQL's IRIREF may hold between `<` and `>`."""
 
 
 def chain_rules(closure: Graph) -> tuple[DerivationRule, ...]:
@@ -57,6 +55,10 @@ def _path_step(graph: Graph, step: Node) -> str | None:
 
 
 def _iri(node: Node | None) -> str | None:
-    if isinstance(node, URIRef) and _IRIREF.fullmatch(str(node)):
-        return str(node)
-    return None
+    """`node` as an absolute IRI a query writes between `<` and `>` (`Iri`), or `None`."""
+    if not isinstance(node, URIRef):
+        return None
+    try:
+        return Iri(str(node)).value
+    except DmwError:
+        return None
