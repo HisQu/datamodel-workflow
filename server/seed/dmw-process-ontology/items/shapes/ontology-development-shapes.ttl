@@ -80,12 +80,16 @@ vs:VS-03-ExamplesEnDe a sh:NodeShape ;
 vs:VS-04-DefinedBy a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
     sh:sparql [
-        sh:message "VS-04: every local term is rdfs:isDefinedBy its ontology." ;
+        sh:message "VS-04: every local term is rdfs:isDefinedBy its ontology or one module of it (dcterms:isPartOf the ontology)." ;
         sh:prefixes vs:Prefixes ;
         sh:select """
             SELECT $this WHERE {
                 FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
-                FILTER NOT EXISTS { $this rdfs:isDefinedBy ?ontology . FILTER (STR(?ontology) = STRBEFORE(STR($this), "#")) }
+                FILTER NOT EXISTS {
+                    $this rdfs:isDefinedBy ?part .
+                    OPTIONAL { ?part dcterms:isPartOf ?whole }
+                    FILTER (STR(COALESCE(?whole, ?part)) = STRBEFORE(STR($this), "#"))
+                }
             }""" ] .
 
 vs:VS-05-DeprecatedHasReplacement a sh:NodeShape ;

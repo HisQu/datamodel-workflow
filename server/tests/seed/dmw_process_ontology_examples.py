@@ -23,10 +23,13 @@ from typing import Final
 from rdflib import Graph
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.ontology_releases.release_header import ReleaseHeader
+from dmw.content.ontology_releases.release_modules import ReleaseParts, release_parts
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
-from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.data import AgentGeneration, ExtractionFacts, RecordedPlacement, RecordedRoute
 from dmw.data.knowledge.domain.facts import InstanceDataFacts
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
@@ -163,6 +166,22 @@ HEADERS: Final = {
     ),
 }
 WRITERS: Final = {"instance.json": instance_graph, "run.json": run_graph}
+
+
+RELEASE_STAND_IN: Final = ReleaseHeader(
+    ontology_iri=PROCESS_ONTOLOGY,
+    version_iri=f"{PROCESS_ONTOLOGY}/0.0.0-test",
+    version="0.0.0-test",
+    title="DMW process ontology",
+    change_notes=(),
+)
+"""The development file names no version IRI (W-12); a release's parts need one."""
+
+
+def released_parts() -> ReleaseParts:
+    """The shipped file's core and modules, as a release of it writes them."""
+    triples = OxigraphRdfSyntax().parse_turtle(DMWP.turtle, maximum_triples=10_000).triples
+    return release_parts(triples, RELEASE_STAND_IN)
 
 
 def turtle(graph: Graph, header: str) -> str:

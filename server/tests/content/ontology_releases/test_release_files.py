@@ -1,7 +1,9 @@
 """Spec: V14 and Johannes's decisions of 28 Oct, evening: an ontology release follows the
-OBO Foundry's conventions as ODK builds them (base, full, main = full), is named by the
-module's own owl:versionInfo with a change note for that version, and goes where the
-project's publication target says, never to a path the target does not name. Fictional
+OBO Foundry's conventions as ODK builds them (base, full, main), is named by the module's own
+owl:versionInfo with a change note for that version, and goes where the project's publication
+target says, never to a path the target does not name; each module on top of the core goes to
+the target's module paths, and a release with modules never leaves them out unseen
+(package ontology-modules, built provisionally, awaiting acceptance). Fictional
 ontology; the DMW process ontology seed's own target is read as shipped."""
 
 from __future__ import annotations
@@ -90,7 +92,52 @@ def test_a_target_that_names_one_path_twice_is_refused() -> None:
     )
 
     with pytest.raises(ValueError, match="not one distinct file name"):
-        release_files(target, "1.0.0", _all_artefacts())
+        release_files(target, "1.0.0", _all_artefacts(), {})
+
+
+def _target(files: dict[str, list[str]]) -> PublicationTarget:
+    return PublicationTarget.model_validate(
+        {
+            "repository": "fictional/site",
+            "base_branch": "main",
+            "branch": "release",
+            "dry_run": True,
+            "files": files,
+        }
+    )
+
+
+def test_each_module_goes_to_the_module_paths_by_its_name() -> None:
+    target = _target(
+        {"main": ["onto.ttl"], "module": ["onto/{module}.ttl", "onto/{module}/{version}.ttl"]}
+    )
+    modules = {name: {ReleaseArtefact.MODULE: name.encode()} for name in ("display", "platform")}
+
+    files = release_files(target, "2.1.0", _all_artefacts(), modules)
+
+    assert {file.path: file.content for file in files} == {
+        "onto.ttl": b"main",
+        "onto/display.ttl": b"display",
+        "onto/display/2.1.0.ttl": b"display",
+        "onto/platform.ttl": b"platform",
+        "onto/platform/2.1.0.ttl": b"platform",
+    }
+
+
+def test_module_paths_write_nothing_for_an_ontology_without_modules() -> None:
+    # One target may serve several ontologies; DMW's library release found it (9 Dec gate).
+    target = _target({"main": ["onto.ttl"], "module": ["onto/{module}.ttl"]})
+
+    files = release_files(target, "2.1.0", _all_artefacts(), {})
+
+    assert [file.path for file in files] == ["onto.ttl"]
+
+
+def test_a_release_with_modules_needs_module_paths() -> None:
+    parts = {name: {ReleaseArtefact.MODULE: name.encode()} for name in ("core", "platform")}
+
+    with pytest.raises(ValueError, match=r"parts \(core, platform\); the target names no module"):
+        release_files(_target({"main": ["onto.ttl"]}), "2.1.0", _all_artefacts(), parts)
 
 
 def test_a_target_never_writes_outside_its_paths() -> None:
