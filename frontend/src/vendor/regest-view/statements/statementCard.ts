@@ -1,4 +1,4 @@
-import { type NestedDescription, type StatementCardShape } from "./statementModel";
+import { type NestedDescription, type StatementCardShape, type StatementDescription, type StatementLayout } from "./statementModel";
 
 type Row = NestedDescription["rows"][number];
 type Value = Row["values"][number];
@@ -55,4 +55,27 @@ export function statementCard(main: NestedDescription | undefined, shape: Statem
   const restOfContent = contentRow.values.filter((value) => value !== about);
   const ownRows = main.rows.flatMap((row) => (row !== contentRow ? [row] : restOfContent.length === 0 ? [] : [{ property: row.property, values: restOfContent }]));
   return { about: about.description, participants, rows: [...contentRows, ...ownRows] };
+}
+
+/**
+ * A statement's review status, as its card's head shows it (Daniel's status mark; a status a data model derives by rule): the one
+ * term the data gives, by the view's `status` property, to what says what the statement is about (the subject of a
+ * `content` row); then its layout without that row, so it shows once. `null` and the layout as it is where the view
+ * names no status, the data gives none or several, or the view leaves it unmarked (Daniel's: the candidate). The data
+ * is read as served: a status derived beside it shows only where D serves it.
+ */
+export function statementStatus(layout: StatementLayout, shape: StatementCardShape | null): { readonly status: string | null; readonly layout: StatementLayout } {
+  const status = shape?.status;
+  const subject = layout.said.find((description) => description.rows.some((row) => shape?.content.has(row.property)))?.individual.iri;
+  if (status === undefined || subject === undefined) return { status: null, layout };
+  const isStatus = (description: StatementDescription, row: StatementDescription["rows"][number]) => description.individual.iri === subject && row.property === status.property;
+  const values = [...layout.said, ...layout.evidence].flatMap((description) => description.rows.filter((row) => isStatus(description, row)).flatMap((row) => row.values));
+  const [value] = values;
+  if (values.length !== 1 || value?.kind !== "term" || status.unmarked.has(value.iri)) return { status: null, layout };
+  const without = (description: StatementDescription) => ({ ...description, rows: description.rows.filter((row) => !isStatus(description, row)) });
+  return {
+    status: value.iri,
+    // Evidence that said only the status goes with it; what the statement says keeps each description.
+    layout: { said: layout.said.map(without), evidence: layout.evidence.map(without).filter((description, index) => description.rows.length > 0 || layout.evidence[index]?.rows.length === 0) },
+  };
 }

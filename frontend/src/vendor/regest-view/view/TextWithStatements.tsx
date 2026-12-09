@@ -16,7 +16,7 @@ import { type AboxViews, displayKeyOf, type EvidenceMark, type MarkedTextProps, 
 import { commitOf, individualsByView, termCardsOf, type ServedRegestView } from "../servedView";
 import { DetailLevelContext } from "../statements/detailLevel";
 import { statementCard } from "../statements/statementCard";
-import { absorbNamedIndividuals, classesAbove, describeStatement, type EntityGroupShape, type Individual, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../statements/statementModel";
+import { absorbNamedIndividuals, classesAbove, describeStatement, type EntityGroupShape, type Individual, layOutStatement, mentionEntities, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../statements/statementModel";
 import { profileOf, sharedProfile, viewGroup } from "../statements/viewReads";
 
 interface TextWithStatementsProps {
@@ -114,13 +114,21 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     }
     return byGroup;
   }, [results, pools, groupOf]);
+  // The entity each mention stands for, by the path of the view the group reads with, over all its results' statements.
+  const groupMentions = useMemo(() => {
+    const statements = grouped(results, (result) => groupOf(commitOf(result.model)));
+    return new Map(statements.map((own) => {
+      const commit = commitOf(own[0]?.model ?? "");
+      return [groupOf(commit), mentionEntities(own.flatMap((result) => result.statements), profileOf(views.get(commit)).mentionPath ?? [])] as const;
+    }));
+  }, [results, groupOf, views]);
   const { byPart, unplaced } = useMemo(() => {
     // Each statement is laid out once, by its project's profile and its model version's terms
     // (AB-5); until both are read, the text shows without them, so nothing jumps when they come.
     if (!laidOut) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
-      const descriptions = describeStatement(placed.statement, groupPools.get(groupOf(placed.modelCommit)) ?? NO_INDIVIDUALS);
+      const descriptions = describeStatement(placed.statement, groupPools.get(groupOf(placed.modelCommit)) ?? NO_INDIVIDUALS, groupMentions.get(groupOf(placed.modelCommit)));
       return layOutStatement(descriptions, profileOf(views.get(placed.modelCommit)), (iri) => terms?.get(iri)?.parents ?? []);
     };
     const absorbed = (statements: readonly PlacedStatement[]) => grouped(statements, (placed) => groupOf(placed.modelCommit)).flatMap((own) => absorbNamedIndividuals(own, layOut));
@@ -128,7 +136,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbed(statements))])),
       unplaced: saidFirst(absorbed(placement.unplaced)),
     };
-  }, [placement, laidOut, groupPools, groupOf, cards, views]);
+  }, [placement, laidOut, groupPools, groupMentions, groupOf, cards, views]);
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
   // Where the profile shapes a card, only a line that reads as one is a statement; one that only names an entity is not
   // numbered (usability round 3). Each line reads by the view of its own release (DV-4).
@@ -227,9 +235,11 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   const textParts = useMemo(() => [...new Set(placement.sourcePaths.values())], [placement]);
   // The document's entities, each listing the numbered statements about it; one with neither words here nor such a
   // statement, such as a record's identification target, has no card (Daniel's cards are of attested entities).
-  const entityGroupsShown = useMemo(() => (profile === null ? [] : documentEntities({ lines: [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)], individuals, placement, profile, parentsOf }))
+  // The page shares one profile here (`sharedProfile`), so its groups' mentions read as one.
+  const entityOf = useMemo(() => new Map([...groupMentions.values()].flatMap((mentions) => [...mentions])), [groupMentions]);
+  const entityGroupsShown = useMemo(() => (profile === null ? [] : documentEntities({ lines: [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)], individuals, placement, profile, parentsOf, entityOf }))
     .map((group) => ({ ...group, cards: group.cards.map((card) => ({ ...card, statements: card.statements.filter((key) => numbers.has(key)) })).filter((card) => card.mentions.length + card.statements.length > 0) }))
-    .filter((group) => group.cards.length > 0), [sectionLines, conclusions, individuals, placement, profile, parentsOf, numbers]);
+    .filter((group) => group.cards.length > 0), [sectionLines, conclusions, individuals, placement, profile, parentsOf, numbers, entityOf]);
   const marks = useMemo((): EvidenceMark[] => {
     // A conclusion has no words of its own: its premises' marks stand for it, as in Daniel's viewer.
     const concluded = new Set(conclusions.flatMap((conclusion) => itemKeys(conclusion.line)));

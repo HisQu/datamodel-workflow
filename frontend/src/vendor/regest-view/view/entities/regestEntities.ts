@@ -13,12 +13,14 @@ export const entityOfKey = (key: string): string | null => (key.startsWith("enti
  * reference once"), and a line that describes a text (an individual of the view's text classes, such as a part or
  * the vita) names the entities in it, never mentions them.
  */
-export function documentEntities({ lines, individuals, placement, profile, parentsOf }: {
+export function documentEntities({ lines, individuals, placement, profile, parentsOf, entityOf }: {
   readonly lines: readonly ShownStatement<PlacedStatement>[];
   readonly individuals: readonly Individual[];
   readonly placement: RegestPlacement;
   readonly profile: AboxViewProfile;
   readonly parentsOf: (iri: string) => readonly string[];
+  /** The entity each mention stands for (`mentionEntities`); absent, none. */
+  readonly entityOf?: ReadonlyMap<string, string>;
 }): EntityGroup<EntityGroupShape>[] {
   const archive = profile.texts?.archive ?? new Set<string>();
   const archived = new Set(lines.flatMap((line) => [...line.layout.said, ...line.layout.evidence].flatMap((description) => description.rows
@@ -36,6 +38,7 @@ export function documentEntities({ lines, individuals, placement, profile, paren
     isEvidence: (individual) => isEvidenceIndividual(individual, profile, parentsOf),
     classesAbove: above,
     links: profile.entityLinks,
+    ...(entityOf === undefined ? {} : { entityOf }),
     ...(profile.wordLinks === undefined ? {} : { wordLinks: profile.wordLinks }),
     partOf: new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const))),
     ...(card?.participation == null ? {} : { involvement: { content: card.content, participation: card.participation.property, parties: new Set([card.participation.actor, card.participation.role]) } }),
@@ -108,6 +111,8 @@ export interface EntitySource {
   readonly involvement?: { readonly content: ReadonlySet<string>; readonly participation: string; readonly parties: ReadonlySet<string> };
   /** Whether a line is a mention, whose words go to its entity; absent, a line that says nothing else is. */
   readonly isMention?: (line: ShownStatement<PlacedStatement>) => boolean;
+  /** The entity each mention a claim names stands for (`mentionEntities`): the claim touches that entity. */
+  readonly entityOf?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -166,7 +171,10 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
     // reached by a link that gives words: where those name several, the data does not say whose they are, and none
     // takes them (#256).
     const owners = wordOwners(named);
-    const reached = source.isMention !== undefined && !statement.says ? (owners.length === 1 ? owners : []) : [...(statement.says && source.involvement !== undefined ? involved(statement.links, source.involvement) : named), ...standsFor(named)];
+    // A claim that names the mentions it hangs on is about the entities they stand for.
+    const entityOf = source.entityOf ?? new Map<string, string>();
+    const about = statement.says && source.involvement !== undefined ? involved(statement.links, source.involvement, entityOf) : [...named];
+    const reached = source.isMention !== undefined && !statement.says ? (owners.length === 1 ? owners : []) : [...about.map((iri) => entityOf.get(iri) ?? iri), ...standsFor(named)];
     const touched = new Set(reached.filter((iri) => groupOf.has(iri)));
     for (const entity of touched) {
       if (statement.says) {
@@ -216,8 +224,11 @@ function individualRows(statement: ServedStatement): IndividualLink[] {
   return statement.rows.flatMap(({ subject, predicate, value }) => ("individual" in value ? [{ subject, predicate, object: value.individual }] : []));
 }
 
-/** The actors and roles of the participations of what a statement's own subject is about. */
-function involved(links: readonly IndividualLink[], { content, participation, parties }: NonNullable<EntitySource["involvement"]>): string[] {
+/**
+ * The actors and roles of the participations of what a statement's own subject is about, and every other value of it
+ * that is a mention (a benefice it concerns), as Daniel's `involved`.
+ */
+function involved(links: readonly IndividualLink[], { content, participation, parties }: NonNullable<EntitySource["involvement"]>, entityOf: ReadonlyMap<string, string>): string[] {
   const objectsOf = (subjects: ReadonlySet<string>, predicates: ReadonlySet<string>) => new Set(links
     .filter((link) => predicates.has(link.predicate) && subjects.has(link.subject))
     .map((link) => link.object));
@@ -225,6 +236,7 @@ function involved(links: readonly IndividualLink[], { content, participation, pa
   const named = new Set(links.map((link) => link.object));
   const subjects = new Set(links.flatMap((link) => (content.has(link.predicate) && !named.has(link.subject) ? [link.subject] : [])));
   const contents = objectsOf(subjects, content);
-  return [...objectsOf(objectsOf(contents, new Set([participation])), parties)];
+  const mentioned = links.filter((link) => contents.has(link.subject) && entityOf.has(link.object)).map((link) => link.object);
+  return [...objectsOf(objectsOf(contents, new Set([participation])), parties), ...mentioned];
 }
 

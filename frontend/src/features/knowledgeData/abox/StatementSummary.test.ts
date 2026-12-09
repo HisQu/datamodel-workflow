@@ -6,7 +6,7 @@ import type { TermCard } from "../../../api/content/ontologyApi";
 import { individualsByView } from "../../../vendor/regest-view/servedView";
 import { LABEL, servedRegest, text, TYPE, type FixtureStatement, type Said } from "../../../vendor/regest-view/testing/servedRegest";
 import i18n from "../../../i18n";
-import { describeStatement, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../vendor/regest-view/statements/statementModel";
+import { describeStatement, layOutStatement, mentionEntities, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../vendor/regest-view/statements/statementModel";
 import { DetailLevelContext, type DetailLevel } from "../../../vendor/regest-view/statements/detailLevel";
 import StatementSummary from "../../../vendor/regest-view/statements/StatementSummary";
 
@@ -212,6 +212,43 @@ it("reads a statement as Daniel's card when the profile shapes one: number, kind
     await act(async () => { root.render(createElement(DetailLevelContext.Provider, { value: "technical" }, createElement(StatementSummary, { layout: laidOut(withActor, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 4, shape }))); await Promise.resolve(); });
     const named = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
     expect(named?.textContent).toBe("Ortwin Fabelmann as Petitioner");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("names a claim's participant by the person its mention stands for, the mention's words beside at the technical level, its status at the head", async () => {
+  // Spec: the brief (9 Dec): where the data model has a claim name a mention, the card shows the person, not the
+  // mention record; Daniel's viewer on main: the mention's words beside the name at the technical level, a status mark
+  // at the head.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = {
+    content: new Set([`${FACTOIDS}asserts`]),
+    participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` },
+    status: { property: `${FACTOIDS}hasStatus`, unmarked: new Set<string>() },
+  };
+  const claim: FixtureStatement = { ...factoid, says: [...factoid.says, line("p1", `${REGISTER}participant`, `${ENTITY}m1`), line("f1", `${FACTOIDS}hasStatus`, `${FACTOIDS}contested`)] };
+  const mention: FixtureStatement = { number: 2, words: [{ start: 10, end: 18, quote: "Ortwinus" }], says: [line("m1", TYPE, `${FACTOIDS}Mention`), line("m1", `${FACTOIDS}refersTo`, `${ENTITY}att`), line("att", `${FACTOIDS}attests`, `${ENTITY}ortwin`)] };
+  const contested = card(`${FACTOIDS}contested`, "individual", "umstritten", "contested");
+  const body = servedRegest([{ source: "t1#4", statements: [claim, mention] }], { terms: Object.fromEntries([...CARDS, contested].map((each) => [each.iri, {}])) });
+  const statements = body.results[0]?.statements ?? [];
+  const entityOf = mentionEntities(statements, [`${FACTOIDS}refersTo`, `${FACTOIDS}attests`]);
+  const served = statements.find((each) => each.number === 1);
+  if (served === undefined) throw new Error("not served");
+  const layout = layOutStatement(describeStatement(served, individualsByView(body).get(null) ?? new Map(), entityOf), NO_VIEW_PROFILE, () => []);
+  const terms = new Map([...TERMS, [contested.iri, contested]]);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = (level: DetailLevel) => createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout, note: "", modelCommit: COMMIT, cards: terms, number: 1, shape }));
+  const participants = () => [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling?.textContent;
+  try {
+    await act(async () => { root.render(show("details")); await Promise.resolve(); });
+    expect(participants()).toBe("Ortwin Fabelmann as Petitioner");
+    expect(container.querySelector("p")?.textContent).toContain("contested");
+    expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).not.toContain("hasStatus");
+    await act(async () => { root.render(show("technical")); await Promise.resolve(); });
+    expect(participants()).toBe("Ortwin Fabelmann Ortwinus as Petitioner");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

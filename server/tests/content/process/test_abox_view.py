@@ -292,3 +292,30 @@ def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> Non
     assert _artifact({"evidence": {"classes": [MENTION]}}).content == {
         "evidence": {"classes": [MENTION]}
     }
+
+
+def test_a_view_names_the_path_from_a_mention_to_its_entity_and_its_status_property() -> None:
+    # Spec: the regest-view-mentions brief (9 Dec): where a data model has a claim name a mention,
+    # the view reads the entity through the path its profile names, and shows a status the data
+    # gives; the data model must declare the properties they name; an older item reads without.
+    refers_to = "http://example.invalid/fictional#refersTo"
+    candidate = "http://example.invalid/fictional#candidate"
+    written: JsonValue = {
+        "evidence": {"classes": [MENTION]},
+        "statements": {
+            "content": [ASSERTS],
+            "status": {"property": STATUS, "unmarked": [candidate]},
+        },
+        "mention_path": [refers_to, ATTESTS],
+    }
+    profile = artifact_content_as(_artifact(written), ABOX_VIEW_SCHEMA, AboxView)
+
+    assert _artifact(written).content == written
+    named = {(term.place, term.iri, term.role) for term in profile.named_terms()}
+    assert {
+        ("mention_path", refers_to, "property"),
+        ("mention_path", ATTESTS, "property"),
+        ("statements.status.property", STATUS, "property"),
+    } <= named
+    with pytest.raises(ValidationError):
+        _artifact({"evidence": {"classes": [MENTION]}, "mention_path": []})

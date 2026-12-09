@@ -14,9 +14,12 @@ export interface Individual {
   readonly classes: readonly string[];
 }
 
-/** A value a statement gives a property: an individual the data describes, a model term, or text. */
+/**
+ * A value a statement gives a property: an individual the data describes, a model term, or text. An individual read
+ * through a mention (`mentionEntities`) is the entity, with the mention the statement names in `mention`.
+ */
 export type StatementValue =
-  | { readonly kind: "individual"; readonly individual: Individual }
+  | { readonly kind: "individual"; readonly individual: Individual; readonly mention?: Individual }
   | { readonly kind: "term"; readonly iri: string }
   | { readonly kind: "text"; readonly text: string };
 
@@ -29,22 +32,53 @@ export interface StatementDescription {
 /**
  * What a statement says, individual by individual, as Daniel's regest viewer shows it (F94), from its served rows: D
  * has already left out its classes and names, told individuals from terms and chosen one language. A value the
- * statements' individuals don't describe is an individual the data only names.
+ * statements' individuals don't describe is an individual the data only names. A value that is a mention of an entity
+ * (`entityOf`, by the view's `mentionPath`) reads as that entity, as Daniel's viewer reads a claim's slots where the
+ * data model has a claim name the mention, not the entity; a mention's own rows stay as written.
  */
-export function describeStatement(statement: ServedStatement, individuals: ReadonlyMap<string, Individual>): StatementDescription[] {
+export function describeStatement(statement: ServedStatement, individuals: ReadonlyMap<string, Individual>, entityOf: ReadonlyMap<string, string> = NO_MENTIONS): StatementDescription[] {
   const descriptions = new Map(statement.subjects.map((subject) => [subject, new Map<string, StatementValue[]>()] as const));
+  const individualOf = (key: string): Individual => individuals.get(key) ?? { iri: key, name: null, words: null, classes: [] };
   for (const { subject, predicate, value } of statement.rows) {
     const rows = descriptions.get(subject) ?? new Map<string, StatementValue[]>();
     descriptions.set(subject, rows);
+    const entity = "individual" in value && !entityOf.has(subject) ? entityOf.get(value.individual) : undefined;
     const shown: StatementValue = "literal" in value ? { kind: "text", text: value.literal }
       : "term" in value ? { kind: "term", iri: value.term }
-      : { kind: "individual", individual: individuals.get(value.individual) ?? { iri: value.individual, name: null, words: null, classes: [] } };
+      : entity === undefined ? { kind: "individual", individual: individualOf(value.individual) }
+      : { kind: "individual", individual: individualOf(entity), mention: individualOf(value.individual) };
     rows.set(predicate, [...(rows.get(predicate) ?? []), shown]);
   }
   return [...descriptions].flatMap(([key, rows]) => {
     const individual = individuals.get(key);
     return individual === undefined ? [] : [{ individual, rows: [...rows].map(([property, values]) => ({ property, values })) }];
   });
+}
+
+const NO_MENTIONS: ReadonlyMap<string, string> = new Map();
+
+/**
+ * The entity each mention stands for, by its key: the end of the view's `mentionPath` from it (Daniel's mention →
+ * attestation → entity), over the rows of every statement given, which may say each step in a statement of its own.
+ * A mention whose path ends nowhere, or at more than one individual, stands for none, so data of an older shape, whose
+ * claims name the entity itself, reads as written.
+ */
+export function mentionEntities(statements: readonly ServedStatement[], path: readonly string[]): Map<string, string> {
+  const steps = new Map(path.map((property) => [property, new Map<string, Set<string>>()] as const));
+  for (const { subject, predicate, value } of statements.flatMap((statement) => statement.rows)) {
+    const step = steps.get(predicate);
+    if (step !== undefined && "individual" in value) step.set(subject, new Set([...(step.get(subject) ?? []), value.individual]));
+  }
+  const entities = new Map<string, string>();
+  for (const mention of steps.get(path[0] ?? "")?.keys() ?? []) {
+    let reached: string | undefined = mention;
+    for (const property of path) {
+      const next: ReadonlySet<string> | undefined = reached === undefined ? undefined : steps.get(property)?.get(reached);
+      reached = next?.size === 1 ? [...next][0] : undefined;
+    }
+    if (reached !== undefined) entities.set(mention, reached);
+  }
+  return entities;
 }
 
 /**
@@ -71,6 +105,8 @@ export interface AboxViewProfile {
   readonly amounts: AmountReadingShape | null;
   /** The classes of a mention, whose record gives its words to the entity it stands for; absent: a record that says nothing else does. */
   readonly mentions?: readonly string[];
+  /** The properties from a mention a claim names to the entity it stands for, in order (`mentionEntities`); absent: a claim's values read as written. */
+  readonly mentionPath?: readonly string[];
   /** Of `entityLinks`, those that say whose words a record carries (an attestation's entity), not those that only tie
    * evidence to a claim; absent: a record of evidence alone gives no words. */
   readonly wordLinks?: ReadonlySet<string>;
@@ -108,6 +144,14 @@ export interface StatementCardShape {
   readonly essentials?: ReadonlySet<string> | null;
   /** The property by which what it is about names a clause a passage reads as a whole; `null` for none. */
   readonly clause?: string | null;
+  /** Its review status, where the data gives one (`statementStatus`); absent: none shown on the card. */
+  readonly status?: StatusShape;
+}
+
+/** The property that gives a statement its status, and the statuses its card leaves unmarked (Daniel's: the candidate). */
+export interface StatusShape {
+  readonly property: string;
+  readonly unmarked: ReadonlySet<string>;
 }
 
 /** Who takes part, in which role; `roleWords` words a role the data gives as an individual (interim, below). */
@@ -144,6 +188,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | 
   const participation = isJsonObject(card) ? card["participation"] : null;
   const { property, actor, role } = isJsonObject(participation) ? participation : {};
   const roleWords = isJsonObject(participation) ? roleWordsOf(participation["role_words"]) : [];
+  const status = isJsonObject(card) ? card["status"] : null;
   const groups = content["entities"];
   const conclusions = content["conclusions"];
   const premises = isJsonObject(conclusions) ? conclusions["premises"] : null;
@@ -155,6 +200,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | 
       participation: typeof property === "string" && typeof actor === "string" && typeof role === "string" ? { property, actor, role, roleWords } : null,
       ...(Array.isArray(card["essentials"]) ? { essentials: iris(card["essentials"]) } : {}),
       ...(typeof card["clause"] === "string" ? { clause: card["clause"] } : {}),
+      ...(isJsonObject(status) && typeof status["property"] === "string" ? { status: { property: status["property"], unmarked: iris(status["unmarked"]) } } : {}),
     } : null,
     entities: Array.isArray(groups) ? groups.filter(isJsonObject).map((group) => ({
       classes: [...iris(group["classes"])],
@@ -163,6 +209,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | 
     })) : [],
     // Fields added after the first release are read only where an item gives them (document-view.md DV-3).
     ...(Array.isArray(content["mentions"]) ? { mentions: [...iris(content["mentions"])] } : {}),
+    ...(Array.isArray(content["mention_path"]) ? { mentionPath: content["mention_path"].filter((iri): iri is string => typeof iri === "string") } : {}),
     ...(Array.isArray(content["word_links"]) ? { wordLinks: iris(content["word_links"]) } : {}),
     ...(Array.isArray(content["entity_layer"]) ? { entityLayer: titlesOf(content["entity_layer"]) } : {}),
     ...(Array.isArray(content["name_notes"]) ? { nameNotes: content["name_notes"].filter((note): note is string => typeof note === "string" && note !== "") } : {}),
@@ -261,7 +308,14 @@ export function absorbNamedIndividuals<T extends { readonly statement: Pick<Serv
 /** A description with what the same statement says about its values drawn under them. */
 export interface NestedDescription {
   readonly individual: Individual;
-  readonly rows: readonly { readonly property: string; readonly values: readonly (StatementValue | { readonly kind: "nested"; readonly description: NestedDescription })[] }[];
+  readonly rows: readonly { readonly property: string; readonly values: readonly (StatementValue | NestedValue)[] }[];
+}
+
+/** A value described in the same statement, under it; `mention` as a `StatementValue`'s. */
+export interface NestedValue {
+  readonly kind: "nested";
+  readonly description: NestedDescription;
+  readonly mention?: Individual;
 }
 
 /**
@@ -282,7 +336,8 @@ export function nestSaid(said: readonly StatementDescription[]): NestedDescripti
         property: row.property,
         values: row.values.map((value) => {
           const inner = value.kind === "individual" ? byIri.get(value.individual.iri) : undefined;
-          return inner === undefined || placed.has(inner.individual.iri) ? value : { kind: "nested" as const, description: nest(inner) };
+          if (inner === undefined || placed.has(inner.individual.iri)) return value;
+          return value.kind === "individual" && value.mention !== undefined ? { kind: "nested" as const, description: nest(inner), mention: value.mention } : { kind: "nested" as const, description: nest(inner) };
         }),
       })),
     };
