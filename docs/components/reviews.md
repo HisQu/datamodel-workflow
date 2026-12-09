@@ -101,9 +101,12 @@ remain executable; text-only skills are `process` changes. Bundled tools are als
 as tools themselves. Where the policy refuses an author's own coverage,
 `review_approvals_missing` also lists `second_reviewer_items`
 ([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)).
-Applied today: the executable row, by the column of the author whose approval or
-merge is counted (project administrator or contributor). Other items of the same change
-set, a Workflow beside a tool included, count as for any curator. Since 25 Nov an author
+Applied: every class's row (since 9 Dec 2026; before, the executable row only), per
+item by its class, by the column of the author whose approval or merge is counted (project
+administrator or contributor); `only_without_other_curator` asks whether someone else
+curates that item. The routine classes (`editorial`, `process`) never keep a curator's own
+item. The refusal names each kept item's class (`second_reviewer_kinds`).
+Other items of the same change set count by their own class's row. Since 25 Nov an author
 who may propose changes also covers their own routine process work without curating it
 (ADR-0028 amendment of 25 Nov, F-A, built provisionally): B classes the touched process
 definitions whose every changed file is an `editorial` or `process` change

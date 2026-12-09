@@ -14,7 +14,7 @@ from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import curate_kind, project_group_id
+from tests.api.project_groups import curate_kind, let_sole_curators_merge, project_group_id
 from tests.content.mongo_support import (
     SETUP_TOKEN,
     mongo_test_settings,
@@ -151,6 +151,7 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     client: TestClient,
 ) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     _assert_problem(
         client.post(
             f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=reader

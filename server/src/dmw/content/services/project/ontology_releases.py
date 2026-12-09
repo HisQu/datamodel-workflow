@@ -35,6 +35,7 @@ from dmw.content.ontology_releases.release_files import (
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader, release_header
 from dmw.content.ontology_releases.release_modules import ReleaseParts, release_parts
+from dmw.content.ontology_releases.release_shapes import ReleaseShapes, release_shapes
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.check_requests import checks_for
 from dmw.content.project.item_contents import CheckedGraph
@@ -47,6 +48,7 @@ from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.checks import CheckStatus, RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -111,6 +113,14 @@ class OntologyReleaseService:
                 f"({held}); a release is made at the model version that holds it.",
                 details={"field": "module", "held": str(held)},
             )
+        publication = await self._target(target)
+        if publication.module is not None and ItemId.parse(publication.module) != module.item_id:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"The publication target lays out module {publication.module}, not the released "
+                f"module {module.item_id}; bind the target of the module you release.",
+                details={"field": "publication_target"},
+            )
         base = await self._module_turtle(held)
         header, parts, prefixes = await in_worker_thread(lambda: _parts(base))
         gate = (await self._change_sets.model_version_checks(version)).model
@@ -141,7 +151,6 @@ class OntologyReleaseService:
                 for released in parts.written_parts
             }
         )
-        publication = await self._target(target)
         artefacts = await in_worker_thread(
             lambda: self._artefacts(
                 version=version,
@@ -204,15 +213,20 @@ class OntologyReleaseService:
             ReleaseArtefact.REPORT: release_report(header, gate, full, record),
             ReleaseArtefact.DOCUMENTATION: documentation,
         }
-        if len(checks.shapes_checks) == 1:
-            artefacts[ReleaseArtefact.SHAPES] = rdf_item_body(checks.shapes_checks[0].shapes.turtle)
-        elif checks.shapes_checks:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                f"The model version holds {len(checks.shapes_checks)} shapes items; a release "
-                "publishes one shapes file.",
-                details={"field": "shapes"},
-            )
+        shapes = release_shapes(
+            [
+                ReleaseShapes(
+                    name=check.title or check.check_id,
+                    reference=check.check_id,
+                    turtle=check.shapes.turtle,
+                )
+                for check in checks.shapes_checks
+            ],
+            OxigraphRdfSyntax(),
+            maximum_triples=_MAXIMUM_TRIPLES,
+        )
+        if shapes is not None:
+            artefacts[ReleaseArtefact.SHAPES] = shapes
         return artefacts
 
     async def _module_turtle(self, module: VersionRef) -> bytes:

@@ -18,7 +18,7 @@ from dmw.content.public.project import (
     ProjectItemKind,
     ReplaceItem,
 )
-from dmw.content.public.reviews import ReleaseNote
+from dmw.content.public.reviews import ReleaseNote, no_author
 from dmw.content.public.versions import ChangeReason, SemanticVersion, VersionBump
 from dmw.content.services.versions.label_indexes import (
     MAXIMUM_INDEXED_COLLECTIONS,
@@ -55,6 +55,7 @@ async def _merge(
         acknowledgement=None,
         reason="Fine.",
         actor=CURATOR,
+        second_reviewer_required=no_author,
         release=release,
     )
 

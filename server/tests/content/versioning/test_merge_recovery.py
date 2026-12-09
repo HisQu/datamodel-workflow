@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from dmw.content.public.project import ReplaceItem
-from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKind
+from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKind, no_author
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.reviews import reviews as review_service
@@ -55,6 +55,7 @@ async def test_merge_retry_preserves_one_decision_and_acknowledgement(
             acknowledgement=acknowledgement,
             reason="Reviewed fictional rename.",
             actor=MODEL_CURATOR,
+            second_reviewer_required=no_author,
         )
 
     with monkeypatch.context() as patch:
@@ -142,6 +143,7 @@ async def test_a_merge_recorded_on_an_unchecked_head_is_retried_only_once_checke
             ),
             reason="Reviewed fictional rename.",
             actor=MODEL_CURATOR,
+            second_reviewer_required=no_author,
         )
 
     with monkeypatch.context() as earlier_release:

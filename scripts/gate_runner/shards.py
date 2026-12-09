@@ -41,6 +41,7 @@ SHIPPED_LIBRARY_TESTS: Final = (
     "tests/e2e/test_library_import_self_service.py",
     "tests/seed/test_dmw_process_ontology_pins.py",
     "tests/seed/test_dmw_process_ontology_seed.py",
+    "tests/seed/test_dmw_process_ontology_self_walk.py",
     "tests/seeding/test_process_checks_gate.py",
 )
 # Declared paths under server/, balanced by measured test-minutes: their sums at merge gate

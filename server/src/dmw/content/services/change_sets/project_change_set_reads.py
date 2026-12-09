@@ -17,8 +17,8 @@ from dmw.content.services.change_sets.change_set_heads import (
 )
 from dmw.content.services.change_sets.change_set_reads import (
     authors_until,
+    change_classes_between,
     diff_base,
-    executable_skills_between,
     routine_changes_between,
 )
 from dmw.content.services.context import in_worker_thread
@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.config import ChangeKind
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -143,13 +144,14 @@ class ProjectChangeSetReads:
             change_set_id, lambda store, _, base, head: touched_items(store, base, head)
         )
 
-    async def executable_skills(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:
-        """Skills with any non-Markdown bundle, at either side of the reviewed diff.
-
-        Checking the base too covers removal of script files and deletion of a skill.
-        """
+    async def change_classes(self, change_set_id: ChangeSetId) -> dict[ItemLocation, ChangeKind]:
+        """Each touched item's class of change (ADR-0028-D2), which decides whether its
+        authors may merge it alone (D3). Both sides count: a removed script file or skill
+        keeps the class it had."""
+        codec = self._context.item_files
         return await self._read_diff(
-            change_set_id, lambda store, _, base, head: executable_skills_between(store, base, head)
+            change_set_id,
+            lambda store, _, base, head: change_classes_between(store, base, head, codec),
         )
 
     async def routine_changes(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:

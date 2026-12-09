@@ -32,6 +32,7 @@ from dmw.content.reviews.rules import (
     approvals_missing,
     counted_coverage,
     every_author,
+    review_restrictions,
     review_summary,
     uncovered_items,
 )
@@ -434,14 +435,13 @@ class ReviewService:
     async def _restrictions(
         self, change_set_id: ChangeSetId, *, second_reviewer_required: SecondReviewerRequired
     ) -> ReviewRestrictions:
-        """The authors whose coverage does not count for the change set's executable items
-        (R-2, four eyes): those module A says need a second reviewer."""
+        """The items each author's coverage does not count for (R-2; ADR-0028-D1, D3): those
+        whose class of change module A says needs a second reviewer for that author."""
         changes = self._project_change_sets
-        authors = frozenset(filter(second_reviewer_required, await changes.authors(change_set_id)))
-        if not authors:
-            return ReviewRestrictions()
-        return ReviewRestrictions(
-            authors=authors, executable_skills=await changes.executable_skills(change_set_id)
+        return review_restrictions(
+            await changes.authors(change_set_id),
+            await changes.change_classes(change_set_id),
+            second_reviewer_required,
         )
 
     async def _current(

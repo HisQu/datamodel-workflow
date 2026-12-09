@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -57,6 +57,7 @@ def _merged_model(client: TestClient) -> tuple[str, dict[str, str], str]:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     for kind in ITEM_KINDS:
         curate_kind(client, administrator, project_id, administrator_id, kind)
+    let_sole_curators_merge(client, administrator, project_id, "data_model")
     proposed = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,

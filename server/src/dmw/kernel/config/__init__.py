@@ -19,6 +19,7 @@ echoed, since some are secret.
 from __future__ import annotations
 
 from dmw.kernel.config.accounts import (
+    ROUTINE_CHANGE_KINDS,
     AccountsSettings,
     ChangeKind,
     CompanionAppSettings,
@@ -118,6 +119,7 @@ __all__ = [
     "LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE",
     "NON_SETTING_ENVIRONMENT_VARIABLES",
     "RESULT_PART_ENVELOPE_CHARACTERS",
+    "ROUTINE_CHANGE_KINDS",
     "TEST_ENVIRONMENT_VARIABLE_PREFIX",
     "TEST_MONGO_URL_ENVIRONMENT_VARIABLE",
     "AccountsSettings",
