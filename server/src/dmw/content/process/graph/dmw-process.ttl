@@ -968,8 +968,7 @@ dmwp:CheckPassed a owl:NamedIndividual , dmwp:CheckOutcome ;
         "Die Prüfung lief zu Ende und fand nichts, woran sie scheitert; eine Kompetenzfrage gab ihre erwartete Antwort."@de ;
     obo:IAO_0000112 "ex:check-runs/r9/report/results/1 dmwp:checkOutcome dmwp:CheckPassed . The model is consistent."@en ,
         "ex:check-runs/r9/report/results/1 dmwp:checkOutcome dmwp:CheckPassed . Das Datenmodell ist widerspruchsfrei."@de ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    owl:differentFrom dmwp:CheckCannotRun , dmwp:CheckFailed , dmwp:CheckNotChecked .
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:CheckFailed a owl:NamedIndividual , dmwp:CheckOutcome ;
     rdfs:label "failed"@en , "nicht bestanden"@de ;
@@ -978,7 +977,7 @@ dmwp:CheckFailed a owl:NamedIndividual , dmwp:CheckOutcome ;
     obo:IAO_0000112 "ex:check-runs/r9/report/results/3 dmwp:checkOutcome dmwp:CheckFailed . A place has no name."@en ,
         "ex:check-runs/r9/report/results/3 dmwp:checkOutcome dmwp:CheckFailed . Ein Ort hat keinen Namen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    owl:differentFrom dmwp:CheckCannotRun , dmwp:CheckNotChecked .
+    owl:differentFrom dmwp:CheckNotChecked , dmwp:CheckPassed .
 
 dmwp:CheckCannotRun a owl:NamedIndividual , dmwp:CheckOutcome ;
     rdfs:label "could not run"@en , "nicht ausführbar"@de ;
@@ -987,7 +986,7 @@ dmwp:CheckCannotRun a owl:NamedIndividual , dmwp:CheckOutcome ;
     obo:IAO_0000112 "ex:check-runs/r9/report/results/2 dmwp:checkOutcome dmwp:CheckCannotRun . The time limit was reached."@en ,
         "ex:check-runs/r9/report/results/2 dmwp:checkOutcome dmwp:CheckCannotRun . Das Zeitlimit war erreicht."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
-    owl:differentFrom dmwp:CheckNotChecked .
+    owl:differentFrom dmwp:CheckFailed , dmwp:CheckNotChecked , dmwp:CheckPassed .
 
 dmwp:CheckNotChecked a owl:NamedIndividual , dmwp:CheckOutcome ;
     rdfs:label "not checked"@en , "nicht geprüft"@de ;
@@ -995,7 +994,8 @@ dmwp:CheckNotChecked a owl:NamedIndividual , dmwp:CheckOutcome ;
         "Eine Kompetenzfrage ohne Vergleichsgrundlage: Sie hat keine Abfrage oder keine erwartete Antwort, fragt also und prüft nicht."@de ;
     obo:IAO_0000112 "ex:check-runs/r9/report/results/4 dmwp:checkOutcome dmwp:CheckNotChecked . Which places lie in Hesse? No answer is expected yet."@en ,
         "ex:check-runs/r9/report/results/4 dmwp:checkOutcome dmwp:CheckNotChecked . Welche Orte liegen in Hessen? Noch keine Antwort wird erwartet."@de ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    owl:differentFrom dmwp:CheckPassed .
 
 dmwp:checkOutcome a owl:ObjectProperty ;
     rdfs:range dmwp:CheckOutcome ;
