@@ -111,8 +111,9 @@ def aligned_new_terms(
 ) -> tuple[str, ...]:
     """The terms `head` adds that record an alignment: new terms, less those a pinned
     upstream module brings in the change that adds or moves its pin (OMQ-8), and those a
-    module that is a DMW release this server ships brings (`shipped_release_modules`): their
-    owner reviewed them where the release is developed. Synchronous."""
+    module that is a DMW ontology this server ships brings (`shipped_release_modules`): they
+    change with DMW's code, are reviewed there and released by Johannes, so a project that
+    loads them is not asked again. Synchronous."""
     added = new_terms(base_model, head_model)
     owned = moved_pins(
         upstream_modules(context, base), upstream_modules(context, head)

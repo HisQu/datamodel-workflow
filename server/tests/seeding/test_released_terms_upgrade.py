@@ -1,7 +1,7 @@
 """Spec (curation-ui.md CU-6 and OMQ-8, extended to a seed's released modules, J-15 a; built
 provisionally, awaiting acceptance; the b266 rehearsal from live, 9 Dec): the terms a module
-brings when it is exactly a DMW ontology this server ships are the release's, reviewed where
-it is developed. A load that moves a project's older copy of a shipped ontology to the
+brings when it is exactly a DMW ontology this server ships are the release's, reviewed with
+DMW's code. A load that moves a project's older copy of a shipped ontology to the
 shipped one proposes no duplicate candidates for them, so the seed's change set merges
 without a curator, as on a fresh install. Told by content, never by version label.
 
@@ -17,10 +17,17 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 import pytest
 
+from dmw.content.candidates.lexical import MatcherSettings, lexical_matches
+from dmw.content.ontology.model_graph import ModelGraph, ModuleGraph, model_graph
 from dmw.content.public.project import OntologyModuleContent, read_item_file
+from dmw.content.rdf.canonical_graphs import canonical_graph
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.services.project.term_alignments import shipped_release_modules
+from dmw.kernel.config.loader import load_settings
 from dmw.kernel.dmw_terms import DMWT_NAMESPACE
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import readable_json_bytes
+from dmw.kernel.refs import VersionRef
 from dmw.kernel.released_ontologies import released_ontology
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.loader_change_sets import merge_loader_change_set
@@ -41,16 +48,49 @@ ADDED: Final = ("StepRun", "usedLlm")
 to a term the older copy has (dmwt:ActivityType, dmwt:requestedLlm)."""
 
 
-def _older_terms_file() -> bytes:
-    """The shipped DMW terms without the triples about `ADDED`, as a model module item."""
+def _older_terms_turtle() -> bytes:
+    """The shipped DMW terms without the triples about `ADDED`."""
     store = pyoxigraph.Store()
     store.load(released_ontology("dmw-terms").turtle, format=pyoxigraph.RdfFormat.TURTLE)
     dropped = {pyoxigraph.NamedNode(DMWT_NAMESPACE + name) for name in ADDED}
     kept = [quad.triple for quad in store if quad.subject not in dropped]
     turtle = pyoxigraph.serialize(kept, format=pyoxigraph.RdfFormat.TURTLE)
     assert turtle is not None
+    return turtle
+
+
+def _older_terms_file() -> bytes:
+    """`_older_terms_turtle` as a model module item."""
     header = f"# dmw-ontology-module/1\n# item_id: {TERMS}\n# name: DMW terms, an older copy\n"
-    return header.encode() + turtle
+    return header.encode() + _older_terms_turtle()
+
+
+def _model(turtle: bytes) -> ModelGraph:
+    """`turtle` as the one module of a model, as the store reads a module item."""
+    syntax = OxigraphRdfSyntax()
+    parsed = syntax.parse_turtle(turtle, maximum_triples=1_000_000)
+    module = ModuleGraph(
+        reference=VersionRef.parse(f"{TERMS}@{'b' * 40}"),
+        name="DMW terms",
+        prefixes=dict(parsed.prefixes),
+        graph=canonical_graph(parsed.triples, syntax),
+    )
+    return model_graph([module])
+
+
+def _matches_needing_review(base: ModelGraph, head: ModelGraph) -> list[str]:
+    """The new terms the built-in matcher proposes at or above the review threshold."""
+    settings = load_settings(local_configuration_file=None).content.candidates
+    matcher = MatcherSettings(
+        proposal_threshold=settings.proposal_threshold,
+        maximum_per_term=settings.maximum_per_term,
+        structural_bonus=settings.structural_bonus,
+    )
+    return [
+        match.term
+        for match in lexical_matches(base, head, settings=matcher)
+        if match.scores.total >= settings.review_threshold
+    ]
 
 
 def _seed(tmp_path: Path) -> Path:
@@ -106,6 +146,10 @@ def _hold_the_older_terms(api: DmwApiClient, project_id: str) -> None:
 def test_a_load_moving_a_module_to_a_shipped_ontology_proposes_no_duplicates_of_its_terms(
     client: TestClient, tmp_path: Path
 ) -> None:
+    shipped = _model(released_ontology("dmw-terms").turtle)
+    assert _matches_needing_review(_model(_older_terms_turtle()), shipped), (
+        "the matcher must find a term the shipped terms add close to one the older copy has"
+    )
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project_id = api.create_project(PROJECT).id
@@ -121,4 +165,14 @@ def test_a_load_moving_a_module_to_a_shipped_ontology_proposes_no_duplicates_of_
     declared = {quad.subject for quad in store}
     assert {pyoxigraph.NamedNode(DMWT_NAMESPACE + name) for name in ADDED} <= declared, (
         "the module is the shipped DMW terms"
+    )
+
+
+def test_a_module_is_a_shipped_ontology_by_its_content_never_by_its_name() -> None:
+    shipped = released_ontology("dmw-terms").turtle
+    extra = f"\n<{DMWT_NAMESPACE}FictionalNote> a <http://www.w3.org/2002/07/owl#Class> .\n"
+
+    assert shipped_release_modules(_model(shipped)) == {TERMS}
+    assert shipped_release_modules(_model(shipped + extra.encode())) == frozenset(), (
+        "an edited copy gets every rule, whatever it is called"
     )

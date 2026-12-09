@@ -4,8 +4,9 @@
 An open proposal stays open across heads while its term and target exist. It is
 superseded when the term is gone at a later head, and dismissed when the target is. The
 terms a pinned upstream module brings in the change that adds or moves its pin are the
-upstream owner's (OMQ-8, `aligned_new_terms`): never proposed, and superseded if proposed at
-an earlier head.
+upstream owner's (OMQ-8), and so are those of a module that is exactly a DMW ontology this
+server ships (`aligned_new_terms`): never proposed, and superseded if proposed at an earlier
+head.
 """
 
 from __future__ import annotations
@@ -128,8 +129,8 @@ class CandidateMatcher:
         head_version = CollectionVersionRef(collection_id, head)
         base_model = await self._ontology.model_graph(base_version)
         head_model = await self._ontology.model_graph(head_version)
-        # A pinned upstream module's own terms are the upstream owner's in the change that
-        # adds or moves its pin (OMQ-8): no duplicate proposals, as no alignment rules.
+        # A pinned upstream module's own terms in the change that adds or moves its pin
+        # (OMQ-8), and a shipped DMW ontology's: no duplicate proposals, as no alignment rules.
         proposable = frozenset(
             await in_worker_thread(
                 lambda: aligned_new_terms(
@@ -187,7 +188,8 @@ class CandidateMatcher:
             if candidate.term not in new_terms:
                 event, reason = CandidateEvent.SUPERSEDE, "the term is gone at this head"
             elif candidate.term not in proposable:
-                event, reason = CandidateEvent.SUPERSEDE, "a pinned upstream module brings it"
+                event = CandidateEvent.SUPERSEDE
+                reason = "its owner's module brings it: a moved pin or a shipped DMW ontology"
             elif (
                 candidate.target not in base_model.terms or candidate.target not in head_model.terms
             ):
