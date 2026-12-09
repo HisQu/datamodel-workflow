@@ -125,6 +125,15 @@ class Participation(DefinitionModel):
     role_words: RoleWords | None = None
 
 
+class StatusMark(DefinitionModel):
+    """A statement's review status on its card: the term the data gives it by `property`, shown at
+    the card's head unless it is one of `unmarked` (such as a project's candidate status). The view
+    shows what the data holds; it derives no status."""
+
+    property: AbsoluteIri
+    unmarked: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_EVIDENCE_TERMS)
+
+
 class StatementCard(DefinitionModel):
     """How one statement reads (Daniel's statement card): `content` names the properties by which
     a statement says what it is about, an event or a state, whose class is the statement's kind;
@@ -132,7 +141,8 @@ class StatementCard(DefinitionModel):
     of what it is about that show at the Essentials level beside its participants and links; without
     it every row shows there. `clause` is the property by which what it is about names a clause
     that a passage of the text reads as a whole: that passage is marked as the clause of this
-    statement, and the statements drawn from it link to it as their part (document-view.md)."""
+    statement, and the statements drawn from it link to it as their part (document-view.md).
+    `status` marks its review status (`StatusMark`)."""
 
     content: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
     participation: Participation | None = None
@@ -140,6 +150,7 @@ class StatementCard(DefinitionModel):
         default=None, max_length=MAXIMUM_EVIDENCE_TERMS, exclude_if=is_unset
     )
     clause: AbsoluteIri | None = Field(default=None, exclude_if=is_unset)
+    status: StatusMark | None = Field(default=None, exclude_if=is_unset)
 
     @model_validator(mode="after")
     def _names_each_content_property_once(self) -> Self:
@@ -261,6 +272,15 @@ class AboxView(DefinitionModel):
     )
     """The classes of a mention: a record of one of them gives its words to the entity it stands
     for by `entity_links`, as that entity's mark; without, a record that says nothing else does."""
+    mention_path: tuple[AbsoluteIri, ...] | None = Field(
+        default=None, min_length=1, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
+    )
+    """The properties from a mention a claim names to the entity it stands for, in order (a
+    mention's attestation, then the attestation's entity): a claim's value with that path reads as
+    the entity; without, a claim's values read as written."""
+    mention_successor: AbsoluteIri | None = Field(default=None, exclude_if=is_unset)
+    """The property by which a mention given to another entity names its successor: a claim's
+    mention is read at its last successor; without, each mention is read as written."""
     word_links: tuple[AbsoluteIri, ...] | None = Field(
         default=None, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
     )
@@ -338,6 +358,9 @@ class AboxView(DefinitionModel):
                 listed(field, "class", (word.role_class for word in words), ".role_class")
             listed("statements.essentials", "property", card.essentials or ())
             single("statements", "property", clause=card.clause)
+            if card.status is not None:
+                # Its unmarked statuses are individuals, which this check does not resolve.
+                single("statements.status", "property", property=card.status.property)
         for index, family in enumerate(self.families or ()):
             named.extend(
                 NamedTerm(f"families.{index}.classes.{at}", "families.classes", iri, "class")
@@ -350,6 +373,9 @@ class AboxView(DefinitionModel):
             )
         listed("entity_links", "property", self.entity_links)
         listed("mentions", "class", self.mentions or ())
+        listed("mention_path", "property", self.mention_path or ())
+        successor = self.mention_successor
+        listed("mention_successor", "property", () if successor is None else (successor,))
         listed("word_links", "property", self.word_links or ())
         if self.conclusions is not None:
             single("conclusions", "property", premises=self.conclusions.premises)
