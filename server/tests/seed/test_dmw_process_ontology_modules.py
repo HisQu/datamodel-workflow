@@ -1,9 +1,10 @@
 """The DMW process ontology's two modules (package ontology-modules, the orchestrator's design
 contract of 9 Dec 2026; built provisionally, awaiting Johannes's review): every term belongs to
-exactly one of the core and the platform module, the core never depends on the platform
-module, the main artefact at the namespace document holds every term under the ontology's one
-header (so every term's IRI resolves to a document that holds it, as PROV's namespace document
-does), and the core as a release writes it stands alone, consistent under OWL 2 RL. That the
+exactly one of the core and the platform module, the main artefact at the namespace document
+holds every term under the ontology's one header (so every term's IRI resolves to a document
+that holds it, as PROV's namespace document does), and the core as a release writes it stands
+alone, consistent under OWL 2 RL. That the core never depends on the platform module is shape
+VS-30 of the project's quality shapes (`test_dmw_process_ontology_quality_shapes.py`); that the
 core and the platform module together keep the examples' results is
 `test_dmw_process_ontology_examples.py`'s."""
 
@@ -27,20 +28,6 @@ if TYPE_CHECKING:
 
 CORE: Final = URIRef(PROCESS_ONTOLOGY)
 PLATFORM: Final = URIRef(f"{PROCESS_ONTOLOGY}/platform")
-AXIOMS: Final = (
-    RDFS.subClassOf,
-    RDFS.subPropertyOf,
-    RDFS.domain,
-    RDFS.range,
-    OWL.equivalentClass,
-    OWL.equivalentProperty,
-    OWL.inverseOf,
-    OWL.disjointWith,
-    OWL.propertyDisjointWith,
-)
-"""The axioms that would make a core term mean something only with the platform module."""
-SYMMETRIC: Final = (OWL.equivalentClass, OWL.equivalentProperty, OWL.inverseOf)
-"""Of those, the ones that say as much about their object as about their subject."""
 
 
 def _graph() -> Graph:
@@ -61,26 +48,6 @@ def test_every_term_is_defined_by_the_core_or_the_platform_module() -> None:
 
     assert {term: parts for term, parts in terms.items() if parts not in ({CORE}, {PLATFORM})} == {}
     assert {CORE, PLATFORM} == {next(iter(parts)) for parts in terms.values()}
-
-
-def test_no_axiom_of_a_core_term_names_a_platform_term() -> None:
-    # The platform module may add statements about core terms; the core never needs it.
-    graph = _graph()
-    terms = _terms(graph)
-    platform = {term for term, parts in terms.items() if parts == {PLATFORM}}
-
-    assert [
-        (subject, axiom, value)
-        for axiom in AXIOMS
-        for subject, value in graph.subject_objects(axiom)
-        if terms.get(subject) == {CORE} and value in platform
-    ] == []
-    assert [
-        (subject, axiom, value)
-        for axiom in SYMMETRIC
-        for subject, value in graph.subject_objects(axiom)
-        if subject in platform and terms.get(value) == {CORE}
-    ] == []
 
 
 def _headers(triples: tuple[RdfTriple, ...]) -> list[str]:
