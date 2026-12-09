@@ -793,8 +793,8 @@ needed a role before. Item curators (one person, one item) stay as they are (FR-
 **See others' Runs** (built provisionally, awaiting acceptance; Johannes, 9 Dec 16:02: "we
 also need thread visibility controls for subannotators so that they can't see the threads of
 each other"). Every starter group holds it, Curators too, as they review others' work. A
-start once gave it to every existing group that gives View and to every Curators group
-(`see_others_runs_2026_12_09`), so nothing changed where nobody switches it off. Without it, a
+start once gave it to every existing group that gives View, to every Curators group and to
+every inclusion that switches View on (`see_others_runs_2026_12_09`), so nothing changed where nobody switches it off. Without it, a
 person reads only the Runs they started, host or wrote in: in the list, search, forks, batches,
 the kept HTML pages, the live socket, the agent's tools and a start's bound outputs (module
 C's `RunVisibility`). The installation's Administrators and a project's Administrators group
